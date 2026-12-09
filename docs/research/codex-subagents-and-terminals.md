@@ -1,4 +1,4 @@
-# Codex subagents and background terminals
+# Codex subagents, background terminals and the rest of a turn's items
 
 How `codex app-server` 0.175.0 reports a subagent and a command that outlives its turn, as the chat host's Codex adapter (`src/chat/codex.ts`) reads them. Two sources: the schema `codex app-server generate-json-schema --experimental`, and a real run through the adapter with the raw lines kept. T3 Code's adapter (`apps/server/src/orchestration-v2/Adapters/CodexAdapterV2.ts`, pingdotgg/t3code) was the reference for what to look for.
 
@@ -33,8 +33,40 @@ How `codex app-server` 0.175.0 reports a subagent and a command that outlives it
 | a command `list` no longer names, `thread/closed` | `process` as `stopped` |
 | `stopTask(thread id)` / `stopTask(process id)` | `turn/interrupt` / `thread/backgroundTerminals/terminate` |
 
+## Nobody wakes the agent
+
+When a subagent or a background command ends after the parent's turn did, Codex opens no turn: the result sits unread until the person writes (Claude's SDK opens one). T3 Code writes the wake itself, and so does the adapter: a turn of its own (`turn_start`, then `turn/start` with the result as its text) for a direct subagent that completed or failed, and for a command of the main thread that ended on its own. Not while a turn runs (Codex tells a running turn natively), not for a subagent or command the person stopped, not for a subagent's subagent. Checked with a real run: the child ended, the adapter opened the turn and the parent answered with what the child returned.
+
+## Fork
+
+`thread/fork` with `lastTurnId` works on 0.175.0: a fork cut at turn 1 knew the word said in turn 1 and not the one said in turn 2, and the source kept both.
+
+## The rest of a turn's items and requests
+
+Found by running with Carrier's defaults (`untrusted` and `workspace-write`): an edit asks for `item/fileChange/requestApproval`, which the adapter used to answer with an error, so Codex could not edit a file at all.
+
+| Codex | Chat event |
+|---|---|
+| `fileChange` item, `changes: [{ path, kind: add \| update \| delete, diff }]` | one `apply_patch` call for each file; the end's output is the diff the app reads. Codex gives an added or deleted file's whole text (all `+` or `-` lines here) and a unified diff for an update; a move names `path → move_path` |
+| `item/fileChange/requestApproval` | an approval: Allow, Deny, the session (`acceptForSession`, not for a child), Deny and stop the turn. The file comes from the item's start; Codex's `reason` replaces it when it gives one |
+| `item/permissions/requestApproval` | an approval for what it names (network, folders): `{ permissions, scope: turn \| session }`; denied is `{ permissions: {} }` |
+| `item/tool/requestUserInput` | the agent's questions (`approval` with `questions`); the answers go back as `{ answers: { <id>: { answers: [text] } } }`; skipped is `{ answers: {} }`. A question with no options is answered in the person's words |
+| `mcpServer/elicitation/request` of another server | an approval when it is a form that the adapter can fill (the option that allows once, a `false` for a persistence field, defaults); `cancel` for a link or a field only the person can fill. The chat MCP's own never arrives (its tools are approved by name) and keeps its error |
+| `webSearch` | `WebSearch`; its end lists what it found (`title (domain)`). The query is in the item only when it completes |
+| `imageView`, `imageGeneration`, `dynamicToolCall` | tool calls named `ImageView`, `ImageGeneration`, `<namespace>__<tool>` |
+| `plan` | the plan, as an assistant message |
+| `contextCompaction` | `compact` with how long it took (Codex says no sizes) |
+| the command approval's `networkApprovalContext` | named after the command |
+
+Not mapped, on purpose: `thread/name/updated` (Carrier names its sessions itself), `warning`, `configWarning`, `model/rerouted` (a notice is the host's, never an adapter's), `turn/plan/updated` (Carrier has no to-do list), `item/fileChange/outputDelta`, `enteredReviewMode` and `exitedReviewMode` (T3 Code ignores them too).
+
+## T3 Code, where the adapter does as it does and where not
+
+Same: registers a subagent from `subAgentActivity` and `collabAgentToolCall`, states by `agentsStates`, terminals from `thread/backgroundTerminals/*` with `experimentalApi`, the file change and permissions responses, the wake. Different: T3 never asks `list` on a timer either, but it does not offer to always allow a command prefix (the adapter keeps Carrier's own choice for it), and it turns a file change into one call with every path (the app counts the files of a group by the argument of each edit call, so the adapter makes one call for each file).
+
 ## Not settled
 
-- The subagent's brief is not in any item the adapter reads, so the Subagent view has none for Codex. `thread/read` of the child may give its first message.
-- Which Codex version first took `experimentalApi` and each of these requests. The adapter is pinned to 0.175.0, the one the run used.
+- A subagent's brief (what it was asked) is in no item and no `thread/read` of its thread (its turns list no items at the start): the Subagent view has none for Codex, and T3 Code has none for this path either. The adapter reads its name (`agentNickname`, `Popper`) from `thread/read` as its type.
+- Which Codex version first took `experimentalApi` and each of these requests. The adapter is pinned to 0.175.0, the one the runs used.
+- `item/tool/requestUserInput` and the permissions and elicitation requests are written from the schema and T3 Code, with no real request seen: Codex sent none in the runs.
 - `thread/status/changed` (`notLoaded | idle | systemError | active`) is sent and not used.

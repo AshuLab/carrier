@@ -2,7 +2,7 @@ import { execFile, spawn } from 'node:child_process';
 import { createInterface } from 'node:readline';
 import { createScopedLogger } from '@ashulab/universal-logger';
 import { endGroup, resolveAgentBinary } from './group.ts';
-import { ChatRefused, type ChatLaunch, type ChatChoice, type ChatCommand, type ChatConversation, type ChatEvent, type ChatOption, type ChatRunner, type ChatUsage, type BackgroundTask } from './runner.ts';
+import { ChatRefused, type ChatLaunch, type ChatChoice, type ChatCommand, type ChatConversation, type ChatEvent, type ChatOption, type ChatRunner, type ChatQuestion, type ChatUsage, type BackgroundTask } from './runner.ts';
 
 // The Codex adapter of the chat runner: the user's own `codex app-server`, JSON-RPC over stdio, one JSON object per
 // line (docs/research/chat-spike.md). No npm dependency: the adapter spawns the binary and speaks the protocol itself.
@@ -123,6 +123,41 @@ type ThreadMeta = { nickname?: string; role?: string };
 const text = (value: unknown) => (typeof value === 'string' && value !== '' ? value : undefined);
 /** The first line of what a subagent was launched with, short enough to be a title. */
 const titleOf = (prompt: unknown) => (text(prompt)?.split('\n').find((line) => line.trim() !== '')?.trim().slice(0, 120) ?? 'Subagent');
+/** What a form of an MCP elicitation is filled with to allow what it asks once: the option that says so, a `false` for a field that would make the answer last, a field's default. Nothing when a required field is left empty. */
+const elicitedContent = (schema: { properties?: Record<string, any>; required?: unknown } | undefined): Record<string, unknown> | undefined => {
+  const content: Record<string, unknown> = {};
+  for (const [key, field] of Object.entries(schema?.properties ?? {})) {
+    const options: string[] = Array.isArray(field?.enum) ? field.enum : Array.isArray(field?.oneOf) ? field.oneOf.flatMap((o: { const?: unknown }) => (typeof o?.const === 'string' ? [o.const] : [])) : [];
+    const once = options.find((option) => /^(once|accept|approve|allow)\b/i.test(option) && !/session|always/i.test(option));
+    if (once !== undefined) content[key] = once;
+    else if (field?.type === 'boolean' && /persist|always|remember/i.test(key)) content[key] = false;
+    else if (field?.default !== undefined && field.default !== null) content[key] = field.default;
+  }
+  return (Array.isArray(schema?.required) ? schema.required : []).every((key) => key in content) ? content : undefined;
+};
+
+/** What a permissions request asks for, in a line: its reason, then what it names. */
+const permissionsText = (params: { reason?: unknown; permissions?: { fileSystem?: { read?: unknown; write?: unknown; entries?: unknown } | null; network?: { enabled?: unknown } | null } }) => {
+  const asked = [
+    ...(params?.permissions?.network?.enabled === true ? ['network access'] : []),
+    ...(Array.isArray(params?.permissions?.fileSystem?.write) && params.permissions.fileSystem.write.length > 0 ? [`write ${params.permissions.fileSystem.write.join(', ')}`] : []),
+    ...(Array.isArray(params?.permissions?.fileSystem?.read) && params.permissions.fileSystem.read.length > 0 ? [`read ${params.permissions.fileSystem.read.join(', ')}`] : []),
+  ];
+  return [text(params?.reason), asked.join('; ')].filter((part) => part !== undefined && part !== '').join(': ') || undefined;
+};
+
+/** The lines of a change as the app reads an edit: signs and hunk headers. A file added or deleted is all of its text with one sign. */
+const diffLines = (change: { kind?: { type?: unknown }; diff?: unknown }) => {
+  const diff = typeof change.diff === 'string' ? change.diff.replace(/\n$/, '') : '';
+  if (diff === '') return [];
+  const sign = change.kind?.type === 'add' ? '+' : change.kind?.type === 'delete' ? '-' : '';
+  return diff.split('\n').map((line) => `${sign}${line}`);
+};
+
+/** What a web search found, a line for each result: its title and where it is from. */
+const searchLines = (item: { results?: unknown }) =>
+  (Array.isArray(item.results) ? item.results : []).flatMap((r: { title?: unknown; domain?: unknown }) => (typeof r?.title === 'string' && r.title !== '' ? [typeof r.domain === 'string' && r.domain !== '' ? `${r.title} (${r.domain})` : r.title] : []));
+
 /** The events of a subagent a thread may send before its `spawnAgent` call completes: kept, bounded, until the call names the thread. */
 const EARLY_THREADS = 16;
 const EARLY_EVENTS = 200;
@@ -135,7 +170,7 @@ class CodexConversation implements ChatConversation {
   private nextId = 1;
   private waiting = new Map<number, { resolve: (result: any) => void; reject: (error: Error) => void }>();
   /** Approvals asked and not answered: the server's request id, the result each choice answers with, and the one that stops the call. */
-  private pending = new Map<string, { requestId: number; replies: Record<string, unknown>; cancel: unknown }>();
+  private pending = new Map<string, { requestId: number; replies: Record<string, unknown>; cancel: unknown; /** Set for the agent's questions: the id Codex gave each, by its text, so that the person's answers can be put back under it. */ questions?: { id: string; question: string }[] }>();
   /** The skills `skills/list` gave for the folder: what the person can invoke. */
   private skills: { name: string; description: string; shortDescription?: string; path: string }[] = [];
   private models: { model: string; displayName: string; defaultReasoningEffort?: string; supportedReasoningEfforts: { reasoningEffort: string }[] }[] = [];
@@ -173,6 +208,12 @@ class CodexConversation implements ChatConversation {
   private early = new Map<string, { method: string; params: any }[]>();
   private openCommands = new Map<string, OpenCommand>(); // by the command item's id
   private terminals = new Map<string, Terminal>(); // by process id
+  /** The file changes whose `tool_start` went out, by item id: a `fileChange` item has the changes at its start only when Codex knows them by then. */
+  private fileCalls = new Set<string>();
+  /** The files each `fileChange` item changes, for the approval that names only the item. */
+  private filePaths = new Map<string, string>();
+  /** When each compaction item started, by item id. */
+  private compactions = new Map<string, number>();
   /** The last `background` event's tasks, as JSON: the same set is not said twice. */
   private lastBackground = '[]';
 
@@ -257,6 +298,10 @@ class CodexConversation implements ChatConversation {
   }
 
   send(text: string, command?: ChatCommand) {
+    this.startTurn(this.inputOf(text, command));
+  }
+
+  private startTurn(input: unknown[]) {
     this.turning = true;
     this.usage = {};
     this.lastContext = undefined;
@@ -264,7 +309,7 @@ class CodexConversation implements ChatConversation {
     this.turnId = undefined;
     const overrides = this.overrides;
     this.overrides = {};
-    this.request('turn/start', { threadId: this.nativeId, input: this.inputOf(text, command), ...overrides }).then(
+    this.request('turn/start', { threadId: this.nativeId, input, ...overrides }).then(
       (started) => {
         if (this.turning && this.turnId === undefined) this.turnId = started?.turn?.id;
       },
@@ -277,19 +322,32 @@ class CodexConversation implements ChatConversation {
     );
   }
 
+  /**
+   * Codex does not wake an agent whose turn ended when what it started in the background ends: the result would sit unread until the person wrote. The adapter opens the turn,
+   * as Claude's SDK does, with the result as its input (T3 Code does the same). Never while a turn is running, which Codex tells natively, and never after the person stopped it.
+   */
+  private wake(text: string) {
+    if (this.turning || this.closing || this.nativeId === undefined) return;
+    this.emit({ kind: 'turn_start' });
+    this.startTurn([{ type: 'text', text, text_elements: [] }]);
+  }
+
   /** Codex takes a skill as an item of its own in the turn's input, before what the person wrote after it. */
   private inputOf(text: string, command?: ChatCommand) {
     const written = text === '' ? [] : [{ type: 'text', text, text_elements: [] }];
     return command === undefined ? written : [{ type: 'skill', name: command.name, path: command.id }, ...written];
   }
 
-  answer(approvalId: string, choiceId: string) {
+  answer(approvalId: string, choiceId: string, answers?: Record<string, string>) {
     const ask = this.pending.get(approvalId);
     if (ask === undefined) throw new ChatRefused('agent.approval.notPending', 'That approval is not pending any more');
     if (!(choiceId in ask.replies)) throw new ChatRefused('agent.approval.choiceUnknown', 'That is not one of the choices');
+    // the questions' answers go back under the id each question came with
+    if (ask.questions !== undefined && choiceId === 'allow' && answers === undefined) throw new ChatRefused('agent.approval.answersNeeded', 'The questions need their answers');
+    const reply = ask.questions !== undefined && choiceId === 'allow' ? { answers: Object.fromEntries(ask.questions.map(({ id, question }) => [id, { answers: [answers?.[question] ?? ''] }])) } : ask.replies[choiceId];
     this.pending.delete(approvalId);
-    this.emit({ kind: 'approval_answered', approvalId, choiceId });
-    this.respond(ask.requestId, ask.replies[choiceId]);
+    this.emit({ kind: 'approval_answered', approvalId, choiceId, ...(answers !== undefined && { answers }) });
+    this.respond(ask.requestId, reply);
   }
 
   async interrupt() {
@@ -407,30 +465,86 @@ class CodexConversation implements ChatConversation {
   }
 
   private serverRequest(requestId: number, method: string, params: any) {
-    if (method !== 'item/commandExecution/requestApproval') {
+    const approvalId = String(requestId);
+    const ask = (reply: Omit<NonNullable<ReturnType<typeof this.pending.get>>, 'requestId'>, event: Omit<Extract<ChatEvent, { kind: 'approval' }>, 'kind' | 'approvalId'>) => {
+      this.pending.set(approvalId, { requestId, ...reply });
+      this.emit({ kind: 'approval', approvalId, ...event });
+    };
+    if (method === 'item/commandExecution/requestApproval') {
+      const listed: unknown[] = Array.isArray(params?.availableDecisions) ? params.availableDecisions : [];
+      const amendment = listed.find((d) => typeof d === 'object' && d !== null && 'acceptWithExecpolicyAmendment' in d);
+      const replies: Record<string, unknown> = { accept: { decision: 'accept' }, decline: { decision: 'decline' } }; // `decline` is not listed and works
+      const choices: ChatChoice[] = [
+        { id: 'accept', label: 'Allow', allow: true },
+        { id: 'decline', label: 'Deny', allow: false },
+      ];
+      if (amendment !== undefined && !this.child) {
+        replies.amend = { decision: amendment };
+        choices.push({ id: 'amend', label: `Always allow ${Array.isArray(params.proposedExecpolicyAmendment) ? params.proposedExecpolicyAmendment.join(' ') : 'this command'}`, allow: true });
+      }
+      if (listed.includes('cancel')) {
+        replies.cancel = { decision: 'cancel' };
+        choices.push({ id: 'cancel', label: 'Deny and stop the turn', allow: false });
+      }
+      // a command that reaches for the network says where
+      const network = text(params?.networkApprovalContext?.host) === undefined ? '' : ` (network: ${[text(params.networkApprovalContext.protocol), params.networkApprovalContext.host].filter((part) => part !== undefined).join(' ')})`;
+      ask({ replies, cancel: { decision: 'cancel' } }, { tool: 'command', arg: typeof params?.command === 'string' ? `${params.command}${network}` : undefined, choices });
+    } else if (method === 'item/fileChange/requestApproval') {
+      // the decisions are the same for every request (no list comes with it); a child is not offered the session-wide one, which raises what it may do
+      const replies: Record<string, unknown> = { accept: { decision: 'accept' }, decline: { decision: 'decline' }, cancel: { decision: 'cancel' } };
+      const choices: ChatChoice[] = [
+        { id: 'accept', label: 'Allow', allow: true },
+        { id: 'decline', label: 'Deny', allow: false },
+      ];
+      if (!this.child) {
+        replies.session = { decision: 'acceptForSession' };
+        choices.push({ id: 'session', label: 'Allow changes to these files for the session', allow: true });
+      }
+      choices.push({ id: 'cancel', label: 'Deny and stop the turn', allow: false });
+      ask({ replies, cancel: { decision: 'cancel' } }, { tool: 'apply_patch', arg: text(params?.reason) ?? this.filePaths.get(String(params?.itemId)), choices });
+    } else if (method === 'item/permissions/requestApproval') {
+      // Codex asks for more than its sandbox gives (a folder to write to, the network): what it names is what is granted, for the turn, or for the session
+      const granted = { fileSystem: params?.permissions?.fileSystem ?? null, network: params?.permissions?.network ?? null };
+      const replies: Record<string, unknown> = { allow: { permissions: granted, scope: 'turn' }, deny: { permissions: {}, scope: 'turn' } };
+      const choices: ChatChoice[] = [
+        { id: 'allow', label: 'Allow', allow: true },
+        { id: 'deny', label: 'Deny', allow: false },
+      ];
+      if (!this.child) {
+        replies.session = { permissions: granted, scope: 'session' };
+        choices.push({ id: 'session', label: 'Allow for the session', allow: true });
+      }
+      ask({ replies, cancel: replies.deny }, { tool: 'permissions', arg: permissionsText(params), choices });
+    } else if (method === 'item/tool/requestUserInput' && Array.isArray(params?.questions) && params.questions.length > 0) {
+      const asked = (params.questions as { id?: unknown; header?: unknown; question?: unknown; options?: { label?: unknown; description?: unknown }[] | null }[]).filter((q) => typeof q?.id === 'string' && typeof q.question === 'string');
+      // a question with no options is answered in the person's own words; the answers go back as Codex's ids
+      const questions: ChatQuestion[] = asked.map((q) => ({ question: q.question as string, header: typeof q.header === 'string' ? q.header : '', options: (q.options ?? []).map((o) => ({ label: String(o.label), description: typeof o.description === 'string' ? o.description : '' })), multiSelect: false }));
+      ask({ replies: { allow: {}, deny: { answers: {} } }, cancel: { answers: {} }, questions: asked.map((q) => ({ id: q.id as string, question: q.question as string })) }, { tool: 'AskUserQuestion', choices: [{ id: 'allow', label: 'Send answers', allow: true }, { id: 'deny', label: 'Skip', allow: false }], questions });
+    } else if (method === 'mcpServer/elicitation/request' && params?.serverName !== this.mcpServerName) {
+      // Another MCP server asking before it does something (Codex puts an MCP call's approval here too): the person allows or denies it, and a form is filled with what it offers
+      const accept = params?.mode === 'form' || params?.mode === undefined ? elicitedContent(params?.requestedSchema) : undefined;
+      if (accept === undefined) {
+        // a link to open, or a field that only the person can fill: `cancel`, not `decline`, which Codex's plugins may keep as the person's refusal
+        log.warn('an mcp server asked for input that cannot be answered here', { server: params?.serverName, mode: params?.mode });
+        this.respond(requestId, { action: 'cancel' });
+        return;
+      }
+      const replies: Record<string, unknown> = { allow: { action: 'accept', content: accept }, deny: { action: 'decline' } };
+      const choices: ChatChoice[] = [
+        { id: 'allow', label: 'Allow', allow: true },
+        { id: 'deny', label: 'Deny', allow: false },
+      ];
+      const persist: unknown = params?._meta?.persist;
+      if (!this.child && (persist === 'session' || (Array.isArray(persist) && persist.includes('session')))) {
+        replies.session = { action: 'accept', content: accept, _meta: { persist: 'session' } };
+        choices.push({ id: 'session', label: 'Allow for the session', allow: true });
+      }
+      ask({ replies, cancel: { action: 'cancel' } }, { tool: `mcp__${String(params?.serverName)}`, arg: text(params?.message), choices });
+    } else {
       // A request left unanswered holds the turn: say the method is not there.
       log.warn('codex asked for something this adapter does not handle', { method });
       this.transport.write(JSON.stringify({ id: requestId, error: { code: -32601, message: `Method not supported: ${method}` } }));
-      return;
     }
-    const listed: unknown[] = Array.isArray(params?.availableDecisions) ? params.availableDecisions : [];
-    const amendment = listed.find((d) => typeof d === 'object' && d !== null && 'acceptWithExecpolicyAmendment' in d);
-    const replies: Record<string, unknown> = { accept: { decision: 'accept' }, decline: { decision: 'decline' } }; // `decline` is not listed and works
-    const choices: ChatChoice[] = [
-      { id: 'accept', label: 'Allow', allow: true },
-      { id: 'decline', label: 'Deny', allow: false },
-    ];
-    if (amendment !== undefined && !this.child) {
-      replies.amend = { decision: amendment };
-      choices.push({ id: 'amend', label: `Always allow ${Array.isArray(params.proposedExecpolicyAmendment) ? params.proposedExecpolicyAmendment.join(' ') : 'this command'}`, allow: true });
-    }
-    if (listed.includes('cancel')) {
-      replies.cancel = { decision: 'cancel' };
-      choices.push({ id: 'cancel', label: 'Deny and stop the turn', allow: false });
-    }
-    const approvalId = String(requestId);
-    this.pending.set(approvalId, { requestId, replies, cancel: { decision: 'cancel' } });
-    this.emit({ kind: 'approval', approvalId, tool: 'command', arg: typeof params?.command === 'string' ? params.command : undefined, choices });
   }
 
   private translate(method: string, params: any): ChatEvent[] | Promise<ChatEvent[]> {
@@ -509,6 +623,31 @@ class CodexConversation implements ChatConversation {
       const output = texts.filter((t): t is string => typeof t === 'string' && t !== '').join('\n');
       return [{ kind: 'tool_end', callId: item.id, tool: mcpToolName(item), ...(output !== '' && { output: output.split('\n') }), status: item.status === 'completed' && !item.error ? 'ok' : 'err', ...own }];
     }
+    if (item.type === 'fileChange') return this.fileChange(started, item, own);
+    // what Codex proposes in plan mode: the plan is its answer
+    if (item.type === 'plan') return !started && typeof item.text === 'string' && item.text !== '' ? [{ kind: 'assistant', text: item.text, ...own }] : [];
+    if (item.type === 'webSearch') return started ? [{ kind: 'tool_start', callId: item.id, tool: 'WebSearch', ...(text(item.query) !== undefined && { arg: item.query }), ...own }] : [{ kind: 'tool_end', callId: item.id, tool: 'WebSearch', output: searchLines(item), status: 'ok', ...own }];
+    if (item.type === 'imageView') return started ? [{ kind: 'tool_start', callId: item.id, tool: 'ImageView', ...(text(item.path) !== undefined && { arg: item.path }), ...own }] : [{ kind: 'tool_end', callId: item.id, tool: 'ImageView', status: 'ok', ...own }];
+    if (item.type === 'imageGeneration') {
+      if (started) return [{ kind: 'tool_start', callId: item.id, tool: 'ImageGeneration', ...(text(item.revisedPrompt) !== undefined && { arg: item.revisedPrompt }), ...own }];
+      const failed = text(item.failure) !== undefined || item.status === 'failed';
+      return [{ kind: 'tool_end', callId: item.id, tool: 'ImageGeneration', output: [text(item.failure) ?? text(item.savedPath) ?? ''].filter((line) => line !== ''), status: failed ? 'err' : 'ok', ...own }];
+    }
+    if (item.type === 'dynamicToolCall') {
+      const tool = [text(item.namespace), String(item.tool)].filter((part) => part !== undefined).join('__');
+      if (started) return [{ kind: 'tool_start', callId: item.id, tool, ...(item.arguments !== undefined && { arg: JSON.stringify(item.arguments) }), ...own }];
+      const output = (Array.isArray(item.contentItems) ? item.contentItems : []).flatMap((c: { text?: unknown }) => (typeof c?.text === 'string' && c.text !== '' ? c.text.split('\n') : []));
+      return [{ kind: 'tool_end', callId: item.id, tool, ...(output.length > 0 && { output }), status: item.success === false || item.status === 'failed' ? 'err' : 'ok', ...own }];
+    }
+    if (item.type === 'contextCompaction') {
+      if (started) {
+        this.compactions.set(item.id, Date.now());
+        return [];
+      }
+      const at = this.compactions.get(item.id);
+      this.compactions.delete(item.id);
+      return [{ kind: 'compact', ...(at !== undefined && { ms: Date.now() - at }) }];
+    }
     if (item.type !== 'commandExecution') return [];
     const threadId = agent?.taskId ?? this.nativeId ?? '';
     if (started) {
@@ -522,7 +661,36 @@ class CodexConversation implements ChatConversation {
     if (terminal === undefined) return [end];
     this.terminals.delete(terminal.processId);
     const ms = typeof item.durationMs === 'number' && item.durationMs >= 0 ? item.durationMs : Date.now() - terminal.startedAt;
+    if (terminal.threadId === this.nativeId) {
+      const tail = typeof item.aggregatedOutput === 'string' ? [...item.aggregatedOutput.trimEnd()].slice(-2000).join('') : '';
+      queueMicrotask(() => this.wake(`Background command ${item.exitCode === 0 ? 'finished' : `failed (exit code ${String(item.exitCode ?? 'unknown')})`}: ${[...terminal.command].slice(0, 200).join('')}${tail === '' ? '' : `\n\nOutput:\n${tail}`}`));
+    }
     return [end, this.processEnded(terminal, item.status === 'completed' && item.exitCode === 0 ? 'completed' : 'failed', ms), ...this.backgroundChanged()];
+  }
+
+  /**
+   * A `fileChange` item is one edit call for each file it changes, named `apply_patch` as Codex names its patch tool: the app reads the diff of an edit from the lines of its
+   * output, in unified form. Codex gives the whole text of a file it adds or deletes, and a unified diff of one it updates.
+   */
+  private fileChange(started: boolean, item: { id: string; status?: unknown; changes?: unknown }, own: { parentCallId?: string }): ChatEvent[] {
+    const changes = (Array.isArray(item.changes) ? item.changes : []) as { path?: unknown; kind?: { type?: unknown; move_path?: unknown }; diff?: unknown }[];
+    const callId = (index: number) => (changes.length === 1 ? item.id : `${item.id}:${index}`);
+    const events: ChatEvent[] = [];
+    // a file that moves is named by both of its paths
+    const nameOf = (change: { path?: unknown; kind?: { type?: unknown; move_path?: unknown } } | undefined) => (text(change?.path) === undefined ? undefined : text(change?.kind?.move_path) === undefined ? (change!.path as string) : `${change!.path as string} → ${change!.kind!.move_path as string}`);
+    const open = (index: number) => events.push({ kind: 'tool_start', callId: callId(index), tool: 'apply_patch', ...(nameOf(changes[index]) !== undefined && { arg: nameOf(changes[index]) }), ...own });
+    if (started) {
+      if (changes.length > 0) this.fileCalls.add(item.id);
+      const paths = changes.flatMap((change) => (text(change.path) !== undefined ? [change.path as string] : []));
+      if (paths.length > 0) this.filePaths.set(item.id, paths.join(', '));
+      changes.forEach((_, index) => open(index));
+      return events;
+    }
+    this.filePaths.delete(item.id);
+    if (changes.length === 0) return [];
+    if (!this.fileCalls.delete(item.id)) changes.forEach((_, index) => open(index));
+    changes.forEach((change, index) => events.push({ kind: 'tool_end', callId: callId(index), tool: 'apply_patch', output: diffLines(change), status: item.status === 'completed' ? 'ok' : 'err', ...own }));
+    return events;
   }
 
   /** `agent` ran a tool: its `task` progress says which and how many. */
@@ -575,10 +743,24 @@ class CodexConversation implements ChatConversation {
     const meta = this.threads.get(threadId);
     const agent: Agent = { callId: call.id, taskId: threadId, ...(parent !== undefined && { parentCallId: parent.callId, parentTaskId: parent.taskId }), text: title ?? titleOf(call.prompt), ...((meta?.role ?? meta?.nickname) !== undefined && { agentType: meta?.role ?? meta?.nickname }), ended: false, tools: 0, tokens: 0, startedAt: Date.now() };
     this.agents.set(threadId, agent);
+    if (agent.agentType === undefined) this.nameAgent(agent);
     const events: ChatEvent[] = [this.taskEvent(agent, 'started')];
     for (const said of this.early.get(threadId) ?? []) events.push(...this.subagent(threadId, said.method, said.params));
     this.early.delete(threadId);
     return events;
+  }
+
+  /** The name Codex gave the subagent (`Popper`), which only `thread/read` of its thread tells: its type, once known. */
+  private nameAgent(agent: Agent) {
+    this.request('thread/read', { threadId: agent.taskId, includeTurns: false }).then(
+      (read) => {
+        const name = text(read?.thread?.agentRole) ?? text(read?.thread?.agentNickname);
+        if (this.closing || name === undefined || agent.agentType !== undefined) return;
+        agent.agentType = name;
+        if (!agent.ended) this.emit({ kind: 'task', callId: agent.callId, taskId: agent.taskId, state: 'progress', agentType: name });
+      },
+      (error) => log.warn('codex did not read a subagent\'s thread', { error: String(error) }),
+    );
   }
 
   /** The subagent's `task` event. */
@@ -596,7 +778,10 @@ class CodexConversation implements ChatConversation {
     if (ended === undefined) return agent.ended && (status === 'running' || status === 'pendingInit') ? this.reopen(agent) : [];
     if (agent.ended) return [];
     agent.ended = true;
-    return [this.taskEvent(agent, ended, text(message))];
+    const summary = text(message);
+    // a subagent of the conversation's own that came to its end, with the turn over: the agent is told what it returned
+    if ((ended === 'completed' || ended === 'failed') && agent.parentCallId === undefined) queueMicrotask(() => this.wake(`Subagent "${agent.text}" ${ended}.${summary === undefined ? '' : `\n\nResult:\n${[...summary].slice(0, 4000).join('')}`}`));
+    return [this.taskEvent(agent, ended, summary)];
   }
 
   private reopen(agent: Agent): ChatEvent[] {

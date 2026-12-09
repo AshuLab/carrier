@@ -188,18 +188,5 @@ public func worktreeClashRefusal(folder: String, repo: String?, among projects: 
     return nil
 }
 
-private func currentConfigURL() -> URL { URL(fileURLWithPath: configFilePath()) }
-
-/// The config file's bytes, read each time so a change in the file is followed; nil when it cannot be read.
-public func currentConfig() -> Data? { try? Data(contentsOf: currentConfigURL()) }
-
 /// The Carrier folder the app works with: `CARRIER_HOME` in its own environment, else `~/.carrier`.
 public func currentCarrierFolder() -> String { carrierFolder(environment: ProcessInfo.processInfo.environment, home: NSHomeDirectory()) }
-
-private func currentSessionsConfigURL() -> URL { URL(fileURLWithPath: CarrierPlaces().sessionsConfig) }
-
-/// The chat's `sessions.json`, read each time; nil when it is not there, an error when it is there and cannot be read.
-public func currentSessionsConfig() throws -> Data? {
-    let url = currentSessionsConfigURL()
-    return FileManager.default.fileExists(atPath: url.path) ? try Data(contentsOf: url) : nil
-}

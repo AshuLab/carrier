@@ -257,8 +257,7 @@ extension FixtureServer {
                 return Self.answer(id, ["title": "Regenerated title"])
             }
         case "regenerateTitles":
-            let whole = (try? ProvidersFile(folder: home).read()).flatMap { $0 }
-                .flatMap { (try? JSONSerialization.jsonObject(with: $0)) as? [String: Any] }
+            let whole = fileObject(CarrierPlaces(folder: home).providers)
             let chosen = whole?["textGenerator"] as? String
             let declared = (whole?["textGenerators"] as? [String: Any])?[chosen ?? ""] != nil
             guard chosen != nil, declared else {
@@ -280,11 +279,17 @@ extension FixtureServer {
             }
         case "getSessionsSettings":
             return getSessionsSettings(id)
+        case "getEngineConfig":
+            return getEngineConfig(id)
+        case "listForgeAgents":
+            return listForgeAgents(id)
+        case "listDoctorChecks":
+            return listDoctorChecks(id)
         case "editSessionsSettings":
             guard let changes = request?["changes"] as? [String: Any] else { break }
             return editSessionsSettings(id, changes)
         case "setAccounts", "addAccount", "editAccount", "removeAccount", "setTextGenerator":
-            switch fixtureProvidersChange(request ?? [:], home: home) {
+            switch fixtureProvidersChange(request ?? [:], home: home, uses: accountUses()) {
             case .data(let data): return Self.answer(id, data)
             case .refused(let reason): return Self.refused(id, reason.code ?? "request.invalid", reason.text, reason.params)
             }

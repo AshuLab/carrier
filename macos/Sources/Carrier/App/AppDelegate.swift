@@ -250,16 +250,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func startOnOpen(firstState state: ConnectionState) {
         let tried = triedStartOnOpen
         triedStartOnOpen = true
-        guard shouldStartOnOpen(
-            enabled: AppPreferences().value(Preference.engineStartOnOpen), firstState: state,
-            startReady: StartController.shared.missing.isEmpty && StartController.shared.refreshConfig(), fixture: fixtureServer != nil, alreadyTried: tried
-        ) else { return }
-        StartController.shared.start()
+        Task { @MainActor in
+            // whether the server has an `engine.json` is its answer, asked now
+            let exists = await StartController.shared.refreshConfig()
+            guard shouldStartOnOpen(
+                enabled: AppPreferences().value(Preference.engineStartOnOpen), firstState: state,
+                startReady: StartController.shared.missing.isEmpty && exists, fixture: fixtureServer != nil, alreadyTried: tried
+            ) else { return }
+            StartController.shared.start()
+        }
     }
 
     /// Coming back from Terminal, where the person may have just logged in or installed `carrier`, asks again. `carrier` is looked for on
     /// the disk each time, so a host that could not start for lack of it starts now, without a restart.
     func applicationDidBecomeActive(_ notification: Notification) {
+        Task { @MainActor in await StartController.shared.refreshConfig() }
         if SessionsHostStarter.shared.missing.isEmpty {
             Task { @MainActor in await AppHealth.check(.active) }
         } else {

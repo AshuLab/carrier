@@ -8,10 +8,10 @@ private func running() throws -> PanelSnapshot {
     try decodeSnapshot(Data(contentsOf: fixtures.appendingPathComponent("snapshot.json")))
 }
 
-private let file = Data(#"""
+private let file = #"""
 {"keep":"~/work","pollIntervalMinutes":2,"limits":{"maxReviews":7},"profiles":{"a":{"kind":"gh"}},
  "repos":[{"name":"AshuLab/carrier"},{"name":"acme/web","agents":{"author":{"profile":"other-bot"}}},{"name":"vemec/encaja"}]}
-"""#.utf8)
+"""#
 
 @Test(arguments: ["acme/web", "A-b_c.d/e.f-g", "a/..."])
 func anOwnerSlashNameIsARepoName(name: String) { #expect(isRepoName(name)) }
@@ -33,9 +33,8 @@ func anythingElseIsNot(name: String) { #expect(isRepoName(name) == false) }
 }
 
 @Test func theReposInTheFileAreRead() {
-    #expect(configRepoNames(json: file) == ["AshuLab/carrier", "acme/web", "vemec/encaja"])
-    #expect(configRepoNames(json: Data("{}".utf8)) == [])
-    #expect(configRepoNames(json: Data("[]".utf8)) == nil)
+    #expect(settings(file).repoNames == ["AshuLab/carrier", "acme/web", "vemec/encaja"])
+    #expect(settings("{}").repoNames == [])
 }
 
 @Test func theEpicsOfARepoAreCountedFromTheSnapshot() throws {

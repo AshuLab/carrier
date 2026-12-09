@@ -10,11 +10,11 @@ private func entry(_ key: String, _ name: String, type: String = "general", prof
 }
 
 @Test func theMapOfRolesAndTheReposOwnMapAreReadAsEntriesInTheOrderOfTheFile() throws {
-    let json = Data(#"{"profiles": {}, "agents": {"extraReviewers": {"zeta": {"type": "ux", "name": "Zeta", "profile": "p", "provider": "codex", "model": "m", "effort": "low", "persona": {"name": "Ada"}}, "alfa": {"type": "t", "name": "Alfa", "profile": "p", "provider": "codex"}}}, "repos": [{"name": "c/d"}, {"name": "a/b", "agents": {"extraReviewers": {"uno": {"type": "t", "name": "Uno", "profile": "p", "provider": "claude", "model": "m"}}}}]}"#.utf8)
+    let json = settings(#"{"profiles": {}, "agents": {"extraReviewers": {"zeta": {"type": "ux", "name": "Zeta", "profile": "p", "provider": "codex", "model": "m", "effort": "low", "persona": {"name": "Ada"}}, "alfa": {"type": "t", "name": "Alfa", "profile": "p", "provider": "codex"}}}, "repos": [{"name": "c/d"}, {"name": "a/b", "agents": {"extraReviewers": {"uno": {"type": "t", "name": "Uno", "profile": "p", "provider": "claude", "model": "m"}}}}]}"#)
     // the persona and failover steps are not carried: a repo's entry is the Reviewer's for them; a field the entry lacks is empty, and the engine refuses it by name
     #expect(rolesExtraEntries(config: json) == [entry("zeta", "Zeta", type: "ux", profile: "p", provider: "codex", model: "m", effort: "low"), entry("alfa", "Alfa", type: "t", profile: "p", provider: "codex", model: "")])
     #expect(repoOwnEntries(config: json, repo: "a/b") == [entry("uno", "Uno", type: "t", profile: "p", provider: "claude", model: "m")])
-    #expect(repoOwnEntries(config: json, repo: "c/d").isEmpty && repoOwnEntries(config: json, repo: "x/y").isEmpty && repoOwnEntries(config: Data("[]".utf8), repo: "a/b").isEmpty)
+    #expect(repoOwnEntries(config: json, repo: "c/d").isEmpty && repoOwnEntries(config: json, repo: "x/y").isEmpty && repoOwnEntries(config: settings("{}"), repo: "a/b").isEmpty)
 }
 
 @Test func theThreeChoicesEachSendOneRequest() {

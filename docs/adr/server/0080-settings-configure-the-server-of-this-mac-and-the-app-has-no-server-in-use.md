@@ -137,12 +137,19 @@ It is a pure state (`ProjectPageWrites`), so it is tested without the view.
 Deleted because nothing reaches it any more: the folder browser of Locate on a remote host, deleting the folder of a project on a remote host (`deleteFolderOnHost`, `ProjectFolderDeleteResult`, the client's `deleteProjectFolder`, and the words for it) and the remote branches of the Remove dialog and of Stop watching.
 The sessions service keeps its `deleteProjectFolder` and the other writes: `carrier config` and any other client of a host still use them.
 
-**The host answers the reads that the Settings pages still do on disk, and the app does not use them yet.**
+**The host answers the reads that the Settings pages did on disk, and the app asks them.**
 The sessions service has four reads where the Behavior, Watching, Roles, Identities, Providers and Health pages read This Mac's files: `getEngineConfig` (`engine.json` as the engine loads it, with its defaults and a revision), `providers` with the editor's fields and who uses each account, `listForgeAgents` (the Agent Forge bots by name, label and app id) and `listDoctorChecks` (the checks of `carrier doctor`, run on the host).
 They are named as ADR 0074 names reads and no capability announces them.
-The app still reads the files and runs `carrier doctor` until the Swift round makes the pages ask; the shapes are in [the spec](../../specs/server-front-door.md#what-is-done) (24).
+The shapes are in [the spec](../../specs/server-front-door.md#what-is-done) (24), and the app's use of them is item 25 there.
+The pages ask: one store for each read (`EngineConfigStore`, `ForgeAgentsStore`, `DoctorStore`, and the providers store that already was), kept for each host, and the Settings pages draw from This Mac's.
+A store asks when a page opens, when the app comes forward and after every save the app sends, and nothing polls the disk; a change made by hand on the host shows at the next of those.
+A page built on a read never shows a value of an earlier one: a host that does not answer is "The sessions service is not answering" (with Start Server when it is This Mac's), and a file the engine would not load is its own `config.problem` words.
+Whether Carrier is set up is `exists` of `getEngineConfig`, so `StartController` has no `engine.json` path.
+The app deleted its readers of the files: `currentConfig()`, `currentSessionsConfig()`, `ProvidersFile`, `forgeRegistryPath`, `EngineConfig(json:)` and the `carrier doctor` process with its 90 second wait.
+The doctor's wait is now above the host's 120 seconds (135), so what the person reads is the host's own `doctor.timedOut`.
 `getEngineConfig` is refused for a file the engine would not load, as a write is, and does not give a wrong value its default as `getSessionsSettings` does: the engine's schema has no fallback, and showing a default the engine does not run on would be wrong.
 Nothing with a credential is returned: `engine.json` and `providers.json` hold none, the forge registry is read through an allowlist, and the server's token file is not read over the wire, since it is the way into the server and of This Mac by nature, so the Server page keeps reading it from disk.
+The Server page's `carrier server status --json` and `launchctl`, and the sign-in that opens Terminal, stay local for the same reason: they are about This Mac's process and not about a configuration file.
 
 ## Alternatives considered
 

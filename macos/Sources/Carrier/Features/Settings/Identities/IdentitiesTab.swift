@@ -5,7 +5,7 @@ import SwiftUI
 
 /// The Identities page of Settings (docs/macos/settings-carrier.md#identities), two kinds of screen, each a place of the window's history (‹ ›): the list of
 /// every GitHub profile a role can sign as (the bots of the Agent Forge registry and the person's own gh login) with the roles that sign as each, and one
-/// identity's own screen (`SettingsPlace(.identities, path: [key])`, `RoleIdentity.key`). It reads `engine.json`, the registry and the doctor's checks
+/// identity's own screen (`SettingsPlace(.identities, path: [key])`, `RoleIdentity.key`). It reads what This Mac's server says: its `engine.json` (`getEngineConfig`), its Agent Forge registry (`listForgeAgents`) and the doctor's checks
 /// (`identitiesPage`, tested in `IdentitiesPageTests`) and writes nothing: a role picks its identity on its own screen. The doctor runs when the page opens,
 /// as Watching runs it, never in the background. The page has no automated test.
 struct IdentitiesTabView: View {
@@ -13,16 +13,12 @@ struct IdentitiesTabView: View {
     var place = SettingsPlace(.identities)
     var go: (SettingsPlace) -> Void = { _ in }
     @ObservedObject private var start = StartController.shared
-    /// the file and the registry as `load` read them; nil while the file does not read
-    @State private var configData: Data?
-    @State private var bots: ForgeBots?
-    /// `load` has read the files once: until then the page has nothing to say, not even that the engine is not configured
-    @State private var loaded = false
     private let doctor = AppHealth.doctor
 
+    /// nil while the server does not give the file (it does not answer, the file has a problem or there is none)
     private var page: IdentitiesPage? {
-        guard let configData, let bots else { return nil }
-        return identitiesPage(config: configData, bots: bots, doctor: doctor.state)
+        guard let file = EngineConfigStore.shared.file(host: HostConnections.shared.thisMac.id) else { return nil }
+        return identitiesPage(config: file, bots: AppHealth.forgeBots, doctor: doctor.state)
     }
 
     var body: some View {
@@ -32,8 +28,10 @@ struct IdentitiesTabView: View {
             if let page {
                 if let chosen { screen(chosen, page: page) } else { list(page) }
                 ReloadNote(ReloadStatus.shared)
-            } else if loaded {
-                Label(Copy.engineConfigUnreadable(), icon: .warningFilled)
+            } else if AppHealth.engineConfig.note() != nil {
+                ServerReadNotice(read: AppHealth.engineConfig) { load() }
+            } else if case .value = AppHealth.engineConfig {
+                Label(Copy.lifecycleEngineNotConfigured(), icon: .warningFilled)
                     .scaledFont(12).foregroundStyle(.orange)
             }
         }
@@ -48,9 +46,10 @@ struct IdentitiesTabView: View {
     }
 
     private func load() {
-        configData = currentConfig()
-        bots = forgeBots(registry: currentForgeRegistry())
-        loaded = true
+        Task {
+            await AppHealth.readEngineConfig()
+            await AppHealth.readForgeAgents()
+        }
     }
 
     // MARK: the list

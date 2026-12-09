@@ -7,12 +7,11 @@ private func object(_ data: Data?) -> [String: Any] {
 }
 
 @Test func aFileWithoutTheValuesReadsAsTheEnginesDefaults() {
-    #expect(EngineConfig(json: Data("{}".utf8)) == EngineConfig())
-    #expect(EngineConfig(json: Data("not json".utf8)) == EngineConfig())
+    #expect(EngineConfig(file: settings("{}")) == EngineConfig())
 }
 
 @Test func theValuesInTheFileAreRead() {
-    let config = EngineConfig(json: Data(#"{"pollIntervalMinutes":0.5,"logLevel":"debug","limits":{"maxConcurrentEpics":2,"maxExecutionHours":"unlimited"}}"#.utf8))
+    let config = EngineConfig(file: settings(#"{"pollIntervalMinutes":0.5,"logLevel":"debug","limits":{"maxConcurrentEpics":2,"maxExecutionHours":"unlimited"}}"#))
     #expect(config.pollIntervalMinutes == 0.5 && config.logLevel == "debug" && config.maxConcurrentEpics == 2)
     #expect(config.maxExecutionHours == nil && config.maxReviews == 5)
 }
@@ -37,8 +36,8 @@ private func object(_ data: Data?) -> [String: Any] {
 
 @Test func theFinishedWindowDefaultsTo15AndIsReadFromTheFile() {
     #expect(EngineConfig().finishedWindowDays == 15)
-    #expect(EngineConfig(json: Data("{}".utf8)).finishedWindowDays == 15)
-    #expect(EngineConfig(json: Data(#"{"finishedWindowDays":7}"#.utf8)).finishedWindowDays == 7)
+    #expect(EngineConfig(file: settings("{}")).finishedWindowDays == 15)
+    #expect(EngineConfig(file: settings(#"{"finishedWindowDays":7}"#)).finishedWindowDays == 7)
 }
 
 @Test func theFinishedWindowTakesWholeDaysFrom1To30() {
@@ -54,17 +53,15 @@ private func object(_ data: Data?) -> [String: Any] {
 }
 
 @Test func theRunTimeTakesUnlimitedOrANumberOfHours() throws {
-    #expect(EngineConfig(json: Data(#"{"limits":{"maxExecutionHours":"unlimited"}}"#.utf8)).maxExecutionHours == nil)
-    #expect(EngineConfig(json: Data(#"{"limits":{"maxExecutionHours":8}}"#.utf8)).maxExecutionHours == 8)
+    #expect(EngineConfig(file: settings(#"{"limits":{"maxExecutionHours":"unlimited"}}"#)).maxExecutionHours == nil)
+    #expect(EngineConfig(file: settings(#"{"limits":{"maxExecutionHours":8}}"#)).maxExecutionHours == 8)
 }
 
 @Test func anUndeclaredOrchestratorProfileStaysOnTheListUntilAnotherIsPicked() throws {
-    let file = Data(#"{"profiles":{"bot":{}},"orchestratorProfile":"gone"}"#.utf8)
-    let identity = try #require(EngineIdentity(config: file))
+    let identity = EngineIdentity(config: settings(#"{"profiles":{"bot":{"kind":"gh"}},"orchestratorProfile":"gone"}"#))
     #expect(identity.undeclared == "gone" && identity.choices == ["bot", "gone"] && identity.current == "gone")
 }
 
-@Test func theOrchestratorChoiceListsTheDefaultFirstAndAFileThatIsNotAnObjectHasNoIdentity() {
+@Test func theOrchestratorChoiceListsTheDefaultFirst() {
     #expect(EngineIdentity.options(nil, bundle: english.bundle, locale: english.locale).map(\.title) == ["Author's identity"])
-    #expect(EngineIdentity(config: Data("[]".utf8)) == nil)
 }

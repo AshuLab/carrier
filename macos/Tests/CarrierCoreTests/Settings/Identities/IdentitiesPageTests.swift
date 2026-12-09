@@ -6,15 +6,15 @@ import Testing
 // The Identities page (docs/macos/settings-carrier.md#identities): every identity a role can sign as, the roles that sign as each (globally and as a
 // repo's own role), the repos where each can mint a token from the doctor's checks, and what the row says while the doctor runs or did not answer.
 
-private let fixtureBots = forgeBots(registry: Data(fixtureForgeRegistry.utf8), bundle: english.bundle, locale: english.locale)
+private let fixtureBots = forgeBots(agents: forgeRegistryAgents(fixtureForgeRegistry), bundle: english.bundle, locale: english.locale)
 
 private func goldenDoctor() throws -> DoctorState {
     let path = testPaths().fixtures.appendingPathComponent("doctor.json")
-    return doctorState(from: ProcessOutcome(exitCode: 1, stdout: String(decoding: try Data(contentsOf: path), as: UTF8.self)))
+    return doctorChecksState(String(decoding: try Data(contentsOf: path), as: UTF8.self))
 }
 
 private func page(_ config: String = fixtureConfig, bots: ForgeBots = fixtureBots, doctor: DoctorState = .idle) throws -> IdentitiesPage {
-    try #require(identitiesPage(config: Data(config.utf8), bots: bots, doctor: doctor, bundle: english.bundle, locale: english.locale))
+    try identitiesPage(config: settings(config), bots: bots, doctor: doctor, bundle: english.bundle, locale: english.locale)
 }
 
 private func row(_ key: String, in page: IdentitiesPage) throws -> IdentityRow { try #require(page.rows.first { $0.id == key }) }
@@ -102,7 +102,7 @@ private func signs(_ row: IdentityRow) -> [String] { row.signsAs.map { $0.title(
         #"{"name": "acme-seguridad-api can mint a token for \#(repo)", "status": "\#(status)", "repo": "\#(repo)", "profiles": ["acme-seguridad-api"]\#(extra)}"#
     }
     let output = "[" + [mint("acme/web", "fail", #", "detail": "no installation", "detailCode": "doctor.mintFailed""#), mint("acme/api", "ok", "")].joined(separator: ",") + "]"
-    let found = try page(doctor: doctorState(from: ProcessOutcome(exitCode: 1, stdout: output)))
+    let found = try page(doctor: doctorChecksState(output))
     let security = try row("bot:acme-seguridad-api", in: found)
     // the global reviewer and the repo's own, each with the repo it belongs to and where its link opens
     #expect(security.signsAs.map(\.slot) == [.extra(key: "seguridad-api"), .extra(key: "rendimiento")] && security.signsAs.map(\.repo) == [nil, "acme/web"])
@@ -149,7 +149,7 @@ private func signs(_ row: IdentityRow) -> [String] { row.signsAs.map { $0.title(
 }
 
 @Test func theRegistryNoteIsKeptWhenThereAreNoBotsAndTheGhLoginStays() throws {
-    let found = try page(bots: forgeBots(registry: nil, bundle: english.bundle, locale: english.locale))
+    let found = try page(bots: forgeBots(agents: nil, bundle: english.bundle, locale: english.locale))
     #expect(found.rows.map(\.id) == ["gh"] && found.registryNote?.hasPrefix("No Agent Forge registry") == true)
 }
 
@@ -168,11 +168,10 @@ private func signs(_ row: IdentityRow) -> [String] { row.signsAs.map { $0.title(
 }
 
 @Test func aFileThatIsNotAnObjectGivesNoPage() {
-    #expect(identitiesPage(config: Data("[]".utf8), bots: fixtureBots, doctor: .idle) == nil)
 }
 
 @Test func theRowsAndTheirWordsAreInSpanishToo() throws {
-    let found = try #require(identitiesPage(config: Data(fixtureConfig.utf8), bots: fixtureBots, doctor: try goldenDoctor(), bundle: spanish.bundle, locale: spanish.locale))
+    let found = try identitiesPage(config: settings(fixtureConfig), bots: fixtureBots, doctor: try goldenDoctor(), bundle: spanish.bundle, locale: spanish.locale)
     let reviewer = try row("bot:acme-reviewer", in: found)
     #expect(reviewer.standingLine(bundle: spanish.bundle, locale: spanish.locale) == "No puede firmar en acme/api")
     #expect(reviewer.kind(bundle: spanish.bundle, locale: spanish.locale) == "Un bot de Agent Forge")

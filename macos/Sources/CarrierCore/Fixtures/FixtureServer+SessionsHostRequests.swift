@@ -203,8 +203,9 @@ extension FixtureServer {
     /// harness) with the file's display name, binary, folder; a harness the file gives no account is "found, not added".
     func providersReply() -> [String: Any] {
         var reply = chatProviders
-        let whole = (try? ProvidersFile(folder: home).read()).flatMap { $0 }
-            .flatMap { (try? JSONSerialization.jsonObject(with: $0)) as? [String: Any] }
+        let whole = fileObject(CarrierPlaces(folder: home).providers)
+        reply["fileExists"] = whole != nil
+        let uses = accountUses()
         let file = whole?["providers"] as? [String: [String: Any]] ?? [:]
         // the generator in use, as the host reads it: the entry `textGenerator` names
         reply["textGenerator"] = (whole?["textGenerator"] as? String).flatMap { name in
@@ -226,7 +227,8 @@ extension FixtureServer {
             var entry = golden.first { $0["name"] as? String == name }
                 ?? ["name": name, "harness": harness, "found": seen[harness] != nil, "path": seen[harness]?["path"] ?? "", "state": "unknown"]
             if entry["version"] == nil, let version = seen[harness]?["version"] as? String { entry["version"] = version }
-            for key in ["displayName", "command", "configDir"] { entry[key] = account[key] }
+            for key in ["displayName", "command", "configDir", "label", "icon", "color", "model", "provider", "autoCompact", "launchArgs", "idleCompaction"] { entry[key] = account[key] }
+            entry["uses"] = uses[name] ?? []
             return entry
         }
         let taken = Set(file.values.compactMap { $0["harness"] as? String })

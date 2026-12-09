@@ -30,7 +30,7 @@ private func golden(_ name: String) throws -> [String: Any] {
 
 @Test func theAppHasTheEnginesConfigDefaults() throws {
     let defaults = try JSONSerialization.data(withJSONObject: try #require(try golden("engine-config.json")["defaults"]))
-    #expect(EngineConfig(json: defaults) == EngineConfig())
+    #expect(EngineConfig(file: settings(defaults)) == EngineConfig())
 }
 
 @Test func theAppRefusesWhatTheEngineRefuses() throws {
@@ -40,7 +40,7 @@ private func golden(_ name: String) throws -> [String: Any] {
         let field = try #require(item["field"] as? String), valid = try #require(item["valid"] as? Bool)
         let path = field.split(separator: ".").map(String.init)
         let file: [String: Any] = path.count == 1 ? [path[0]: item["value"]!] : [path[0]: [path[1]: item["value"]!]]
-        let config = EngineConfig(json: try JSONSerialization.data(withJSONObject: file))
+        let config = EngineConfig(file: settings(try JSONSerialization.data(withJSONObject: file)))
         #expect((config.problems()[path.last!] == nil) == valid, "\(field) = \(item["value"]!)")
     }
 }

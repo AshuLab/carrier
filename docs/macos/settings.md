@@ -25,10 +25,33 @@ Behavior and Sessions keep what a Reset did before (the engine's eight values ba
 ## Where something that needs fixing shows
 
 What Carrier is missing (`carrier` or `node` not found, or being looked for) shows as a banner on the Server and Health pages only (Programs, where it is fixed, is on the Server page), and as a badge on the Server tile and the Health row in the sidebar; it no longer sits over every page.
-The Health row also shows a count of the doctor's failed checks, from the one run that opening the Settings window makes (`SettingsWindowController.show`, only when the window was closed; changing page, asking for another page of an open window and saving run nothing); a doctor that could not run, refused the config or found only warnings leaves no count, and a failure never opens a dialog and never blocks a page.
+The Health row also shows a count of the doctor's failed checks, from the one ask of `listDoctorChecks` that opening the Settings window makes (`SettingsWindowController.show`, only when the window was closed; changing page, asking for another page of an open window and saving run nothing); a doctor that could not answer, refused the config or found only warnings leaves no count, and a failure never opens a dialog and never blocks a page.
 Its tooltip says how many checks failed ("3 checks failed", `healthSidebarFailedChecks`, also in Spanish), and a repo of `engine.json` that is not a project of `projects.json` is one of those checks, with the engine stopped or running.
 
 A sessions service older than the app that a working session keeps alive (`SessionsHostStarter.restartAdvised`, [lifecycle](lifecycle.md#version-checks-and-replacement)) is said at the top of every page of Settings, in the same orange notice the Sessions section shows (`sessionsHostRestartNotice`: "The sessions service is older than Carrier", and to restart it when the session finishes); it is there while `restartAdvised` holds and not otherwise (`settingsRestartNotice`, `SessionsHostNoticeTests`), and a host that is idle is replaced as before.
+## What the pages read
+
+The pages of This Mac's server read from it, never from a file of their own ([ADR 0080](../adr/server/0080-settings-configure-the-server-of-this-mac-and-the-app-has-no-server-in-use.md#what-changed-after-step-4)).
+Each read is one request, kept by one store, and the page draws from the store:
+
+- Behavior, Watching, Roles, Identities, Engine and the Sessions rows of a session ask `getEngineConfig`, kept by `EngineConfigStore` (`CarrierCore/Settings/Engine/ServerRead.swift`, one entry for each host, This Mac's for Settings).
+  Its `config` is typed (`EngineSettings`): the pages are built from it and never from the file's text.
+- Roles, Watching and Identities ask `listForgeAgents` for the Agent Forge bots, kept by `ForgeAgentsStore`.
+- Providers, and the account pickers of Roles and Watching, ask `providers`, which also says each account's fields (for the editor) and who uses it, and whether the host has a `providers.json` at all (`fileExists`).
+- Health, Identities and Watching ask `listDoctorChecks`, kept by `DoctorStore`.
+- Start Carrier, the menu and the Engine page know whether Carrier is set up from `exists` of `getEngineConfig`.
+
+A page asks when it opens, when the app comes forward and after every save the app sends (`EngineConfigSender.afterSave`, the read-back of what the host now has).
+A file changed by hand on the host shows the next time one of those happens: there is no poll.
+`EngineConfigStore.configExists` is the one thing kept while the host does not answer, so that Start Carrier still knows the file was there.
+
+A host that does not answer is a state in words on the page, "The sessions service is not answering" with Start Server when This Mac's service is the one that is down (`ServerReadNotice`), and a file the engine would not load is the `config.problem` text with the key named.
+The page never shows a value of an earlier read in their place.
+With no `engine.json` on the host (`exists: false`) the pages say Carrier is not set up there, and show the engine's own defaults the host sent for the values.
+
+What stays on disk on purpose: the server's token (`ServerShareModel`), `carrier server status --json` and `launchctl` of the Server page, and the sign-in, which opens Terminal.
+The Engine page's Carrier folder, Logs and Start log rows are paths of this Mac and stay local.
+
 A save asks the host and nothing else: no request is checked against a list the host announces, and `carrier config` writes in its place only when no host answers and the host is This Mac's. A host that refuses a save says why in its own words, shown where the save's answer is shown; the page stays as it is.
 Settings are This Mac's server's and the app has no server in use ([ADR 0080](../adr/server/0080-settings-configure-the-server-of-this-mac-and-the-app-has-no-server-in-use.md)): Providers, Roles, Watching, Behavior, the Engine page's GitHub identity, the Sessions ages and Health read and write through This Mac's host connection (`EngineConfigSender.app` is `HostConnections.thisMacConfigSender`, `AppHealth` is built on `thisMac.client`), whichever host the app is looking at, and nothing a page sends goes to a remote host (`ThisMacSettingsTests`). When This Mac's sessions service does not answer, the save goes to `carrier config` on This Mac when the app has a `carrier` to run and is refused in words when it has none; a sender for a remote address that does not answer is refused in "The sessions service is not answering" (`app.sessionsService.notAnswering`, also in Spanish) and never writes This Mac's `engine.json` (`EngineConfigRequestsTests`).
 A Behavior change still waiting when the app quits follows the same rule: it is sent to the host that answers, and `carrier config` runs for it only when no host answers and the host is This Mac's; a remote host that does not answer leaves it unsaved, with a line in the log (`EngineConfigSender.commandBeforeQuit`).
@@ -90,7 +113,7 @@ The code map of the pages above, with what is tested; the sources are under `mac
 ### Providers
 
 What the person sees: [settings-app](settings-app.md#providers).
-The rows are `providersPage(_:config:chat:)` and `providersDirectory` (`ProvidersPage.swift`, `ProvidersDirectory.swift`; `Providers{Page,Directory}Tests`); views untested; what the page asks of `providers.json` (`ProvidersRequests.swift`, the five requests) is in `ProvidersFileTests`, `ProvidersRequestsTests` and `FixtureServerTests`.
+The rows are `providersPage(_:)` (the reply of `providers`, whose accounts carry the editor's fields and `uses`) and `providersDirectory` (`ProvidersPage.swift`, `ProvidersDirectory.swift`; `Providers{Page,Directory}Tests`); views untested; what the page asks of `providers.json` (`ProvidersRequests.swift`, the five requests) is in `ProvidersFileTests`, `ProvidersRequestsTests` and `FixtureServerTests`.
 
 ### The projects file
 
@@ -120,7 +143,7 @@ What the person sees: [settings-carrier](settings-carrier.md#roles).
 ### Identities
 
 What the person sees: [settings-carrier](settings-carrier.md#identities).
-`identitiesPage` (`CarrierCore/Settings/Identities/IdentitiesPage.swift`; `IdentitiesPageTests`, over the doctor's golden output), the checks it shares with Watching (`checkRow`, `isMintCheck`, `doctorNote` in `Watching/RepoChecks.swift`; `RepoChecksTests`); views untested.
+`identitiesPage` (`CarrierCore/Settings/Identities/IdentitiesPage.swift`; `IdentitiesPageTests`, over the golden checks of `listDoctorChecks`), the checks it shares with Watching (`checkRow`, `isMintCheck`, `doctorNote` in `Watching/RepoChecks.swift`; `RepoChecksTests`); views untested.
 
 ### Sessions
 

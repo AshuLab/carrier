@@ -8,13 +8,13 @@ private func englishChecks(repo: String, roles: [RepoRoleRow], doctor: DoctorSta
 
 // "Ready for Carrier": the four rows of a repo from the doctor's checks, the role-to-check match and what reads as waiting.
 
-private let config = Data(#"""
+private let config = settings(#"""
 {"repos":[{"name":"o/r"},{"name":"o/own","agents":{"reviewer":{"profile":"bot-b"}}}],
  "profiles":{"me":{"kind":"gh"},"bot-a":{"kind":"forge"},"bot-b":{"kind":"forge"},"bot-c":{"kind":"forge"}},
  "agents":{"author":{"profile":"bot-a"},"reviewer":{"profile":"bot-c"}}}
-"""#.utf8)
+"""#)
 
-private func roles(_ repo: String) -> [RepoRoleRow] { repoRoles(json: config, repo: repo)?.rows ?? [] }
+private func roles(_ repo: String) -> [RepoRoleRow] { repoRoles(config: config, repo: repo).rows }
 
 private func mint(_ agent: String, _ repo: String, _ profiles: [String], _ status: DoctorCheck.Status = .ok, detail: String? = nil, fix: String? = nil) -> DoctorCheck {
     DoctorCheck(name: "forge agent \(agent) can mint a token for \(repo)", status: status, detail: detail, fix: fix, repo: repo, profiles: profiles)
@@ -95,13 +95,13 @@ private func summary(_ checks: RepoChecks) -> [String] {
 
 @Test func theGoldenDoctorOutputOfTheFixtureShowsEachKindOfRowOnTheFixtureRepos() throws {
     let path = testPaths().fixtures.appendingPathComponent("doctor.json")
-    let doctor = doctorState(from: ProcessOutcome(exitCode: 1, stdout: String(decoding: try Data(contentsOf: path), as: UTF8.self)))
-    let fixture = Data(fixtureConfig.utf8)
+    let doctor = doctorChecksState(String(decoding: try Data(contentsOf: path), as: UTF8.self))
+    let fixture = settings(fixtureConfig)
     func found(_ repo: String) -> [RepoCheckRow.Status] {
-        englishChecks(repo: repo, roles: repoRoles(json: fixture, repo: repo)?.rows ?? [], doctor: doctor).rows.map(\.status)
+        englishChecks(repo: repo, roles: repoRoles(config: fixture, repo: repo).rows, doctor: doctor).rows.map(\.status)
     }
     // the repo whose owner has no installed bot offers Use another identity on its failed sign check
-    let api = englishChecks(repo: "acme/api", roles: repoRoles(json: fixture, repo: "acme/api")?.rows ?? [], doctor: doctor)
+    let api = englishChecks(repo: "acme/api", roles: repoRoles(config: fixture, repo: "acme/api").rows, doctor: doctor)
     #expect(api.rows.map(\.anotherIdentity) == [nil, nil, .reviewer, nil])
     #expect(found("acme/web") == [.ok, .ok, .ok, .ok])
     #expect(found("acme/api") == [.ok, .ok, .fail, .fail])

@@ -19,12 +19,12 @@ private struct Home {
     }
 
     func rows(_ slot: RoleSlot) throws -> [RoleRow] {
-        let page = try #require(rolesPage(config: Data(contentsOf: URL(fileURLWithPath: places.engineConfig)), providers: nil, bots: ForgeBots(names: []), bundle: english.bundle, locale: english.locale))
+        let page = try rolesPage(config: try settings(contentsOf: URL(fileURLWithPath: places.engineConfig)), accounts: defaultAccounts, bots: ForgeBots(names: []), bundle: english.bundle, locale: english.locale)
         return page.rows.filter { $0.slot == slot }
     }
 
     func stages(_ slot: RoleSlot) throws -> [StageSkill] {
-        let page = try #require(rolesPage(config: Data(contentsOf: URL(fileURLWithPath: places.engineConfig)), providers: nil, bots: ForgeBots(names: []), bundle: english.bundle, locale: english.locale))
+        let page = try rolesPage(config: try settings(contentsOf: URL(fileURLWithPath: places.engineConfig)), accounts: defaultAccounts, bots: ForgeBots(names: []), bundle: english.bundle, locale: english.locale)
         return try #require(page.rows.first { $0.slot == slot }).resolvedStages(bundle: english.bundle, locale: english.locale).map(\.skill)
     }
 

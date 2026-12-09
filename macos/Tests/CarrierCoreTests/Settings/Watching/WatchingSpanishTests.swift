@@ -58,13 +58,13 @@ private func running() throws -> PanelSnapshot { try decodeSnapshot(Data(content
 
 // MARK: ready for Carrier
 
-private let config = Data(#"""
+private let config = settings(#"""
 {"repos":[{"name":"o/r"}],
  "profiles":{"me":{"kind":"gh"},"bot-a":{"kind":"forge"},"bot-c":{"kind":"forge"}},
  "agents":{"author":{"profile":"bot-a"},"reviewer":{"profile":"bot-c"}}}
-"""#.utf8)
+"""#)
 
-private func roles() -> [RepoRoleRow] { repoRoles(json: config, repo: "o/r")?.rows ?? [] }
+private func roles() -> [RepoRoleRow] { repoRoles(config: config, repo: "o/r").rows }
 
 @Test func theFourChecksOfARepoAreNamedInSpanishAndWaitingSaysItHasNotBeenChecked() {
     let waiting = repoChecks(repo: "o/r", roles: roles(), doctor: .checks([]), bundle: b, locale: l)

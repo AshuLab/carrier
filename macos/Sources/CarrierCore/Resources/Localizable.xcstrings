@@ -21821,23 +21821,6 @@
         }
       }
     },
-    "engineConfigUnreadable": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The engine is not configured: engine.json in the Carrier folder is missing or is not a JSON object."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El motor no está configurado: engine.json no está en la carpeta de Carrier o no es un objeto JSON."
-          }
-        }
-      }
-    },
     "engineConfirmStopDetail": {
       "extractionState": "manual",
       "localizations": {
@@ -30526,40 +30509,6 @@
         }
       }
     },
-    "healthDoctorBadOutput": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "carrier doctor printed something that is not its checks"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "carrier doctor imprimió algo que no son sus comprobaciones"
-          }
-        }
-      }
-    },
-    "healthDoctorBadOutputExit %lld": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "carrier doctor printed something that is not its checks (exit %1$lld)"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "carrier doctor imprimió algo que no son sus comprobaciones (salida %1$lld)"
-          }
-        }
-      }
-    },
     "healthDoctorCouldNotCheck %@": {
       "extractionState": "manual",
       "localizations": {
@@ -30573,23 +30522,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "No se pudo comprobar: %1$@"
-          }
-        }
-      }
-    },
-    "healthDoctorNoCarrier": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "carrier was not found (or node, for a carrier that is a script)"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "no se encontró carrier (ni node, si carrier es un script)"
           }
         }
       }
@@ -30611,40 +30543,6 @@
         }
       }
     },
-    "healthDoctorNoChecksExit %lld": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "carrier doctor printed no checks (exit %1$lld)"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "carrier doctor no imprimió comprobaciones (salida %1$lld)"
-          }
-        }
-      }
-    },
-    "healthDoctorNotStarted %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "carrier doctor could not start: %1$@"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "carrier doctor no pudo iniciarse: %1$@"
-          }
-        }
-      }
-    },
     "healthDoctorRefused %@": {
       "extractionState": "manual",
       "localizations": {
@@ -30658,23 +30556,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Carrier rechaza la configuración: %1$@"
-          }
-        }
-      }
-    },
-    "healthDoctorTimedOut %lld": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "carrier doctor did not finish in %1$lld seconds and was stopped"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "carrier doctor no terminó en %1$lld segundos y se detuvo"
           }
         }
       }

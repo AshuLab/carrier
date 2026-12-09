@@ -41,11 +41,11 @@ struct SettingsSidebar: View {
     /// The providers, accounts and servers of this Mac, which the static index cannot know: the Providers page's own answer, when it has one.
     private var providersEntries: [SettingsEntry] {
         guard case .reply(let reply) = AppHealth.providers.outcome, reply.problem == nil else { return [] }
-        return providersSearchEntries(providersPage(reply, config: currentConfig(), sessions: try? currentSessionsConfig()))
+        return providersSearchEntries(providersPage(reply))
     }
 
     /// The extra reviewers of the file, by name, which the static index cannot know.
-    private var rolesEntries: [SettingsEntry] { currentConfig().map { rolesSearchEntries(config: $0) } ?? [] }
+    private var rolesEntries: [SettingsEntry] { EngineConfigStore.shared.file(host: HostConnections.shared.thisMac.id).map { rolesSearchEntries(config: $0) } ?? [] }
 
     /// What the search found, under the pages it is in; choosing one opens the page and shows the row.
     @ViewBuilder private var results: some View {

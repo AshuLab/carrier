@@ -18,7 +18,6 @@ import Observation
     public private(set) var retitleOutcome: RetitleOutcome?
 
     @ObservationIgnored private let host: SessionsHost
-    @ObservationIgnored private let file: () -> ProvidersFile
     @ObservationIgnored private let log: (String) -> Void
     @ObservationIgnored private let status: ReloadStatus
     /// The language the words the store says are in: the app's, and a test's own.
@@ -27,15 +26,13 @@ import Observation
     /// The look at the host after a write.
     @ObservationIgnored private var follow: Task<Void, Never>?
 
-    /// `file` is looked up at each use, so the Carrier folder is the one the app has then; the app only reads it (a change is a request to `host`, ADR 0053).
-    /// `host` is This Mac's server: the Providers page is its page, and `file` is its `providers.json` (docs/adr/server/0080).
+    /// `host` is This Mac's server: the Providers page is its page, and it says what its `providers.json` holds (`providers`, docs/adr/server/0080); a change is a request to it (ADR 0053).
     public init(
-        host: SessionsHost, file: @escaping () -> ProvidersFile = ProvidersFile.current,
+        host: SessionsHost,
         log: @escaping (String) -> Void = { FileHandle.standardError.write(Data("carrier: \($0)\n".utf8)) },
         status: ReloadStatus? = nil, bundle: Bundle? = nil, locale: Locale = .current
     ) {
         self.host = host
-        self.file = file
         self.log = log
         self.status = status ?? .shared
         self.bundle = bundle
@@ -46,11 +43,10 @@ import Observation
     /// it asks for nothing either (an empty file would leave the roles' default accounts undeclared), and a host that cannot answer is not guessed at.
     /// Always This Mac's server: the file it looks for is This Mac's, whichever host the app is looking at, and a remote host's accounts are written by whoever edits that host, never here (docs/adr/server/0080).
     public func createFileIfMissing() async {
-        guard file().exists == false else { return }
         await load()
-        guard case .reply(let reply) = outcome, reply.problem == nil else { return }
+        guard case .reply(let reply) = outcome, reply.problem == nil, reply.fileExists == false else { return }
         let found = reply.accounts.filter(\.found).map { DetectedAccount(name: $0.name, harness: $0.harness) }
-        guard found.isEmpty == false, file().exists == false else { return }
+        guard found.isEmpty == false else { return }
         do {
             let saved = try await host.changeProviders(.setAccounts(found))
             status.record(saved.outcome)
@@ -105,10 +101,16 @@ import Observation
         return Copy.providersWriteFailed(bundle: bundle, locale: locale)
     }
 
+    /// The editor's fields of the account `name`, as the host says its `providers.json` has them; nil when the host has no such file or account, and the editor then writes nothing.
+    public func draft(of name: String) -> AccountDraft? {
+        guard case .reply(let reply) = outcome, reply.fileExists, let account = reply.accounts.first(where: { $0.name == name }) else { return nil }
+        return AccountDraft(account: account)
+    }
+
     /// A quiet line when another account of `harness` already has this config folder, which makes it the same login and not a new one; nil otherwise.
     public func sharedFolderNote(configDir: String, harness: String, except name: String? = nil) -> String? {
-        let json = (try? file().read()).flatMap { $0 }
-        return accountSharingFolder(configDir: configDir, harness: harness, except: name, in: json).map { Copy.providersSharedFolder(name: $0, bundle: bundle, locale: locale) }
+        guard case .reply(let reply) = outcome else { return nil }
+        return accountSharingFolder(configDir: configDir, harness: harness, except: name, among: reply.accounts).map { Copy.providersSharedFolder(name: $0, bundle: bundle, locale: locale) }
     }
 
     /// The Add account of a tool: a new account with a name and, when given, a config folder.

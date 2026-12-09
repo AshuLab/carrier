@@ -238,20 +238,27 @@ public struct EngineConfigSender {
     public let hostAddress: () -> ServiceAddress
     /// nil in a context that makes no request through `carrier`.
     public let launcher: CarrierConfigLauncher?
+    /// Run when a change was saved, before `send` answers: the pages read the host's `engine.json` back (`getEngineConfig`) so they show what is there, whoever wrote it.
+    public let afterSave: (@Sendable () async -> Void)?
 
     /// There is no default address: every sender is for a host somebody named (the app's Settings pages name This Mac's, `HostConnections.thisMacConfigSender`).
-    public init(hostAddress: @escaping () -> ServiceAddress, launcher: CarrierConfigLauncher? = nil) {
-        (self.hostAddress, self.launcher) = (hostAddress, launcher)
+    public init(hostAddress: @escaping () -> ServiceAddress, launcher: CarrierConfigLauncher? = nil, afterSave: (@Sendable () async -> Void)? = nil) {
+        (self.hostAddress, self.launcher, self.afterSave) = (hostAddress, launcher, afterSave)
     }
 
     /// Answers when the file is saved and the engine has run on it, or kept its settings (the reply says which); throws `ControlError.remote` with the code and the key
     /// path and kind of problem when the file's schema refuses the change, the file left as it was.
     public func send(_ change: EngineConfigChange) async throws -> EngineConfigReply {
         let target = hostAddress()
-        if let reply = try await sendToHost(change, at: target) { return reply }
+        if let reply = try await sendToHost(change, at: target) {
+            await afterSave?()
+            return reply
+        }
         guard target.isLocal else { throw ControlError.remote(.hostNotAnswering) }
         guard let launcher else { throw ControlError.remote(.configNotRun) }
-        return try await launcher.run(change.request, as: EngineConfigReply.self)
+        let reply = try await launcher.run(change.request, as: EngineConfigReply.self)
+        await afterSave?()
+        return reply
     }
 
     /// The host's answer; nil, with nothing sent, when no process answers.

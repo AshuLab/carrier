@@ -9,26 +9,16 @@ extension RepoExtraReviewer: Identifiable {
 }
 
 /// The reviewers of the map `agents.extraReviewers` of `config`, as the file has them and in its order (an entry that lacks a field has it empty, so the engine refuses it by name when the map is sent).
-public func rolesExtraEntries(config: Data) -> [RepoExtraReviewer] {
-    guard let file = (try? JSONSerialization.jsonObject(with: config)) as? [String: Any] else { return [] }
-    let map = (file["agents"] as? [String: Any])?["extraReviewers"] as? [String: Any] ?? [:]
-    return entries(map, keys: jsonKeys(in: config, at: ["agents", "extraReviewers"]) ?? [])
-}
+public func rolesExtraEntries(config: EngineSettings) -> [RepoExtraReviewer] { entries(config.agents.extraReviewers) }
 
 /// The reviewers of `repo`'s own map, in the order of the file; empty when it has no map or an empty one.
-public func repoOwnEntries(config: Data, repo: String) -> [RepoExtraReviewer] {
-    guard let file = (try? JSONSerialization.jsonObject(with: config)) as? [String: Any],
-        let position = (file["repos"] as? [[String: Any]])?.firstIndex(where: { $0["name"] as? String == repo }),
-        let map = ((file["repos"] as? [[String: Any]])?[position]["agents"] as? [String: Any])?["extraReviewers"] as? [String: Any]
-    else { return [] }
-    return entries(map, keys: jsonKeys(in: config, at: ["repos", String(position), "agents", "extraReviewers"]) ?? [])
-}
+public func repoOwnEntries(config: EngineSettings, repo: String) -> [RepoExtraReviewer] { entries(config.repos.first { $0.name == repo }?.agents?.extraReviewers) }
 
-private func entries(_ map: [String: Any], keys: [String]) -> [RepoExtraReviewer] {
-    keys.compactMap { key in
-        guard let entry = map[key] as? [String: Any] else { return nil }
-        func text(_ field: String) -> String { entry[field] as? String ?? "" }
-        return RepoExtraReviewer(key: key, type: text("type"), name: text("name"), profile: text("profile"), provider: text("provider"), model: text("model"), effort: (entry["effort"] as? String).flatMap { $0.isEmpty ? nil : $0 })
+private func entries(_ map: OrderedMap<EngineSettings.Agent>?) -> [RepoExtraReviewer] {
+    (map?.entries ?? []).map { key, entry in
+        RepoExtraReviewer(
+            key: key, type: entry.type ?? "", name: entry.name ?? "", profile: entry.profile ?? "", provider: entry.provider ?? "", model: entry.model ?? "",
+            effort: entry.effort.flatMap { $0.isEmpty ? nil : $0 })
     }
 }
 

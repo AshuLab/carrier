@@ -87,7 +87,10 @@ public actor ServiceConnection {
     /// The `data` of an ok reply as `Reply`; a reply with no `data` (or `null`) is read as `null`, which a `Reply` that reads nothing accepts.
     private static func data<Reply: Decodable>(of line: Data, as type: Reply.Type) throws -> Reply {
         do {
-            if let data = try JSONDecoder().decode(Answer<Reply>.self, from: line).data { return data }
+            // the bytes go with the decoder: a reply holds maps the server orders, which a dictionary cannot keep (`OrderedMap`)
+            let decoder = JSONDecoder()
+            decoder.userInfo[.rawReply] = line
+            if let data = try decoder.decode(Answer<Reply>.self, from: line).data { return data }
             return try JSONDecoder().decode(Reply.self, from: Data("null".utf8))
         } catch {
             throw ControlError.badLine

@@ -114,11 +114,6 @@ public struct ProviderIdentity: Equatable {
         self.color = color.flatMap(AccountColor.init(rawValue:))
         self.label = label.map { $0.trimmingCharacters(in: .whitespaces) }.flatMap { $0.isEmpty || $0.count > Self.labelLimit ? nil : $0 }
     }
-
-    /// From an account object of a `providers.json` the app reads to edit it (the Providers page's editor: This Mac's file).
-    public init(account: [String: Any]) {
-        self.init(icon: account["icon"] as? String, color: account["color"] as? String, label: account["label"] as? String)
-    }
 }
 
 /// What an account's mark is drawn from: the SF Symbol of its glyph, or the letter it was given (`initials`, the first of the name it is shown

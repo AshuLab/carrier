@@ -98,26 +98,20 @@ public enum StartResult: Equatable {
     case failed(LaunchFailure)
 }
 
-/// The Start Carrier action: one start at a time, only with an `engine.json`.
+/// The Start Carrier action: one start at a time, only with an `engine.json` on the server (the caller says whether it has one: it is the host's file, which the app asks about, never reads).
 public final class CarrierStart: @unchecked Sendable {
     private let launcher: CarrierLauncher
-    private let configPath: () -> String
     private let lock = NSLock()
     private var running = false
     /// Called, on the thread that changed it, when a start begins and when it ends.
     public var onStartingChange: ((Bool) -> Void)?
 
-    public init(launcher: CarrierLauncher, configPath: @escaping () -> String = { configFilePath() }) {
-        (self.launcher, self.configPath) = (launcher, configPath)
-    }
+    public init(launcher: CarrierLauncher) { self.launcher = launcher }
 
     public var starting: Bool { lock.withLock { running } }
 
-    /// Whether the Carrier folder has its `engine.json`; without it the engine does not start.
-    public func configExists() -> Bool { FileManager.default.fileExists(atPath: configPath()) }
-
-    public func start(_ command: StartCommand?, retry: StartRetry? = nil) async -> StartResult {
-        guard configExists(), let command, begin() else { return .notStarted }
+    public func start(_ command: StartCommand?, configExists: Bool, retry: StartRetry? = nil) async -> StartResult {
+        guard configExists, let command, begin() else { return .notStarted }
         defer { end() }
         if let failure = await launcher.launch(command, retry: retry) { return .failed(failure) }
         return .up

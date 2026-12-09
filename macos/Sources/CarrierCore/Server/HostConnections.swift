@@ -66,8 +66,8 @@ import Observation
     /// The sender of the changes of `engine.json` for This Mac's server, the one the Settings pages write through: it asks This Mac's sessions service, and when
     /// that does not answer it runs `carrier config` through `launcher` (the app's), never anything for a remote host (docs/adr/server/0080).
     public func thisMacConfigSender(launcher: CarrierConfigLauncher? = nil) -> EngineConfigSender {
-        let address = thisMac.client.address
-        return EngineConfigSender(hostAddress: address, launcher: launcher)
+        let (id, client) = (thisMac.id, thisMac.client)
+        return EngineConfigSender(hostAddress: client.address, launcher: launcher, afterSave: { await EngineConfigStore.shared.refresh(host: id, client: client) })
     }
 
     /// Reads every host's sessions list now and not at the end of the wait.

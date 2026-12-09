@@ -68,9 +68,3 @@ public func behaviorGroups(bundle: Bundle? = nil, locale: Locale = .current) -> 
         ]),
     ]
 }
-
-/// Whether the file has a lead reviewer (`agents.leadReviewer`); Lead rounds means nothing until it has one.
-public func fileHasLeadReviewer(json: Data) -> Bool {
-    let file = (try? JSONSerialization.jsonObject(with: json)) as? [String: Any]
-    return (file?["agents"] as? [String: Any])?["leadReviewer"] is [String: Any]
-}

@@ -58,7 +58,7 @@ private func sameJSON(_ a: Data, _ b: Data) throws -> Bool {
     defer { server.stop() }
     let client = try #require(ControlClient.connect(path: server.sessionsSocketPath))
     _ = try client.hello()
-    _ = fixtureProvidersChange(["cmd": "setAccounts", "accounts": [["name": "agy", "harness": "agy"]]], home: server.home)
+    _ = fixtureProvidersChange(["cmd": "setAccounts", "accounts": [["name": "agy", "harness": "agy"]]], home: server.home, uses: [:])
     let reply = try JSONDecoder().decode(HostProviders.self, from: client.request("providers"))
     #expect(reply.unadded.isEmpty && reply.accounts.map(\.name) == ["claude", "claude-work", "codex", "agy"])
     #expect(reply.accounts.last?.harness == "agy" && reply.accounts.last?.found == true)
@@ -274,7 +274,7 @@ private func listed(_ host: SessionsClient, _ folder: String) async throws -> Pr
     let host = SessionsClient(socketPath: { server.sessionsSocketPath })
     await #expect(throws: ControlError.remote(Refusal(code: "title.noGenerator", text: "Could not write titles: no text generator is chosen; choose one in Providers"))) { _ = try await host.regenerateTitles() }
 
-    _ = fixtureProvidersChange(["cmd": "setTextGenerator", "choice": ["server": "ollama", "model": "qwen3:8b"]], home: server.home)
+    _ = fixtureProvidersChange(["cmd": "setTextGenerator", "choice": ["server": "ollama", "model": "qwen3:8b"]], home: server.home, uses: [:])
     let started = try await host.regenerateTitles()
     #expect(started > 0)
     #expect(try await host.regenerateTitles() == 0)
@@ -396,7 +396,7 @@ private func listed(_ host: SessionsClient, _ folder: String) async throws -> Pr
     config.maxLeadRounds = 2
     config.maxExecutionHours = nil
     #expect(try await sender.send(.behavior(config)).outcome == .applied)
-    #expect(try EngineConfig(json: Data(contentsOf: URL(fileURLWithPath: file))) == config)
+    #expect(try EngineConfig(file: settings(contentsOf: URL(fileURLWithPath: file))) == config)
     #expect(try (written()["limits"] as? [String: Any])?.keys.sorted() == ["maxExecutionHours", "maxLeadRounds", "maxReviews"] && written()["pollIntervalMinutes"] == nil)
     #expect(try await sender.send(.behavior(EngineConfig())).outcome == .applied)
     #expect(try written()["limits"] == nil && written()["logLevel"] == nil)
@@ -438,7 +438,7 @@ private func listed(_ host: SessionsClient, _ folder: String) async throws -> Pr
     var config = EngineConfig()
     config.logLevel = "debug"
     #expect(try await sender.send(.behavior(config)).outcome == .nobody)
-    #expect(try EngineConfig(json: Data(contentsOf: URL(fileURLWithPath: file))) == config)
+    #expect(try EngineConfig(file: settings(contentsOf: URL(fileURLWithPath: file))) == config)
     let names = try #require((JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: file))) as? [String: Any])?["repos"] as? [[String: Any]]).compactMap { $0["name"] as? String }
     #expect(names == ["acme/api", "new/one"])
     #expect(server.sessionsRequests["setWatchedRepos"] == 1 && server.sessionsRequests["editBehavior"] == 1 && server.engineRequests.isEmpty)
@@ -774,7 +774,7 @@ private struct ScratchEngine {
     let server = try FixtureServer(fixtures: testPaths().fixtures.path)
     defer { server.stop() }
     let file = ProvidersFile(folder: server.home)
-    let store = ProvidersStore(host: SessionsClient(socketPath: { server.sessionsSocketPath }), file: { file }, log: { _ in }, status: ReloadStatus(), bundle: english.bundle, locale: english.locale)
+    let store = ProvidersStore(host: SessionsClient(socketPath: { server.sessionsSocketPath }), log: { _ in }, status: ReloadStatus(), bundle: english.bundle, locale: english.locale)
     await store.load()
     #expect(await store.addAccount(name: "claude-two", harness: "claude", configDir: "~/.claude-two"))
     await store.settled()

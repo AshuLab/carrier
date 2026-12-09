@@ -19,7 +19,7 @@ struct AccountEditor: View {
     @State private var draft: AccountDraft
     @State private var saved: AccountDraft
     private enum Picking { case icon, color }
-    /// Whether providers.json has this account: what the fields show is read from it, and an account it does not have has nothing to edit.
+    /// Whether the host's providers.json has this account (`providers`): what the fields show is what it says, and an account it does not have has nothing to edit.
     private let inFile: Bool
 
     init(account: ProviderAccount, harness: String, store: ProvidersStore, close: @escaping () -> Void) {
@@ -27,8 +27,7 @@ struct AccountEditor: View {
         self.harness = harness
         self.store = store
         self.close = close
-        let current = (try? ProvidersFile.current().read()).flatMap { $0 }
-        let stored = accountDraft(named: account.name, in: current)
+        let stored = store.draft(of: account.name)
         inFile = stored != nil
         let draft = stored ?? AccountDraft()
         _draft = State(initialValue: draft)

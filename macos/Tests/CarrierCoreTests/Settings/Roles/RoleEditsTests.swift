@@ -60,7 +60,7 @@ private actor Sent {
 
 @Test func theOfferCountsTheExtraReviewersOfThePage() throws {
     let config = #"{"profiles": {}, "agents": {"author": {"profile": "a", "provider": "claude", "model": "m"}, "extraReviewers": {"a": {"type": "ux", "name": "A", "profile": "a", "provider": "claude", "model": "m"}, "b": {"type": "ux", "name": "B", "profile": "a", "provider": "claude", "model": "m"}}}}"#
-    let page = try #require(rolesPage(config: Data(config.utf8), providers: nil, bots: ForgeBots(names: [], note: nil)))
+    let page = try rolesPage(config: settings(config), accounts: defaultAccounts, bots: ForgeBots(names: [], note: nil))
     #expect(ExtraReviewerOffer(page: page) == ExtraReviewerOffer(count: 2))
 }
 

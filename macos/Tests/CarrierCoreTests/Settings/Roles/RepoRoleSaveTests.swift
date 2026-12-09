@@ -24,21 +24,25 @@ private let base = #"""
 }
 
 @Test func theSameIdentityOnAuthorAndReviewerIsAcceptedAndTheSignatureNoteSaysSo() throws {
-    let roles = try #require(repoRoles(json: Data(base.utf8), repo: "a/b"))
+    let roles = repoRoles(config: settings(base), repo: "a/b")
     #expect(signatureNote(roles.rows, bundle: english.bundle, locale: english.locale) == nil)
     let same = base.replacingOccurrences(of: #""profile": "reviewer""#, with: #""profile": "author""#)
-    let after = try #require(repoRoles(json: Data(same.utf8), repo: "a/b"))
+    let after = repoRoles(config: settings(same), repo: "a/b")
     #expect(signatureNote(after.rows, bundle: english.bundle, locale: english.locale)?.contains("signature will show it") == true)
 }
 
-@Test func theAccountsAreThoseOfProvidersJSONOrTheThreeDefaults() {
-    #expect(declaredAccounts(providersJSON: nil) == ["claude", "codex", "agy"])
-    #expect(declaredAccounts(providersJSON: Data("{}".utf8)) == ["claude", "codex", "agy"])
-    #expect(declaredAccounts(providersJSON: Data(#"{"providers":{"work":{"harness":"claude"},"home":{"harness":"codex"}}}"#.utf8)) == ["home", "work"])
+@Test func theAccountsAreThoseTheHostListsOrTheThreeDefaultsOfAHostWithNoFile() throws {
+    // a host that did not answer lists none
+    #expect(declaredAccounts(nil).isEmpty)
+    let none = try JSONDecoder().decode(HostProviders.self, from: Data(#"{"fileExists":false,"accounts":[{"name":"claude","harness":"claude","found":true,"state":"ready"},{"name":"codex","harness":"codex","found":true,"state":"ready"},{"name":"agy","harness":"agy","found":false,"state":"missing"}],"unadded":[],"servers":[]}"#.utf8))
+    #expect(declaredAccounts(none) == ["agy", "claude", "codex"])
+    let mine = try JSONDecoder().decode(HostProviders.self, from: Data(#"{"fileExists":true,"accounts":[{"name":"work","harness":"claude","found":true,"state":"ready"},{"name":"home","harness":"codex","found":true,"state":"ready"}],"unadded":[],"servers":[]}"#.utf8))
+    #expect(declaredAccounts(mine) == ["home", "work"])
 }
 
-@Test func eachAccountGetsTheIconOfTheHarnessItRuns() {
-    let json = #"{"providers":{"pro":{"harness":"claude"},"codex":{"harness":"codex"},"agy":{"harness":"agy"},"teams":{"harness":"claude"},"bare":{}}}"#
-    #expect(accountIcons(providersJSON: Data(json.utf8)) == ["pro": "claude", "codex": "codex", "agy": "antigravity", "teams": "claude", "bare": "bare"])
-    #expect(accountIcons(providersJSON: nil) == ["claude": "claude", "codex": "codex", "agy": "antigravity"])
+@Test func eachAccountGetsTheIconOfTheHarnessItRuns() throws {
+    let json = #"{"fileExists":true,"accounts":[{"name":"pro","harness":"claude","found":true,"state":"ready"},{"name":"codex","harness":"codex","found":true,"state":"ready"},{"name":"agy","harness":"agy","found":true,"state":"ready"},{"name":"teams","harness":"claude","found":true,"state":"ready"},{"name":"bare","harness":"bare","found":false,"state":"missing"}],"unadded":[],"servers":[]}"#
+    let reply = try JSONDecoder().decode(HostProviders.self, from: Data(json.utf8))
+    #expect(accountIcons(reply) == ["pro": "claude", "codex": "codex", "agy": "antigravity", "teams": "claude", "bare": "bare"])
+    #expect(accountIcons(nil).isEmpty)
 }

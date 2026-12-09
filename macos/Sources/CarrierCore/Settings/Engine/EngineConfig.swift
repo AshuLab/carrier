@@ -1,7 +1,7 @@
 import Foundation
 
 // The nine values of `engine.json` the app lets the person change: how often Carrier looks, how loud it logs and its limits.
-// The rules are the engine's (src/config/schema.ts and load.ts), checked here while the person types; the file is written by the engine, or by `carrier config`
+// The rules are the engine's (src/config/schema.ts and load.ts), checked here while the person types; the values come from the server (`getEngineConfig`, `EngineConfig(file:)` in EngineSettings.swift); the file is written by the engine, or by `carrier config`
 // (`EngineConfigChange.behavior`, `src/config/engine-edit.ts`), which leave everything else in it (repos, profiles, agents) as it is.
 
 public struct EngineConfig: Equatable, Sendable {
@@ -20,23 +20,6 @@ public struct EngineConfig: Equatable, Sendable {
     public var finishedWindowDays = 15
 
     public init() {}
-
-    /// The values in the file, the engine's default for each one it does not have.
-    public init(json: Data) {
-        let file = (try? JSONSerialization.jsonObject(with: json)) as? [String: Any] ?? [:]
-        let limits = file["limits"] as? [String: Any] ?? [:]
-        self.init()
-        pollIntervalMinutes = (file["pollIntervalMinutes"] as? Double) ?? pollIntervalMinutes
-        logLevel = (file["logLevel"] as? String) ?? logLevel
-        maxConcurrentEpics = (limits["maxConcurrentEpics"] as? Int) ?? maxConcurrentEpics
-        maxReviews = (limits["maxReviews"] as? Int) ?? maxReviews
-        maxLeadRounds = (limits["maxLeadRounds"] as? Int) ?? maxLeadRounds
-        maxExecutionRetries = (limits["maxExecutionRetries"] as? Int) ?? maxExecutionRetries
-        if limits["maxExecutionHours"] as? String == "unlimited" { maxExecutionHours = nil }
-        else { maxExecutionHours = (limits["maxExecutionHours"] as? Int) ?? maxExecutionHours }
-        githubCallTimeoutSeconds = (limits["githubCallTimeoutSeconds"] as? Int) ?? githubCallTimeoutSeconds
-        finishedWindowDays = (file["finishedWindowDays"] as? Int) ?? finishedWindowDays
-    }
 
     /// What the engine would refuse, by field name; empty when the values are fine.
     public func problems(bundle: Bundle? = nil, locale: Locale = .current) -> [String: String] {

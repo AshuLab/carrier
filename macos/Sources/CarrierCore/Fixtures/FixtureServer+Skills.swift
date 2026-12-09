@@ -49,7 +49,7 @@ extension FixtureServer {
                 entry = found
             }
             // what the role takes without an entry of its own: the file's `skills` over Solve's
-            let without = roleSkills(file: file, slot: slot, entry: nil)
+            let without = roleSkills(file: Self.engineSettings(file), slot: slot, entry: nil)
             var own = entry["skills"] as? [String: Any] ?? [:]
             let group = slot == .author ? nil : slot == .lead ? "lead" : "review"
             var level = group.map { own[$0] as? [String: Any] ?? [:] } ?? own

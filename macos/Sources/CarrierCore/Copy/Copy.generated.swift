@@ -528,32 +528,8 @@ public enum Copy {
         String(localized: "healthNotOk \(bad) \(total)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func healthDoctorNotStarted(error: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "healthDoctorNotStarted \(error)", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func healthDoctorTimedOut(seconds: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "healthDoctorTimedOut \(seconds)", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func healthDoctorBadOutput(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "healthDoctorBadOutput", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func healthDoctorBadOutputExit(code: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "healthDoctorBadOutputExit \(code)", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func healthDoctorNoChecks(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "healthDoctorNoChecks", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func healthDoctorNoChecksExit(code: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "healthDoctorNoChecksExit \(code)", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func healthDoctorNoCarrier(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "healthDoctorNoCarrier", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func healthCheckAgain(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -11275,10 +11251,6 @@ public enum Copy {
 
     public static func engineDaysRange(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "engineDaysRange", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func engineConfigUnreadable(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "engineConfigUnreadable", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func engineSaveFailed(reason: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {

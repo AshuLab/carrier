@@ -6,11 +6,8 @@ import Testing
 
 private struct Scratch {
     let folder = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("launcher-\(UUID().uuidString)")
-    var config: String { folder.appendingPathComponent("engine.json").path }
-
-    init(config: Bool = true) throws {
+    init() throws {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        if config { try Data("{}".utf8).write(to: URL(fileURLWithPath: self.config)) }
     }
 
     func command(path: String = "/usr/bin") -> StartCommand {
@@ -41,13 +38,12 @@ private func retry(_ kept: Kept, scratch: Scratch) -> StartRetry {
 }
 
 @Test func aStartDoesNotBeginWithoutEngineJsonOrWithoutACommand() async throws {
-    let missing = try Scratch(config: false)
+    let scratch = try Scratch()
     let runner = FakeProcessRunner(spawns: [.init(exitCode: nil)])
-    let start = CarrierStart(launcher: launcher(runner, FakeSocket(open: true)), configPath: { missing.config })
-    #expect(await start.start(missing.command()) == .notStarted)
-    let present = try Scratch()
-    let other = CarrierStart(launcher: launcher(runner, FakeSocket(open: true)), configPath: { present.config })
-    #expect(await other.start(nil) == .notStarted)
+    // the server says whether it has an engine.json (`getEngineConfig`'s `exists`); the launcher takes that and reads no file
+    let start = CarrierStart(launcher: launcher(runner, FakeSocket(open: true)))
+    #expect(await start.start(scratch.command(), configExists: false) == .notStarted)
+    #expect(await start.start(nil, configExists: true) == .notStarted)
     #expect(runner.spawned.isEmpty)
 }
 
@@ -55,11 +51,11 @@ private func retry(_ kept: Kept, scratch: Scratch) -> StartRetry {
     let scratch = try Scratch()
     let runner = FakeProcessRunner(spawns: [.init(exitCode: nil)])
     let socket = FakeSocket(open: false)
-    let start = CarrierStart(launcher: launcher(runner, socket), configPath: { scratch.config })
-    let first = Task { await start.start(scratch.command()) }
+    let start = CarrierStart(launcher: launcher(runner, socket))
+    let first = Task { await start.start(scratch.command(), configExists: true) }
     while runner.spawned.isEmpty { try await Task.sleep(for: .milliseconds(1)) }
     #expect(start.starting)
-    #expect(await start.start(scratch.command()) == .notStarted)
+    #expect(await start.start(scratch.command(), configExists: true) == .notStarted)
     socket.open(true)
     #expect(await first.value == .up)
     #expect(runner.spawned.count == 1 && start.starting == false)

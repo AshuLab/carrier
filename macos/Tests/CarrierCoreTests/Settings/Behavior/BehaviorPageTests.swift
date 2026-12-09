@@ -29,11 +29,10 @@ import Testing
 }
 
 @Test func leadRoundsIsReadFromTheFileCheckedLikeReviewRoundsAndTheLeadIsOnlyThereWhenTheFileHasOne() {
-    let file = Data(#"{"limits":{"maxLeadRounds":5},"agents":{"leadReviewer":{"profile":"p"}}}"#.utf8)
-    #expect(EngineConfig(json: file).maxLeadRounds == 5 && EngineConfig().maxLeadRounds == 3)
-    #expect(fileHasLeadReviewer(json: file))
-    #expect(fileHasLeadReviewer(json: Data(#"{"agents":{"author":{}}}"#.utf8)) == false)
-    #expect(fileHasLeadReviewer(json: Data("[]".utf8)) == false)
+    let file = settings(#"{"limits":{"maxLeadRounds":5},"agents":{"leadReviewer":{"profile":"p"}}}"#)
+    #expect(EngineConfig(file: file).maxLeadRounds == 5 && EngineConfig().maxLeadRounds == 3)
+    #expect(file.hasLeadReviewer)
+    #expect(settings(#"{"agents":{"author":{}}}"#).hasLeadReviewer == false)
     var config = EngineConfig()
     config.maxLeadRounds = 0
     #expect(Array(config.problems(bundle: english.bundle, locale: english.locale).keys) == ["maxLeadRounds"])

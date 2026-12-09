@@ -23,7 +23,7 @@ private func config(author: String = #"{"profile": "acme-author", "provider": "c
 private let bots = ForgeBots(names: ["acme-author", "acme-reviewer", "acme-lead"], note: nil)
 
 private func page(_ json: String, bots: ForgeBots = bots) throws -> RolesPage {
-    try #require(rolesPage(config: Data(json.utf8), providers: nil, bots: bots, bundle: b, locale: l))
+    try rolesPage(config: settings(json), accounts: defaultAccounts, bots: bots, bundle: b, locale: l)
 }
 
 private func readiness(_ json: String) throws -> RolesReadiness { rolesReadiness(try page(json), bundle: b, locale: l) }
@@ -43,15 +43,15 @@ private func readiness(_ json: String) throws -> RolesReadiness { rolesReadiness
     let lead = try #require(found.rows.first { $0.role == .leadReviewer })
     #expect(lead.summary(bundle: b, locale: l) == "Desactivado" && lead.headline(bundle: b, locale: l) == "Desactivado")
     #expect(lead.identityDetail(bundle: b, locale: l) == "Sin definir")
-    let own = try page(#"{"profiles": {"me": {"kind": "gh"}}, "agents": {"author": {"profile": "me", "provider": "claude", "model": "m"}}}"#, bots: forgeBots(registry: nil))
+    let own = try page(#"{"profiles": {"me": {"kind": "gh"}}, "agents": {"author": {"profile": "me", "provider": "claude", "model": "m"}}}"#, bots: forgeBots(agents: nil))
     #expect(try #require(own.rows.first { $0.role == .author }).identityDetail(bundle: b, locale: l) == "Tu sesión de gh")
     let gone = try page(config(), bots: ForgeBots(names: ["acme-author"], note: nil))
     #expect(try #require(gone.rows.first { $0.role == .reviewer }).identityDetail(bundle: b, locale: l) == "“acme-reviewer” no está en la lista de Agent Forge ni en profiles; se conserva")
 }
 
 @Test func theRegistryMissingOrUnreadableSaysSoInSpanish() {
-    #expect(forgeBots(registry: nil, bundle: b, locale: l).note == "No se encontró ningún registro de Agent Forge, así que solo se ofrece tu sesión de gh. Crea un bot para añadir uno.")
-    #expect(forgeBots(registry: Data("no".utf8), bundle: b, locale: l).note == "No se pudo leer el registro de Agent Forge, así que solo se ofrece tu sesión de gh.")
+    #expect(forgeBots(agents: nil, bundle: b, locale: l).note == "No se encontró ningún registro de Agent Forge, así que solo se ofrece tu sesión de gh. Crea un bot para añadir uno.")
+    #expect(forgeBots(agents: "no", bundle: b, locale: l).note == "No se pudo leer el registro de Agent Forge, así que solo se ofrece tu sesión de gh.")
 }
 
 @Test func twoRolesOfOneAccountSaySoInSpanish() throws {
@@ -81,7 +81,7 @@ private func readiness(_ json: String) throws -> RolesReadiness { rolesReadiness
     #expect(nothing.notes.first == "Autor: todavía no tiene identidad.")
     let gone = try readiness(config(reviewer: #"{"profile": "gone", "provider": "codex", "model": "gpt-5"}"#))
     #expect(gone.notes.first == "Revisor: la identidad “gone” no está en Agent Forge ni en profiles. Elige otra.")
-    let unknown = try #require(rolesPage(config: Data(config().utf8), providers: Data(#"{"providers": {"claude": {"harness": "claude"}}}"#.utf8), bots: bots, bundle: b, locale: l))
+    let unknown = try rolesPage(config: settings(config()), accounts: declaredAccounts(hostProviders(fileJSON: #"{"providers": {"claude": {"harness": "claude"}}}"#)), bots: bots, bundle: b, locale: l)
     #expect(rolesReadiness(unknown, bundle: b, locale: l).problems.map(\.text).contains("la cuenta “codex” no está en providers.json."))
 }
 
@@ -113,11 +113,11 @@ private func readiness(_ json: String) throws -> RolesReadiness { rolesReadiness
 }
 
 @Test func theRepoRolesSaySpanishWordsAndTheSignatureNoteToo() throws {
-    let json = Data(#"{"profiles": {"x": {"kind": "gh"}}, "agents": {"author": {"profile": "x", "provider": "claude", "model": "sonnet"}, "reviewer": {"profile": "x", "provider": "codex"}}, "repos": [{"name": "a/b"}]}"#.utf8)
-    let roles = try #require(repoRoles(json: json, repo: "a/b"))
+    let json = settings(#"{"profiles": {"x": {"kind": "gh"}}, "agents": {"author": {"profile": "x", "provider": "claude", "model": "sonnet"}, "reviewer": {"profile": "x", "provider": "codex"}}, "repos": [{"name": "a/b"}]}"#)
+    let roles = try repoRoles(config: json, repo: "a/b")
     #expect(roles.rows[0].value.text(bundle: b, locale: l) == "x · claude · sonnet" && RoleFields().text(bundle: b, locale: l) == "Sin definir")
     #expect(signatureNote(roles.rows, bundle: b, locale: l) == "El autor y el revisor trabajan los dos como x: la firma lo mostrará.")
-    let page = try #require(repoRolesPage(config: json, providers: nil, bots: bots, repo: "a/b", bundle: b, locale: l))
+    let page = try repoRolesPage(config: json, accounts: defaultAccounts, bots: bots, repo: "a/b", bundle: b, locale: l)
     #expect(page.rows.map { $0.title(bundle: b, locale: l) } == ["Autor", "Revisor", "Revisor líder"])
 }
 

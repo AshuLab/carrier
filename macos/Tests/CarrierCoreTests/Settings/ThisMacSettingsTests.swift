@@ -28,7 +28,7 @@ private final class ThisMacService: @unchecked Sendable {
 
     private static let replies = [
         "setAccounts": #"{"engine":"notRunning"}"#,
-        "providers": #"{"accounts":[],"unadded":[],"servers":[]}"#,
+        "providers": #"{"fileExists":true,"accounts":[],"unadded":[],"servers":[]}"#,
         "editSessionsSettings": #"{"saved":{"archiveAfterDays":7}}"#,
         "health": #"{"git":"ready","gh":"signedOut","agents":[]}"#,
     ]
@@ -109,7 +109,7 @@ private final class FakeRunner: ProcessRunner, @unchecked Sendable {
 }
 
 @MainActor private func providersStore(_ client: SessionsClient, folder: String) -> ProvidersStore {
-    ProvidersStore(host: client, file: { ProvidersFile(folder: folder) }, log: { _ in }, status: ReloadStatus(), bundle: english.bundle, locale: english.locale)
+    ProvidersStore(host: client, log: { _ in }, status: ReloadStatus(), bundle: english.bundle, locale: english.locale)
 }
 
 @MainActor @Test func withARemoteHostInUseAProvidersWriteGoesToThisMacAndToNothingElse() async throws {
@@ -132,7 +132,8 @@ private final class FakeRunner: ProcessRunner, @unchecked Sendable {
     for change in [EngineConfigChange.role(.author, [.model("m")]), .watchedRepos(["acme/web"]), .behavior(EngineConfig()), .orchestratorProfile("author-bot")] {
         #expect(try await sender.send(change).outcome == .nobody, Comment(rawValue: change.command))
     }
-    #expect(try #require(rig.thisMac).commands == ["editRole", "setWatchedRepos", "editBehavior", "setOrchestratorProfile"])
+    // each save is also followed by a read of the file (`EngineConfigSender.afterSave`, tested with its own store in ServerReadsTests): the app's one store may be busy with another test's read here, so only the writes are compared
+    #expect(try #require(rig.thisMac).commands.filter { $0 != "getEngineConfig" } == ["editRole", "setWatchedRepos", "editBehavior", "setOrchestratorProfile"])
     #expect(rig.remoteWasLeftAlone)
 }
 

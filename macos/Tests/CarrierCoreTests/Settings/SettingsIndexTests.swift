@@ -154,13 +154,13 @@ private func found(_ query: String, _ language: (bundle: Bundle, locale: Locale)
 }
 
 @Test func theSearchFindsEachExtraReviewerByItsNameAndItsTypeAndTheStaticIndexHasNoneOfThem() {
-    let file = Data(#"{"agents": {"extraReviewers": {"seguridad-api": {"type": "security", "name": "Seguridad API"}, "usabilidad": {"type": "ux", "name": "Usabilidad"}}}}"#.utf8)
+    let file = settings(#"{"agents": {"extraReviewers": {"seguridad-api": {"type": "security", "name": "Seguridad API"}, "usabilidad": {"type": "ux", "name": "Usabilidad"}}}}"#)
     let entries = rolesSearchEntries(config: file, bundle: english.bundle, locale: english.locale)
     #expect(entries.map(\.title) == ["Seguridad API", "Usabilidad"] && entries.map(\.rowID) == ["seguridad-api", "usabilidad"])
     #expect(entries.allSatisfy { $0.page == .roles && $0.groupID == "how-an-epic-runs" && $0.path.isEmpty })
     #expect(settingsResults("seguridad", in: englishIndex + entries, bundle: english.bundle, locale: english.locale).first?.rowID == "seguridad-api")
     #expect(settingsResults("security", in: englishIndex + entries, bundle: english.bundle, locale: english.locale).first?.rowID == "seguridad-api")
-    #expect(rolesSearchEntries(config: Data(#"{"agents": {"extraReviewers": []}}"#.utf8)).isEmpty && rolesSearchEntries(config: Data("nope".utf8)).isEmpty)
+    #expect(rolesSearchEntries(config: settings("{}")).isEmpty)
     #expect(englishIndex.filter { $0.page == .roles && $0.groupID == "how-an-epic-runs" }.map(\.title) == ["Author", "Reviewer", "Lead reviewer"])
 }
 

@@ -50,7 +50,7 @@ private func page(
 }
 
 @Test func theIdentityRowSaysItsProblemsInSpanish() throws {
-    let identity = try #require(EngineIdentity(config: Data(#"{"profiles":{"bot":{}},"orchestratorProfile":"gone"}"#.utf8)))
+    let identity = EngineIdentity(config: settings(#"{"profiles":{"bot":{"kind":"gh"}},"orchestratorProfile":"gone"}"#))
     let row = page(configured: true, identity: identity)[2].rows[0]
     #expect(row.title == "Carrier actúa en GitHub como" && row.problem == "“gone” no está en profiles; se conserva hasta que elijas otra")
     #expect(row.detail == "Lee issues y PRs y cambia etiquetas. Por defecto es la identidad del autor")

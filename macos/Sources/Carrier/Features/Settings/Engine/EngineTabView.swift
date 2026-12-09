@@ -31,8 +31,14 @@ struct EngineTabView: View {
     private var versionsKey: String { "\(setup.carrier ?? "")|\(setup.settings.node)|\(setup.settings.path)|\(setup.detecting)" }
 
     @ViewBuilder private func engine(notConfigured: String?) -> some View {
-        if let notConfigured, theApps == false {
-            Label(notConfigured, icon: .warningFilled).scaledFont(12).foregroundStyle(.orange)
+        // the server's `engine.json` is its answer: with no answer or a file with a problem that is what the page says, and "not configured" only when it answered that there is no file
+        let read = AppHealth.engineConfig
+        if theApps == false {
+            if read.note() != nil {
+                ServerReadNotice(read: read) { github.load() }
+            } else if let notConfigured {
+                Label(notConfigured, icon: .warningFilled).scaledFont(12).foregroundStyle(.orange)
+            }
         }
         let programs = EnginePrograms(
             carrier: setup.carrier, carrierIsOwn: setup.carrierIsOwn, carrierVersion: versions?.carrier, setup: setup.settings, nodeVersion: versions?.node,
@@ -60,7 +66,7 @@ struct EngineTabView: View {
                             HStack(spacing: Tokens.Space.s8) {
                                 // beside the button, so the button keeps its size and its name while it works
                                 if setup.detecting { ProgressView().controlSize(.small).accessibilityLabel(Copy.engineDetecting()) }
-                                Button { setup.detect(); start.refreshConfig() } label: { Text(Copy.engineDetect()) }
+                                Button { setup.detect(); Task { await start.refreshConfig() } } label: { Text(Copy.engineDetect()) }
                                     .buttonStyle(SecondaryCapsuleButtonStyle()).disabled(setup.detecting)
                             }
                             .onChange(of: setup.detecting) { _, detecting in

@@ -29,30 +29,29 @@ private func page(
 }
 
 private func identityRow(_ json: String) -> EngineRow {
-    page(configured: true, identity: EngineIdentity(config: Data(json.utf8)))[2].rows[0]
+    page(configured: true, identity: EngineIdentity(config: settings(json)))[2].rows[0]
 }
 
 @Test func theIdentityRowListsTheDeclaredProfilesAndHasNoProblem() throws {
-    let json = #"{"profiles":{"zed":{},"bot":{}},"orchestratorProfile":"bot"}"#
+    let json = #"{"profiles":{"zed":{"kind":"gh"},"bot":{"kind":"gh"}},"orchestratorProfile":"bot"}"#
     let row = identityRow(json)
     #expect(row.id == .orchestratorProfile && row.title == "Carrier acts on GitHub as")
     #expect(row.detail == "Reads issues and PRs and changes labels. Default is the author's identity" && row.problem == nil)
-    #expect(try #require(EngineIdentity(config: Data(json.utf8))).choices == ["bot", "zed"])
+    #expect(EngineIdentity(config: settings(json)).choices == ["bot", "zed"])
 }
 
 @Test func withoutADeclaredProfileTheChoiceIsTheDefaultAlone() throws {
     #expect(identityRow("{}").problem == nil)
-    #expect(try #require(EngineIdentity(config: Data("{}".utf8))).choices.isEmpty)
+    #expect(EngineIdentity(config: settings("{}")).choices.isEmpty)
 }
 
 @Test func aProfileTheFileNamesButDoesNotDeclareIsKeptOnTheListAndShownAsAProblem() throws {
-    let json = #"{"profiles":{"bot":{}},"orchestratorProfile":"gone"}"#
+    let json = #"{"profiles":{"bot":{"kind":"gh"}},"orchestratorProfile":"gone"}"#
     #expect(identityRow(json).problem == "“gone” is not in profiles; it is kept until you pick another")
-    #expect(try #require(EngineIdentity(config: Data(json.utf8))).choices == ["bot", "gone"])
+    #expect(EngineIdentity(config: settings(json)).choices == ["bot", "gone"])
 }
 
-@Test func aFileThatCannotBeReadHasNoIdentityAndTheRowSaysWhy() {
-    #expect(EngineIdentity(config: Data("[]".utf8)) == nil && EngineIdentity(config: Data()) == nil)
+@Test func aHostThatDoesNotAnswerHasNoIdentityAndTheRowSaysWhy() {
     let missing = page(configured: false)[2].rows[0]
     #expect(missing.detail == "Available once the engine is configured" && missing.problem == nil)
     let unreadable = page(configured: true, identity: nil)[2].rows[0]
@@ -155,16 +154,16 @@ private func programRows(_ programs: EnginePrograms) -> [EngineRow] { page(confi
 }
 
 @Test func aRefusedIdentitySaveIsTheProblemOfItsRow() {
-    let json = #"{"profiles":{"bot":{}},"orchestratorProfile":"gone"}"#
+    let json = #"{"profiles":{"bot":{"kind":"gh"}},"orchestratorProfile":"gone"}"#
     let groups = engineGroups(
-        configured: true, programs: programs(), identity: EngineIdentity(config: Data(json.utf8)), identityFailure: "The config file could not be read.",
+        configured: true, programs: programs(), identity: EngineIdentity(config: settings(json)), identityFailure: "The config file could not be read.",
         folder: "/h/.carrier", home: "/h", exists: { _ in true }
     )
     #expect(groups[2].rows[0].problem == "The config file could not be read.")
 }
 
 @Test func theIdentityChoiceListsTheDefaultFirstThenTheProfiles() throws {
-    let identity = EngineIdentity(config: Data(#"{"profiles":{"zed":{},"bot":{}},"orchestratorProfile":"gone"}"#.utf8))
+    let identity = EngineIdentity(config: settings(#"{"profiles":{"zed":{"kind":"gh"},"bot":{"kind":"gh"}},"orchestratorProfile":"gone"}"#))
     #expect(EngineIdentity.options(identity, bundle: english.bundle, locale: english.locale).map(\.title) == ["Author's identity", "bot", "zed", "gone"])
     #expect(EngineIdentity.options(identity, bundle: english.bundle, locale: english.locale).map(\.value) == [nil, "bot", "zed", "gone"])
     #expect(EngineIdentity.options(nil, bundle: english.bundle, locale: english.locale).map(\.title) == ["Author's identity"])

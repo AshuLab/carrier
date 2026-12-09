@@ -13,7 +13,7 @@ private func section(
     )
 }
 
-private let config = Data("""
+private let config = settings("""
 {
   "profiles": {"bot-a": {"kind": "forge", "agent": "acme-author"}, "me": {"kind": "gh"}},
   "agents": {
@@ -21,7 +21,7 @@ private let config = Data("""
     "reviewer": {"profile": "me", "provider": "codex", "model": "gpt-5", "effort": "low"}
   }
 }
-""".utf8)
+""")
 
 // MARK: who
 
@@ -73,9 +73,8 @@ private let config = Data("""
     #expect(roles.resolved(section()).effort == nil)
 }
 
-@Test func noConfigOrOneThatIsNotAnObjectNamesNobody() {
+@Test func noConfigNamesNobody() {
     #expect(RoleIdentities(config: nil).resolved(section()) == section())
-    #expect(RoleIdentities(config: Data("[1]".utf8)).resolved(section()) == section())
     #expect(RoleIdentities.none.resolved(section()) == section())
 }
 

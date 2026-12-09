@@ -35,12 +35,6 @@ public func reposProblem(_ names: [String], bundle: Bundle? = nil, locale: Local
     return nil
 }
 
-/// The watched repos in the file, in order; nil when `json` is not a JSON object.
-public func configRepoNames(json: Data) -> [String]? {
-    guard let file = (try? JSONSerialization.jsonObject(with: json)) as? [String: Any] else { return nil }
-    return (file["repos"] as? [[String: Any]] ?? []).compactMap { $0["name"] as? String }
-}
-
 /// The epics of one repo that stop when it leaves the config: the ones running, queued or waiting for a person.
 public struct RepoEpics: Equatable {
     public var running = 0

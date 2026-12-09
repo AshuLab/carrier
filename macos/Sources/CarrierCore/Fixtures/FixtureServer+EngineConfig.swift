@@ -29,7 +29,7 @@ extension FixtureServer {
             saved["repos"] = repos
         case "editBehavior":
             guard let changes = request["changes"] as? [String: Any] else { return nil }
-            var config = EngineConfig(json: current)
+            var config = EngineConfig(file: Self.engineSettings(file))
             let limits = changes["limits"] as? [String: Any] ?? [:]
             config.pollIntervalMinutes = (changes["pollIntervalMinutes"] as? Double) ?? config.pollIntervalMinutes
             config.logLevel = (changes["logLevel"] as? String) ?? config.logLevel
@@ -83,8 +83,8 @@ extension FixtureServer {
 extension FixtureServer {
     func engineRolesReply(_ id: Int, _ request: [String: Any]) -> Data? {
         let url = URL(fileURLWithPath: CarrierPlaces(folder: home).engineConfig)
-        let accounts = declaredAccounts(providersJSON: try? Data(contentsOf: URL(fileURLWithPath: CarrierPlaces(folder: home).providers)))
-        let bots = forgeBots(registry: try? Data(contentsOf: URL(fileURLWithPath: home + "/agent-forge.json"))).names
+        let accounts = declaredAccountNames
+        let bots = forgeBotNames
         let role = (request["role"] as? String).flatMap(AgentRole.init(rawValue:))
         // `editRole`, `editPersona` and `editFailover` point at an extra reviewer as `{"extraReviewer": key}`
         let extra = (request["role"] as? [String: Any])?["extraReviewer"] as? String

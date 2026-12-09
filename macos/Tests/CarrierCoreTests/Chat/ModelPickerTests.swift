@@ -6,7 +6,7 @@ import Testing
 
 private func reply(_ accounts: [(String, String, String)]) throws -> HostProviders {
     let rows = accounts.map { #"{"name":"\#($0.0)","harness":"\#($0.1)","found":true,"state":"\#($0.2)"}"# }.joined(separator: ",")
-    return try JSONDecoder().decode(HostProviders.self, from: Data(#"{"accounts":[\#(rows)],"unadded":[],"servers":[]}"#.utf8))
+    return try JSONDecoder().decode(HostProviders.self, from: Data(#"{"fileExists":true,"accounts":[\#(rows)],"unadded":[],"servers":[]}"#.utf8))
 }
 
 private let icons = ["pro": "claude", "teams": "claude", "codex": "codex", "agy": "antigravity"]

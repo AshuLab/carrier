@@ -1,13 +1,12 @@
 import Foundation
 import Observation
 
-// The engine's setup in the Health tab (docs/specs/health-check-in-the-app.md): the checks of `carrier doctor --json`, run as a process with
-// `CARRIER_HOME` when the tab opens and on Check again, never in the background (the doctor makes GitHub calls and mints tokens), and
-// only with an `engine.json`. The process itself lives in the shell and is passed in, so the store is tested with a fake one.
+// The engine's setup in the Health tab (docs/specs/health-check-in-the-app.md): the checks of the server's doctor (`listDoctorChecks`, the same checks `carrier doctor --json` prints), asked
+// when the tab opens and on Check again, never in the background (the doctor makes GitHub calls and mints tokens), and only with an `engine.json`. The app runs no process for it.
 
-/// One check of the doctor, as it prints it. The `fix` is shown as text and never run.
-public struct DoctorCheck: Decodable, Equatable {
-    public enum Status: String, Decodable, Equatable { case ok, warn, fail }
+/// One check of the doctor, as the server sends it. The `fix` is shown as text and never run.
+public struct DoctorCheck: Decodable, Equatable, Sendable {
+    public enum Status: String, Decodable, Equatable, Sendable { case ok, warn, fail }
 
     public let name: String
     public let status: Status
@@ -46,26 +45,9 @@ public struct DoctorCheck: Decodable, Equatable {
     }
 }
 
-/// How long the doctor is given: its GitHub calls and probes take seconds on a normal machine, so this is generous.
-public let doctorTimeout: TimeInterval = 90
-
-/// What running a process came to.
-public struct ProcessOutcome: Equatable {
-    public var exitCode: Int32?
-    public var stdout: String
-    /// what it printed on stderr: where the doctor says why it refused a config
-    public var stderr: String
-    public var timedOut: Bool
-    /// Why the process could not start; nil when it did.
-    public var startError: String?
-
-    public init(exitCode: Int32? = nil, stdout: String = "", stderr: String = "", timedOut: Bool = false, startError: String? = nil) {
-        self.exitCode = exitCode
-        self.stdout = stdout
-        self.stderr = stderr
-        self.timedOut = timedOut
-        self.startError = startError
-    }
+/// The reply of `listDoctorChecks`.
+public struct DoctorChecksRead: Decodable, Equatable, Sendable {
+    public let checks: [DoctorCheck]
 }
 
 public enum DoctorState: Equatable {
@@ -73,49 +55,32 @@ public enum DoctorState: Equatable {
     case checks([DoctorCheck])
     /// The doctor could not answer, and why. Never a pass.
     case unknown(String)
-    /// The doctor refused the config itself, with this reason (its words, the keys named).
+    /// The doctor refused the config itself, with this reason (its words, the key named).
     case refused(String)
 }
 
-/// The doctor exits 1 when a check failed and still prints the checks, so the output decides and the exit code only explains.
-public func doctorState(from outcome: ProcessOutcome, bundle: Bundle? = nil, locale: Locale = .current) -> DoctorState {
-    if let error = outcome.startError { return .unknown(Copy.healthDoctorNotStarted(error: error, bundle: bundle, locale: locale)) }
-    if outcome.timedOut { return .unknown(Copy.healthDoctorTimedOut(seconds: Int(doctorTimeout), bundle: bundle, locale: locale)) }
-    guard let checks = try? JSONDecoder().decode([DoctorCheck].self, from: Data(outcome.stdout.utf8)) else {
-        // a config the engine refuses ends the command before any check, with "Invalid config <file>:" and a line per key on stderr
-        if let start = outcome.stderr.range(of: "Invalid ") {
-            return .refused(outcome.stderr[start.lowerBound...].trimmingCharacters(in: .whitespacesAndNewlines))
-        }
-        return .unknown(outcome.exitCode.map { Copy.healthDoctorBadOutputExit(code: Int($0), bundle: bundle, locale: locale) } ?? Copy.healthDoctorBadOutput(bundle: bundle, locale: locale))
-    }
-    return checks.isEmpty ? .unknown(outcome.exitCode.map { Copy.healthDoctorNoChecksExit(code: Int($0), bundle: bundle, locale: locale) } ?? Copy.healthDoctorNoChecks(bundle: bundle, locale: locale)) : .checks(checks)
-}
-
-/// `carrier doctor --config <folder>/engine.json --json` (behind `node` for a script), with the engine's `PATH` and `CARRIER_HOME`; nil
-/// when `carrier`, or the `node` a script needs, is missing.
-public func doctorCommand(settings: SetupSettings, carrier: String?, environment: [String: String], home: String = NSHomeDirectory()) -> StartCommand? {
-    guard let start = startCommand(settings: settings, carrier: carrier, environment: environment, home: home) else { return nil }
-    return StartCommand(
-        program: start.program, arguments: start.arguments + ["doctor", "--config", configFilePath(environment: environment, home: home), "--json"],
-        environment: start.environment, processDir: start.processDir, logPath: start.logPath, socketPath: start.socketPath
-    )
-}
+/// How long the app waits for the host's doctor: the host stops its run at 120 seconds (`doctor.timedOut`) and says so, so the wait is longer than that and the host's own words are what the person reads.
+public let doctorWait: TimeInterval = 135
 
 /// The last run of the doctor. It runs only when asked, with a config, and not again while one is running.
 @MainActor @Observable public final class DoctorStore {
     public private(set) var state: DoctorState = .idle
 
-    @ObservationIgnored private let run: @Sendable (StartCommand) async -> ProcessOutcome
+    @ObservationIgnored private let host: SessionsHost
 
-    public init(run: @escaping @Sendable (StartCommand) async -> ProcessOutcome) { self.run = run }
+    /// `host` is This Mac's server: the Health page and the Settings pages that show the doctor's checks are its pages (docs/adr/server/0080).
+    public init(host: SessionsHost) { self.host = host }
 
-    public func check(settings: SetupSettings, carrier: String?, environment: [String: String], configExists: Bool, bundle: Bundle? = nil, locale: Locale = .current) async {
+    public func check(configExists: Bool, bundle: Bundle? = nil, locale: Locale = .current) async {
         guard configExists, state != .running else { return }
-        guard let command = doctorCommand(settings: settings, carrier: carrier, environment: environment) else {
-            state = .unknown(Copy.healthDoctorNoCarrier(bundle: bundle, locale: locale))
-            return
-        }
         state = .running
-        state = doctorState(from: await run(command), bundle: bundle, locale: locale)
+        do {
+            let checks = try await host.doctorChecks()
+            state = checks.isEmpty ? .unknown(Copy.healthDoctorNoChecks(bundle: bundle, locale: locale)) : .checks(checks)
+        } catch {
+            let refusal = ConversationModel.refusal(error)
+            let words = refusal.shown(bundle: bundle, locale: locale)
+            state = refusal.has("doctor.configInvalid") ? .refused(words) : .unknown(words)
+        }
     }
 }

@@ -16,8 +16,6 @@ struct ProvidersTabView: View {
     let openRoles: () -> Void
     let store = AppHealth.providers
     private let usage = HostConnections.shared.thisMac.usage
-    @State private var config: Data?
-    @State private var sessionsConfig: Data?
     @State private var looking = false
     @State private var failure: String?
     @State private var filter = ""
@@ -30,7 +28,7 @@ struct ProvidersTabView: View {
     private static let attentionShown = 5
 
     var body: some View {
-        let page: ProvidersPage? = if case .reply(let reply) = store.outcome, reply.problem == nil { providersPage(reply, config: config, sessions: sessionsConfig) } else { nil }
+        let page: ProvidersPage? = if case .reply(let reply) = store.outcome, reply.problem == nil { providersPage(reply) } else { nil }
         SettingsPageBody {
             if let note = store.outcome.note() {
                 SettingsGroup(title: "") { Text(note).scaledFont(12).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }
@@ -55,8 +53,6 @@ struct ProvidersTabView: View {
     /// `refresh` skips the host's minute of cache for the quotas (Check again); otherwise the page takes what it has.
     private func look(refresh: Bool = false) async {
         looking = true
-        config = currentConfig()
-        sessionsConfig = try? currentSessionsConfig()
         await store.load()
         // the quotas belong to the accounts the page lists: asked with them, once
         await usage.load(refresh: refresh)

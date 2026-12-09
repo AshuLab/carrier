@@ -52,8 +52,8 @@ struct HealthTabView: View {
 
     /// Not awaited: the layer says it is running and the rest of the tab stays usable. The store ignores a run while one is running.
     private func runDoctor() {
-        let settings = setup.settings, carrier = setup.carrier, configExists = start.configExists
-        Task { await doctor.check(settings: settings, carrier: carrier, environment: ProcessInfo.processInfo.environment, configExists: configExists) }
+        let configExists = start.configExists
+        Task { await doctor.check(configExists: configExists) }
     }
 
     private func checkAgain() async {

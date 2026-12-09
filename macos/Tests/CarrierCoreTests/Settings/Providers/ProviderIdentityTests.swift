@@ -19,8 +19,6 @@ private let file = Data(#"""
     #expect(ProviderIdentity(icon: "bolt", color: "orange", label: " Pro ") == ProviderIdentity(icon: .bolt, color: .orange, label: "Pro"))
     #expect(ProviderIdentity(icon: "banana", color: "mauve", label: "far too long a label") == .none)
     #expect(ProviderIdentity(icon: nil as String?, color: nil as String?, label: "  ") == .none)
-    // the account object of a providers.json the editor reads is read the same way
-    #expect(ProviderIdentity(account: ["icon": "people", "color": "blue", "label": "Teams", "launchArgs": ["--chrome"]]) == ProviderIdentity(icon: .people, color: .blue, label: "Teams"))
 }
 
 @Test func everyColorAndIconOfTheSchemaIsKnownAndOnlyLetterHasNoSymbol() {

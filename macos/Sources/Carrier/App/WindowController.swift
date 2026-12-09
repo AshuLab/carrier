@@ -345,7 +345,13 @@ final class WindowController: NSObject, NSWindowDelegate {
     }
 
     /// The check at open answered, so This Mac's host, if it was starting, is up: its session list is read now and not at the next tick.
-    func sessionsHostChecked() { MainActor.assumeIsolated { HostConnections.shared.thisMac.client.refreshSessions(archived: false) } }
+    func sessionsHostChecked() {
+        MainActor.assumeIsolated {
+            HostConnections.shared.thisMac.client.refreshSessions(archived: false)
+            // the service may have just come up: what it says of `engine.json` is asked again
+            Task { await StartController.shared.refreshConfig() }
+        }
+    }
 
     private func startMonitor() {
         let stop = StopFlag()

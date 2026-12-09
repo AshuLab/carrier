@@ -7,7 +7,7 @@ extension FixtureServer {
     private func name(of folder: String) -> String { (folder as NSString).lastPathComponent }
 
     /// The repositories of the fixture home's `engine.json`, in order.
-    private var watchedRepos: [String] { (try? Data(contentsOf: URL(fileURLWithPath: CarrierPlaces(folder: home).engineConfig))).flatMap { configRepoNames(json: $0) } ?? [] }
+    private var watchedRepos: [String] { Self.engineSettings(fileObject(CarrierPlaces(folder: home).engineConfig) ?? [:]).repoNames }
 
     /// The worktrees of one folder, as `listProjectWorktrees` answers it: the golden file's by the folder's name, else the main clone alone, or `folder.missing` for a folder that is not there.
     private func worktreesOf(_ folder: String) -> [String: Any] {

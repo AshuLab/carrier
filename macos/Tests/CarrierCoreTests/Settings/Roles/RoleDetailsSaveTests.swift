@@ -10,7 +10,7 @@ import Testing
      "agents": {"author": {"profile": "acme-author", "provider": "claude", "model": "m"}},
      "failover": {"roles": {"author": [{"provider": "codex", "model": "g", "effort": "low"}, {"provider": "agy"}]}}}
     """#
-    let page = try #require(rolesPage(config: Data(config.utf8), providers: nil, bots: ForgeBots(names: [], note: nil)))
+    let page = try rolesPage(config: settings(config), accounts: defaultAccounts, bots: ForgeBots(names: [], note: nil))
     let steps = try #require(page.rows.first { $0.role == .author }?.steps)
     #expect(steps == [FailoverStep(provider: "codex", model: "g", effort: "low"), FailoverStep(provider: "agy")])
 }

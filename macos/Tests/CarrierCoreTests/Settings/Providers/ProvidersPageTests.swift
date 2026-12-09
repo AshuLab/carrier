@@ -2,70 +2,45 @@ import Foundation
 import Testing
 @testable import CarrierCore
 
-// The rows of the Providers page: the host's `providers` reply joined with who uses each account in engine.json and sessions.json.
+// The rows of the Providers page: the host's `providers` reply, which also says who uses each account.
 
 private let golden = testPaths().fixtures.appendingPathComponent("chat-providers.json")
 
+/// A reply from a host that has the file, unless the text says `fileExists` itself.
 private func reply(_ json: String? = nil) throws -> HostProviders {
-    try JSONDecoder().decode(HostProviders.self, from: json.map { Data($0.utf8) } ?? Data(contentsOf: golden))
+    let text = json.map { $0.contains("fileExists") ? $0 : $0.replacingOccurrences(of: "{\"accounts\"", with: "{\"fileExists\":true,\"accounts\"") }
+    return try JSONDecoder().decode(HostProviders.self, from: text.map { Data($0.utf8) } ?? Data(contentsOf: golden))
 }
 
-private func data(_ json: String) -> Data { Data(json.utf8) }
-
-private let config = data("""
-{
-  "agents": { "author": { "provider": "claude" }, "reviewer": { "provider": "codex" } },
-  "repos": [
-    { "name": "acme/web", "agents": { "reviewer": { "provider": "claude-work" } } },
-    { "name": "acme/api" }
-  ],
-  "failover": { "roles": { "author": [{ "provider": "claude-work" }] } }
+@Test func theHostsWordsForAUseBecomeTheUseTheAppHasWordsFor() {
+    #expect(AccountUse(words: "Author") == .role(.author) && AccountUse(words: "Lead reviewer") == .role(.leadReviewer))
+    #expect(AccountUse(words: "Reviewer in acme/web") == .repoOverride(repo: "acme/web", role: .reviewer))
+    #expect(AccountUse(words: "Failover of Author") == .failover(.author))
+    #expect(AccountUse(words: "Chat agent work") == .chatAgent("work"))
+    // what the app has no words of its own for stays as the host said it
+    #expect(AccountUse(words: "Extra reviewer ux") == .words("Extra reviewer ux"))
+    #expect(AccountUse(words: "Failover of extra reviewer ux").text(bundle: english.bundle, locale: english.locale) == "Failover of extra reviewer ux")
 }
-""")
 
-@Test func anAccountUsedByARoleSaysWhichOne() throws {
-    let uses = accountUses(config: config, sessions: data(#"{"agents":{}}"#))
-    #expect(uses["codex"] == [.role(.reviewer)])
-    #expect(uses["claude"]?.first == .role(.author))
+@Test func aUseIsSaidInThePersonsLanguage() {
     #expect(AccountUse.role(.leadReviewer).text(bundle: english.bundle, locale: english.locale) == "Lead reviewer")
-}
-
-@Test func anAccountUsedByARepoOverrideNamesTheRepoAndTheRole() {
-    #expect(accountUses(config: config, sessions: data(#"{"agents":{}}"#))["claude-work"]?.first == .repoOverride(repo: "acme/web", role: .reviewer))
     #expect(AccountUse.repoOverride(repo: "acme/web", role: .reviewer).text(bundle: english.bundle, locale: english.locale) == "Reviewer in acme/web")
-}
-
-@Test func anAccountInARolesFailoverStepsIsUsedByThatRole() {
-    let uses = accountUses(config: config, sessions: data(#"{"agents":{}}"#))
-    #expect(uses["claude"] == [.role(.author)])
-    #expect(uses["claude-work"] == [.repoOverride(repo: "acme/web", role: .reviewer), .failover(.author)])
-}
-
-@Test func anAccountUsedByAChatAgentNamesTheAgent() {
-    let chat = data(#"{"agents":{"work":{"account":"claude-work"},"main":{"account":"claude"}}}"#)
-    let uses = accountUses(config: nil, sessions: chat)
-    #expect(uses["claude-work"] == [.chatAgent("work")] && uses["claude"] == [.chatAgent("main")])
-    #expect(uses["codex"] == nil)
     #expect(AccountUse.chatAgent("work").text(bundle: english.bundle, locale: english.locale) == "Chat agent work")
 }
 
-@Test func withoutChatJsonTheChatsDefaultAgentsUseTheAccountsOfTheirName() {
-    let uses = accountUses(config: nil, sessions: nil)
-    #expect(uses["claude"] == [.chatAgent("claude")] && uses["codex"] == [.chatAgent("codex")])
-}
-
-@Test func anAccountNobodyNamesIsNotUsedAndFilesThatDoNotReadNameNobody() throws {
-    let page = providersPage(try reply(), config: config, sessions: data(#"{"agents":{}}"#))
-    let work = try #require(page.tools[0].accounts.first { $0.name == "claude-work" })
-    let unused = providersPage(try reply(), config: data(#"{"agents":{}}"#), sessions: data(#"{"agents":{}}"#))
-    #expect(unused.tools[0].accounts.allSatisfy { $0.uses.isEmpty && $0.usedBy(bundle: english.bundle, locale: english.locale) == "Not used yet" })
+@Test func anAccountNobodyNamesIsNotUsedAndAHostThatCouldNotReadTheFilesNamesNobody() throws {
+    let named = try reply(#"{"accounts":[{"name":"claude-work","harness":"claude","found":true,"state":"ready","uses":["Reviewer in acme/web","Failover of Author"]}],"unadded":[],"servers":[]}"#)
+    let work = try #require(providersPage(named).tools[0].accounts.first)
     #expect(work.usedBy(bundle: english.bundle, locale: english.locale) == "Used by Reviewer in acme/web, Failover of Author")
-    let broken = providersPage(try reply(), config: data("not json"), sessions: data("[1]"))
-    #expect(broken.tools[0].accounts.allSatisfy { $0.uses.isEmpty || $0.uses == [.chatAgent("claude")] })
+    let unused = try reply(#"{"accounts":[{"name":"claude","harness":"claude","found":true,"state":"ready","uses":[]}],"unadded":[],"servers":[]}"#)
+    #expect(providersPage(unused).tools[0].accounts.allSatisfy { $0.uses.isEmpty && $0.usedBy(bundle: english.bundle, locale: english.locale) == "Not used yet" })
+    // `uses` left out: the host could not read engine.json or sessions.json
+    let unknown = try reply(#"{"accounts":[{"name":"claude","harness":"claude","found":true,"state":"ready"}],"unadded":[],"servers":[]}"#)
+    #expect(providersPage(unknown).tools[0].accounts.allSatisfy { $0.uses.isEmpty })
 }
 
 @Test func theGoldenReplyBecomesToolsWithStateVersionAndPath() throws {
-    let page = providersPage(try reply(), config: nil, sessions: nil)
+    let page = providersPage(try reply())
     #expect(page.tools.map(\.id) == ["claude", "codex", "agy"])
     let claude = page.tools[0]
     #expect(claude.title == "Claude Code" && claude.status == .ready && claude.status.text(bundle: english.bundle, locale: english.locale) == "Signed in")
@@ -81,44 +56,44 @@ private let config = data("""
 }
 
 @Test func aHarnessFoundWithNoAccountIsFoundNotAdded() throws {
-    let agy = try #require(providersPage(try reply(), config: nil, sessions: nil).tools.last)
+    let agy = try #require(providersPage(try reply()).tools.last)
     #expect(agy.id == "agy" && agy.status == .foundNotAdded && agy.accounts.isEmpty)
     #expect(agy.version == "1.4.0" && agy.path == "/Users/demo/.local/bin/agy")
 }
 
 @Test func aToolWithNothingIsNotInstalledAndAToolOfOnlySignedOutAccountsIsSignedOut() throws {
     let none = try reply(#"{"accounts":[{"name":"claude","harness":"claude","found":false,"state":"missing"}],"unadded":[],"servers":[]}"#)
-    let page = providersPage(none, config: nil, sessions: nil)
+    let page = providersPage(none)
     #expect(page.tools.map(\.status) == [.missing, .missing, .missing])
     let out = try reply(#"{"accounts":[{"name":"claude","harness":"claude","found":true,"path":"/bin/claude","state":"signedOut"}],"unadded":[],"servers":[]}"#)
-    #expect(providersPage(out, config: nil, sessions: nil).tools[0].status == .signedOut)
+    #expect(providersPage(out).tools[0].status == .signedOut)
 }
 
 @Test func theLocalServersShowTheirModelsOrThatTheyAreNotRunning() throws {
-    let servers = providersPage(try reply(), config: nil, sessions: nil).servers
+    let servers = providersPage(try reply()).servers
     #expect(servers.map(\.title) == ["LM Studio", "Ollama"])
     #expect(servers[0].running == false && servers[0].status(bundle: english.bundle, locale: english.locale) == "Not running" && servers[0].models.isEmpty)
     #expect(servers[1].status(bundle: english.bundle, locale: english.locale) == "Running · 2 models" && servers[1].models == ["qwen3:8b", "llama3.2:3b"])
     // a server the host did not list is not running
-    let bare = providersPage(try reply(#"{"accounts":[],"unadded":[],"servers":[]}"#), config: nil, sessions: nil)
+    let bare = providersPage(try reply(#"{"accounts":[],"unadded":[],"servers":[]}"#))
     #expect(bare.servers.allSatisfy { $0.running == false })
 }
 
 @Test func theTextGeneratorsGroupSaysWhichServersCanBeChosenAndWhichModelIsInUse() throws {
     // the golden reply: LM Studio does not answer, Ollama has two models, none chosen
-    let none = providersPage(try reply(), config: nil, sessions: nil)
+    let none = providersPage(try reply())
     #expect(none.textGenerator == nil && none.generatorInUse(bundle: english.bundle, locale: english.locale) == nil)
     #expect(none.servers.map { $0.generatorNote(bundle: english.bundle, locale: english.locale) } == ["Not running", nil])
     #expect(none.servers[1].generatorModels == ["qwen3:8b", "llama3.2:3b"] && none.servers[1].generatorModel == nil)
     // a running server with no model says so and has nothing to choose
-    let empty = providersPage(try reply(#"{"accounts":[],"unadded":[],"servers":[{"kind":"lmstudio","running":true,"models":[]}]}"#), config: nil, sessions: nil)
+    let empty = providersPage(try reply(#"{"accounts":[],"unadded":[],"servers":[{"kind":"lmstudio","running":true,"models":[]}]}"#))
     #expect(empty.servers[0].generatorNote(bundle: english.bundle, locale: english.locale) == "No model loaded" && empty.servers[0].generatorModels.isEmpty)
     // the one the host reports is in use on its server, in words
-    let chosen = providersPage(try reply(#"{"accounts":[],"unadded":[],"servers":[{"kind":"ollama","running":true,"models":["qwen3:8b"]},{"kind":"lmstudio","running":true,"models":["gemma"]}],"textGenerator":{"name":"ollama","kind":"ollama","model":"qwen3:8b"}}"#), config: nil, sessions: nil)
+    let chosen = providersPage(try reply(#"{"accounts":[],"unadded":[],"servers":[{"kind":"ollama","running":true,"models":["qwen3:8b"]},{"kind":"lmstudio","running":true,"models":["gemma"]}],"textGenerator":{"name":"ollama","kind":"ollama","model":"qwen3:8b"}}"#))
     #expect(chosen.generatorInUse(bundle: english.bundle, locale: english.locale) == "qwen3:8b on Ollama")
     #expect(chosen.servers.map(\.generatorModel) == [nil, "qwen3:8b"] && chosen.servers[0].generatorModel == nil)
     // a model the server no longer lists stays in its choices, so the row still shows what is in use
-    let gone = providersPage(try reply(#"{"accounts":[],"unadded":[],"servers":[{"kind":"ollama","running":true,"models":["a"]}],"textGenerator":{"name":"local","kind":"ollama","model":"b"}}"#), config: nil, sessions: nil)
+    let gone = providersPage(try reply(#"{"accounts":[],"unadded":[],"servers":[{"kind":"ollama","running":true,"models":["a"]}],"textGenerator":{"name":"local","kind":"ollama","model":"b"}}"#))
     #expect(gone.servers[1].generatorModels == ["a", "b"] && gone.generatorInUse(bundle: english.bundle, locale: english.locale) == "b on Ollama")
 }
 

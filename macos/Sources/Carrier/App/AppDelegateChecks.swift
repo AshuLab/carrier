@@ -166,7 +166,7 @@ extension AppDelegate {
                 })
             }
             // and the screen of each role of the Roles page, the extra reviewers of the file included (a fixture has two)
-            let extraKeys = (currentConfig().map { rolesSearchEntries(config: $0) } ?? []).map(\.rowID)
+            let extraKeys = ((try? EngineSettings(json: Data(fixtureConfig.utf8))).map { rolesSearchEntries(config: $0) } ?? []).map(\.rowID)
             let roles: [(String, () -> String)] = (AgentRole.allCases.map(\.rawValue) + extraKeys).map { name in
                 ("settings roles \(name)", {
                     WindowController.shared.showSettings(place: SettingsPlace(.roles, path: [name])); return WindowController.shared.settingsStatus

@@ -14,7 +14,7 @@ private let config = #"""
 """#
 
 private func page() throws -> RolesPage {
-    try #require(rolesPage(config: Data(config.utf8), providers: nil, bots: ForgeBots(names: ["acme-author"], note: nil), bundle: english.bundle, locale: english.locale))
+    try rolesPage(config: settings(config), accounts: defaultAccounts, bots: ForgeBots(names: ["acme-author"], note: nil), bundle: english.bundle, locale: english.locale)
 }
 
 @Test func theTypeStartsOnGeneralAndTheDraftIsCompleteOnlyWithNameTypeIdentityAccountAndModel() {

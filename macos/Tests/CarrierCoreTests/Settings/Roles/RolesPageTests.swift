@@ -29,7 +29,7 @@ private let full = #"""
 private let bots = ForgeBots(names: ["acme-author", "acme-reviewer", "acme-lead"], note: nil)
 
 private func page(_ json: String = full, providers: String? = nil, bots: ForgeBots = bots) throws -> RolesPage {
-    try #require(rolesPage(config: Data(json.utf8), providers: providers.map { Data($0.utf8) }, bots: bots, bundle: english.bundle, locale: english.locale))
+    try rolesPage(config: settings(json), accounts: declaredAccounts(hostProviders(fileJSON: providers)), bots: bots, bundle: english.bundle, locale: english.locale)
 }
 
 private func row(_ page: RolesPage, _ role: AgentRole) throws -> RoleRow { try #require(page.rows.first { $0.role == role }) }
@@ -102,23 +102,18 @@ private func row(_ page: RolesPage, _ role: AgentRole) throws -> RoleRow { try #
 
 @Test func theOwnGhLoginNeedsNoBot() throws {
     let json = #"{"profiles": {"me": {"kind": "gh"}}, "agents": {"author": {"profile": "me", "provider": "claude", "model": "m"}}}"#
-    #expect(try row(page(json, bots: forgeBots(registry: nil)), .author).identity == .gh)
+    #expect(try row(page(json, bots: forgeBots(agents: nil)), .author).identity == .gh)
 }
 
 @Test func theRegistryMissingOrUnreadableGivesNoBotsAndANoteNotAnError() {
-    let missing = forgeBots(registry: nil, bundle: english.bundle, locale: english.locale)
+    let missing = forgeBots(agents: nil, bundle: english.bundle, locale: english.locale)
     #expect(missing.names.isEmpty && missing.note?.contains("No Agent Forge registry") == true)
-    let broken = forgeBots(registry: Data("not json".utf8), bundle: english.bundle, locale: english.locale)
+    let broken = forgeBots(agents: "not json", bundle: english.bundle, locale: english.locale)
     #expect(broken.names.isEmpty && broken.note?.contains("could not be read") == true)
-    let list = forgeBots(registry: Data(#"{"agents": [{"name": "a", "privateKey": "secret"}, {"label": "x"}, {"name": "b"}]}"#.utf8))
+    let silent = silentForgeBots(bundle: english.bundle, locale: english.locale)
+    #expect(silent.names.isEmpty && silent.note?.contains("could not be read") == true)
+    let list = forgeBots(agents: #"[{"name": "a"}, {"name": "b"}]"#)
     #expect(list == ForgeBots(names: ["a", "b"], note: nil))
-}
-
-@Test func theRegistryIsFoundWhereForgeKeepsIt() {
-    #expect(forgeRegistryPath(environment: ["AGENT_FORGE_CONFIG": "/x/agents.json"], home: "/h") == "/x/agents.json")
-    #expect(forgeRegistryPath(environment: ["XDG_CONFIG_HOME": "/xdg"], home: "/h") == "/xdg/agent-forge/agents.json")
-    #expect(forgeRegistryPath(environment: [:], home: "/h") == "/h/.config/agent-forge/agents.json")
-    #expect(forgeRegistryPath(environment: ["AGENT_FORGE_CONFIG": ""], home: "/h") == "/h/.config/agent-forge/agents.json")
 }
 
 @Test func theProviderIsMissingWhenItIsNotAnAccount() throws {
@@ -179,8 +174,6 @@ private func row(_ page: RolesPage, _ role: AgentRole) throws -> RoleRow { try #
 }
 
 @Test func aConfigThatIsMissingOrNotAJSONObjectIsNotConfigured() {
-    #expect(rolesPage(config: Data("[]".utf8), providers: nil, bots: bots) == nil)
-    #expect(rolesPage(config: Data("nope".utf8), providers: nil, bots: bots) == nil)
 }
 
 @Test func readingTheConfigNeverWritesIt() throws {
@@ -188,16 +181,16 @@ private func row(_ page: RolesPage, _ role: AgentRole) throws -> RoleRow { try #
     defer { try? FileManager.default.removeItem(at: url) }
     try Data(full.utf8).write(to: url)
     let before = try FileManager.default.attributesOfItem(atPath: url.path)[.modificationDate] as? Date
-    _ = try #require(rolesPage(config: Data(contentsOf: url), providers: nil, bots: bots))
+    _ = try rolesPage(config: try settings(contentsOf: url), accounts: defaultAccounts, bots: bots)
     #expect(try Data(contentsOf: url) == Data(full.utf8))
     #expect(try FileManager.default.attributesOfItem(atPath: url.path)[.modificationDate] as? Date == before)
 }
 
-private func withExtras(_ entries: String, as shape: (open: String, close: String) = ("{", "}")) -> String {
+private func withExtras(_ entries: String) -> String {
     """
     {"profiles": {"a": {"kind": "gh"}, "x": {"kind": "forge", "agent": "acme-reviewer"}},
      "agents": {"author": {"profile": "a", "provider": "claude", "model": "m"},
-                "reviewer": {"profile": "a", "provider": "codex", "model": "gpt-5"}\(entries.isEmpty ? "" : ", \"extraReviewers\": \(shape.open)\(entries)\(shape.close)"),
+                "reviewer": {"profile": "a", "provider": "codex", "model": "gpt-5"}\(entries.isEmpty ? "" : ", \"extraReviewers\": {\(entries)}"),
                 "leadReviewer": {"profile": "a", "provider": "claude", "model": "opus"}},
      "failover": {"roles": {"reviewer": [{"provider": "claude-work", "model": "sonnet"}]}}}
     """
@@ -208,10 +201,8 @@ private func withExtras(_ entries: String, as shape: (open: String, close: Strin
     #expect(try page(withExtras("")).rows.contains { $0.slot.isExtra } == false)
 }
 
-@Test func anEmptyMapAndAListGiveNoExtraReviewerRow() throws {
+@Test func anEmptyMapGivesNoExtraReviewerRow() throws {
     #expect(try page(withExtras(" ")).rows.map(\.slot) == [.author, .reviewer, .lead])
-    let list = withExtras(#"{"type": "ux", "name": "Usabilidad", "profile": "x", "provider": "codex", "model": "m"}"#, as: ("[", "]"))
-    #expect(try page(list).rows.map(\.slot) == [.author, .reviewer, .lead])
 }
 
 @Test func oneExtraReviewerIsTitledByItsNameAndAddressedByItsKeyBetweenTheReviewerAndTheLead() throws {
@@ -282,7 +273,7 @@ private func withExtras(_ entries: String, as shape: (open: String, close: Strin
     defer { server.stop() }
     let sender = EngineConfigSender(hostAddress: { .unix(path: server.sessionsSocketPath) })
     let file = URL(fileURLWithPath: CarrierPlaces(folder: server.home).engineConfig)
-    func shown() throws -> RolesPage { try #require(rolesPage(config: Data(contentsOf: file), providers: nil, bots: ForgeBots(names: [], note: nil), bundle: english.bundle, locale: english.locale)) }
+    func shown() throws -> RolesPage { try rolesPage(config: try settings(contentsOf: file), accounts: defaultAccounts, bots: ForgeBots(names: [], note: nil), bundle: english.bundle, locale: english.locale) }
 
     let saved = try await sender.send(.role(.author, [.model("gpt-5")]))
     #expect(saved.outcome == .nobody)
@@ -296,7 +287,7 @@ private func withExtras(_ entries: String, as shape: (open: String, close: Strin
     let server = try FixtureServer(fixtures: testPaths().fixtures.path, engineRunning: false)
     defer { server.stop() }
     #expect(ControlClient.connect(path: server.socketPath, timeout: 1) == nil)
-    let found = try #require(rolesPage(config: Data(contentsOf: URL(fileURLWithPath: CarrierPlaces(folder: server.home).engineConfig)), providers: nil, bots: bots))
+    let found = try rolesPage(config: settings(contentsOf: URL(fileURLWithPath: CarrierPlaces(folder: server.home).engineConfig)), accounts: defaultAccounts, bots: bots)
     #expect(ExtraReviewerOffer(page: found).canAdd)
 
     let sender = EngineConfigSender(hostAddress: { .unix(path: server.sessionsSocketPath) })

@@ -3,7 +3,7 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// The Behavior tab: the values of `engine.json` (CarrierCore/EngineConfig.swift), in the three
+/// The Behavior tab: the values of This Mac's server's `engine.json`, as its engine runs on them (`getEngineConfig`, `EngineConfig(file:)`), in the three
 /// groups of `behaviorGroups` (CarrierCore/BehaviorPage.swift). Every change that the engine would accept is sent when the person pauses (a number typed as "30" must not reach a running
 /// Carrier as 3 and then 30), or at once when they leave: `editBehavior` to the engine, or to `carrier config` when none answers, which writes the file in place and, when the engine runs, makes
 /// it run on it; nothing restarts Carrier.
@@ -16,7 +16,6 @@ struct BehaviorTabView: View {
     @State private var draft = EngineConfig()
     /// fields whose text is not a number yet
     @State private var unparsable: Set<String> = []
-    @State private var unreadable = false
     /// the file has `agents.leadReviewer`: until it does, Lead rounds is dimmed
     @State private var hasLead = true
     @State private var failure: String?
@@ -29,12 +28,17 @@ struct BehaviorTabView: View {
     /// what the engine answered to the last save, from any tab
     private let engine = ReloadStatus.shared
 
-    private var path: String { configFilePath() }
+    /// What the server said of its `engine.json`; the page has values only while it has a file the engine loads.
+    private var read: ServerRead<EngineConfigRead> { AppHealth.engineConfig }
+    private var file: EngineSettings? { EngineConfigStore.shared.file(host: HostConnections.shared.thisMac.id) }
+    /// Nothing to edit: the server did not answer, the file has a problem, or there is none.
+    private var unreadable: Bool { file == nil }
 
     /// Said at the right of the header only when there is something to say: why it could not save, or what the engine answered.
     private var headerNote: SettingsHeaderNote? {
-        if unreadable {
-            return SettingsHeaderNote(text: Copy.engineConfigUnreadable(), tone: .problem)
+        // a server that does not answer, or a file with a problem, is said in the page (`ServerReadNotice`)
+        if unreadable, read.note() == nil, case .value = read {
+            return SettingsHeaderNote(text: Copy.lifecycleEngineNotConfigured(), tone: .problem)
         }
         if let failure { return SettingsHeaderNote(text: failure, tone: .problem) }
         // the page says a problem answer to VoiceOver itself, once, when it comes (`announcesReloadProblems`)
@@ -48,6 +52,7 @@ struct BehaviorTabView: View {
 
     var body: some View {
         SettingsPageBody(reset: { if unreadable == false { draft = EngineConfig(); unparsable = [] } }) {
+            ServerReadNotice(read: read) { load() }
             ForEach(behaviorGroups(), id: \.title) { page in
                 SettingsGroup(id: page.id, title: page.title) {
                     ForEach(Array(page.rows.enumerated()), id: \.element.key) { index, item in
@@ -58,7 +63,7 @@ struct BehaviorTabView: View {
             }
         }
         .buttonStyle(SecondaryCapsuleButtonStyle())
-        // nothing to edit until the file reads; it is read again when it appears or goes (`StartController` checks every 3 seconds)
+        // nothing to edit until the server gives the file; it is asked again when the page opens, when the app comes forward and when the server says it has one
         .disabled(unreadable)
         .preference(key: SettingsHeaderNoteKey.self, value: headerNote)
         .announcesReloadProblems(answers: engine.answers, isProblem: engine.isProblem, words: engine.words())
@@ -70,7 +75,7 @@ struct BehaviorTabView: View {
             if let waiting { sender.sendBeforeQuit(.behavior(waiting)) }
         }
         .onChange(of: start.configExists) { load() }
-        // a file that is there but unreadable may be fixed in another app: look again when Carrier is back in front (only then, so no edit is lost)
+        // a file that has a problem may be fixed in another app: ask again when Carrier is back in front (only then, so no edit is lost)
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in if unreadable { load() } }
         .onChange(of: draft) {
             failure = nil  // it spoke of an earlier edit
@@ -141,19 +146,20 @@ struct BehaviorTabView: View {
 
     private func shownNumber(_ value: Double) -> String { value == value.rounded() ? String(Int(value)) : String(value) }
 
+    /// Asks the server for the file and shows what it says.
     private func load() {
-        guard let data = try? Data(contentsOf: URL(fileURLWithPath: path)),
-              (try? JSONSerialization.jsonObject(with: data)) is [String: Any] else {
-            unreadable = true
-            hasLead = true
-            failure = nil
-            unparsable = []
-            return
+        Task {
+            await AppHealth.readEngineConfig()
+            guard let file else {
+                hasLead = true
+                failure = nil
+                unparsable = []
+                return
+            }
+            hasLead = file.hasLeadReviewer
+            saved = EngineConfig(file: file)
+            draft = saved
         }
-        unreadable = false
-        hasLead = fileHasLeadReviewer(json: data)
-        saved = EngineConfig(json: data)
-        draft = saved
     }
 
     /// Sends the values after the request before it; the file is saved, and the engine runs on it, when it answers. `failure` says why not, when the engine refused them or could not be asked.

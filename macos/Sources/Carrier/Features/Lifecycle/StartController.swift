@@ -16,28 +16,23 @@ final class StartController: ObservableObject {
 
     var missing: [String] { SetupController.shared.missing }
 
-    /// Whether the Carrier folder has its `engine.json`; without it the engine does not start. Published so the views that read it
-    /// follow the file while Carrier stays stopped: it is read again every 3 seconds and whenever `refreshConfig` is called.
-    @Published private(set) var configExists = false
+    /// Whether This Mac's server has an `engine.json`, as it last said (`getEngineConfig`; a file with a problem is there); without it the engine does not start. The app reads no file for it: the views that read it follow the store, which is asked
+    /// when the app opens and comes forward, when a page opens, after each save and when the sessions service is checked, and keeps its answer while the server does not answer.
+    var configExists: Bool { MainActor.assumeIsolated { EngineConfigStore.shared.configExists(host: HostConnections.shared.thisMac.id) } }
 
     private init() {
-        configExists = core.configExists()
         core.onStartingChange = { [weak self] starting in DispatchQueue.main.async { self?.starting = starting } }
-        let timer = Timer.scheduledTimer(withTimeInterval: 3, repeats: true) { [weak self] _ in self?.refreshConfig() }
-        // a setting on disk, not a deadline: the system may fold this wake-up into others
-        timer.tolerance = 1
     }
 
-    /// Reads the file again; the menu and the start call it so they never act on a value up to 3 seconds old.
-    @discardableResult func refreshConfig() -> Bool {
-        let exists = core.configExists()
-        if exists != configExists { configExists = exists }
-        return exists
+    /// Asks This Mac's server for its `engine.json` again and says whether it has one.
+    @MainActor @discardableResult func refreshConfig() async -> Bool {
+        let thisMac = HostConnections.shared.thisMac
+        await EngineConfigStore.shared.refresh(host: thisMac.id, client: thisMac.client)
+        return configExists
     }
 
     /// `done` is called on the main thread with whether Carrier came up (also false when nothing was started).
     func start(done: ((Bool) -> Void)? = nil) {
-        refreshConfig()
         let carrier = SetupController.shared.carrier, environment = ProcessInfo.processInfo.environment
         let command = startCommand(settings: SetupController.shared.settings, carrier: carrier, environment: environment)
         // a tool the PATH lacks: the shell is asked again and the start tried once more (`CarrierLauncher.launch`); the settings live on the main thread
@@ -47,7 +42,9 @@ final class StartController: ObservableObject {
             save: { fresh in await MainActor.run { SetupController.shared.settings = fresh } }
         )
         Task {
-            let result = await core.start(command, retry: retry)
+            // the server's own answer now, so a press never acts on one up to a page old
+            let exists = await refreshConfig()
+            let result = await core.start(command, configExists: exists, retry: retry)
             await MainActor.run {
                 if case .failed(let failure) = result { Self.showAlert(reason: failure.reason, tail: failure.tail) }
                 done?(result == .up)

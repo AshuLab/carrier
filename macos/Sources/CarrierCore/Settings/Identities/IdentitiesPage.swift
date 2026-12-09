@@ -114,32 +114,29 @@ public struct IdentitiesPage: Equatable {
     public var doctorNote: String?
 }
 
-/// The page for `config`; nil when it is not a JSON object (the engine is not configured). Each role is looked up in the global `agents` and in the
+/// The page for `config`, what the server runs on. Each role is looked up in the global `agents` and in the
 /// `agents` of every watched repo; a profile that is not in the registry belongs to no identity (its role says so on its own screen).
-public func identitiesPage(config: Data, bots: ForgeBots, doctor: DoctorState, bundle: Bundle? = nil, locale: Locale = .current) -> IdentitiesPage? {
-    guard let file = (try? JSONSerialization.jsonObject(with: config)) as? [String: Any] else { return nil }
-    let profiles = file["profiles"] as? [String: Any] ?? [:]
-    let global = file["agents"] as? [String: Any] ?? [:]
-    let repos = file["repos"] as? [[String: Any]] ?? []
+public func identitiesPage(config file: EngineSettings, bots: ForgeBots, doctor: DoctorState, bundle: Bundle? = nil, locale: Locale = .current) -> IdentitiesPage {
+    let profiles = file.profiles
+    let global = file.agents
+    let repos = file.repos
     // the roles the engine runs: the Lead reviewer only while the global config has one, as a repo's roles are
-    let roles = AgentRole.allCases.filter { $0 != .leadReviewer || global[$0.rawValue] is [String: Any] }
+    let roles = AgentRole.allCases.filter { $0 != .leadReviewer || global.leadReviewer != nil }
 
     func key(of profile: String?) -> String? {
-        guard let profile, let found = profiles[profile] as? [String: Any] else { return nil }
-        switch found["kind"] as? String {
+        guard let profile, let found = profiles[profile] else { return nil }
+        switch found.kind {
         case "gh": return "gh"
-        case "forge": return (found["agent"] as? String).flatMap { bots.names.contains($0) ? "bot:" + $0 : nil }
+        case "forge": return found.agent.flatMap { bots.names.contains($0) ? "bot:" + $0 : nil }
         default: return nil
         }
     }
 
-    /// The entries of a map of extra reviewers in the order of the file (`jsonKeys` reads it, since a dictionary has none).
-    func extras(_ map: [String: Any], at path: [String]) -> [(key: String, name: String, profile: String?)] {
-        (jsonKeys(in: config, at: path) ?? []).compactMap { key in
-            (map[key] as? [String: Any]).map { (key, $0["name"] as? String ?? "", $0["profile"] as? String) }
-        }
+    /// The entries of a map of extra reviewers in the order of the file.
+    func extras(_ map: OrderedMap<EngineSettings.Agent>) -> [(key: String, name: String, profile: String?)] {
+        map.entries.map { ($0.key, $0.value.name ?? "", $0.value.profile) }
     }
-    let globalExtras = (global["extraReviewers"] as? [String: Any]).map { extras($0, at: ["agents", "extraReviewers"]) } ?? []
+    let globalExtras = global.extraReviewers.map(extras) ?? []
 
     let identities: [(identity: RoleIdentity, bot: String?)] = bots.names.map { (.forge($0), $0) } + [(.gh, nil)]
     let rows = identities.map { entry -> IdentityRow in
@@ -147,27 +144,27 @@ public func identitiesPage(config: Data, bots: ForgeBots, doctor: DoctorState, b
         let names = Set(profiles.keys.filter { key(of: $0) == identityKey })
         var links: [IdentityRoleLink] = []
         var used: Set<String> = []
-        for role in roles where key(of: roleFields(global[role.rawValue]).profile) == identityKey { links.append(IdentityRoleLink(slot: RoleSlot(role))) }
+        for role in roles where key(of: roleFields(global.role(role)).profile) == identityKey { links.append(IdentityRoleLink(slot: RoleSlot(role))) }
         for extra in globalExtras where key(of: extra.profile) == identityKey { links.append(IdentityRoleLink(slot: .extra(key: extra.key), name: extra.name)) }
-        for (position, repo) in repos.enumerated() {
-            guard let name = repo["name"] as? String else { continue }
-            let own = repo["agents"] as? [String: Any] ?? [:]
+        for repo in repos {
+            let name = repo.name
+            let own = repo.agents ?? EngineSettings.Agents()
             for role in roles {
-                let profile = roleFields(own[role.rawValue]).profile ?? roleFields(global[role.rawValue]).profile
+                let profile = roleFields(own.role(role)).profile ?? roleFields(global.role(role)).profile
                 guard key(of: profile) == identityKey else { continue }
                 used.insert(name)
-                if roleFields(own[role.rawValue]).profile != nil { links.append(IdentityRoleLink(slot: RoleSlot(role), repo: name)) }
+                if roleFields(own.role(role)).profile != nil { links.append(IdentityRoleLink(slot: RoleSlot(role), repo: name)) }
             }
             // a repo's own map replaces the global one whole, an empty one included
-            let ownMap = own["extraReviewers"] as? [String: Any]
-            for extra in ownMap.map({ extras($0, at: ["repos", String(position), "agents", "extraReviewers"]) }) ?? globalExtras where key(of: extra.profile) == identityKey {
+            let ownMap = own.extraReviewers
+            for extra in ownMap.map(extras) ?? globalExtras where key(of: extra.profile) == identityKey {
                 used.insert(name)
                 if ownMap != nil { links.append(IdentityRoleLink(slot: .extra(key: extra.key), name: extra.name, repo: name)) }
             }
         }
         var checks: [DoctorCheck] = []
         if case .checks(let all) = doctor { checks = all }
-        let rows = repos.compactMap { $0["name"] as? String }.map { repo -> IdentityRepo in
+        let rows = repos.map(\.name).map { repo -> IdentityRepo in
             guard used.contains(repo) else {
                 return IdentityRepo(check: RepoCheckRow(title: repo, status: .waiting, detail: Copy.identitiesNoRoleHere(bundle: bundle, locale: locale)), unused: true)
             }

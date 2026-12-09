@@ -150,7 +150,7 @@ extension FixtureServer {
     /// What `offers` answers: the golden agents (each running on the account of its own name) and the accounts of the home's `providers.json`, with a digest of both as the revision.
     func offersReply() -> [String: Any] {
         let agents = (try? JSONSerialization.jsonObject(with: chatAgents)) as? [[String: Any]] ?? []
-        let file = (try? ProvidersFile(folder: home).read()).flatMap { $0 }.flatMap { (try? JSONSerialization.jsonObject(with: $0)) as? [String: Any] }
+        let file = fileObject(CarrierPlaces(folder: home).providers)
         let declared = file?["providers"] as? [String: [String: Any]] ?? [:]
         let accounts = declared.keys.sorted().map { name -> [String: Any] in
             var account: [String: Any] = ["name": name, "harness": declared[name]?["harness"] ?? "", "found": true]

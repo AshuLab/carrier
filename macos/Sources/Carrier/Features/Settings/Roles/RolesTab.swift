@@ -5,7 +5,7 @@ import SwiftUI
 
 /// The Roles page of Settings (docs/specs/agents-in-settings.md), two kinds of screen, each a place of the window's history (‹ ›) as the Providers and
 /// Dictation pages have: the first (whether the roles are set up, and the three roles of an epic joined by a rail) and one for each role, with its
-/// Who, Persona, Skills and When it runs out of tokens groups. It reads `engine.json`, `providers.json` and the Agent Forge registry (`rolesPage`, tested
+/// Who, Persona, Skills and When it runs out of tokens groups. It reads what This Mac's server says: its `engine.json`, `providers.json` and Agent Forge registry (`rolesPage`, tested
 /// in `RolesPageTests`); a role's screen sends one field of one role as it changes (`editRole` and the other requests of `EngineConfigChange`: the sessions service writes `engine.json`,
 /// and `carrier config` does when none answers, `src/config/role-edit.ts`). The page has no automated test; what its screens send is `RoleEdits.swift` (`RoleEditsTests`).
 /// An extra reviewer's screen is the same as the Reviewer's with its name and type, and Remove (the draft of one being added has every group but Remove, and Add in the toolbar).
@@ -35,7 +35,7 @@ struct RolesTabView: View {
     @Environment(\.settingsSave) private var saver
     @State private var owner = UUID()
     @State var confirmingRemove = false
-    /// `load` has read the files once: until then the page has nothing to say, not even that the engine is not configured
+    /// `load` has been given the server's answer once: until then the page has nothing to say, not even that the engine is not configured
     @State private var loaded = false
     /// the icon of each account by the harness it runs
     @State var icons: [String: String] = [:]
@@ -77,12 +77,11 @@ struct RolesTabView: View {
         .preference(key: SettingsTitleKey.self, value: title)
         .writingToolsBehavior(.disabled)
         .onAppear {
-            load()
+            refresh()
             askSkillLists(refresh: true)
         }
         // which accounts can work now is the Providers page's answer, asked again here so the picker does not offer one that was signed out
-        .task { await providers.load() }
-        .onChange(of: start.configExists) { load() }
+        .onChange(of: start.configExists) { refresh() }
         // what a screen said or was waiting for (a refusal, the lead reviewer being turned on) belongs to that screen
         .onChange(of: place) {
             problems = carriedProblems
@@ -103,7 +102,7 @@ struct RolesTabView: View {
             Text(Copy.rolesRemoveMessage())
         }
         // back from Terminal or an editor, where the config or the registry may have changed
-        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in load() }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in refresh() }
     }
 
     /// A stage's screen is not a form: a native form drew the groups after the first of them dimmed, so it is a column of the page's own groups in a scroll view, as the pages that are not forms are. The other screens of the page are the form.
@@ -139,8 +138,10 @@ struct RolesTabView: View {
                     first(page)
                 }
                 ReloadNote(ReloadStatus.shared)
+            } else if AppHealth.engineConfig.note() != nil {
+                ServerReadNotice(read: AppHealth.engineConfig) { refresh() }
             } else if loaded {
-                Label(Copy.engineConfigUnreadable(), icon: .warningFilled)
+                Label(Copy.lifecycleEngineNotConfigured(), icon: .warningFilled)
                     .scaledFont(12).foregroundStyle(.orange)
             }
         }
@@ -164,11 +165,22 @@ struct RolesTabView: View {
 
     func open(_ role: RoleSlot) { go(SettingsPlace(.roles, path: [role.name])) }
 
+    /// Asks the server for the file, the registry and the accounts, then shows what it says.
+    private func refresh() {
+        Task {
+            await AppHealth.readEngineConfig()
+            await AppHealth.readForgeAgents()
+            await providers.load()
+            load()
+        }
+    }
+
+    /// Shows what the server last said (after a save the sender has already asked it again): the page is what it says, never what was typed.
     private func load() {
-        let providers = try? Data(contentsOf: URL(fileURLWithPath: CarrierPlaces().providers))
+        let reply: HostProviders? = if case .reply(let reply) = providers.outcome { reply } else { nil }
         problems = [:]
-        icons = accountIcons(providersJSON: providers)
-        page = currentConfig().flatMap { rolesPage(config: $0, providers: providers, bots: forgeBots(registry: currentForgeRegistry())) }
+        icons = accountIcons(reply)
+        page = EngineConfigStore.shared.file(host: HostConnections.shared.thisMac.id).map { rolesPage(config: $0, accounts: declaredAccounts(reply), bots: AppHealth.forgeBots) }
         loaded = true
         askSkillLists()
         publish()

@@ -42,6 +42,10 @@
       },
       "title": "Just a conversation",
       "nativeId": "n-text",
+      "providers": [
+        "claude",
+        "work"
+      ],
       "state": "idle",
       "createdAgo": 6300000,
       "lastActiveAgo": 85000,

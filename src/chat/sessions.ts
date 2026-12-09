@@ -1459,17 +1459,30 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       const { archiveAfterDays, deleteAfterDays } = ages();
       const found = db.select().from(sessions).where(and(eq(sessions.archived, archived), isNull(sessions.parentSessionId))).orderBy(desc(sessions.lastActiveAt)).all();
       if (archived === false) data.kick(found);
-      // The harnesses each session has run a turn on, in the order it first used them: a session that changed agent has more than one.
+      // Who each session has run a turn on, in the order it first used them: a session that changed agent has more than one.
       // ponytail: one grouped read of every turn per list (a few hundred rows); a column kept on the session if the table grows.
-      const used = new Map<string, string[]>();
-      for (const { sessionId, harness } of db.select({ sessionId: chatTurns.sessionId, harness: chatTurns.harness }).from(chatTurns).where(isNotNull(chatTurns.harness)).groupBy(chatTurns.sessionId, chatTurns.harness).orderBy(asc(min(chatTurns.id))).all()) {
-        used.set(sessionId, [...(used.get(sessionId) ?? []), harness!]);
+      const used = new Map<string, { agent: string | null; harness: string }[]>();
+      for (const { sessionId, agent, harness } of db.select({ sessionId: chatTurns.sessionId, agent: chatTurns.agent, harness: chatTurns.harness }).from(chatTurns).where(isNotNull(chatTurns.harness)).groupBy(chatTurns.sessionId, chatTurns.agent, chatTurns.harness).orderBy(asc(min(chatTurns.id))).all()) {
+        used.set(sessionId, [...(used.get(sessionId) ?? []), { agent, harness: harness! }]);
+      }
+      // An agent still listed is named, so its account's mark can be drawn; one that is gone (or a turn that recorded none) is its harness.
+      let accounts = new Map<string, string>();
+      try {
+        accounts = new Map(listed().map((agent) => [agent.name, agent.account]));
+      } catch (error) {
+        // without `chat.json` agents the list is read from `providers.json`: a wrong one is said by its own requests, and must not take the sessions away
+        if (error instanceof ChatRefused === false) log.error('reading the chat agents for the list failed', error);
       }
       return {
         sessions: found.map((found) => {
-          // the one it works on now goes last when it has not run a turn yet (a session that was just switched)
-          const providers = used.get(found.id) ?? [];
-          if (providers.includes(found.harness) === false) providers.push(found.harness);
+          // one name per account; the one it works on now goes last when it has not run a turn yet (a session that was just switched)
+          const marks = new Map<string, string>();
+          for (const { agent, harness } of [...(used.get(found.id) ?? []), found]) {
+            const account = agent === null ? undefined : accounts.get(agent);
+            const key = account ?? harness;
+            if (marks.has(key) === false) marks.set(key, account === undefined ? harness : agent!);
+          }
+          const providers = [...marks.values()];
           const dueAt = found.archived && archiveAfterDays !== 'never' && deleteAfterDays !== 'never' ? familyClock(found).lastActiveAt + deleteAfterDays * DAY : null;
           const kept = found.keptAt !== null && dueAt !== null && clock.now() >= dueAt; // a session the clock no longer considers (ages raised or never) is not kept
           const { branch, ...view } = data.view(found);

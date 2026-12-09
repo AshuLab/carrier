@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- A session's row draws the mark of the account it works on (its icon and color), not the one of its tool's default account.
 - After a change of agent, what is above keeps the agent it happened with: a failed turn no longer says the new one could not continue, and earlier answers no longer wear its mark.
 - Settings > Terminal no longer freezes with Glass on: opening a screen with a preview (Style and theme, where the theme is chosen, and the others) grew the preview without end until the app had to be killed.
 

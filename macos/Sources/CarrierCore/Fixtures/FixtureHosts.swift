@@ -9,7 +9,7 @@ public final class FixtureHosts: @unchecked Sendable {
     /// Where the fixture hosts' words are: `hosts.json` in the fixtures folder.
     public struct Plan {
         public let thisMac: [[String: Any]]
-        let hosts: [(name: String, icon: HostIcon, color: HostColor?, sessions: [[String: Any]], offers: [String: Any], harnessModels: [String: Any], settings: [String: Any], usage: [String: Any], serverId: String?)]
+        let hosts: [(name: String, icon: HostIcon, color: HostColor?, sessions: [[String: Any]], offers: [String: Any], harnessModels: [String: Any], settings: [String: Any], usage: [String: Any], doctor: [String: Any]?, serverId: String?)]
 
         public init(fixtures: String) throws {
             let path = fixtures + "/hosts.json"
@@ -20,7 +20,7 @@ public final class FixtureHosts: @unchecked Sendable {
             self.hosts = hosts.compactMap { host in
                 guard let name = host["name"] as? String else { return nil }
                 let sessions = (host["sessions"] as? [[String: Any]] ?? []).map { FixtureServer.relativeTimes($0, nowMs: now) }
-                return (name, HostIcon(rawValue: host["icon"] as? String ?? "") ?? .carrier, (host["color"] as? String).flatMap(HostColor.init(rawValue:)), sessions, host["offers"] as? [String: Any] ?? [:], host["harnessModels"] as? [String: Any] ?? [:], host["sessionsSettings"] as? [String: Any] ?? [:], host["usage"] as? [String: Any] ?? [:], host["serverId"] as? String)
+                return (name, HostIcon(rawValue: host["icon"] as? String ?? "") ?? .carrier, (host["color"] as? String).flatMap(HostColor.init(rawValue:)), sessions, host["offers"] as? [String: Any] ?? [:], host["harnessModels"] as? [String: Any] ?? [:], host["sessionsSettings"] as? [String: Any] ?? [:], host["usage"] as? [String: Any] ?? [:], host["doctor"] as? [String: Any], host["serverId"] as? String)
             }
         }
     }
@@ -38,7 +38,7 @@ public final class FixtureHosts: @unchecked Sendable {
     public init(plan: Plan, registry: ServerRegistry, down: Bool, reading: Bool) throws {
         var servers: [FixtureHostServer] = []
         for (index, host) in plan.hosts.enumerated() {
-            let server = try FixtureHostServer(sessions: host.sessions, offers: host.offers, harnessModels: host.harnessModels, settings: host.settings, usage: host.usage, name: host.name, serverId: host.serverId, helloDelay: reading && index == 1 ? 4 : 0)
+            let server = try FixtureHostServer(sessions: host.sessions, offers: host.offers, harnessModels: host.harnessModels, settings: host.settings, usage: host.usage, doctor: host.doctor, name: host.name, serverId: host.serverId, helloDelay: reading && index == 1 ? 4 : 0)
             servers.append(server)
             let record = try registry.add(name: host.name, address: server.url, token: "", icon: host.icon)
             if let color = host.color { colors[record.id.uuidString] = color }
@@ -76,14 +76,17 @@ private final class FixtureHostServer: @unchecked Sendable {
     private let settings: [String: Any]
     /// What the host answers to `usage` for any filter (`hosts.json`'s `usage`: its own accounts' limits, not This Mac's); a host with none says it has no accounts.
     private let usage: [String: Any]
+    /// What the host answers to `listDoctorChecks` (`hosts.json`'s `doctor`, the golden reply of its doctor); a host with none has no `engine.json`, so it refuses as the real one does.
+    private let doctor: [String: Any]?
     private let helloDelay: TimeInterval
     private let name: String
     /// The id the host says in `hostInfo` (`hosts.json`'s `serverId`); a host with none refuses `hostInfo` like any request it does not know, so it has no id and is never the same server as another.
     private let serverId: String?
     var url: String { "ws://127.0.0.1:\(listener.port?.rawValue ?? 0)" }
 
-    init(sessions: [[String: Any]], offers: [String: Any], harnessModels: [String: Any], settings: [String: Any], usage: [String: Any], name: String, serverId: String?, helloDelay: TimeInterval) throws {
+    init(sessions: [[String: Any]], offers: [String: Any], harnessModels: [String: Any], settings: [String: Any], usage: [String: Any], doctor: [String: Any]?, name: String, serverId: String?, helloDelay: TimeInterval) throws {
         self.sessions = sessions
+        self.doctor = doctor
         self.name = name
         self.serverId = serverId
         self.usage = ["summary": ["tokens": [String: Int](), "costUsd": 0, "turns": 0] as [String: Any]].merging(usage) { $1 }
@@ -157,6 +160,16 @@ private final class FixtureHostServer: @unchecked Sendable {
                     say(connection, #"{"id":\#(id),"ok":true,"data":\#(body)}"#)
                 case "hostInfo" where serverId != nil:
                     say(connection, #"{"id":\#(id),"ok":true,"data":{"home":"/Users/demo","projectsFolder":"/Users/demo/projects","carrierFolder":"/Users/demo/.carrier","hostname":"\#(name)","serverId":"\#(serverId ?? "")"}}"#)
+                case "listDoctorChecks":
+                    // the real doctor takes a while (GitHub calls), so the person sees it running
+                    queue.asyncAfter(deadline: .now() + 1.5) { [self] in
+                        guard let doctor else {
+                            say(connection, #"{"id":\#(id),"ok":false,"error":"Carrier is not set up on this host, so there is nothing to check","code":"doctor.notSetUp","params":{}}"#)
+                            return
+                        }
+                        let body = (try? JSONSerialization.data(withJSONObject: doctor, options: .sortedKeys)).map { String(decoding: $0, as: UTF8.self) } ?? #"{"checks":[]}"#
+                        say(connection, #"{"id":\#(id),"ok":true,"data":\#(body)}"#)
+                    }
                 case "events":
                     say(connection, #"{"id":\#(id),"ok":true,"data":{"events":[],"cursor":0,"streaming":"","session":{"state":"idle","live":true,"agent":"claude","archived":false}}}"#)
                 default:

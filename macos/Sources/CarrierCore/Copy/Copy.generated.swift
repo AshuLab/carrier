@@ -16932,6 +16932,26 @@ public enum Copy {
         String(localized: "serversCheckAgain", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func serversHealth(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serversHealth", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serversHealthCheck(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serversHealthCheck", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serversHealthDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serversHealthDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func healthWarnedChecks(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "healthWarnedChecks \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func healthAllPassed(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "healthAllPassed \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func serversSave(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "serversSave", bundle: bundle ?? carrierResources, locale: locale)
     }

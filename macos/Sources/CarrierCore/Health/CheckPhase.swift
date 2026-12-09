@@ -35,6 +35,15 @@ extension DoctorState {
         return checks.filter { $0.status == .fail }.count
     }
 
+    /// One line over a host's checks: how many failed, else how many warn, else that all passed; nil while there are no checks to count. The host sheet of Remote Hosts says it (docs/macos/settings-servers.md).
+    public func summary(bundle: Bundle? = nil, locale: Locale = .current) -> String? {
+        guard case .checks(let checks) = self else { return nil }
+        let warned = checks.filter { $0.status == .warn }.count
+        if failedCount > 0 { return Copy.healthSidebarFailedChecks(count: failedCount, bundle: bundle, locale: locale) }
+        if warned > 0 { return Copy.healthWarnedChecks(count: warned, bundle: bundle, locale: locale) }
+        return Copy.healthAllPassed(count: checks.count, bundle: bundle, locale: locale)
+    }
+
     /// The Health row's badge: what Carrier is missing (`missing`, as the Engine row counts it) and the doctor's failed checks.
     public func healthBadge(missing: Int) -> Int { missing + failedCount }
 

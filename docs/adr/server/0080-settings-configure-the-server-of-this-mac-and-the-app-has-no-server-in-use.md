@@ -179,6 +179,7 @@ It also does not help the standalone server, which has no app to pick from.
 Settings for any host (every page reads and writes whichever host is chosen).
 The requests to read `engine.json`, the `sessions.json` settings and the forge bots do not exist, and a configuration written from a laptop to a server that other clients and the server's own engine read is a second writer for a file that has one.
 It would need the whole configuration over the protocol first, and then the person still would not need it: the host has its own CLI and, when it has one, its own app.
+What a person can still see of another host is read only: its doctor's checks, in that host's View sheet in Remote Hosts (a button that asks it, nothing written, nothing kept), which is not a Settings page.
 
 Keeping the server in use only for New session.
 That is the default nobody chose that 0075 set out to remove, and with several hosts at once it is the wrong default for most people.

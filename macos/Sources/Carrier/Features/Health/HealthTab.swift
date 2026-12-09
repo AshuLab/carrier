@@ -30,14 +30,7 @@ struct HealthTabView: View {
             ForEach(healthSections(host: store.latest, facts: facts, doctor: doctor.state), id: \.title) { section in
                 VStack(alignment: .leading, spacing: Tokens.Space.s6) {
                     Text(section.title).sectionLabel().padding(.leading, Tokens.Space.s14).padding(.top, Tokens.Space.s8)
-                    if let note = section.note {
-                        Text(note).scaledFont(12).foregroundStyle(.secondary).padding(Tokens.Space.s14).frame(maxWidth: .infinity, alignment: .leading)
-                            .settingsCard()
-                    }
-                    // cards side by side: as many as fit, so the tab stays short
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 170), spacing: Tokens.Space.s10, alignment: .top)], alignment: .leading, spacing: Tokens.Space.s10) {
-                        ForEach(Array(section.rows.enumerated()), id: \.offset) { _, row in HealthCardView(row: row).settingsAnchored(row.id, group: section.id) }
-                    }
+                    HealthSectionBody(section: section)
                 }
                 .settingsAnchored(section.id, group: section.id)
             }
@@ -67,6 +60,21 @@ struct HealthTabView: View {
     private func read() async {
         let command = startSessionsHostCommand(settings: setup.settings, carrier: setup.carrier, environment: ProcessInfo.processInfo.environment)
         probe = await HostProbe.app.read(command)
+    }
+}
+
+/// What a section says: its note, then its rows as cards side by side, as many as fit, so the tab stays short. Also what the host sheet of Remote Hosts draws for another host's checks.
+struct HealthSectionBody: View {
+    let section: HealthSection
+
+    var body: some View {
+        if let note = section.note {
+            Text(note).scaledFont(12).foregroundStyle(.secondary).padding(Tokens.Space.s14).frame(maxWidth: .infinity, alignment: .leading)
+                .settingsCard()
+        }
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 170), spacing: Tokens.Space.s10, alignment: .top)], alignment: .leading, spacing: Tokens.Space.s10) {
+            ForEach(Array(section.rows.enumerated()), id: \.offset) { _, row in HealthCardView(row: row).settingsAnchored(row.id, group: section.id) }
+        }
     }
 }
 

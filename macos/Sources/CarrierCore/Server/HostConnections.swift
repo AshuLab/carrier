@@ -79,6 +79,9 @@ import Observation
     /// The client of the host `id`, bound to that host: what a session action, a chat or a New session is given for its host.
     public func host(for id: String) -> SessionsClient? { connection(for: id)?.client }
 
+    /// A doctor for the host `id`, idle and new each time: what the View sheet of a remote host holds while it is open (docs/macos/settings-servers.md), so what it found is gone with the sheet. nil when that host is gone.
+    public func doctor(for id: String) -> DoctorStore? { host(for: id).map { DoctorStore(host: $0) } }
+
     /// The client of the host that owns a session, bound to that host; nil when that host is gone. What a session action is given, in the step that routes them (docs/adr/server/0077).
     public func client(for key: SessionKey) -> SessionsClient? { host(for: key.host) }
 

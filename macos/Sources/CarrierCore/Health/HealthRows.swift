@@ -121,8 +121,8 @@ public func healthSections(host: HostHealth?, facts: CarrierFacts, doctor: Docto
     ]
 }
 
-/// The engine's setup: the doctor's checks, or one line in place of them when it needs the config, is running, or could not answer.
-private func setupSection(_ doctor: DoctorState, configExists: Bool, bundle: Bundle?, locale: Locale) -> HealthSection {
+/// The engine's setup: the doctor's checks, or one line in place of them when it needs the config, is running, or could not answer. Also what the host sheet of Remote Hosts draws for another host (with `configExists` true: that host says itself when it has none).
+public func setupSection(_ doctor: DoctorState, configExists: Bool, bundle: Bundle? = nil, locale: Locale = .current) -> HealthSection {
     let title = Copy.healthEngineSetup(bundle: bundle, locale: locale)
     guard configExists else {
         return HealthSection(id: "engine-setup", title: title, note: Copy.healthSetupNeedsConfig(bundle: bundle, locale: locale), rows: [])

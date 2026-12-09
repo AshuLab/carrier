@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Codex sessions show their running subagents and background processes in the window header, as Claude's do: a subagent's work is drawn inside its run line, a command that outlives its turn is listed under Processes, and Stop ends either one. The host asks Codex for its experimental API to read them, and expects Codex 0.175.0.
+
 ## [0.29.0] - 2026-12-09
 
 A session can be forked from the end of a turn. The conversation draws much more of the markdown agents write, shows each file with the icon of its type and marks what happened to it (a stop, a failure, a fork) with cuts across it. There are twelve more themes, and Settings > Terminal no longer freezes with Glass on.

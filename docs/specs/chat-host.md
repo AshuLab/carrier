@@ -182,7 +182,7 @@ interface ChatConversation {
   send(text: string, command?: ChatCommand): void;
   answer(approvalId: string, choiceId: string, answers?: Record<string, string>): void;
   interrupt(): Promise<void>;
-  stopTask?(taskId: string): Promise<void>;   // the Claude adapter's (`Query.stopTask`); the Codex adapter has none
+  stopTask?(taskId: string): Promise<void>;   // Claude's is `Query.stopTask`, Codex's is `turn/interrupt` of the subagent's thread or `thread/backgroundTerminals/terminate`
   setOption(id: string, value: string): Promise<void>;
   close(): Promise<void>;
   onEvent(listener: (event: ChatEvent) => void): void;

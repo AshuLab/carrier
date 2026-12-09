@@ -2,16 +2,17 @@ import { execFile, spawn } from 'node:child_process';
 import { createInterface } from 'node:readline';
 import { createScopedLogger } from '@ashulab/universal-logger';
 import { endGroup, resolveAgentBinary } from './group.ts';
-import { ChatRefused, type ChatLaunch, type ChatChoice, type ChatCommand, type ChatConversation, type ChatEvent, type ChatOption, type ChatRunner, type ChatUsage } from './runner.ts';
+import { ChatRefused, type ChatLaunch, type ChatChoice, type ChatCommand, type ChatConversation, type ChatEvent, type ChatOption, type ChatRunner, type ChatUsage, type BackgroundTask } from './runner.ts';
 
 // The Codex adapter of the chat runner: the user's own `codex app-server`, JSON-RPC over stdio, one JSON object per
 // line (docs/research/chat-spike.md). No npm dependency: the adapter spawns the binary and speaks the protocol itself.
 //
-// Written against codex-cli / app-server 0.153.4 and pinned to 0.169.0, whose handshake, thread and model messages were checked without a turn (docs/research/switch-and-delegate-spike.md), which Codex marks as experimental: the protocol changes with the
+// Written against codex-cli / app-server 0.153.4 and pinned to 0.175.0, whose handshake, thread and model messages were checked without a turn (docs/research/switch-and-delegate-spike.md), and whose subagent and background terminal messages
+// were read from the schema `codex app-server generate-json-schema --experimental` writes. Codex marks the protocol as experimental: it changes with the
 // version. The messages below are the ones the spike recorded; a notification this adapter does not know gives no
 // event, and a server request it does not know is answered with an error so that it never holds a turn. A version other
 // than this one is logged when the server says hello.
-export const CODEX_APP_SERVER_VERSION = '0.169.0';
+export const CODEX_APP_SERVER_VERSION = '0.175.0';
 
 const log = createScopedLogger('chat');
 
@@ -109,6 +110,23 @@ export const argsOf = ({ autoCompact, launchArgs = [] }: ChatLaunch) => [...(aut
 /** An MCP call by the name Claude gives it, so that a transcript reads the same on either provider. */
 const mcpToolName = (item: { server?: unknown; tool?: unknown }) => `mcp__${String(item.server)}__${String(item.tool)}`;
 
+/** A subagent: a thread of its own that the main thread's `spawnAgent` call started. Its id is the task's. */
+type Agent = { callId: string; taskId: string; /** The subagent's own call that launched this one, when it is a subagent's. */ parentCallId?: string; parentTaskId?: string; text: string; agentType?: string; turnId?: string; ended: boolean; tools: number; tokens: number; startedAt: number; /** What it last said: what it returned when its turn completes. */ last?: string };
+/** A command that holds a terminal after its turn ended, as `thread/backgroundTerminals/list` says. Its id is the task's. */
+type Terminal = { processId: string; itemId: string; threadId: string; command: string; startedAt: number };
+/** A command Codex started with a process id and has not completed: it is a background terminal once its turn has ended and it is still alive. */
+type OpenCommand = { processId: string; threadId: string; command: string; startedAt: number };
+
+/** What `thread/started` says of a thread that a `spawnAgent` call may name later. */
+type ThreadMeta = { nickname?: string; role?: string };
+
+const text = (value: unknown) => (typeof value === 'string' && value !== '' ? value : undefined);
+/** The first line of what a subagent was launched with, short enough to be a title. */
+const titleOf = (prompt: unknown) => (text(prompt)?.split('\n').find((line) => line.trim() !== '')?.trim().slice(0, 120) ?? 'Subagent');
+/** The events of a subagent a thread may send before its `spawnAgent` call completes: kept, bounded, until the call names the thread. */
+const EARLY_THREADS = 16;
+const EARLY_EVENTS = 200;
+
 class CodexConversation implements ChatConversation {
   nativeId: string | undefined;
   private listeners: ((event: ChatEvent) => void)[] = [];
@@ -148,6 +166,15 @@ class CodexConversation implements ChatConversation {
   private limitWaitMs = 2000;
   /** The error of a usage limit seen in this turn, until it is emitted: the end of the turn waits for it. */
   private limit: Promise<void> | undefined;
+  /** The subagents of this conversation by their thread id. A thread that is not the conversation's or one of these is not ours. */
+  private agents = new Map<string, Agent>();
+  private threads = new Map<string, ThreadMeta>();
+  /** What threads not yet known as subagents sent: a child may start its turn before the call that spawned it completes. */
+  private early = new Map<string, { method: string; params: any }[]>();
+  private openCommands = new Map<string, OpenCommand>(); // by the command item's id
+  private terminals = new Map<string, Terminal>(); // by process id
+  /** The last `background` event's tasks, as JSON: the same set is not said twice. */
+  private lastBackground = '[]';
 
   constructor(chosen: Record<string, string>, binary: string, child: boolean) {
     this.chosen = chosen;
@@ -167,7 +194,8 @@ class CodexConversation implements ChatConversation {
     this.transport = deps.spawn(this.binary, { cwd: folder, env, args: argsOf(launch) });
     this.transport.onLine((line) => this.receive(line));
     this.transport.onExit(() => this.ended());
-    const hello = await this.request('initialize', { clientInfo: { name: 'carrier', title: 'Carrier', version: '0.0.0' } });
+    // `experimentalApi`: the `thread/backgroundTerminals/*` requests are experimental, and the stable protocol refuses them.
+    const hello = await this.request('initialize', { clientInfo: { name: 'carrier', title: 'Carrier', version: '0.0.0' }, capabilities: { experimentalApi: true } });
     const version = /\/(\d+\.\d+\.\d+)/.exec(String(hello?.userAgent))?.[1];
     this.appServerVersion = version;
     if (version !== CODEX_APP_SERVER_VERSION) log.warn('codex app-server is not the version this adapter was written against', { found: version, expected: CODEX_APP_SERVER_VERSION });
@@ -407,8 +435,14 @@ class CodexConversation implements ChatConversation {
 
   private translate(method: string, params: any): ChatEvent[] | Promise<ChatEvent[]> {
     // A subagent is a thread of its own and its notifications come down the same pipe: only this conversation's thread is the turn (one with no threadId is not about a thread).
-    if (typeof params?.threadId === 'string' && this.nativeId !== undefined && params.threadId !== this.nativeId) return [];
+    // What a subagent's thread says is its own, tagged with the call that launched it.
+    if (typeof params?.threadId === 'string' && this.nativeId !== undefined && params.threadId !== this.nativeId) return this.subagent(params.threadId, method, params);
     switch (method) {
+      case 'thread/started':
+        this.rememberThread(params?.thread);
+        return [];
+      case 'thread/closed':
+        return typeof params?.threadId === 'string' ? this.threadClosed(params.threadId) : [];
       case 'error':
         // A limit Codex does not retry: its reset has to be asked for, so the error goes out when that answers.
         if (params?.willRetry === false && isUsageLimit(params?.error)) this.limit ??= this.announceLimit(params.error.message);
@@ -427,28 +461,9 @@ class CodexConversation implements ChatConversation {
           this.mcpSettled();
         }
         return [];
-      case 'item/started': {
-        const item = params?.item;
-        if (item?.type === 'mcpToolCall' && typeof item.id === 'string') return [{ kind: 'tool_start', callId: item.id, tool: mcpToolName(item), ...(item.arguments !== undefined && { arg: JSON.stringify(item.arguments) }) }];
-        return item?.type === 'commandExecution' && typeof item.id === 'string' ? [{ kind: 'tool_start', callId: item.id, tool: 'command', arg: typeof item.command === 'string' ? item.command : undefined }] : [];
-      }
-      case 'item/completed': {
-        const item = params?.item;
-        if (item?.type === 'reasoning') {
-          // what the provider shows of its thinking: the summary, else the raw content
-          const parts = [item.summary, item.content].map((p) => (Array.isArray(p) ? p.filter((t) => typeof t === 'string' && t.trim() !== '') : []));
-          const text = (parts[0]!.length > 0 ? parts[0]! : parts[1]!).join('\n\n');
-          return text === '' ? [] : [{ kind: 'reasoning', text }];
-        }
-        if (item?.type === 'agentMessage' && typeof item.text === 'string' && item.text !== '') return [{ kind: 'assistant', text: item.text }];
-        if (item?.type === 'mcpToolCall' && typeof item.id === 'string') {
-          const texts: unknown[] = Array.isArray(item.result?.content) ? item.result.content.map((c: { text?: unknown }) => c?.text) : [];
-          const output = texts.filter((t): t is string => typeof t === 'string' && t !== '').join('\n');
-          return [{ kind: 'tool_end', callId: item.id, tool: mcpToolName(item), ...(output !== '' && { output: output.split('\n') }), status: item.status === 'completed' && !item.error ? 'ok' : 'err' }];
-        }
-        if (item?.type !== 'commandExecution' || typeof item.id !== 'string') return [];
-        return [{ kind: 'tool_end', callId: item.id, tool: 'command', ...(typeof item.aggregatedOutput === 'string' && { output: item.aggregatedOutput.split('\n') }), status: item.status === 'completed' && item.exitCode === 0 ? 'ok' : 'err' }];
-      }
+      case 'item/started':
+      case 'item/completed':
+        return this.item(method, params?.item);
       case 'thread/tokenUsage/updated':
         // One update per model call: the turn's usage is what its calls added up to.
         for (const [key, value] of Object.entries((params?.tokenUsage?.last ?? {}) as Record<string, unknown>)) if (typeof value === 'number') this.usage[key] = (this.usage[key] ?? 0) + value;
@@ -468,6 +483,250 @@ class CodexConversation implements ChatConversation {
       default:
         return [];
     }
+  }
+
+  /** The events of one item of the conversation's own thread, or of a subagent's (`agent`): tagged with the call that launched it. */
+  private item(method: 'item/started' | 'item/completed', item: any, agent?: Agent): ChatEvent[] {
+    const own = agent === undefined ? {} : { parentCallId: agent.callId };
+    const started = method === 'item/started';
+    if (typeof item?.type !== 'string') return [];
+    if (!started && item.type === 'reasoning') {
+      // what the provider shows of its thinking: the summary, else the raw content
+      const parts = [item.summary, item.content].map((p) => (Array.isArray(p) ? p.filter((t) => typeof t === 'string' && t.trim() !== '') : []));
+      const text = (parts[0]!.length > 0 ? parts[0]! : parts[1]!).join('\n\n');
+      return text === '' ? [] : [{ kind: 'reasoning', text, ...own }];
+    }
+    if (!started && item.type === 'agentMessage') {
+      if (agent !== undefined && typeof item.text === 'string' && item.text !== '') agent.last = item.text;
+      return typeof item.text === 'string' && item.text !== '' ? [{ kind: 'assistant', text: item.text, ...own }] : [];
+    }
+    if (typeof item.id !== 'string') return [];
+    if (item.type === 'collabAgentToolCall') return this.collab(started, item, agent);
+    if (item.type === 'subAgentActivity') return started ? this.activity(item, agent) : []; // each activity comes as a started and a completed item: the first is enough
+    if (item.type === 'mcpToolCall') {
+      if (started) return [{ kind: 'tool_start', callId: item.id, tool: mcpToolName(item), ...(item.arguments !== undefined && { arg: JSON.stringify(item.arguments) }), ...own }, ...this.progress(agent, mcpToolName(item))];
+      const texts: unknown[] = Array.isArray(item.result?.content) ? item.result.content.map((c: { text?: unknown }) => c?.text) : [];
+      const output = texts.filter((t): t is string => typeof t === 'string' && t !== '').join('\n');
+      return [{ kind: 'tool_end', callId: item.id, tool: mcpToolName(item), ...(output !== '' && { output: output.split('\n') }), status: item.status === 'completed' && !item.error ? 'ok' : 'err', ...own }];
+    }
+    if (item.type !== 'commandExecution') return [];
+    const threadId = agent?.taskId ?? this.nativeId ?? '';
+    if (started) {
+      if (typeof item.processId === 'string' && item.status === 'inProgress') this.openCommands.set(item.id, { processId: item.processId, threadId, command: typeof item.command === 'string' ? item.command : '', startedAt: Date.now() });
+      return [{ kind: 'tool_start', callId: item.id, tool: 'command', arg: typeof item.command === 'string' ? item.command : undefined, ...own }, ...this.progress(agent, 'command')];
+    }
+    this.openCommands.delete(item.id);
+    const end: ChatEvent = { kind: 'tool_end', callId: item.id, tool: 'command', ...(typeof item.aggregatedOutput === 'string' && { output: item.aggregatedOutput.split('\n') }), status: item.status === 'completed' && item.exitCode === 0 ? 'ok' : 'err', ...own };
+    // a terminal that outlived its turn and now ends on its own: its record, once
+    const terminal = [...this.terminals.values()].find((t) => t.itemId === item.id);
+    if (terminal === undefined) return [end];
+    this.terminals.delete(terminal.processId);
+    const ms = typeof item.durationMs === 'number' && item.durationMs >= 0 ? item.durationMs : Date.now() - terminal.startedAt;
+    return [end, this.processEnded(terminal, item.status === 'completed' && item.exitCode === 0 ? 'completed' : 'failed', ms), ...this.backgroundChanged()];
+  }
+
+  /** `agent` ran a tool: its `task` progress says which and how many. */
+  private progress(agent: Agent | undefined, tool: string): ChatEvent[] {
+    if (agent === undefined || agent.ended) return [];
+    agent.tools++;
+    return [{ kind: 'task', callId: agent.callId, taskId: agent.taskId, state: 'progress', lastTool: tool, tools: agent.tools, ...(agent.tokens > 0 && { tokens: agent.tokens }), ms: Date.now() - agent.startedAt }];
+  }
+
+  /** A call of the collab tools: `spawnAgent` starts subagents (named by `receiverThreadIds`), the others talk to or wait on them; `agentsStates` is what each is doing now. */
+  private collab(started: boolean, item: any, agent: Agent | undefined): ChatEvent[] {
+    const own = agent === undefined ? {} : { parentCallId: agent.callId };
+    const spawn = item.tool === 'spawnAgent';
+    // the call reads as Claude's `Agent` call does: the Subagent view takes the brief from the `prompt` of its argument
+    const tool = spawn ? 'Agent' : String(item.tool);
+    if (started) {
+      const arg = spawn ? JSON.stringify({ prompt: text(item.prompt) ?? '', ...(text(item.model) !== undefined && { model: item.model }) }) : text(item.prompt);
+      return [{ kind: 'tool_start', callId: item.id, tool, ...(arg !== undefined && { arg }), ...own }];
+    }
+    const events: ChatEvent[] = [];
+    const ids: string[] = Array.isArray(item.receiverThreadIds) ? item.receiverThreadIds.filter((id: unknown): id is string => typeof id === 'string') : [];
+    if (spawn && item.status !== 'failed') for (const id of ids) events.push(...this.register(item, id));
+    events.push({ kind: 'tool_end', callId: item.id, tool, status: item.status === 'completed' ? 'ok' : 'err', ...own });
+    for (const [id, state] of Object.entries((item.agentsStates ?? {}) as Record<string, { status?: unknown; message?: unknown }>)) events.push(...this.settle(id, state?.status, state?.message));
+    return [...events, ...this.backgroundChanged()];
+  }
+
+  /**
+   * A `subAgentActivity` item (what Codex 0.175 sends for a spawn, with no `collabAgentToolCall`): a subagent started, was talked to, was interrupted or completed.
+   * Its id is the launching call's, and the child's own thread says what it does. What it was asked is not in the item: its title is the name its path ends with.
+   */
+  private activity(item: { id: string; kind?: unknown; agentThreadId?: unknown; agentPath?: unknown }, from: Agent | undefined): ChatEvent[] {
+    if (typeof item.agentThreadId !== 'string') return [];
+    const known = this.agents.get(item.agentThreadId);
+    if (item.kind === 'interrupted') return [...this.settle(item.agentThreadId, 'interrupted'), ...this.backgroundChanged()];
+    if (item.kind === 'completed') return [...this.settle(item.agentThreadId, 'completed', known?.last), ...this.backgroundChanged()];
+    if (known !== undefined) return [];
+    // `started`, or `interacted` with a child this conversation has not met (a resumed one)
+    const title = text(item.agentPath)?.split('/').filter((part) => part !== '').at(-1)?.replaceAll('_', ' ');
+    const own = from === undefined ? {} : { parentCallId: from.callId };
+    const events = this.register({ id: item.id, senderThreadId: from?.taskId }, item.agentThreadId, title);
+    // the launching call, which the feed hides for the subagent's run line: the call has returned, the subagent goes on
+    return [{ kind: 'tool_start', callId: item.id, tool: 'Agent', arg: JSON.stringify({ description: title ?? 'Subagent' }), ...own }, { kind: 'tool_end', callId: item.id, tool: 'Agent', status: 'ok', ...own }, ...events, ...this.backgroundChanged()];
+  }
+
+  /** The subagent that a spawn started in `threadId`: its `task` starts, and what its thread said before this is told now. */
+  private register(call: { id: string; senderThreadId?: unknown; prompt?: unknown }, threadId: string, title?: string): ChatEvent[] {
+    if (this.agents.has(threadId)) return [];
+    const parent = typeof call.senderThreadId === 'string' ? this.agents.get(call.senderThreadId) : undefined;
+    const meta = this.threads.get(threadId);
+    const agent: Agent = { callId: call.id, taskId: threadId, ...(parent !== undefined && { parentCallId: parent.callId, parentTaskId: parent.taskId }), text: title ?? titleOf(call.prompt), ...((meta?.role ?? meta?.nickname) !== undefined && { agentType: meta?.role ?? meta?.nickname }), ended: false, tools: 0, tokens: 0, startedAt: Date.now() };
+    this.agents.set(threadId, agent);
+    const events: ChatEvent[] = [this.taskEvent(agent, 'started')];
+    for (const said of this.early.get(threadId) ?? []) events.push(...this.subagent(threadId, said.method, said.params));
+    this.early.delete(threadId);
+    return events;
+  }
+
+  /** The subagent's `task` event. */
+  private taskEvent(agent: Agent, state: 'started' | 'completed' | 'failed' | 'stopped', summary?: string): ChatEvent {
+    const ended = state !== 'started';
+    return { kind: 'task', callId: agent.callId, taskId: agent.taskId, state, text: agent.text, ...(agent.agentType !== undefined && { agentType: agent.agentType }), background: true, ...(agent.parentCallId !== undefined && { parentCallId: agent.parentCallId }),
+      ...(ended && { tools: agent.tools, ms: Date.now() - agent.startedAt, ...(agent.tokens > 0 && { tokens: agent.tokens }), ...(summary !== undefined && { summary }) }) };
+  }
+
+  /** What a subagent's status, from a collab call or its own turn, is for its task. A task that ended does not run again unless its thread takes a new turn. */
+  private settle(threadId: string, status: unknown, message?: unknown): ChatEvent[] {
+    const agent = this.agents.get(threadId);
+    if (agent === undefined) return [];
+    const ended = status === 'completed' ? 'completed' : status === 'errored' || status === 'notFound' ? 'failed' : status === 'shutdown' || status === 'interrupted' ? 'stopped' : undefined;
+    if (ended === undefined) return agent.ended && (status === 'running' || status === 'pendingInit') ? this.reopen(agent) : [];
+    if (agent.ended) return [];
+    agent.ended = true;
+    return [this.taskEvent(agent, ended, text(message))];
+  }
+
+  private reopen(agent: Agent): ChatEvent[] {
+    agent.ended = false;
+    agent.startedAt = Date.now();
+    agent.tools = 0;
+    agent.tokens = 0;
+    return [this.taskEvent(agent, 'started'), ...this.backgroundChanged()];
+  }
+
+  /** One notification of a thread that is not the conversation's: a subagent's, tagged with the call that launched it. */
+  private subagent(threadId: string, method: string, params: any): ChatEvent[] {
+    const agent = this.agents.get(threadId);
+    if (agent === undefined) {
+      // not named yet: the `spawnAgent` call completes after the child has begun
+      if (!['turn/started', 'item/started', 'item/completed', 'turn/completed', 'thread/tokenUsage/updated'].includes(method)) return [];
+      const kept = this.early.get(threadId) ?? [];
+      if (kept.length === 0 && this.early.size >= EARLY_THREADS) this.early.delete(this.early.keys().next().value!);
+      if (kept.length < EARLY_EVENTS) this.early.set(threadId, [...kept, { method, params }]);
+      return [];
+    }
+    switch (method) {
+      case 'turn/started': {
+        if (typeof params?.turn?.id === 'string') agent.turnId = params.turn.id;
+        return agent.ended ? this.reopen(agent) : [];
+      }
+      case 'item/started':
+      case 'item/completed':
+        return this.item(method, params?.item, agent);
+      case 'thread/tokenUsage/updated':
+        if (typeof params?.tokenUsage?.last?.totalTokens === 'number') agent.tokens += params.tokenUsage.last.totalTokens;
+        return [];
+      case 'turn/completed': {
+        agent.turnId = undefined;
+        const status = params?.turn?.status;
+        const events = this.settle(threadId, status === 'completed' ? 'completed' : status === 'interrupted' ? 'interrupted' : 'errored', status === 'completed' ? agent.last : params?.turn?.error?.message);
+        this.checkTerminals(threadId);
+        return [...events, ...this.backgroundChanged()];
+      }
+      case 'thread/closed':
+        return this.threadClosed(threadId);
+      default:
+        return [];
+    }
+  }
+
+  private rememberThread(thread: { id?: unknown; agentNickname?: unknown; agentRole?: unknown } | undefined) {
+    if (typeof thread?.id !== 'string') return;
+    this.threads.set(thread.id, { ...(text(thread.agentNickname) !== undefined && { nickname: thread.agentNickname as string }), ...(text(thread.agentRole) !== undefined && { role: thread.agentRole as string }) });
+    const agent = this.agents.get(thread.id);
+    if (agent !== undefined && agent.agentType === undefined) agent.agentType = this.threads.get(thread.id)?.role ?? this.threads.get(thread.id)?.nickname;
+  }
+
+  /** An idle thread was unloaded: its terminals died with it, with no `item/completed`, and so did its subagent's work. */
+  private threadClosed(threadId: string): ChatEvent[] {
+    const ended = [...this.terminals.values()].filter((t) => t.threadId === threadId);
+    for (const terminal of ended) this.terminals.delete(terminal.processId);
+    for (const [itemId, command] of this.openCommands) if (command.threadId === threadId) this.openCommands.delete(itemId);
+    return [...ended.map((t) => this.processEnded(t, 'stopped', Date.now() - t.startedAt)), ...this.settle(threadId, 'shutdown'), ...this.backgroundChanged()];
+  }
+
+  private processEnded(terminal: Terminal, state: 'completed' | 'failed' | 'stopped', ms: number): ChatEvent {
+    const parent = this.agents.get(terminal.threadId);
+    return { kind: 'process', taskId: terminal.processId, state, taskType: 'unified_exec', text: terminal.command, ...(parent !== undefined && { parentTaskId: parent.taskId }), ms };
+  }
+
+  /** The `background` event when what runs in the background is not what the last one said, else none. */
+  private backgroundChanged(): ChatEvent[] {
+    const tasks: BackgroundTask[] = [
+      ...[...this.agents.values()].filter((agent) => !agent.ended).map((agent) => ({ id: agent.taskId, kind: 'subagent', description: agent.text, agentWork: true, ...(agent.parentTaskId !== undefined && { parentTaskId: agent.parentTaskId }) })),
+      ...[...this.terminals.values()].map((terminal) => ({ id: terminal.processId, kind: 'unified_exec', description: terminal.command, agentWork: false, ...(this.agents.has(terminal.threadId) && { parentTaskId: terminal.threadId }) })),
+    ];
+    const said = JSON.stringify(tasks);
+    if (said === this.lastBackground) return [];
+    this.lastBackground = said;
+    return [{ kind: 'background', tasks }];
+  }
+
+  /**
+   * A turn ended with commands that still hold a process: the ones `thread/backgroundTerminals/list` still names are background terminals, and the rest ended
+   * with no `item/completed` (Codex can end a turn that way). The answer comes after the turn's end, as its own `background` event.
+   */
+  private checkTerminals(threadId: string) {
+    const open = [...this.openCommands.entries()].filter(([, command]) => command.threadId === threadId);
+    if (open.length === 0 && ![...this.terminals.values()].some((t) => t.threadId === threadId)) return;
+    this.listTerminals(threadId).then(
+      (alive) => {
+        if (this.closing) return;
+        const events: ChatEvent[] = [];
+        for (const [itemId, command] of open) {
+          this.openCommands.delete(itemId);
+          const found = alive.find((t) => t.processId === command.processId);
+          if (found !== undefined) this.terminals.set(found.processId, { processId: found.processId, itemId, threadId, command: command.command || found.command, startedAt: command.startedAt });
+        }
+        for (const terminal of [...this.terminals.values()]) {
+          if (terminal.threadId !== threadId || alive.some((t) => t.processId === terminal.processId)) continue;
+          this.terminals.delete(terminal.processId);
+          events.push(this.processEnded(terminal, 'stopped', Date.now() - terminal.startedAt));
+        }
+        this.emit(...events, ...this.backgroundChanged());
+      },
+      (error) => log.warn('codex did not list its background terminals', { error: String(error), threadId }),
+    );
+  }
+
+  /** The terminals of a thread that are alive, by the pages of `thread/backgroundTerminals/list`. */
+  private async listTerminals(threadId: string) {
+    const alive: { processId: string; command: string }[] = [];
+    let cursor: string | undefined;
+    for (let page = 0; page < 10; page++) {
+      const listed = await this.request('thread/backgroundTerminals/list', { threadId, ...(cursor !== undefined && { cursor }) });
+      for (const terminal of Array.isArray(listed?.data) ? listed.data : []) if (typeof terminal?.processId === 'string') alive.push({ processId: terminal.processId, command: typeof terminal.command === 'string' ? terminal.command : '' });
+      cursor = text(listed?.nextCursor);
+      if (cursor === undefined) break;
+    }
+    return alive;
+  }
+
+  /** Ends a running subagent (its turn is interrupted: it ends with its `turn/completed`) or a background terminal (it is terminated). */
+  async stopTask(taskId: string) {
+    const agent = this.agents.get(taskId);
+    if (agent !== undefined) {
+      if (!agent.ended && agent.turnId !== undefined) await this.request('turn/interrupt', { threadId: taskId, turnId: agent.turnId });
+      return;
+    }
+    const terminal = this.terminals.get(taskId);
+    if (terminal === undefined) return;
+    const done = await this.request('thread/backgroundTerminals/terminate', { threadId: terminal.threadId, processId: terminal.processId });
+    if (done?.terminated !== true || !this.terminals.delete(taskId)) return;
+    this.emit(this.processEnded(terminal, 'stopped', Date.now() - terminal.startedAt), ...this.backgroundChanged());
   }
 
   /** The `error` of a usage limit, with the reset of the window that is full and resets last, else the error's own words for it. */
@@ -506,6 +765,7 @@ class CodexConversation implements ChatConversation {
     this.turning = false;
     this.turnId = undefined;
     this.usage = {};
+    if (this.nativeId !== undefined) this.checkTerminals(this.nativeId);
     const events: ChatEvent[] = [];
     if (outcome === 'error' && !limitAnnounced) events.push({ kind: 'error', text: typeof turn?.error?.message === 'string' ? turn.error.message : 'The turn failed' });
     events.push({ kind: 'turn_end', outcome, model: this.model, usage, ...(providerTurnId !== undefined && { providerTurnId }) });

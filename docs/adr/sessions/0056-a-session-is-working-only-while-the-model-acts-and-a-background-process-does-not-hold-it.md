@@ -94,5 +94,5 @@ The command used, and whether it was repeated, were not kept, and nothing says i
 It is a leak of a host that dies or an agent that does not end, not of archiving, and it is left as a note here and not as a ticket.
 `awaited` and `off_host` come in the SDK's entries but are not typed or documented, and nothing here relies on them.
 
-Codex is not touched: the host reads no background task from it today, and its terminals and subagents reach the host only as items, so the rule has nothing to separate there.
+Codex came after this decision, and its adapter feeds the same rule: a subagent is a `background` task with `agentWork: true`, and a terminal that outlived its turn one with `agentWork: false` ([research](../../research/codex-subagents-and-terminals.md)). Before that its terminals and subagents reached the host only as items.
 `stopTask` stays as it is, and a Stop of the session's menu still stops every background task it lists.

@@ -9,6 +9,8 @@ enum HostNotice: Equatable, Sendable {
     case session(id: String, cursor: Int)
     /// The host's agents or accounts changed (capability `offers`); `rev` is the revision of its offers now, so a client that holds it has nothing to read.
     case offers(rev: String)
+    /// The host's projects list changed (capability `projectsNotices`); `rev` is the revision `listProjects` answers now, so a client that holds it has nothing to read.
+    case projects(rev: String)
 
     /// The notice a line says; nil for an event this app does not know (a newer service may say more), and for a line that does not say what it should.
     init?(line: Data) {
@@ -23,6 +25,9 @@ enum HostNotice: Equatable, Sendable {
         case "offers":
             guard let rev = object["rev"] as? String else { return nil }
             self = .offers(rev: rev)
+        case "projects":
+            guard let rev = object["rev"] as? String else { return nil }
+            self = .projects(rev: rev)
         default:
             return nil
         }
@@ -33,6 +38,8 @@ enum HostNotice: Equatable, Sendable {
 struct SubscribeReply: Decodable, Sendable {
     let rev: Int
     let cursors: [String: Int]
+    /// The revision `listProjects` answers now, for a connection subscribed to the projects.
+    let projectsRev: String?
 }
 
 /// The most sessions one connection subscribes to, which the service enforces too.

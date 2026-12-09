@@ -13,13 +13,18 @@ export const MAX_SUBSCRIBED_SESSIONS = 50;
  * `rev` is the sessions list's revision, `cursor` the session's latest event cursor (the number `events` answers as `cursor`). A `session` notice can repeat a cursor: a state, an approval or
  * the streaming text changed, which `events` also answers, so a client reads on every notice and does not compare cursors.
  * An `offers` notice (ADR 0079) says that the chat agents or the accounts of this host changed: `rev` is the revision `offers` answers now, so a client that holds that one has nothing to read.
+ * A `projects` notice (ADR 0081) says that the projects list changed: `rev` is the revision `listProjects` answers now, so a client that holds that one has nothing to read.
  */
-export type ChangeNotice = { event: 'changed'; topic: 'sessions'; rev: number } | { event: 'changed'; topic: 'session'; sessionId: string; cursor: number } | { event: 'changed'; topic: 'offers'; rev: string };
+export type ChangeNotice =
+  | { event: 'changed'; topic: 'sessions'; rev: number }
+  | { event: 'changed'; topic: 'session'; sessionId: string; cursor: number }
+  | { event: 'changed'; topic: 'offers'; rev: string }
+  | { event: 'changed'; topic: 'projects'; rev: string };
 
 /** What a connection subscribes to; it replaces everything the connection had. */
-export type Subscribed = { sessions: boolean; sessionIds: string[]; offers?: boolean };
-/** The reply of `subscribe`: the revision of the list now, and the event cursor now of each subscribed session that exists. */
-export type SubscribeReply = { rev: number; cursors: Record<string, number> };
+export type Subscribed = { sessions: boolean; sessionIds: string[]; offers?: boolean; projects?: boolean };
+/** The reply of `subscribe`: the revision of the list now, the event cursor now of each subscribed session that exists and, to a connection subscribed to the projects, the revision `listProjects` answers now (`projectsRev`). */
+export type SubscribeReply = { rev: number; cursors: Record<string, number>; projectsRev?: string };
 
 /** One connection's subscriptions. */
 export type Subscription = {
@@ -69,13 +74,29 @@ type Gate = ReturnType<typeof gate>;
  * `watchedChanged` is told which sessions gained or lost a watcher: a watched session is named for as long as a connection is subscribed to it, so it is not closed for being idle.
  * `offersChanged` is called after a write to what `offers` shows (`providers.json`): the hub asks `offersRev` for the revision and tells the connections that subscribed to the offers only when it differs from the last it
  * knew, so a write that changes nothing the client keeps says nothing. `offersRev` never throws.
+ * `projectsChanged` is the same for `projects.json` (ADR 0081): it is called after every write of the file, and each connection subscribed to the projects is told only when `projectsRev` is not the revision that connection
+ * was last told (in the reply of `subscribe` or in a notice), so a write that changes nothing the client reads says nothing. `projectsRev` never throws.
  */
-export function createChangeHub({ clock, cursorOf, watchedChanged, offersRev }: { clock: Clock; cursorOf: (sessionId: string) => number | undefined; watchedChanged: (sessionIds: string[]) => void; offersRev: () => string }) {
+export function createChangeHub({
+  clock,
+  cursorOf,
+  watchedChanged,
+  offersRev,
+  projectsRev,
+}: {
+  clock: Clock;
+  cursorOf: (sessionId: string) => number | undefined;
+  watchedChanged: (sessionIds: string[]) => void;
+  offersRev: () => string;
+  projectsRev: () => string;
+}) {
   let rev = 0;
   /** The revision of the offers the last time anyone was told or asked; undefined until the first subscriber. */
   let offersSeen: string | undefined;
   /** The connections that subscribed to the offers. */
   const offerWatchers = new Set<{ gate: Gate }>();
+  /** The connections that subscribed to the projects. */
+  const projectWatchers = new Set<{ gate: Gate }>();
   /** The connections that subscribed to the list. */
   const listWatchers = new Set<{ gate: Gate }>();
   /** For each watched session, the gate of each connection that subscribed to it. */
@@ -113,14 +134,39 @@ export function createChangeHub({ clock, cursorOf, watchedChanged, offersRev }: 
       for (const watcher of offerWatchers) watcher.gate.mark();
     },
 
+    /** `projects.json` may have changed: each connection that subscribed hears of it when the revision is not the one it was last told. */
+    projectsChanged() {
+      for (const watcher of projectWatchers) watcher.gate.mark();
+    },
+
     /** `send` writes one notice to the connection, and says nothing once it is gone. */
     connect(send: (notice: ChangeNotice) => void): Subscription {
       const listing = { gate: gate(clock, guarded('sessions', () => send({ event: 'changed', topic: 'sessions', rev }))) };
       const offering = { gate: gate(clock, guarded('offers', () => send({ event: 'changed', topic: 'offers', rev: offersRev() }))) };
+      /** The revision of the projects this connection was last told. */
+      let projectsTold: string | undefined;
+      const projecting = {
+        gate: gate(
+          clock,
+          guarded('projects', () => {
+            const now = projectsRev();
+            if (now === projectsTold) return;
+            projectsTold = now;
+            send({ event: 'changed', topic: 'projects', rev: now });
+          }),
+        ),
+      };
       const mine = new Map<string, Gate>();
       let onList = false;
       let onOffers = false;
-      const replace = ({ sessions, sessionIds, offers = false }: Subscribed): SubscribeReply => {
+      let onProjects = false;
+      const replace = ({ sessions, sessionIds, offers = false, projects = false }: Subscribed): SubscribeReply => {
+        if (projects && onProjects === false) projectWatchers.add(projecting);
+        if (projects === false) {
+          projectWatchers.delete(projecting);
+          projecting.gate.stop();
+        }
+        onProjects = projects;
         if (offers && onOffers === false) {
           offersSeen ??= offersRev();
           offerWatchers.add(offering);
@@ -168,7 +214,8 @@ export function createChangeHub({ clock, cursorOf, watchedChanged, offersRev }: 
           const cursor = cursorOf(sessionId);
           if (cursor !== undefined) cursors[sessionId] = cursor;
         }
-        return { rev, cursors };
+        if (projects) projectsTold = projectsRev();
+        return { rev, cursors, ...(projects && { projectsRev: projectsTold }) };
       };
       return { replace, close: () => void replace({ sessions: false, sessionIds: [] }) };
     },

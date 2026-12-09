@@ -157,9 +157,14 @@ public struct SessionsClient: SessionsHost {
     public func hostInfo() async throws -> HostInfo { try await link.read("hostInfo", requires: .hostInfo) }
 
     /// The host runs git in each project's folder, so the wait for the reply is longer than the 5 seconds of the other requests.
-    public func listProjects() async throws -> [HostProject] {
-        (try await link.read("listProjects", requires: .listProjects, timeout: 20) as ProjectsListReply).projects
+    public func listProjects() async throws -> [HostProject] { try await readProjects().projects }
+
+    public func readProjects() async throws -> ProjectsRead {
+        let reply: ProjectsListReply = try await link.read("listProjects", requires: .listProjects, timeout: 20)
+        return ProjectsRead(projects: reply.projects, rev: reply.rev)
     }
+
+    public func projectNotices() async -> AsyncStream<String>? { await link.projectNotices() }
 
     public func listDirectory(_ path: String) async throws -> DirectoryListing {
         // the host's own limit (src/sessions/server.ts): 1 to 4096 characters

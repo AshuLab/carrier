@@ -188,16 +188,19 @@ struct ProjectsTabView: View {
         }
     }
 
-    /// Reads the other hosts when the page opens and every 15 seconds, figures of the disk included (the app's own read of them leaves them to the page while it is open); whether a host answers is what its connection says (`HostConnections`), so a host that went to sleep says so.
+    /// Reads the other hosts when the page opens and then every 15 seconds, figures of the disk included (the app's own read of them leaves them to the page while it is open); whether a host answers is what its connection says
+    /// (`HostConnections`), so a host that went to sleep says so. After the first read the lists are read again only for a host that does not say when its projects change: the others are read on their notices (`ProjectsHostsModel`).
     private func followHosts() async {
         others.pageOpened()
         defer { others.pageClosed() }
+        var opening = true
         while Task.isCancelled == false {
             if ServerRegistry.shared.choices.count > 1 {
                 async let thisMac: Void = ServerStatusModel.shared.refresh()
-                await others.refresh(ServerRegistry.shared.choices)
+                await others.refresh(ServerRegistry.shared.choices, immediate: opening)
                 await thisMac
             }
+            opening = false
             try? await Task.sleep(for: .seconds(15))
         }
     }

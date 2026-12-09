@@ -12,6 +12,7 @@ extension ProjectsModel {
 /// it is asked for. There is no list of "the" host's projects: whatever draws a project (the sidebar's tiles, the palette, a session's menu, the Projects page, the sheet of New session) asks for the list of the host the
 /// session or project is on. Each remote host is read on its own and says so as soon as it has (`reading`, `loaded`), so a fast host shows its rows while a slow one still shows its skeleton, and a host read again keeps its
 /// rows meanwhile. A server whose connection says it cannot be reached is not asked (its section says so); the figures are the ones it last measured, never a new measuring.
+/// A host that says when its projects change (`projectsNotices`, docs/adr/server/0081) is read when it does and on a slow safety read, by its own model; only a host that does not is asked at a pace.
 @MainActor @Observable final class ProjectsHostsModel {
     static let shared = ProjectsHostsModel()
 
@@ -27,7 +28,9 @@ extension ProjectsModel {
     func model(for choice: ServerChoice) -> ProjectsModel {
         if choice.isLocal { return .thisMac }
         if let known = models[choice.id] { return known }
-        let made = ProjectsModel(host: HostConnections.shared.client(for: choice), isLocal: { false }, name: { choice.displayName() })
+        let made = ProjectsModel(
+            host: HostConnections.shared.client(for: choice), isLocal: { false }, name: { choice.displayName() },
+            reachable: { HostConnections.shared.connection(for: choice.id)?.reach != .unreachable })
         models[choice.id] = made
         return made
     }
@@ -41,9 +44,12 @@ extension ProjectsModel {
     func rows(ofHost id: String) -> [ProjectRow] { existing(forHost: id)?.rows ?? [] }
 
     /// Reads each remote host that answers, or was not given up on (its connection's `reach` says it did not answer), all at once and each marked as it finishes; a host that is gone from the list is forgotten.
-    func refresh(_ choices: [ServerChoice], measuring: Bool = true) async {
+    /// Each host's model is also told to listen for its notices. With `immediate` false a host that says when its projects change is not read here (its model reads it), unless it never was: the Projects page reads everything when
+    /// it opens and then only the figures of the disk, and the app-wide read leaves a host that pushes alone.
+    func refresh(_ choices: [ServerChoice], measuring: Bool = true, immediate: Bool = true) async {
         let remotes = choices.filter { $0.isLocal == false }
         let ids = Set(remotes.map(\.id))
+        for (id, gone) in models where ids.contains(id) == false { gone.stopFollowing() }
         models = models.filter { ids.contains($0.key) }
         reading = reading.filter { ids.contains($0) }
         var asked: [(id: String, model: ProjectsModel)] = []
@@ -55,7 +61,8 @@ extension ProjectsModel {
         await withTaskGroup(of: Void.self) { group in
             for (id, model) in asked {
                 group.addTask { @MainActor in
-                    await model.refresh()
+                    if immediate || model.loaded == false || model.pushesNotices != true { await model.refresh() }
+                    await model.followNotices()
                     if measuring { await model.refreshDisk(.read) }
                     self.reading.remove(id)
                 }
@@ -68,11 +75,12 @@ extension ProjectsModel {
     func pageOpened() { pagesOpen += 1 }
     func pageClosed() { pagesOpen = max(0, pagesOpen - 1) }
 
-    /// Keeps the remote hosts' project lists read for as long as the app lives, every 15 seconds (a remote host is never asked faster), so the sidebar's tiles and the palette have them; the figures of the disk are the Projects
-    /// page's (`pageOpened`). This Mac's list is followed on its own, every 3 seconds (`ProjectsModel.follow`).
+    /// Keeps the remote hosts' project lists for as long as the app lives, so the sidebar's tiles and the palette have them: a host that says when its projects change is read by its own model on its notices and on a safety read
+    /// (this only starts it, and reads a host the first time), and one that does not is read every 15 seconds (a remote host is never asked faster); the figures of the disk are the Projects page's (`pageOpened`).
+    /// This Mac's list is followed on its own (`ProjectsModel.follow`).
     func followRemotes() async {
         while Task.isCancelled == false {
-            if pagesOpen == 0 { await refresh(ServerRegistry.shared.choices, measuring: false) }
+            if pagesOpen == 0 { await refresh(ServerRegistry.shared.choices, measuring: false, immediate: false) }
             try? await Task.sleep(for: .seconds(15))
         }
     }

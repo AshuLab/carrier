@@ -38,7 +38,8 @@ import { projectEdits } from './project-edits.ts';
 import { createProject, projectFolder, type createProjects } from './projects.ts';
 import type { PullRequests } from './pull-requests.ts';
 import { createChangeHub } from './changes.ts';
-import { accountsOffered, offersRevision, type OffersReply } from './offers.ts';
+import { projectsRev } from './projects-rev.ts';
+import { accountsOffered, contentRevision, type OffersReply } from './offers.ts';
 import { MODELS_LIMIT_MS, ModelsRunFailed, parseAgyModels, runModels, type HarnessModelsHarness, type HarnessModelsReply } from './harness-models.ts';
 import { resolveAgentBinary } from './group.ts';
 import { createSessionData } from './session-data.ts';
@@ -596,6 +597,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     cursorOf: (sessionId) => (exists(sessionId) ? (db.select({ id: chatEvents.id }).from(chatEvents).where(eq(chatEvents.sessionId, sessionId)).orderBy(desc(chatEvents.id)).limit(1).get()?.id ?? 0) : undefined),
     watchedChanged: (sessionIds) => sessionIds.forEach(renew),
     offersRev: () => offersRev(),
+    projectsRev: () => projectsRev(),
   });
   /** A session's row, or what `list` and `events` say beside it (live, background, preparation), changed. The parent shows its children's states, so it hears too. */
   function rowChanged(sessionId: string) {
@@ -1081,6 +1083,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       if (listed.ok) await checkWorktreeClash(git, folder, listed.projects);
       const written = updateProjectsFile((current) => (current.some((entry) => samePath(entry.path, folder)) ? current : [...current, { path: folder, origin }]));
       if (written.ok === false) throw new ChatRefused('project.fileInvalid', `projects.json ${written.errors[0]!.path} ${written.errors[0]!.message}`, { path: written.errors[0]!.path, problem: written.errors[0]!.message });
+      changes.projectsChanged();
     } catch (error) {
       if (error instanceof ChatRefused === false) log.error('registering the project of a session failed', error, { folder });
       const why = refusalOr(error, { code: 'project.fileNotWritten', words: 'projects.json could not be written', params: {} });
@@ -1278,17 +1281,17 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
   const accountFound = ({ command, harness }: Providers[string]) => binaryFound(command ?? harness);
 
   /** What decides the offers, digested: the agents the host chose, the accounts whole and whether each binary is found. */
-  const digestOf = (providers: Providers) => offersRevision({ chosen: listed(), accounts: providers, agents: listAgents(providers), found: Object.fromEntries(Object.entries(providers).map(([name, account]) => [name, accountFound(account)])) });
+  const digestOf = (providers: Providers) => contentRevision({ chosen: listed(), accounts: providers, agents: listAgents(providers), found: Object.fromEntries(Object.entries(providers).map(([name, account]) => [name, accountFound(account)])) });
 
   /** The revision `offers` answers, and one for a wrong `providers.json` (why it is wrong), so fixing the file changes it. Never throws: the change hub asks it after a write. */
   const offersRev = (): string => {
     const read = readProvidersFile();
-    if (read.ok === false) return offersRevision({ invalid: read.errors });
+    if (read.ok === false) return contentRevision({ invalid: read.errors });
     try {
       return digestOf(read.providers);
     } catch (error) {
       log.error('the revision of the offers could not be worked out', error);
-      return offersRevision({ unreadable: error instanceof Error ? error.message : String(error) });
+      return contentRevision({ unreadable: error instanceof Error ? error.message : String(error) });
     }
   };
 
@@ -2153,6 +2156,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
         throw new ChatRefused('project.deleteFailed', `The folder of ${path} could not be deleted completely; the project was kept`, { path });
       }
       projectEdits.removeProject({ path });
+      changes.projectsChanged();
       log.info('deleted the folder of a project by request', { folder: base, removedWorktrees: removedWorktrees.length, leftWorktrees: leftWorktrees.length });
       return { deleted: true, path, removedWorktrees, leftWorktrees };
     },

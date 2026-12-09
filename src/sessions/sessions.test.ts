@@ -3421,6 +3421,22 @@ test('a plan that clones writes an entry with origin cloned, a new project one w
   await vi.waitFor(() => expect(registered()).toContainEqual({ path: cloneOf('acme/there'), origin: 'added' }));
 });
 
+test('a project the service adds by itself is one notice of the projects topic to a client subscribed to it, and a folder that is a project already says nothing', async () => {
+  const s = setup();
+  const notices: ChangeNotice[] = [];
+  const connection = s.sessions.changes.connect((notice) => notices.push(notice));
+  const held = connection.replace({ sessions: false, sessionIds: [], projects: true }).projectsRev;
+  expect(held).toMatch(/^[0-9a-f]{16}$/);
+  await s.sessions.openPlan({ plan: planFor() });
+  await vi.waitFor(() => expect(registered()).toEqual([{ path: realpathSync(work), origin: 'added' }]));
+  await vi.waitFor(() => expect(notices).toHaveLength(1));
+  expect(notices[0]).toEqual({ event: 'changed', topic: 'projects', rev: expect.stringMatching(/^[0-9a-f]{16}$/) });
+  expect(notices[0]).not.toMatchObject({ rev: held });
+  await s.sessions.openPlan({ plan: planFor() }); // a project already: nothing written
+  await vi.waitFor(() => expect(s.claude.opened).toHaveLength(2));
+  expect(notices).toHaveLength(1);
+});
+
 test('a failed or cancelled preparation writes no entry, and a retry that finishes writes one that says cloned', async () => {
   const failing = repoSession();
   failing.claude.refuseWith = 'claude is not logged in';
@@ -5302,7 +5318,10 @@ describe('a project, its worktrees and its folder', () => {
       s.git.repos.set(path, { head: path === own ? 'mine' : 'nested', branches: [path === own ? 'mine' : 'nested'] });
     }
     writeFileSync(join(s.repo, 'readme.md'), 'x');
+    const notices: ChangeNotice[] = [];
+    s.sessions.changes.connect((notice) => notices.push(notice)).replace({ sessions: false, sessionIds: [], projects: true });
     const reply = await s.sessions.deleteProjectFolder({ path: s.repo });
+    expect(notices).toEqual([{ event: 'changed', topic: 'projects', rev: expect.stringMatching(/^[0-9a-f]{16}$/) }]);
     expect(reply).toEqual({ deleted: true, path: s.repo, removedWorktrees: [one.path, two.path].sort(), leftWorktrees: [{ path: realpathSync(own), kind: 'own' }] });
     expect(existsSync(s.repo)).toBe(false);
     expect(existsSync(one.path) || existsSync(two.path)).toBe(false);

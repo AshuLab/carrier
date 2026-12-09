@@ -9,6 +9,8 @@ final class NoticeBoard: Sendable {
         var tokens = 0
         /// Who is told the revision of the host's offers each time a notice says it changed.
         var offerWatchers: [Int: AsyncStream<String>.Continuation] = [:]
+        /// Who is told the revision of the host's projects each time a notice says it changed, and when a new connection is subscribed to them.
+        var projectWatchers: [Int: AsyncStream<String>.Continuation] = [:]
         /// The sessions loop sleeps in the long wait of a host that pushes notices: only then does the end of the connection cut it short (a read that fails by itself backs off).
         var idleLive = false
     }
@@ -27,6 +29,8 @@ final class NoticeBoard: Sendable {
             for follower in state.withLock({ state in state.followers[id].map { Array($0.values) } ?? [] }) { follower.yield(cursor) }
         case .offers(let rev):
             for watcher in state.withLock({ Array($0.offerWatchers.values) }) { watcher.yield(rev) }
+        case .projects(let rev):
+            deliver(projects: rev)
         }
     }
 
@@ -65,6 +69,25 @@ final class NoticeBoard: Sendable {
 
     func unwatchOffers(_ token: Int) { state.withLock { $0.offerWatchers[token] = nil } }
 
+    /// Registers `continuation` to be told the revision of the host's projects; the token takes it off again.
+    func watchProjects(_ continuation: AsyncStream<String>.Continuation) -> Int {
+        state.withLock { state in
+            state.tokens += 1
+            state.projectWatchers[state.tokens] = continuation
+            return state.tokens
+        }
+    }
+
+    func unwatchProjects(_ token: Int) { state.withLock { $0.projectWatchers[token] = nil } }
+
+    /// Whether anyone wants the host's projects pushed.
+    var watchesProjects: Bool { state.withLock { $0.projectWatchers.isEmpty == false } }
+
+    /// The revision the host's projects have, from a notice or from the answer to the subscribe that turned them on: the watchers read when it is not the one they hold.
+    func deliver(projects rev: String) {
+        for watcher in state.withLock({ Array($0.projectWatchers.values) }) { watcher.yield(rev) }
+    }
+
     /// Whether anyone wants the host's offers pushed.
     var watchesOffers: Bool { state.withLock { $0.offerWatchers.isEmpty == false } }
 
@@ -76,14 +99,15 @@ final class NoticeBoard: Sendable {
         for (id, cursor) in cursors { route(.session(id: id, cursor: cursor)) }
     }
 
-    /// The host no longer pushes: every follower's stream ends, and its conversation reads on a timer again, and so do the watchers of the offers.
+    /// The host no longer pushes: every follower's stream ends, and its conversation reads on a timer again, and so do the watchers of the offers and of the projects.
     func finishAll() {
         let (followers, watchers) = state.withLock { state in
             defer {
                 state.followers = [:]
                 state.offerWatchers = [:]
+                state.projectWatchers = [:]
             }
-            return (state.followers.values.flatMap(\.values), Array(state.offerWatchers.values))
+            return (state.followers.values.flatMap(\.values), Array(state.offerWatchers.values) + Array(state.projectWatchers.values))
         }
         followers.forEach { $0.finish() }
         watchers.forEach { $0.finish() }

@@ -194,13 +194,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
         }
         watchSessions()
-        // a project's name and icon show in the sidebar and its cards, so This Mac's file is followed for the life of the app (ponytail: a slow poll of a small file)
+        // a project's name and icon show in the sidebar and its cards, so This Mac's file is followed for the life of the app: on the host's notices and a slow safety read, or every 3 seconds for a service that does not say when its projects change
         Task { @MainActor in
             WindowController.shared.followProjects()
             WindowController.shared.followHosts()
             await ProjectsModel.thisMac.follow(every: .seconds(3))
         }
-        // the remote hosts' lists, which the sidebar's tiles and the palette draw from, are read slower and only for the hosts that were added
+        // the remote hosts' lists, which the sidebar's tiles and the palette draw from: read on each host's notices, or every 15 seconds for a host that does not say them
         Task { @MainActor in await ProjectsHostsModel.shared.followRemotes() }
         // the app lives on with its window closed, so a timer here is enough for the reminders
         let reminders = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { _ in NotificationWatcher.app.remind() }

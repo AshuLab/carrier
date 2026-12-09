@@ -276,13 +276,15 @@ public actor SessionsLink {
         var ids: [String]
         /// The host's offers (capability `offers`): left out of the request, which a host that lacks the capability would refuse, unless wanted.
         var offers = false
+        /// The host's projects list (capability `projectsNotices`): left out of the request, which a host that lacks the capability would refuse, unless wanted.
+        var projects = false
 
-        var fields: String { ",\"sessions\":\(sessions),\"sessionIds\":[" + ids.map(jsonString).joined(separator: ",") + "]" + (offers ? ",\"offers\":true" : "") }
+        var fields: String { ",\"sessions\":\(sessions),\"sessionIds\":[" + ids.map(jsonString).joined(separator: ",") + "]" + (offers ? ",\"offers\":true" : "") + (projects ? ",\"projects\":true" : "") }
     }
 
     private func wanted(on connection: ServiceConnection) async -> Subscription {
-        let pushesOffers = await connection.capabilities.contains(.offers)
-        return Subscription(sessions: loop != nil, ids: board.ids, offers: board.watchesOffers && pushesOffers)
+        let capabilities = await connection.capabilities
+        return Subscription(sessions: loop != nil, ids: board.ids, offers: board.watchesOffers && capabilities.contains(.offers), projects: board.watchesProjects && capabilities.contains(.projectsNotices))
     }
 
     /// Whether the host pushes on the connection in use (the one it was told what to push on, still open), and, with `sessions`, pushes the sessions list's changes.
@@ -307,7 +309,7 @@ public actor SessionsLink {
         let sent = live?.connection === connection ? live?.sent : nil
         guard sent != wanted, connection !== refused else { return }
         // a connection nobody asked anything of has nothing to push
-        if sent == nil, wanted.sessions == false, wanted.ids.isEmpty, wanted.offers == false { return }
+        if sent == nil, wanted.sessions == false, wanted.ids.isEmpty, wanted.offers == false, wanted.projects == false { return }
         if sent == nil {
             await connection.observe(notice: { [board] in board.route($0) }, ended: { [board] in board.connectionEnded() })
         }
@@ -316,6 +318,8 @@ public actor SessionsLink {
             live = (connection, wanted)
             // for a session that was not subscribed on this connection before, the answer closes the gap between its conversation's last read and now (the rev of the list is not used: it restarts with the service)
             board.deliver(reply.cursors.filter { sent?.ids.contains($0.key) != true })
+            // the same for the projects: what the host holds now closes the gap since the watcher's last read, and is nothing to read when it is the revision the watcher holds
+            if wanted.projects, sent?.projects != true, let rev = reply.projectsRev { board.deliver(projects: rev) }
         } catch ControlError.remote(let reason) {
             log("the sessions service refused to push changes, reading on a timer: \(reason)")
             refused = connection
@@ -358,23 +362,33 @@ public actor SessionsLink {
     /// One element (the revision the host's offers now have) each time the host says its agents or accounts changed, for as long as the stream is iterated: the host is told on this connection, as for the sessions.
     /// nil for a host that does not push them, one that refuses, or one that cannot be asked now; the caller then reads `offers` on a timer. The stream ends when the host stops pushing.
     public func offerNotices() async -> AsyncStream<String>? {
-        guard let capabilities = try? await capabilities(), capabilities.contains(.liveUpdates), capabilities.contains(.offers) else { return nil }
+        await revisions(of: .offers, wanted: \.offers, watch: { board.watchOffers($0) }, unwatch: { [board] in board.unwatchOffers($0) })
+    }
+
+    /// One element (the revision the host's projects list has) each time the host says it changed, and when a connection is subscribed to it, for as long as the stream is iterated: the caller reads `listProjects` when it is not the
+    /// revision it holds. The host is told on this connection, as for the sessions and the offers. nil for a host that does not push them (its hello lacks `projectsNotices` or `liveUpdates`), one that refuses, or one that cannot be
+    /// asked now; the caller then reads on a timer. The stream ends when the host stops pushing.
+    public func projectNotices() async -> AsyncStream<String>? {
+        await revisions(of: .projectsNotices, wanted: \.projects, watch: { board.watchProjects($0) }, unwatch: { [board] in board.unwatchProjects($0) })
+    }
+
+    /// The stream of the revisions a topic says, for a host that lists `liveUpdates` and `capability`; `watch` registers it on the board and `unwatch` takes it off when it ends, and the host is told what to push before it is returned.
+    private func revisions(of capability: Capability, wanted: KeyPath<Subscription, Bool>, watch: (AsyncStream<String>.Continuation) -> Int, unwatch: @escaping @Sendable (Int) -> Void) async -> AsyncStream<String>? {
+        guard let capabilities = try? await capabilities(), capabilities.contains(.liveUpdates), capabilities.contains(capability) else { return nil }
         let (stream, continuation) = AsyncStream.makeStream(of: String.self, bufferingPolicy: .bufferingNewest(1))
-        let token = board.watchOffers(continuation)
-        continuation.onTermination = { [weak self] _ in Task { await self?.unwatchOffers(token) } }
+        let token = watch(continuation)
+        continuation.onTermination = { [weak self] _ in
+            unwatch(token)
+            Task { await self?.resubscribe() }
+        }
         do { try await connection.perform(address) { try await self.prepare($0) } } catch {
             continuation.finish()
             return nil
         }
-        guard await isLive(sessions: false), live?.sent.offers == true else {
+        guard await isLive(sessions: false), live?.sent[keyPath: wanted] == true else {
             continuation.finish()
             return nil
         }
         return stream
-    }
-
-    private func unwatchOffers(_ token: Int) async {
-        board.unwatchOffers(token)
-        await resubscribe()
     }
 }

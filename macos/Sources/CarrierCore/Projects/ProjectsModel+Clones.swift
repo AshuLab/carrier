@@ -10,7 +10,9 @@ extension ProjectsModel {
     /// it cannot say is not a reason to forget them. The projects are read after, so a clone that just finished is a project when it stops being a clone.
     public func refreshClones() async {
         guard let latest = try? await host.listProjectClones() else { return }
+        let wasBusy = isBusy
         if clones != latest { clones = latest }
+        if wasBusy == false, isBusy { wakeFollowers() }
         await refresh()
     }
 
@@ -22,7 +24,9 @@ extension ProjectsModel {
             await refresh()
             return started
         }
+        let wasBusy = isBusy
         clones = clones.filter { $0.id != started.id } + [started]
+        if wasBusy == false, isBusy { wakeFollowers() }
         return started
     }
 

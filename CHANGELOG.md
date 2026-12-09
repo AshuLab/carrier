@@ -39,9 +39,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- The app no longer polls the projects of a host that says when they change: This Mac's list (every 3 seconds) and the remote hosts' lists (every 15 seconds) are read when the host sends a notice that its projects changed, when the connection comes back, and on a 60 second safety read, so an idle host costs one read a minute and a project added, renamed, moved or removed shows at once. A host that is not updated yet keeps the old periodic read, and the Projects page and the New session sheet still read when they open.
 - Add project (Settings › Projects and Watching) works only on This Mac: the sheet has no host select and never talks to another host. In New session the same sheet keeps its host select and acts on the host you choose.
 - New session here on a project of another host starts the session on that host, and is off only while the host does not answer or the folder is gone; "Switch to {host} first" and the "in use" words are gone from Projects, and so is the order of its sections by the host in use.
-- The command palette starts a session on the host of the project you pick, its project rows are per host, and the sidebar group titles, project tiles, the session menu and the model pickers use the projects and models of the session's or project's own host. This Mac's projects are followed every 3 seconds and the other hosts' every 15 seconds.
+- The command palette starts a session on the host of the project you pick, its project rows are per host, and the sidebar group titles, project tiles, the session menu and the model pickers use the projects and models of the session's or project's own host.
 - Usage reads This Mac's host for now, and so does the context-usage button of a session on another host; usage per host is a later item.
 - A draft of a remote host takes the documented default for Start from (Remote) and no longer reads This Mac's `sessions.json`.
 - An old `servers.json` that still has `active` loads as before and the key is dropped at the next write.

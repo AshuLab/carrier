@@ -64,7 +64,7 @@ That is unchanged and still undecided: it is the remaining write to another host
 
 **Everything that was read from `ProjectsModel.shared` and `ModelCatalog.shared` is per host now.**
 The sidebar group titles, the project tiles, the session menu and the palette use the projects of the session's or the project's host; the epics use This Mac's.
-This Mac's projects are followed every 3 seconds; the projects of the remote hosts are read every 15 seconds for the whole app, rows only, and not while a Projects page is open.
+Step 2 read them by polling: This Mac's every 3 seconds, and the remote hosts' every 15 seconds for the whole app (rows only, not while a Projects page is open). [0081](0081-a-host-says-when-its-projects-change.md) replaced that: a host that says when its projects change is read on its notices and a 60 second safety read, and only a host that does not keeps the periodic read.
 The model pickers use the catalog of their own host: the draft's, the project's, and This Mac's for the Sessions page.
 
 **A session key is built from the host the start used,** and the command palette's start carries its host; palette project rows are per host.

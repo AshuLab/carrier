@@ -3,7 +3,8 @@ import Foundation
 import Observation
 
 /// The projects the host keeps, kept in step with it: the rows come from `listProjects` and nothing is read from this Mac's disk (ADR 0069), so the page and the sheets show the
-/// host the model is made for, local or remote: one model for each host. It follows what another process writes by asking again. A `projects.json` that does not match its schema gives no rows and its
+/// host the model is made for, local or remote: one model for each host. It follows what another process writes: a host that says when its projects change (`projectsNotices`, docs/adr/server/0081) is read when it does and
+/// on a slow safety read, and any other by asking again (`follow`). A `projects.json` that does not match its schema gives no rows and its
 /// problem; a host that cannot answer leaves the last rows and says so in `hostProblem`. A change is a request to the sessions service, or to `carrier config` when the host cannot take
 /// it (ProjectsRequests.swift): the app never writes the file, and each change waits for the answer.
 @MainActor @Observable public final class ProjectsModel {
@@ -40,11 +41,15 @@ import Observation
     /// Why the last change of the switch of Carrier was refused, in words.
     public internal(set) var watchFailure: String?
     @ObservationIgnored let host: SessionsHost
+    /// What follows the host's notices and the polls (ProjectsModel+Follow.swift): the revision the last read of the list had, whether the host pushes, and who is waiting.
+    @ObservationIgnored var follows = ProjectsFollow()
     /// The pictures of the projects' icons, asked of the host and kept (`ProjectIconImages`).
     public let iconImages: ProjectIconImages
     /// Whether the host is this Mac's: only then are a folder dropped from Finder, a folder panel and the Trash possible. Each model says its own host's.
-    @ObservationIgnored private let isLocal: () -> Bool
+    @ObservationIgnored let isLocal: () -> Bool
     @ObservationIgnored private let name: () -> String
+    /// Whether the host is worth asking now: a host its connection says does not answer is not read on a notice or on the safety read.
+    @ObservationIgnored let reachable: () -> Bool
     /// The language of the words the model says (the failures and the problems): the app's, unless a test says another.
     @ObservationIgnored let bundle: Bundle?
     @ObservationIgnored let locale: Locale
@@ -62,12 +67,13 @@ import Observation
     public var hostName: String { name() }
 
     /// `isLocal` says whether `host` is this Mac's and `name` what it is called, which only the one that made the host knows.
-    public init(host: SessionsHost, bundle: Bundle? = nil, locale: Locale = .current, isLocal: @escaping () -> Bool, name: @escaping () -> String) {
+    public init(host: SessionsHost, bundle: Bundle? = nil, locale: Locale = .current, isLocal: @escaping () -> Bool, name: @escaping () -> String, reachable: @escaping () -> Bool = { true }) {
         self.bundle = bundle
         self.locale = locale
         self.host = host
         self.isLocal = isLocal
         self.name = name
+        self.reachable = reachable
         iconImages = ProjectIconImages(host: host)
     }
 
@@ -78,10 +84,12 @@ import Observation
         var newProblems: [ProjectsProblem] = []
         var newHostProblem: HostReadProblem?
         do {
-            let listed = try await host.listProjects()
-            let next = projectRows(listed)
+            let read = try await host.readProjects()
+            follows.listRev = read.rev
+            let next = projectRows(read.projects)
             if rows != next { rows = next }
         } catch ControlError.remote(let refusal) where refusal.has("config.problem") {
+            follows.listRev = nil
             newProblems = [problem(of: refusal)]
             if rows.isEmpty == false { rows = [] }
         } catch {
@@ -103,26 +111,6 @@ import Observation
         return ProjectsProblem(path: path, message: refusal.text)
     }
 
-    /// How long to wait between two readings: `local` for a host on this Mac, and never less than 15 seconds for a remote one, which is not asked every second.
-    public nonisolated static func interval(local: Duration, hostIsLocal: Bool) -> Duration { hostIsLocal ? local : max(local, .seconds(15)) }
-
-    /// Reads now and then again each `interval`, until the task is cancelled; `interval` is the pace for a host on this Mac, and a remote one is asked less often (`interval(local:hostIsLocal:)`),
-    /// chosen at each turn. The host is asked for its clones once, and again at each turn only while one is running, so a page with none open does not
-    /// talk to it. ponytail: a poll of a small list, which also sees an edit made in place; a push from the host if it ever costs.
-    public func follow(every interval: Duration = .seconds(1)) async {
-        // the projects first: the figures are asked of their folders
-        await refresh()
-        await refreshClones()
-        // the figures the host has, and the projects it has not measured for a day are measured again, one at a time, in the background
-        await refreshDisk(.stale)
-        while Task.isCancelled == false {
-            try? await Task.sleep(for: Self.interval(local: interval, hostIsLocal: isLocal()))
-            await refresh()
-            if clones.contains(where: { $0.state == .cloning }) { await refreshClones() }
-            if measuring.isEmpty == false { await refreshDisk(.read, of: Array(measuring)) }
-        }
-    }
-
     /// Asks the host what `paths` (the projects whose folder is there, when nil) take on disk, and for it to measure as `refresh` says; keeps the figures it answers and
     /// which of those folders it has queued. A host that does not answer leaves what was known: the figures are the host's, and a dash is all the page has to say.
     public func refreshDisk(_ refresh: ProjectDiskRefresh, of paths: [String]? = nil) async {
@@ -130,7 +118,9 @@ import Observation
         guard folders.isEmpty == false, let reply = try? await host.listProjectDisk(folders, refresh: refresh) else { return }
         for figure in reply.projects where figure.bytes != nil && disk[figure.folder] != figure { disk[figure.folder] = figure }
         let queued = measuring.subtracting(folders).union(reply.measuring)
+        let wasBusy = isBusy
         if queued != measuring { measuring = queued }
+        if wasBusy == false, isBusy { wakeFollowers() }
     }
 
     /// Asks the host, in one request for all the projects whose folder is there and is a repository (a hundred at a time), for their worktrees, and keeps which hold work that is not pushed. A project the

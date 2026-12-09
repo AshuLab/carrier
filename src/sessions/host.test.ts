@@ -422,7 +422,7 @@ test('hostInfo, listProjects and listDirectory are answered by the host over its
   const client = await connectControl(join(root, 'sessions', 'state', 'sessions.sock'));
   expect(client.hello.capabilities).toEqual(expect.arrayContaining(['hostInfo', 'listProjects', 'listDirectory']));
   expect(await client.request('hostInfo')).toMatchObject({ projectsFolder: join(root, 'projects'), carrierFolder: root });
-  expect(await client.request('listProjects')).toEqual({ projects: [{ path: app, origin: 'added', status: 'ok', isGit: true, repo: 'acme/app' }] });
+  expect(await client.request('listProjects')).toEqual({ rev: expect.stringMatching(/^[0-9a-f]{16}$/), projects: [{ path: app, origin: 'added', status: 'ok', isGit: true, repo: 'acme/app' }] });
   expect(await client.request('listDirectory', { path: root })).toMatchObject({ path: root, entries: expect.arrayContaining([{ name: 'app', path: app, git: true, hidden: false }]) });
   await expect(client.request('listDirectory', { path: join(root, 'missing') })).rejects.toThrow('does not exist');
   client.close();

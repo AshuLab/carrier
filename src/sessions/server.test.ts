@@ -155,6 +155,8 @@ const controls = (): ChatControls => ({
 let refuseBulkTitles = false;
 // the revision the fake `offers` answers and the change hub says now
 let offersRevNow = 'r1';
+// the revision the change hub says the projects have now
+let projectsRevNow = 'p1';
 // the refusal the fake `harnessModels` throws, when set
 let modelsRefusal: string | undefined;
 // what the change hub says a session's cursor is (undefined: it is not there) and which sessions gained or lost a watcher
@@ -166,8 +168,9 @@ async function open({ stop = async () => {}, clients = noClients } = {}) {
   const ofThis = { cursors: {} as Record<string, number>, watched: [] as string[][] }; // a connection of the last test that closes late says so to its own hub
   [cursors, watchedChanges] = [ofThis.cursors, ofThis.watched];
   offersRevNow = 'r1';
+  projectsRevNow = 'p1';
   modelsRefusal = undefined;
-  hub = createChangeHub({ clock: realClock, cursorOf: (sessionId) => ofThis.cursors[sessionId], watchedChanged: (sessionIds) => ofThis.watched.push(sessionIds), offersRev: () => offersRevNow });
+  hub = createChangeHub({ clock: realClock, cursorOf: (sessionId) => ofThis.cursors[sessionId], watchedChanged: (sessionIds) => ofThis.watched.push(sessionIds), offersRev: () => offersRevNow, projectsRev: () => projectsRevNow });
   const server = await startSessionsServer({ stateDir: dir, startedAt: 1234, controls: controls(), changes: hub, stop, clients });
   closers.push(server.close);
 }
@@ -201,7 +204,7 @@ test('the socket is 0600, and a client gets a hello and the empty list', async (
   await open();
   expect(statSync(join(dir, 'sessions.sock')).mode & 0o777).toBe(0o600);
   const c = await client();
-  expect(c.hello).toMatchObject({ event: 'hello', protocol: 1, pid: process.pid, startedAt: 1234, capabilities: ['agents', 'list', 'open', 'resume', 'send', 'answer', 'interrupt', 'setOption', 'agentOptions', 'events', 'close', 'archive', 'delete', 'workspace', 'fetch', 'suggestName', 'checkName', 'deletePreview', 'githubRepos', 'repoBranches', 'health', 'providers', 'plan', 'stop', 'reasoning', 'rename', 'usage', 'usageOverride', 'accountIdentity', 'accountPalette', 'switchAgent', 'stopTask', 'worktreeStart', 'fetchIfStale', 'listsRev', 'projects', 'worktreeIntegration', 'textGenerators', 'regenerateTitle', 'regenerateTitles', 'config', 'engineConfig', 'extraReviewers', 'skills', 'skillList', 'skillCreate', 'hostInfo', 'listProjects', 'listDirectory', 'projectIcons', 'deleteProjectFolder', 'projectsV2', 'liveUpdates', 'offers', 'harnessModels'] });
+  expect(c.hello).toMatchObject({ event: 'hello', protocol: 1, pid: process.pid, startedAt: 1234, capabilities: ['agents', 'list', 'open', 'resume', 'send', 'answer', 'interrupt', 'setOption', 'agentOptions', 'events', 'close', 'archive', 'delete', 'workspace', 'fetch', 'suggestName', 'checkName', 'deletePreview', 'githubRepos', 'repoBranches', 'health', 'providers', 'plan', 'stop', 'reasoning', 'rename', 'usage', 'usageOverride', 'accountIdentity', 'accountPalette', 'switchAgent', 'stopTask', 'worktreeStart', 'fetchIfStale', 'listsRev', 'projects', 'worktreeIntegration', 'textGenerators', 'regenerateTitle', 'regenerateTitles', 'config', 'engineConfig', 'extraReviewers', 'skills', 'skillList', 'skillCreate', 'hostInfo', 'listProjects', 'listDirectory', 'projectIcons', 'deleteProjectFolder', 'projectsV2', 'liveUpdates', 'offers', 'harnessModels', 'projectsNotices'] });
   expect(typeof c.hello.version).toBe('string');
   expect(await c.ask('{"id":1,"cmd":"list"}')).toEqual({ id: 1, ok: true, data: { sessions: [] } });
 });
@@ -243,6 +246,7 @@ test.each([
   ['a subscribe with a sessions that is not a boolean', '{"id":62,"cmd":"subscribe","sessions":"yes"}', 62],
   ['a subscribe with a session id that is not one', '{"id":63,"cmd":"subscribe","sessionIds":["../x"]}', 63],
   ['a subscribe with offers that is not a boolean', '{"id":66,"cmd":"subscribe","offers":"yes"}', 66],
+  ['a subscribe with projects that is not a boolean', '{"id":68,"cmd":"subscribe","projects":1}', 68],
   ['an offers with an extra field', '{"id":67,"cmd":"offers","agent":"claude"}', 67],
   ['a harnessModels without a harness', '{"id":68,"cmd":"harnessModels"}', 68],
   ['a harnessModels for a harness a chat serves', '{"id":69,"cmd":"harnessModels","harness":"claude"}', 69],
@@ -1430,6 +1434,22 @@ describe('subscribe and the notices (ADR 0076)', () => {
     offersRevNow = 'r3';
     hub.offersChanged();
     expect(await c.ask('{"id":4,"cmd":"list"}')).toMatchObject({ id: 4, ok: true }); // nothing was sent before this reply
+  });
+
+  test('a subscribe to the projects answers their revision, is told of a change of it with a line of its own and only once for a write that changes nothing, and a subscribe that does not name them turns it off', async () => {
+    await open();
+    const c = await client();
+    expect(await c.ask('{"id":1,"cmd":"subscribe","projects":true}')).toEqual({ id: 1, ok: true, data: { rev: 0, cursors: {}, projectsRev: 'p1' } });
+    hub.projectsChanged(); // a write that left the digest where it was
+    projectsRevNow = 'p2';
+    hub.projectsChanged();
+    expect(await c.next()).toEqual({ event: 'changed', topic: 'projects', rev: 'p2' });
+    // a client that does not name the topic is told nothing of it and its reply has no revision
+    expect(await c.ask('{"id":2,"cmd":"subscribe","sessions":true}')).toEqual({ id: 2, ok: true, data: { rev: 0, cursors: {} } });
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    projectsRevNow = 'p3';
+    hub.projectsChanged();
+    expect(await c.ask('{"id":3,"cmd":"list"}')).toMatchObject({ id: 3, ok: true }); // nothing was sent before this reply
   });
 
   test('macos/Tests/Fixtures/chat-offers.json is what the service says: the request is valid, the reply has the keys of OffersReply and the notice the shape of the types', async () => {

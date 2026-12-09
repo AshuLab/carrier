@@ -117,6 +117,22 @@ The notice is sent after `setAccounts`, `addAccount`, `editAccount`, `removeAcco
 A host whose `providers.json` is invalid refuses `offers` as it refuses `agents`.
 The golden is `macos/Tests/Fixtures/chat-offers.json`.
 
+### Projects notices
+
+The host says when its projects change, as it says its offers ([ADR 0081](../adr/server/0081-a-host-says-when-its-projects-change.md)); behind the `projectsNotices` capability, because `subscribe` is strict and a host that lacks the topic refuses a `subscribe` that names it.
+
+```ts
+{ cmd: 'listProjects' }                                         // reply data: { rev: string; projects: ... }, as before plus `rev`
+{ cmd: 'subscribe'; projects?: boolean; ... }                   // off when left out, like the other fields; alone it is enough
+// reply data of a subscribe that names the projects: { rev; cursors; projectsRev: string }  the revision `listProjects` answers now
+{ event: 'changed'; topic: 'projects'; rev: string }            // no data: a client that holds `rev` reads nothing
+```
+
+`rev` is 16 hex characters of a sha256 of the entries of `projects.json` as the file has them and whether each folder is there and is a git repository (`src/sessions/projects-rev.ts`; the `origin` that `listProjects` reads with git is not in it); when the file is wrong, of its errors.
+It is a digest of content, so it survives a restart when nothing changed.
+The notice is sent after every write of the file by the service (`addProject`, `removeProject`, `updateProject`, `moveProject`, `updateProjectIcon`, `setProjectIconImage`, `updateProjectDefaults`, `updateProjectTags`, `updateProjectActions`, a project the service adds when a session starts in a folder that is not listed, a clone or `newProject` that ends, `deleteProjectFolder`), coalesced like the other notices, and only to a connection that was last told another revision.
+A hand edit says nothing: the client's safety read finds it.
+
 #### Models of a harness with no chat adapter
 
 Antigravity has no chat adapter, so `agentOptions` cannot list its models; the host runs its own CLI and says them (capability `harnessModels`, [ADR 0079](../adr/server/0079-a-host-says-its-own-models-and-accounts.md#models-of-a-harness-with-no-chat-adapter)).

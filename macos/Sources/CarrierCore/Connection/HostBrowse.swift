@@ -77,7 +77,20 @@ public struct HostProject: Decodable, Equatable, @unchecked Sendable {
 }
 
 struct ProjectsListReply: Decodable, Sendable {
+    /// The revision of the list (docs/adr/server/0081): a digest of content the host gives with the capability `projectsNotices`; nil from a host that does not.
+    let rev: String?
     let projects: [HostProject]
+}
+
+/// The projects a host listed, with the revision it gave them (docs/adr/server/0081): a client that holds it has nothing to read when the host says it changed.
+public struct ProjectsRead: Equatable, Sendable {
+    public let projects: [HostProject]
+    public let rev: String?
+
+    public init(projects: [HostProject], rev: String? = nil) {
+        self.projects = projects
+        self.rev = rev
+    }
 }
 
 /// Any JSON value as Foundation reads it, for an object whose keys the app keeps whole.

@@ -169,6 +169,11 @@ public protocol SessionsHost {
     /// Every entry of the host's `projects.json` with what the host reads from each folder (there or not, a git repository or not, its GitHub `owner/name`); refused with
     /// `config.problem` when the file does not match its schema. Only for a host whose hello lists `listProjects`.
     func listProjects() async throws -> [HostProject]
+    /// `listProjects` with the revision the host gave the list (nil from a host that gives none); what a model that follows the host's notices holds, so a notice for the revision it holds is nothing to read.
+    func readProjects() async throws -> ProjectsRead
+    /// One element (the revision the host's projects now have) each time the host says its projects changed, and when the connection is subscribed to them, for as long as the stream is iterated; the caller reads
+    /// `listProjects` when it is not the revision it holds. nil for a host that does not push them (its hello lacks `projectsNotices` or `liveUpdates`) or cannot be asked now: the caller reads on a timer. The stream ends when the host stops pushing.
+    func projectNotices() async -> AsyncStream<String>?
     /// The folders inside `path` on the host (absolute or `~`), sorted, with the folder as the host resolved it and its parent; refused in words for a path that is relative,
     /// missing, not a folder or unreadable. Only for a host whose hello lists `listDirectory`.
     func listDirectory(_ path: String) async throws -> DirectoryListing
@@ -195,6 +200,9 @@ extension SessionsHost {
     /// A host that is not the socket's does not push.
     public func liveEvents(of id: String) async -> AsyncStream<Int>? { nil }
     public func offerNotices() async -> AsyncStream<String>? { nil }
+    public func projectNotices() async -> AsyncStream<String>? { nil }
+    /// A host that gives no revision with its list.
+    public func readProjects() async throws -> ProjectsRead { ProjectsRead(projects: try await listProjects()) }
 
     /// A host that does not say its offers lists its agents and nothing else.
     public func offers() async throws -> HostOffers { HostOffers(agents: try await agents()) }

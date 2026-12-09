@@ -14,6 +14,12 @@ final class LiveHost: @unchecked Sendable {
     private var revision = 1
     private var sets: [(sessions: Bool, ids: [String])] = []
     private var subscriptions: [Int32: (sessions: Bool, ids: [String])] = [:]
+    /// The projects the host lists, the revision it gives them, how long it holds each `listProjects` and which connections subscribed to them (docs/adr/server/0081).
+    private var projectPaths: [String] = []
+    private var projectsRevision = 1
+    private var projectsDelay: TimeInterval = 0
+    private var projectListeners: Set<Int32> = []
+    private var projectSets = 0
     private var open: [ServerConnection] = []
     private var delay: TimeInterval = 0
     private var before: String?
@@ -24,7 +30,7 @@ final class LiveHost: @unchecked Sendable {
         let hello = "{\"event\":\"hello\",\"protocol\":1,\"pid\":42,\"startedAt\":1000,\"version\":\"x\",\"capabilities\":[\(capabilities)]}\n"
         server = TestServer(path: path) { [self] connection in
             locked { connected += 1; open.append(connection) }
-            defer { locked { open.removeAll { $0.fd == connection.fd }; subscriptions[connection.fd] = nil } }
+            defer { locked { open.removeAll { $0.fd == connection.fd }; subscriptions[connection.fd] = nil; projectListeners.remove(connection.fd) } }
             say(connection, hello)
             while let line = connection.readLine() {
                 let request = (try? JSONSerialization.jsonObject(with: Data(line.utf8))) as? [String: Any]
@@ -39,14 +45,24 @@ final class LiveHost: @unchecked Sendable {
                     if held > 0 { Thread.sleep(forTimeInterval: held) }
                     if let notice = locked({ before }) { say(connection, notice + "\n") }
                     say(connection, "{\"id\":\(id),\"ok\":true,\"data\":{\"sessions\":[\(rows)]}}\n")
+                case "listProjects":
+                    let (paths, rev, held) = locked { (projectPaths, projectsRevision, projectsDelay) }
+                    if held > 0 { Thread.sleep(forTimeInterval: held) }
+                    let rows = paths.map { "{\"path\":\"\($0)\",\"origin\":\"added\",\"status\":\"ok\",\"isGit\":false,\"repo\":null}" }.joined(separator: ",")
+                    say(connection, "{\"id\":\(id),\"ok\":true,\"data\":{\"rev\":\"r\(rev)\",\"projects\":[\(rows)]}}\n")
                 case "subscribe":
                     let wanted = (sessions: request?["sessions"] as? Bool ?? false, ids: request?["sessionIds"] as? [String] ?? [])
-                    let (rev, known) = locked { () -> (Int, [String: Int]) in
+                    let projects = request?["projects"] as? Bool ?? false
+                    let (rev, known, held) = locked { () -> (Int, [String: Int], Int) in
                         sets.append(wanted)
                         subscriptions[connection.fd] = wanted
-                        return (revision, cursors.filter { wanted.ids.contains($0.key) })
+                        if projects { projectListeners.insert(connection.fd) } else { projectListeners.remove(connection.fd) }
+                        projectSets += projects ? 1 : 0
+                        return (revision, cursors.filter { wanted.ids.contains($0.key) }, projectsRevision)
                     }
-                    let body = try? JSONSerialization.data(withJSONObject: ["rev": rev, "cursors": known], options: .sortedKeys)
+                    var answer: [String: Any] = ["rev": rev, "cursors": known]
+                    if projects { answer["projectsRev"] = "r\(held)" }
+                    let body = try? JSONSerialization.data(withJSONObject: answer, options: .sortedKeys)
                     say(connection, "{\"id\":\(id),\"ok\":true,\"data\":\(String(decoding: body ?? Data(), as: UTF8.self))}\n")
                 case "events":
                     let session = request?["sessionId"] as? String ?? ""
@@ -79,6 +95,19 @@ final class LiveHost: @unchecked Sendable {
     func hold(lists seconds: TimeInterval) { locked { delay = seconds } }
     /// Says this line, as a notice, just before the reply to each `list`.
     func say(beforeEachListReply line: String?) { locked { before = line } }
+
+    /// The projects the host lists from now on, with another revision; nobody is told (`notifyProjects`).
+    func set(projects paths: [String]) { locked { projectPaths = paths; projectsRevision += 1 } }
+    func hold(projects seconds: TimeInterval) { locked { projectsDelay = seconds } }
+    /// How many `subscribe` asked for the projects, and how many connections are subscribed to them now.
+    var projectSubscribes: Int { locked { projectSets } }
+    var projectListening: Int { locked { projectListeners.count } }
+
+    /// The projects changed: a `projects` notice with the revision they have to each connection subscribed to them.
+    func notifyProjects() {
+        let (rev, targets) = locked { () -> (Int, [ServerConnection]) in (projectsRevision, open.filter { projectListeners.contains($0.fd) }) }
+        targets.forEach { say($0, "{\"event\":\"changed\",\"topic\":\"projects\",\"rev\":\"r\(rev)\"}\n") }
+    }
 
     /// The list changed: a `sessions` notice to each connection subscribed to it.
     func notifySessions() {

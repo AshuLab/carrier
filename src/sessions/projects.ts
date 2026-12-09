@@ -159,7 +159,7 @@ const progressLine = /^(?:remote: )?((?:Counting|Compressing|Receiving|Resolving
  * Brings GitHub repositories into the projects folder with the person's own `gh` login (ADR 0015). The folder is read
  * from `sessions.json` at each request, so a change applies to the next one.
  */
-export function createProjects({ git, token, github, clock, onCloneChange }: { git: Git; token: () => Promise<string>; github: GithubRepos; clock: Clock; onCloneChange?: () => void }) {
+export function createProjects({ git, token, github, clock, onCloneChange, onProjectsChange }: { git: Git; token: () => Promise<string>; github: GithubRepos; clock: Clock; onCloneChange?: () => void; onProjectsChange?: () => void }) {
   const running = new Map<string, Job>();
   const clones = new Map<string, ProjectClone>(); // by lower-case `owner/name`: one clone of a repository at a time, whichever folder it goes to
   const cloning = new Map<AbortController, Promise<void>>();
@@ -219,6 +219,7 @@ export function createProjects({ git, token, github, clock, onCloneChange }: { g
       }
       const written = updateProjectsFile((current) => (current.some((entry) => samePath(entry.path, reply.folder)) ? current : [...current, { path: reply.folder, origin }]));
       if (written.ok === false) throw new ChatRefused('project.clone.fileInvalid', `${clone.repo} was cloned to ${reply.folder}, but projects.json ${written.errors[0]!.path} ${written.errors[0]!.message}; fix the file and add the folder again`, { repo: clone.repo, folder: reply.folder, path: written.errors[0]!.path, problem: written.errors[0]!.message });
+      onProjectsChange?.(); // `projects.json` was written: a client that subscribed hears of it (ADR 0081)
       clones.delete(clone.repo.toLowerCase());
     } catch (error) {
       if (error instanceof ChatRefused === false) log.error('a clone from Settings failed', error, { repo: clone.repo });
@@ -328,6 +329,7 @@ export function createProjects({ git, token, github, clock, onCloneChange }: { g
         await rm(folder, { recursive: true, force: true }); // this call made it, and it is empty
         throw new ChatRefused('project.fileInvalid', `projects.json ${written.errors[0]!.path} ${written.errors[0]!.message}; fix the file and try again`, { path: written.errors[0]!.path, problem: written.errors[0]!.message });
       }
+      onProjectsChange?.();
       return { folder };
     },
 

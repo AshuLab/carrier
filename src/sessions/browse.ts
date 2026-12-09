@@ -8,6 +8,7 @@ import type { Git } from './git.ts';
 import { refusal } from './project-edits.ts';
 import { readIcon, type IconMime } from './project-icons.ts';
 import { projectsFolder } from './projects.ts';
+import { projectsDigest } from './projects-rev.ts';
 import { ChatRefused } from './runner.ts';
 import { resolveOrigin } from './workspace.ts';
 
@@ -25,8 +26,8 @@ export type ListedProject = ProjectEntry & { status: 'ok' | 'notFound'; isGit: b
 
 const isFolder = async (path: string) => (await stat(path).catch(() => undefined))?.isDirectory() === true;
 
-/** Every entry of `projects.json` as the file has it, with what the host reads from each folder each time: `status` (`notFound` when the folder is gone), `isGit` (it has a `.git`) and `repo`, the `owner/name` of a GitHub `origin` (an ssh alias of GitHub counts, as in `workspace`). */
-export async function listProjects(git: Git, home = carrierHome()): Promise<{ projects: ListedProject[] }> {
+/** Every entry of `projects.json` as the file has it, with `rev` (the revision of the list, ADR 0081) and what the host reads from each folder each time: `status` (`notFound` when the folder is gone), `isGit` (it has a `.git`) and `repo`, the `owner/name` of a GitHub `origin` (an ssh alias of GitHub counts, as in `workspace`). */
+export async function listProjects(git: Git, home = carrierHome()): Promise<{ rev: string; projects: ListedProject[] }> {
   const loaded = readProjectsFile(home);
   if (loaded.ok === false) throw refusal(loaded.errors[0]!);
   const projects: ListedProject[] = [];
@@ -43,7 +44,7 @@ export async function listProjects(git: Git, home = carrierHome()): Promise<{ pr
       )),
     );
   }
-  return { projects };
+  return { rev: projectsDigest(projects.map(({ repo: _repo, ...seen }) => seen)), projects };
 }
 
 /** `{ image }`: the icon image of the project at `path` (an entry of `projects.json`, exact) as the service keeps it, or null when it has none or its file is gone. */

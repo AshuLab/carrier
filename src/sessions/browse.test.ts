@@ -4,6 +4,7 @@ import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { FakeGit } from './fake.ts';
 import { hostInfo, listDirectory, listProjects } from './browse.ts';
+import { projectsRev } from './projects-rev.ts';
 import { ChatRefused } from './runner.ts';
 
 let root: string;
@@ -53,7 +54,9 @@ test('listProjects keeps each entry as the file has it and adds status, isGit an
     { path: join(root, 'gone'), origin: 'added' },
   ];
   writeFileSync(join(root, 'projects.json'), JSON.stringify({ projects: entries }));
-  const { projects } = await listProjects(git);
+  const { projects, rev } = await listProjects(git);
+  // the revision is the one the change hub says (ADR 0081): the same bytes from the entries and what the host sees of each folder, and the origin is not in it
+  expect(rev).toBe(projectsRev(root));
   expect(projects).toEqual([
     { ...entries[0], status: 'ok', isGit: true, repo: 'acme/web' },
     { ...entries[1], status: 'ok', isGit: true, repo: 'acme/app' },
@@ -65,8 +68,27 @@ test('listProjects keeps each entry as the file has it and adds status, isGit an
   ]);
 });
 
+test('the revision of the projects moves with the file and with a folder that appears or goes, and is the same for the same content', async () => {
+  const folder = join(root, 'app');
+  writeFileSync(join(root, 'projects.json'), JSON.stringify({ projects: [{ path: folder, origin: 'added' }] }));
+  const gone = projectsRev(root);
+  expect((await listProjects(new FakeGit())).rev).toBe(gone);
+  mkdirSync(folder);
+  const there = projectsRev(root);
+  expect(there).not.toBe(gone);
+  mkdirSync(join(folder, '.git'));
+  const repo = projectsRev(root);
+  expect(repo).not.toBe(there);
+  writeFileSync(join(root, 'projects.json'), JSON.stringify({ projects: [{ origin: 'added', path: folder }] })); // the same entry, written in another key order
+  expect(projectsRev(root)).toBe(repo);
+  writeFileSync(join(root, 'projects.json'), JSON.stringify({ projects: [{ path: folder, origin: 'added', pinned: true }] }));
+  expect(projectsRev(root)).not.toBe(repo);
+  writeFileSync(join(root, 'projects.json'), '{ not json');
+  expect(projectsRev(root)).toMatch(/^[0-9a-f]{16}$/); // a file that cannot be read has a revision, so mending it moves it
+});
+
 test('listProjects answers none for no file and refuses a file that does not match, with the key path', async () => {
-  expect(await listProjects(new FakeGit())).toEqual({ projects: [] });
+  expect(await listProjects(new FakeGit())).toEqual({ rev: projectsRev(root), projects: [] });
   writeFileSync(join(root, 'projects.json'), JSON.stringify({ projects: [{ path: 'relative', origin: 'added' }] }));
   expect(await refusedWith(listProjects(new FakeGit()))).toBe('config.problem');
 });

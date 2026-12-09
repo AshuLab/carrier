@@ -46,6 +46,6 @@ function canonical(value: unknown): string {
  * is launched with decide the models it lists) and, when the file is wrong, why. It is a digest of content and not a counter, so it is the same after the host restarts when nothing changed, and a client may keep an answer
  * across its own restarts for as long as it holds.
  */
-export function offersRevision(content: unknown): string {
+export function contentRevision(content: unknown): string {
   return createHash('sha256').update(canonical(content)).digest('hex').slice(0, 16);
 }

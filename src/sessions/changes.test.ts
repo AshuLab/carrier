@@ -10,12 +10,13 @@ function setup() {
   const cursors: Record<string, number> = { [a]: 7, [b]: 0 };
   const watchedChanges: string[][] = [];
   const offers = { rev: 'r1' };
-  const hub = createChangeHub({ clock, cursorOf: (sessionId) => cursors[sessionId], watchedChanged: (ids) => watchedChanges.push(ids), offersRev: () => offers.rev });
+  const projects = { rev: 'p1' };
+  const hub = createChangeHub({ clock, cursorOf: (sessionId) => cursors[sessionId], watchedChanged: (ids) => watchedChanges.push(ids), offersRev: () => offers.rev, projectsRev: () => projects.rev });
   const connection = () => {
     const notices: ChangeNotice[] = [];
     return { notices, subscription: hub.connect((notice) => notices.push(notice)) };
   };
-  return { clock, cursors, watchedChanges, offers, hub, connection };
+  return { clock, cursors, watchedChanges, offers, projects, hub, connection };
 }
 
 test('subscribe answers the revision of the list and the cursor of each subscribed session that exists; an unknown one is left out', () => {
@@ -216,5 +217,57 @@ test('offers notices coalesce like the others: the last revision of a window fol
   c.subscription.replace({ sessions: true, sessionIds: [] }); // a field left out is off
   s.offers.rev = 'e';
   s.hub.offersChanged();
+  expect(c.notices).toHaveLength(2);
+});
+
+test('a change of the projects is one notice with the revision now to each connection that subscribed, none when it is the revision that connection holds, and none to one that did not subscribe', async () => {
+  const s = setup();
+  const c = s.connection();
+  const other = s.connection();
+  const idle = s.connection();
+  expect(c.subscription.replace({ sessions: false, sessionIds: [], projects: true })).toEqual({ rev: 0, cursors: {}, projectsRev: 'p1' });
+  other.subscription.replace({ sessions: false, sessionIds: [], projects: true });
+  idle.subscription.replace({ sessions: true, sessionIds: [] });
+  s.hub.projectsChanged(); // a write that changed nothing the client reads
+  await s.clock.advance(10 * COALESCE_MS);
+  expect(c.notices).toEqual([]);
+  s.projects.rev = 'p2';
+  s.hub.projectsChanged();
+  expect(c.notices).toEqual([{ event: 'changed', topic: 'projects', rev: 'p2' }]);
+  expect(other.notices).toEqual([{ event: 'changed', topic: 'projects', rev: 'p2' }]);
+  s.hub.projectsChanged(); // the same revision again
+  await s.clock.advance(10 * COALESCE_MS);
+  expect(c.notices).toHaveLength(1);
+  expect(idle.notices).toEqual([]);
+  expect(Object.keys(c.notices[0]!).sort()).toEqual(['event', 'rev', 'topic']);
+});
+
+test('a client that subscribes after the file was edited by hand holds the revision of the reply, and a write that brings it back is a notice for the one that held the older', () => {
+  const s = setup();
+  const old = s.connection();
+  old.subscription.replace({ sessions: false, sessionIds: [], projects: true });
+  s.projects.rev = 'p2'; // by hand: nobody said it
+  const late = s.connection();
+  expect(late.subscription.replace({ sessions: false, sessionIds: [], projects: true }).projectsRev).toBe('p2');
+  s.hub.projectsChanged();
+  expect(old.notices).toEqual([{ event: 'changed', topic: 'projects', rev: 'p2' }]);
+  expect(late.notices).toEqual([]);
+});
+
+test('project notices coalesce like the others and a subscribe without projects turns them off', async () => {
+  const s = setup();
+  const c = s.connection();
+  c.subscription.replace({ sessions: false, sessionIds: [], projects: true });
+  for (const rev of ['a', 'b', 'c']) {
+    s.projects.rev = rev;
+    s.hub.projectsChanged();
+  }
+  expect(c.notices).toEqual([{ event: 'changed', topic: 'projects', rev: 'a' }]);
+  await s.clock.advance(COALESCE_MS);
+  expect(c.notices.slice(1)).toEqual([{ event: 'changed', topic: 'projects', rev: 'c' }]);
+  c.subscription.replace({ sessions: true, sessionIds: [] });
+  s.projects.rev = 'd';
+  s.hub.projectsChanged();
+  await s.clock.advance(10 * COALESCE_MS);
   expect(c.notices).toHaveLength(2);
 });

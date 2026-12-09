@@ -4,16 +4,6 @@ import CarrierUI
 import SwiftUI
 import UniformTypeIdentifiers
 
-extension ProjectsModel {
-    /// This Mac's server's projects, which Watching reads: it is This Mac's page, so its list and the folders it checks are This Mac's whichever host the app is looking at (docs/adr/server/0080).
-    static let thisMac = ProjectsModel(
-        host: HostConnections.shared.thisMac.client.launching(config: .app), isLocal: { true }, name: { HostConnections.shared.thisMac.name })
-
-    /// The app's one reading of the host's projects: the Projects page edits them and the sidebar, the lists and the cards draw from it.
-    // step 2: this is the server in use's; the sidebar, the palette, the session menu and the cards take the projects of the host each row is on, and this goes with `ServerRegistry.active`.
-    static let shared = ProjectsModel(host: SessionsClient(configLauncher: .app), isLocal: { ServerRegistry.shared.activeIsLocal }, name: { ServerRegistry.shared.active.displayName() })
-}
-
 /// The Projects page of Settings (docs/specs/projects.md): the person's projects, one row each, and Add project, which takes a folder of the Mac. A row opens
 /// the project as a screen of its own, a place of the window's history (‹ ›) named by its path, and Actions opens its actions screen. The rows are
 /// `ProjectsModel`'s, which follows `projects.json`; the page has no automated test of its own.
@@ -27,7 +17,8 @@ struct ProjectsTabView: View {
     var sessions: [SessionRow] = []
     /// The local engine's state: the epics a Stop watching would stop, which only a server that is this Mac's has (the others' are not known).
     var state: ConnectionState?
-    private let model = ProjectsModel.shared
+    /// This Mac's projects: what Add project adds to, and what the page's own section reads. Another host's are read through `others`.
+    private let model = ProjectsModel.thisMac
     @State private var query = ""
     @State private var adding = false
     private let others = ProjectsHostsModel.shared
@@ -59,16 +50,12 @@ struct ProjectsTabView: View {
             place.showsProjectActions ? SettingsTitle(text: Copy.projectsActionsTitle(), subtitle: $0.row.name) : SettingsTitle(text: $0.row.name, subtitle: $0.row.line())
         })
         .sheet(isPresented: $adding, onDismiss: { model.clearFailure() }) {
-            AddProjectSheet(
-                mode: .settings,
-                model: model,
-                openProject: open
-            )
+            AddProjectSheet(mode: .settings, openProject: open)
             .themed()
         }
         // the file is another process's too: the list follows it while the page is open
         .task { await model.follow() }
-        // and so are the other hosts, from the second one on, less often than the one in use
+        // and so are the other hosts, from the second one on, less often than This Mac
         .task { await followHosts() }
         // a refusal or a failed write belongs to the screen it happened on, not to the one the person goes to next
         .onChange(of: place) { model.clearFailure() }
@@ -76,31 +63,26 @@ struct ProjectsTabView: View {
 
     // MARK: the list
 
-    /// What each host said, This Mac first and then each server added: the host in use through `ProjectsModel.shared` (with the sessions' last activity and the clones it runs), the others
-    /// through a model of their own, whose last activity is not known (the sessions are the app's, from the host in use).
-    // step 2: the page keeps the server in use apart (`isChosen`, `isInUse`, `ProjectsModel.shared`) and reads the others through `others`; every host's section takes one model of its own.
+    /// What each host said, This Mac first and then each server added, each through the model of its own (`ProjectsHostsModel`) and with the last activity of the sessions the app reads from that host.
     private func reads() -> [ProjectsHostRead] {
         serverRowsNow().map { host in
-            if host.isChosen {
-                let rows = projectsWithDisk(projectsWithLastActive(model.rows + model.cloneRows, sessions: sessions, home: model.home), figures: model.disk, home: model.home)
-                return ProjectsHostRead(host: host, rows: rows, problem: model.hostProblem, reading: model.loaded == false, loaded: model.loaded)
-            }
-            guard let other = others.models[host.id] else { return ProjectsHostRead(host: host, rows: [], reading: true, loaded: false) }
+            guard let hostModel = others.existing(forHost: host.id) else { return ProjectsHostRead(host: host, rows: [], reading: true, loaded: false) }
+            let own = sessions.filter { $0.host == host.id }
+            let rows = projectsWithDisk(projectsWithLastActive(hostModel.rows + hostModel.cloneRows, sessions: own, home: hostModel.home), figures: hostModel.disk, home: hostModel.home)
             return ProjectsHostRead(
-                host: host, rows: projectsWithDisk(other.rows, figures: other.disk, home: other.home), problem: other.hostProblem,
-                reading: others.reading.contains(host.id) || other.loaded == false, loaded: other.loaded)
+                host: host, rows: rows, problem: hostModel.hostProblem, reading: others.reading.contains(host.id) || hostModel.loaded == false, loaded: hostModel.loaded,
+                knowsActivity: AllSessions.shared.host(host.id)?.read == true)
         }
     }
 
-    /// The hosts as the host menu has them: This Mac first, then each server added, with the one in use marked and what each last said.
+    /// The hosts as the host menu has them: This Mac first, then each server added, with what each last said.
     private func serverRowsNow() -> [ServerRow] {
         let local = ServerStatusModel.shared
-        return serverRows(
-            choices: ServerRegistry.shared.choices, active: ServerRegistry.shared.active, thisMac: (local.status, local.version), reach: RemoteHostsModel.shared.reach)
+        return serverRows(choices: ServerRegistry.shared.choices, thisMac: (local.status, local.version), reach: RemoteHostsModel.shared.reach)
     }
 
-    /// The model of the host a section is of: the one in use is the page's.
-    private func model(of section: ProjectHostSection) -> ProjectsModel? { section.isInUse ? model : others.models[section.id] }
+    /// The model of the host a section is of.
+    private func model(of section: ProjectHostSection) -> ProjectsModel? { others.existing(forHost: section.id) }
 
     @ViewBuilder private var list: some View {
         let reads = reads()
@@ -144,7 +126,7 @@ struct ProjectsTabView: View {
     @ViewBuilder private func sectionBody(_ section: ProjectHostSection, now: Date) -> some View {
         switch section.state {
         case .loading:
-            ForEach(0..<(section.isInUse ? 3 : 2), id: \.self) { index in
+            ForEach(0..<(section.isLocal ? 3 : 2), id: \.self) { index in
                 SkeletonRow(variant: index).overlay(alignment: .top) { if index > 0 { SettingsDivider() } }
             }
         case .rows:
@@ -206,12 +188,14 @@ struct ProjectsTabView: View {
         }
     }
 
-    /// Reads the other hosts when the page opens and every 15 seconds; whether a host answers is what its connection says (`HostConnections`), so a host that went to sleep says so.
+    /// Reads the other hosts when the page opens and every 15 seconds, figures of the disk included (the app's own read of them leaves them to the page while it is open); whether a host answers is what its connection says (`HostConnections`), so a host that went to sleep says so.
     private func followHosts() async {
+        others.pageOpened()
+        defer { others.pageClosed() }
         while Task.isCancelled == false {
             if ServerRegistry.shared.choices.count > 1 {
                 async let thisMac: Void = ServerStatusModel.shared.refresh()
-                await others.refresh(ServerRegistry.shared.choices, inUse: ServerRegistry.shared.active)
+                await others.refresh(ServerRegistry.shared.choices)
                 await thisMac
             }
             try? await Task.sleep(for: .seconds(15))
@@ -220,7 +204,7 @@ struct ProjectsTabView: View {
 
     /// A clone that is running or failed: it is not a project yet, so the row has no chevron and cannot be opened. It shows git's progress line, or the
     /// reason the clone failed in orange with a way to dismiss it.
-    private func cloneRow(_ row: ProjectRow, _ clone: ProjectClone, divider: Bool) -> some View {
+    private func cloneRow(_ row: ProjectRow, _ clone: ProjectClone, in section: ProjectHostSection, divider: Bool) -> some View {
         HStack(spacing: Tokens.Space.s12) {
             ProjectIcon(tile: row.tile)
             VStack(alignment: .leading, spacing: Tokens.Space.s1) {
@@ -238,7 +222,7 @@ struct ProjectsTabView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             if clone.state == .failed {
-                Button(Copy.projectsDismiss()) { Task { await model.dismissClone(clone.repo) } }
+                Button(Copy.projectsDismiss()) { Task { await model(of: section)?.dismissClone(clone.repo) } }
                     .buttonStyle(SecondaryCapsuleButtonStyle())
                     .accessibilityLabel(Copy.projectsDismissClone(repo: clone.repo))
             }
@@ -249,7 +233,7 @@ struct ProjectsTabView: View {
 
     @ViewBuilder private func projectRow(_ row: ProjectRow, in section: ProjectHostSection, now: Date, divider: Bool) -> some View {
         if let clone = row.clone {
-            cloneRow(row, clone, divider: divider)
+            cloneRow(row, clone, in: section, divider: divider)
         } else {
             openableRow(row, in: section, now: now, divider: divider)
         }
@@ -330,12 +314,12 @@ struct ProjectsTabView: View {
         }
     }
 
-    /// A project opens on the model of its own host: the one in use is the page's, and another's is the model the list read it through. The server in use does not change.
+    /// A project opens on the model of its own host, the one the list read it through (This Mac's has no host in its place).
     private func open(_ row: ProjectRow, in section: ProjectHostSection) {
-        go(.project(row.path, host: section.isInUse ? nil : section.id))
+        go(.project(row.path, host: section.isLocal ? nil : section.id))
     }
 
-    /// A project of the server in use (a project just added, or one that Locate… moved).
+    /// A project of the host the current page is on (a project just added on This Mac, or one that Locate… moved).
     private func open(_ path: String) { go(.project(path, host: place.projectHost)) }
 
     // MARK: a project
@@ -344,9 +328,9 @@ struct ProjectsTabView: View {
     /// never said gives a row made from the folder, so its page is the notice and the header; nil when the project is not there (the list shows instead).
     private func projectOnScreen(_ folder: String) -> (row: ProjectRow, model: ProjectsModel, host: ProjectDetailHost, answered: Bool)? {
         let hosts = serverRowsNow()
-        guard let server = hosts.first(where: { $0.id == (place.projectHost ?? ServerRegistry.shared.active.id) }) else { return nil }
-        let hostModel = server.isChosen ? model : others.model(for: server.choice)
-        let host = ProjectDetailHost(server: server, inUseName: hosts.first { $0.isChosen }?.title ?? server.title, view: { go(SettingsPlace(.servers)) })
+        guard let server = hosts.first(where: { $0.id == (place.projectHost ?? ServerChoice.thisMacID) }) else { return nil }
+        let hostModel = others.model(for: server.choice)
+        let host = ProjectDetailHost(server: server, view: { go(SettingsPlace(.servers)) })
         if let row = hostModel.rows.first(where: { $0.path == folder }) { return (row, hostModel, host, true) }
         guard host.isDown else { return nil }
         return (ProjectRow(path: folder, name: projectFolderName(folder), repo: nil), hostModel, host, false)

@@ -1692,7 +1692,7 @@
   "newSessionNameCannotBeUsed": "That name cannot be used",
   "projectsSheetTitleSettings": "Add project",
   "projectsSheetTitleNewSession": "Choose where to work",
-  "projectsSheetSubtitleSettings": "Pick a project, a GitHub repository or a folder. It is added to the projects of the server in use.",
+  "projectsSheetSubtitleSettings": "Pick a project, a GitHub repository or a folder. It is added to the projects of This Mac.",
   "projectsSheetSubtitleNewSession": "Pick a project, a GitHub repository or a folder. Nothing is created until you send the first message.",
   "projectsHostMenuLabel": "Show projects from",
   "projectsAllHosts": "All hosts",
@@ -4401,7 +4401,6 @@
   "projectsHostProblemReconnectLabel": "Reconnect {host}",
   "projectsClearSearch": "Clear search",
   "projectsNewSessionHere": "New session here",
-  "projectsNewSessionOtherHost": "A session starts on the server in use, {inUse}. Switch to {host} first.",
   "projectsLocation": "Location",
   "projectsCopyPath": "Copy path",
   "projectsGitHub": "GitHub",
@@ -4412,5 +4411,8 @@
   "projectsRemoveDetailOnHost": "Its folder, worktrees and sessions stay on {host}.",
   "projectsDetailHostDown": "{host} does not answer. This is what it last said; changes wait until it does.",
   "projectsDetailViewHost": "View host",
-  "projectsDetailFolderGone": "The folder is not on {host} any more."
+  "projectsDetailFolderGone": "The folder is not on {host} any more.",
+  "newSessionNoHostAnswers": "No host answers. Start the server of This Mac in Settings, or check your remote hosts.",
+  "newSessionHostNotAnswering": "{host} does not answer, so a session cannot start there. Try again when it is connected.",
+  "attachOnlyThisMac": "A file of this Mac cannot be attached to a session on {host}: it cannot read it. Write what it needs in the message, or start the session on This Mac."
 }

@@ -27,7 +27,7 @@ private struct SessionContextMenu: ViewModifier {
     private func sections() -> [[NativeMenuItem]] {
         let context = SessionMenuContext(
             marksUnread: inWindow, viewing: WindowController.shared.viewingSession == row.key, startsSessions: inWindow,
-            projectKnown: ProjectsModel.shared.rows.contains { $0.path == row.base })
+            projectKnown: ProjectsHostsModel.shared.rows(ofHost: row.host).contains { $0.path == row.base })
         let sections = sessionMenu(row, pinned: pinnedKeys(pinnedStored).contains(row.key), canFilter: filterWorkspace != nil, canRegenerateTitle: actions.canRegenerateTitle(host: row.host), context: context)
         return sections.map { $0.map(nativeItem) }
     }
@@ -56,8 +56,8 @@ private struct SessionContextMenu: ViewModifier {
         case .delete: deleteArchived(row, actions)
         case .markUnread: WindowController.shared.setUnread(row.key, true)
         case .markRead: WindowController.shared.setUnread(row.key, false)
-        case .newSession(let base, let branch): WindowController.shared.startNewSession(in: base, branch: branch)
-        case .openProject(let base): WindowController.shared.showSettings(place: SettingsPlace(.projects, path: [base]))
+        case .newSession(let base, let branch): WindowController.shared.startNewSession(in: base, host: row.host, branch: branch)
+        case .openProject(let base): WindowController.shared.showSettings(place: .project(base, host: row.host == ServerChoice.thisMacID ? nil : row.host))
         case .copy(let text):
             NSPasteboard.general.clearContents()
             NSPasteboard.general.setString(text, forType: .string)

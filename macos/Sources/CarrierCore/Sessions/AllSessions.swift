@@ -38,8 +38,7 @@ public struct HostSessions: Equatable {
 }
 
 /// The sessions of every host, each row with its host (docs/adr/server/0077): built on the app's host connections, it keeps each host's last list, so a host that fails keeps its last good rows (marked
-/// stale) and never blanks another, and a host that is removed takes its rows with it. Nothing here follows the server in use except `inUse`, the view that today's windows read until they
-/// show every host. It starts nothing: the connections are started by the app.
+/// stale) and never blanks another, and a host that is removed takes its rows with it. It starts nothing: the connections are started by the app.
 @MainActor @Observable public final class AllSessions {
     public static let shared = AllSessions()
 
@@ -58,11 +57,9 @@ public struct HostSessions: Equatable {
     @ObservationIgnored private let feeds = Mutex<[String: Task<Void, Never>]>([:])
     @ObservationIgnored private var listeners: [Int: AsyncStream<HostSessions>.Continuation] = [:]
     @ObservationIgnored private var listenerCount = 0
-    @ObservationIgnored private var inUseId: String
 
     public init(connections: HostConnections = .shared) {
         self.connections = connections
-        inUseId = connections.inUse.id
         follow()
     }
 
@@ -78,10 +75,6 @@ public struct HostSessions: Equatable {
 
     /// The rows of one host, active then archived; none for a host that is not connected or has not answered.
     public func entries(forHost id: String) -> [SessionRow] { host(id)?.rows ?? [] }
-
-    /// The host in use (`HostConnections.inUse`): the default host for what has no host of its own. The windows show every host.
-    // step 2: deleted with `HostConnections.inUse`.
-    public var inUse: HostSessions { state(of: connections.inUse) }
 
     /// How each host stands, for the lists that draw it (docs/adr/server/0078): This Mac first, then the registry's order.
     public var labels: [HostLabel] {
@@ -121,7 +114,7 @@ public struct HostSessions: Equatable {
     // MARK: - What changed
 
     /// What each host that has been read holds now (not authoritative: nothing was read for the listener), then each change of a host's sessions as it happened (a stale one included, and with the
-    /// `authoritative` of that update) and the host that became the one in use, as it was then. What acts on a read (the pruning) listens here, since the state alone cannot say which update was
+    /// `authoritative` of that update). What acts on a read (the pruning) listens here, since the state alone cannot say which update was
     /// authoritative. What a host stops being is told at once too, as a change with `read` false and no rows: a host that was removed (`HostSessions(host:)`, as the connections no longer hold it) and a host
     /// given a new address (its `epoch` is the new one), so a listener that keeps a memory of the host (the notification watcher) forgets it when it happens and not at the next update of some host.
     public func updates() -> AsyncStream<HostSessions> {
@@ -142,7 +135,6 @@ public struct HostSessions: Equatable {
         sync()
         withObservationTracking {
             _ = connections.connections
-            _ = connections.inUseId
             // a new address is told as it happens, not at the host's next read
             for connection in connections.connections { _ = connection.addressEpoch }
         } onChange: { [weak self] in
@@ -175,10 +167,6 @@ public struct HostSessions: Equatable {
         for connection in connections.connections where held[connection.id].map({ $0.epoch != connection.addressEpoch }) ?? false {
             held[connection.id] = nil
             publish(state(of: connection))
-        }
-        if inUseId != connections.inUseId {
-            inUseId = connections.inUseId
-            publish(inUse)
         }
     }
 

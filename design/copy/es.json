@@ -1692,7 +1692,7 @@
   "newSessionNameCannotBeUsed": "Ese nombre no se puede usar",
   "projectsSheetTitleSettings": "Añadir proyecto",
   "projectsSheetTitleNewSession": "Elige dónde trabajar",
-  "projectsSheetSubtitleSettings": "Elige un proyecto, un repositorio de GitHub o una carpeta. Se añade a los proyectos del servidor en uso.",
+  "projectsSheetSubtitleSettings": "Elige un proyecto, un repositorio de GitHub o una carpeta. Se añade a los proyectos de esta Mac.",
   "projectsSheetSubtitleNewSession": "Elige un proyecto, un repositorio de GitHub o una carpeta. No se crea nada hasta que envíes el primer mensaje.",
   "projectsHostMenuLabel": "Mostrar proyectos de",
   "projectsAllHosts": "Todos los hosts",
@@ -4401,7 +4401,6 @@
   "projectsHostProblemReconnectLabel": "Reconectar con {host}",
   "projectsClearSearch": "Borrar la búsqueda",
   "projectsNewSessionHere": "Nueva sesión aquí",
-  "projectsNewSessionOtherHost": "Una sesión empieza en el servidor en uso, {inUse}. Cambia antes a {host}.",
   "projectsLocation": "Ubicación",
   "projectsCopyPath": "Copiar ruta",
   "projectsGitHub": "GitHub",
@@ -4412,5 +4411,8 @@
   "projectsRemoveDetailOnHost": "Su carpeta, sus worktrees y sus sesiones se quedan en {host}.",
   "projectsDetailHostDown": "{host} no responde. Esto es lo último que dijo; los cambios esperan hasta que responda.",
   "projectsDetailViewHost": "Ver host",
-  "projectsDetailFolderGone": "La carpeta ya no está en {host}."
+  "projectsDetailFolderGone": "La carpeta ya no está en {host}.",
+  "newSessionNoHostAnswers": "Ningún host responde. Inicia el servidor de esta Mac en Ajustes, o revisa tus hosts remotos.",
+  "newSessionHostNotAnswering": "{host} no responde, así que no se puede iniciar una sesión allí. Inténtalo de nuevo cuando esté conectado.",
+  "attachOnlyThisMac": "Un archivo de esta Mac no se puede adjuntar a una sesión en {host}: no puede leerlo. Escribe lo que necesita en el mensaje, o inicia la sesión en esta Mac."
 }

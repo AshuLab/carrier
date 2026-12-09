@@ -11,6 +11,11 @@ public enum HostReach: Equatable, Sendable {
     case refused
     /// It answered and is up, but its sessions service is not running.
     case sessionsDown
+
+    /// The host answered its sessions service: a New session can start on it.
+    public var answers: Bool {
+        if case .connected = self { true } else { false }
+    }
 }
 
 /// What a failed look at a server was: it did not accept this Mac (the 401 of its gateway), it is up with no sessions service running (the 503), or it did not answer. What
@@ -97,8 +102,6 @@ public struct ServerRow: Equatable, Identifiable, Sendable {
     public let tone: ServerTone
     /// The mark in the row's tile: the one the person gave the server; This Mac's is the Carrier mark.
     public let icon: HostIcon
-    /// The server the app talks to now.
-    public let isChosen: Bool
 
     public var id: String { choice.id }
 
@@ -108,10 +111,10 @@ public struct ServerRow: Equatable, Identifiable, Sendable {
     }
 }
 
-/// The rows of the project sheet's host menu, from the registry's choices, the one in use, where the server of this Mac stands and whether each added server answered
+/// The rows of the project sheet's host menu, from the registry's choices, where the server of this Mac stands and whether each added server answered
 /// (a server not looked at yet is `reading`).
 public func serverRows(
-    choices: [ServerChoice], active: ServerChoice, thisMac: (status: ServerStatus, version: String?) = (.reading, nil), reach: [UUID: HostReach] = [:],
+    choices: [ServerChoice], thisMac: (status: ServerStatus, version: String?) = (.reading, nil), reach: [UUID: HostReach] = [:],
     bundle: Bundle? = nil, locale: Locale = .current
 ) -> [ServerRow] {
     func line(_ parts: [String?]) -> String { parts.compactMap { $0?.trimmingCharacters(in: .whitespaces) }.filter { $0.isEmpty == false }.joined(separator: " · ") }
@@ -121,10 +124,10 @@ public func serverRows(
             return ServerRow(
                 choice: choice, title: Copy.serversThisMac(bundle: bundle, locale: locale),
                 detail: line([serverStatusWord(thisMac.status, bundle: bundle, locale: locale), Copy.serversThisMacDetail(bundle: bundle, locale: locale), thisMac.status == .running ? thisMac.version : nil]),
-                tone: serverTone(thisMac.status), icon: .carrier, isChosen: choice == active)
+                tone: serverTone(thisMac.status), icon: .carrier)
         case .remote(let record):
             let host = remoteHostRows(records: [record], reach: reach, bundle: bundle, locale: locale)[0]
-            return ServerRow(choice: choice, title: host.title, detail: host.detail, tone: host.tone, icon: host.icon, isChosen: choice == active)
+            return ServerRow(choice: choice, title: host.title, detail: host.detail, tone: host.tone, icon: host.icon)
         }
     }
 }

@@ -91,7 +91,7 @@ extension AddProjectSheet {
 
     /// The other hosts the list shows that could not be read.
     var unreachableRows: [ServerRow] {
-        showAll ? hostRows.filter { $0.isChosen == false && others[$0.id]?.problem != nil } : []
+        hostRows.filter { hosts.listed.contains($0.id) && others[$0.id]?.problem != nil }
     }
 
     /// Whether any host, the one the sheet acts on or another, could not be read.

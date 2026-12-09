@@ -32,7 +32,7 @@ struct SessionsRows: View {
     let searchRequest: SearchRequest?
     let newSession: () -> Void
     /// The + of a workspace: a new session in that folder.
-    let newSessionIn: (String) -> Void
+    let newSessionIn: (String, String) -> Void
     @State private var sortOpen = false
     @State private var filterOpen = false
     /// The search field's text while it is open, nil while it is closed; not remembered between launches.
@@ -180,8 +180,6 @@ struct SessionsRows: View {
             )
             let items = items(layout)
             let boxes = boxes(items)
-            // step 2: the `+` of a group shows for the server in use's rows only; it shows for the row's own host.
-            let inUse = HostConnections.shared.inUseId
             // one block, so the list slides open and shut (the animation is the sidebar's, on `open`)
             LazyVStack(alignment: .leading, spacing: SidebarMetrics.rowGap) {
                 if query != nil {
@@ -239,8 +237,9 @@ struct SessionsRows: View {
                             let key = "\(host ?? ""):\(group.title)"
                             GroupHeader(
                                 title: group.title, over: hovering[key]?.isEmpty == false, hover: track(key, "header"),
-                                // the + starts a session on the host in use: a group of another host has none until New session can choose its host
-                                add: (sort == .workspace || host != nil) && group.title != Copy.sessionGroupPinned() ? group.rows.first.flatMap { row in row.host == inUse ? { newSessionIn(row.base) } : nil } : nil
+                                // the + starts a session on the host of the group's rows, when that host answers
+                                add: (sort == .workspace || host != nil) && group.title != Copy.sessionGroupPinned()
+                                    ? group.rows.first.flatMap { row in hostForNewSession(in: group.rows, hosts: sessions.hosts).map { host in { newSessionIn(row.base, host) } } } : nil
                             )
                             .transition(reduceMotion ? .opacity : .reveal)
                             .hostBox(boxes[item.id])

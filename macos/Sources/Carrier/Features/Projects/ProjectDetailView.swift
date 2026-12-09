@@ -4,10 +4,9 @@ import CarrierUI
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// The host a project is on, as its page says it: the host's row of the host menu (its name, icon and state), the name of the server in use, and what View host does.
+/// The host a project is on, as its page says it: the host's row of the host menu (its name, icon and state) and what View host does.
 struct ProjectDetailHost {
     let server: ServerRow
-    let inUseName: String
     let view: () -> Void
 
     /// A server added that does not answer: the page shows what it last said, read-only.
@@ -15,7 +14,7 @@ struct ProjectDetailHost {
 }
 
 /// One project's screen (docs/macos/projects.md): its header (icon, name, host, repository, tags), then the groups Location, New sessions, Worktrees and disk, Watching and Remove, all asked
-/// of and written to the model of the project's host, which is not always the one in use. `answered` is false when that host has said nothing of the project (it does not answer and there is
+/// of and written to the model of the project's host, which is not always This Mac's. `answered` is false when that host has said nothing of the project (it does not answer and there is
 /// no last answer): the page is then the banner and the header, made from the list's row.
 struct ProjectDetailView: View {
     @Environment(\.pieceTheme) var theme
@@ -50,7 +49,8 @@ struct ProjectDetailView: View {
     @State var cleanUpNote: String?
     /// The branches the project's folder has, read when the page opens; empty for a folder that is not a git repository, and while the host has not answered.
     @State var branches: [WorkspaceInfo.Branch] = []
-    let catalog = ModelCatalog.shared
+    /// The providers and models of the project's own host, for the picker of what a new session here starts with.
+    var catalog: ModelCatalog { ModelCatalog.catalog(forHost: host.server.id) }
     /// What Settings > Sessions starts a new session with, which a project left on "Same as everywhere" follows.
     @AppStorage(Preference.chatNewSessionAgent) var everywhereAgent
     @AppStorage(Preference.chatNewSessionModel) var everywhereModel
@@ -116,10 +116,10 @@ struct ProjectDetailView: View {
             Text(row.repo.map { model.stopWatchingWords(epics: repoEpics($0, snapshot: snapshot)) } ?? "")
         }
         .task(id: row.path) {
-            // a fresh figure is asked for and the host measures in the background; the list's follow loop reads it as it lands (a model of a host that is not the one in use has none, so the page does)
+            // a fresh figure is asked for and the host measures in the background; the list's follow loop reads it as it lands (a model of a host that is not This Mac's has none, so the page does)
             guard answered, ProjectPage(for: row).git else { return }
             await model.refreshDisk(.now, of: [row.path])
-            if model !== ProjectsModel.shared { await followMeasuring() }
+            if model !== ProjectsModel.thisMac { await followMeasuring() }
         }
         .task(id: row.path) {
             guard answered, ProjectPage(for: row).git else { return }
@@ -150,7 +150,6 @@ struct ProjectDetailView: View {
         .onChange(of: row.path) { publishHeader() }
         .onChange(of: row.status) { publishHeader() }
         .onChange(of: host.isDown) { publishHeader() }
-        .onChange(of: host.server.isChosen) { publishHeader() }
         .onDisappear { headerButtons?.clear(owner) }
     }
 
@@ -178,7 +177,7 @@ struct ProjectDetailView: View {
 
     /// The toolbar's two pills: Pin, which toggles, and New session here, the page's one main action.
     private func publishHeader() {
-        let path = row.path, pinned = row.pinned
+        let path = row.path, pinned = row.pinned, hostId = host.server.id
         let start = newSession
         headerButtons?.set(owner, [
             (
@@ -188,17 +187,14 @@ struct ProjectDetailView: View {
                 { Task { await model.setPinned(!pinned, path: path) } }
             ),
             (
-                SettingsHeaderButton(title: Copy.projectsNewSessionHere(), icon: .plus, enabled: start.isEnabled, help: start.help() ?? "", primary: true),
-                { WindowController.shared.startNewSession(in: path, branch: nil); WindowController.shared.open() }
+                SettingsHeaderButton(title: Copy.projectsNewSessionHere(), icon: .plus, enabled: start.isEnabled, help: "", primary: true),
+                { WindowController.shared.startNewSession(in: path, host: hostId, branch: nil); WindowController.shared.open() }
             ),
         ])
     }
 
-    /// Whether New session here can start one: the app's draft is made on the server in use (`PanelModel.makeNewSession`), so a project of another host waits until that host is the one in use.
-    // step 2: `hostInUse` and `inUseName` go when a session can start on the project's own host.
-    var newSession: ProjectNewSession {
-        ProjectNewSession(row: row, hostName: host.server.title, hostDown: host.isDown, hostInUse: host.server.isChosen, inUseName: host.inUseName)
-    }
+    /// Whether New session here can start one: it starts on the project's own host, so it waits only for that host to answer.
+    var newSession: ProjectNewSession { ProjectNewSession(row: row, hostDown: host.isDown) }
 
     /// Reads the measure the host is making of the project until it lands, once a second.
     private func followMeasuring() async {

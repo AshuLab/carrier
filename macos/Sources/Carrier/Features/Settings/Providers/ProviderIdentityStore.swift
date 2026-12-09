@@ -49,7 +49,7 @@ extension AccountColor {
 extension AccountMark {
     /// The mark of `account` (an account, or the chat agent that runs on it) at `host`, as that host's `providers.json` says: the icon it was given (a glyph or its first letter) or, with none, its tool's mark, in the color it was
     /// given or, with none, in the one around it. `icon` is what the tool's mark is looked up by when the account has no icon; the harness of the agent when not given. `host` is the host that owns the session, or This Mac's for a Settings page
-    /// (`HostConnections.shared.thisMac.id`); a caller that has neither is about the server in use, until step 2 of docs/specs/server-front-door.md.
+    /// (`HostConnections.shared.thisMac.id`).
     @MainActor init(account: String, host: String, icon: String? = nil, size: CGFloat = 14) {
         let look = ProviderIdentityStore.shared.markLook(of: account, icon: icon, host: host)
         self.init(symbol: look.symbol, initials: look.initials, tool: look.tool, tint: look.color?.color, size: size)

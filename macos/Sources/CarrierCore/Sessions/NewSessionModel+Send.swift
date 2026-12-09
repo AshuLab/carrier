@@ -6,7 +6,7 @@ extension NewSessionModel {
 
     /// Whether everything but the text is ready: a long text pasted into the box is the message when there is none typed.
     public var canSendWithText: Bool {
-        guard folder != nil, hostOlder == false, agents.contains(where: { $0.name == agent && $0.available }), sending == false else { return false }
+        guard folder != nil, hostOlder == false, noHostAnswers == false, agents.contains(where: { $0.name == agent && $0.available }), sending == false else { return false }
         guard worktree else { return true }
         if case .problem = nameState { return false }
         return startPoint != nil && (worktreeName.isEmpty == false || toClone)
@@ -48,6 +48,7 @@ extension NewSessionModel {
             return nil
         }
         firstMessages[id] = message
+        hosts?.remember(hostId)
         blank()
         return id
     }

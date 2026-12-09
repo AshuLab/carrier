@@ -42,6 +42,8 @@ import SwiftUI
             closeTerminals(key)
             shell.sessionRemoved(key)
         }
+        // New session takes its host from the place the window was at, before any view reads the draft
+        MainActor.assumeIsolated { [newSession, shell] in shell.newSessionOpening = { newSession.opened(from: $0) } }
         // a row let go by its copy is archived in the lists now
         MainActor.assumeIsolated { flights.onRelease = { [weak self] in self?.refreshUnread() } }
         MainActor.assumeIsolated { snoozes.changed = { [weak self] in self?.refreshUnread() } }
@@ -80,9 +82,9 @@ import SwiftUI
         }
     }
 
-    /// The groups are titled with the projects' names, so a change of the projects sets the rows again. Called once the app is up.
+    /// The groups are titled with the projects' names, each session's by the projects of its own host, so a change of any host's projects sets the rows again. Called once the app is up.
     @MainActor func followProjects() {
-        withObservationTracking { _ = ProjectsModel.shared.rows } onChange: { [weak self] in
+        withObservationTracking { ProjectsHostsModel.shared.trackRows() } onChange: { [weak self] in
             DispatchQueue.main.async { self?.refreshUnread(); MainActor.assumeIsolated { self?.followProjects() } }
         }
     }
@@ -108,7 +110,7 @@ import SwiftUI
         guard hostRows.isEmpty == false else { return }
         // This Mac's rows first, then the registry's order
         let listed = labels.flatMap { hostRows[$0.id] ?? [] }
-        var rows = MainActor.assumeIsolated { retitled(listed, projects: ProjectsModel.shared.rows) }
+        var rows = MainActor.assumeIsolated { retitled(listed, projects: { ProjectsHostsModel.shared.rows(ofHost: $0) }) }
         var viewing: SessionKey?
         if case .session(let key) = shell.selection { viewing = key }
         if seen.apply(to: &rows, viewing: viewing, pruning: pruning) { seen.store() }
@@ -173,8 +175,8 @@ import SwiftUI
     }
 
     /// New session on a branch, from a session's menu: the draft opens in the project, with a worktree cut from the branch when one is given.
-    @MainActor func startNewSession(in base: String, branch: String?) {
-        newSession.start(in: base, branch: branch)
+    @MainActor func startNewSession(in base: String, host: String, branch: String?) {
+        newSession.start(in: base, host: host, branch: branch)
         shell.selection = .newSession
     }
 
@@ -188,19 +190,36 @@ import SwiftUI
     let newSession = MainActor.assumeIsolated { PanelModel.makeNewSession() }
 
     /// A draft built the way the app's one is. The palette sends through one of its own: sending blanks a draft, which would wipe a message being written.
-    /// The draft is for the server in use, as ever (docs/adr/server/0079): its client and the id its offers are kept under are both the server in use's.
-    // step 2: `SessionsClient()` and `inUseId` make the draft go to the server in use; the draft names its host.
+    /// The draft names its own host (docs/adr/server/0080): it opens on This Mac and takes its host by `newSessionHost` when New session opens (`opened(from:)`); its client, the projects it matches a folder against, its health and the
+    /// id its offers are kept under are all that host's, and the person may change the host in the sheet that chooses where to work.
     @MainActor static func makeNewSession() -> NewSessionModel {
-        NewSessionModel(host: SessionsClient(), hostId: { HostConnections.shared.inUseId }, health: AppHealth.draft, offers: .shared, ensureHost: {
-            await withCheckedContinuation { continuation in SessionsHostStarter.shared.ensureRunning { continuation.resume(returning: $0) } }
-        }, projects: .shared)
+        let thisMac = HostConnections.shared.thisMac
+        let hosts = DraftHosts(
+            options: { HostConnections.shared.connections.map { DraftHostOption(id: $0.id, answers: $0.reach.answers) } },
+            resolve: { draftHost(of: $0) },
+            lastUsed: { AppPreferences().lastNewSessionHost },
+            remember: { AppPreferences().lastNewSessionHost = $0 })
+        return NewSessionModel(
+            host: thisMac.client, hostId: thisMac.id, hosts: hosts, health: AppHealth.store, offers: .shared, ensureHost: { await ensureHostRuns(thisMac.id) },
+            projects: .thisMac)
+    }
+
+    /// What a draft needs of the host `id`; nil when the app no longer holds it.
+    @MainActor private static func draftHost(of id: String) -> DraftHost? {
+        guard let connection = HostConnections.shared.connection(for: id) else { return nil }
+        return DraftHost(id: id, name: connection.name, client: connection.client, projects: ProjectsHostsModel.shared.model(for: connection.choice), health: AppHealth.draftHealth(of: id), ensure: { await ensureHostRuns(id) })
+    }
+
+    /// This Mac's service is started (with an alert in words when `carrier` or `node` is missing); any other host is only asked whether it answers.
+    @MainActor private static func ensureHostRuns(_ id: String) async -> Bool {
+        await withCheckedContinuation { continuation in SessionsHostStarter.shared.ensureRunning(host: id) { continuation.resume(returning: $0) } }
     }
 
     /// Return with text in the palette: starts a session in the project with the plan the draft would send; the conversation of the app shows the message.
-    @MainActor func startSession(in folder: String, text: String) async -> PaletteStart {
-        let result = await PanelModel.makeNewSession().startSession(in: folder, text: text)
-        if case .started(let id) = result {
-            newSession.keep(firstMessage: text.trimmingCharacters(in: .whitespacesAndNewlines), of: id)
+    @MainActor func startSession(in folder: String, host: String, text: String) async -> PaletteStart {
+        let result = await PanelModel.makeNewSession().startSession(in: folder, host: host, text: text)
+        if case .started(let key) = result {
+            newSession.keep(firstMessage: text.trimmingCharacters(in: .whitespacesAndNewlines), of: key.id)
             NewSessionPrompts.standard.remember(text)
         }
         return result

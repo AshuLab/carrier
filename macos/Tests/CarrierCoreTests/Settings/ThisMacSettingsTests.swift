@@ -91,12 +91,11 @@ private final class FakeRunner: ProcessRunner, @unchecked Sendable {
         // the remote host lists every capability a write here needs, so a request that went to it would be answered and counted
         remote = try RemoteHostServer(.serving(version: "0.27.0"), can: ["config", "engineConfig", "skills", "providers", "health"])
         record = try registry.add(name: "Studio", address: remote.url, token: "")
-        registry.select(.remote(record))
         thisMac = thisMacAnswers ? ThisMacService(path: places.sessionsSocket) : nil
     }
 
-    /// The default for what has no host of its own is the remote host: the scenario the Settings pages must not follow.
-    var remoteIsInUse: Bool { connections.inUse.id == record.id.uuidString && connections.inUse.isLocal == false }
+    /// A remote host is registered and connected beside This Mac: the scenario the Settings pages must not follow.
+    var remoteIsRegistered: Bool { connections.connection(for: record.id.uuidString)?.isLocal == false }
     /// Nothing was asked of the remote host: not even a connection that sent a request.
     var remoteWasLeftAlone: Bool { remote.connectionsAsking == 0 }
 
@@ -116,7 +115,7 @@ private final class FakeRunner: ProcessRunner, @unchecked Sendable {
 @MainActor @Test func withARemoteHostInUseAProvidersWriteGoesToThisMacAndToNothingElse() async throws {
     let rig = try Rig(thisMacAnswers: true)
     defer { rig.stop() }
-    #expect(rig.remoteIsInUse)
+    #expect(rig.remoteIsRegistered)
     let store = providersStore(rig.thisMacClient.launching(config: nil), folder: rig.folder)
     await store.add(harness: "claude")
     #expect(store.addProblem == nil)
@@ -127,7 +126,7 @@ private final class FakeRunner: ProcessRunner, @unchecked Sendable {
 @MainActor @Test func withARemoteHostInUseARolesWatchingBehaviorAndIdentityWriteGoesToThisMacAndToNothingElse() async throws {
     let rig = try Rig(thisMacAnswers: true)
     defer { rig.stop() }
-    #expect(rig.remoteIsInUse)
+    #expect(rig.remoteIsRegistered)
     // the sender every Roles, Watching, Behavior and Engine page change goes through (`EngineConfigSender.app`)
     let sender = rig.connections.thisMacConfigSender()
     for change in [EngineConfigChange.role(.author, [.model("m")]), .watchedRepos(["acme/web"]), .behavior(EngineConfig()), .orchestratorProfile("author-bot")] {
@@ -140,7 +139,7 @@ private final class FakeRunner: ProcessRunner, @unchecked Sendable {
 @MainActor @Test func withARemoteHostInUseTheSessionsAgesAreWrittenToThisMacAndToNothingElse() async throws {
     let rig = try Rig(thisMacAnswers: true)
     defer { rig.stop() }
-    #expect(rig.remoteIsInUse)
+    #expect(rig.remoteIsRegistered)
     let saved = try await rig.thisMacClient.launching(config: nil).editSessionsSettings(.ages(SessionAges(archive: .days(3), delete: .never)))
     #expect(saved.saved["archiveAfterDays"] == 7)
     #expect(try #require(rig.thisMac).commands == ["editSessionsSettings"])
@@ -150,7 +149,7 @@ private final class FakeRunner: ProcessRunner, @unchecked Sendable {
 @MainActor @Test func withARemoteHostInUseTheHealthPageReadsThisMacsHealth() async throws {
     let rig = try Rig(thisMacAnswers: true)
     defer { rig.stop() }
-    #expect(rig.remoteIsInUse)
+    #expect(rig.remoteIsRegistered)
     let health = HealthStore(host: rig.thisMacClient, log: { _ in })
     await health.check(.refresh)
     #expect(health.latest?.git == .ready && health.latest?.gh == .signedOut)
@@ -161,7 +160,7 @@ private final class FakeRunner: ProcessRunner, @unchecked Sendable {
 @MainActor @Test func withThisMacNotAnsweringAWriteIsRefusedInWordsAndNothingIsSentToTheRemoteHost() async throws {
     let rig = try Rig(thisMacAnswers: false)
     defer { rig.stop() }
-    #expect(rig.remoteIsInUse)
+    #expect(rig.remoteIsRegistered)
 
     let store = providersStore(rig.thisMacClient.launching(config: nil), folder: rig.folder)
     await store.add(harness: "claude")
@@ -191,25 +190,22 @@ private final class FakeRunner: ProcessRunner, @unchecked Sendable {
     #expect(rig.remoteWasLeftAlone)
 }
 
-@MainActor @Test func theClientOfThisMacKeepsThisMacsAddressWhenAnotherHostIsChosenAndChosenAgain() throws {
+@MainActor @Test func theClientOfThisMacKeepsThisMacsAddressWhileARemoteHostIsRegistered() throws {
     let rig = try Rig(thisMacAnswers: false)
     defer { rig.stop() }
     let places = CarrierPlaces(folder: rig.folder)
     #expect(rig.thisMacClient.launching(config: nil).address() == .unix(path: places.sessionsSocket))
-    rig.registry.select(.thisMac)
-    #expect(rig.connections.inUse.isLocal)
-    rig.registry.select(.remote(rig.record))
-    #expect(rig.connections.inUse.isLocal == false)
+    #expect(rig.connections.thisMac.isLocal && rig.remoteIsRegistered)
     #expect(rig.connections.thisMacConfigSender().hostAddress() == .unix(path: places.sessionsSocket))
 }
 
-/// The check the tests above rest on: a write through the server in use's client does reach the remote host and is counted, so "left alone" is not true of everything.
-@MainActor @Test func aWriteThroughTheServerInUsesClientReachesTheRemoteHostAndTheRigSeesIt() async throws {
+/// The check the tests above rest on: a write through the remote host's own client does reach it and is counted, so "left alone" is not true of everything.
+@MainActor @Test func aWriteThroughTheRemoteHostsOwnClientReachesItAndTheRigSeesIt() async throws {
     let rig = try Rig(thisMacAnswers: true)
     defer { rig.stop() }
-    #expect(rig.remoteIsInUse && rig.remoteWasLeftAlone)
+    #expect(rig.remoteIsRegistered && rig.remoteWasLeftAlone)
     // the test host answers a request it knows nothing about with an empty reply, which does not decode: the request is what counts
-    _ = try? await rig.connections.inUse.client.editSessionsSettings(.ages(SessionAges()))
+    _ = try? await rig.connections.client(for: .remote(rig.record)).editSessionsSettings(.ages(SessionAges()))
     #expect(rig.remote.asks("editSessionsSettings") == 1 && rig.remoteWasLeftAlone == false)
     #expect(try #require(rig.thisMac).commands.isEmpty)
 }

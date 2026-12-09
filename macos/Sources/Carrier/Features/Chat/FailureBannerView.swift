@@ -8,7 +8,7 @@ struct FailureBannerView: View {
     let banner: FailureBanner
     /// The agent that failed or was refused: when its account has an icon, a color or a label, its mark stands before the title.
     var agent: String?
-    /// The host whose account `agent` is: the host that owns the session (docs/adr/server/0079), or the server in use for a view that has no session.
+    /// The host whose account `agent` is: the host that owns the session (docs/adr/server/0079), or the draft's host for a view that has no session.
     let host: String
     /// Copy details puts the provider's text on the pasteboard; a failed turn has it, a refusal says its reason in full already.
     let copyDetails: Bool

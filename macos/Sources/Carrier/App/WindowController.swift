@@ -90,8 +90,8 @@ final class WindowController: NSObject, NSWindowDelegate {
 
     /// What a session's menu does in the window (`SessionContextMenu`).
     func setUnread(_ key: SessionKey, _ unread: Bool) { model.setUnread(key, unread) }
-    @MainActor func startNewSession(in base: String, branch: String?) { model.startNewSession(in: base, branch: branch) }
-    @MainActor func startSession(in folder: String, text: String) async -> PaletteStart { await model.startSession(in: folder, text: text) }
+    @MainActor func startNewSession(in base: String, host: String, branch: String?) { model.startNewSession(in: base, host: host, branch: branch) }
+    @MainActor func startSession(in folder: String, host: String, text: String) async -> PaletteStart { await model.startSession(in: folder, host: host, text: text) }
     var viewingSession: SessionKey? { if case .session(let key) = model.shell.selection { key } else { nil } }
 
     /// What is in front, for the global dictation (`dictationFront`): Carrier's main window (or a sheet over it) or its Settings window must be the key window.

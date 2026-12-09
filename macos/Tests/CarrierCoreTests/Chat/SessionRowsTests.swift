@@ -290,21 +290,32 @@ private func decodedSession(_ extra: String, state: String = "idle", live: Bool 
         remote: { _ in nil }
     )
     let rows = sessionRows([try session("a", folder: "/Users/dev/web"), try session("b", folder: "/Users/dev/api"), try session("c", folder: "/Users/dev/other")], bundle: english.bundle, locale: english.locale)
-    #expect(retitled(rows, projects: projects).map(\.workspace) == ["Site", "api", "other"])
-    #expect(retitled(rows, projects: []).map(\.workspace) == rows.map(\.workspace))
+    #expect(retitled(rows, projects: { _ in projects }).map(\.workspace) == ["Site", "api", "other"])
+    #expect(retitled(rows, projects: { _ in [] }).map(\.workspace) == rows.map(\.workspace))
 
     // one name on two folders: the parent folder is added to each, whether the name is the project's or the folder's
     let clash = testRows(
         try readProjects(Data(#"{"projects":[{"path":"/Users/dev/web","origin":"added","name":"api"}]}"#.utf8)), remote: { _ in nil }
     )
     let apis = sessionRows([try session("a", folder: "/Users/dev/web"), try session("b", folder: "/Users/me/api")], bundle: english.bundle, locale: english.locale)
-    #expect(retitled(apis, projects: clash).map(\.workspace) == ["dev/api", "me/api"])
+    #expect(retitled(apis, projects: { _ in clash }).map(\.workspace) == ["dev/api", "me/api"])
     let twoNames = testRows(
         try readProjects(Data(#"{"projects":[{"path":"/Users/dev/web","origin":"added","name":"Site"},{"path":"/Users/me/web","origin":"added","name":"Site"}]}"#.utf8)),
         remote: { _ in nil }
     )
     let moved = sessionRows([try session("a", folder: "/Users/dev/web"), try session("b", folder: "/Users/me/web")], bundle: english.bundle, locale: english.locale)
-    #expect(retitled(moved, projects: twoNames).map(\.workspace) == ["dev/Site", "me/Site"])
+    #expect(retitled(moved, projects: { _ in twoNames }).map(\.workspace) == ["dev/Site", "me/Site"])
+}
+
+@Test func aGroupIsTitledFromTheProjectsOfItsOwnHostAndNotOfAnother() throws {
+    let mine = testRows(try readProjects(Data(#"{"projects":[{"path":"/Users/dev/web","origin":"added","name":"Site"}]}"#.utf8)), remote: { _ in nil })
+    let theirs = testRows(try readProjects(Data(#"{"projects":[{"path":"/Users/dev/web","origin":"added","name":"Their site"}]}"#.utf8)), remote: { _ in nil })
+    let here = sessionRows([try session("a", folder: "/Users/dev/web")], host: ServerChoice.thisMacID, bundle: english.bundle, locale: english.locale)
+    let there = sessionRows([try session("b", folder: "/Users/dev/web")], host: "box", bundle: english.bundle, locale: english.locale)
+    let titled = retitled(here + there, projects: { $0 == "box" ? theirs : mine })
+    #expect(titled.map(\.workspace) == ["Site", "Their site"])
+    // a host with no projects read keeps the folder's name
+    #expect(retitled(there, projects: { _ in [] }).map(\.workspace) == ["web"])
 }
 
 @Test func aSessionThatIsNotLiveIsIdle() throws {

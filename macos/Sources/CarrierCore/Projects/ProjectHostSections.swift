@@ -1,13 +1,13 @@
 import Foundation
 
-// The Projects page's list, one section for each host (docs/macos/projects.md): the rules over what each host said. The view reads each host (the one in use through the
-// app's `ProjectsModel`, the others through a model of their own, as the project sheet does) and `projectHostSections` says what each section draws.
+// The Projects page's list, one section for each host (docs/macos/projects.md): the rules over what each host said. The view reads each host through the model of its own
+// (`ProjectsHostsModel`) and `projectHostSections` says what each section draws.
 
-/// What the Projects page knows of one host: how it stands (`host`, a row of the host menu: its name, icon, state and whether it is the one in use), the rows it listed and why it could
+/// What the Projects page knows of one host: how it stands (`host`, a row of the host menu: its name, icon and state), the rows it listed and why it could
 /// not be read, if it could not.
 public struct ProjectsHostRead: Equatable, Sendable {
     public let host: ServerRow
-    /// The host's projects, each with what is known of its disk and, for the host in use, its last activity.
+    /// The host's projects, each with what is known of its disk and its last activity.
     public var rows: [ProjectRow]
     /// Why the host could not be read (`ProjectsModel.hostProblem`), in words; nil when it answered.
     public var problem: String?
@@ -15,9 +15,11 @@ public struct ProjectsHostRead: Equatable, Sendable {
     public var reading: Bool
     /// The host has said something at least once (its rows or why not): a read now is a refresh and keeps what it said.
     public var loaded: Bool
+    /// The app has read the host's sessions, so the rows can say when a session last worked in each project.
+    public var knowsActivity: Bool
 
-    public init(host: ServerRow, rows: [ProjectRow], problem: String? = nil, reading: Bool = false, loaded: Bool = true) {
-        (self.host, self.rows, self.problem, self.reading, self.loaded) = (host, rows, problem, reading, loaded)
+    public init(host: ServerRow, rows: [ProjectRow], problem: String? = nil, reading: Bool = false, loaded: Bool = true, knowsActivity: Bool = true) {
+        (self.host, self.rows, self.problem, self.reading, self.loaded, self.knowsActivity) = (host, rows, problem, reading, loaded, knowsActivity)
     }
 }
 
@@ -55,13 +57,10 @@ public struct ProjectHostSection: Equatable, Identifiable, Sendable {
     public let isUpdating: Bool
     /// A server added: its problem has a View that goes to Remote Hosts.
     public let isRemote: Bool
-    /// The host the app talks to: its sessions are known, and a click on its rows opens them as they are.
-    public let isInUse: Bool
+    /// The host's sessions are known: its rows say when a session last worked in them.
+    public let knowsActivity: Bool
     /// This Mac: a folder panel of this Mac can choose where its clones go.
     public let isLocal: Bool
-
-    /// The host's rows say when a session last worked in them only when the sessions are its.
-    public var knowsActivity: Bool { isInUse }
 }
 
 /// The sections of the list, in the order of `hosts` (This Mac, then each server added): the rows of each, filtered by `query` and ordered by `order`, inside the host.
@@ -84,6 +83,6 @@ public func projectHostSections(
         let status = needsWord ? word : loading ? Copy.projectsHostReading(bundle: bundle, locale: locale) : Copy.projectsHostCount(count: rows.count, bundle: bundle, locale: locale)
         return ProjectHostSection(
             id: host.id, title: host.title, icon: host.icon, tone: host.tone, status: status, state: state, rows: rows, line: failed ? read.problem : nil,
-            isUpdating: state == .rows && read.reading && read.loaded, isRemote: host.record != nil, isInUse: host.isChosen, isLocal: host.choice.isLocal)
+            isUpdating: state == .rows && read.reading && read.loaded, isRemote: host.record != nil, knowsActivity: read.knowsActivity, isLocal: host.choice.isLocal)
     }
 }

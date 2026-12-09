@@ -176,7 +176,7 @@ extension AppDelegate {
             // and the screen of the first project and its actions, when the host lists one (a fixture does): the step reads the list when it runs, a few seconds in, after the host has answered
             func firstProject(_ place: @escaping (String) -> SettingsPlace) -> () -> String {
                 {
-                    guard let project = MainActor.assumeIsolated({ ProjectsModel.shared.rows.first }) else { return "no project listed" }
+                    guard let project = MainActor.assumeIsolated({ ProjectsModel.thisMac.rows.first }) else { return "no project listed" }
                     WindowController.shared.showSettings(place: place(project.path)); return WindowController.shared.settingsStatus
                 }
             }

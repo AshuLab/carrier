@@ -115,18 +115,31 @@ public func agentChoices(_ agents: [ChatAgent], health: HostHealth? = nil) -> [A
     /// What `~` means on the host, read with `projectsPath`; empty until then, and a path is shown as it is.
     public internal(set) var home = ""
 
-    @ObservationIgnored let host: SessionsHost
-    /// The host `host` talks to, by its id in the registry: what the offers it lists are kept under.
-    @ObservationIgnored public let hostId: @MainActor () -> String
-    /// The projects the app keeps, which a chosen folder is matched against; nil in a draft with none.
-    @ObservationIgnored let projects: ProjectsModel?
-    @ObservationIgnored let health: HealthStore?
+    /// The host the draft starts on, with what it needs of it (`DraftHost`). The draft names its own host and no global one decides it (docs/adr/server/0080): the rule is `newSessionHost`, applied
+    /// when New session opens (`opened(from:)`), and the person may change it for this draft alone (`choose(host:)`).
+    public internal(set) var draftHost: DraftHost
+    @ObservationIgnored var host: SessionsHost { draftHost.client }
+    /// The id of the host the draft talks to (`ServerChoice.id`): what the offers it lists are kept under, and the host of the session it starts.
+    public var hostId: String { draftHost.id }
+    /// The projects of the draft's host, which a chosen folder is matched against; nil in a draft with none.
+    @ObservationIgnored public var projects: ProjectsModel? { draftHost.projects }
+    @ObservationIgnored var health: HealthStore? { draftHost.health }
+    @ObservationIgnored var ensureHost: @MainActor () async -> Bool { draftHost.ensure }
+    /// How the draft chooses and changes its host; nil in a draft that has the one it was made with.
+    @ObservationIgnored let hosts: DraftHosts?
+    /// No host answers: the draft says so in words and sends nothing until one does.
+    public internal(set) var noHostAnswers = false
+    /// The host was picked for this draft (in the sheet): it stays while it answers, whatever is selected.
+    @ObservationIgnored var hostPicked = false
+    /// The host a `+` or a project's page asked for, kept until the draft opens.
+    @ObservationIgnored var hostRequest: String?
+    /// The host of what was selected when the draft opened, kept so a change in which hosts answer applies the same rule again.
+    @ObservationIgnored var selectedHostId: String?
     @ObservationIgnored let readSessionsConfig: () throws -> Data?
     /// Counts the fetches (and the times the workspace was chosen), so the answer of one that was left behind is dropped.
     @ObservationIgnored var fetchRuns = 0
     /// The fetch that choosing a project runs behind the branches, for `refreshed()`.
     @ObservationIgnored var refresh: Task<Void, Never>?
-    @ObservationIgnored let ensureHost: @MainActor () async -> Bool
     @ObservationIgnored let log: (String) -> Void
     @ObservationIgnored let sleep: (Duration) async throws -> Void
     /// The name the host last vouched for (suggested or checked), so a name it already vouched for is not asked about again.
@@ -139,17 +152,19 @@ public func agentChoices(_ agents: [ChatAgent], health: HostHealth? = nil) -> [A
     /// The folder a workspace header's + asked for, chosen when the draft loads next, and the branch a session's menu asked to cut the worktree from.
     @ObservationIgnored var startFolder: String?
     @ObservationIgnored var startBranchName: String?
+    /// The host that folder is on.
+    @ObservationIgnored var startFolderHost: String?
     /// What the chosen project sets for a new session here: its agent, where to work and its base branch. Over Settings > Sessions, and the draft shows each
     /// and lets the person change it. Empty for a folder that is not a project.
     public internal(set) var projectDefaults = ProjectDefaults()
     /// Counts the asks for a folder, so the open draft loads again for the new one.
     public internal(set) var starts = 0
 
-    /// `hostId` is the id of the host `host` talks to (`ServerChoice.id`): what the draft's offers are kept under. The app's draft is for the server in use, so it says so (`HostConnections.shared.inUseId`).
-    /// `ensureHost` starts the sessions service when it is not running (#503) and says whether it answers now.
+    /// `host` and `hostId` (`ServerChoice.id`) are the host the draft starts on until `hosts` says another; `hosts` is how the app chooses it and gives what a host needs (nil in a draft that keeps one).
+    /// `ensureHost` starts This Mac's sessions service when it is not running (#503) and says whether the host answers now.
     /// `bundle` and `locale` say the language of the draft's sentences. `sleep` is the wait before a typed name is checked. `readSessionsConfig` is the `sessions.json` the worktree's start tab is read from.
     public init(
-        host: SessionsHost, hostId: @escaping @MainActor () -> String, health: HealthStore? = nil, offers: AgentOfferStore? = nil, ensureHost: @escaping @MainActor () async -> Bool = { true },
+        host: SessionsHost, hostId: String, hosts: DraftHosts? = nil, health: HealthStore? = nil, offers: AgentOfferStore? = nil, ensureHost: @escaping @MainActor () async -> Bool = { true },
         log: @escaping (String) -> Void = { FileHandle.standardError.write(Data("carrier: \($0)\n".utf8)) },
         sleep: @escaping (Duration) async throws -> Void = { try await Task.sleep(for: $0) },
         readSessionsConfig: @escaping () throws -> Data? = currentSessionsConfig,
@@ -163,13 +178,10 @@ public func agentChoices(_ agents: [ChatAgent], health: HostHealth? = nil) -> [A
         self.locale = locale
         self.start = start
         self.workIn = workIn
-        self.host = host
-        self.hostId = hostId
-        self.projects = projects
-        self.health = health
+        draftHost = DraftHost(id: hostId, client: host, projects: projects, health: health, ensure: ensureHost)
+        self.hosts = hosts
         self.offers = offers ?? AgentOfferStore()
         self.readSessionsConfig = readSessionsConfig
-        self.ensureHost = ensureHost
         self.log = log
         self.sleep = sleep
     }

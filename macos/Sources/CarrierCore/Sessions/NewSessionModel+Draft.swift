@@ -24,22 +24,24 @@ extension NewSessionModel {
             startFolder = nil
             let branch = startBranchName
             startBranchName = nil
+            // a folder is a folder of one host: a draft on another host (the first did not answer) does not choose it
+            guard startFolderHost == hostId else { return }
             await choose(folder: path)
             if let branch { await cutWorktree(from: branch) }
         }
     }
 
-    /// The + of a workspace in the sidebar: the draft opens (or starts over, if it is open) with that folder chosen.
-    public func start(in path: String) {
-        startFolder = path
-        startBranchName = nil
-        starts += 1
+    /// The + of a workspace in the sidebar: the draft opens (or starts over, if it is open) with that folder chosen, on `host`, the host the folder is on.
+    public func start(in path: String, host: String) {
+        start(in: path, host: host, branch: nil)
     }
 
     /// The same for "New session on <branch>" of a session's menu: the draft opens with the folder chosen and a new worktree cut from that branch.
-    public func start(in path: String, branch: String?) {
+    public func start(in path: String, host: String, branch: String?) {
         startFolder = path
         startBranchName = branch
+        hostRequest = host
+        startFolderHost = host
         starts += 1
     }
 
@@ -121,8 +123,13 @@ extension NewSessionModel {
     }
 
     func read() async throws {
-        listed = try await host.agents()
-        let capabilities = try await host.capabilities()
+        let asked = hostId
+        let client = host
+        let agents = try await client.agents()
+        let capabilities = try await client.capabilities()
+        // the person may have picked another host while this one was asked
+        guard asked == hostId else { return }
+        listed = agents
         hostOlder = capabilities.contains(.plan) == false
         hostCreates = capabilities.contains(.projects)
         hostStarts = capabilities.contains(.worktreeStart)
@@ -144,13 +151,13 @@ extension NewSessionModel {
             let own = wanted.agent == name ? ["model": wanted.model, "effort": wanted.effort].filter { $0.value.isEmpty == false } : [:]
             restoredOptions = wanted.access.merging(own) { _, own in own }
         }
-        let known = offers.offer(name, host: hostId())
+        let known = offers.offer(name, host: hostId)
         agentOptions = known?.options ?? []
         agentCommands = known?.commands ?? []
         loadingOptions = known == nil
         takeRestoredOptions()
         do {
-            let listed = try await offers.refresh(name, host: hostId(), client: host)
+            let listed = try await offers.refresh(name, host: hostId, client: host)
             guard optionsAgent == name else { return }
             agentOptions = listed.options
             agentCommands = listed.commands
@@ -213,7 +220,8 @@ extension NewSessionModel {
 
     /// Asks the host for its projects folder and its home. A host that does not answer (or is older) leaves what was known.
     func loadHostInfo() async {
-        guard let info = try? await host.hostInfo() else { return }
+        let asked = hostId
+        guard let info = try? await host.hostInfo(), asked == hostId else { return }
         projectsPath = info.projectsFolder
         home = info.home
     }

@@ -29,7 +29,7 @@ struct SidebarView: View {
     /// Settings is a sheet over the window, not a page: the row opens it and is never the selected one.
     let openSettings: () -> Void
     /// The + of a workspace's header: a new session in that folder.
-    let newSessionIn: (String) -> Void
+    let newSessionIn: (String, String) -> Void
     let newTerminal: () -> Void
     let closeTerminal: (UUID) -> Void
     let closeGroup: (UUID) -> Void

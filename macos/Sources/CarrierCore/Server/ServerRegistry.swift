@@ -54,14 +54,13 @@ public struct ServersState: VersionedState, Equatable {
     public static let currentSchemaVersion = 1
     public var schemaVersion = ServersState.currentSchemaVersion
     var servers: [ServerRecord] = []
-    var active: UUID?
 
     public init() {}
 }
 
-/// The servers the app knows and the one it talks to (docs/adr/server/0069): "This Mac" always, and the remote ones the person added.
+/// The servers the app knows (docs/adr/server/0069): "This Mac" always, and the remote ones the person added. None is the one in use: the app talks to all of them at once (docs/adr/server/0080).
 /// Which door a server uses is its configuration: this Mac is the local connection and a remote server the WebSocket, never found out by trying.
-/// Every client in the app asks `address(for:)` at each request, so choosing another server moves all of them at once.
+/// An old `servers.json` that still has the `active` key reads as before, and the key is gone at the next write.
 public final class ServerRegistry: Sendable {
     /// What the app's clients read. It holds nothing until the app calls `use(file:tokens:)` at launch, so a test that makes no registry reads this Mac.
     public static let shared = ServerRegistry(file: StateFile(fileURL: nil, label: "servers"), tokens: MemoryTokenStore())
@@ -91,7 +90,7 @@ public final class ServerRegistry: Sendable {
         changed()
     }
 
-    /// Calls `handler` after each change to the servers, their details or the one in use, on the thread that made it, until the returned observation is let go.
+    /// Calls `handler` after each change to the servers or their details, on the thread that made it, until the returned observation is let go.
     /// What keeps something else in step with the list (`HostConnections`).
     public func observe(_ handler: @escaping @Sendable () -> Void) -> RegistryObservation {
         let id = UUID()
@@ -112,30 +111,7 @@ public final class ServerRegistry: Sendable {
     /// This Mac first, then the remote servers in the order they were added.
     public var choices: [ServerChoice] { backing.withLock { [.thisMac] + $0.state.servers.map(ServerChoice.remote) } }
 
-    /// The server in use; this Mac when none was chosen or the chosen one was removed.
-    // step 2: `active`, `activeIsLocal`, `address(for:)` and `select` are deleted, and the `active` of `servers.json` with them.
-    public var active: ServerChoice {
-        backing.withLock { backing in
-            guard let id = backing.state.active, let record = backing.state.servers.first(where: { $0.id == id }) else { return .thisMac }
-            return .remote(record)
-        }
-    }
-
-    public var activeIsLocal: Bool { active.isLocal }
-
-    /// Where the service `service` of the active server is: its Unix socket on this Mac, its WebSocket with the token of the server otherwise.
-    public func address(for service: ServiceName) -> ServiceAddress {
-        switch active {
-        case .thisMac:
-            let places = places()
-            return .unix(path: service == .engine ? places.controlSocket : places.sessionsSocket)
-        case .remote(let record):
-            let token = backing.withLock { $0.tokens.token(for: record.id) } ?? ""
-            return .remote(record.url, token: token, service: service)
-        }
-    }
-
-    /// Where the service `service` of `choice` is, whether or not it is the one in use: This Mac's Unix socket or the server's WebSocket. What lets a screen read from several servers at once.
+    /// Where the service `service` of `choice` is: This Mac's Unix socket or the server's WebSocket. What lets a screen read from several servers at once.
     public func address(of choice: ServerChoice, for service: ServiceName) -> ServiceAddress {
         switch choice {
         case .thisMac:
@@ -145,13 +121,13 @@ public final class ServerRegistry: Sendable {
         }
     }
 
-    /// Where the service `service` of `record` is, with its token, whether or not it is the one in use: what the Remote Hosts page asks to see if each answers.
+    /// Where the service `service` of `record` is, with its token: what the Remote Hosts page asks to see if each answers.
     public func address(of record: ServerRecord, for service: ServiceName) -> ServiceAddress {
         let token = backing.withLock { $0.tokens.token(for: record.id) } ?? ""
         return .remote(record.url, token: token, service: service)
     }
 
-    /// Adds a server and keeps its token, when it has one (a server of the person's own Tailscale account lets this Mac in with none); the new one is not made active. The name is optional: without one the server is called by its host. Throws what is wrong
+    /// Adds a server and keeps its token, when it has one (a server of the person's own Tailscale account lets this Mac in with none). The name is optional: without one the server is called by its host. Throws what is wrong
     /// with what was typed, with nothing kept.
     @discardableResult
     public func add(name: String, address: String, token: String, icon: HostIcon = .carrier) throws -> ServerRecord {
@@ -173,7 +149,7 @@ public final class ServerRegistry: Sendable {
     public func hasToken(for record: ServerRecord) -> Bool { backing.withLock { $0.tokens.token(for: record.id) != nil } }
 
     /// Changes what a server added is called, where it is and its icon; a `token` that is not empty replaces the one kept, an empty one keeps it. An empty name is the host
-    /// of the address, as in `add`. Throws what `add` throws, and changes nothing then. A server that is not in the list is ignored. It stays the one in use when it was.
+    /// of the address, as in `add`. Throws what `add` throws, and changes nothing then. A server that is not in the list is ignored.
     @discardableResult
     public func update(_ record: ServerRecord, name: String, address: String, token: String, icon: HostIcon) throws -> ServerRecord? {
         let typed = name.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -193,20 +169,6 @@ public final class ServerRegistry: Sendable {
         return kept
     }
 
-    /// Uses `choice` from now on. A server that is not in the list is ignored.
-    public func select(_ choice: ServerChoice) {
-        backing.withLock { backing in
-            switch choice {
-            case .thisMac: backing.state.active = nil
-            case .remote(let record):
-                guard backing.state.servers.contains(where: { $0.id == record.id }) else { return }
-                backing.state.active = record.id
-            }
-            backing.file.save(backing.state)
-        }
-        changed()
-    }
-
     /// Gives a server another icon. A server that is not in the list is ignored.
     public func setIcon(_ icon: HostIcon, for record: ServerRecord) {
         backing.withLock { backing in
@@ -217,11 +179,10 @@ public final class ServerRegistry: Sendable {
         changed()
     }
 
-    /// Forgets a server and its token; the app goes back to this Mac when it was the active one.
+    /// Forgets a server and its token.
     public func remove(_ record: ServerRecord) {
         backing.withLock { backing in
             backing.state.servers.removeAll { $0.id == record.id }
-            if backing.state.active == record.id { backing.state.active = nil }
             backing.tokens.remove(record.id)
             backing.file.save(backing.state)
         }

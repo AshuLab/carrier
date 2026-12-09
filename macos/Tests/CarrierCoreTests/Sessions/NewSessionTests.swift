@@ -162,7 +162,7 @@ private func cleanRepo(_ folder: String) -> WorkspaceInfo {
 @MainActor private func draft(
     _ host: FakeChat, hostStarts: Bool = true, offers: AgentOfferStore? = nil, log: @escaping (String) -> Void = { _ in }
 ) async -> NewSessionModel {
-    let model = NewSessionModel(host: host, hostId: { ServerChoice.thisMacID }, offers: offers, ensureHost: { hostStarts }, log: log, sleep: { _ in }, bundle: english.bundle, locale: english.locale)
+    let model = NewSessionModel(host: host, hostId: ServerChoice.thisMacID, offers: offers, ensureHost: { hostStarts }, log: log, sleep: { _ in }, bundle: english.bundle, locale: english.locale)
     await model.load()
     return model
 }
@@ -183,7 +183,7 @@ private func cleanRepo(_ folder: String) -> WorkspaceInfo {
 
 @MainActor @Test func aWorkspacePlusOpensTheDraftWithThatFolderChosenAndEveryLoadAfterItIsBlank() async {
     let model = await draft(FakeChat())
-    model.start(in: "/w/api")
+    model.start(in: "/w/api", host: ServerChoice.thisMacID)
     #expect(model.starts == 1)
     await model.load()
     #expect(model.folder == "/w/api")
@@ -221,15 +221,15 @@ private func cleanRepo(_ folder: String) -> WorkspaceInfo {
         folder: "/w/api", branch: "main", defaultBranch: "main",
         branches: [.init(name: "main", remote: false), .init(name: "carrier/fix-x", remote: false), .init(name: "origin/carrier/only-remote", remote: true)])
     let model = await draft(host)
-    model.start(in: "/w/api", branch: "carrier/fix-x")
+    model.start(in: "/w/api", host: ServerChoice.thisMacID, branch: "carrier/fix-x")
     await model.load()
     #expect(model.folder == "/w/api" && model.worktree && model.startBranch == "carrier/fix-x" && model.startTab == .local)
     // a branch only the remote has is cut from the remote side
-    model.start(in: "/w/api", branch: "carrier/only-remote")
+    model.start(in: "/w/api", host: ServerChoice.thisMacID, branch: "carrier/only-remote")
     await model.load()
     #expect(model.worktree && model.startBranch == "carrier/only-remote" && model.startTab == .remote)
     // a branch the folder no longer has leaves the draft as the project sets it, and the next load is blank
-    model.start(in: "/w/api", branch: "gone")
+    model.start(in: "/w/api", host: ServerChoice.thisMacID, branch: "gone")
     await model.load()
     #expect(model.folder == "/w/api" && model.worktree == false && model.startBranch == "main")
     await model.load()
@@ -411,7 +411,7 @@ private func cleanRepo(_ folder: String) -> WorkspaceInfo {
     let host = FakeChat()
     host.taken["fix-login"] = NameCheck(valid: true, free: false, reason: "A branch called carrier/fix-login already exists")
     var waits: [Duration] = []
-    let model = NewSessionModel(host: host, hostId: { ServerChoice.thisMacID }, sleep: { waits.append($0) }, bundle: english.bundle, locale: english.locale)
+    let model = NewSessionModel(host: host, hostId: ServerChoice.thisMacID, sleep: { waits.append($0) }, bundle: english.bundle, locale: english.locale)
     await model.load()
     await model.choose(folder: "/w/api")
     await model.useWorktree(true)
@@ -433,7 +433,7 @@ private func cleanRepo(_ folder: String) -> WorkspaceInfo {
     let host = FakeChat()
     host.taken["one"] = NameCheck(valid: true, free: false, reason: "taken")
     var typeOver: (() -> Void)?
-    let model = NewSessionModel(host: host, hostId: { ServerChoice.thisMacID }, sleep: { _ in typeOver?() }, bundle: english.bundle, locale: english.locale)
+    let model = NewSessionModel(host: host, hostId: ServerChoice.thisMacID, sleep: { _ in typeOver?() }, bundle: english.bundle, locale: english.locale)
     await model.load()
     await model.choose(folder: "/w/api")
     await model.useWorktree(true)
@@ -693,7 +693,7 @@ private func projectsRoot(_ names: [String]) throws -> String {
 
 @MainActor private func chosenDraft(_ host: FakeChat, projects: String = "/nowhere") async -> NewSessionModel {
     host.projectsFolder = projects
-    let model = NewSessionModel(host: host, hostId: { ServerChoice.thisMacID }, ensureHost: { true }, log: { _ in }, sleep: { _ in }, bundle: english.bundle, locale: english.locale)
+    let model = NewSessionModel(host: host, hostId: ServerChoice.thisMacID, ensureHost: { true }, log: { _ in }, sleep: { _ in }, bundle: english.bundle, locale: english.locale)
     await model.load()
     await model.openPicker()
     return model
@@ -776,7 +776,7 @@ private func projectsRoot(_ names: [String]) throws -> String {
     }
     let file = ProjectsFile(folder: carrier)
     let host = FakeChat()
-    let model = NewSessionModel(host: host, hostId: { ServerChoice.thisMacID }, ensureHost: { true }, log: { _ in }, sleep: { _ in }, projects: projectsModel(CloneHost(writing: carrier), repo: { _ in nil }), bundle: english.bundle, locale: english.locale)
+    let model = NewSessionModel(host: host, hostId: ServerChoice.thisMacID, ensureHost: { true }, log: { _ in }, sleep: { _ in }, projects: projectsModel(CloneHost(writing: carrier), repo: { _ in nil }), bundle: english.bundle, locale: english.locale)
     await model.choose(folder: folder)
     // the folder is the plan's: no entry yet (the host writes it when the first message is prepared), and nothing to press to add it
     #expect(model.folder == folder && model.workspaceProblem == nil)
@@ -800,7 +800,7 @@ private func projectsRoot(_ names: [String]) throws -> String {
     host.workspaces[work + "/copy"] = WorkspaceInfo(folder: work + "/copy", repo: .init(owner: "acme", name: "web"))
     let projects = projectsModel(CloneHost(writing: carrier), repo: remote)
     await projects.refresh()
-    let model = NewSessionModel(host: host, hostId: { ServerChoice.thisMacID }, ensureHost: { true }, log: { _ in }, sleep: { _ in }, projects: projects, bundle: english.bundle, locale: english.locale)
+    let model = NewSessionModel(host: host, hostId: ServerChoice.thisMacID, ensureHost: { true }, log: { _ in }, sleep: { _ in }, projects: projects, bundle: english.bundle, locale: english.locale)
     await model.choose(folder: work + "/copy")
     #expect(model.folder == work + "/mine" && model.workspaceProblem == nil)
     #expect(try Data(contentsOf: file.url) == before)
@@ -819,7 +819,7 @@ private func projectsRoot(_ names: [String]) throws -> String {
     try Data(#"{"projects":[{"path":"\#(work)/a/app","origin":"added"}]}"#.utf8).write(to: file.url)
     let projects = projectsModel(CloneHost(writing: carrier), repo: { _ in nil })
     await projects.refresh()
-    let model = NewSessionModel(host: FakeChat(), hostId: { ServerChoice.thisMacID }, ensureHost: { true }, log: { _ in }, sleep: { _ in }, projects: projects, bundle: english.bundle, locale: english.locale)
+    let model = NewSessionModel(host: FakeChat(), hostId: ServerChoice.thisMacID, ensureHost: { true }, log: { _ in }, sleep: { _ in }, projects: projects, bundle: english.bundle, locale: english.locale)
     await model.choose(folder: work + "/b/app")
     #expect(model.workspaceProblem == "The worktrees of app already use the folder local/app; two projects cannot share it" && model.workspace == nil)
     // a folder that is a project already is used as it is, and another with a free name is chosen
@@ -1015,13 +1015,13 @@ private final class LateChat: SessionsHost, @unchecked Sendable {
 
 @MainActor @Test func openingTheDraftStartsAHostThatIsNotThereAndOffersItsAgents() async {
     let host = LateChat()
-    let model = NewSessionModel(host: host, hostId: { ServerChoice.thisMacID }, ensureHost: { host.up = true; return true }, log: { _ in }, sleep: { _ in }, bundle: english.bundle, locale: english.locale)
+    let model = NewSessionModel(host: host, hostId: ServerChoice.thisMacID, ensureHost: { host.up = true; return true }, log: { _ in }, sleep: { _ in }, bundle: english.bundle, locale: english.locale)
     await model.load()
     #expect(host.agentCalls == 2 && model.agents.map(\.name) == ["claude"] && model.agent == "claude")
 
     // one that does not come up is asked once, says nothing and leaves the draft empty
     let dead = LateChat()
-    let none = NewSessionModel(host: dead, hostId: { ServerChoice.thisMacID }, ensureHost: { false }, log: { _ in }, sleep: { _ in }, bundle: english.bundle, locale: english.locale)
+    let none = NewSessionModel(host: dead, hostId: ServerChoice.thisMacID, ensureHost: { false }, log: { _ in }, sleep: { _ in }, bundle: english.bundle, locale: english.locale)
     await none.load()
     #expect(dead.agentCalls == 1 && none.agents.isEmpty)
 }
@@ -1119,7 +1119,7 @@ private func agentHealth(_ states: [String: ToolState]) -> HostHealth {
     host.healthReply = HostHealth(git: .ready, gh: .signedOut, agents: [])
     host.capabilities.insert(.health)
     let store = HealthStore(host: host)
-    let model = NewSessionModel(host: host, hostId: { ServerChoice.thisMacID }, health: store, log: { _ in }, sleep: { _ in }, bundle: english.bundle, locale: english.locale)
+    let model = NewSessionModel(host: host, hostId: ServerChoice.thisMacID, health: store, log: { _ in }, sleep: { _ in }, bundle: english.bundle, locale: english.locale)
     #expect(model.ghState == nil)
     await store.check(.open)
     #expect(model.ghState == .signedOut)
@@ -1146,7 +1146,7 @@ private func agentHealth(_ states: [String: ToolState]) -> HostHealth {
     let store = HealthStore(host: host)
     host.capabilities.insert(.health)
     await store.check(.open)
-    let model = NewSessionModel(host: host, hostId: { ServerChoice.thisMacID }, health: store, log: { _ in }, sleep: { _ in }, bundle: english.bundle, locale: english.locale)
+    let model = NewSessionModel(host: host, hostId: ServerChoice.thisMacID, health: store, log: { _ in }, sleep: { _ in }, bundle: english.bundle, locale: english.locale)
     await model.load()
     #expect(model.agents.map { $0.note(bundle: english.bundle, locale: english.locale) } == ["signed out", nil])
     #expect(model.agent == "codex")
@@ -1158,7 +1158,7 @@ private func agentHealth(_ states: [String: ToolState]) -> HostHealth {
     host.agents = [ChatAgent(name: "claude", harness: "claude", found: true), ChatAgent(name: "codex", harness: "codex", found: true)]
     host.capabilities.insert(.health)
     let store = HealthStore(host: host)
-    let model = NewSessionModel(host: host, hostId: { ServerChoice.thisMacID }, health: store, log: { _ in }, sleep: { _ in }, bundle: english.bundle, locale: english.locale)
+    let model = NewSessionModel(host: host, hostId: ServerChoice.thisMacID, health: store, log: { _ in }, sleep: { _ in }, bundle: english.bundle, locale: english.locale)
     await model.load()
     await model.choose(folder: "/w/api")
     model.text = "hello"
@@ -1177,7 +1177,7 @@ private func agentHealth(_ states: [String: ToolState]) -> HostHealth {
     host.capabilities.insert(.health)
     let store = HealthStore(host: host)
     await store.check(.open)
-    let model = NewSessionModel(host: host, hostId: { ServerChoice.thisMacID }, health: store, log: { _ in }, sleep: { _ in }, bundle: english.bundle, locale: english.locale)
+    let model = NewSessionModel(host: host, hostId: ServerChoice.thisMacID, health: store, log: { _ in }, sleep: { _ in }, bundle: english.bundle, locale: english.locale)
     await model.load()
     await model.choose(folder: "/w/api")
     model.text = "hello"
@@ -1192,7 +1192,7 @@ private func agentHealth(_ states: [String: ToolState]) -> HostHealth {
     let store = HealthStore(host: host)
     for moment in HealthMoment.allCases { await store.check(moment) }
     #expect(host.healthAsks.isEmpty && store.latest == nil)
-    let model = NewSessionModel(host: host, hostId: { ServerChoice.thisMacID }, health: store, log: { _ in }, sleep: { _ in }, bundle: english.bundle, locale: english.locale)
+    let model = NewSessionModel(host: host, hostId: ServerChoice.thisMacID, health: store, log: { _ in }, sleep: { _ in }, bundle: english.bundle, locale: english.locale)
     await model.load()
     #expect(model.agents == [AgentChoice(name: "codex", harness: "codex", state: .missing), AgentChoice(name: "claude", harness: "claude", state: .ready)] && model.agent == "claude")
 }
@@ -1245,7 +1245,7 @@ private func gitHealth(_ git: ToolState) -> HostHealth { HostHealth(git: git, gh
         store = HealthStore(host: host)
         await store?.check(.open)
     }
-    let model = NewSessionModel(host: host, hostId: { ServerChoice.thisMacID }, health: store, log: { _ in }, sleep: { _ in }, bundle: english.bundle, locale: english.locale)
+    let model = NewSessionModel(host: host, hostId: ServerChoice.thisMacID, health: store, log: { _ in }, sleep: { _ in }, bundle: english.bundle, locale: english.locale)
     await model.load()
     await model.choose(folder: folder)
     return model
@@ -1275,7 +1275,7 @@ private func gitHealth(_ git: ToolState) -> HostHealth { HostHealth(git: git, gh
     host.capabilities.insert(.health)
     let store = HealthStore(host: host)
     await store.check(.open)
-    let model = NewSessionModel(host: host, hostId: { ServerChoice.thisMacID }, health: store, log: { _ in }, sleep: { _ in }, bundle: english.bundle, locale: english.locale)
+    let model = NewSessionModel(host: host, hostId: ServerChoice.thisMacID, health: store, log: { _ in }, sleep: { _ in }, bundle: english.bundle, locale: english.locale)
     await model.load()
     #expect(model.ghState == .signedOut && model.hostCreates)
     // a folder and a new project never depend on gh
@@ -1407,7 +1407,7 @@ private func tempFile() -> URL { FileManager.default.temporaryDirectory.appendin
 // MARK: what Settings > Sessions says a new session opens with
 
 @MainActor private func draft(_ host: FakeChat, starting start: NewSessionStart) async -> NewSessionModel {
-    let model = NewSessionModel(host: host, hostId: { ServerChoice.thisMacID }, ensureHost: { true }, log: { _ in }, sleep: { _ in }, start: { start }, bundle: english.bundle, locale: english.locale)
+    let model = NewSessionModel(host: host, hostId: ServerChoice.thisMacID, ensureHost: { true }, log: { _ in }, sleep: { _ in }, start: { start }, bundle: english.bundle, locale: english.locale)
     await model.load()
     return model
 }
@@ -1461,7 +1461,7 @@ private let accessOptions = claudeOptions + [
 // MARK: what Settings > Sessions says a new session opens in
 
 @MainActor private func draft(_ host: FakeChat, workIn: WorkIn) async -> NewSessionModel {
-    let model = NewSessionModel(host: host, hostId: { ServerChoice.thisMacID }, ensureHost: { true }, log: { _ in }, sleep: { _ in }, workIn: { workIn }, bundle: english.bundle, locale: english.locale)
+    let model = NewSessionModel(host: host, hostId: ServerChoice.thisMacID, ensureHost: { true }, log: { _ in }, sleep: { _ in }, workIn: { workIn }, bundle: english.bundle, locale: english.locale)
     await model.load()
     return model
 }
@@ -1620,7 +1620,7 @@ private let startSides = WorkspaceInfo(
     host.workspaces["/w/api"] = startSides
     if listing { host.capabilities.insert(.worktreeStart) }
     let file = setting.map { Data("{\"worktreeStart\":\"\($0)\"}".utf8) }
-    let model = NewSessionModel(host: host, hostId: { ServerChoice.thisMacID }, ensureHost: { true }, log: { _ in }, sleep: { _ in }, readSessionsConfig: { file }, bundle: english.bundle, locale: english.locale)
+    let model = NewSessionModel(host: host, hostId: ServerChoice.thisMacID, ensureHost: { true }, log: { _ in }, sleep: { _ in }, readSessionsConfig: { file }, bundle: english.bundle, locale: english.locale)
     await model.load()
     await model.choose(folder: "/w/api")
     await model.useWorktree(true)
@@ -1646,7 +1646,7 @@ private let startSides = WorkspaceInfo(
     let host = FakeChat()
     host.workspaces["/w/api"] = startSides
     host.capabilities.insert(.worktreeStart)
-    let model = NewSessionModel(host: host, hostId: { ServerChoice.thisMacID }, ensureHost: { true }, log: { _ in }, sleep: { _ in }, readSessionsConfig: { nil }, bundle: english.bundle, locale: english.locale)
+    let model = NewSessionModel(host: host, hostId: ServerChoice.thisMacID, ensureHost: { true }, log: { _ in }, sleep: { _ in }, readSessionsConfig: { nil }, bundle: english.bundle, locale: english.locale)
     await model.load()
     await model.choose(folder: "/w/api")
     await model.useWorktree(true)
@@ -1876,7 +1876,7 @@ private let freshInfo = WorkspaceInfo(
     )
     let projects = projectsModel(CloneHost(writing: carrier), repo: { _ in nil })
     await projects.refresh()
-    let model = NewSessionModel(host: host, hostId: { ServerChoice.thisMacID }, health: health, ensureHost: { true }, log: { _ in }, sleep: { _ in }, workIn: { settings }, projects: projects, bundle: english.bundle, locale: english.locale)
+    let model = NewSessionModel(host: host, hostId: ServerChoice.thisMacID, health: health, ensureHost: { true }, log: { _ in }, sleep: { _ in }, workIn: { settings }, projects: projects, bundle: english.bundle, locale: english.locale)
     if loaded { await model.load() }
     return model
 }
@@ -1973,7 +1973,7 @@ private let paletteDefaults = #"{"agent":"claude","model":"haiku","workIn":"work
     // the palette's own model, which loads itself
     host.names = ["brave-marine-aiur"]
     let palette = try await draft(defaults: paletteDefaults, host: host, loaded: false)
-    #expect(await palette.startSession(in: "/work/web", text: " fix the bug \n") == .started(opened))
+    #expect(await palette.startSession(in: "/work/web", host: ServerChoice.thisMacID, text: " fix the bug \n") == .started(SessionKey(thisMac: opened)))
     #expect(host.plans == [planOfTheDraft])
     #expect(host.plans.first?.agent == "claude" && host.plans.first?.worktree?.from == "develop" && host.plans.first?.options == ["model": "haiku", "permissionMode": "acceptEdits"])
     // the conversation of the app takes the message from its draft
@@ -1987,17 +1987,17 @@ private let paletteDefaults = #"{"agent":"claude","model":"haiku","workIn":"work
     let older = paletteHost()
     older.capabilities = [.githubRepos]
     let model = try await draft(defaults: paletteDefaults, host: older, loaded: false)
-    let reason = await model.startSession(in: "/work/web", text: "hello")
+    let reason = await model.startSession(in: "/work/web", host: ServerChoice.thisMacID, text: "hello")
     #expect(reason == .refused(model.olderHostNotice) && model.olderHostNotice.contains("Restart"))
     // no agent can work: signed out
     let host = paletteHost()
     let signedOut = try await draft(defaults: paletteDefaults, host: host, health: await health(host, agents: ["claude": .signedOut, "codex": .missing]), loaded: false)
-    let said = await signedOut.startSession(in: "/work/web", text: "hello")
+    let said = await signedOut.startSession(in: "/work/web", host: ServerChoice.thisMacID, text: "hello")
     #expect(said == .refused(try #require(signedOut.noAgentReason)) && signedOut.noAgentReason?.contains("signed out") == true)
     // git is missing and the project works in a worktree
     let gitHost = paletteHost()
     let noGit = try await draft(defaults: paletteDefaults, host: gitHost, health: await health(gitHost, git: .missing), loaded: false)
-    #expect(await noGit.startSession(in: "/work/web", text: "hello") == .refused(Copy.newSessionGitMissing(bundle: english.bundle, locale: english.locale)))
+    #expect(await noGit.startSession(in: "/work/web", host: ServerChoice.thisMacID, text: "hello") == .refused(Copy.newSessionGitMissing(bundle: english.bundle, locale: english.locale)))
     for refused in [older, host, gitHost] { #expect(refused.plans.isEmpty && refused.calls.contains { $0.hasPrefix("open") } == false) }
     // the text stays, for the draft
     #expect(model.text == "hello" && signedOut.text == "hello" && noGit.text == "hello")
@@ -2006,7 +2006,7 @@ private let paletteDefaults = #"{"agent":"claude","model":"haiku","workIn":"work
 @MainActor @Test func theCommandPaletteWithGitMissingStartsAProjectThatWorksInTheBaseFolder() async throws {
     let host = paletteHost()
     let model = try await draft(defaults: #"{"agent":"claude","workIn":"baseFolder"}"#, host: host, health: await health(host, git: .missing), loaded: false)
-    #expect(await model.startSession(in: "/work/web", text: "hello") == .started(opened))
+    #expect(await model.startSession(in: "/work/web", host: ServerChoice.thisMacID, text: "hello") == .started(SessionKey(thisMac: opened)))
     #expect(host.plans.first?.worktree == nil)
 }
 
@@ -2014,7 +2014,7 @@ private let paletteDefaults = #"{"agent":"claude","model":"haiku","workIn":"work
     let host = paletteHost()
     host.refuse["open"] = ControlError.remote(Refusal(code: "agent.notLoggedIn", params: ["agent": "claude"], text: "claude is not logged in; run claude once to log in"))
     let model = try await draft(defaults: paletteDefaults, host: host, loaded: false)
-    let said = await model.startSession(in: "/work/web", text: "hello")
+    let said = await model.startSession(in: "/work/web", host: ServerChoice.thisMacID, text: "hello")
     let shown = try #require(model.refusal).shown(bundle: english.bundle, locale: english.locale)
     #expect(said == .refused("The agent is not logged in") && said == .refused(shown))
     #expect(model.text == "hello")
@@ -2030,12 +2030,12 @@ private let paletteDefaults = #"{"agent":"claude","model":"haiku","workIn":"work
     let before = (written.text, written.folder, written.agent, written.worktree, written.worktreeName, written.refusal)
     // the palette starts a session
     let palette = try await draft(defaults: paletteDefaults, host: host, loaded: false)
-    #expect(await palette.startSession(in: "/work/web", text: "hello") == .started(opened))
+    #expect(await palette.startSession(in: "/work/web", host: ServerChoice.thisMacID, text: "hello") == .started(SessionKey(thisMac: opened)))
     #expect(written.text == before.0 && written.folder == before.1 && written.agent == before.2 && written.worktree == before.3 && written.worktreeName == before.4 && written.refusal == before.5)
     // and one that refuses
     host.refuse["open"] = ControlError.remote(Refusal(code: nil, text: "nope"))
     let refused = try await draft(defaults: paletteDefaults, host: host, loaded: false)
-    #expect(await refused.startSession(in: "/work/web", text: "hello") == .refused("nope"))
+    #expect(await refused.startSession(in: "/work/web", host: ServerChoice.thisMacID, text: "hello") == .refused("nope"))
     #expect(written.text == before.0 && written.folder == before.1 && written.agent == before.2 && written.worktree == before.3 && written.worktreeName == before.4 && written.refusal == before.5)
 }
 
@@ -2045,7 +2045,7 @@ private let paletteDefaults = #"{"agent":"claude","model":"haiku","workIn":"work
 @MainActor private func spanishDraft(_ host: FakeChat, health: HealthStore? = nil, projects: String = "/nowhere") async -> NewSessionModel {
     host.projectsFolder = projects
     let model = NewSessionModel(
-        host: host, hostId: { ServerChoice.thisMacID }, health: health, ensureHost: { true }, log: { _ in }, sleep: { _ in }, readSessionsConfig: { nil },
+        host: host, hostId: ServerChoice.thisMacID, health: health, ensureHost: { true }, log: { _ in }, sleep: { _ in }, readSessionsConfig: { nil },
         bundle: spanish.bundle, locale: spanish.locale)
     await model.load()
     await model.openPicker()
@@ -2166,4 +2166,172 @@ private let paletteDefaults = #"{"agent":"claude","model":"haiku","workIn":"work
     store.told(host: "studio", rev: "b")
     let answered = try await asking.value
     #expect(answered == offer("sonnet") && store.offer("claude", host: "studio") == nil)
+}
+
+// MARK: the host of the draft (docs/adr/server/0080)
+
+private let thisMac = ServerChoice.thisMacID
+private func hostOptions(_ answering: [String], silent: [String] = []) -> [DraftHostOption] {
+    answering.map { DraftHostOption(id: $0, answers: true) } + silent.map { DraftHostOption(id: $0, answers: false) }
+}
+
+@Test func aSessionSelectedGivesItsHostAndAProjectOfAHostGivesThatHost() {
+    let hosts = hostOptions([thisMac, "b", "c"])
+    // a session of host B: B, whatever was used last
+    #expect(newSessionHost(selected: selectedHost(.session(SessionKey(host: "b", id: "s"))), lastUsed: "c", hosts: hosts) == "b")
+    // a project of host C, which a `+` or a project's page names
+    #expect(newSessionHost(selected: "c", lastUsed: "b", hosts: hosts) == "c")
+    // a place that is not a session selects no host
+    #expect(selectedHost(.home) == nil && selectedHost(.newSession) == nil && selectedHost(nil) == nil)
+}
+
+@Test func withNothingSelectedTheLastHostASessionStartedOnIsUsedWhileItAnswers() {
+    #expect(newSessionHost(selected: nil, lastUsed: "b", hosts: hostOptions([thisMac, "b"])) == "b")
+    // never used one, or a record that is empty: This Mac
+    #expect(newSessionHost(selected: nil, lastUsed: nil, hosts: hostOptions([thisMac, "b"])) == thisMac)
+    #expect(newSessionHost(selected: nil, lastUsed: "", hosts: hostOptions([thisMac, "b"])) == thisMac)
+}
+
+@Test func aHostThatDoesNotAnswerGivesWayToThisMacAndThenToTheFirstOneThatDoes() {
+    // the last host is not connected: This Mac answers
+    #expect(newSessionHost(selected: nil, lastUsed: "b", hosts: hostOptions([thisMac], silent: ["b"])) == thisMac)
+    // the selected one is not connected: This Mac too, not the last one
+    #expect(newSessionHost(selected: "b", lastUsed: "c", hosts: hostOptions([thisMac, "c"], silent: ["b"])) == thisMac)
+    // This Mac does not answer either: the first connected, in the order the hosts are listed
+    #expect(newSessionHost(selected: nil, lastUsed: "b", hosts: [.init(id: thisMac, answers: false), .init(id: "b", answers: false), .init(id: "c", answers: true), .init(id: "d", answers: true)]) == "c")
+    // none answers: no host
+    #expect(newSessionHost(selected: "b", lastUsed: "b", hosts: hostOptions([], silent: [thisMac, "b"])) == nil)
+    #expect(newSessionHost(selected: nil, lastUsed: nil, hosts: []) == nil)
+}
+
+/// The hosts of a draft: each a fake chat, with the ones that answer and the memory of the last host a session was started on.
+@MainActor private final class HostRig {
+    var chats: [String: FakeChat] = [thisMac: FakeChat(), "b": FakeChat(), "c": FakeChat()]
+    var answering: Set<String> = [thisMac, "b", "c"]
+    var last: String?
+    var remembered: [String] = []
+    var order = [thisMac, "b", "c"]
+
+    var hosts: DraftHosts {
+        DraftHosts(
+            options: { [self] in order.map { DraftHostOption(id: $0, answers: answering.contains($0)) } },
+            resolve: { [self] id in chats[id].map { DraftHost(id: id, name: id == thisMac ? "This Mac" : "Box \(id)", client: $0) } },
+            lastUsed: { [self] in last }, remember: { [self] in remembered.append($0) })
+    }
+
+    func draft(sessionsJSON: String? = nil) -> NewSessionModel {
+        let file = sessionsJSON.map { Data($0.utf8) }
+        return NewSessionModel(
+            host: chats[thisMac]!, hostId: thisMac, hosts: hosts, ensureHost: { true }, log: { _ in }, sleep: { _ in }, readSessionsConfig: { file }, bundle: english.bundle, locale: english.locale)
+    }
+}
+
+@MainActor @Test func theDraftOpensOnTheHostOfTheSessionSelectedOrOfTheProjectAskedFor() {
+    let rig = HostRig()
+    rig.last = "c"
+    let draft = rig.draft()
+    draft.opened(from: .session(SessionKey(host: "b", id: "s")))
+    #expect(draft.hostId == "b" && draft.noHostAnswers == false)
+    // nothing selected: the last host a session was started on
+    draft.opened(from: .home)
+    #expect(draft.hostId == "c")
+    // a `+` of a project of B, with a session of C selected: the project's host is the one
+    draft.start(in: "/w/api", host: "b")
+    draft.opened(from: .session(SessionKey(host: "c", id: "s")))
+    #expect(draft.hostId == "b")
+    // opening New session again from the draft itself, with nothing named, keeps the host
+    draft.opened(from: .newSession)
+    #expect(draft.hostId == "b")
+}
+
+@MainActor @Test func theLastHostThatDoesNotAnswerGivesWayAndNoHostAtAllSaysSoInWords() {
+    let rig = HostRig()
+    rig.last = "b"
+    rig.answering = [thisMac, "c"]
+    let draft = rig.draft()
+    draft.opened(from: .home)
+    #expect(draft.hostId == thisMac)
+    rig.answering = ["c"]
+    draft.opened(from: .home)
+    #expect(draft.hostId == "c")
+    rig.answering = []
+    draft.opened(from: .home)
+    #expect(draft.noHostAnswers && draft.canSendWithText == false && draft.noHostNotice == "No host answers. Start the server of This Mac in Settings, or check your remote hosts.")
+    // a host that connects later is taken as soon as the app says the hosts changed
+    rig.answering = ["b"]
+    draft.hostsChanged()
+    #expect(draft.noHostAnswers == false && draft.hostId == "b")
+}
+
+@MainActor @Test func theHostPickedInTheSheetChangesOnlyThatDraftAndIsRememberedOnlyWhenASessionStartsThere() async {
+    let rig = HostRig()
+    let draft = rig.draft()
+    let palette = rig.draft()
+    await draft.load()
+    draft.choose(host: "b")
+    #expect(draft.hostId == "b" && palette.hostId == thisMac && rig.remembered.isEmpty)
+    // a picked host stays through a change of the hosts that answer while it still answers
+    rig.answering = [thisMac, "b"]
+    draft.hostsChanged()
+    #expect(draft.hostId == "b")
+    // and is given up when it stops answering
+    rig.answering = [thisMac]
+    draft.hostsChanged()
+    #expect(draft.hostId == thisMac)
+    draft.choose(host: "c")
+    await draft.load()
+    await draft.choose(folder: "/w/api")
+    draft.text = "hi"
+    #expect(await draft.send() == opened)
+    #expect(rig.remembered == ["c"] && rig.chats["c"]?.plans.count == 1 && rig.chats[thisMac]?.plans.isEmpty == true)
+}
+
+@MainActor @Test func aDraftOnAnotherHostStartsOverAndReadsNothingOfThisMacsSessionsFile() async {
+    let rig = HostRig()
+    for id in [thisMac, "b"] {
+        rig.chats[id]?.workspaces["/w/api"] = startSides
+        rig.chats[id]?.capabilities.insert(.worktreeStart)
+    }
+    // This Mac's sessions.json says `local`: it is This Mac's setting, not another host's
+    let draft = rig.draft(sessionsJSON: #"{"worktreeStart":"local"}"#)
+    await draft.load()
+    await draft.choose(folder: "/w/api")
+    await draft.useWorktree(true)
+    #expect(draft.startTab == .local)
+    draft.choose(host: "b")
+    #expect(draft.folder == nil)
+    await draft.load()
+    await draft.choose(folder: "/w/api")
+    await draft.useWorktree(true)
+    #expect(draft.startTab == .remote && draft.hostId == "b")
+}
+
+@MainActor @Test func aFileOfThisMacCannotBeAttachedToASessionOnAnotherHostAndIsDroppedWhenTheHostChanges() {
+    let rig = HostRig()
+    let draft = rig.draft()
+    #expect(draft.canAttachFiles && draft.attachRefusal == nil)
+    draft.files = [AttachedFile(path: "/c/pending/1/shot.png", kind: .image, size: 10)]
+    draft.choose(host: "b")
+    #expect(draft.canAttachFiles == false && draft.files.isEmpty)
+    #expect(draft.attachRefusal == "A file of this Mac cannot be attached to a session on Box b: it cannot read it. Write what it needs in the message, or start the session on This Mac.")
+    draft.choose(host: thisMac)
+    #expect(draft.attachRefusal == nil)
+    // a conversation says the same for its own host
+    #expect(fileAttachRefusal(host: thisMac, hostName: "This Mac") == nil)
+    #expect(fileAttachRefusal(host: "b", hostName: "Studio", bundle: english.bundle, locale: english.locale)?.contains("Studio") == true)
+    #expect(fileAttachRefusal(host: "b", hostName: "Studio", bundle: spanish.bundle, locale: spanish.locale)?.hasPrefix("Un archivo de esta Mac") == true)
+}
+
+@MainActor @Test func theCommandPaletteStartsInTheHostOfTheProjectAndGivesBackTheKeyOfThatHost() async {
+    let rig = HostRig()
+    rig.chats["b"]?.workspaces["/w/api"] = cleanRepo("/w/api")
+    let palette = rig.draft()
+    let said = await palette.startSession(in: "/w/api", host: "b", text: "fix it")
+    #expect(said == .started(SessionKey(host: "b", id: opened)))
+    #expect(rig.chats["b"]?.plans.count == 1 && rig.chats[thisMac]?.plans.isEmpty == true)
+    // a host that does not answer is refused in words and nothing is made on another
+    rig.answering = [thisMac]
+    let down = await rig.draft().startSession(in: "/w/api", host: "b", text: "fix it")
+    #expect(down == .refused("Box b does not answer, so a session cannot start there. Try again when it is connected."))
+    #expect(rig.chats["b"]?.plans.count == 1 && rig.chats[thisMac]?.plans.isEmpty == true)
 }

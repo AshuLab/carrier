@@ -54,12 +54,13 @@ func groupTitles(_ bases: Set<String>, projects: [ProjectRow]) -> [String: Strin
     })
 }
 
-/// `rows` with the title of each group taken from `projects`: a project's name replaces its folder's.
-public func retitled(_ rows: [SessionRow], projects: [ProjectRow]) -> [SessionRow] {
-    let titles = groupTitles(Set(rows.map(\.base)), projects: projects)
+/// `rows` with the title of each group taken from the projects of the host the row is on (`projects` gives them by host id): a project's name replaces its folder's.
+public func retitled(_ rows: [SessionRow], projects: (String) -> [ProjectRow]) -> [SessionRow] {
+    var titles: [String: [String: String]] = [:]
+    for host in Set(rows.map(\.host)) { titles[host] = groupTitles(Set(rows.filter { $0.host == host }.map(\.base)), projects: projects(host)) }
     return rows.map { row in
         var row = row
-        row.workspace = titles[row.base] ?? row.workspace
+        row.workspace = titles[row.host]?[row.base] ?? row.workspace
         return row
     }
 }

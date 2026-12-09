@@ -114,6 +114,7 @@ public enum Preference {
     public static let chatNewSessionEffort = PreferenceKey<String>("chat.newSession.effort", default: "")
     public static let chatNewSessionAccess = PreferenceKey<String>("chat.newSession.access", default: "")
     public static let chatNewSessionWorkIn = PreferenceKey<WorkIn>("chat.newSession.workIn", default: WorkIn(rawValue: "baseFolder")!)
+    public static let newSessionLastHost = PreferenceKey<String>("newSession.lastHost", default: "")
     public static let notifyNeedsYou = PreferenceKey<Bool>("notify.needsYou", default: true)
     public static let notifyReadyForTest = PreferenceKey<Bool>("notify.readyForTest", default: true)
     public static let notifyProblem = PreferenceKey<Bool>("notify.problem", default: false)
@@ -394,6 +395,7 @@ public enum Preference {
         "chat.newSession.effort": "",
         "chat.newSession.access": "",
         "chat.newSession.workIn": "baseFolder",
+        "newSession.lastHost": "",
         "notify.needsYou": true,
         "notify.readyForTest": true,
         "notify.problem": false,

@@ -127,7 +127,7 @@ public struct ProviderIdentity: Equatable {
         self.label = label.map { $0.trimmingCharacters(in: .whitespaces) }.flatMap { $0.isEmpty || $0.count > Self.labelLimit ? nil : $0 }
     }
 
-    /// From an account object of a `providers.json` the app reads to edit it (the Providers page's editor: the server in use's file).
+    /// From an account object of a `providers.json` the app reads to edit it (the Providers page's editor: This Mac's file).
     public init(account: [String: Any]) {
         self.init(icon: account["icon"] as? String, color: account["color"] as? String, label: account["label"] as? String)
     }

@@ -52,7 +52,9 @@ extension WindowController {
         let draft = model.newSession
         var lines = ["new session: \"\(draft.sentence)\", agents \(draft.agents.map { choice in choice.note().map { "\(choice.name) (\($0))" } ?? choice.name }), agent \(draft.agent ?? "none")"]
         // the worktree half, for the first project: what the host says it is, then the sentence in a new worktree
-        if let folder = ProjectsModel.shared.rows.first(where: { $0.status == .ready })?.path {
+        // the projects are the draft's host's, as the sheet lists them
+        let hostProjects = draft.projects
+        if let folder = hostProjects?.rows.first(where: { $0.status == .ready })?.path {
             await draft.choose(folder: folder)
             lines.append("new session folder: \"\(draft.sentence)\", warning \(draft.warning ?? "none"), worktree \(draft.offersWorktree ? "offered" : "not offered")")
             await draft.useWorktree(true)
@@ -65,13 +67,13 @@ extension WindowController {
         // the sheet New session opens: what it lists (the projects that are not hidden, then the person's repositories that are not projects) and what choosing fills
         await draft.openPicker()
         let github = ProjectSheetGithub(defaultParent: draft.projectsPath)
-        let known = ProjectsModel.shared.rows
+        let known = hostProjects?.rows ?? []
         func sheet(_ query: String) -> ProjectSheetState { projectSheetState(mode: .newSession, query: query, projects: known, github: github, home: draft.home) }
         lines.append("new session sheet: \(sheet("").sections.map { "\($0.title ?? "result") \($0.items.count)" }), projects \(known.filter { $0.hidden == false }.map(\.name)), folder \(draft.projectsPath)")
         // the card the sheet draws for each host that could not be read: its kind, title and button
         var cards: [String] = []
         for row in AddProjectSheet.hostRowsNow() {
-            let problem = row.isChosen ? ProjectsModel.shared.hostReadProblem : await AddProjectSheet.read(row).problem
+            let problem = row.id == draft.hostId ? hostProjects?.hostReadProblem : await AddProjectSheet.read(row).problem
             if let problem { cards.append("\(row.title): \(problem.kind) \"\(problem.title())\" button \"\(problem.actionTitle())\"") }
         }
         lines.append("new session sheet host problems: \(cards.isEmpty ? "none" : cards.joined(separator: "; "))")

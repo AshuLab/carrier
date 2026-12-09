@@ -16964,10 +16964,6 @@ public enum Copy {
         String(localized: "projectsNewSessionHere", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func projectsNewSessionOtherHost(inUse: String, host: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "projectsNewSessionOtherHost \(inUse) \(host)", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func projectsLocation(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "projectsLocation", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -17010,5 +17006,17 @@ public enum Copy {
 
     public static func projectsDetailFolderGone(host: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "projectsDetailFolderGone \(host)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func newSessionNoHostAnswers(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "newSessionNoHostAnswers", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func newSessionHostNotAnswering(host: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "newSessionHostNotAnswering \(host)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func attachOnlyThisMac(host: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "attachOnlyThisMac \(host)", bundle: bundle ?? carrierResources, locale: locale)
     }
 }

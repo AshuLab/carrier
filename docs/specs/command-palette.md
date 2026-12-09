@@ -96,7 +96,7 @@ On open, the palette records whether a terminal pane or the message box had the 
 
 **What the palette is built from.**
 The logic is a pure model in `CarrierCore` (the items, the ranking and matching rule, the empty-box recents and suggestions, the steps of a creation, which actions are offered for the open view); the SwiftUI view in `Carrier` only draws it.
-The sources are the shortcut table (titles and keys), the sessions and terminals lists the sidebar reads, `ProjectsModel.shared.rows` for projects, and the Settings index for the page titles (the entries that are pages, not rows).
+The sources are the shortcut table (titles and keys), the sessions and terminals lists the sidebar reads, the projects of each host (`ProjectsModel.thisMac` and `ProjectsHostsModel.shared.rows(ofHost:)`) for projects, and the Settings index for the page titles (the entries that are pages, not rows).
 The terminal actions (new tab, splits, zoom, close pane, drawer) are not in the shortcut table: their keys are fixed in the Terminal menu, and the palette calls the same `TerminalMenuControls` actions the menu does.
 Their names and keys are the menu's own, and a test pins that each one the palette offers has a menu item with that key.
 

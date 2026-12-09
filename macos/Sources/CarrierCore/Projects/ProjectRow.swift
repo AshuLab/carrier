@@ -132,50 +132,39 @@ public struct ProjectPage: Equatable, Sendable {
     }
 }
 
-/// What the page's New session here can do. The draft is made on the server in use (the app has one draft, `NewSessionModel`, whose host is the active server), so a project of another
-/// host cannot start one until that host is the one in use.
+/// What the page's New session here can do: it starts on the project's own host, so it waits only for that host to answer and for the folder to be there.
 public enum ProjectNewSession: Equatable, Sendable {
     case ready
     /// The project's host does not answer.
     case hostDown
     /// The project's folder is not there.
     case folderGone
-    /// The project is on `host` and the server in use is `inUse`.
-    case otherHost(host: String, inUse: String)
 
-    public init(row: ProjectRow, hostName: String, hostDown: Bool, hostInUse: Bool, inUseName: String) {
+    public init(row: ProjectRow, hostDown: Bool) {
         if hostDown {
             self = .hostDown
         } else if row.status != .ready {
             self = .folderGone
-        } else if hostInUse == false {
-            self = .otherHost(host: hostName, inUse: inUseName)
         } else {
             self = .ready
         }
     }
 
     public var isEnabled: Bool { self == .ready }
-
-    /// Why the button is off, when the person can do something about it: the project is on a server that is not in use.
-    public func help(bundle: Bundle? = nil, locale: Locale = .current) -> String? {
-        guard case .otherHost(let host, let inUse) = self else { return nil }
-        return Copy.projectsNewSessionOtherHost(inUse: inUse, host: host, bundle: bundle, locale: locale)
-    }
 }
 
 extension SettingsPlace {
-    /// What follows a project's folder in the path of its place: the id of the host it is on (none: the server in use), and `actions` for its Actions screen.
+    /// What follows a project's folder in the path of its place: the id of the host it is on (none: This Mac), and `actions` for its Actions screen.
     private static let actionsStep = "actions"
 
-    /// A project's screen, or its Actions screen: its folder, then the host it is on when it is not the one in use.
+    /// A project's screen, or its Actions screen: its folder, then the host it is on when it is not This Mac.
     public static func project(_ folder: String, host: String? = nil, actions: Bool = false) -> SettingsPlace {
         SettingsPlace(.projects, path: [folder] + (host.map { [$0] } ?? []) + (actions ? [actionsStep] : []))
     }
 
     /// The folder of the project this place shows, nil on the list.
     public var projectFolder: String? { page == .projects ? path.first : nil }
-    /// The id of the host the project is on; nil for the server in use.
+    /// The id of the host the project is on; nil for This Mac.
     public var projectHost: String? { path.dropFirst().first { $0 != Self.actionsStep } }
     public var showsProjectActions: Bool { path.dropFirst().contains(Self.actionsStep) }
 }

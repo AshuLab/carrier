@@ -3,10 +3,10 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// The one Usage state the window holds, asked of the real sessions service (the fixture's under `--fixture`).
+/// The one Usage state the window holds, asked of the sessions service of This Mac (the fixture's under `--fixture`). The usage of each host is a later item: for now the page, the Providers page and the
+/// context meter all read This Mac's.
 enum AppUsage {
-    // step 2: the server in use's usage, and `AccountMark(host: inUseId)` below; Usage takes a host for each account it lists.
-    @MainActor static let store = UsageStore(host: SessionsClient())
+    @MainActor static let store = UsageStore(host: HostConnections.shared.thisMac.client)
     @MainActor static let refresher = UsageRefresher(store: store)
 }
 
@@ -154,8 +154,8 @@ private struct AccountBlock: View {
         VStack(alignment: .leading, spacing: Tokens.Space.s14) {
             if showsHeader {
                 HStack(spacing: Tokens.Space.s8) {
-                    // a local server's pool is not an account of providers.json: it has no icon or color to wear; the usage is the server in use's, so its accounts are
-                    if harness != "local" { AccountMark(account: account.id, host: HostConnections.shared.inUseId, icon: harness, size: 14).help(account.title).accessibilityHidden(true) }
+                    // a local server's pool is not an account of providers.json: it has no icon or color to wear; the usage is This Mac's, so its accounts are
+                    if harness != "local" { AccountMark(account: account.id, host: ServerChoice.thisMacID, icon: harness, size: 14).help(account.title).accessibilityHidden(true) }
                     Text(account.title).scaledFont(12, weight: .semibold)
                     Text(account.status).scaledFont(11).foregroundStyle(.secondary)
                     if account.stale { StatusChip(text: Copy.usageStale(), tint: .orange) }

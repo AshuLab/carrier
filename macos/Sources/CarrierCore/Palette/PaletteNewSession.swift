@@ -70,8 +70,8 @@ func newSessionMessageStep(_ project: PaletteProject, _ input: PaletteInput) -> 
             PaletteMessage(
                 title: Copy.paletteMessageTitle(bundle: input.bundle, locale: input.locale), titleWithText: Copy.paletteMessageTitleSend(bundle: input.bundle, locale: input.locale),
                 starting: Copy.paletteMessageStarting(bundle: input.bundle, locale: input.locale), plan: newSessionPlan(project, input),
-                note: Copy.paletteMessageNote(bundle: input.bundle, locale: input.locale), openDraft: { $0.startNewSession(project.path) },
-                send: { await $0.startSession(project.path, $1) })))
+                note: Copy.paletteMessageNote(bundle: input.bundle, locale: input.locale), openDraft: { $0.startNewSession(project.path, project.host) },
+                send: { await $0.startSession(project.path, project.host, $1) })))
 }
 
 /// New session: the row opens the list of projects, and a project opens the first message.
@@ -79,7 +79,8 @@ let newSessionSource = PaletteSource(order: 15) { input in
     let tag = Copy.paletteLastUsed(bundle: input.bundle, locale: input.locale)
     let projects = newSessionProjects(input).enumerated().map { index, project in
         PaletteRow(
-            id: "newSession.\(project.path)", icon: .folder, title: project.name, subtitle: (project.path as NSString).abbreviatingWithTildeInPath,
+            id: "newSession.\(project.host)|\(project.path)", icon: .folder, title: project.name,
+            subtitle: ([project.hostName, (project.path as NSString).abbreviatingWithTildeInPath].compactMap { $0 }).joined(separator: " · "),
             kind: index == 0 && project.lastActive != nil ? tag : nil, step: newSessionMessageStep(project, input))
     }
     let step = PaletteStep(

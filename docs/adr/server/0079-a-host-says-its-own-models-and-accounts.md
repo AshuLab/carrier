@@ -31,6 +31,7 @@ A session is drawn with the offers of its own host (`key.host`): its account, to
 Only a host that says a revision is written to the app's cache and warmed in the background: the revision is what makes the answers last.
 The host's own service keys its cache of those answers on the revision too, so an edit of an account is never answered with the models of the account before it.
 A caller that is not drawing a session (the New session draft, the model picker, Settings) passes the server in use as the host, explicitly.
+After step 2 of [0080](0080-settings-configure-the-server-of-this-mac-and-the-app-has-no-server-in-use.md) it passes its own host instead: the draft's host, the project's host, This Mac for Settings (`ModelCatalog.catalog(forHost:)`).
 
 An older host without `offers` is known by its agents alone: no revision, no accounts, so no account identity, and the agent's name as its short name.
 Its offers are kept in memory for the run, read again when a draft opens, never written and never warmed.
@@ -56,7 +57,7 @@ For that the `offers` accounts say whether the host found each one's program (`f
 
 The app keeps the models by host and harness in the same `AgentOfferStore` as the agents' offers, under the same revision: a host that says another one drops only its own, a host that leaves the registry is forgotten, and they are written to the cache only for a host that says a revision.
 A host's connection asks once when its offers show an account of that harness found and nothing is kept (`warm`, after the agents); one that fails is not asked again by the warm-up under the same revision, and the picker asks again when a person opens it, showing what is kept meanwhile.
-The picker lists those of the host it is for: the server in use for Roles and the other pickers of Settings, which is the only place an Antigravity model is chosen.
+The picker lists those of the host it is for: the server in use for Roles and the other pickers of Settings, which is the only place an Antigravity model is chosen (since 0080, This Mac's host for the pickers of Settings, the draft's host for the draft's, the project's host for a project's).
 A host without `harnessModels` has no Antigravity families for the picker, which is not an error, and keeps nothing.
 
 `macos/Sources/CarrierCore/Chat/AgyModels.swift` and the path through `AppHealth.providers` are gone.
@@ -88,6 +89,7 @@ Two hosts with an agent of the same name show their own accounts and keep their 
 A hand edit of `providers.json` shows up in the app after at most one safety interval.
 An older host shows its sessions without the account's icon, color and label until it is updated.
 The New session draft, the model pickers, the Settings pages (Providers, Roles, Chat preview, Usage), the cards of the epics and the health of the server stay on the server in use; they move with the per-host Settings step, and the draft with the New session rework, which comes last.
+Superseded by [0080](0080-settings-configure-the-server-of-this-mac-and-the-app-has-no-server-in-use.md): Settings, the health and the epics are This Mac's (step 1), and the draft and its pickers take the draft's host (step 2); Usage still reads This Mac's host.
 Done: notifications, the Dock badge and the reminders for every host, each host with its own memory and banners grouped when a host says more than three at once; the banner of a single session (Needs attention, Done and the reminder) names its host in its body when there is more than one host; a click on a banner whose host is gone, or whose session is no longer listed, opens the window and selects nothing (`sessionToSelect`); a mute for each host, a switch apart from hiding it (in the host header's menu and in Remote Hosts; This Mac cannot be muted: a muted host posts no banner or reminder, adds nothing to the Dock badge or the menu-bar icon and still updates its memory, so unmuting never banners its backlog); a dot on the menu-bar icon (the existing orange one) when an unmuted host that answers has a session that needs you; the dev build's "DEV" Dock label kept at a count of zero; keep-awake fed only by This Mac's work; and the guards against writing the wrong host. Next, in order: settings for each host, the health of each host, attachments uploaded to the host, and a `+` in each host's header with the New session rework, which the person deferred on purpose, after which the server in use goes. Detail and what is not checked: [the hand-off](../../specs/server-front-door.md#what-is-left-in-order).
 The models of the `agy` harness are listed by the host that has it ([Models of a harness with no chat adapter](#models-of-a-harness-with-no-chat-adapter)).
 It extends [0075](0075-the-app-keeps-a-connection-to-every-host-at-once.md), [0076](0076-the-sessions-service-pushes-change-notices-and-the-client-pulls-the-state.md) and [0077](0077-a-session-is-named-by-its-host-and-its-id.md), which are not edited.

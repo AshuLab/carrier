@@ -35,10 +35,10 @@ Why it was built and what was left out: the [spec](../specs/keep-awake.md).
 - Nothing is on when Carrier opens: a keep awake by hand is not kept across a relaunch, so nobody spends the battery without knowing.
   The switch "While agents work" is kept, and is off by default.
 - **Whose work.** Keep awake is the app's, per Mac: it holds this Mac, and only this Mac's own work should hold it.
-  The epics are This Mac's engine's, and the chat sessions counted are This Mac's own, whichever server is in use: a session working on another host never holds this Mac, and with a remote host in use This Mac's own working sessions still do.
+  The epics are This Mac's engine's, and the chat sessions counted are This Mac's own, whichever host the app is looking at: a session working on another host never holds this Mac, and with a remote host selected This Mac's own working sessions still do.
   The sessions service holds no power assertion, so each server keeps itself awake on its own machine; the app only takes care of the Mac it runs on.
   When This Mac's sessions service does not answer its last rows count as zero (they are not work happening now); a change of another host, answering or not, is none of its business (`keepAwakeWorking(for:)`).
-  The notifications and the Dock badge take the sessions of every host, not the server in use ([notifications](settings-app.md#notifications)).
+  The notifications and the Dock badge take the sessions of every host, since the app has no server in use ([notifications](settings-app.md#notifications)).
 - **Battery**: on battery, Stop below 20 % (the default; 30, 10, never, or only while plugged in).
   Paused is not off: it goes on by itself when the Mac is plugged in or charged again.
   A Mac with no battery is never on battery.

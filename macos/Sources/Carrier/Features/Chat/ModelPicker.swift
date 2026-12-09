@@ -5,16 +5,21 @@ import SwiftUI
 /// The models each provider offers, for the pickers of a role and of a session: asked of a host's sessions service (the same list the message box shows) and kept in the
 /// app's offer store, so the picker has them as soon as it opens. Everything here is one host's (docs/adr/server/0079): its client, and the id its offers are kept under.
 @MainActor @Observable final class ModelCatalog {
-    // step 2: the server in use's, for the New session and project pickers; they take the host of the draft and of the project, and this goes with `HostConnections.inUse`.
-    static let shared = ModelCatalog(host: { HostConnections.shared.inUse })
-    /// This Mac's server's, for the pickers of Roles and Watching, which are its pages (docs/adr/server/0080).
-    static let thisMac = ModelCatalog(host: { HostConnections.shared.thisMac })
+    /// The catalog of a host, kept so the same one is asked again: the Sessions page's is This Mac's, a project page's is its project's host (docs/adr/server/0080).
+    private static var kept: [String: ModelCatalog] = [:]
+    static func catalog(forHost id: String) -> ModelCatalog {
+        if let known = kept[id] { return known }
+        let made = ModelCatalog(hostId: id)
+        kept[id] = made
+        return made
+    }
+    /// This Mac's server's, for the pickers of Roles, Watching and the Sessions page, which are its pages.
+    static var thisMac: ModelCatalog { catalog(forHost: ServerChoice.thisMacID) }
 
-    /// The host whose providers are listed, asked at each use.
-    private let host: @MainActor () -> HostConnection
-    var hostId: String { host().id }
+    /// The host whose providers are listed.
+    let hostId: String
 
-    private init(host: @escaping @MainActor () -> HostConnection) { self.host = host }
+    private init(hostId: String) { self.hostId = hostId }
 
     private(set) var agents: [ChatAgent] = []
     private(set) var offers: [String: [ModelOption]] = [:]
@@ -36,7 +41,8 @@ import SwiftUI
         guard loading == false else { return }
         loading = true
         defer { loading = false }
-        let connection = host()
+        // a host the app no longer holds has nothing to list
+        guard let connection = HostConnections.shared.connection(for: hostId) else { return }
         await loadAgyModels(of: connection)
         let client = connection.client
         guard let found = try? await client.agents() else { return }

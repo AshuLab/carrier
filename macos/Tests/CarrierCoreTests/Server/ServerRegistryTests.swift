@@ -40,25 +40,21 @@ func anAddressThatIsNotAServerIsInvalid(typed: String) {
 @Test func withNoServerAddedTheAppTalksToThisMacOverItsSockets() {
     let registry = registry()
     #expect(registry.choices == [.thisMac])
-    #expect(registry.active == .thisMac && registry.activeIsLocal)
-    #expect(registry.address(for: .sessions) == .unix(path: "/tmp/cc-home/sessions/state/sessions.sock"))
-    #expect(registry.address(for: .engine) == .unix(path: "/tmp/cc-home/engine/state/control.sock"))
+    #expect(registry.address(of: .thisMac, for: .sessions) == .unix(path: "/tmp/cc-home/sessions/state/sessions.sock"))
+    #expect(registry.address(of: .thisMac, for: .engine) == .unix(path: "/tmp/cc-home/engine/state/control.sock"))
 }
 
-@Test func aServerAddedAndChosenIsReachedByItsWebSocketWithItsToken() throws {
+@Test func aServerAddedIsReachedByItsWebSocketWithItsTokenAndThisMacKeepsItsSockets() throws {
     let tokens = MemoryTokenStore()
     let registry = registry(tokens: tokens)
     let record = try registry.add(name: " Casa ", address: "100.101.102.103", token: " abc123 \n")
     #expect(record.name == "Casa" && record.url.absoluteString == "ws://100.101.102.103:47770")
     #expect(tokens.token(for: record.id) == "abc123")
-    // added, not chosen: still this Mac
-    #expect(registry.active == .thisMac && registry.choices == [.thisMac, .remote(record)])
-    registry.select(.remote(record))
-    #expect(registry.active == .remote(record) && registry.activeIsLocal == false)
-    #expect(registry.address(for: .sessions) == .webSocket(url: URL(string: "ws://100.101.102.103:47770/sessions")!, token: "abc123"))
-    #expect(registry.address(for: .engine) == .webSocket(url: URL(string: "ws://100.101.102.103:47770/engine")!, token: "abc123"))
-    registry.select(.thisMac)
-    #expect(registry.activeIsLocal)
+    #expect(registry.choices == [.thisMac, .remote(record)])
+    #expect(registry.address(of: .remote(record), for: .sessions) == .webSocket(url: URL(string: "ws://100.101.102.103:47770/sessions")!, token: "abc123"))
+    #expect(registry.address(of: .remote(record), for: .engine) == .webSocket(url: URL(string: "ws://100.101.102.103:47770/engine")!, token: "abc123"))
+    // adding a server changes nothing of This Mac's
+    #expect(registry.address(of: .thisMac, for: .sessions) == .unix(path: "/tmp/cc-home/sessions/state/sessions.sock"))
 }
 
 @Test func nothingIsKeptForWhatCannotBeAdded() {
@@ -80,33 +76,42 @@ func anAddressThatIsNotAServerIsInvalid(typed: String) {
     #expect(token.isEmpty)
 }
 
-@Test func theServersAndTheActiveOneSurviveARestartButTheTokenIsNotInTheFile() throws {
+@Test func theServersSurviveARestartButTheTokenIsNotInTheFile() throws {
     let file = scratchFile()
     let tokens = MemoryTokenStore()
     let first = registry(file: file, tokens: tokens)
     let record = try first.add(name: "Casa", address: "100.64.0.9", token: "s3cret")
-    first.select(.remote(record))
 
     let second = registry(file: file, tokens: tokens)
-    #expect(second.active == .remote(record))
+    #expect(second.choices == [.thisMac, .remote(record)])
     let text = try String(contentsOf: #require(file.fileURL), encoding: .utf8)
     #expect(text.contains("Casa") && text.contains("s3cret") == false)
 }
 
-@Test func aServerRemovedTakesItsTokenAndTheAppBackToThisMac() throws {
+@Test func aServerRemovedTakesItsToken() throws {
     let tokens = MemoryTokenStore()
     let registry = registry(tokens: tokens)
     let record = try registry.add(name: "Casa", address: "100.64.0.9", token: "t")
-    registry.select(.remote(record))
     registry.remove(record)
-    #expect(registry.active == .thisMac && registry.choices == [.thisMac])
+    #expect(registry.choices == [.thisMac])
     #expect(tokens.token(for: record.id) == nil)
 }
 
-@Test func choosingAServerThatWasNeverAddedIsIgnored() {
-    let registry = registry()
-    registry.select(.remote(ServerRecord(name: "ghost", url: URL(string: "ws://100.64.0.1:47770")!)))
-    #expect(registry.active == .thisMac)
+/// A `servers.json` written before the server in use was deleted (docs/adr/server/0080) has an `active` key: it loads as if it were not there, and the next write drops it.
+@Test func aServersFileThatStillHasTheActiveKeyLoadsAndTheKeyIsDroppedAtTheNextWrite() throws {
+    let file = scratchFile()
+    let url = try #require(file.fileURL)
+    try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+    let id = "6F1E4B3A-0C55-4B0E-9E3F-2D8E5B9A1C77"
+    let old = #"{"schemaVersion":1,"active":"\#(id)","servers":[{"id":"\#(id)","name":"Casa","url":"ws://100.64.0.9:47770"}]}"#
+    try Data(old.utf8).write(to: url)
+    let tokens = MemoryTokenStore()
+    let loaded = registry(file: file, tokens: tokens)
+    #expect(loaded.choices.map(\.id) == ["this-mac", id])
+    #expect(try String(contentsOf: url, encoding: .utf8).contains("active"))
+    _ = try loaded.add(name: "Office", address: "100.64.0.10", token: "")
+    let written = try String(contentsOf: url, encoding: .utf8)
+    #expect(written.contains("active") == false && written.contains("Casa") && written.contains("Office"))
 }
 
 @Test func aServerWithNoNameIsCalledByItsHostAndTakesTheIconItWasGiven() throws {

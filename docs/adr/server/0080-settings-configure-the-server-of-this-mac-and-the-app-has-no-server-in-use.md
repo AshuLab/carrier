@@ -34,10 +34,49 @@ The app starts, replaces and stops the sessions service of This Mac for This Mac
 
 It is done in steps, in this order:
 
-1. Pin Settings and everything that configures or starts to This Mac, and take the in-use markers out of Remote Hosts. Editing or removing a host touches only its own connection.
-2. Take the server in use out of New session, Add project, the `+` of the sidebar, `ProjectsModel.shared`, Usage, the model pickers and attachments, and delete `ServerRegistry.active`, `HostConnections.inUse` and the default address of `SessionsClient`.
-3. Reorganize the Settings screens by owner (the app's, and This Mac's server's).
-4. Move "Starts with" and "Work in" (`chat.newSession.*`) into the server's own `sessions.json`, so a host that starts a session without an app has its defaults.
+1. Pin Settings and everything that configures or starts to This Mac, and take the in-use markers out of Remote Hosts. Editing or removing a host touches only its own connection. Done.
+2. Take the server in use out of New session, Add project, the `+` of the sidebar, `ProjectsModel.shared`, Usage, the model pickers and attachments, and delete `ServerRegistry.active`, `HostConnections.inUse` and the default address of `SessionsClient`. Done (below).
+3. Reorganize the Settings screens by owner (the app's, and This Mac's server's). Pending.
+4. Move "Starts with" and "Work in" (`chat.newSession.*`) into the server's own `sessions.json`, so a host that starts a session without an app has its defaults, and add the app preference `server.startOnOpen`, which makes the app start This Mac's service only when it is on (on by default). Pending.
+
+### What step 2 did
+
+**New session starts on the host of what is selected.**
+A session selected in the sidebar gives its host; the `+` of a sidebar group and a project's "New session here" give that project's host.
+With nothing selected the draft takes the last host a session was started on (the app preference `newSession.lastHost`, by host id).
+If that host does not answer, the draft takes This Mac when it answers and else the first host that is connected (This Mac first, then the order the hosts were added).
+If no host answers, the New session view says so in words and cannot send.
+The rule is one pure function, `newSessionHost(selected:lastUsed:hosts:)` (`CarrierCore/Sessions/NewSessionHost.swift`), applied when the draft opens and when the hosts change.
+The host select of the "Choose where to work" sheet, in New session mode, changes the host of that draft only; the draft resets its workspace, agents and options for the new host.
+The host is remembered only when a session is actually started there.
+Each draft owns its host (client, projects, health, ensure), and the command palette's draft is separate.
+
+**Add project works only on This Mac.**
+Settings › Projects (the header button and Watching) opens the shared sheet in Add-project mode with no host select, and it never talks to another host.
+The same sheet in New session mode keeps its host select and acts on the chosen host through that host's client.
+`ServerRegistry.select` is gone.
+
+**The Projects page still lists the projects of other hosts.**
+Gone are the "in use" words, the ordering of sections by in-use and "Switch to {host} first".
+"New session here" goes to the project's own host, and is off only when that host does not answer or the folder is gone.
+A remote project's detail page still reads and writes through that host's own model and client: pin, tags, the new-session defaults, the icon image, Locate, Remove (and delete the folder), watch and unwatch, and the worktree remove and Clean up.
+That is unchanged and still undecided: it is the remaining write to another host's `projects.json` that this decision rules out, and it stays until the person decides whether remote project pages are read-only.
+
+**Everything that was read from `ProjectsModel.shared` and `ModelCatalog.shared` is per host now.**
+The sidebar group titles, the project tiles, the session menu and the palette use the projects of the session's or the project's host; the epics use This Mac's.
+This Mac's projects are followed every 3 seconds; the projects of the remote hosts are read every 15 seconds for the whole app, rows only, and not while a Projects page is open.
+The model pickers use the catalog of their own host: the draft's, the project's, and This Mac's for the Sessions page.
+
+**A session key is built from the host the start used,** and the command palette's start carries its host; palette project rows are per host.
+
+**Attachments.**
+A draft or a conversation whose host is not This Mac refuses a file of this Mac with a sentence that names the host, and changing the draft's host drops the files already attached.
+The sessions of This Mac attach as before.
+
+**Usage** still reads This Mac's host for now; Usage per host is a later item.
+The context-usage button of a remote session still shows This Mac's account data (a known gap).
+
+**What was deleted:** `ServerRegistry.active`, `activeIsLocal`, `address(for:)` and `select`; the `active` field of `servers.json` (an old file that still has the key loads and the key is dropped at the next write); `HostConnections.inUse` and `inUseId`; `AllSessions.inUse`; the default address of `SessionsClient`.
 
 ## Alternatives considered
 
@@ -57,6 +96,8 @@ That is the default nobody chose that 0075 set out to remove, and with several h
 With a remote host chosen anywhere, the Settings pages show and change This Mac's server, and the page says "This Mac" truthfully.
 Someone who only uses remote hosts and has no server on This Mac sees the Settings of a server that is not running; each write says so, or runs `carrier config` on This Mac when the app has a `carrier`.
 The Remote Hosts page lists the hosts and has no marker of which is "in use": there is none.
-Until step 2 lands, New session, Add project, the `+` of a group, Usage and the pickers of those places still follow the server in use, and the Projects page still reads and writes the projects of each host it lists (a write to another host's `projects.json`, which this decision rules out and step 2 or 3 removes).
-It extends [0075](0075-the-app-keeps-a-connection-to-every-host-at-once.md) and replaces the server in use of [0071](0071-the-app-reads-projects-and-folders-from-the-server-in-use-and-never-from-this-macs-disk.md) and [0079](0079-a-host-says-its-own-models-and-accounts.md); none is edited.
+Since step 2, New session, the `+` of a group, the pickers and attachments name their own host, and Add project is This Mac's only.
+Usage still reads This Mac's host, and the context-usage button of a remote session still shows This Mac's account data.
+The Projects page still reads and writes the projects of each host it lists, through that host's own model: a write to another host's `projects.json`, which this decision rules out and which stays open (see the note above on remote project pages).
+It extends [0075](0075-the-app-keeps-a-connection-to-every-host-at-once.md) and replaces the server in use of [0071](0071-the-app-reads-projects-and-folders-from-the-server-in-use-and-never-from-this-macs-disk.md) and [0079](0079-a-host-says-its-own-models-and-accounts.md); step 2 edited them minimally, with a note where they name the server in use, and left their decisions as they were.
 Detail, what is built and what is left: [the hand-off](../../specs/server-front-door.md#what-is-left-in-order).

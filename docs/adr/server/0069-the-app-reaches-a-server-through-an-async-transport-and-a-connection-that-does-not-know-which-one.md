@@ -29,6 +29,7 @@ The app's connection code is three layers, and a layer knows only the ones below
 A **server** the app knows is a record: a name, a connection type (local or remote) and, for a remote one, a URL and a token kept in the Keychain.
 The type is what the person configured, never detected from the machine: the app has a built-in server, "This Mac", that is local, and a person adds remote ones.
 A call site asks the active server for a client and never learns which transport is under it.
+(Step 2 of [0080](0080-settings-configure-the-server-of-this-mac-and-the-app-has-no-server-in-use.md) removed this: the caller names its host.)
 The code that starts, replaces or stops processes is only for a local server; for a remote one the app shows what the server says and does not touch its processes.
 
 The move is by slice, each its own commit: the transports and the connection with tests, then the chat path (`ChatLink`, `SocketChatHost`, `ChatHostRequests`), then the registry and the screen to add a server, then the engine side and the remaining call sites.

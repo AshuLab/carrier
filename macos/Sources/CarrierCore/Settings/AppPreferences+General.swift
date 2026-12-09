@@ -226,6 +226,12 @@ extension AppPreferences {
         nonmutating set { store(newValue, for: Preference.chatNewSessionWorkIn) }
     }
 
+    /// The id of the host the last session was started on (`ServerChoice.id`); empty before the first. What New session starts on when nothing is selected (`newSessionHost`).
+    public var lastNewSessionHost: String {
+        get { value(Preference.newSessionLastHost) }
+        nonmutating set { store(newValue, for: Preference.newSessionLastHost) }
+    }
+
     /// The days the app waits after a release before it offers it by itself; none until the person chooses.
     public var updateDelayDays: Int {
         get { clampedUpdateDelay(value(Preference.updatesDelayDays)) }

@@ -3231,6 +3231,23 @@
         }
       }
     },
+    "attachOnlyThisMac %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A file of this Mac cannot be attached to a session on %1$@: it cannot read it. Write what it needs in the message, or start the session on This Mac."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un archivo de esta Mac no se puede adjuntar a una sesión en %1$@: no puede leerlo. Escribe lo que necesita en el mensaje, o inicia la sesión en esta Mac."
+          }
+        }
+      }
+    },
     "awakeAssertionReason": {
       "extractionState": "manual",
       "localizations": {
@@ -34757,6 +34774,23 @@
         }
       }
     },
+    "newSessionHostNotAnswering %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ does not answer, so a session cannot start there. Try again when it is connected."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ no responde, así que no se puede iniciar una sesión allí. Inténtalo de nuevo cuando esté conectado."
+          }
+        }
+      }
+    },
     "newSessionNameCannotBeUsed": {
       "extractionState": "manual",
       "localizations": {
@@ -34872,6 +34906,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "No hay ramas"
+          }
+        }
+      }
+    },
+    "newSessionNoHostAnswers": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No host answers. Start the server of This Mac in Settings, or check your remote hosts."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ningún host responde. Inicia el servidor de esta Mac en Ajustes, o revisa tus hosts remotos."
           }
         }
       }
@@ -44486,23 +44537,6 @@
         }
       }
     },
-    "projectsNewSessionOtherHost %@ %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A session starts on the server in use, %1$@. Switch to %2$@ first."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Una sesión empieza en el servidor en uso, %1$@. Cambia antes a %2$@."
-          }
-        }
-      }
-    },
     "projectsNewSessionsHere": {
       "extractionState": "manual",
       "localizations": {
@@ -46201,13 +46235,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pick a project, a GitHub repository or a folder. It is added to the projects of the server in use."
+            "value": "Pick a project, a GitHub repository or a folder. It is added to the projects of This Mac."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Elige un proyecto, un repositorio de GitHub o una carpeta. Se añade a los proyectos del servidor en uso."
+            "value": "Elige un proyecto, un repositorio de GitHub o una carpeta. Se añade a los proyectos de esta Mac."
           }
         }
       }

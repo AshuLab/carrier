@@ -106,14 +106,14 @@ extension HostColor {
 
 extension ProjectIcon {
     /// The icon of a project's tile: its color (a chosen one, else the palette's at the tile's index), its mark or initials, and its picture from `images` (the pictures of the host the tile's project is on;
-    /// the server in use's when not given).
+    /// This Mac's when not given).
     @MainActor init(tile: ProjectTile, images: ProjectIconImages? = nil, working: Bool = false, background: Bool = false, finished: Bool = false, side: CGFloat? = nil) {
         let color: Color
         switch tile.color {
         case .named(let named): color = named.color
         case .hashed(let index): color = Self.palette[index % Self.palette.count]
         }
-        let images = images ?? ProjectsModel.shared.iconImages
+        let images = images ?? ProjectsModel.thisMac.iconImages
         let content: (initials: String, mark: AppIcon?) =
             switch tile.content {
             case .initials(let letters): (letters, nil)
@@ -125,14 +125,15 @@ extension ProjectIcon {
         )
     }
 
-    /// The icon of the project whose folder is `base`: what the person set on it, else made from `name` and `colorKey` as it was before projects.
-    @MainActor init(base: String, name: String, colorKey: String, working: Bool = false, background: Bool = false, finished: Bool = false) {
-        let tile = projectTile(path: base, in: ProjectsModel.shared.rows, fallback: projectTile(name: name, colorKey: colorKey))
-        self.init(tile: tile, working: working, background: background, finished: finished)
+    /// The icon of the project whose folder is `base` on the host `host`: what the person set on it in that host's projects, else made from `name` and `colorKey` as it was before projects.
+    @MainActor init(base: String, host: String, name: String, colorKey: String, working: Bool = false, background: Bool = false, finished: Bool = false) {
+        let projects = ProjectsHostsModel.shared
+        let tile = projectTile(path: base, in: projects.rows(ofHost: host), fallback: projectTile(name: name, colorKey: colorKey))
+        self.init(tile: tile, images: projects.existing(forHost: host)?.iconImages, working: working, background: background, finished: finished)
     }
 
-    /// The icon of an epic's repository `owner/name`: its project's when one has it as its `origin`, else made from `name` and `colorKey` as it was before projects.
+    /// The icon of an epic's repository `owner/name`: its project's when one has it as its `origin`, else made from `name` and `colorKey` as it was before projects. Epics are This Mac's engine's, so the projects are This Mac's.
     @MainActor init(repo: String, name: String, colorKey: String, working: Bool = false) {
-        self.init(tile: projectTile(repo: repo, in: ProjectsModel.shared.rows, fallback: projectTile(name: name, colorKey: colorKey)), working: working)
+        self.init(tile: projectTile(repo: repo, in: ProjectsModel.thisMac.rows, fallback: projectTile(name: name, colorKey: colorKey)), working: working)
     }
 }

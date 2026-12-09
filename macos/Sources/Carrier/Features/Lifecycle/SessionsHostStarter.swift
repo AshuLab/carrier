@@ -27,11 +27,10 @@ import Observation
     /// missing there is no alert, only `missing`; a start that fails keeps the alert.
     func checkAtOpen(done: @escaping (Bool) -> Void = { _ in }) { run(alertWhenMissing: false, done: done) }
 
-    /// A session is being started: `done` is called on the main thread with whether the host the session goes to answers, so the session can go on;
-    /// false after the alert. A draft for a remote host only asks whether it answers: This Mac's service is not started for it.
-    func ensureRunning(done: @escaping (Bool) -> Void) {
-        // step 2: the draft goes to the server in use; once it names its host, a remote one is checked through its connection and this is This Mac's alone.
-        guard ServerRegistry.shared.activeIsLocal else { return checkRemote(done: done) }
+    /// A session is being started on the host `host`: `done` is called on the main thread with whether that host answers, so the session can go on. This Mac's service is started when it does not run (false after the alert
+    /// when `carrier` or `node` is missing); a draft for another host only asks its connection whether it answers, and nothing of that host is started.
+    func ensureRunning(host: String, done: @escaping (Bool) -> Void) {
+        guard host == ServerChoice.thisMacID else { return checkRemote(host, done: done) }
         run(alertWhenMissing: true, done: done)
     }
 
@@ -91,11 +90,11 @@ import Observation
         }
     }
 
-    /// Whether the active server, which is on another machine, answers: its hello is read and the connection closed. Nothing is started and nothing is said, since what
-    /// a person can do about a server that is down is not in this app.
-    private func checkRemote(done: @escaping (Bool) -> Void) {
-        // step 2: the server in use's address; the draft's own host replaces it.
-        let address = ServerRegistry.shared.address(for: .sessions)
+    /// Whether the host `id`, which is on another machine, answers: its hello is read and the connection closed. Nothing is started and nothing is said, since what
+    /// a person can do about a server that is down is not in this app. A host the app no longer holds does not answer.
+    private func checkRemote(_ id: String, done: @escaping (Bool) -> Void) {
+        guard let choice = ServerRegistry.shared.choices.first(where: { $0.id == id }) else { return done(false) }
+        let address = ServerRegistry.shared.address(of: choice, for: .sessions)
         Task {
             let answers: Bool
             if let connection = try? await ServiceConnection.open(address) {

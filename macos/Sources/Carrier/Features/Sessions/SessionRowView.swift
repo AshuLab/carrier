@@ -157,7 +157,7 @@ struct SessionRowView: View {
         HStack(alignment: .top, spacing: SidebarMetrics.inset) {
             if content.showsIcon {
                 ProjectIcon(
-                    base: row.base, name: row.workspace, colorKey: projectColorKey(row.base), working: row.isWorking && row.stale == false, background: row.isWorking && row.state != .working && row.stale == false,
+                    base: row.base, host: row.host, name: row.workspace, colorKey: projectColorKey(row.base), working: row.isWorking && row.stale == false, background: row.isWorking && row.state != .working && row.stale == false,
                     finished: ringKept && !row.isWorking
                 )
             }

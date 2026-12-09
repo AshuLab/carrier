@@ -173,21 +173,6 @@ private func hostsRegistry(folder: String = "/tmp/cc-all-sessions") -> ServerReg
     #expect(rig.all.hosts.count == 4 && rig.all.active.filter { $0.id == "dup" }.count == 3)
 }
 
-// The host in use.
-
-@MainActor @Test func theInUseViewFollowsTheHostTheRegistrySelects() async throws {
-    let rig = try Rig()
-    defer { rig.stop() }
-    #expect(await until { rig.all.host(rig.oneId)?.read == true && rig.all.host(rig.twoId)?.read == true })
-    #expect(rig.all.inUse.host == ServerChoice.thisMacID)
-    rig.servers.select(.remote(rig.second))
-    #expect(await until { rig.all.inUse.host == rig.twoId })
-    #expect(ids(rig.all.inUse.rows) == ["dup", "b"] && rig.all.inUse.rows.allSatisfy { $0.host == rig.twoId })
-    rig.servers.select(.remote(rig.first))
-    #expect(await until { rig.all.inUse.host == rig.oneId })
-    #expect(ids(rig.all.inUse.rows) == ["dup", "a"])
-}
-
 // What is told: the stream says each read as it was, so a listener can tell a read in full from the rest.
 
 @MainActor @Test func theStreamTellsTheHostsAlreadyReadNotAuthoritativeAndThenEachReadAsItHappened() async throws {
@@ -216,9 +201,7 @@ private func hostsRegistry(folder: String = "/tmp/cc-all-sessions") -> ServerReg
     #expect(hosts.client(for: remote)?.address() == .webSocket(url: URL(string: "ws://127.0.0.1:47770/sessions")!, token: "t0ken"))
     #expect(hosts.client(for: mine)?.address() == hosts.thisMac.client.address(), "the same id on This Mac is This Mac's client")
     #expect(hosts.client(for: remote)?.address() != hosts.client(for: mine)?.address())
-    // never the server in use: choosing This Mac or the other one changes nothing
-    registry.select(.remote(record))
-    #expect(hosts.client(for: mine)?.address() == hosts.thisMac.client.address())
+    // a session of This Mac is always This Mac's, whatever else is registered
     registry.remove(record)
     #expect(hosts.client(for: remote) == nil && hosts.client(for: SessionKey(host: "nobody", id: "x")) == nil)
     #expect(hosts.client(for: mine) != nil)

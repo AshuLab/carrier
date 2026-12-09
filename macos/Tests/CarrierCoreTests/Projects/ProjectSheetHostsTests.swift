@@ -2,32 +2,42 @@ import Foundation
 import Testing
 @testable import CarrierCore
 
-// The sheet lists the projects of every host: each host's rows under its own id, so two hosts with a folder of the same path are two rows.
+// Which hosts the shared Add project / New session sheet talks to (docs/adr/server/0080), and the host a sidebar group's + starts on.
 
-private func state(_ projects: [ProjectRow], query: String = "") -> ProjectSheetState {
-    projectSheetState(mode: .newSession, query: query, projects: projects, home: "/Users/ana", bundle: english.bundle, locale: english.locale)
+private let mac = ServerChoice.thisMacID
+
+@Test func addProjectIsThisMacsAndNeverOffersListsOrActsOnAnotherHostWhateverHostsTheAppHolds() {
+    for draft in [nil, "b", mac] {
+        let hosts = projectSheetHosts(mode: .settings, draftHost: draft, hosts: [mac, "b", "c"], showAll: true)
+        #expect(hosts.acts == mac && hosts.offered.isEmpty && hosts.listed.isEmpty && hosts.showsHostSelect == false)
+    }
 }
 
-@Test func theProjectsOfAnotherHostAreItsOwnRowsEvenWhenAFolderHasTheSamePath() {
-    let own = state([ProjectRow(path: "/Users/ana/work/web", name: "web", repo: "acme/web")])
-    let theirs = state([ProjectRow(path: "/Users/ana/work/web", name: "web", repo: "acme/web")])
-    let merged = own.appending(ProjectSheetSection.projects(of: "host-b", in: theirs))
-    #expect(merged.items.count == 2)
-    #expect(Set(merged.items.map(\.id)).count == 2)
-    #expect(merged.items.map(\.host) == [nil, "host-b"])
-    #expect(merged.items[1].path == "/Users/ana/work/web")
+@Test func newSessionActsOnTheDraftsHostOffersEveryHostAndListsTheOthersWhenAsked() {
+    let hosts = projectSheetHosts(mode: .newSession, draftHost: "b", hosts: [mac, "b", "c"], showAll: false)
+    #expect(hosts.acts == "b" && hosts.offered == [mac, "b", "c"] && hosts.listed.isEmpty && hosts.showsHostSelect)
+    #expect(projectSheetHosts(mode: .newSession, draftHost: "b", hosts: [mac, "b", "c"], showAll: true).listed == [mac, "c"])
+    // no draft yet: This Mac
+    #expect(projectSheetHosts(mode: .newSession, draftHost: nil, hosts: [mac], showAll: false).acts == mac)
 }
 
-@Test func onlyTheProjectsOfAnotherHostAreListedNotATypedPathNorRepositories() {
-    let github = ProjectSheetGithub(defaultParent: "/p")
-    var known = github
-    known.repos = [AvailableRepo(name: "acme/api", isPrivate: false, about: nil)]
-    let theirs = projectSheetState(mode: .newSession, query: "", projects: [ProjectRow(path: "/w/web", name: "web", repo: nil)], github: known, home: "/", bundle: english.bundle, locale: english.locale)
-    let sections = ProjectSheetSection.projects(of: "b", in: theirs)
-    #expect(sections.map(\.id) == ["b|projects"])
-    #expect(sections.allSatisfy { $0.host == "b" && $0.items.allSatisfy { $0.host == "b" } })
+private func labels(_ statuses: [String: HostStatus]) -> [HostLabel] {
+    [mac, "b", "c"].map { HostLabel(id: $0, name: $0, status: statuses[$0] ?? .connected) }
 }
 
-@Test func theRowsOfTheHostTheSheetActsOnHaveNoHost() {
-    #expect(state([ProjectRow(path: "/w/web", name: "web", repo: nil)]).items.allSatisfy { $0.host == nil })
+private func group(_ host: String) -> [SessionRow] {
+    [SessionRow(id: "s", host: host, title: "t", workspace: "w", agent: "Claude", state: .idle, updatedAt: Date(timeIntervalSince1970: 0), archived: false)]
+}
+
+@Test func theSidebarPlusOfAGroupStartsOnItsHostForEveryHostThatAnswers() {
+    let hosts = labels([:])
+    for host in [mac, "b", "c"] { #expect(hostForNewSession(in: group(host), hosts: hosts) == host) }
+}
+
+@Test func theSidebarPlusIsOffForAHostThatDoesNotAnswerAndOnForTheOthers() {
+    let hosts = labels(["b": .notAnswering])
+    #expect(hostForNewSession(in: group("b"), hosts: hosts) == nil)
+    #expect(hostForNewSession(in: group("c"), hosts: hosts) == "c" && hostForNewSession(in: group(mac), hosts: hosts) == mac)
+    // an empty group, or a host the list does not know, has none
+    #expect(hostForNewSession(in: [], hosts: hosts) == nil && hostForNewSession(in: group("ghost"), hosts: hosts) == nil)
 }

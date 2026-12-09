@@ -37,7 +37,7 @@ The sidebar's Sessions row gets the button and the chips; a host with nothing th
 Search also matches the host's name.
 
 Keep-awake is fed by This Mac's sessions alone, whichever server is in use: it is the app's, per Mac, and a session working on another host never holds this Mac awake.
-New session and its "+" stay with the server in use: starting a session on a host is a later step. Notifications, the Dock badge and the reminders now take every host, each on its own memory (a stale host counts toward nothing, its first list seeds and more than three notices of one host in one update are one banner that names it); a single banner names its host in its body when there is more than one host, and a click on a banner whose host is gone opens the window and selects nothing; a mute for each host (a switch apart from hiding it: nothing posts, counts or reminds for a muted host, and This Mac cannot be muted) and a dot on the menu-bar icon for a session that needs you on an unmuted host that answers are done.
+New session and its "+" stay with the server in use: starting a session on a host is a later step (superseded by [0080](0080-settings-configure-the-server-of-this-mac-and-the-app-has-no-server-in-use.md) step 2: New session starts on the host of what is selected or the last one used). Notifications, the Dock badge and the reminders now take every host, each on its own memory (a stale host counts toward nothing, its first list seeds and more than three notices of one host in one update are one banner that names it); a single banner names its host in its body when there is more than one host, and a click on a banner whose host is gone opens the window and selects nothing; a mute for each host (a switch apart from hiding it: nothing posts, counts or reminds for a muted host, and This Mac cannot be muted) and a dot on the menu-bar icon for a session that needs you on an unmuted host that answers are done.
 
 ## Alternatives considered
 
@@ -58,6 +58,7 @@ It made the header a dashboard, and a number that moves is worse than the dot th
 A host that does not answer shows its last state dimmed instead of disappearing, so a session can look alive that is not; the header and the strip say it.
 The Sessions badge still counts a stale session as open; only the waiting counts leave it out.
 The group "+" is shown only on the rows of the server in use, since it would start a session on that server in a folder of another host.
+Superseded by [0080](0080-settings-configure-the-server-of-this-mac-and-the-app-has-no-server-in-use.md) step 2: the "+" shows for any host that answers and starts the draft on that host.
 The shortcuts to the next and the previous session walk every host's rows, hidden hosts included.
 A host's color is not in `servers.json`, so it is not shared between the machines that connect to the same host, and a host removed leaves its color in the preference until it is overwritten (an unknown host id is ignored).
 Whole host is drawn by each line of the flat sessions list behind itself and not by a container, so the rows keep their identity as they slide between groups; the lines carry the gap under them, which is why that list has no space between its lines.

@@ -3,7 +3,7 @@ import Observation
 import Synchronization
 
 /// Where a host's sessions service is, for the client of its connection: a remote host's address is fixed when the connection is made or edited (the token read once, not at
-/// each request) and This Mac's is worked out at each request, as the Carrier folder may change. Neither reads which server is in use.
+/// each request) and This Mac's is worked out at each request, as the Carrier folder may change. Neither depends on which host the app looks at.
 final class HostAddress: Sendable {
     private let remote = Mutex<ServiceAddress?>(nil)
     private let local: @Sendable () -> ServiceAddress
@@ -37,9 +37,9 @@ final class HostAddress: Sendable {
     /// How many times the host was given a new address or token: what was read before a change is not this host's list at its new address.
     public private(set) var addressEpoch = 0
     /// What the host says it offers: its chat agents and its accounts with the name and look each has (docs/adr/server/0079). Asked when the host connects, when it says they changed and on a slow safety read;
-    /// the last answer stays while the host does not answer, and it is nil until it has. It is what the app draws a session of this host from, never the server in use's.
+    /// the last answer stays while the host does not answer, and it is nil until it has. It is what the app draws a session of this host from, never another host's.
     public private(set) var offers: HostOffers?
-    /// The client of this host's sessions service: it talks to this host whichever server is in use.
+    /// The client of this host's sessions service: it talks to this host and no other.
     @ObservationIgnored public let client: SessionsClient
 
     @ObservationIgnored private let address: HostAddress

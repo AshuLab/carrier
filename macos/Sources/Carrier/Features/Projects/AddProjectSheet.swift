@@ -7,12 +7,11 @@ import UniformTypeIdentifiers
 /// The shared sheet for choosing a folder or project (docs/specs/projects.md, "Add project"): one search/path field, the projects and then
 /// the person's repositories that are not projects, a pasted GitHub address or a search over the repositories (cloned with the host, the list showing the clone), drag and drop,
 /// keyboard navigation, Open a folder… and New project…, which swaps the sheet for a form (a name and where it is made). Driven by `ProjectSheetMode`:
-/// in Settings a choice acts at once; in New session (`newSession` is the draft) a choice only fills its plan, and nothing is cloned or written until the
-/// first message is sent.
+/// in Settings (Add project, which is This Mac's) a choice acts at once; in New session (`newSession` is the draft) a choice only fills its plan, and nothing is cloned or written until the
+/// first message is sent, on the host the draft starts on (`projectSheetHosts`).
 struct AddProjectSheet: View {
     @Environment(\.pieceTheme) var theme
     let mode: ProjectSheetMode
-    let model: ProjectsModel
     var openProject: (String) -> Void = { _ in }
     var newSession: NewSessionModel?
     /// Opens the Health tab of Settings, for the reason `gh` gives when it blocks the repositories.
@@ -39,7 +38,7 @@ struct AddProjectSheet: View {
     /// What the host's listing says of the name typed in the New project… form.
     @State var nameCheck: NewProjectNameCheck = .idle
     @State var making = false
-    /// Counts the times the host in use changed, so the sheet reads the new one again.
+    /// Counts the times the draft's host was changed in the sheet, so the sheet reads the new one again.
     @State var hostEpoch = 0
     /// Whether the list shows the projects of every host (the default) or only the one the sheet acts on.
     @State var showAll = true
@@ -51,7 +50,10 @@ struct AddProjectSheet: View {
     /// The listed row Tab has reached: it becomes the chosen one, so its destination line opens and stays while Tab goes on to Change….
     @FocusState var focusedRowId: String?
 
-    /// The projects folder of the host the app is connected to: the draft's when it has read it, else the model's.
+    /// The projects of the host the sheet acts on: This Mac's in Add project, the draft's host's in New session.
+    var model: ProjectsModel { mode == .settings ? ProjectsModel.thisMac : (newSession?.projects ?? ProjectsModel.thisMac) }
+
+    /// The projects folder of the host the sheet acts on: the draft's when it has read it, else the model's.
     var defaultParent: String {
         guard let newSession, newSession.projectsPath.isEmpty == false else { return model.projectsPath }
         return newSession.projectsPath
@@ -73,20 +75,21 @@ struct AddProjectSheet: View {
         .sheet(isPresented: $addingHost) {
             AddRemoteHostSheet { addedHost() }.themed()
         }
-        // read once for the sheet and again when the host in use changes: New project… and the folder browser swap the chooser out, and what was read stays
+        // read once for the sheet and again when the draft's host is changed in it: New project… and the folder browser swap the chooser out, and what was read stays
         .task(id: hostEpoch) {
-            // step 2: the server in use's client; the sheet's own host replaces it.
-            let host = SessionsClient()
+            // the model and the client are the acting host's: This Mac's in Add project, so nothing here asks another host (the draft reloads itself when its host changes)
+            let host = actingHost
             async let ready: Void = model.refresh()
             async let othersRead: Void = loadOtherHosts()
-            if hostEpoch > 0 { await newSession?.load() } else { await newSession?.openPicker() }
+            await newSession?.openPicker()
             await ready
+            guard let client else { return await othersRead }
             // the worktrees are read apart, one project after another, and a row says what asks for the person when its project's are
             async let unpushed: Void = model.refreshUnpushed()
-            let active = (try? await host.list(archived: false)) ?? []
-            let archived = (try? await host.list(archived: true)) ?? []
-            sessions = sessionRows(active + archived)
-            await loadRepositories(host)
+            let active = (try? await client.list(archived: false)) ?? []
+            let archived = (try? await client.list(archived: true)) ?? []
+            sessions = sessionRows(active + archived, host: host)
+            await loadRepositories(client)
             await unpushed
             await othersRead
         }
@@ -139,7 +142,7 @@ struct AddProjectSheet: View {
                             .buttonStyle(.link).scaledFont(12)
                         } else {
                             // the command and Health are of this Mac: another server's gh is signed in on that server
-                            Text(Copy.projectsGhOnHost(host: ServerRegistry.shared.active.displayName())).scaledFont(12).foregroundStyle(.secondary)
+                            Text(Copy.projectsGhOnHost(host: actingHostName)).scaledFont(12).foregroundStyle(.secondary)
                         }
                     }
                 }

@@ -4,7 +4,7 @@ import Foundation
 /// and over (`list`, `events`, the hello's capabilities and the updates of the sessions) goes through the one connection `SessionsLink` keeps for the address;
 /// everything else is an action, one connection per call. A host that is not there, or goes away mid-call, is `ControlError.closed`; an error reply is `.remote`.
 public struct SessionsClient: SessionsHost {
-    /// Read at each request: the person may change server, and the Carrier folder is worked out again at each connection.
+    /// Read at each request: the Carrier folder is worked out again at each connection.
     let address: () -> ServiceAddress
     /// What each session's options and commands were when the host last sent them, so the host can leave them out of the next answers.
     private let lists = ListsMemory()
@@ -14,8 +14,8 @@ public struct SessionsClient: SessionsHost {
     /// The reader of an address: the one `SessionsLink` keeps for it, except where a test brings its own (`HostConnections`' tests).
     private let links: @Sendable (ServiceAddress) -> SessionsLink
 
-    // step 2: the default address is the server in use's; it goes when the callers that have no host of their own (New session, Add project, Usage, attachments) are given one.
-    public init(address: @escaping () -> ServiceAddress = { ServerRegistry.shared.address(for: .sessions) }, configLauncher: CarrierConfigLauncher? = nil) {
+    /// A client has the address of one host and no default: the app's are `HostConnections`', and a caller that holds a host asks `HostConnections.shared.client(for:)`.
+    public init(address: @escaping () -> ServiceAddress, configLauncher: CarrierConfigLauncher? = nil) {
         self.init(address: address, configLauncher: configLauncher, links: { SessionsLink.link(for: $0) })
     }
 

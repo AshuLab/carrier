@@ -45,6 +45,11 @@ extension MessageBox {
     /// Dropped files become chips, the ones already there kept once. Only what is a file of the Mac counts, and each is copied into Carrier's own
     /// folder at once, so the message keeps its file when the original is moved or deleted.
     func attach(_ urls: [URL]) -> Bool {
+        // the copy goes to this Mac's folder and the message carries its path: a host that is not This Mac cannot read it, so nothing is attached and the person is told
+        if let refusal = attachRefusal, urls.contains(where: \.isFileURL) {
+            attachNotice = refusal
+            return true
+        }
         let fresh = urls.filter(\.isFileURL).filter { url in attachments.contains { $0.source == url.standardizedFileURL.path } == false }.map { attachedCopy(of: $0, carrierFolder: carrier) }
         guard fresh.isEmpty == false else { return false }
         endWalk()

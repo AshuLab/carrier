@@ -25,6 +25,7 @@ A host that never answered, or does not answer now, makes nothing disappear.
 
 The client that owns a session is found by its key (`HostConnections.client(for:)`), bound to that host and never to the server in use, and nil when the host is gone.
 The server in use stays only as the view that today's windows read, until a step shows every host.
+Superseded by [0080](0080-settings-configure-the-server-of-this-mac-and-the-app-has-no-server-in-use.md) step 2: the server in use no longer exists.
 
 ## Alternatives considered
 

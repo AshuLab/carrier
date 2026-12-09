@@ -73,23 +73,24 @@ private func projectRows(_ language: Language = english) -> [PaletteRow] {
 
 @Test func theFirstMessageStepOpensTheDraftWithTheProjectChosen() {
     var opened: [String] = []
-    let context = PaletteContext(shell: WindowShell(), showSettings: { _, _ in }, startNewSession: { opened.append($0) })
+    let context = PaletteContext(shell: WindowShell(), showSettings: { _, _ in }, startNewSession: { path, host in opened.append("\(host)|\(path)") })
     let step = projectRows().first { $0.title == "carrier" }?.step
     #expect(step?.field == "First message…")
     guard case .message(let message)? = step?.content else { Issue.record("no message step"); return }
     message.openDraft(context)
-    #expect(opened == ["/tmp/code/carrier"])
+    #expect(opened == ["this-mac|/tmp/code/carrier"])
 }
 
 @Test func theFirstMessageStepSendsTheTextForTheProjectAndGivesBackWhatTheDraftSaid() async {
     var asked: [[String]] = []
-    var answer = PaletteStart.started("abc")
-    let context = PaletteContext(shell: WindowShell(), showSettings: { _, _ in }, startSession: { folder, text in asked.append([folder, text]); return answer })
+    let key = SessionKey(host: "this-mac", id: "abc")
+    var answer = PaletteStart.started(key)
+    let context = PaletteContext(shell: WindowShell(), showSettings: { _, _ in }, startSession: { folder, host, text in asked.append([host, folder, text]); return answer })
     guard case .message(let message)? = projectRows().first(where: { $0.title == "carrier" })?.step?.content else { Issue.record("no message step"); return }
-    #expect(await message.send(context, "fix it") == .started("abc"))
+    #expect(await message.send(context, "fix it") == .started(key))
     answer = .refused("Restart the host")
     #expect(await message.send(context, "again") == .refused("Restart the host"))
-    #expect(asked == [["/tmp/code/carrier", "fix it"], ["/tmp/code/carrier", "again"]])
+    #expect(asked == [["this-mac", "/tmp/code/carrier", "fix it"], ["this-mac", "/tmp/code/carrier", "again"]])
     #expect(message.title == "Opens the draft" && message.titleWithText == "Starts a session" && message.starting == "Starting the session…")
     guard case .message(let spanishMessage)? = projectRows(spanish).first?.step?.content else { Issue.record("no message step"); return }
     #expect(spanishMessage.titleWithText == "Inicia una sesión" && spanishMessage.starting == "Iniciando la sesión…")
@@ -104,7 +105,7 @@ private func projectListRows(_ language: Language = english) -> [PaletteRow] {
 @Test func commandReturnOnAProjectRowLeadsToTheFirstMessageOfThatProjectAndReturnStillOpensItsPage() {
     var opened: [(SettingsPage?, SettingsPlace?)] = []
     var drafts: [String] = []
-    let context = PaletteContext(shell: WindowShell(), showSettings: { opened.append(($0, $1)) }, startNewSession: { drafts.append($0) })
+    let context = PaletteContext(shell: WindowShell(), showSettings: { opened.append(($0, $1)) }, startNewSession: { path, _ in drafts.append(path) })
     guard let row = projectListRows().first(where: { $0.title == "carrier" }) else { Issue.record("no project row"); return }
     // Return runs the row as before and opens no step
     #expect(row.step == nil)
@@ -120,10 +121,11 @@ private func projectListRows(_ language: Language = english) -> [PaletteRow] {
 
 @Test func theStepCommandReturnLeadsToStartsTheSessionInTheProjectOfTheRow() async {
     var asked: [[String]] = []
-    let context = PaletteContext(shell: WindowShell(), showSettings: { _, _ in }, startSession: { folder, text in asked.append([folder, text]); return .started("abc") })
+    let key = SessionKey(host: "this-mac", id: "abc")
+    let context = PaletteContext(shell: WindowShell(), showSettings: { _, _ in }, startSession: { folder, _, text in asked.append([folder, text]); return .started(key) })
     guard case .message(let message)? = projectListRows().first(where: { $0.title == "docs-site" })?.create?.content else { Issue.record("no first message step"); return }
     #expect(message.plan.first?.value == "docs-site" && message.plan[1].value == "claude")
-    #expect(await message.send(context, "hello") == .started("abc"))
+    #expect(await message.send(context, "hello") == .started(key))
     #expect(asked == [["/tmp/code/docs-site", "hello"]])
 }
 

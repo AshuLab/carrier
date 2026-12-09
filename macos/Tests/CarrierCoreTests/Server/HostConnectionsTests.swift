@@ -64,7 +64,7 @@ private func until(_ done: @escaping @MainActor () -> Bool) async -> Bool {
 @MainActor @Test func theConnectionsAreThisMacAndOneForEachRegisteredHostInOrder() throws {
     let registry = registry()
     let hosts = connections(registry)
-    #expect(hosts.connections.map(\.id) == ["this-mac"] && hosts.thisMac.isLocal && hosts.inUse === hosts.thisMac)
+    #expect(hosts.connections.map(\.id) == ["this-mac"] && hosts.thisMac.isLocal)
     let first = try registry.add(name: "A", address: "ws://127.0.0.1:1", token: "")
     let second = try registry.add(name: "B", address: "ws://127.0.0.1:2", token: "")
     #expect(hosts.connections.map(\.id) == ["this-mac", first.id.uuidString, second.id.uuidString])
@@ -211,17 +211,12 @@ private func until(_ done: @escaping @MainActor () -> Bool) async -> Bool {
     let first = try add(registry, one, name: "One"), second = try add(registry, two, name: "Two")
     let (a, b) = (try #require(hosts.connection(for: first.id.uuidString)), try #require(hosts.connection(for: second.id.uuidString)))
     let expected = try await hosts.thisMac.client.list(archived: false).map(\.id)
-    for active in [ServerChoice.remote(first), .remote(second), .thisMac] {
-        registry.select(active)
-        #expect(hosts.inUse.id == active.id)
-        #expect(try await a.client.list(archived: false).map(\.id) == ["one"])
-        #expect(try await b.client.list(archived: false).map(\.id) == ["two"])
-        #expect(try await hosts.thisMac.client.list(archived: false).map(\.id) == expected)
-        // the client a later step is given for a host id is that host's own
-        #expect(try await hosts.host(for: second.id.uuidString)?.list(archived: false).map(\.id) == ["two"])
-    }
-    // a host the registry no longer lists still gets a client of its own address, never the server in use's
-    registry.select(.remote(second))
+    #expect(try await a.client.list(archived: false).map(\.id) == ["one"])
+    #expect(try await b.client.list(archived: false).map(\.id) == ["two"])
+    #expect(try await hosts.thisMac.client.list(archived: false).map(\.id) == expected)
+    // the client a step is given for a host id is that host's own
+    #expect(try await hosts.host(for: second.id.uuidString)?.list(archived: false).map(\.id) == ["two"])
+    // a host the registry no longer lists still gets a client of its own address, never another host's
     registry.remove(first)
     #expect(try await hosts.client(for: .remote(first)).address() != hosts.client(for: .remote(second)).address())
 }

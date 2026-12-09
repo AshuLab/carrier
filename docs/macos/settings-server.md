@@ -46,4 +46,4 @@ The page asks `carrier server status --json` when it opens and every ten seconds
 ## Not yet
 
 The uptime, a pairing code instead of copying the token, and a server that is more than the sessions service (a terminal service) wait for the parent process that supervises its children ([ADR 0068](../adr/server/0068-the-server-is-layered-into-protocol-connection-and-services-and-a-front-end-reaches-it-locally-or-remotely.md)).
-The Remote Hosts page still chooses one server at a time.
+The Remote Hosts page chooses no server for the app: every host added stays connected.

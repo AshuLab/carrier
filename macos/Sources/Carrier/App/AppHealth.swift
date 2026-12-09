@@ -1,17 +1,27 @@
 import Foundation
 import CarrierCore
 
-/// What the Settings pages of This Mac's server hold. Every client here is This Mac's host connection's, never the server in use's (docs/adr/server/0080): with a remote host in view they
+/// What the Settings pages of This Mac's server hold. Every client here is This Mac's host connection's (docs/adr/server/0080): with a remote host in view they
 /// still ask and write This Mac, and with This Mac not answering a write is refused in words, never sent to another host.
 enum AppHealth {
     /// This Mac's health (the Health page's git, `gh` and agents), asked when the app opens, when it comes forward and on Check again.
     @MainActor static let store = HealthStore(host: HostConnections.shared.thisMac.client)
-    // step 2: the draft goes to the server in use, so it reads that host's health; it goes when the draft is given the host it starts on.
-    @MainActor static let draft = HealthStore(host: SessionsClient())
-    /// Asks the health the app holds: This Mac's and the draft's.
+    /// The health a New session draft reads for the host it starts on: This Mac's is the Health page's, another host's is its own, made when a draft first starts there.
+    @MainActor private static var remoteDrafts: [String: HealthStore] = [:]
+    @MainActor static func draftHealth(of host: String) -> HealthStore? {
+        if host == ServerChoice.thisMacID { return store }
+        if let known = remoteDrafts[host] { return known }
+        guard let client = HostConnections.shared.host(for: host) else { return nil }
+        let made = HealthStore(host: client)
+        remoteDrafts[host] = made
+        // its first answer: the draft shows what is missing on that host as soon as it starts there
+        Task { await made.check(.open) }
+        return made
+    }
+    /// Asks the health the app holds: This Mac's and each remote host a draft has started on.
     @MainActor static func check(_ moment: HealthMoment) async {
         await store.check(moment)
-        await draft.check(moment)
+        for draft in remoteDrafts.values { await draft.check(moment) }
     }
     /// The Providers page's state: asked when the app opens too, to write `providers.json` the first time.
     @MainActor static let providers = ProvidersStore(host: HostConnections.shared.thisMac.client.launching(config: .app))

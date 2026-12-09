@@ -16,7 +16,7 @@ struct ProviderTab: Identifiable {
 /// the careful default). It opens the panel: the providers as tabs, that provider's models, and a slider each for the reasoning and the access.
 struct ComposerMenuButton: View {
     @Environment(\.pieceTheme) private var theme
-    /// The host whose agents the panel lists: the session's host, or the server in use for the draft of a new session (docs/adr/server/0079).
+    /// The host whose agents the panel lists: the session's host, or the draft's host for a new session (docs/adr/server/0079).
     let host: String
     let providers: [ProviderTab]
     let agent: String

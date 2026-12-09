@@ -47,8 +47,8 @@ extension AddProjectSheet {
             try? await Task.sleep(for: .milliseconds(400))
             guard Task.isCancelled == false else { return }
             do {
-                // step 2: the server in use's; the sheet's own host replaces it.
-                let seen = try await SessionsClient().repoBranches(repo)
+                guard let client else { return }
+                let seen = try await client.repoBranches(repo)
                 github.visibility[key] = .visible
                 if let isPrivate = seen.isPrivate { github.found[key] = AvailableRepo(name: repo, isPrivate: isPrivate, about: seen.about) }
             } catch ControlError.remote(let refusal) {

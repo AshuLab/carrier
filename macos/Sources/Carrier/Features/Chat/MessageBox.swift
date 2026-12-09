@@ -35,6 +35,10 @@ struct MessageBox<Selects: View>: View {
     var dictateRequest = 0
     /// The messages the person sent in this session, oldest first, read when Up starts a walk back through them; none when there is nothing to walk (the draft).
     var history: () -> [String] = { [] }
+    /// Why a file of this Mac cannot be attached here, in words: the session is on another host, which cannot read a path on this Mac. Nil when files can be attached.
+    var attachRefusal: String?
+    /// What was said of a refused file, until a file is accepted or the host changes.
+    @State var attachNotice: String?
     /// What goes beside the microphone: the ring of the context and the limits in an open session; nothing in the draft, which has neither yet.
     var meter: AnyView?
     var send: () -> Void
@@ -199,6 +203,7 @@ struct MessageBox<Selects: View>: View {
             if let failure = dictation.session.failure(for: dictationOwner) {
                 ProblemNotice(title: Copy.chatDictationFailed(), detail: failure.cause, failed: true)
             }
+            if let attachNotice, attachRefusal != nil { ProblemNotice(sentences: attachNotice) }
         }
         // a walk that ends by typing keeps the message being edited with its files and texts, and what the box held before is added after them
         .onChange(of: walk.walking) { _, walking in

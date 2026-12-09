@@ -20,16 +20,16 @@ public struct PaletteContext {
     public let systemIsDark: Bool
     /// Opens a new standalone terminal, in the group when it has an id.
     public let newTerminal: (UUID?) -> Void
-    /// Opens the draft of a new session with the folder chosen, nothing created.
-    public let startNewSession: (String) -> Void
-    /// Starts a session in a folder with a first message, through the palette's own draft.
-    public let startSession: (String, String) async -> PaletteStart
+    /// Opens the draft of a new session with the folder chosen on the host it is on (the folder, then the host's id), nothing created.
+    public let startNewSession: (String, String) -> Void
+    /// Starts a session in a folder of a host with a first message (the folder, the host's id, the message), through the palette's own draft.
+    public let startSession: (String, String, String) async -> PaletteStart
 
     public init(
         shell: WindowShell, showSettings: @escaping (SettingsPage?, SettingsPlace?) -> Void, perform: ((ShortcutAction) -> Void)? = nil,
         terminal: @escaping (PaletteTerminalAction) -> Void = { _ in }, app: @escaping (PaletteAppAction) -> Void = { _ in },
         preferences: AppPreferences = AppPreferences(), systemIsDark: Bool = false, newTerminal: @escaping (UUID?) -> Void = { _ in },
-        startNewSession: @escaping (String) -> Void = { _ in }, startSession: @escaping (String, String) async -> PaletteStart = { _, _ in .refused("") }
+        startNewSession: @escaping (String, String) -> Void = { _, _ in }, startSession: @escaping (String, String, String) async -> PaletteStart = { _, _, _ in .refused("") }
     ) {
         self.shell = shell
         self.showSettings = showSettings

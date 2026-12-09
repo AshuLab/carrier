@@ -133,7 +133,7 @@ private struct ArchiveRow: View {
     var body: some View {
         let active = hovered || actionsFocused
         HStack(alignment: .top, spacing: Tokens.Space.s12) {
-            ProjectIcon(base: row.base, name: row.workspace, colorKey: projectColorKey(row.base)).environment(\.rowActive, active)
+            ProjectIcon(base: row.base, host: row.host, name: row.workspace, colorKey: projectColorKey(row.base)).environment(\.rowActive, active)
             VStack(alignment: .leading, spacing: Tokens.Space.s3) {
                 HStack(spacing: Tokens.Space.s6) {
                     Text(row.title).scaledFont(13, weight: .medium).lineLimit(1).truncationMode(.tail)

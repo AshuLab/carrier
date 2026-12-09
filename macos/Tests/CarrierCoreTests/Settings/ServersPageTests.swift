@@ -6,56 +6,50 @@ private let home = ServerRecord(id: UUID(), name: "Mac de casa", url: URL(string
 private let office = ServerRecord(id: UUID(), name: "Office", url: URL(string: "wss://carrier.example.com")!)
 private let choices: [ServerChoice] = [.thisMac, .remote(home), .remote(office)]
 
-@Test func thePageListsThisMacFirstThenEachServerWithItsStateAddressAndVersionAndMarksTheOneInUse() {
+@Test func thePageListsThisMacFirstThenEachServerWithItsStateAddressAndVersion() {
     let rows = serverRows(
-        choices: choices, active: .remote(home), thisMac: (.running, "0.26.0"),
+        choices: choices, thisMac: (.running, "0.26.0"),
         reach: [home.id: .connected(version: "0.25.3"), office.id: .unreachable], bundle: english.bundle, locale: english.locale)
     #expect(rows.map(\.title) == ["This Mac", "Mac de casa", "Office"])
     #expect(rows.map(\.detail) == [
         "Running · Local server · 0.26.0", "Connected · ws://100.101.102.103:47770 · 0.25.3", "Cannot reach it · wss://carrier.example.com",
     ])
     #expect(rows.map(\.tone) == [.good, .good, .bad])
-    #expect(rows.map(\.isChosen) == [false, true, false])
     #expect(rows.map(\.id) == choices.map(\.id))
 }
 
 @Test func aServerNotLookedAtYetIsBeingReadAndThisMacShowsNoVersionWhileItIsStopped() {
-    let rows = serverRows(choices: choices, active: .thisMac, thisMac: (.stopped, "0.26.0"), bundle: english.bundle, locale: english.locale)
+    let rows = serverRows(choices: choices, thisMac: (.stopped, "0.26.0"), bundle: english.bundle, locale: english.locale)
     #expect(rows.map(\.detail) == ["Stopped · Local server", "Checking… · ws://100.101.102.103:47770", "Checking… · wss://carrier.example.com"])
     #expect(rows.map(\.tone) == [.bad, .pending, .pending])
     // a connected server whose hello had no version says none
-    let noVersion = serverRows(choices: choices, active: .thisMac, reach: [home.id: .connected(version: nil)], bundle: english.bundle, locale: english.locale)
+    let noVersion = serverRows(choices: choices, reach: [home.id: .connected(version: nil)], bundle: english.bundle, locale: english.locale)
     #expect(noVersion[1].detail == "Connected · ws://100.101.102.103:47770")
 }
 
-@Test func thisMacIsInUseUntilAServerIsChosenAndIsTheOneRowThatCannotBeRemoved() {
-    let rows = serverRows(choices: choices, active: .thisMac, bundle: english.bundle, locale: english.locale)
-    #expect(rows.map(\.isChosen) == [true, false, false])
+@Test func thisMacIsTheOneRowThatCannotBeRemoved() {
+    let rows = serverRows(choices: choices, bundle: english.bundle, locale: english.locale)
     #expect(rows.map { $0.record?.id } == [nil, home.id, office.id])
-    #expect(serverRows(choices: [.thisMac], active: .thisMac).count == 1)
+    #expect(serverRows(choices: [.thisMac]).count == 1)
 }
 
 @Test func theRowsSayTheirWordsInSpanishAndKeepTheNameAndAddressAsTheyWereTyped() {
     let rows = serverRows(
-        choices: choices, active: .thisMac, thisMac: (.running, "0.26.0"), reach: [home.id: .connected(version: "0.26.0"), office.id: .unreachable],
+        choices: choices, thisMac: (.running, "0.26.0"), reach: [home.id: .connected(version: "0.26.0"), office.id: .unreachable],
         bundle: spanish.bundle, locale: spanish.locale)
     #expect(rows[0].title == "Esta Mac" && rows[0].detail == "En marcha · Servidor local · 0.26.0")
     #expect(rows[1].title == "Mac de casa" && rows[1].detail == "Conectado · ws://100.101.102.103:47770 · 0.26.0")
     #expect(rows[2].detail == "No se puede llegar a él · wss://carrier.example.com")
 }
 
-@Test func theRowsFollowTheRegistryWhenAServerIsAddedChosenAndRemoved() throws {
+@Test func theRowsFollowTheRegistryWhenAServerIsAddedAndRemoved() throws {
     let registry = ServerRegistry(file: StateFile(fileURL: nil, label: "servers"), tokens: MemoryTokenStore(), places: { CarrierPlaces(folder: "/tmp/cc-home") })
-    func rows() -> [ServerRow] { serverRows(choices: registry.choices, active: registry.active, bundle: english.bundle, locale: english.locale) }
+    func rows() -> [ServerRow] { serverRows(choices: registry.choices, bundle: english.bundle, locale: english.locale) }
     let record = try registry.add(name: "Mac at home", address: "mac-casa.tail1234.ts.net", token: "secret")
-    // added, and not made the one in use
-    #expect(rows().map(\.title) == ["This Mac", "Mac at home"] && rows().map(\.isChosen) == [true, false])
+    #expect(rows().map(\.title) == ["This Mac", "Mac at home"])
     #expect(rows()[1].detail == "Checking… · ws://mac-casa.tail1234.ts.net:47770")
-    registry.select(.remote(record))
-    #expect(rows().map(\.isChosen) == [false, true])
-    // removing the one in use goes back to this Mac
     registry.remove(record)
-    #expect(rows().map(\.title) == ["This Mac"] && rows().map(\.isChosen) == [true])
+    #expect(rows().map(\.title) == ["This Mac"])
 }
 
 @Test(arguments: [
@@ -204,12 +198,10 @@ private func hostRows(_ reach: [UUID: HostReach], appVersion: String = "0.27.0",
     let registry = ServerRegistry(file: StateFile(fileURL: nil, label: "servers"), tokens: tokens)
     let first = try registry.add(name: "Mac at home", address: "mac-casa.tail1234.ts.net", token: "secret")
     let other = try registry.add(name: "Office", address: "office.tail1234.ts.net", token: "")
-    registry.select(.remote(first))
     // an empty token keeps the one kept, an empty name is the host of the address
     let edited = try #require(try registry.update(first, name: " ", address: "ws://100.101.102.103:47771", token: "", icon: .cloud))
     #expect(edited.id == first.id && edited.name == "100.101.102.103" && edited.url.absoluteString == "ws://100.101.102.103:47771" && edited.icon == .cloud)
     #expect(tokens.token(for: first.id) == "secret" && registry.hasToken(for: first) && registry.hasToken(for: other) == false)
-    #expect(registry.active == .remote(edited))
     // a token typed replaces it; the order of the list stays
     _ = try registry.update(edited, name: "Home", address: "mac-casa.tail1234.ts.net", token: " fresh ", icon: .carrier)
     #expect(tokens.token(for: first.id) == "fresh" && registry.choices.map(\.id) == ["this-mac", first.id.uuidString, other.id.uuidString])

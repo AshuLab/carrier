@@ -37,12 +37,11 @@ struct NewSessionView: View {
                 box
                 if let warning = model.warning { uncommittedNotice(warning) }
                 if let reason = model.noAgentReason { ProblemNotice(sentences: reason) }
-                if model.hostOlder { ProblemNotice(sentences: model.olderHostNotice) }
-                if model.gitMissing { HealthFixButton(tool: .git, state: .missing) }
+                notices
                 if model.sendSteps.isEmpty == false { sendSteps }
                 if let refusal = model.refusal {
                     // the same banner the conversation shows for a refused send, with the line that says where to sign in when that is why
-                    FailureBannerView(banner: refusalBanner(agent: ProviderIdentityStore.shared.shortName(of: model.agent ?? "", host: model.hostId()), reason: refusal), agent: model.agent, host: model.hostId(), copyDetails: false, retry: nil)
+                    FailureBannerView(banner: refusalBanner(agent: ProviderIdentityStore.shared.shortName(of: model.agent ?? "", host: model.hostId), reason: refusal), agent: model.agent, host: model.hostId, copyDetails: false, retry: nil)
                 }
             }
             // never narrower than 320: the window asks for its smallest size with no width, and the notes under the sentence would be a word a line
@@ -68,11 +67,23 @@ struct NewSessionView: View {
         // the health arrives after the draft opened, or changes when the app comes back active: the provider follows what can be chosen
         // `git` goes missing while a worktree is chosen: back to the current folder
         .onChange(of: model.gitMissing) { Task { await model.useWorktree(false) } }
+        // a host that connects, or stops answering, changes where a draft whose host was not picked starts
+        .onChange(of: answeringHosts) { model.hostsChanged() }
         .onChange(of: model.agents) {
             model.pickAvailableAgent()
             Task { await model.loadOptions() }
         }
     }
+
+    /// What the draft says is wrong before anything is sent: no host answering, the provider, `git`.
+    @ViewBuilder private var notices: some View {
+        if model.noHostAnswers { ProblemNotice(sentences: model.noHostNotice) }
+        if model.hostOlder { ProblemNotice(sentences: model.olderHostNotice) }
+        if model.gitMissing { HealthFixButton(tool: .git, state: .missing) }
+    }
+
+    /// The hosts that answer now, in the registry's order: what the draft's host rule reads.
+    private var answeringHosts: [String] { HostConnections.shared.connections.filter { $0.reach.answers }.map(\.id) }
 
     /// "Work in <workspace> on <Current folder | New worktree>": the workspace is a chip that opens the folders, and where it works
     /// is another. A new worktree shows the name it will have (with ↻, and the name is typed over in place) and the branch it starts from;
@@ -90,8 +101,7 @@ struct NewSessionView: View {
                     )
                 }
                 .buttonStyle(SelectButtonStyle()).accessibilityLabel(Copy.newSessionWorkspace())
-                // step 2: the server in use's projects; the draft's host gives them.
-                .sheet(isPresented: $foldersOpen) { AddProjectSheet(mode: .newSession, model: ProjectsModel.shared, newSession: model, openHealth: openHealth).themed() }
+                .sheet(isPresented: $foldersOpen) { AddProjectSheet(mode: .newSession, newSession: model, openHealth: openHealth).themed() }
                 // GitHub's branches are being read, or the fetch that choosing a project starts is bringing its own up to date
                 if model.loadingBranches || model.fetching { ProgressView().controlSize(.small).accessibilityLabel(model.fetching ? Copy.newSessionFetchingBranches() : Copy.newSessionReadingBranches()) }
                 if model.folder != nil {
@@ -218,11 +228,11 @@ struct NewSessionView: View {
     private var box: some View {
         MessageBox(
             text: $model.text, attachments: $model.files, pastes: $model.pastes, placeholder: model.folder == nil ? Copy.newSessionPlaceholderNone() : Copy.newSessionPlaceholderWrite(),
-            canSend: model.canSend, canSendWithText: model.canSendWithText, sendHelp: model.canSend ? Copy.newSessionSend() : model.hostOlder ? model.olderHostNotice : model.noAgentReason ?? Copy.newSessionSendHelp(),
-            focus: $boxFocused, commands: model.agentCommands, dictationOwner: "new-session", dictateRequest: dictations, history: { NewSessionPrompts.standard.recent }, send: send
+            canSend: model.canSend, canSendWithText: model.canSendWithText, sendHelp: model.canSend ? Copy.newSessionSend() : model.noHostAnswers ? model.noHostNotice : model.hostOlder ? model.olderHostNotice : model.noAgentReason ?? Copy.newSessionSendHelp(),
+            focus: $boxFocused, commands: model.agentCommands, dictationOwner: "new-session", dictateRequest: dictations, history: { NewSessionPrompts.standard.recent }, attachRefusal: model.attachRefusal, send: send
         ) {
             ComposerMenuButton(
-                host: model.hostId(),
+                host: model.hostId,
                 providers: model.agents.map { ProviderTab(name: $0.name, icon: $0.harness, available: $0.available, note: $0.note()) }, agent: model.agent ?? "",
                 options: model.shownOptions,
                 emptyNote: model.loadingOptions ? Copy.newSessionReadingOptions() : Copy.newSessionEmptyOptions(),
@@ -241,7 +251,7 @@ struct NewSessionView: View {
         // the box has put the files and pasted texts into the message by now: what is kept is what was sent
         let message = model.text
         // the host the draft starts on now is the one this start uses, whatever the app looks at by the time it answers
-        let host = model.hostId()
+        let host = model.hostId
         Task {
             if let id = await model.send() {
                 NewSessionPrompts.standard.remember(message)

@@ -162,7 +162,7 @@ struct SessionHomeRow: View {
         let active = hovered || highlighted || snoozing
         HStack(alignment: .top, spacing: Tokens.Space.s12) {
             // a host that does not answer keeps the row's last state, with no motion
-            ProjectIcon(base: row.base, name: row.workspace, colorKey: projectColorKey(row.base), working: row.isWorking && row.stale == false, background: row.isWorking && row.state != .working)
+            ProjectIcon(base: row.base, host: row.host, name: row.workspace, colorKey: projectColorKey(row.base), working: row.isWorking && row.stale == false, background: row.isWorking && row.state != .working)
                 .environment(\.rowActive, active)
             VStack(alignment: .leading, spacing: Tokens.Space.s3) {
                 HStack(spacing: Tokens.Space.s6) {

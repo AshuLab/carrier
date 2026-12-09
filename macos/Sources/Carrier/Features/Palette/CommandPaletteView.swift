@@ -39,7 +39,7 @@ struct CommandPaletteView: View {
         let listed = sessions()
         var input = PaletteInput(selection: shell.selection, sessions: listed, terminals: terminals())
         input.carrier = PaletteApp.carrier
-        input.projects = ProjectsModel.shared.rows.map { PaletteProject($0, sessions: listed) }
+        input.projects = paletteProjects(listed)
         input.lastTerminalGroup = UUID(uuidString: lastTerminalGroup)
         let preferences = AppPreferences()
         input.defaultAgent = preferences.newSessionStart.agent
@@ -63,8 +63,8 @@ struct CommandPaletteView: View {
                 if let group { lastTerminalGroup = group.uuidString }
                 WindowController.shared.openNewTerminal(group: group)
             },
-            startNewSession: { WindowController.shared.startNewSession(in: $0, branch: nil) },
-            startSession: { await WindowController.shared.startSession(in: $0, text: $1) })
+            startNewSession: { WindowController.shared.startNewSession(in: $0, host: $1, branch: nil) },
+            startSession: { await WindowController.shared.startSession(in: $0, host: $1, text: $2) })
     }
 
     /// A row with a step opens it and the box stays. Any other closes the box first, so the keyboard is back where it was before the row goes to its place,
@@ -139,10 +139,10 @@ struct CommandPaletteView: View {
             // closed meanwhile (the dimmed window, ⌘P): the palette is gone, or a new one is open that this start knows nothing of
             guard Task.isCancelled == false else { return }
             switch result {
-            case .started(let id):
+            case .started(let key):
                 close()
-                // step 2: the palette's start answers an id; once it says its host, the key is built from that and not from the server in use.
-                shell.selection = .session(HostConnections.shared.inUse.key(for: id))
+                // the key is built from the host the start used
+                shell.selection = .session(key)
             case .refused(let reason): notSent = reason
             }
         }
@@ -307,5 +307,16 @@ private struct PaletteRowView: View {
             .padding(.vertical, Tokens.Space.s8)
         }
         .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+}
+
+extension CommandPaletteView {
+    /// The projects of every host the app reads, This Mac's first, each with the sessions of its own host; the host's name is said only when there are several.
+    @MainActor fileprivate func paletteProjects(_ sessions: [SessionRow]) -> [PaletteProject] {
+        let hosts = ServerRegistry.shared.choices
+        let projects = ProjectsHostsModel.shared
+        return hosts.flatMap { choice in
+            projects.rows(ofHost: choice.id).map { PaletteProject($0, host: choice.id, hostName: hosts.count > 1 ? choice.displayName() : nil, sessions: sessions) }
+        }
     }
 }

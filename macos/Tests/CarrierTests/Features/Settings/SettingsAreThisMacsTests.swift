@@ -31,23 +31,24 @@ private let inUseMarkers = ["inUse", "inUseId", "ServerRegistry.shared.active", 
     #expect(health.contains("HealthStore(host: HostConnections.shared.thisMac.client)"))
     #expect(health.contains("func settingsHost() -> SessionsClient { HostConnections.shared.thisMac.client }"))
     #expect(health.contains("hostIsThisMac") == false)
-    // the one default-address client left is the New session draft's health, which goes with the draft's host
-    #expect(health.components(separatedBy: "SessionsClient()").count == 2 && health.contains("static let draft = HealthStore(host: SessionsClient())"))
+    // no client is built with a default address: the draft's health is the draft's own host's (`draftHealth(of:)`), This Mac's store for This Mac
+    #expect(health.contains("SessionsClient()") == false && health.contains("static let draft") == false)
+    #expect(health.contains("static func draftHealth(of host: String) -> HealthStore?"))
     #expect(try code("Platform/EngineConfigSender+App.swift").contains("HostConnections.shared.thisMacConfigSender(launcher: .app)"))
     #expect(try code("Features/Sessions/SessionsTab.swift").contains("HostConnections.shared.thisMac.client.launching(config: .app)"))
-    #expect(try code("Features/Projects/ProjectsTab.swift").contains("static let thisMac = ProjectsModel("))
+    #expect(try code("Features/Projects/ProjectsHostsModel.swift").contains("static let thisMac = ProjectsModel("))
     #expect(try code("Features/Settings/Watching/WatchingTab.swift").contains("ProjectsModel.thisMac"))
 }
 
-@Test func theSessionsServiceOfThisMacIsStartedWhicheverServerTheAppLooksAt() throws {
+@Test func theSessionsServiceOfThisMacIsStartedWhicheverHostIsOnScreen() throws {
     let text = try code("Features/Lifecycle/SessionsHostStarter.swift")
     let start = try #require(text.range(of: "private func run(alertWhenMissing"))
     let end = try #require(text.range(of: "private func checkRemote"))
     let body = String(text[start.lowerBound..<end.lowerBound])
     #expect(body.contains("activeIsLocal") == false && body.contains("ServerRegistry") == false && body.contains("checkRemote") == false, "the open-time check and Start look after This Mac and nothing else")
-    // `ensureRunning` is the New session draft's, which still goes to the server in use: a remote one is only asked whether it answers
+    // `ensureRunning` is the New session draft's and names the draft's host: This Mac's service is started, another host is only asked whether it answers
     let ensure = try #require(text.range(of: "func ensureRunning"))
-    #expect(text[ensure.lowerBound..<start.lowerBound].contains("guard ServerRegistry.shared.activeIsLocal else { return checkRemote(done: done) }"))
+    #expect(text[ensure.lowerBound..<start.lowerBound].contains("guard host == ServerChoice.thisMacID else { return checkRemote(host, done: done) }"))
     #expect(text.contains("func checkAtOpen(done: @escaping (Bool) -> Void = { _ in }) { run(alertWhenMissing: false, done: done) }"))
     #expect(text.contains("func startThisMac(done: @escaping (Bool) -> Void) { run(alertWhenMissing: true, done: done) }"))
 }

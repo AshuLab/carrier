@@ -677,17 +677,14 @@ private func session(_ base: String, _ ago: TimeInterval, now: Date) -> SessionR
     #expect(gone.git == false && gone.workIn == [.baseFolder])
 }
 
-@Test func newSessionHereWaitsForTheServerInUseAndSaysWhyOnlyWhenTheHostIsTheReason() {
+@Test func newSessionHereStartsOnTheProjectsOwnHostAndWaitsOnlyForThatHostAndTheFolder() {
     let row = ProjectRow(path: "/p/web", name: "Web", repo: nil)
-    func ask(_ row: ProjectRow, down: Bool = false, inUse: Bool = true) -> ProjectNewSession {
-        ProjectNewSession(row: row, hostName: "Build box", hostDown: down, hostInUse: inUse, inUseName: "This Mac")
-    }
-    #expect(ask(row) == .ready && ask(row).isEnabled)
-    #expect(ask(row, inUse: false) == .otherHost(host: "Build box", inUse: "This Mac"))
-    #expect(ask(row, inUse: false).help(bundle: english.bundle, locale: english.locale) == "A session starts on the server in use, This Mac. Switch to Build box first.")
-    #expect(ask(row, down: true, inUse: false) == .hostDown && ask(row, down: true).isEnabled == false)
-    #expect(ask(ProjectRow(path: "/p/web", name: "Web", repo: nil, status: .notFound)) == .folderGone)
-    #expect(ask(row, down: true).help() == nil && ask(ProjectRow(path: "/p/web", name: "Web", repo: nil, status: .notFound)).help() == nil)
+    let gone = ProjectRow(path: "/p/web", name: "Web", repo: nil, status: .notFound)
+    #expect(ProjectNewSession(row: row, hostDown: false) == .ready && ProjectNewSession(row: row, hostDown: false).isEnabled)
+    #expect(ProjectNewSession(row: row, hostDown: true) == .hostDown && ProjectNewSession(row: row, hostDown: true).isEnabled == false)
+    #expect(ProjectNewSession(row: gone, hostDown: false) == .folderGone && ProjectNewSession(row: gone, hostDown: false).isEnabled == false)
+    // the host not answering is the reason said first
+    #expect(ProjectNewSession(row: gone, hostDown: true) == .hostDown)
 }
 
 @Test func aProjectsPlaceNamesItsHostWhenItIsNotTheOneInUseAndItsActionsScreen() {

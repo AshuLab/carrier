@@ -73,3 +73,9 @@ extension Array where Element == HostLabel {
     /// Whether the app has more than one host: only then does a window, a menu or a banner say anything about hosts.
     public var severalHosts: Bool { count > 1 }
 }
+
+/// The host a session started from the `+` of a sidebar group goes to: the host of the group's rows, when it answers. A group of a host that does not answer has no `+` (nil), and every other host's group has one.
+public func hostForNewSession(in group: [SessionRow], hosts: [HostLabel]) -> String? {
+    guard let host = group.first?.host else { return nil }
+    return hosts.contains { $0.id == host && $0.status == .connected } ? host : nil
+}

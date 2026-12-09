@@ -56,7 +56,7 @@ The agent's answer (`MarkdownView`, its tables at 12.5/13 of the size, and its l
 ## Sessions page
 
 Settings has a Sessions page (`Carrier/Features/Sessions/SessionsTab.swift`, `SettingsPage.sessions`, in the Chat group after Sidebar, "How sessions start and age out") with everything a person sets about how a session starts, ages and is deleted; the Chat page keeps only the message box and the conversation.
-Its groups are New sessions ("Starts with", the provider, model, reasoning and access a new session opens with, "Work in", the base folder or a new worktree, and "Start from", where a new worktree is cut), Idle sessions, Archive and delete, With these ages and Reset.
+Its groups are New sessions ("Starts with", the provider, model, reasoning and access a new session opens with, picked from This Mac's models (`ModelCatalog.catalog(forHost:)`), "Work in", the base folder or a new worktree, and "Start from", where a new worktree is cut), Idle sessions, Archive and delete, With these ages and Reset.
 "Start from" is the sessions service's `worktreeStart` in `sessions.json`: Remote branch (latest), which is what the row shows when the file does not say, or Local branch.
 A change is saved as it is made (the `editSessionsSettings` request: Carrier's own code keeps the file's other keys, leaves Remote out of the file and never overwrites a file that is not a JSON object), and `worktreeStart(chatJSON:)` reads it back (`remote` when the key is missing or is not one of the two values).
 The row is off, with the words "Only for a new worktree", while "Work in" is the base folder (`worktreeStartOffReason`), and on again when it is a new worktree; it stays in the search while it is off.

@@ -1,6 +1,6 @@
 import Foundation
 
-/// What one host says it offers: its chat agents and its accounts, as of one answer (docs/adr/server/0079). The app keeps one for each host, never one for "the server in use", and looks an
+/// What one host says it offers: its chat agents and its accounts, as of one answer (docs/adr/server/0079). The app keeps one for each host and looks an
 /// agent's account, tool, look and short name up in the offers of the host that owns the session it draws, so a session of another host has the identity its own host gave it.
 public struct HostOffers: Equatable {
     /// The revision the host gave this answer (`offers`, capability `offers`); nil when the host does not say one: an older host, whose answer is the chat agents alone.

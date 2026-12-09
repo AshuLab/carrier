@@ -165,7 +165,7 @@ import Observation
     /// Counts the sends, so a poll that began before one does not tell the model the agent is idle when it is not.
     @ObservationIgnored var sends = 0
 
-    /// Finds the host that owns the session, by its key, at each call: the conversation never talks to the server in use.
+    /// Finds the host that owns the session, by its key, at each call: the conversation talks only to that host.
     @ObservationIgnored private let hosts: SessionHosts
     /// What each agent offers, kept by the app: the panel lists the picked agent's from it.
     @ObservationIgnored let offers: AgentOfferStore

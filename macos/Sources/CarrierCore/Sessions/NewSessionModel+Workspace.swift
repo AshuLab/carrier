@@ -90,7 +90,8 @@ extension NewSessionModel {
         verifiedName = nil
         nameState = .suggesting
         chosenStart = nil
-        settingStart = worktreeStart(sessionsJSON: (try? readSessionsConfig()) ?? nil)
+        // `sessions.json` read here is This Mac's: a host that is not This Mac's has no request to read its own yet (step 4 moves the setting into the server), so its draft starts from the documented default
+        settingStart = hostId == ServerChoice.thisMacID ? worktreeStart(sessionsJSON: (try? readSessionsConfig()) ?? nil) : defaultWorktreeStart
     }
 
     /// The branch the worktree starts from, nil when none is known and the person is asked.

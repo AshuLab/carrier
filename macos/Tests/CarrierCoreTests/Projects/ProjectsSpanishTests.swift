@@ -215,7 +215,7 @@ private func temporaryFolder() throws -> String {
 @Test func theSheetSaysItsModesInSpanish() {
     let settings = ProjectSheetMode.settings, newSession = ProjectSheetMode.newSession
     #expect(settings.title(bundle: b, locale: l) == "Añadir proyecto" && newSession.title(bundle: b, locale: l) == "Elige dónde trabajar")
-    #expect(settings.subtitle(bundle: b, locale: l) == "Elige un proyecto, un repositorio de GitHub o una carpeta. Se añade a los proyectos del servidor en uso.")
+    #expect(settings.subtitle(bundle: b, locale: l) == "Elige un proyecto, un repositorio de GitHub o una carpeta. Se añade a los proyectos de esta Mac.")
     #expect(newSession.subtitle(bundle: b, locale: l).hasPrefix("Elige un proyecto, un repositorio de GitHub o una carpeta."))
     #expect(settings.fieldPlaceholder(bundle: b, locale: l) == "Pega una dirección de GitHub, busca o escribe una ruta…")
     #expect([settings, newSession].map { $0.folderActionTitle(bundle: b, locale: l) } == ["Añadir", "Usar"])
@@ -338,7 +338,7 @@ private func temporaryFolder() throws -> String {
     #expect(Copy.projectsDismissClone(repo: "acme/web", bundle: b, locale: l) == "Descartar la clonación fallida de acme/web")
     #expect(Copy.projectsDetailFolderGone(host: "Esta Mac", bundle: b, locale: l) == "La carpeta ya no está en Esta Mac.")
     #expect(Copy.projectsDetailHostDown(host: "Build box", bundle: b, locale: l) == "Build box no responde. Esto es lo último que dijo; los cambios esperan hasta que responda.")
-    #expect(Copy.projectsNewSessionOtherHost(inUse: "Esta Mac", host: "Build box", bundle: b, locale: l) == "Una sesión empieza en el servidor en uso, Esta Mac. Cambia antes a Build box.")
+    #expect(Copy.attachOnlyThisMac(host: "Build box", bundle: b, locale: l) == "Un archivo de esta Mac no se puede adjuntar a una sesión en Build box: no puede leerlo. Escribe lo que necesita en el mensaje, o inicia la sesión en esta Mac.")
     #expect(Copy.projectsOfferDetail(name: "Web", bundle: b, locale: l) == "Cuando eliges dónde trabajar, Web está en la lista")
     #expect(Copy.projectsRemoveDetailOnHost(host: "Build box", bundle: b, locale: l) == "Su carpeta, sus worktrees y sus sesiones se quedan en Build box.")
     #expect(Copy.projectsRemoveDetailDisk(name: "Web", bundle: b, locale: l) == "Saca Web de Carrier, y también sus archivos si lo eliges")

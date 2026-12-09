@@ -194,12 +194,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
         }
         watchSessions()
-        // a project's name and icon show in the sidebar and its cards, so the file is followed for the life of the app (ponytail: a slow poll of a small file)
+        // a project's name and icon show in the sidebar and its cards, so This Mac's file is followed for the life of the app (ponytail: a slow poll of a small file)
         Task { @MainActor in
             WindowController.shared.followProjects()
             WindowController.shared.followHosts()
-            await ProjectsModel.shared.follow(every: .seconds(3))
+            await ProjectsModel.thisMac.follow(every: .seconds(3))
         }
+        // the remote hosts' lists, which the sidebar's tiles and the palette draw from, are read slower and only for the hosts that were added
+        Task { @MainActor in await ProjectsHostsModel.shared.followRemotes() }
         // the app lives on with its window closed, so a timer here is enough for the reminders
         let reminders = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { _ in NotificationWatcher.app.remind() }
         // a reminder is not due to the second: the system may fold this wake-up into others
@@ -229,7 +231,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// The chat sessions notify with the window closed, so they are read for the life of the app, beside the engine's monitor. The menu, the notifications, the Dock badge and the reminders take the sessions of every host (docs/adr/server/0078),
     /// each host on its own memory in the watcher; the list of a host that does not answer is not an event: its last list is kept, counts toward nothing, and the next answer is compared to it. A host removed or given a new address
     /// is told by `AllSessions` at once, and the watcher forgets it then. What each change does is `SessionsPipeline` (tested with fakes); this only connects the real pieces.
-    /// The Mac's keep-awake is fed by This Mac's sessions alone, whichever server is in use (`keepAwakeWorking`): a session working on another host never holds this Mac awake.
+    /// The Mac's keep-awake is fed by This Mac's sessions alone, (`keepAwakeWorking`): a session working on another host never holds this Mac awake.
     private func watchSessions() {
         Task { @MainActor in
             let pipeline = SessionsPipeline(

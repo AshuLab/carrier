@@ -29,7 +29,7 @@ struct SessionsTabView: View {
     @AppStorage(Preference.chatNewSessionEffort) private var startEffort
     @AppStorage(Preference.chatNewSessionAccess) private var startAccess
     @AppStorage(Preference.chatNewSessionWorkIn) private var workIn
-    private let catalog = ModelCatalog.shared
+    private let catalog = ModelCatalog.thisMac
 
     private var startAccounts: [PickerAccount] { startPickerAccounts(catalog) }
 

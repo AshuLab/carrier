@@ -3,7 +3,7 @@ import Foundation
 import Observation
 
 /// The projects the host keeps, kept in step with it: the rows come from `listProjects` and nothing is read from this Mac's disk (ADR 0069), so the page and the sheets show the
-/// server the app is connected to, local or remote. It follows what another process writes by asking again. A `projects.json` that does not match its schema gives no rows and its
+/// host the model is made for, local or remote: one model for each host. It follows what another process writes by asking again. A `projects.json` that does not match its schema gives no rows and its
 /// problem; a host that cannot answer leaves the last rows and says so in `hostProblem`. A change is a request to the sessions service, or to `carrier config` when the host cannot take
 /// it (ProjectsRequests.swift): the app never writes the file, and each change waits for the answer.
 @MainActor @Observable public final class ProjectsModel {
@@ -42,7 +42,7 @@ import Observation
     @ObservationIgnored let host: SessionsHost
     /// The pictures of the projects' icons, asked of the host and kept (`ProjectIconImages`).
     public let iconImages: ProjectIconImages
-    /// Whether the host is this Mac's: only then are a folder dropped from Finder, a folder panel and the Trash possible. Each model says its own host's, so a page opened on a server that is not the one in use is right too.
+    /// Whether the host is this Mac's: only then are a folder dropped from Finder, a folder panel and the Trash possible. Each model says its own host's.
     @ObservationIgnored private let isLocal: () -> Bool
     @ObservationIgnored private let name: () -> String
     /// The language of the words the model says (the failures and the problems): the app's, unless a test says another.
@@ -61,8 +61,8 @@ import Observation
     /// The server's name as the person knows it (This Mac, or what they called a remote one): what a question about its disk says.
     public var hostName: String { name() }
 
-    /// `isLocal` says whether `host` is this Mac's and `name` what it is called, which only the one that made the host knows: the model of the server in use passes the registry's answers for the server in use, the model of another server its own.
-    public init(host: SessionsHost = SessionsClient(), bundle: Bundle? = nil, locale: Locale = .current, isLocal: @escaping () -> Bool, name: @escaping () -> String) {
+    /// `isLocal` says whether `host` is this Mac's and `name` what it is called, which only the one that made the host knows.
+    public init(host: SessionsHost, bundle: Bundle? = nil, locale: Locale = .current, isLocal: @escaping () -> Bool, name: @escaping () -> String) {
         self.bundle = bundle
         self.locale = locale
         self.host = host
@@ -107,7 +107,7 @@ import Observation
     public nonisolated static func interval(local: Duration, hostIsLocal: Bool) -> Duration { hostIsLocal ? local : max(local, .seconds(15)) }
 
     /// Reads now and then again each `interval`, until the task is cancelled; `interval` is the pace for a host on this Mac, and a remote one is asked less often (`interval(local:hostIsLocal:)`),
-    /// chosen at each turn because the person may change server. The host is asked for its clones once, and again at each turn only while one is running, so a page with none open does not
+    /// chosen at each turn. The host is asked for its clones once, and again at each turn only while one is running, so a page with none open does not
     /// talk to it. ponytail: a poll of a small list, which also sees an edit made in place; a push from the host if it ever costs.
     public func follow(every interval: Duration = .seconds(1)) async {
         // the projects first: the figures are asked of their folders

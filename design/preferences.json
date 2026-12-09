@@ -52,6 +52,7 @@
   "chat.newSession.effort": { "type": "string", "default": "", "page": "sessions" },
   "chat.newSession.access": { "type": "string", "default": "", "page": "sessions" },
   "chat.newSession.workIn": { "values": ["baseFolder", "newWorktree"], "swift": "WorkIn", "default": "baseFolder", "page": "sessions" },
+  "newSession.lastHost": { "type": "string", "default": "", "page": "none" },
   "notify.needsYou": { "type": "bool", "default": true, "page": "notifications" },
   "notify.readyForTest": { "type": "bool", "default": true, "page": "notifications" },
   "notify.problem": { "type": "bool", "default": false, "page": "notifications" },

@@ -3314,6 +3314,30 @@ public enum Copy {
         String(localized: "chatNoticeActionWentOn", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func chatForkedTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatForkedTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatForkedTurn(turn: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatForkedTurn \(turn)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatForkedWithoutFiles(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatForkedWithoutFiles", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatNoticeForkByHandoff(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatNoticeForkByHandoff", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatNoticeForkLeftOut(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatNoticeForkLeftOut", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatNoticeForkWillLack(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatNoticeForkWillLack", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func chatContinue(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "chatContinue", bundle: bundle ?? carrierResources, locale: locale)
     }

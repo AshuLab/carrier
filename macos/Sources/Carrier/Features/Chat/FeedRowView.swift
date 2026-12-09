@@ -86,8 +86,11 @@ struct FeedRowView: View, Equatable {
             EmptyView() // drawn over the message box, never in the feed (`visibleFeed`)
         case .decided(_, let text, let allow):
             ApprovalDecidedView(text: text, allow: allow)
-        case .line(_, let text, let whole):
-            Text(text).codeFont(12).foregroundStyle(.secondary).lineLimit(whole ? nil : 2).textSelection(.enabled)
+        case .line(_, let text):
+            Text(text).codeFont(12).foregroundStyle(.secondary).lineLimit(2).textSelection(.enabled)
+        case .forked(_, let from, let turn, let filesRewound):
+            ContextCutDivider(glyph: .gitBranch, title: Copy.chatForkedTitle(), notes: [from, Copy.chatForkedTurn(turn: turn)],
+                              detail: filesRewound ? nil : Copy.chatForkedWithoutFiles(), tint: filesRewound ? nil : .orange, arrives: arrives)
         case .notice(_, .conversationLost, let text):
             ContextCutDivider(glyph: .warning, title: HostNotice.conversationLost.title(), detail: text, tint: .orange, arrives: arrives)
         case .notice(_, let notice, let text):

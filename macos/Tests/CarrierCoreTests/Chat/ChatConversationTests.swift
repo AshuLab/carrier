@@ -19,7 +19,8 @@ private func texts(_ rows: [FeedRow]) -> [String] {
         case .tools(_, let group): "tools: \(group.title(bundle: english.bundle, locale: english.locale)) | \(group.summary(bundle: english.bundle, locale: english.locale))"
         case .approval(_, let card): "card: \(card.question) | \(card.arg ?? "") | \(card.choices.map(\.label).joined(separator: " / "))"
         case .decided(_, let text, let allow): "\(allow ? "allowed" : "declined"): \(text)"
-        case .line(_, let text, _): "line: \(text)"
+        case .line(_, let text): "line: \(text)"
+        case .forked(_, let from, let turn, let filesRewound): "forked from \(from) at \(turn)\(filesRewound ? "" : ", files kept")"
         case .notice(_, let notice, let text): "notice \(notice): \(text)"
         case .switched(_, let switched): "switched: \(switched.from) -> \(switched.to)"
         case .switching(_, let switched): "switching: \(switched.from) -> \(switched.to)"
@@ -2610,12 +2611,14 @@ private func asked(_ id: Int) -> ChatEvent { ChatEvent(id: id, at: id, kind: "us
     #expect(preparationSteps([step(1, "running")], preparation: .running, bundle: spanish.bundle, locale: spanish.locale).map(\.line) == ["Restaurando los archivos…"])
 }
 
-@Test func aForksNoticesAreDrawnFromTheirCodeAndNeverCut() {
+@Test func aForkIsACutThatNamesItsSourceAndWhatItLacksIsACard() {
     var forked = ChatEvent(id: 1, at: 1, kind: "notice", text: "stored words", code: "session.notice.forkedWithoutFiles")
     forked.params = ["title": "The task", "turn": 2]
-    let other = ChatEvent(id: 2, at: 2, kind: "notice", text: "new conversation")
-    #expect(chatFeed([forked, other], bundle: english.bundle, locale: english.locale) == [
-        .line(id: "e1", text: "Forked from \"The task\" at the end of its turn 2. The files are not rewound: this fork works in the same folder, with the conversation alone.", whole: true),
-        .line(id: "e2", text: "new conversation"),
+    let lacks = ChatEvent(id: 2, at: 2, kind: "notice", text: "demo.mov was left out", code: "session.notice.forkLeftOut")
+    let other = ChatEvent(id: 3, at: 3, kind: "notice", text: "new conversation")
+    #expect(chatFeed([forked, lacks, other], bundle: english.bundle, locale: english.locale) == [
+        .forked(id: "e1", from: "The task", turn: 2, filesRewound: false),
+        .notice(id: "e2", .forkLeftOut, text: "demo.mov was left out"),
+        .line(id: "e3", text: "new conversation"),
     ])
 }

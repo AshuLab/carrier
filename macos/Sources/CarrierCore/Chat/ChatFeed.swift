@@ -125,8 +125,9 @@ public func chatFeed(
             // said by the host (a resume that began a new conversation): a notice, never the banner of a failed turn; a change of agent is its own row
             release()
             if let switched = event.switched { rows.append(.switched(id: id, switched)) }
+            else if let forked = forkedRow(id: id, event) { rows.append(forked) }
             else if let text = event.shown(event.text, bundle: bundle, locale: locale) {
-                rows.append(HostNotice(code: event.code).map { .notice(id: id, $0, text: text) } ?? .line(id: id, text: text, whole: isForkNotice(event)))
+                rows.append(HostNotice(code: event.code).map { .notice(id: id, $0, text: text) } ?? .line(id: id, text: text))
             }
         default:
             continue
@@ -142,6 +143,13 @@ public func chatFeed(
     }
     if streaming.isEmpty == false { rows.append(.agent(id: "streaming", text: streaming, inProgress: true)) }
     return rows
+}
+
+/// The cut a fork starts with, from the host's notice that names its source and the turn.
+private func forkedRow(id: String, _ event: ChatEvent) -> FeedRow? {
+    guard event.code == "session.notice.forked" || event.code == "session.notice.forkedWithoutFiles",
+          case .string(let from)? = event.params?["title"], case .number(let turn)? = event.params?["turn"] else { return nil }
+    return .forked(id: id, from: from, turn: Int(turn), filesRewound: event.code == "session.notice.forked")
 }
 
 /// Whether the host said it of a fork: where it was cut from, and what of the source it lacks.

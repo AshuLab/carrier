@@ -15,9 +15,10 @@ public enum FeedRow: Equatable, Identifiable {
     case approval(id: String, ApprovalCard)
     /// An approval that was answered: one line, green when the choice allowed and red when it did not.
     case decided(id: String, text: String, allow: Bool)
-    /// A plain line: an approval that is not waiting any more and was not answered (its turn ended), or what the host said. It is cut at two lines unless
-    /// it is `whole`: a fork's notices say where the session came from and what it lacks, which must not be cut.
-    case line(id: String, text: String, whole: Bool = false)
+    /// An approval that is not waiting any more and was not answered (its turn ended), or what the host said with no code the app knows: one plain line.
+    case line(id: String, text: String)
+    /// Where a fork was cut from: a cut that names the source and its turn, and says so when the files were not rewound.
+    case forked(id: String, from: String, turn: Int, filesRewound: Bool)
     /// Something the host says about the session: a lost conversation is a cut, the rest are cards with the whole text.
     case notice(id: String, HostNotice, text: String)
     /// The point where the session changed agent: who it was and who it is, drawn as a divider with both agents and a line of what carried over.
@@ -37,14 +38,14 @@ public enum FeedRow: Equatable, Identifiable {
     public var id: String {
         switch self {
         case .user(let id, _), .agent(let id, _, _), .turnEnd(let id, _), .tools(let id, _), .approval(let id, _), .decided(let id, _, _),
-            .line(let id, _, _), .notice(let id, _, _), .switched(let id, _), .switching(let id, _), .error(let id, _), .stopped(let id), .cleared(let id, _), .compacted(let id, _): id
+            .line(let id, _), .forked(let id, _, _, _), .notice(let id, _, _), .switched(let id, _), .switching(let id, _), .error(let id, _), .stopped(let id), .cleared(let id, _), .compacted(let id, _): id
         }
     }
 }
 
 /// The notices of the host the app knows by their code; any other, and one stored before the codes, stays a plain line.
 public enum HostNotice: Equatable {
-    case conversationLost, toolsUnavailable, olderStart, projectNotAdded, actionsNotRun, actionWentOn
+    case conversationLost, toolsUnavailable, olderStart, projectNotAdded, actionsNotRun, actionWentOn, forkByHandoff, forkLeftOut, forkWillLack
 
     public init?(code: String?) {
         switch code {
@@ -54,6 +55,9 @@ public enum HostNotice: Equatable {
         case "session.notice.projectNotAdded": self = .projectNotAdded
         case "session.notice.actionsNotRun": self = .actionsNotRun
         case "session.notice.actionWentOn": self = .actionWentOn
+        case "session.notice.forkedByHandoff": self = .forkByHandoff
+        case "session.notice.forkLeftOut": self = .forkLeftOut
+        case "session.notice.leftOutOfSnapshot": self = .forkWillLack
         default: return nil
         }
     }
@@ -66,6 +70,9 @@ public enum HostNotice: Equatable {
         case .projectNotAdded: Copy.chatNoticeProjectNotAdded(bundle: bundle, locale: locale)
         case .actionsNotRun: Copy.chatNoticeActionsNotRun(bundle: bundle, locale: locale)
         case .actionWentOn: Copy.chatNoticeActionWentOn(bundle: bundle, locale: locale)
+        case .forkByHandoff: Copy.chatNoticeForkByHandoff(bundle: bundle, locale: locale)
+        case .forkLeftOut: Copy.chatNoticeForkLeftOut(bundle: bundle, locale: locale)
+        case .forkWillLack: Copy.chatNoticeForkWillLack(bundle: bundle, locale: locale)
         }
     }
 }

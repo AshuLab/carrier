@@ -238,7 +238,7 @@ struct ConversationView: View {
         switch row {
         case .agent, .tools: return .identity
         // a cut comes in by itself (`CutEntrance`), so the row does not slide
-        case .switched, .switching, .cleared, .compacted, .stopped, .error, .notice(_, .conversationLost, _): return .identity
+        case .switched, .switching, .cleared, .compacted, .forked, .stopped, .error, .notice(_, .conversationLost, _): return .identity
         default: break
         }
         return .asymmetric(insertion: .move(edge: .bottom).combined(with: .opacity), removal: .opacity)

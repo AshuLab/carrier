@@ -210,8 +210,58 @@
       "usage": {},
       "id": 28,
       "ago": 120000
+    },
+    {
+      "kind": "notice",
+      "code": "session.notice.forked",
+      "text": "Forked from \"Markdown\" at the end of its turn 1.",
+      "params": {
+        "title": "Markdown",
+        "turn": 1
+      },
+      "id": 29,
+      "ago": 59000
+    },
+    {
+      "kind": "notice",
+      "code": "session.notice.forkedWithoutFiles",
+      "text": "Forked from \"Markdown\" at the end of its turn 3. The files are not rewound: this fork works in the same folder, with the conversation alone.",
+      "params": {
+        "title": "Markdown",
+        "turn": 3
+      },
+      "id": 30,
+      "ago": 58000
+    },
+    {
+      "kind": "notice",
+      "code": "session.notice.forkedByHandoff",
+      "text": "The agent could not fork this conversation, so it goes on from a selection of the earlier messages and can read the rest; reasoning and tool results did not carry over.",
+      "params": {},
+      "id": 31,
+      "ago": 57000
+    },
+    {
+      "kind": "notice",
+      "code": "session.notice.forkLeftOut",
+      "text": "assets/demo.mov was untracked and over 10 MB, so this fork does not have it.",
+      "params": {
+        "file": "assets/demo.mov"
+      },
+      "id": 32,
+      "ago": 56000
+    },
+    {
+      "kind": "notice",
+      "code": "session.notice.leftOutOfSnapshot",
+      "text": "assets/demo.mov is untracked and over 10 MB, so a fork of this session will not have it.",
+      "params": {
+        "file": "assets/demo.mov"
+      },
+      "id": 33,
+      "ago": 55000
     }
   ],
-  "cursor": 28,
+  "cursor": 33,
   "streaming": ""
 }

@@ -7186,6 +7186,57 @@
         }
       }
     },
+    "chatForkedTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Forked"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fork"
+          }
+        }
+      }
+    },
+    "chatForkedTurn %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "turn %1$lld"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "turno %1$lld"
+          }
+        }
+      }
+    },
+    "chatForkedWithoutFiles": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The files are not rewound: this fork works in the same folder, with the conversation alone."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los archivos no vuelven atrás: este fork trabaja en la misma carpeta, solo con la conversación."
+          }
+        }
+      }
+    },
     "chatGroupChanged": {
       "extractionState": "manual",
       "localizations": {
@@ -7505,6 +7556,57 @@
           "stringUnit": {
             "state": "translated",
             "value": "Conversación nueva"
+          }
+        }
+      }
+    },
+    "chatNoticeForkByHandoff": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Forked from a summary"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fork a partir de un resumen"
+          }
+        }
+      }
+    },
+    "chatNoticeForkLeftOut": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A large file was left out"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quedó fuera un archivo grande"
+          }
+        }
+      }
+    },
+    "chatNoticeForkWillLack": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A fork will not have a file"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un fork no tendrá un archivo"
           }
         }
       }

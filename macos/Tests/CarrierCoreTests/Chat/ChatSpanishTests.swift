@@ -173,7 +173,7 @@ private func group(_ events: [ChatEvent]) -> ToolGroup {
     func feed(_ events: [ChatEvent], pending: Set<String> = []) -> [FeedRow] { chatFeed(events, pending: pending, bundle: es.bundle, locale: es.locale) }
     if case .approval(_, let card) = feed([ask(1)], pending: ["p"])[0] { #expect(card.question == "¿Permitir Bash?") } else { Issue.record("no card") }
     if case .approval(_, let card) = feed([ask(1, tool: nil)], pending: ["p"])[0] { #expect(card.question == "¿Permitir la herramienta?") } else { Issue.record("no card") }
-    if case .line(_, let text, _) = feed([ask(1)])[0] { #expect(text == "Bash pnpm test · ya no espera respuesta") } else { Issue.record("no line") }
+    if case .line(_, let text) = feed([ask(1)])[0] { #expect(text == "Bash pnpm test · ya no espera respuesta") } else { Issue.record("no line") }
     if case .decided(_, let text, _) = feed([ask(1), answer(2, "allow")], pending: ["p"])[0] { #expect(text == "Permitiste Bash pnpm test · Permitir una vez") } else { Issue.record("no line") }
     if case .decided(_, let text, _) = feed([ask(1), answer(2, "deny")], pending: ["p"])[0] { #expect(text == "Rechazaste Bash pnpm test · Rechazar") } else { Issue.record("no line") }
     if case .decided(_, let text, _) = feed([ask(1), answer(2, "other")], pending: ["p"])[0] { #expect(text == "Respondiste Bash pnpm test") } else { Issue.record("no line") }

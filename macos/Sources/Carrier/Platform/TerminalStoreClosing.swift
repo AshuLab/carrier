@@ -47,6 +47,16 @@ extension CarrierTerminalStore {
         return forceClosePane(id: paneId)
     }
 
+    /// What closing a pane means to the person: the pane of a split, and the whole tab when it is the tab's only one.
+    func closePaneOrTab(paneId: UUID) async {
+        guard let target = paneTarget(paneId) else { return }
+        if target.tab.panes.count > 1 {
+            await closePane(id: paneId)
+        } else {
+            await closeTab(id: target.tab.id)
+        }
+    }
+
     @discardableResult
     func forceClosePane(id paneId: UUID) -> Bool {
         guard registry.closePane(id: paneId) != nil else { return false }

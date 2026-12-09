@@ -14,10 +14,10 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-test('with no agents in chat.json the agents are the accounts of providers.json but Antigravity\'s, and the file is read each time', () => {
-  expect(chatAgentsOf(undefined).map((agent) => agent.name)).toEqual(['claude', 'codex']);
+test('with no agents in chat.json the agents are the accounts of providers.json, Antigravity\'s too, and the file is read each time', () => {
+  expect(chatAgentsOf(undefined).map((agent) => agent.name)).toEqual(['claude', 'codex', 'agy']);
   writeFileSync(join(folder, 'providers.json'), JSON.stringify({ providers: { claude: { harness: 'claude' }, teams: { harness: 'claude', configDir: '/logins/teams' }, agy: { harness: 'agy' } } }));
-  expect(chatAgentsOf(undefined)).toEqual([{ name: 'claude', account: 'claude' }, { name: 'teams', account: 'teams' }]);
+  expect(chatAgentsOf(undefined)).toEqual([{ name: 'claude', account: 'claude' }, { name: 'teams', account: 'teams' }, { name: 'agy', account: 'agy' }]);
 });
 
 test('agents that chat.json lists are the only ones', () => {

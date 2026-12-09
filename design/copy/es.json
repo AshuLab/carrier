@@ -368,7 +368,6 @@
   "text.project.repoTaken": "{repo} ya es un proyecto",
   "text.project.timedOut": "{step, select, clone {La clonación tardó más de diez minutos y se detuvo} fetch {La descarga tardó más de diez minutos y se detuvo} other {La operación tardó más de diez minutos y se detuvo}}",
   "text.providers.accountMissing": "El agente de chat \"{agent}\" nombra la cuenta \"{account}\", que no está en providers.json",
-  "text.providers.accountNotOffered": "El agente de chat \"{agent}\" nombra la cuenta \"{account}\", que es de Antigravity: un chat no la ofrece",
   "text.providers.engineNoAnswer": "El motor no respondió, así que puede que no haya aplicado el cambio",
   "text.providers.invalid": "El archivo de proveedores {path} no es válido",
   "text.providers.keyInvalid": "{path} no es válido en providers.json",

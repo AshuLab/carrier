@@ -803,7 +803,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     }
   }
 
-  /** How an agent starts, from its account as `providers.json` has it now: refuses, naming the account, one that is missing or Antigravity's. */
+  /** How an agent starts, from its account as `providers.json` has it now: refuses, naming the account, one that is missing. */
   const launchOf = (chosen: ChatAgent) => {
     const { harness, command, launch, env: accountEnv } = chatAccount(readAccounts(), chosen, env);
     const runner = runners[harness];
@@ -1319,7 +1319,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     }
   };
 
-  /** Each agent with its account's harness and whether that account's binary is found; one whose account is missing or Antigravity's is not found, and `unknown` for its harness when it has none. */
+  /** Each agent with its account's harness and whether that account's binary is found; one whose account is missing is not found, and `unknown` for its harness when it has none. */
   const listAgents = () => {
     const providers = readAccounts();
     return listed().map((chosen) => {

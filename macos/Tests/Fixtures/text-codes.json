@@ -617,12 +617,6 @@
       "agent": "example"
     }
   },
-  "providers.accountNotOffered": {
-    "params": {
-      "account": "example",
-      "agent": "example"
-    }
-  },
   "providers.engineNoAnswer": {
     "params": {}
   },

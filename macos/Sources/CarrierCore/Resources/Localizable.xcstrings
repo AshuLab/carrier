@@ -79262,23 +79262,6 @@
         }
       }
     },
-    "text.providers.accountNotOffered %@ %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The chat agent \"%1$@\" names the account \"%2$@\", which is Antigravity's: a chat does not offer it"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El agente de chat \"%1$@\" nombra la cuenta \"%2$@\", que es de Antigravity: un chat no la ofrece"
-          }
-        }
-      }
-    },
     "text.providers.engineNoAnswer": {
       "extractionState": "manual",
       "localizations": {

@@ -1,0 +1,468 @@
+import { spawn } from 'node:child_process';
+import { createInterface } from 'node:readline';
+import { createScopedLogger } from '@ashulab/universal-logger';
+import { endGroup, resolveAgentBinary } from './group.ts';
+import { ChatRefused, type ChatChoice, type ChatCommand, type ChatConversation, type ChatEvent, type ChatLaunch, type ChatOption, type ChatRunner, type ChatUsage } from './runner.ts';
+
+// The Antigravity adapter of the chat runner: the user's own `agy acp`, the Agent Client Protocol over stdio, one JSON object per line
+// (docs/research/antigravity-chat.md). No npm dependency: the adapter spawns the binary and speaks the protocol itself.
+//
+// Written against agy 1.5.27. A notification this adapter does not know gives no event, and a request of the server it does not know is
+// answered with an error so that it never holds a turn. A version other than this one is logged when the server says hello.
+export const AGY_ACP_VERSION = '1.5.27';
+
+const log = createScopedLogger('chat');
+
+/** Carrier's name for each mode of agy, so the composer's access scale (Claude's `permissionMode`) draws it: the wire's own are `accept-edits` and the rest as they are. */
+const MODE_NAMES: Record<string, string> = { default: 'default', 'accept-edits': 'acceptEdits', auto: 'auto', plan: 'plan' };
+const MODE_WIRE = Object.fromEntries(Object.entries(MODE_NAMES).map(([wire, name]) => [name, wire]));
+/** The levels of reasoning in the order the slider runs, low to high; the others agy may add go after, in its own order. */
+const LEVEL_ORDER = ['none', 'low', 'medium', 'high', 'xhigh', 'max'];
+/** What agy itself does, as opposed to a skill: the rest of its commands are the person's or a plugin's. */
+const BUILTIN_COMMANDS = new Set(['goal', 'compact', 'schedule', 'browser', 'plan', 'grill-me', 'teamwork', 'learn', 'boost', 'clear']);
+/** How long a cancel waits for the prompt to be there, which agy needs to take it, and how long the end of the turn after it. */
+const CANCEL_SETTLE_MS = 15_000;
+
+/** The lines of one `agy acp` process. Absent from tests, where a script plays the server. */
+export type AgyTransport = {
+  pid?: number;
+  write(line: string): void;
+  onLine(listener: (line: string) => void): void;
+  /** Called once, when the process has ended or could not be started. */
+  onExit(listener: () => void): void;
+};
+
+export type AgyChatDeps = {
+  /** The `agy` to run: `command` when given, else the one found on the path. Throws when there is none. */
+  resolve: (command: string | undefined, env: NodeJS.ProcessEnv) => string;
+  /** Starts `<binary> acp` followed by `args`, as the leader of its own process group. */
+  spawn: (binary: string, options: { cwd: string; env: NodeJS.ProcessEnv; args: string[] }) => AgyTransport;
+};
+
+const ownGroup: AgyChatDeps['spawn'] = (binary, { cwd, env, args }) => {
+  const child = spawn(binary, ['acp', ...args], { cwd, env, stdio: ['pipe', 'pipe', 'pipe'], detached: true });
+  child.stderr.resume(); // drained and never read: while the login is missing it holds the URL of the sign-in
+  child.stdin.on('error', () => {}); // a write after the process ended; `onExit` reports the end
+  const lines = createInterface({ input: child.stdout });
+  return {
+    pid: child.pid,
+    write: (line) => void child.stdin.write(`${line}\n`),
+    onLine: (listener) => void lines.on('line', listener),
+    onExit(listener) {
+      let called = false;
+      const once = () => called || ((called = true), listener());
+      child.once('error', once);
+      child.once('close', once);
+    },
+  };
+};
+
+export const realAgyDeps: AgyChatDeps = { resolve: (command, env) => resolveAgentBinary('agy', command, env), spawn: ownGroup };
+
+export function agyChatRunner(deps: AgyChatDeps = realAgyDeps): ChatRunner {
+  return {
+    async open({ folder, resume, fork, options = {}, command, launch = {}, env, mcp, instructions, child = false }) {
+      let binary: string;
+      try {
+        binary = deps.resolve(command, env);
+      } catch {
+        if (command === undefined) throw new ChatRefused('agent.notInstalled', 'Antigravity is not installed: there is no "agy" on the path', { agent: 'Antigravity' });
+        throw new ChatRefused('agent.commandNotRunnable', `Antigravity is not installed: "${command}" cannot be run`, { agent: 'Antigravity', command });
+      }
+      // agy's session ids cannot be cut at a turn: there is no fork to offer
+      if (fork !== undefined) throw new ChatRefused('agent.forkFailed', 'Antigravity cannot fork a conversation', { agent: 'Antigravity' });
+      const conversation = new AgyConversation(options, binary, child);
+      try {
+        await conversation.start(deps, { folder, env, resume, launch, mcp, instructions });
+      } catch (error) {
+        await conversation.close();
+        if (error instanceof ChatRefused) throw error;
+        log.error('agy could not be started', error);
+        throw resume === undefined ? new ChatRefused('agent.startFailed', 'Antigravity could not be started', { agent: 'Antigravity' }) : new ChatRefused('agent.resumeFailed', 'Antigravity could not resume that conversation', { agent: 'Antigravity' });
+      }
+      return conversation;
+    },
+  };
+}
+
+type Wire = Record<string, any>;
+type Family = { id: string; label: string; levels: string[] };
+
+const text = (value: unknown) => (typeof value === 'string' && value !== '' ? value : undefined);
+const count = (value: unknown) => (typeof value === 'number' && Number.isFinite(value) ? value : undefined);
+const byLevel = (a: string, b: string) => (LEVEL_ORDER.indexOf(a) + 1 || LEVEL_ORDER.length + 1) - (LEVEL_ORDER.indexOf(b) + 1 || LEVEL_ORDER.length + 1);
+
+/** The model families of the session and the levels each has: agy lists `gemini-4-neon-high` as a model and `gemini-4-neon` as the choice, so a family's levels are the suffixes it is listed with. */
+export function familiesOf(session: Wire): Family[] {
+  const listed: Wire[] = session.configOptions?.find((o: Wire) => o.id === 'model')?.options ?? [];
+  const ids: string[] = (session.models?.availableModels ?? []).map((m: Wire) => String(m.modelId));
+  return listed.map((family) => {
+    const id = String(family.value);
+    const levels = ids.flatMap((full) => (full.startsWith(`${id}-`) && LEVEL_ORDER.includes(full.slice(id.length + 1)) ? [full.slice(id.length + 1)] : []));
+    return { id, label: String(family.name ?? id), levels: [...new Set(levels)].sort(byLevel) };
+  });
+}
+
+/** The name an MCP tool of agy carries (`mcp_<server>_<tool>`) said as Claude says it, so that a transcript reads the same on either provider. */
+const toolName = (name: string) => {
+  const found = /^mcp_([^_]+)_(.+)$/.exec(name);
+  return found === null ? name : `mcp__${found[1]}__${found[2]}`;
+};
+
+/** What a call acts on: its command or its path, else the first text it was given. */
+const argOf = (input: Wire | undefined) => text(input?.CommandLine) ?? text(input?.Path) ?? text(input?.AbsolutePath) ?? text(input?.Url) ?? Object.values(input ?? {}).find((value): value is string => typeof value === 'string' && value !== '');
+
+class AgyConversation implements ChatConversation {
+  nativeId: string | undefined;
+  commands: ChatCommand[] = [];
+  private listeners: ((event: ChatEvent) => void)[] = [];
+  private endListeners: (() => void)[] = [];
+  private transport!: AgyTransport;
+  private nextId = 1;
+  private waiting = new Map<number, { resolve: (result: any) => void; reject: (error: Error) => void }>();
+  /** The permission requests of the server that wait for the person, by the approval id (the request's own id as text). */
+  private pending = new Map<string, { requestId: unknown; replies: Record<string, unknown> }>();
+  private families: Family[] = [];
+  private modes: { id: string; label: string; detail?: string }[] = [];
+  private model = '';
+  private effort = '';
+  private mode = 'default';
+  private turning = false;
+  private prompted = false;
+  private closing = false;
+  private binary: string;
+  private child: boolean;
+  private chosen: Record<string, string>;
+  private mcpPrefix: string | undefined;
+  private answer_ = '';
+  private thought = '';
+  private usage: ChatUsage = {};
+  private context: { used?: number; size?: number } = {};
+  private opened = new Set<string>();
+
+  constructor(chosen: Record<string, string>, binary: string, child: boolean) {
+    this.chosen = chosen;
+    this.binary = binary;
+    this.child = child;
+  }
+
+  async start(deps: AgyChatDeps, { folder, env, resume, launch, mcp, instructions }: { folder: string; env: NodeJS.ProcessEnv; resume: string | undefined; launch: ChatLaunch; mcp: { serverName: string; url: string; token: string; tools?: string[] } | undefined; instructions: string | undefined }) {
+    this.mcpPrefix = mcp === undefined ? undefined : `mcp_${mcp.serverName}_`;
+    this.transport = deps.spawn(this.binary, { cwd: folder, env, args: launch.launchArgs ?? [] });
+    this.transport.onLine((line) => this.receive(line));
+    this.transport.onExit(() => this.ended());
+    const hello = await this.request('initialize', { protocolVersion: 1, clientCapabilities: {} });
+    const version = text(hello?.agentInfo?.version);
+    if (version !== AGY_ACP_VERSION) log.warn('agy is not the version this adapter was written against', { found: version, expected: AGY_ACP_VERSION });
+    // over the pipe, so that the token is in neither `argv` nor a file
+    const mcpServers = mcp === undefined ? [] : [{ type: 'http', name: mcp.serverName, url: mcp.url, headers: [{ name: 'Authorization', value: `Bearer ${mcp.token}` }] }];
+    const canAppend = hello?.agentCapabilities?._meta?.antigravity?.systemPrompt?.append === true;
+    if (instructions !== undefined && !canAppend) log.warn('this agy cannot take instructions of the host: the handoff is left out');
+    const params = { cwd: folder, mcpServers, ...(instructions !== undefined && canAppend && { _meta: { antigravity: { systemPrompt: { append: instructions } } } }) };
+    let session: Wire;
+    try {
+      session = resume === undefined ? await this.request('session/new', params) : await this.request('session/resume', { sessionId: resume, ...params });
+    } catch (error) {
+      // -32000 is what it answers while nobody is logged in, at once and with no browser
+      if ((error as { code?: unknown }).code === -32000) throw new ChatRefused('agent.notLoggedIn', 'Antigravity is not logged in; run "agy" once to log in', { agent: 'Antigravity' });
+      throw error;
+    }
+    this.nativeId = resume ?? text(session.sessionId);
+    this.read(session);
+    // what the agent was asked to start with goes in before the first turn: the session opens on the user's own settings
+    for (const [id, value] of [['model', this.chosen.model], ['effort', this.chosen.effort], ['permissionMode', this.chosen.permissionMode]] as const) {
+      if (value !== undefined && value !== '') await this.setOption(id, value);
+    }
+  }
+
+  /** What a session says of itself: its models, modes and the levels the model has now. */
+  private read(session: Wire) {
+    const configs: Wire[] = session.configOptions ?? [];
+    this.families = familiesOf(session);
+    this.modes = (session.modes?.availableModes ?? []).map((m: Wire) => ({ id: MODE_NAMES[String(m.id)] ?? String(m.id), label: String(m.name ?? m.id), ...(text(m.description) && { detail: m.description as string }) }));
+    this.model = String(configs.find((o) => o.id === 'model')?.currentValue ?? this.model);
+    this.effort = String(configs.find((o) => o.id === 'thought_level')?.currentValue ?? this.effort);
+    const mode = String(session.modes?.currentModeId ?? configs.find((o) => o.id === 'mode')?.currentValue ?? 'default');
+    this.mode = MODE_NAMES[mode] ?? mode;
+  }
+
+  get process() {
+    return this.transport?.pid === undefined ? undefined : { pid: this.transport.pid, pgid: this.transport.pid, command: this.binary }; // it leads its own group (`ownGroup`)
+  }
+
+  get options(): ChatOption[] {
+    const levels = this.families.find((f) => f.id === this.model)?.levels ?? [];
+    return [
+      ...(this.modes.length > 0 ? [{ id: 'permissionMode', label: 'Permission mode', values: this.modes, current: this.mode }] : []),
+      { id: 'model', label: 'Model', values: this.families.map((f) => ({ id: f.id, label: f.label, version: f.id, efforts: f.levels })), current: this.model },
+      ...(levels.length > 0 ? [{ id: 'effort', label: 'Reasoning effort', values: levels.map((id) => ({ id, label: id })), current: this.effort }] : []),
+    ];
+  }
+
+  send(text: string, command?: ChatCommand) {
+    this.startTurn(command === undefined ? text : `/${command.name}${text === '' ? '' : ` ${text}`}`);
+  }
+
+  private startTurn(prompt: string) {
+    this.turning = true;
+    this.prompted = false;
+    this.usage = {};
+    this.context = {};
+    this.answer_ = '';
+    this.thought = '';
+    this.request('session/prompt', { sessionId: this.nativeId, prompt: [{ type: 'text', text: prompt }] }).then(
+      (result) => this.finish(result),
+      (error) => {
+        if (this.closing) return;
+        log.error('agy did not run the turn', error);
+        this.flush();
+        this.emit({ kind: 'error', text: 'Antigravity did not run the turn' }, { kind: 'turn_end', outcome: 'error', model: this.model });
+        this.turning = false;
+      },
+    );
+  }
+
+  answer(approvalId: string, choiceId: string) {
+    const ask = this.pending.get(approvalId);
+    if (ask === undefined) throw new ChatRefused('agent.approval.notPending', 'That approval is not pending any more');
+    if (!(choiceId in ask.replies)) throw new ChatRefused('agent.approval.choiceUnknown', 'That is not one of the choices');
+    this.pending.delete(approvalId);
+    this.emit({ kind: 'approval_answered', approvalId, choiceId });
+    this.respond(ask.requestId, ask.replies[choiceId]);
+  }
+
+  async interrupt() {
+    if (!this.turning) return;
+    this.denyPending();
+    // agy drops a cancel that arrives before it has taken the prompt: give it the moment it needs
+    for (let waited = 0; !this.prompted && this.turning && waited < 2_000; waited += 50) await new Promise((resolve) => setTimeout(resolve, 50));
+    if (!this.turning) return;
+    this.notify('session/cancel', { sessionId: this.nativeId });
+    for (let waited = 0; this.turning && waited < CANCEL_SETTLE_MS; waited += 50) await new Promise((resolve) => setTimeout(resolve, 50));
+    if (this.turning) {
+      // it did not end the turn: the process goes, which is the end of it
+      log.warn('agy did not end a cancelled turn in time');
+      await this.close();
+      this.flush();
+      this.emit({ kind: 'turn_end', outcome: 'interrupted', model: this.model });
+      this.turning = false;
+      for (const listener of this.endListeners) listener();
+    }
+  }
+
+  async setOption(id: string, value: string) {
+    const option = this.options.find((o) => o.id === id);
+    if (option === undefined) throw new ChatRefused('agent.option.unknown', `There is no option "${id}"`, { option: id });
+    if (!option.values.some((v) => v.id === value)) throw new ChatRefused('agent.option.valueUnknown', `"${value}" is not a value of ${id}`, { value, option: id });
+    const events: ChatEvent[] = [{ kind: 'option', id, value }];
+    const set = (configId: string, to: string) => this.request('session/set_config_option', { sessionId: this.nativeId, configId, value: to });
+    if (id === 'model') {
+      await set('model', value);
+      this.model = value;
+      // a level the new model does not have cannot stay: the one it starts with, which agy says, else the middle of its levels
+      const levels = this.families.find((f) => f.id === value)?.levels ?? [];
+      if (levels.length > 0 && !levels.includes(this.effort)) {
+        this.effort = levels.includes('high') ? 'high' : levels[Math.floor(levels.length / 2)]!;
+        await set('thought_level', this.effort);
+        events.push({ kind: 'option', id: 'effort', value: this.effort });
+      }
+    } else if (id === 'effort') {
+      await set('thought_level', value);
+      this.effort = value;
+    } else {
+      await set('mode', MODE_WIRE[value] ?? value);
+      this.mode = value;
+    }
+    this.emit(...events);
+  }
+
+  async close() {
+    if (this.closing) return;
+    this.closing = true;
+    this.denyPending();
+    this.rejectWaiting();
+    if (this.transport?.pid !== undefined) await endGroup(this.transport.pid);
+  }
+
+  onEvent(listener: (event: ChatEvent) => void) {
+    this.listeners.push(listener);
+  }
+
+  onEnd(listener: () => void) {
+    this.endListeners.push(listener);
+  }
+
+  private emit(...events: ChatEvent[]) {
+    for (const event of events) for (const listener of this.listeners) listener(event);
+  }
+
+  private denyPending() {
+    for (const ask of this.pending.values()) this.respond(ask.requestId, { outcome: { outcome: 'cancelled' } });
+    this.pending.clear();
+  }
+
+  private rejectWaiting() {
+    for (const call of this.waiting.values()) call.reject(new Error('The agy process ended'));
+    this.waiting.clear();
+  }
+
+  private ended() {
+    this.rejectWaiting();
+    if (this.closing) return;
+    // The process ended on its own: that is the end of the turn that was running.
+    this.flush();
+    this.emit({ kind: 'error', text: 'The Antigravity process ended' });
+    if (this.turning) this.emit({ kind: 'turn_end', outcome: 'error', model: this.model });
+    this.turning = false;
+    for (const listener of this.endListeners) listener();
+  }
+
+  private request(method: string, params: unknown) {
+    const id = this.nextId++;
+    return new Promise<any>((resolve, reject) => {
+      this.waiting.set(id, { resolve, reject });
+      this.transport.write(JSON.stringify({ jsonrpc: '2.0', id, method, params }));
+    });
+  }
+
+  private notify(method: string, params: unknown) {
+    this.transport.write(JSON.stringify({ jsonrpc: '2.0', method, params }));
+  }
+
+  /** The id goes back as the server sent it: a number or a text. */
+  private respond(id: unknown, result: unknown) {
+    this.transport.write(JSON.stringify({ jsonrpc: '2.0', id, result }));
+  }
+
+  private refuse(id: unknown, message: string) {
+    this.transport.write(JSON.stringify({ jsonrpc: '2.0', id, error: { code: -32601, message } }));
+  }
+
+  /** One line from the server. Never throws: a line it cannot read (agy prints the sign-in link on stdout) or does not know gives no event, and what it said is never logged. */
+  private receive(line: string) {
+    let m: Wire;
+    try {
+      m = JSON.parse(line) as Wire;
+    } catch {
+      return;
+    }
+    try {
+      if (typeof m.method === 'string' && m.id !== undefined) this.serverRequest(m.id, m.method, m.params);
+      else if (typeof m.method === 'string') this.emit(...this.translate(m.method, m.params));
+      else if (m.id !== undefined) {
+        const call = this.waiting.get(m.id);
+        this.waiting.delete(m.id);
+        if (m.error === undefined) call?.resolve(m.result);
+        else call?.reject(Object.assign(new Error(`agy answered with an error: ${String(m.error?.message)}`), { code: m.error?.code }));
+      }
+    } catch (error) {
+      log.error('an agy message could not be handled', error);
+    }
+  }
+
+  private serverRequest(requestId: unknown, method: string, params: Wire) {
+    if (method !== 'session/request_permission') return this.refuse(requestId, `Carrier does not serve ${method}`);
+    const call: Wire = params?.toolCall ?? {};
+    const tool = text(call.name) ?? text(call.title) ?? 'tool';
+    // the chat MCP runs unasked, as it does on the other providers
+    if (this.mcpPrefix !== undefined && tool.startsWith(this.mcpPrefix)) {
+      const allow = (params?.options ?? []).find((o: Wire) => o.kind === 'allow_once' || o.kind === 'allow_always');
+      if (allow !== undefined) return this.respond(requestId, { outcome: { outcome: 'selected', optionId: allow.optionId } });
+    }
+    const replies: Record<string, unknown> = {};
+    const choices: ChatChoice[] = [];
+    for (const option of (params?.options ?? []) as Wire[]) {
+      const allow = option.kind === 'allow_once' || option.kind === 'allow_always';
+      // a child is not offered what lasts: it would raise what it may do
+      if (option.kind === 'allow_always' && this.child) continue;
+      const id = String(option.optionId);
+      replies[id] = { outcome: { outcome: 'selected', optionId: option.optionId } };
+      choices.push({ id, label: String(option.name ?? id), allow });
+    }
+    if (choices.length === 0) return this.respond(requestId, { outcome: { outcome: 'cancelled' } });
+    const approvalId = String(requestId);
+    this.pending.set(approvalId, { requestId, replies });
+    this.emit({ kind: 'approval', approvalId, tool: toolName(tool), arg: argOf(call.rawInput) ?? text(call.title), choices });
+  }
+
+  /** The text agy has said since the last call or the turn's start, as one finished message after the thinking before it. */
+  private flush() {
+    const events: ChatEvent[] = [];
+    if (this.thought.trim() !== '') events.push({ kind: 'reasoning', text: this.thought.trim() });
+    if (this.answer_.trim() !== '') events.push({ kind: 'assistant', text: this.answer_.trim() });
+    this.thought = '';
+    this.answer_ = '';
+    this.emit(...events);
+  }
+
+  private translate(method: string, params: Wire): ChatEvent[] {
+    if (method !== 'session/update') return [];
+    const update: Wire = params?.update ?? {};
+    this.prompted = true;
+    switch (update.sessionUpdate) {
+      case 'agent_message_chunk': {
+        const chunk = text(update.content?.text);
+        if (chunk === undefined) return [];
+        this.answer_ += chunk;
+        return [{ kind: 'delta', text: chunk }];
+      }
+      case 'agent_thought_chunk':
+        this.thought += text(update.content?.text) ?? '';
+        return [];
+      case 'tool_call': {
+        const callId = String(update.toolCallId);
+        this.opened.add(callId);
+        this.flush();
+        return [{ kind: 'tool_start', callId, tool: toolName(text(update.name) ?? text(update.title) ?? 'tool'), ...(argOf(update.rawInput) !== undefined && { arg: argOf(update.rawInput) }) }];
+      }
+      case 'tool_call_update': {
+        const callId = String(update.toolCallId);
+        // `pending` is a call waiting to be allowed and `in_progress` one that was: neither ends it
+        if (update.status !== 'completed' && update.status !== 'failed') return [];
+        if (!this.opened.delete(callId)) return [];
+        const code = count(update.rawOutput?.exit_code ?? update.rawOutput?.exitCode);
+        // agy says `completed` for a command that exited badly
+        const status = update.status === 'failed' || (code !== undefined && code !== 0) ? 'err' : 'ok';
+        const output = text(update.rawOutput?.output) ?? text(update.rawOutput?.combinedOutput) ?? update.content?.map((c: Wire) => text(c?.content?.text)).find((t: unknown) => t !== undefined);
+        return [{ kind: 'tool_end', callId, tool: toolName(text(update.name) ?? text(update.title) ?? 'tool'), status, ...(output !== undefined && { output: output.split('\n').slice(0, 200) }) }];
+      }
+      case 'usage_update':
+        this.context = { used: count(update.used), size: count(update.size) };
+        return [];
+      case 'available_commands_update':
+        this.commands = (update.availableCommands ?? []).map((c: Wire) => ({ id: String(c.name), name: String(c.name), description: String(c.description ?? ''), ...(text(c.input?.hint) && { argumentHint: c.input.hint as string }), kind: BUILTIN_COMMANDS.has(String(c.name)) ? 'command' : 'skill' }));
+        return [];
+      case 'current_mode_update': {
+        const mode = MODE_NAMES[String(update.currentModeId)];
+        if (mode === undefined || mode === this.mode) return [];
+        this.mode = mode;
+        return [{ kind: 'option', id: 'permissionMode', value: mode }];
+      }
+      default:
+        return []; // config_option_update, session_info_update and whatever a newer agy adds
+    }
+  }
+
+  /** The reply of `session/prompt`: the end of the turn. */
+  private finish(result: Wire) {
+    this.flush();
+    this.opened.clear();
+    const reason = text(result?.stopReason);
+    const usage: ChatUsage = {};
+    const raw: Wire = result?.usage ?? {};
+    // agy's `inputTokens` leaves out what it read from the cache, and its `outputTokens` already holds the reasoning
+    for (const [key, to] of [['inputTokens', 'inputTokens'], ['outputTokens', 'outputTokens'], ['cachedReadTokens', 'cacheReadInputTokens'], ['cachedWriteTokens', 'cacheCreationInputTokens'], ['thoughtTokens', 'thoughtTokens']] as const) {
+      const value = count(raw[key]);
+      if (value !== undefined) usage[to] = value;
+    }
+    if (this.context.used !== undefined) usage.contextTokens = this.context.used;
+    if (this.context.size !== undefined) usage.contextWindow = this.context.size;
+    const events: ChatEvent[] = [];
+    // `refusal` is what it says when the account has no quota left; the person is told, and the reset is not known
+    if (reason === 'refusal') events.push({ kind: 'error', text: 'Antigravity refused the turn: the account is out of quota', reason: 'usage_limit' });
+    else if (reason !== 'end_turn' && reason !== 'cancelled') events.push({ kind: 'error', text: `The turn ended with "${reason ?? 'no reason'}"` });
+    const outcome = reason === 'end_turn' ? 'ok' : reason === 'cancelled' ? 'interrupted' : 'error';
+    this.turning = false;
+    this.emit(...events, { kind: 'turn_end', outcome, model: this.model, usage });
+  }
+}

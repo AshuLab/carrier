@@ -107,11 +107,11 @@ test('a chat agent hands its runner the account\'s compaction and launch argumen
   expect(claude.opened[1]!.launch).toEqual({});
 });
 
-test('a chat agent on an account that is not in providers.json, or is Antigravity\'s, is refused naming the account, and a file that does not match names the key', async () => {
+test('a chat agent on an account that is not in providers.json, is refused naming the account, an account of a harness with no runner too, and a file that does not match names the key', async () => {
   writeProviders({ claude: { harness: 'claude' }, agy: { harness: 'agy' } });
   const { sessions, claude } = setup({ agents: { ghost: { account: 'ghost' }, anti: { account: 'agy' } } });
   await expect(sessions.open({ agent: 'ghost', folder: work })).rejects.toThrow(/account "ghost".*not in providers\.json/);
-  await expect(sessions.open({ agent: 'anti', folder: work })).rejects.toThrow(/account "agy".*Antigravity/);
+  await expect(sessions.open({ agent: 'anti', folder: work })).rejects.toThrow(/no chat runner for agy/);
   await expect(sessions.agentOptions({ agent: 'ghost' })).rejects.toThrow(/"ghost"/);
   expect(sessions.agents()).toEqual([{ name: 'ghost', harness: 'unknown', account: 'ghost', model: undefined, found: false }, { name: 'anti', harness: 'agy', account: 'agy', model: undefined, found: false }]);
   expect(claude.opened).toEqual([]);

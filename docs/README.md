@@ -249,6 +249,7 @@ Images used by the README: [assets](assets/) (`carrier-logo.png`, `app-overview.
 - [epic-worktree-from-the-projects-clone](research/epic-worktree-from-the-projects-clone.md): what `ship` does in an epic's worktree cut from the project's clone (2026-12-01).
 - [antigravity](research/antigravity.md): Antigravity (`agy`) as a third harness (2026-10-17).
 - [antigravity-stream](research/antigravity-stream.md): Antigravity's `stream-json` event shapes (2026-10-21).
+- [antigravity-chat](research/antigravity-chat.md): what `agy acp` answers for a chat, and how T3 Code uses it (2026-12-09).
 - [codex-exec-stream](research/codex-exec-stream.md): Codex's `exec --json` event shapes (2026-10-21).
 - [interactive-resume](research/interactive-resume.md): resuming interactively a session the engine started headless (2026-10-21).
 - [claude-subagent-attribution](research/claude-subagent-attribution.md): tying a Claude subagent message to a lane and a slice (2026-10-19).

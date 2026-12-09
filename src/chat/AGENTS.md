@@ -29,7 +29,7 @@ Adding a `chat.json` field: [`src/config/AGENTS.md`](../config/AGENTS.md#adding-
 - `session-data.ts`, `pull-requests.ts`: the `diff` and `pr` of a `list` row, read in a background sweep ([spec](../../docs/specs/chat-host.md)).
 - `plan.ts`: the plan's request schema and step types.
 - `shell.ts`: the port a project's actions run through (`realShell`: its own process group, SIGKILL after 3 s); `FakeShell` in `fake.ts`, and no test runs a real command.
-- `runner.ts`: the chat runner port, with `fake.ts` its test double; `claude.ts` and `codex.ts` are the Claude and Codex adapters.
+- `runner.ts`: the chat runner port, with `fake.ts` its test double; `claude.ts`, `codex.ts` and `agy.ts` are the Claude, Codex and Antigravity adapters (`agy` speaks ACP over `agy acp`: [research](../../docs/research/antigravity-chat.md)).
   Codex's `usageLimitExceeded` (not retried) is an `error` with `reason: 'usage_limit'` before `turn_end`; `resetsAt` is from `account/rateLimits/read`, else `resetText`.
 - `folder.ts`: the check of a session's folder (never inside `<folder>/engine/`), `checkProjectsFolder` and `checkProjectFolder` (shared table: `macos/Tests/Fixtures/project-folder.json`), and `sameRepository`, whether two addresses are one repository (`macos/Tests/Fixtures/same-repository.json`).
 - `projects.ts`: what the chat brings onto the Mac with the person's `gh` login, under the projects folder (ADR 0015).

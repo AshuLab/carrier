@@ -1,0 +1,16 @@
+{
+  "sessionId": "a2000000-0000-4000-8000-000000000004",
+  "events": [
+    {"id": 1, "at": 1792000001000, "kind": "notice", "text": "Forked from \"Rename the sync worker flags\" at the end of its turn 2.", "code": "session.notice.forked", "params": {"title": "Rename the sync worker flags", "turn": 2}},
+    {"id": 2, "at": 1792000002000, "kind": "step", "step": "worktree", "status": "running"},
+    {"id": 3, "at": 1792000003000, "kind": "step", "step": "worktree", "status": "done"},
+    {"id": 4, "at": 1792000004000, "kind": "step", "step": "restore", "status": "running"},
+    {"id": 5, "at": 1792000005000, "kind": "notice", "text": "dist/sync.tar was untracked and over 10 MB, so this fork does not have it.", "code": "session.notice.forkLeftOut", "params": {"file": "dist/sync.tar"}},
+    {"id": 6, "at": 1792000006000, "kind": "step", "step": "restore", "status": "done"},
+    {"id": 7, "at": 1792000007000, "kind": "step", "step": "agent", "status": "running"},
+    {"id": 8, "at": 1792000008000, "kind": "notice", "text": "The agent could not fork this conversation, so it goes on from a selection of the earlier messages and can read the rest; reasoning and tool results did not carry over.", "code": "session.notice.forkedByHandoff", "params": {}},
+    {"id": 9, "at": 1792000009000, "kind": "step", "step": "agent", "status": "done"}
+  ],
+  "cursor": 9,
+  "streaming": ""
+}

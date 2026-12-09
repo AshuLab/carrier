@@ -2,7 +2,7 @@ import { accessSync, constants, existsSync, realpathSync, rmSync, statSync } fro
 import { basename, sep } from 'node:path';
 import { tmpdir } from 'node:os';
 import { createHash, randomUUID } from 'node:crypto';
-import { and, asc, count, desc, eq, gt, inArray, isNotNull, isNull, lt, min, ne, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gt, inArray, isNotNull, isNull, lt, lte, min, notInArray, or, sql } from 'drizzle-orm';
 import { createScopedLogger } from '@ashulab/universal-logger';
 import { carrierHome, enginePlacesOf, expandHome } from '../config/places.ts';
 import { updateProjectsFile, readProjectsFile } from '../config/projects.ts';
@@ -20,13 +20,14 @@ import { childOptions, delegationRefusal, isScaleHarness, type Level, levelOf } 
 import type { ChildReport, McpSessionRegistry } from './mcp.ts';
 import { createProviders } from './providers.ts';
 import type { Git } from './git.ts';
-import { type ActionWhen, newProjectKind, type Plan, type Step, type StepEvent } from './plan.ts';
+import { type ActionWhen, type ForkPlan, newProjectKind, type Plan, type Step, type StepEvent } from './plan.ts';
 import { realShell, type Shell } from './shell.ts';
 import { redact } from '../logging/redact.ts';
 import type { TextParams } from '../orchestration/text-params.ts';
 import { ChatRefused, refusedFor, type Reason, type BackgroundTask, type ChatChoice, type ChatCommand, type ChatConversation, type ChatEvent, type ChatOption, type ChatQuestion, type ChatRunner } from './runner.ts';
 import { clean } from '../execution/events.ts';
 import { chatEvents, chatTurns, sessions } from './schema.ts';
+import { deleteSnapshots, inRepository, restoreSnapshot, takeSnapshot } from './snapshot.ts';
 import { noTextGenerator, TEXT_GENERATOR_LIMIT_MS, TextGeneratorFailed, type TextGenerator } from './text-generator.ts';
 import { titleSystemMessage, titleText } from './title-prompt.ts';
 import { boundEvent, chatCaps, previewOf, titleOf } from './transcript.ts';
@@ -95,8 +96,10 @@ export type ProjectWorktrees = { main: { path: string; branch: string | null; st
 /** A child session as its parent's summary lists it; `level` is the permission level it runs at, and `needsPerson` says that it waits for an approval or a question. */
 export type ChildSummary = { id: string; agent: string; harness: Harness; state: State; level: Level | null; needsPerson: boolean };
 
-export type SessionSummary = Omit<typeof sessions.$inferSelect, 'titleSource' | 'keptAt' | 'prRepo' | 'prNumber' | 'prUrl' | 'prState' | 'prChecks' | 'prCheckedAt' | 'options' | 'pid' | 'pgid' | 'command' | 'plan' | 'workspaceKind' | 'worktreeBranch' | 'worktreeFrom' | 'worktreeBase' | 'worktreePath' | 'delegationRequestId'> & {
+export type SessionSummary = Omit<typeof sessions.$inferSelect, 'titleSource' | 'keptAt' | 'prRepo' | 'prNumber' | 'prUrl' | 'prState' | 'prChecks' | 'prCheckedAt' | 'options' | 'pid' | 'pgid' | 'command' | 'plan' | 'workspaceKind' | 'worktreeBranch' | 'worktreeFrom' | 'worktreeBase' | 'worktreePath' | 'delegationRequestId' | 'forkedFromSessionId' | 'forkedAtEventId' | 'forkPending'> & {
   workspace: SessionWorkspace;
+  /** Set for a fork: the session it was cut from, with the title it has now (null once it is deleted). */
+  forkedFrom?: { id: string; title: string | null };
   /** The sessions that this one started by delegating, oldest first. */
   children: ChildSummary[];
   /** `running` while the host prepares the session, `failed` when a step failed and the plan is kept, null otherwise. */
@@ -219,7 +222,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     if (found === undefined) throw new ChatRefused('session.unknown', 'There is no such session');
     return found;
   };
-  const childActions = { switchAgent: 'switched to another agent', resume: 'resumed', send: 'sent a message', setOption: 'given other options', archive: 'archived', restore: 'restored', rename: 'renamed', retitle: 'retitled', delete: 'deleted' };
+  const childActions = { switchAgent: 'switched to another agent', resume: 'resumed', send: 'sent a message', setOption: 'given other options', archive: 'archived', restore: 'restored', rename: 'renamed', retitle: 'retitled', delete: 'deleted', fork: 'forked' };
   /** Refuses, in words, a request that treats a child as a conversation of the person's: it belongs to its parent session (ADR 0033). An unknown session is refused as `row` does. */
   const refuseChild = (sessionId: string, action: keyof typeof childActions) => {
     if (row(sessionId).parentSessionId !== null) throw new ChatRefused('session.child.owned', `This session belongs to its parent session and cannot be ${childActions[action]}`, { action });
@@ -427,8 +430,9 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       level: isScaleHarness(child.harness) ? (levelOf(child.harness, optionsOf(child.id, child.options)) ?? null) : null,
       needsPerson: child.state === 'waiting_approval',
     }));
-  const summary = ({ titleSource: _titleSource, keptAt: _keptAt, prRepo: _prRepo, prNumber: _prNumber, prUrl: _prUrl, prState: _prState, prChecks: _prChecks, prCheckedAt: _prCheckedAt, options: _options, pid: _pid, pgid: _pgid, command: _command, delegationRequestId: _delegationRequestId, plan, workspaceKind, worktreeBranch, worktreeFrom, worktreeBase, worktreePath, ...rest }: typeof sessions.$inferSelect): SessionSummary => ({
+  const summary = ({ titleSource: _titleSource, keptAt: _keptAt, prRepo: _prRepo, prNumber: _prNumber, prUrl: _prUrl, prState: _prState, prChecks: _prChecks, prCheckedAt: _prCheckedAt, options: _options, pid: _pid, pgid: _pgid, command: _command, delegationRequestId: _delegationRequestId, forkedFromSessionId, forkedAtEventId: _forkedAtEventId, forkPending: _forkPending, plan, workspaceKind, worktreeBranch, worktreeFrom, worktreeBase, worktreePath, ...rest }: typeof sessions.$inferSelect): SessionSummary => ({
     ...rest,
+    ...(forkedFromSessionId !== null && { forkedFrom: { id: forkedFromSessionId, title: db.select({ title: sessions.title }).from(sessions).where(eq(sessions.id, forkedFromSessionId)).get()?.title ?? null } }),
     children: childrenOf(rest.id),
     preparation: rest.state === 'preparing' || restoring.has(rest.id) ? 'running' : plan === null ? null : 'failed',
     workspace: workspaceKind === 'worktree' ? { kind: 'worktree', branch: worktreeBranch!, from: worktreeFrom!, base: worktreeBase!, path: worktreePath! } : { kind: 'folder' },
@@ -538,15 +542,56 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
   /** What `delegate_wait` is waiting on: called whenever a session changes state. */
   const waiters = new Set<() => void>();
   const notifyWaiters = () => [...waiters].forEach((wake) => wake());
+  /** What a session keeps of its conversation's id, once it has one: a fork with one of its own is not forked again. */
+  const nativeIdOf = ({ nativeId }: ChatConversation) => (nativeId === undefined ? {} : { nativeId, forkPending: null });
   const touch = (sessionId: string, live: Live, state: State = live.state) => {
     live.state = state;
-    db.update(sessions).set({ state, lastActiveAt: clock.now(), ...(live.conversation.nativeId !== undefined && { nativeId: live.conversation.nativeId }) }).where(eq(sessions.id, sessionId)).run();
+    db.update(sessions).set({ state, lastActiveAt: clock.now(), ...nativeIdOf(live.conversation) }).where(eq(sessions.id, sessionId)).run();
     armIdle(sessionId, live);
     notifyWaiters();
   };
+  /** Stores what was said or done and answers the event's id, or nothing for one that is not kept. */
   const store = (sessionId: string, event: ChatEvent | StepEvent) => {
     const data = boundEvent(event);
-    if (data !== undefined) db.insert(chatEvents).values({ sessionId, at: clock.now(), kind: event.kind, data }).run();
+    return data === undefined ? undefined : db.insert(chatEvents).values({ sessionId, at: clock.now(), kind: event.kind, data }).returning({ id: chatEvents.id }).get().id;
+  };
+
+  // The snapshot of each session that is being taken, one at a time per session: a delete and the host's stop wait for it.
+  const snapshotting = new Map<string, Promise<void>>();
+  // The `turn_end` events whose `forkable` mark waits for a snapshot: `events` holds them back, since a client reads each event once.
+  const unmarked = new Set<number>();
+  /** The `turn_end` events among `ids` a fork can be cut at (docs/specs/session-fork.md); none of a child session's. */
+  const forkableEnds = (found: typeof sessions.$inferSelect, ids: number[]) => {
+    if (found.parentSessionId !== null || ids.length === 0) return new Set<number>();
+    const turns = db.select({ end: chatTurns.endEventId, snapshot: chatTurns.snapshot, noCommit: chatTurns.noCommit }).from(chatTurns).where(and(eq(chatTurns.sessionId, found.id), inArray(chatTurns.endEventId, ids), eq(chatTurns.outcome, 'ok'), isNotNull(chatTurns.providerTurnId))).all();
+    // a worktree needs one whether or not its folder is there (a cleanup may have taken it); any other folder is forked without files when there was nothing to snapshot
+    let repository: boolean | undefined;
+    const withoutFiles = (noCommit: boolean | null) => found.workspaceKind !== 'worktree' && (noCommit === true || (repository ??= inRepository(found.folder)) === false);
+    return new Set(turns.filter((turn) => turn.snapshot !== null || withoutFiles(turn.noCommit)).map((turn) => turn.end!));
+  };
+  /** Tells, once in a session, of a file its snapshots leave out. */
+  const tellLeftOut = (sessionId: string, path: string) => {
+    const file = clean(path, chatCaps.arg);
+    const said = db.select({ id: chatEvents.id }).from(chatEvents).where(and(eq(chatEvents.sessionId, sessionId), eq(chatEvents.kind, 'notice'), sql`json_extract(${chatEvents.data}, '$.code') = 'session.notice.leftOutOfSnapshot'`, sql`json_extract(${chatEvents.data}, '$.params.file') = ${file}`)).get();
+    if (said === undefined) store(sessionId, { kind: 'notice', text: `${file} is untracked and over 10 MB, so a fork of this session will not have it.`, code: 'session.notice.leftOutOfSnapshot', params: { file } });
+  };
+  /** Keeps the folder as a turn that ended `ok` left it (ADR 0068). The turn has ended and is stored whatever comes of this: a failure is logged. */
+  // ponytail: runs beside what comes next, so a message sent in the fraction of a second it takes could reach the files first; hold the send until it ends if that is seen.
+  const keepSnapshot = (sessionId: string, folder: string, turn: number, held?: number) => {
+    if (held !== undefined) unmarked.add(held);
+    const done: Promise<void> = (snapshotting.get(sessionId) ?? Promise.resolve())
+      .then(async () => {
+        const taken = await takeSnapshot(git, folder, sessionId, turn);
+        db.update(chatTurns).set(taken === null ? { noCommit: true } : { snapshot: taken.ref, leftOut: taken.leftOut }).where(eq(chatTurns.id, turn)).run();
+        if (taken === null) return;
+        for (const path of taken.leftOut) tellLeftOut(sessionId, path);
+      })
+      .catch((error) => log.error('the snapshot of a turn could not be taken', error, { sessionId }))
+      .finally(() => {
+        if (held !== undefined) unmarked.delete(held);
+        if (snapshotting.get(sessionId) === done) snapshotting.delete(sessionId);
+      });
+    snapshotting.set(sessionId, done);
   };
 
   // Sessions whose steps run in the background and are not live yet: the host is not idle while one does. `abort` stops the running step, `done` ends when the steps stopped.
@@ -623,7 +668,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     }
     if (event.kind === 'turn_end' && live.turn === undefined) return; // a turn already recorded (an interrupt, then the adapter's own end)
     if (event.kind === 'assistant' || event.kind === 'turn_end') live.streaming = '';
-    store(sessionId, event);
+    const eventId = store(sessionId, event);
     if (event.kind === 'approval') live.approvals.set(event.approvalId, boundEvent(event) as PendingApproval);
     if (event.kind === 'approval_answered') {
       live.approvals.delete(event.approvalId);
@@ -651,8 +696,10 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     }
     if (event.kind === 'turn_end') {
       const startedAt = live.turn?.startedAt ?? clock.now();
-      const { harness, agent } = row(sessionId);
-      db.insert(chatTurns).values({ sessionId, startedAt, harness, agent, nativeId: live.conversation.nativeId ?? null, model: event.model ?? null, outcome: event.outcome, durationMs: clock.now() - startedAt, toolCalls: live.turn?.toolCalls ?? 0, usage: event.usage ?? null }).run();
+      const { harness, agent, folder, parentSessionId } = row(sessionId);
+      const turn = db.insert(chatTurns).values({ sessionId, startedAt, harness, agent, nativeId: live.conversation.nativeId ?? null, model: event.model ?? null, outcome: event.outcome, durationMs: clock.now() - startedAt, toolCalls: live.turn?.toolCalls ?? 0, usage: event.usage ?? null, endEventId: eventId, providerTurnId: event.providerTurnId ?? null }).returning({ id: chatTurns.id }).get();
+      const waits = event.providerTurnId !== undefined && parentSessionId === null && inRepository(folder); // its mark is the snapshot's to give
+      if (event.outcome === 'ok') keepSnapshot(sessionId, folder, turn.id, waits ? eventId : undefined);
       const ran = live.turn;
       live.turn = undefined;
       // what the turn ran says what to read again; a turn with no record of it reads everything
@@ -774,7 +821,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
   };
   const revoke = (invocationId: string) => mcp?.registry.revokeByInvocation(invocationId);
 
-  async function openConversation({ chosen, runner, command, launch, env }: Launch, args: { folder: string; options: Record<string, string>; resume?: string; child?: boolean; mcp?: { serverName: string; url: string; token: string; tools?: string[] }; instructions?: string }) {
+  async function openConversation({ chosen, runner, command, launch, env }: Launch, args: { folder: string; options: Record<string, string>; resume?: string; fork?: { nativeId: string; turnId: string }; child?: boolean; mcp?: { serverName: string; url: string; token: string; tools?: string[] }; instructions?: string }) {
     try {
       return await runner.open({ ...args, command, launch, env });
     } catch (error) {
@@ -784,16 +831,43 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     }
   }
 
+  /**
+   * Opens a session's conversation again: its own, by its native id, with the instructions a switch or a handoff left it. A fork with no conversation of its own
+   * yet is forked at its turn, and when the provider cannot do that it goes on by handoff from then on, which a notice tells (ADR 0068).
+   */
+  async function reopen({ id, nativeId, forkPending }: typeof sessions.$inferSelect, launch: Launch, args: Parameters<typeof openConversation>[1]) {
+    if (nativeId === null && forkPending !== null) {
+      if (forkPending.nativeId !== null) {
+        try {
+          return await openConversation(launch, { ...args, fork: { nativeId: forkPending.nativeId, turnId: forkPending.turnId } });
+        } catch (error) {
+          if (error instanceof ChatRefused === false || error.code !== 'agent.forkFailed') throw error;
+          log.warn('a conversation could not be forked, so its session goes on by handoff', { sessionId: id });
+        }
+      }
+      store(id, { kind: 'notice', text: 'The agent could not fork this conversation, so it goes on from a selection of the earlier messages and can read the rest; reasoning and tool results did not carry over.', code: 'session.notice.forkedByHandoff', params: {} });
+      db.update(sessions).set({ forkPending: null }).where(eq(sessions.id, id)).run();
+    }
+    const instructions = instructionsOf(id);
+    return openConversation(launch, { ...args, ...(nativeId !== null && { resume: nativeId }), ...(instructions !== undefined && { instructions }) });
+  }
+
   /** Removes the session with all its events and turns. A live idle session is closed first; a working or waiting one is refused. */
   async function deleteSession({ sessionId }: { sessionId: string }) {
     // marked before the first await, so a resume that comes in meanwhile is refused
     deleting.add(sessionId);
     try {
+      // a fork reads its source's snapshot until it has its worktree and its agent, a Try again included
+      if (db.select({ id: sessions.id }).from(sessions).where(and(eq(sessions.forkedFromSessionId, sessionId), isNotNull(sessions.plan))).get() !== undefined) throw new ChatRefused('session.fork.unprepared', 'A fork of this session is not prepared yet; wait for it to finish, or delete the fork, then delete this one');
       await settle(sessionId, 'delete');
-      const { workspaceKind, worktreeBranch, worktreeFrom, worktreeBase, worktreePath } = row(sessionId);
+      const { folder, workspaceKind, worktreeBranch, worktreeFrom, worktreeBase, worktreePath } = row(sessionId);
+      const family = [...kidsOf(sessionId), sessionId]; // the children first: they reference the parent
+      await Promise.all(family.map((id) => snapshotting.get(id))); // git is not removing a folder another git reads
       // The worktree goes first: one that cannot be removed stops the deletion and the session stays.
       if (workspaceKind === 'worktree') await deleteWorktree(git, { path: worktreePath!, branch: worktreeBranch!, from: worktreeFrom!, base: worktreeBase! });
-      const family = [...kidsOf(sessionId), sessionId]; // the children first: they reference the parent
+      // the refs are the repository's, which outlives a worktree; a session that kept none runs no git
+      const kept = db.selectDistinct({ id: chatTurns.sessionId }).from(chatTurns).where(and(inArray(chatTurns.sessionId, family), isNotNull(chatTurns.snapshot))).all();
+      for (const { id } of kept) await deleteSnapshots(git, worktreeBase ?? folder, id);
       db.transaction((tx) => {
         tx.delete(chatEvents).where(inArray(chatEvents.sessionId, family)).run();
         tx.delete(chatTurns).where(inArray(chatTurns.sessionId, family)).run();
@@ -1124,6 +1198,82 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     running.done = prepare(sessionId, launch, folder, plan, running.abort.signal);
   };
 
+  /**
+   * The steps of a fork, in the background: `worktree` (cut from the snapshot's `HEAD`), `restore`, the project's `newWorktree` actions and `agent`; one with no snapshot
+   * has the last alone. It never throws, a failure is recorded as a step that failed, and Try again skips what finished.
+   */
+  async function prepareFork(sessionId: string, launch: Launch, { fork }: ForkPlan, signal: AbortSignal) {
+    try {
+      let folder = row(sessionId).folder;
+      if (fork.snapshot !== null) {
+        const made = await forkWorktree(sessionId, fork, signal);
+        if (made === undefined || signal.aborted) return;
+        folder = made;
+        if (lastStatus(sessionId, 'restore') !== 'done') {
+          stepEvent(sessionId, 'restore', 'running');
+          try {
+            await restoreSnapshot(git, folder, fork.snapshot);
+          } catch (error) {
+            log.error('preparing a fork failed at restore', error, { sessionId });
+            return failStep(sessionId, 'restore', { code: 'session.step.couldNotBeDone', words: 'The restore could not be done', params: { step: 'restore' } });
+          }
+          for (const path of fork.leftOut) {
+            const file = clean(path, chatCaps.arg);
+            store(sessionId, { kind: 'notice', text: `${file} was untracked and over 10 MB, so this fork does not have it.`, code: 'session.notice.forkLeftOut', params: { file } });
+          }
+          stepEvent(sessionId, 'restore', 'done');
+        }
+        if (signal.aborted || (await runActions(sessionId, readProjectsFile(), fork.base, 'newWorktree', folder, signal)) === false) return;
+      }
+      stepEvent(sessionId, 'agent', 'running');
+      const current = row(sessionId);
+      const issued = issueMcp(sessionId);
+      let conversation: ChatConversation;
+      try {
+        conversation = await reopen(current, launch, { folder: checkFolder(folder, carrierHome()), options: current.options ?? {}, mcp: issued.args });
+      } catch (error) {
+        revoke(issued.invocationId);
+        if (error instanceof ChatRefused === false) log.error('preparing a fork failed at the agent', error);
+        return failStep(sessionId, 'agent', refusalOr(error, { code: 'session.step.agentNotStarted', words: 'The agent could not be started', params: {} }));
+      }
+      if (signal.aborted) {
+        revoke(issued.invocationId);
+        return void (await conversation.close().catch((closing) => log.error('closing the agent of a cancelled preparation failed', closing)));
+      }
+      stepEvent(sessionId, 'agent', 'done');
+      db.update(sessions).set({ plan: null, state: 'idle', lastActiveAt: clock.now(), ...nativeIdOf(conversation) }).where(eq(sessions.id, sessionId)).run();
+      attach(sessionId, conversation, issued.invocationId);
+    } catch (error) {
+      log.error('preparing a fork failed', error);
+    } finally {
+      preparing.delete(sessionId);
+      told.delete(sessionId);
+      onLiveChange();
+    }
+  }
+
+  /** The `worktree` step of a fork: the one made by an earlier try, else a new one on the `HEAD` of the snapshot. Undefined once the step failed and was recorded. */
+  async function forkWorktree(sessionId: string, { snapshot, base, from }: ForkPlan['fork'], signal: AbortSignal): Promise<string | undefined> {
+    const recorded = row(sessionId);
+    if (recorded.workspaceKind === 'worktree') return recorded.worktreePath!;
+    stepEvent(sessionId, 'worktree', 'running');
+    try {
+      const made = await exclusive(async () => createWorktree(git, checkFolder(base, carrierHome()), { ...(from !== undefined && { from }), at: `${snapshot}^` }, signal));
+      db.update(sessions).set({ folder: made.path, workspaceKind: 'worktree', worktreeBranch: made.branch, worktreeFrom: made.from, worktreeBase: made.base, worktreePath: made.path }).where(eq(sessions.id, sessionId)).run();
+      stepEvent(sessionId, 'worktree', 'done');
+      return made.path;
+    } catch (error) {
+      if (error instanceof ChatRefused === false) log.error('preparing a fork failed at worktree', error);
+      failStep(sessionId, 'worktree', refusalOr(error, { code: 'session.step.couldNotBeDone', words: 'The worktree could not be done', params: { step: 'worktree' } }));
+    }
+  }
+
+  const beginFork = (sessionId: string, launch: Launch, plan: ForkPlan) => {
+    const running = { abort: new AbortController(), done: Promise.resolve() };
+    preparing.set(sessionId, running);
+    running.done = prepareFork(sessionId, launch, plan, running.abort.signal);
+  };
+
   /** What each agent offered when it was last asked (a draft lists the models before a session exists), kept ten minutes. */
   const offered = new Map<string, { at: number; offer: Promise<{ options: ChatOption[]; commands: ChatCommand[] }> }>();
 
@@ -1332,13 +1482,19 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     });
   }
 
+  /** A stored event as a reader of messages takes it: an `inherited` one (a message a fork copied from its source, which `events` never answers) is the message it copies. */
+  const asMessage = ({ id, kind, data }: typeof chatEvents.$inferSelect) => ({ position: id, kind: kind === 'inherited' ? String(data.role) : kind, data });
+
+  /** The stored events of those kinds, the ones a fork inherited by the kind of message each copies. */
+  const ofKinds = (kinds: string[]) => or(inArray(chatEvents.kind, kinds), and(eq(chatEvents.kind, 'inherited'), inArray(sql`json_extract(${chatEvents.data}, '$.role')`, kinds)));
+
   /** The handoff of a session: its messages stored before `before`, as the conversation after a switch opens with them (ADR 0032). Undefined when it holds no message. */
   const handoffOf = (sessionId: string, before = Number.MAX_SAFE_INTEGER) =>
-    buildHandoff(db.select().from(chatEvents).where(and(eq(chatEvents.sessionId, sessionId), lt(chatEvents.id, before), inArray(chatEvents.kind, ['user', 'assistant']))).orderBy(asc(chatEvents.id)).all().map(({ id, kind, data }) => ({ position: id, kind, data })));
+    buildHandoff(db.select().from(chatEvents).where(and(eq(chatEvents.sessionId, sessionId), lt(chatEvents.id, before), ofKinds(['user', 'assistant']))).orderBy(asc(chatEvents.id)).all().map(asMessage));
 
-  /** What a conversation that a switch started is opened with again, at each open or resume of it: the handoff from before the notice of the latest switch. Undefined for a session that never switched. */
+  /** What a conversation that a switch or a fork by handoff started is opened with again, at each open or resume of it: the handoff from before the notice of the latest of them. Undefined for a session with neither. */
   const instructionsOf = (sessionId: string) => {
-    const notice = db.select({ id: chatEvents.id }).from(chatEvents).where(and(eq(chatEvents.sessionId, sessionId), eq(chatEvents.kind, 'notice'), isNotNull(sql`json_extract(${chatEvents.data}, '$.switched')`))).orderBy(desc(chatEvents.id)).limit(1).get();
+    const notice = db.select({ id: chatEvents.id }).from(chatEvents).where(and(eq(chatEvents.sessionId, sessionId), eq(chatEvents.kind, 'notice'), or(isNotNull(sql`json_extract(${chatEvents.data}, '$.switched')`), sql`json_extract(${chatEvents.data}, '$.code') = 'session.notice.forkedByHandoff'`))).orderBy(desc(chatEvents.id)).limit(1).get();
     return notice === undefined ? undefined : handoffOf(sessionId, notice.id);
   };
 
@@ -1396,7 +1552,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
         old.detached = true;
         old.cancelIdle?.();
       }
-      db.update(sessions).set({ harness: launch.harness, agent: chosen.name, options, nativeId: conversation.nativeId ?? null, lastActiveAt: clock.now() }).where(eq(sessions.id, sessionId)).run();
+      db.update(sessions).set({ harness: launch.harness, agent: chosen.name, options, nativeId: conversation.nativeId ?? null, forkPending: null, lastActiveAt: clock.now() }).where(eq(sessions.id, sessionId)).run();
       attach(sessionId, conversation, issued.invocationId, 'idle', { record: old === undefined });
       const toModel = conversation.options.find((option) => option.id === 'model')?.current;
       store(sessionId, { kind: 'notice', text: `The agent changed from ${current.agent} to ${chosen.name}. ${chosen.name} goes on from a selection of the messages above and can read the rest; reasoning and tool results did not carry over.`, code: 'session.notice.agentSwitched', params: { from: current.agent, to: chosen.name }, switched: { from: current.agent, to: chosen.name, ...(fromModel != null && { fromModel }), ...(toModel !== undefined && { toModel }) } });
@@ -1443,10 +1599,10 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       offer: async (name: string) => (await offerOf({ agent: name })).options,
       health: () => health({}),
       storedEvents: (sessionId: string, { after, kinds, limit }: { after: number; kinds: string[]; limit: number }) =>
-        db.select().from(chatEvents).where(and(eq(chatEvents.sessionId, sessionId), gt(chatEvents.id, after), inArray(chatEvents.kind, kinds))).orderBy(asc(chatEvents.id)).limit(limit).all().map(({ id, kind, data }) => ({ position: id, kind, data })),
+        db.select().from(chatEvents).where(and(eq(chatEvents.sessionId, sessionId), gt(chatEvents.id, after), ofKinds(kinds))).orderBy(asc(chatEvents.id)).limit(limit).all().map(asMessage),
       storedEvent: (sessionId: string, position: number, kinds: string[]) => {
-        const found = db.select().from(chatEvents).where(and(eq(chatEvents.sessionId, sessionId), eq(chatEvents.id, position), inArray(chatEvents.kind, kinds))).get();
-        return found === undefined ? undefined : { position: found.id, kind: found.kind, data: found.data };
+        const found = db.select().from(chatEvents).where(and(eq(chatEvents.sessionId, sessionId), eq(chatEvents.id, position), ofKinds(kinds))).get();
+        return found === undefined ? undefined : asMessage(found);
       },
       toolStatuses: (sessionId: string, callIds: string[]) => {
         const ends = callIds.length === 0 ? [] : db.select().from(chatEvents).where(and(eq(chatEvents.sessionId, sessionId), eq(chatEvents.kind, 'tool_end'), inArray(sql`json_extract(${chatEvents.data}, '$.callId')`, callIds))).all();
@@ -1553,15 +1709,83 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       return { session: summary(created) };
     },
 
+    /**
+     * Forks an idle session at the end of one of its turns that `events` marks `forkable` (ADR 0068): a session of its own, `preparing`, with the agent and conversation
+     * that ran the turn and, in a repository, a worktree with the files of that turn. The source is only read. It copies what was said up to the turn, so the fork
+     * can hand it to another agent whatever becomes of the source. Nothing awaits before the session exists, so no check can go stale.
+     */
+    async fork({ sessionId, eventId }: { sessionId: string; eventId: number }) {
+      const source = row(sessionId);
+      refuseChild(sessionId, 'fork');
+      notSwitching(sessionId);
+      if (deleting.has(sessionId)) throw new ChatRefused('session.deleting', 'This session is being deleted');
+      if (source.plan !== null || source.state === 'preparing' || restoring.has(sessionId)) throw new ChatRefused('session.fork.preparing', 'This session is being prepared; wait for it to finish, then fork it');
+      if ((lives.get(sessionId)?.state ?? source.state) !== 'idle') throw new ChatRefused('session.fork.busy', 'This session is working or waiting for an approval; interrupt it or wait, then fork it');
+      if (db.select({ id: chatEvents.id }).from(chatEvents).where(and(eq(chatEvents.id, eventId), eq(chatEvents.sessionId, sessionId), eq(chatEvents.kind, 'turn_end'))).get() === undefined) throw new ChatRefused('session.fork.unknownTurn', 'This session has no such turn');
+      if (forkableEnds(source, [eventId]).has(eventId) === false) throw new ChatRefused('session.fork.notForkable', 'This session cannot be forked at that turn');
+      const turn = db.select().from(chatTurns).where(and(eq(chatTurns.sessionId, sessionId), eq(chatTurns.endEventId, eventId))).get()!;
+      const chosen = listed().find((candidate) => candidate.name === turn.agent);
+      if (chosen === undefined) throw new ChatRefused('session.agentRemoved', `The agent "${turn.agent}" of this session is not configured any more`, { agent: turn.agent! });
+      const launch = launchOf(chosen);
+      const base = checkFolder(turn.snapshot === null ? source.folder : (source.worktreeBase ?? source.folder), carrierHome());
+      const plan: ForkPlan = { fork: { snapshot: turn.snapshot, base, ...(source.worktreeFrom !== null && { from: source.worktreeFrom }), leftOut: turn.leftOut ?? [] } };
+      const title = source.title || 'Untitled'; // a source whose title is not made yet or failed: a fork of "" would read as broken
+      const number = db.select({ n: count() }).from(chatTurns).where(and(eq(chatTurns.sessionId, sessionId), lte(chatTurns.id, turn.id))).get()!.n;
+      const words = `Forked from "${title}" at the end of its turn ${number}.`;
+      const now = clock.now();
+      const id = randomUUID();
+      const created = db.transaction(() => {
+        const inserted = db
+          .insert(sessions)
+          .values({
+            id,
+            agent: chosen.name,
+            harness: launch.harness,
+            folder: base,
+            title: titleOf(`Fork: ${title}`),
+            titleSource: 'renamed', // so no title is generated over it
+            // the source's own choices, while they are of the agent that ran the turn
+            options: { ...(chosen.model && { model: chosen.model }), ...chosen.options, ...(source.agent === chosen.name && source.options) },
+            plan,
+            forkedFromSessionId: sessionId,
+            forkedAtEventId: eventId,
+            forkPending: { nativeId: turn.nativeId, turnId: turn.providerTurnId! },
+            state: 'preparing',
+            createdAt: now,
+            lastActiveAt: now,
+          })
+          .returning()
+          .get();
+        const said = db.select().from(chatEvents).where(and(eq(chatEvents.sessionId, sessionId), lte(chatEvents.id, eventId), ofKinds(['user', 'assistant']))).orderBy(asc(chatEvents.id)).all();
+        for (const event of said) db.insert(chatEvents).values({ sessionId: id, at: event.at, kind: 'inherited', data: { role: asMessage(event).kind, text: event.data.text } }).run();
+        store(id, turn.snapshot === null
+          ? { kind: 'notice', text: `${words} The files are not rewound: this fork works in the same folder, with the conversation alone.`, code: 'session.notice.forkedWithoutFiles', params: { title, turn: number } }
+          : { kind: 'notice', text: words, code: 'session.notice.forked', params: { title, turn: number } });
+        return inserted;
+      });
+      beginFork(id, launch, plan); // before the answer, so the host is never idle between the reply and the first step
+      return { session: summary(created) };
+    },
+
     /** Repeats the steps of a failed preparation that did not finish; what was made (the worktree, the checkout) is reused. */
     async retryPreparation({ sessionId }: { sessionId: string }) {
       const current = row(sessionId);
       if (current.state === 'preparing') throw new ChatRefused('session.retry.preparing', 'This session is still being prepared, so there is nothing to try again');
       if (current.plan === null || preparing.has(sessionId)) throw new ChatRefused('session.retry.notFailed', 'This session is not in a failed preparation, so there is nothing to try again');
       if (deleting.has(sessionId)) throw new ChatRefused('session.deleting', 'This session is being deleted');
-      const target = targetOf(current.plan);
+      const { plan } = current;
+      let start: () => void;
+      if ('fork' in plan) {
+        const chosen = listed().find((candidate) => candidate.name === current.agent);
+        if (chosen === undefined) throw new ChatRefused('session.agentRemoved', `The agent "${current.agent}" of this session is not configured any more`, { agent: current.agent });
+        const launch = launchOf(chosen);
+        start = () => beginFork(sessionId, launch, plan);
+      } else {
+        const target = targetOf(plan);
+        start = () => begin(sessionId, target, plan);
+      }
       const updated = db.update(sessions).set({ state: 'preparing', lastActiveAt: clock.now() }).where(eq(sessions.id, sessionId)).returning().get();
-      begin(sessionId, target, current.plan);
+      start();
       return { session: summary(updated) };
     },
 
@@ -1576,14 +1800,14 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       const { state, plan } = row(sessionId);
       if (state !== 'preparing') throw new ChatRefused('session.cancel.notPreparing', 'This session is not being prepared, so there is nothing to cancel');
       deleting.add(sessionId); // a retry or a resume that comes in meanwhile is refused
-      let released = plan;
+      let released = plan === null || 'fork' in plan ? null : plan; // a fork has no draft to go back to
       try {
         const running = preparing.get(sessionId);
         running?.abort.abort();
         await running?.done;
         await close({ sessionId }); // the agent that waits to answer the first message
         db.update(sessions).set({ state: 'idle' }).where(eq(sessions.id, sessionId)).run();
-        if (plan !== null) released = { ...plan, text: releaseAttachments(plan.text, sessionId) }; // the draft keeps its files
+        if (released !== null) released = { ...released, text: releaseAttachments(released.text, sessionId) }; // the draft keeps its files
         await deleteSession({ sessionId });
       } finally {
         deleting.delete(sessionId);
@@ -1612,9 +1836,8 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       const issued = issueMcp(sessionId);
       let conversation: ChatConversation;
       try {
-        const instructions = instructionsOf(sessionId);
         // the agent's own defaults under what the session kept: a row from before options were stored (a plan's) wakes on them, not on the provider's
-        conversation = await openConversation(launch, { folder, options: { ...(chosen.model && { model: chosen.model }), ...chosen.options, ...current.options }, mcp: issued.args, ...(current.nativeId !== null && { resume: current.nativeId }), ...(instructions !== undefined && { instructions }) });
+        conversation = await reopen(current, launch, { folder, options: { ...(chosen.model && { model: chosen.model }), ...chosen.options, ...current.options }, mcp: issued.args });
       } catch (error) {
         revoke(issued.invocationId);
         throw error;
@@ -1759,14 +1982,17 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     events({ sessionId, after = 0, limit, reasoning = false, lists }: { sessionId: string; after?: number; limit: number; reasoning?: boolean; lists?: string }) {
       const current = row(sessionId);
       renew(sessionId);
-      const rows = db.select().from(chatEvents).where(and(eq(chatEvents.sessionId, sessionId), gt(chatEvents.id, after), reasoning ? undefined : ne(chatEvents.kind, 'reasoning'))).orderBy(asc(chatEvents.id)).limit(limit).all();
+      const read = db.select().from(chatEvents).where(and(eq(chatEvents.sessionId, sessionId), gt(chatEvents.id, after), notInArray(chatEvents.kind, reasoning ? ['inherited'] : ['inherited', 'reasoning']))).orderBy(asc(chatEvents.id)).limit(limit).all();
+      const held = read.findIndex(({ id }) => unmarked.has(id));
+      const rows = held === -1 ? read : read.slice(0, held);
+      const forkable = forkableEnds(current, rows.filter(({ kind }) => kind === 'turn_end').map(({ id }) => id));
       const live = lives.get(sessionId);
       const options = live?.conversation.options ?? [];
       const commands = live?.conversation.commands ?? [];
       const listsRev = createHash('sha1').update(JSON.stringify([options, commands])).digest('hex').slice(0, 16);
       return {
         // an option event's data has the option's own `id`, which must not take the place of the row's: a client reads `id` as the cursor
-        events: rows.map(({ id, at, kind, data }) => (kind === 'option' ? { id, at, kind, option: data.id, value: data.value } : { id, at, kind, ...data })),
+        events: rows.map(({ id, at, kind, data }) => (kind === 'option' ? { id, at, kind, option: data.id, value: data.value } : { id, at, kind, ...data, ...(forkable.has(id) && { forkable: true }) })),
         cursor: rows.at(-1)?.id ?? after,
         // what a row of `list` says of whether the session runs, so a client that reads `events` asks for no list
         session: { ...summary(current), live: live !== undefined, turn: live?.turn !== undefined, background: live?.background ?? [] },
@@ -1994,6 +2220,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       // At once: each agent's group has its own grace before the SIGKILL, and a host that ends in a hurry (a crash) must signal them all first.
       await Promise.all([...lives.keys()].map((sessionId) => close({ sessionId })));
       await Promise.all(ending);
+      await Promise.all(snapshotting.values()); // their rows are written before the database closes
     },
   };
 }

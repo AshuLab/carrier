@@ -126,7 +126,7 @@ public func chatFeed(
             release()
             if let switched = event.switched { rows.append(.switched(id: id, switched)) }
             else if let text = event.shown(event.text, bundle: bundle, locale: locale) {
-                rows.append(HostNotice(code: event.code).map { .notice(id: id, $0, text: text) } ?? .line(id: id, text: text))
+                rows.append(HostNotice(code: event.code).map { .notice(id: id, $0, text: text) } ?? .line(id: id, text: text, whole: isForkNotice(event)))
             }
         default:
             continue
@@ -142,6 +142,29 @@ public func chatFeed(
     }
     if streaming.isEmpty == false { rows.append(.agent(id: "streaming", text: streaming, inProgress: true)) }
     return rows
+}
+
+/// Whether the host said it of a fork: where it was cut from, and what of the source it lacks.
+func isForkNotice(_ event: ChatEvent) -> Bool {
+    ["session.notice.forked", "session.notice.forkedWithoutFiles", "session.notice.forkedByHandoff", "session.notice.forkLeftOut", "session.notice.leftOutOfSnapshot"].contains(event.code)
+}
+
+/// Where a fork can be asked: the last answer of each turn the host marked `forkable`, by the id of its row, with the id of the `turn_end` the request names.
+/// A marked turn with no answer of its own has nowhere to offer it.
+func forkPoints(in events: [ChatEvent]) -> [String: Int] {
+    var points: [String: Int] = [:]
+    var answer: String?
+    for event in events where event.parentCallId == nil {
+        switch event.kind {
+        case "user": answer = nil
+        case "assistant": answer = "e\(event.id)"
+        case "turn_end":
+            if event.forkable == true, let answer { points[answer] = event.id }
+            answer = nil
+        default: break
+        }
+    }
+    return points
 }
 
 /// The ids of the subagents the events show running, in the order they started: a start with no end, as the host counts them.

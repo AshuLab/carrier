@@ -19,7 +19,7 @@ private func texts(_ rows: [FeedRow]) -> [String] {
         case .tools(_, let group): "tools: \(group.title(bundle: english.bundle, locale: english.locale)) | \(group.summary(bundle: english.bundle, locale: english.locale))"
         case .approval(_, let card): "card: \(card.question) | \(card.arg ?? "") | \(card.choices.map(\.label).joined(separator: " / "))"
         case .decided(_, let text, let allow): "\(allow ? "allowed" : "declined"): \(text)"
-        case .line(_, let text): "line: \(text)"
+        case .line(_, let text, _): "line: \(text)"
         case .notice(_, let notice, let text): "notice \(notice): \(text)"
         case .switched(_, let switched): "switched: \(switched.from) -> \(switched.to)"
         case .switching(_, let switched): "switching: \(switched.from) -> \(switched.to)"
@@ -572,6 +572,13 @@ private final class ScriptedHost: ChatHost, @unchecked Sendable {
     var cancelPlan: SessionPlan? = SessionPlan(agent: "claude", folder: "/x", text: "hello")
     /// What the hello of the host lists; a host that predates `stopTask` leaves it out.
     var capabilities: Set<ControlClient.Capability> = [.stopTask]
+    var forks: [Int] = []
+    var refusingFork: ControlError?
+    func fork(_ id: String, at eventId: Int) async throws -> String {
+        forks.append(eventId)
+        if let refusingFork { throw refusingFork }
+        return "the-fork"
+    }
     var stopped: [String] = []
     var refusingStopTask: ControlError?
     /// The tasks `stopTask` refuses, by id, when the others stop.
@@ -2507,4 +2514,108 @@ private final class Flag: @unchecked Sendable { var raised = false }
     await working.poll()
     working.chooseAgent("codex")
     #expect(working.agent == "claude" && working.pendingAgent == nil)
+}
+
+@Test func aTurnEndReadsTheProvidersIdAndTheForkableMarkAndOneWithoutThemHasNeither() throws {
+    let ends = try golden("finished").events.filter { $0.kind == "turn_end" }
+    #expect(ends.map(\.providerTurnId) == ["0f8b6c1e-3a52-4d9a-9b0c-7e2f4a1d5c33", nil])
+    #expect(ends.map(\.forkable) == [true, nil])
+}
+
+// MARK: fork
+
+private func ended(_ id: Int, forkable: Bool) -> ChatEvent {
+    var event = ChatEvent(id: id, at: id, kind: "turn_end", outcome: "ok")
+    event.forkable = forkable ? true : nil
+    return event
+}
+
+private func asked(_ id: Int) -> ChatEvent { ChatEvent(id: id, at: id, kind: "user", text: "q\(id)") }
+
+@Test func onlyTheLastAnswerOfAMarkedTurnOffersAForkAtItsEnd() {
+    let events = [
+        asked(1), say(2), ended(3, forkable: false),
+        asked(4), say(5), ChatEvent(id: 6, at: 6, kind: "tool_start", callId: "c", tool: "Read"), say(7), ChatEvent(id: 8, at: 8, kind: "tool_end", callId: "c", status: "ok"),
+        ChatEvent(id: 9, at: 9, kind: "assistant", text: "inside a subagent", parentCallId: "c"), ended(10, forkable: true),
+        // a marked turn with no answer of its own has nowhere to offer it, and must not take the one before
+        asked(11), ended(12, forkable: true),
+        // a turn still open
+        asked(13), say(14),
+    ]
+    #expect(forkPoints(in: events) == ["e7": 10])
+}
+
+@MainActor @Test func forkIsOfferedOnlyWhileTheSessionIsIdleAndTheHostListsIt() async {
+    let host = ScriptedHost()
+    host.events = [asked(1), say(2)]
+    host.capabilities = [.fork]
+    host.state = .idle
+    let model = ConversationModel(host: host, sessionId: "s", log: { _ in })
+    await model.poll()
+    // the host holds the end of a turn back while it takes its snapshot: idle with no mark yet offers nothing
+    #expect(model.offeredForks.isEmpty)
+    host.events.append(ended(3, forkable: true))
+    await model.poll()
+    #expect(model.offeredForks == ["e2": 3])
+    for state in [ChatSession.State.working, .waitingApproval, .preparing] {
+        host.state = state
+        await model.poll()
+        #expect(model.offeredForks.isEmpty)
+    }
+
+    let older = ScriptedHost()
+    older.events = host.events
+    older.state = .idle
+    let without = ConversationModel(host: older, sessionId: "s", log: { _ in })
+    await without.poll()
+    #expect(without.offeredForks.isEmpty)
+}
+
+@MainActor @Test func forkingTellsTheNewSessionAndARefusalIsSaidInWords() async {
+    let host = ScriptedHost()
+    let model = ConversationModel(host: host, sessionId: "s", log: { _ in })
+    var opened: [String] = []
+    model.onForked = { opened.append($0) }
+    host.refusingFork = .remote(.words("This session cannot be forked at that turn"))
+    await model.fork(at: 3)
+    #expect(opened.isEmpty && model.refusal?.text == "This session cannot be forked at that turn" && model.refusedText == nil)
+    host.refusingFork = nil
+    await model.fork(at: 3)
+    #expect(opened == ["the-fork"] && model.refusal == nil && host.forks == [3, 3])
+}
+
+@MainActor @Test func aForkBeingPreparedSendsNoMessageAndCancellingItReadsItNoMore() async {
+    let host = ScriptedHost()
+    var notice = ChatEvent(id: 1, at: 1, kind: "notice", text: "Forked", code: "session.notice.forked")
+    notice.params = ["title": "A", "turn": 1]
+    host.events = [notice, ChatEvent(id: 2, at: 2, kind: "step", status: "running", step: "restore")]
+    host.preparation = .running
+    host.state = .preparing
+    host.cancelPlan = nil
+    let model = ConversationModel(host: host, sessionId: "s", log: { _ in })
+    await model.poll()
+    #expect(model.preparingFork)
+    #expect(preparationOutline(model.steps, sendsMessage: false).map(\.step) == ["restore", "agent"])
+    #expect(preparationOutline(model.steps).map(\.step) == ["restore", "agent", "message"])
+    let reads = host.asked.count
+    let plan = await model.cancelPreparation()
+    #expect(plan == nil && model.preparationRefusal == nil && host.asked.count == reads)
+}
+
+@Test func theRestoreStepOfAForkHasWordsOfItsOwn() {
+    let step = { ChatEvent(id: $0, at: $0, kind: "step", status: $1, step: "restore") }
+    for (status, words) in [("running", "Restoring the files…"), ("done", "Restored the files"), ("failed", "Could not restore the files")] {
+        #expect(preparationSteps([step(1, status)], preparation: .running, bundle: english.bundle, locale: english.locale).map(\.line) == [words])
+    }
+    #expect(preparationSteps([step(1, "running")], preparation: .running, bundle: spanish.bundle, locale: spanish.locale).map(\.line) == ["Restaurando los archivos…"])
+}
+
+@Test func aForksNoticesAreDrawnFromTheirCodeAndNeverCut() {
+    var forked = ChatEvent(id: 1, at: 1, kind: "notice", text: "stored words", code: "session.notice.forkedWithoutFiles")
+    forked.params = ["title": "The task", "turn": 2]
+    let other = ChatEvent(id: 2, at: 2, kind: "notice", text: "new conversation")
+    #expect(chatFeed([forked, other], bundle: english.bundle, locale: english.locale) == [
+        .line(id: "e1", text: "Forked from \"The task\" at the end of its turn 2. The files are not rewound: this fork works in the same folder, with the conversation alone.", whole: true),
+        .line(id: "e2", text: "new conversation"),
+    ])
 }

@@ -187,7 +187,7 @@ struct PanelView: View {
                         } else if let emptyPage {
                             EmptyStateView(state: emptyPage)
                         } else if case .session(let id) = shell.selection {
-                            ConversationView(sessionId: id, draft: model.newSession, request: shell.conversationRequest, subagents: $shell.subagents, header: $shell.subagentHeader, subagentsList: $shell.subagentsList, processes: $shell.processes) { plan in
+                            ConversationView(sessionId: id, draft: model.newSession, request: shell.conversationRequest, subagents: $shell.subagents, header: $shell.subagentHeader, subagentsList: $shell.subagentsList, processes: $shell.processes, forked: { shell.selection = .session(id: $0) }) { plan in
                                 model.newSession.restore(plan)
                                 shell.selection = .newSession
                             }.id(id)

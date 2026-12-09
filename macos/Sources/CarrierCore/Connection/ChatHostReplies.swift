@@ -1,12 +1,12 @@
 import Foundation
 
-/// The reply of `open`: only the new session's id is read.
+/// The reply of `open` and of `fork`: only the new session's id is read.
 struct OpenedReply: Decodable {
     struct Session: Decodable { let id: String }
     let session: Session
 }
 
-/// The reply of `cancelPreparation`: the plan as the host stored it, or null when the session stays (a restore of a worktree).
+/// The reply of `cancelPreparation`: the plan as the host stored it, or null when there is no draft to refill (the session stays, as in a restore of a worktree, or it was a fork).
 struct CancelledReply: Decodable {
     struct Stored: Decodable {
         struct Workspace: Decodable {

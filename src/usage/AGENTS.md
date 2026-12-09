@@ -7,6 +7,7 @@ The quotas and the history of what was used ([ADR 0025](../../docs/adr/usage/002
 - `quotas.ts`: one probe per account at a time, kept a minute, the last good one marked stale on a rate limit.
   A snapshot's `message` has `messageCode` and `messageParams` beside it (`ProbeError` takes its code first after the status), and `PriceOverrideInvalid` carries its code the same way.
 - `history.ts`: the rollup of epic runs (`carrier.db`, read-only), chat turns (`chat.db`) and the CLIs' own logs (incremental, cached between calls and kept in `chat.db`'s `usage_scan_files` across host restarts, with `SCAN_VERSION` to bump when a parser changes; a log not written since the range began is not read, and a call for one account leaves the cache of the other roots alone), a session counted once in epic, chat, external.
+  A forked Codex rollout may repeat its source's turns: one older than the file's own thread (UUIDv7 ids) counts for nothing there.
   Each chat turn carries its own harness, agent and native conversation, and the history reads those and not the session's current ones, so a session that changed agent keeps its earlier turns on their harness and its old conversation counted once.
 - `agy.ts`: the protobuf reader of Antigravity's conversation databases.
 - `pricing.ts`: the price table (LiteLLM's, copied into `prices.generated.ts`; `pnpm prices:update` refreshes it, see THIRD-PARTY-NOTICES.md), model names and the overrides.

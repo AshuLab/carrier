@@ -81,6 +81,9 @@ public protocol ChatHost {
     /// Sets or clears the price of a model for the cost in `usage`; refused in words for a rate the host cannot use. Only for a host whose
     /// hello lists `usageOverride`.
     func usageOverride(_ override: UsageOverride) async throws
+    /// Forks an idle session at a `turn_end` the host marked `forkable` (`eventId` is that event's) and answers the new session's id at once: the host
+    /// prepares it in the background. Refused in words for a source that is not idle or a turn that cannot be forked. Only for a host whose hello lists `fork`.
+    func fork(_ id: String, at eventId: Int) async throws -> String
     /// The events of a session after the cursor, at most `limit` (the host takes 1 to 200).
     func events(_ id: String, after: Int, limit: Int) async throws -> ChatEvents
     /// Opens a closed session's agent again; the host refuses a `send` to one that is not live.
@@ -203,6 +206,9 @@ extension ChatHost {
 
     /// A host that cannot switch agents refuses; the app only asks one that lists `switchAgent`.
     public func switchAgent(_ id: String, to agent: String) async throws -> AgentSwitch { throw ControlError.remote(.hostLacks("switchAgent")) }
+
+    /// A host that cannot fork refuses; the app only asks one that lists `fork`.
+    public func fork(_ id: String, at eventId: Int) async throws -> String { throw ControlError.remote(.hostLacks("fork")) }
 
     /// A host that cannot rename refuses; the app only asks one that lists `rename`.
     public func rename(_ id: String, _ title: String) async throws { throw ControlError.remote(.hostLacks("rename")) }

@@ -6,14 +6,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
-### Fixed
-
-- A session's row draws the mark of the account it works on (its icon and color), not the one of its tool's default account.
-- After a change of agent, what is above keeps the agent it happened with: a failed turn no longer says the new one could not continue, and earlier answers no longer wear its mark.
-- Settings > Terminal no longer freezes with Glass on: opening a screen with a preview (Style and theme, where the theme is chosen, and the others) grew the preview without end until the app had to be killed.
-
 ### Added
 
+- A session can be forked from the end of a turn: the chat host (capability `fork`) makes a new session titled `Fork: <title>` with the conversation up to that turn and, in a git repository, a worktree of its own holding the files as they were then; where the conversation cannot be forked natively it goes on by handoff and says so. The app shows a Fork button in the footer of the last answer of each forkable turn of an idle session and opens the new session while it is made; Claude and Codex both fork natively at the turn.
 - Twelve more themes, for 32: Kanagawa, Flexoki, Vitesse, Synthwave '84, Cobalt2, Zenburn, Vesper, Shades of Purple and four of Carrier's own, Crimson, Obsidian, Matrix and Cyberpunk.
 
 ### Changed
@@ -26,6 +21,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - The theme gallery (Settings > Appearance and Terminal) reaches the edges of its card, so themes are cut there instead of short of it, and its arrows are larger glass circles.
 - Hiding the sidebar no longer slides it out of the window: it stays in place, fades, shrinks and blurs while the content grows over it, and comes back the same way (Reduce Motion: at once).
 - Settings' back and forward are the same glass capsule as the main window's: a round fill under the pointer that stays inside it, and the line between the two fades while the pointer is over either.
+
+### Fixed
+
+- Usage no longer counts twice what a forked Codex thread copies from the one it was forked from.
+- A session's row draws the mark of the account it works on (its icon and color), not the one of its tool's default account.
+- After a change of agent, what is above keeps the agent it happened with: a failed turn no longer says the new one could not continue, and earlier answers no longer wear its mark.
+- Settings > Terminal no longer freezes with Glass on: opening a screen with a preview (Style and theme, where the theme is chosen, and the others) grew the preview without end until the app had to be killed.
 
 ## [0.28.0] - 2026-12-08
 

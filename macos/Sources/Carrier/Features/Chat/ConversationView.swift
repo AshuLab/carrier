@@ -38,6 +38,8 @@ struct ConversationView: View {
     private let draft: NewSessionModel?
     /// Told with the plan the host gave back when a preparation was cancelled, so the app can show the draft with it.
     private let cancelled: (SessionPlan) -> Void
+    /// Told the id of the session a fork of this one made.
+    private let forked: (String) -> Void
     /// The last shortcut that asked something of the conversation (focus the box, the latest message, fold the tools, copy the answer).
     private let request: ConversationRequest?
     /// The subagent views open over the conversation, the window's (`WindowShell.subagents`): the last one is shown. The header says of it
@@ -50,7 +52,7 @@ struct ConversationView: View {
 
     init(
         sessionId: String, draft: NewSessionModel? = nil, request: ConversationRequest? = nil, subagents: Binding<[String]> = .constant([]),
-        header: Binding<SubagentHeader?> = .constant(nil), subagentsList: Binding<SubagentsList> = .constant(.empty), processes: Binding<ProcessesCard?> = .constant(nil), cancelled: @escaping (SessionPlan) -> Void = { _ in }
+        header: Binding<SubagentHeader?> = .constant(nil), subagentsList: Binding<SubagentsList> = .constant(.empty), processes: Binding<ProcessesCard?> = .constant(nil), forked: @escaping (String) -> Void = { _ in }, cancelled: @escaping (SessionPlan) -> Void = { _ in }
     ) {
         self.draft = draft
         self.request = request
@@ -59,6 +61,7 @@ struct ConversationView: View {
         _subagentsList = subagentsList
         _processes = processes
         self.cancelled = cancelled
+        self.forked = forked
         // a model made at every pass over the parent's body is wasted work: the events count them
         Signposts.render.emitEvent("ConversationModel init")
         let model = ConversationModel(host: SocketChatHost(), sessionId: sessionId, memory: .userDefaults, offers: .shared)
@@ -110,11 +113,15 @@ struct ConversationView: View {
             LazyVStack(alignment: .leading, spacing: messageSpacing.gap) {
                 if model.loaded {
                     if model.steps.isEmpty == false {
-                        PreparationStepsView(steps: model.steps, preparation: model.preparation, refusal: model.preparationRefusal, retry: { Task { await model.retryPreparation() } }, cancel: {
+                        PreparationStepsView(steps: model.steps, preparation: model.preparation, sendsMessage: model.preparingFork == false, refusal: model.preparationRefusal, retry: { Task { await model.retryPreparation() } }, cancel: {
                             Task {
-                                guard let plan = await model.cancelPreparation() else { return }
-                                actions.changed()
-                                cancelled(plan)
+                                let fork = model.preparingFork
+                                if let plan = await model.cancelPreparation() {
+                                    actions.changed()
+                                    cancelled(plan)
+                                } else if fork, model.preparationRefusal == nil {
+                                    await actions.deletedByHost(model.sessionId)
+                                }
                             }
                         })
                         .transition(.opacity.combined(with: .scale(scale: 0.98, anchor: .top)))
@@ -138,10 +145,11 @@ struct ConversationView: View {
                     let waiting = pendingApprovals(model.rows).isEmpty == false
                     let began = feed.last(where: { if case .user = $0 { true } else { false } }).flatMap { model.times[$0.id] }
                     let agents = rowAgents(feed, now: model.agent)
+                    let forks = model.offeredForks
                     ForEach(feed) { row in
                         FeedRowView(
                             row: row, time: model.times[row.id], summary: closing[row.id], pinned: row.id == pinnedAnswer, flipped: $flipped, agent: agents[row.id] ?? model.agent, commands: model.shownCommands, offersWayOut: row.id == open && model.refusedText == nil,
-                            work: WorkState(live: row.id == working, waiting: waiting, since: began)
+                            work: WorkState(live: row.id == working, waiting: waiting, since: began), forkAt: forks[row.id]
                         )
                         .equatable()
                         .transition(Self.transition(of: row))
@@ -213,6 +221,10 @@ struct ConversationView: View {
         .onReceive(NotificationCenter.default.publisher(for: ScrollerRoom.changed)) { _ in scrollerRoom = ScrollerRoom.now }
         .scaledFont(13)
         .task {
+            model.onForked = { id in
+                actions.changed()
+                forked(id)
+            }
             if let first = draft?.takeFirstMessage(of: model.sessionId) { model.show(firstMessage: first) }
             await model.run()
         }
@@ -255,8 +267,12 @@ struct ConversationView: View {
 
     /// An archived session is read only: a notice with Resume, which takes it out of the archive (the next poll gives the box back).
     private var archivedBox: some View {
-        // two lines at most: with no limit this detail made the whole window lay out taller than it is, the notice below its edge
-        ArchivedSessionNotice(resume: { Task { if let refusal = await actions.restore(model.sessionId) { tell(refusal) } } })
+        VStack(alignment: .leading, spacing: Tokens.Space.s8) {
+            // two lines at most: with no limit this detail made the whole window lay out taller than it is, the notice below its edge
+            ArchivedSessionNotice(resume: { Task { if let refusal = await actions.restore(model.sessionId) { tell(refusal) } } })
+            // an archived session can still be forked, and has no box under which to say why it was not
+            if let refusal = model.refusal { ProblemNotice(text: refusal.shown()) }
+        }
         .padding(.horizontal, Tokens.Space.s40).padding(.vertical, Tokens.Space.s12)
         .frame(maxWidth: messageWidth.points).frame(maxWidth: .infinity)
     }

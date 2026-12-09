@@ -7169,6 +7169,23 @@
         }
       }
     },
+    "chatForkFromHere": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fork from here"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hacer un fork desde aquí"
+          }
+        }
+      }
+    },
     "chatGroupChanged": {
       "extractionState": "manual",
       "localizations": {
@@ -28757,6 +28774,57 @@
           "stringUnit": {
             "state": "translated",
             "value": "Listo"
+          }
+        }
+      }
+    },
+    "epicsStepRestoreDone": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restored the files"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Archivos restaurados"
+          }
+        }
+      }
+    },
+    "epicsStepRestoreFailed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not restore the files"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudieron restaurar los archivos"
+          }
+        }
+      }
+    },
+    "epicsStepRestoreRunning": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restoring the files…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restaurando los archivos…"
           }
         }
       }
@@ -75906,6 +75974,23 @@
         }
       }
     },
+    "text.agent.forkFailed %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ could not fork that conversation"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ no pudo hacer un fork de esa conversación"
+          }
+        }
+      }
+    },
     "text.agent.launchArg.notFlag %@": {
       "extractionState": "manual",
       "localizations": {
@@ -79772,6 +79857,23 @@
         }
       }
     },
+    "text.session.child.owned.fork": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This session belongs to its parent session and cannot be forked"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta sesión pertenece a su sesión madre y no se puede hacer un fork de ella"
+          }
+        }
+      }
+    },
     "text.session.child.owned.other": {
       "extractionState": "manual",
       "localizations": {
@@ -80471,6 +80573,91 @@
         }
       }
     },
+    "text.session.fork.busy": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This session is working or waiting for an approval; interrupt it or wait, then fork it"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta sesión está trabajando o esperando una aprobación; interrúmpela o espera y luego haz el fork"
+          }
+        }
+      }
+    },
+    "text.session.fork.notForkable": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This session cannot be forked at that turn"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se puede hacer un fork de esta sesión en ese turno"
+          }
+        }
+      }
+    },
+    "text.session.fork.preparing": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This session is being prepared; wait for it to finish, then fork it"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta sesión se está preparando; espera a que termine y luego haz el fork"
+          }
+        }
+      }
+    },
+    "text.session.fork.unknownTurn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This session has no such turn"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta sesión no tiene ese turno"
+          }
+        }
+      }
+    },
+    "text.session.fork.unprepared": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A fork of this session is not prepared yet; wait for it to finish, or delete the fork, then delete this one"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un fork de esta sesión todavía no está preparado; espera a que termine, o elimina el fork, y luego elimina esta"
+          }
+        }
+      }
+    },
     "text.session.gone": {
       "extractionState": "manual",
       "localizations": {
@@ -80591,6 +80778,91 @@
           "stringUnit": {
             "state": "translated",
             "value": "El agente no encontró esta conversación, así que esta es una nueva en la misma carpeta: no recuerda lo que hay arriba."
+          }
+        }
+      }
+    },
+    "text.session.notice.forkLeftOut %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ was untracked and over 10 MB, so this fork does not have it."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ no estaba en git y pesaba más de 10 MB, así que este fork no lo tiene."
+          }
+        }
+      }
+    },
+    "text.session.notice.forked %@ %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Forked from \"%1$@\" at the end of its turn %2$lld."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fork de \"%1$@\" al final de su turno %2$lld."
+          }
+        }
+      }
+    },
+    "text.session.notice.forkedByHandoff": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The agent could not fork this conversation, so it goes on from a selection of the earlier messages and can read the rest; reasoning and tool results did not carry over."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El agente no pudo hacer un fork de esta conversación, así que continúa desde una selección de los mensajes anteriores y puede leer el resto; el razonamiento y los resultados de herramientas no se trasladaron."
+          }
+        }
+      }
+    },
+    "text.session.notice.forkedWithoutFiles %@ %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Forked from \"%1$@\" at the end of its turn %2$lld. The files are not rewound: this fork works in the same folder, with the conversation alone."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fork de \"%1$@\" al final de su turno %2$lld. Los archivos no se rebobinan: este fork trabaja en la misma carpeta, solo con la conversación."
+          }
+        }
+      }
+    },
+    "text.session.notice.leftOutOfSnapshot %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ is untracked and over 10 MB, so a fork of this session will not have it."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ no está en git y pesa más de 10 MB, así que un fork de esta sesión no lo tendrá."
           }
         }
       }
@@ -81123,6 +81395,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "No se pudo hacer el proyecto"
+          }
+        }
+      }
+    },
+    "text.session.step.couldNotBeDone.restore": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The restore could not be done"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo hacer la restauración"
           }
         }
       }

@@ -17,9 +17,11 @@
       "id": 3,
       "ago": 110000,
       "kind": "turn_end",
-      "outcome": "completed",
+      "outcome": "ok",
       "model": "claude-sonnet-5-5",
-      "usage": {}
+      "usage": {},
+      "providerTurnId": "turn-md",
+      "forkable": true
     }
   ],
   "cursor": 3,

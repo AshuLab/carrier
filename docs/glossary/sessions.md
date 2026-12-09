@@ -70,3 +70,13 @@ _Avoid_: background job, async task.
 **Background process** - A background task that is not the model working: a command, a monitor, an MCP tool, a dev server left running.
 The turn is over, the session is done and the process is a fact about it, not work (it does not mean the engine's [Detached run](orchestration.md)).
 _Avoid_: job, service, daemon, running task.
+
+**Fork** - A new user session that starts from a point of another: the end of one of its turns.
+It has the conversation up to that turn and, when the folder is a git repository, a session worktree holding the files as the turn left them; in a folder that is not a repository it has the conversation alone, in the same folder.
+It is a session of its own, listed and archived like any other, and the source is not changed ([0068](../adr/sessions/0068-a-fork-starts-from-the-end-of-a-turn-and-brings-the-files-of-that-turn-from-a-snapshot-kept-in-git.md)).
+_Avoid_: branch (that is git's), copy, duplicate, child session (that is a delegation's), rewind (the source does not go back), checkpoint.
+
+**Turn snapshot** - The state of a session's folder when a turn ends, kept in a hidden git ref of its repository: the commit `HEAD` pointed at and everything the turn left in the tree, uncommitted and untracked files included, ignored ones not.
+It is what a fork's worktree is made from, it is taken only for an `ok` turn in a git repository, and it goes with the session ([0068](../adr/sessions/0068-a-fork-starts-from-the-end-of-a-turn-and-brings-the-files-of-that-turn-from-a-snapshot-kept-in-git.md)).
+_Avoid_: checkpoint, backup, stash.
+

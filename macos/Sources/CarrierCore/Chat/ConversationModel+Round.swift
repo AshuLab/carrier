@@ -27,6 +27,7 @@ extension ConversationModel {
             if hostStops == nil, let listed = try? await host.capabilities() {
                 hostStops = listed.contains(.stopTask)
                 canStopTask = hostStops == true
+                canFork = listed.contains(.fork)
                 if listed.contains(.switchAgent) {
                     canSwitchAgent = true
                     if let agents = try? await host.agents() { switchTargets = agentChoices(agents) }
@@ -99,6 +100,7 @@ extension ConversationModel {
             if quotaErrorAppeared(from: rows, to: next) { onQuotaError?() }
             rows = next
             openSubagent = openCall.flatMap(work)
+            forkPoints = CarrierCore.forkPoints(in: events)
             ended = endedProcesses(in: events)
             subagentTasks = Set(events.compactMap { $0.kind == "task" ? $0.taskId : nil })
             rebuildSubagents()

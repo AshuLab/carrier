@@ -61,7 +61,7 @@ private func sameJSON(_ a: Data, _ b: Data) throws -> Bool {
     let client = try #require(ControlClient.connect(path: server.chatSocketPath))
     let capabilities = try client.hello().capabilities
     #expect([ControlClient.Capability.engineConfig, .extraReviewers, .skills, .skillList, .skillCreate].allSatisfy { capabilities.contains($0) == false })
-    #expect(capabilities.contains(.providers))
+    #expect(capabilities.contains(.providers) && capabilities.contains(.fork))
 }
 
 @Test func theFixtureChatHostAnswersProvidersFromItsGoldenFile() throws {
@@ -797,4 +797,27 @@ private struct ScratchEngine {
     // working, with the turn closed: the one to try a message while a subagent runs
     let reply = try await host.events(subagents.id, after: 0, limit: 200)
     #expect(reply.state == .working && reply.turn == false)
+}
+
+@Test func theFixtureChatHostForksAMarkedTurnIntoAPreparingSessionRefusesTheRestAndCancellingItDeletesIt() async throws {
+    let server = try FixtureServer(fixtures: fixtures)
+    defer { server.stop() }
+    let host = SocketChatHost(socketPath: { server.chatSocketPath })
+    let source = "a2000000-0000-4000-8000-000000000001"
+    // the first turn is from before forks: no mark
+    await #expect(throws: ControlError.self) { _ = try await host.fork(source, at: 3) }
+    await #expect(throws: ControlError.self) { _ = try await host.fork(source, at: 2) }
+    await #expect(throws: ControlError.self) { _ = try await host.fork("5d1f7c3a-0b6e-4a52-9a1d-3c7e8b2f4a01", at: 1) }
+    let before = try await host.events(source, after: 0, limit: 200).events
+
+    let id = try await host.fork(source, at: 9)
+    let listed = try #require(try await host.list(archived: false).first { $0.id == id })
+    #expect(listed.title == "Fork: Rename the sync worker flags" && listed.state == .preparing && listed.forkedFrom?.id == source)
+    let reply = try await host.events(id, after: 0, limit: 200)
+    #expect(reply.preparation == .running && reply.events.map(\.code).first == "session.notice.forked")
+    #expect(preparationSteps(reply.events, preparation: reply.preparation).map(\.step) == ["worktree", "restore"])
+    #expect(try await host.events(source, after: 0, limit: 200).events == before)
+
+    #expect(try await host.cancelPreparation(id) == nil)
+    #expect(try await host.list(archived: false).contains { $0.id == id } == false)
 }

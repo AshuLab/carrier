@@ -47,6 +47,14 @@ import Observation
     public internal(set) var canSwitchAgent = false
     public internal(set) var switchTargets: [AgentChoice] = []
     public internal(set) var switching = false
+    /// Whether the host can fork a session (its hello lists `fork`), where its turns can be forked (`forkPoints`) and whether a fork is being asked.
+    public internal(set) var canFork = false
+    public internal(set) var forkPoints: [String: Int] = [:]
+    @ObservationIgnored var forking = false
+    /// Told the id of the session a fork made, for the app to open it.
+    @ObservationIgnored public var onForked: (@MainActor (String) -> Void)?
+    /// The rows that offer Fork now, with the `turn_end` each forks at: none unless the session is idle and not being prepared or switched.
+    public var offeredForks: [String: Int] { canFork && busy == false && working == false && switching == false && preparation == nil ? forkPoints : [:] }
     /// The agent the person picked in the panel: the session changes to it when the next message is sent (`deliver`), not when it is picked, so
     /// choosing and changing one's mind costs nothing and the handoff goes out with the message it is for. nil is the session's own.
     public internal(set) var pendingAgent: String?

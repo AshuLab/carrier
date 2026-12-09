@@ -61,6 +61,15 @@ A failed subagent shows its `summary` in the Result block when it has one and on
 While it runs, its live line is the conversation's, for it; once it ended or its session stopped working, a call that never ended shows stopped.
 Once the run finishes, its summary counts MCP calls apart from other tools.
 A poll that fails shows its reason under the feed and is logged once; polling goes on.
+**Fork** is a button beside Copy in the footer of the last answer of each turn the host marks `forkable` ([a fork](../specs/session-fork.md)); like the rest of the footer it shows on hover, and stays on the latest answer.
+No other message has it, and neither does a turn without the mark; it is there only while the session is idle (not working, waiting for an approval, being prepared or changing agent), and only for a host whose hello lists `fork` (`ConversationModel.offeredForks`, `forkPoints`).
+The host marks no turn of a child session.
+It holds a turn's end back while it takes the snapshot, so a session can read as idle a moment before the button appears.
+Choosing it asks for `fork` with the id of that `turn_end` and opens the new session (`ConversationModel.fork(at:)`); the source stays as it was.
+A refusal is said in the host's words under the message box, or under the notice of an archived session, which can be forked too.
+The new session shows the preparation card with the fork's own steps (the worktree, the files restored, the project's actions, the agent) and Try again like any preparation, with no message to send; its Cancel deletes the session and the window goes to a new one, as there is no draft to go back to.
+The first line of a fork is the host's notice that names the source and the turn, and says when the files are not rewound; a fork that went by handoff or left a file out says that too, and these notices are shown whole where other plain lines are cut at two lines.
+The messages the fork copied from its source are not drawn: the host does not send them.
 The background processes a view launched are a segment in the window header, the one after the Subagents segment in their capsule, and a list under it (`BackgroundSegment` and `ProcessesListPopover`; what they say is `ProcessesCard`, in `CarrierCore/Chat/ProcessesCard.swift`, tested through `ConversationModel.processesCard`; the conversation hands it to the window as `WindowShell.processes`).
 The running ones come from the tasks the host says are not agent work (`BackgroundTask.agentWork`) and the ended ones from the host's `process` events (one per ended process: its command, its `state` Completed, Failed or Stopped, how long it ran and when it ended; no exit code is read or shown).
 Like subagents, a view counts only the processes it launched: a task's `parentTaskId` (and a `process` event's) is the `taskId` of the subagent that launched it, absent for the main agent's, and one that names no subagent the events show is the main agent's (`ProcessesCard(scope:)`).

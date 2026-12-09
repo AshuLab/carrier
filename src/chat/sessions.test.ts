@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, truncateSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import Database from 'better-sqlite3';
@@ -505,7 +505,7 @@ test('each finished turn stores its model, outcome, duration, tool calls and the
   conversation.emit({ kind: 'tool_start', callId: '1', tool: 'Read' }, { kind: 'tool_end', callId: '1', tool: 'Read' }, { kind: 'tool_start', callId: '2', tool: 'Bash' });
   conversation.emit({ kind: 'turn_end', outcome: 'interrupted', model: 'sonnet', usage: { inputTokens: 5, cacheReadInputTokens: 7 } });
   expect(rows('chat_turns')).toEqual([
-    { id: 1, sessionId: id, startedAt: 100, harness: 'claude', agent: 'claude', nativeId: 'native-1', model: 'sonnet', outcome: 'interrupted', durationMs: 1500, toolCalls: 2, usage: '{"inputTokens":5,"cacheReadInputTokens":7}' },
+    { id: 1, sessionId: id, startedAt: 100, harness: 'claude', agent: 'claude', nativeId: 'native-1', model: 'sonnet', outcome: 'interrupted', durationMs: 1500, toolCalls: 2, usage: '{"inputTokens":5,"cacheReadInputTokens":7}', endEventId: 5, snapshot: null, noCommit: null, leftOut: null, providerTurnId: null },
   ]);
   sessions.send({ sessionId: id, text: 'next' });
   conversation.emit({ kind: 'turn_end', outcome: 'ok' });
@@ -5109,4 +5109,424 @@ test('a projects.json that does not match tells in a notice with its code, the k
   const { session } = await s.sessions.openPlan({ plan: planFor({ branch: 'feat', worktree: { name: 'my-fix' } }) });
   await vi.waitFor(() => expect(actionStepsOf(s, session.id).at(-1)).toBe('message:running'));
   expect(noticeCodes(s, session.id).filter(({ code }) => code === 'session.notice.actionsNotRun')).toEqual([{ code: 'session.notice.actionsNotRun', params: { path: 'projects.0.actions.0.command', problem: 'must not be blank' } }]);
+});
+
+describe('turn snapshots', () => {
+  const repoOf = (extra: Partial<FakeRepo> = {}) => {
+    const git = new FakeGit();
+    const repo: FakeRepo = { head: 'main', branches: ['main'], commit: 'abc', ...extra };
+    git.repos.set(realpathSync(work), repo);
+    return { git, repo, s: setup(undefined, { git }) };
+  };
+  const turnsOf = () => rows('chat_turns').map(({ outcome, snapshot, endEventId }) => ({ outcome, snapshot, endEventId }));
+  const endOf = (s: ReturnType<typeof setup>, id: string) => s.sessions.events({ sessionId: id, limit: 50 }).events.filter((e) => e.kind === 'turn_end').at(-1)!.id;
+  const say = async (one: Awaited<ReturnType<typeof openOne>>, outcome: 'ok' | 'interrupted' | 'error' = 'ok') => {
+    await one.sessions.send({ sessionId: one.id, text: 'go' });
+    one.conversation.emit({ kind: 'turn_end', outcome });
+    await new Promise((resolve) => setImmediate(resolve)); // the fake git answers at once, so the snapshot is done by then
+  };
+
+  test('an ok turn in a repository keeps a ref, and its row holds it with the id of its turn_end', async () => {
+    const { repo, s } = repoOf();
+    const one = await openOne(s);
+    await say(one);
+    const ref = `refs/carrier/snapshots/${one.id}/1`;
+    expect(repo.snapshots).toEqual({ [ref]: 'snapshot-of-abc' });
+    expect(turnsOf()).toEqual([{ outcome: 'ok', snapshot: ref, endEventId: endOf(s, one.id) }]);
+  });
+
+  test.each([
+    ['an interrupted turn', { outcome: 'interrupted' as const }],
+    ['a failed turn', { outcome: 'error' as const }],
+    ['a repository with no commit', { repo: { commit: undefined } }],
+    ['a folder that is not a repository', { plain: true }],
+    ['a git that fails', { fails: 'write-tree' }],
+  ])('%s takes no snapshot, and the turn ends and is stored as ever', async (_, { outcome = 'ok' as const, repo: extra, plain, fails }: { outcome?: 'ok' | 'interrupted' | 'error'; repo?: Partial<FakeRepo>; plain?: boolean; fails?: string }) => {
+    const { git, repo, s } = repoOf(extra);
+    if (plain) git.repos.clear();
+    if (fails !== undefined) git.failures.set(fails, { ok: false, code: 128, stderr: 'fatal: broken' });
+    const one = await openOne(s);
+    await say(one, outcome);
+    expect(repo.snapshots).toBeUndefined();
+    expect(turnsOf()).toEqual([{ outcome, snapshot: null, endEventId: endOf(s, one.id) }]);
+    expect(s.sessions.list({}).sessions[0]).toMatchObject({ state: 'idle' });
+  });
+
+  test('an untracked file over 10 MB is left out of the snapshot and named in a notice, told once', async () => {
+    const { git, s } = repoOf({ untracked: ['big file.bin', 'small.txt'] });
+    writeFileSync(join(work, 'big file.bin'), '');
+    truncateSync(join(work, 'big file.bin'), 10 * 1024 * 1024 + 1);
+    writeFileSync(join(work, 'small.txt'), 's');
+    const one = await openOne(s);
+    await say(one);
+    await say(one);
+    expect(git.calls.filter(({ args }) => args[0] === 'add').at(-1)!.args).toEqual(['add', '-A', '--', ':/', ':(exclude,literal)big file.bin']);
+    expect(s.sessions.events({ sessionId: one.id, limit: 50 }).events.filter((e) => e.kind === 'notice')).toEqual([expect.objectContaining({ code: 'session.notice.leftOutOfSnapshot', params: { file: 'big file.bin' } })]);
+  });
+
+  test('deleting a session, by request or by the clock, takes its snapshot refs; archiving keeps them', async () => {
+    const { repo, s } = repoOf();
+    const byRequest = await openOne(s);
+    await say(byRequest);
+    const { session: other } = await s.sessions.open({ agent: 'claude', folder: work });
+    await say({ ...byRequest, id: other.id, conversation: s.claude.conversations.at(-1)! });
+    await s.sessions.archive({ sessionId: other.id, archived: true });
+    expect(Object.keys(repo.snapshots!)).toHaveLength(2);
+    await s.sessions.delete({ sessionId: byRequest.id });
+    expect(Object.keys(repo.snapshots!)).toEqual([`refs/carrier/snapshots/${other.id}/2`]);
+    s.clock.time = 40 * DAY;
+    await s.sessions.applyClock({ archiveAfterDays: 15, deleteAfterDays: 30 });
+    expect(repo.snapshots).toEqual({});
+  });
+});
+
+describe('forkable turns', () => {
+  const tick = () => new Promise((resolve) => setImmediate(resolve)); // the fake git answers at once, so the snapshot is done by then
+  const inFolder = ({ repository = true, commit = 'abc' as string | null } = {}) => {
+    const git = new FakeGit();
+    if (repository) {
+      mkdirSync(join(work, '.git'));
+      git.repos.set(realpathSync(work), { head: 'main', branches: ['main'], commit: commit ?? undefined });
+    }
+    return { git, s: setup(undefined, { git }) };
+  };
+  const say = async (one: Awaited<ReturnType<typeof openOne>>, end: { outcome?: 'ok' | 'interrupted' | 'error'; providerTurnId?: string } = { providerTurnId: 'turn-a' }) => {
+    await one.sessions.send({ sessionId: one.id, text: 'go' });
+    one.conversation.emit({ kind: 'turn_end', outcome: 'ok', ...end });
+    await tick();
+  };
+  const endsOf = (s: ReturnType<typeof setup>, sessionId: string) => s.sessions.events({ sessionId, limit: 50 }).events.filter((e) => e.kind === 'turn_end') as Record<string, unknown>[];
+  const marksOf = (s: ReturnType<typeof setup>, sessionId: string) => endsOf(s, sessionId).map((e) => e.forkable);
+
+  test('an ok turn with the provider\'s id and a snapshot is stored with the id and marked; no other is', async () => {
+    const { git, s } = inFolder();
+    const one = await openOne(s);
+    await say(one);
+    await say(one, {});
+    await say(one, { outcome: 'interrupted', providerTurnId: 'turn-c' });
+    await say(one, { outcome: 'error', providerTurnId: 'turn-d' });
+    git.failures.set('write-tree', { ok: false, code: 128, stderr: 'fatal: broken' });
+    await say(one, { providerTurnId: 'turn-e' });
+    expect(rows('chat_turns').map((turn) => turn.providerTurnId)).toEqual(['turn-a', null, 'turn-c', 'turn-d', 'turn-e']);
+    expect(marksOf(s, one.id)).toEqual([true, undefined, undefined, undefined, undefined]);
+    expect(endsOf(s, one.id)[0]).toMatchObject({ providerTurnId: 'turn-a', forkable: true });
+    expect(endsOf(s, one.id)[1]).not.toHaveProperty('forkable');
+  });
+
+  test('a folder that is not a repository and a repository with no commit need no snapshot: both are marked', async () => {
+    const plain = inFolder({ repository: false }).s;
+    const one = await openOne(plain);
+    await say(one);
+    expect(marksOf(plain, one.id)).toEqual([true]);
+    const empty = inFolder({ commit: null }).s;
+    const { session } = await empty.sessions.open({ agent: 'claude', folder: work });
+    await say({ ...one, sessions: empty.sessions, id: session.id, conversation: empty.claude.conversations.at(-1)! });
+    expect(marksOf(empty, session.id)).toEqual([true]);
+  });
+
+  test('while the snapshot is taken the turn_end waits, so it is never read without its mark', async () => {
+    const { s } = inFolder();
+    const one = await openOne(s);
+    await one.sessions.send({ sessionId: one.id, text: 'go' });
+    one.conversation.emit({ kind: 'turn_end', outcome: 'ok', providerTurnId: 'turn-a' });
+    const early = s.sessions.events({ sessionId: one.id, limit: 50 });
+    expect(early.events.map((e) => e.kind)).toEqual(['user']);
+    await tick();
+    expect(s.sessions.events({ sessionId: one.id, after: early.cursor, limit: 50 }).events).toEqual([expect.objectContaining({ kind: 'turn_end', forkable: true })]);
+  });
+
+  test('the turns of a child session are never marked, though what they ran is stored', async () => {
+    const s = delegation();
+    const parent = await s.parent('plain');
+    const { childId } = await s.start(parent.id, 'edit');
+    s.claude.conversations.at(-1)!.emit({ kind: 'assistant', text: 'done' }, { kind: 'turn_end', outcome: 'ok', providerTurnId: 'turn-a' });
+    await tick();
+    expect(endsOf(s, childId)).toEqual([expect.objectContaining({ providerTurnId: 'turn-a' })]);
+    expect(endsOf(s, childId)[0]).not.toHaveProperty('forkable');
+  });
+});
+
+describe('forking a session', () => {
+  const tick = () => new Promise((resolve) => setImmediate(resolve)); // the fake git answers at once, so the snapshot is done by then
+  /** A host over `work`, a repository unless said otherwise; the agent has a conversation id from the start, one it forks only when `idAtOnce`. */
+  const forking = ({ repository = true, commit = 'abc' as string | null, idAtOnce = false, chat = undefined as Parameters<typeof setup>[0], extra = {} as Parameters<typeof setup>[1] } = {}) => {
+    const git = new FakeGit();
+    const repo: FakeRepo = { head: 'main', branches: ['main'], commit: commit ?? undefined, snapshots: {} };
+    if (repository) {
+      mkdirSync(join(work, '.git'));
+      git.repos.set(realpathSync(work), repo);
+    }
+    const s = { ...setup(chat, { ...extra, git }), git, repo };
+    s.claude.setup = (conversation) => void (conversation.nativeId = idAtOnce || s.claude.opened.at(-1)!.fork === undefined ? `native-${s.claude.opened.length}` : undefined);
+    return s;
+  };
+  type Forking = ReturnType<typeof forking>;
+  const eventsOf = (s: Forking, sessionId: string) => s.sessions.events({ sessionId, limit: 200 }).events as any[];
+  /** A turn that ends ok; answers the id of its `turn_end`. */
+  const say = async (s: Forking, sessionId: string, text: string, turnId: string | undefined, conversation = s.claude.conversations.at(-1)!) => {
+    s.sessions.send({ sessionId, text });
+    conversation.emit({ kind: 'assistant', text: `re ${text}` }, { kind: 'turn_end', outcome: 'ok', ...(turnId !== undefined && { providerTurnId: turnId }) });
+    await tick();
+    return eventsOf(s, sessionId).filter((e) => e.kind === 'turn_end').at(-1)!.id as number;
+  };
+  /** A session with two turns; `ends` are their `turn_end` events. */
+  const sourceOf = async (s: Forking, worktree?: { from: string }) => {
+    const { session } = await s.sessions.open({ agent: 'claude', folder: work, worktree });
+    // the refs are the repository's, which its worktrees share
+    if (worktree !== undefined && session.workspace.kind === 'worktree') s.git.repos.set(session.workspace.path, { head: session.workspace.branch, branches: [], commit: 'def', snapshots: s.repo.snapshots });
+    const ends = [await say(s, session.id, 'first', 'turn-a'), await say(s, session.id, 'second', 'turn-b')];
+    return { id: session.id, ends };
+  };
+  const rowOf = (sessionId: string) => rows('sessions').find((row) => row.id === sessionId);
+  const listedRow = (s: Forking, sessionId: string) => s.sessions.list({}).sessions.find((row) => row.id === sessionId);
+  const settled = (s: Forking, sessionId: string, preparation: null | 'failed' = null) => vi.waitFor(() => expect(listedRow(s, sessionId)).toMatchObject({ preparation, state: 'idle' }));
+  const fork = async (s: Forking, sessionId: string, eventId: number) => {
+    const { session } = await s.sessions.fork({ sessionId, eventId });
+    await settled(s, session.id);
+    return session.id;
+  };
+  const stepsIn = (s: Forking, sessionId: string) => eventsOf(s, sessionId).filter((e) => e.kind === 'step').map((e) => (e.step === 'action' ? `action:${e.action}:${e.status}` : `${e.step}:${e.status}`));
+  const noticesIn = (s: Forking, sessionId: string) => eventsOf(s, sessionId).filter((e) => e.kind === 'notice').map(({ code, params }) => ({ code, params }));
+  const added = (s: Forking) => s.git.calls.filter(({ args }) => args[0] === 'worktree' && args[1] === 'add');
+
+  test('a fork of a session with no title is not titled "Fork: " and its notice does not quote an empty title', async () => {
+    const s = forking();
+    const source = await sourceOf(s);
+    s.db.update(schemaSessions).set({ title: null }).where(eq(schemaSessions.id, source.id)).run();
+    const { session } = await s.sessions.fork({ sessionId: source.id, eventId: source.ends[0]! });
+    expect(session.title).toBe('Fork: Untitled');
+    await settled(s, session.id);
+    expect(noticesIn(s, session.id)[0]).toMatchObject({ params: { title: 'Untitled' } });
+  });
+
+  test('in a repository the fork is a session of its own in a new worktree cut from the HEAD of that turn, with its files restored, the actions run and the conversation forked at it; the source is not changed', async () => {
+    writeFileSync(join(work, 'big.bin'), '');
+    truncateSync(join(work, 'big.bin'), 10 * 1024 * 1024 + 1);
+    const s = forking();
+    s.repo.untracked = ['big.bin'];
+    mkdirSync(join(dir, 'home'), { recursive: true });
+    writeFileSync(join(dir, 'home', 'projects.json'), JSON.stringify({ projects: [{ path: realpathSync(work), origin: 'added', actions: [{ name: 'Install', command: 'pnpm install', when: 'newWorktree' }] }] }));
+    const source = await sourceOf(s);
+    s.sessions.rename({ sessionId: source.id, title: 'The task' });
+    const before = [rowOf(source.id), eventsOf(s, source.id)];
+    const { session } = await s.sessions.fork({ sessionId: source.id, eventId: source.ends[0]! });
+    expect(session).toMatchObject({ state: 'preparing', preparation: 'running', title: 'Fork: The task', agent: 'claude', forkedFrom: { id: source.id, title: 'The task' } });
+    // the golden the app reads says what the host answers
+    const golden = JSON.parse(readFileSync(new URL('../../macos/Tests/Fixtures/chat-fork.json', import.meta.url), 'utf8'));
+    expect(Object.keys(session).sort()).toEqual(Object.keys(golden.session).sort());
+    await settled(s, session.id);
+
+    const ref = `refs/carrier/snapshots/${source.id}/1`;
+    const path = rowOf(session.id).worktreePath as string;
+    expect(path).toContain(join('chat', 'worktrees', 'local', 'work'));
+    expect(added(s)).toEqual([expect.objectContaining({ folder: realpathSync(work), args: ['worktree', 'add', '--no-track', '-b', rowOf(session.id).worktreeBranch, path, `${ref}^`] })]);
+    expect(rowOf(session.id).worktreeBranch).toMatch(/^carrier\//);
+    expect(rowOf(session.id)).toMatchObject({ folder: path, workspaceKind: 'worktree', worktreeBase: realpathSync(work), worktreeFrom: 'main', plan: null, titleSource: 'renamed', forkedFromSessionId: source.id, forkedAtEventId: source.ends[0] });
+    expect(s.git.calls.filter(({ folder, args }) => folder === path && (args[0] === 'restore' || args[0] === 'reset')).map(({ args }) => args)).toEqual([['restore', `--source=${ref}`, '--staged', '--worktree', ':/'], ['reset', '-q']]);
+    expect(s.shell.calls.map((call) => [call.command, call.folder])).toEqual([['pnpm install', path]]);
+    expect(s.claude.opened.at(-1)).toMatchObject({ folder: realpathSync(path), fork: { nativeId: 'native-1', turnId: 'turn-a' } });
+    expect(s.claude.opened.at(-1)!.resume).toBeUndefined();
+    expect(stepsIn(s, session.id)).toEqual(['worktree:running', 'worktree:done', 'restore:running', 'restore:done', 'action:Install:running', 'action:Install:done', 'agent:running', 'agent:done']);
+    expect(noticesIn(s, session.id)).toEqual([{ code: 'session.notice.forked', params: { title: 'The task', turn: 1 } }, { code: 'session.notice.forkLeftOut', params: { file: 'big.bin' } }]);
+    // what the source said is the fork's to hand on, and not a line of its conversation
+    expect(eventsOf(s, session.id)[0]).toMatchObject({ kind: 'notice', code: 'session.notice.forked' });
+    expect(eventsOf(s, session.id).some((e) => e.kind === 'user' || e.kind === 'inherited')).toBe(false);
+    expect(s.sessions.mcpView.storedEvents(session.id, { after: -1, kinds: ['user', 'assistant'], limit: 10 }).map((e) => [e.kind, e.data.text])).toEqual([['user', 'first'], ['assistant', 're first']]);
+    expect(listedRow(s, session.id)).toMatchObject({ live: true, turns: 0, forkedFrom: { id: source.id, title: 'The task' } });
+    expect(listedRow(s, source.id)).not.toHaveProperty('forkedFrom');
+    expect([rowOf(source.id), eventsOf(s, source.id)]).toEqual(before);
+  });
+
+  test('a source that works in a worktree is forked from the repository it was made from, recording the branch that worktree was cut from', async () => {
+    const s = forking();
+    const source = await sourceOf(s, { from: 'main' });
+    const id = await fork(s, source.id, source.ends[1]!);
+    expect(added(s).at(-1)).toMatchObject({ folder: realpathSync(work), args: expect.arrayContaining([`refs/carrier/snapshots/${source.id}/2^`]) });
+    expect(rowOf(id)).toMatchObject({ worktreeBase: realpathSync(work), worktreeFrom: 'main' });
+    expect(rowOf(id).worktreePath).not.toBe(rowOf(source.id).worktreePath);
+    expect(noticesIn(s, id)).toEqual([{ code: 'session.notice.forked', params: { title: 'first', turn: 2 } }]);
+  });
+
+  test.each([
+    ['a folder that is not a repository', { repository: false }],
+    ['a repository with no commit', { commit: null }],
+  ])('in %s the fork works in the same folder with the conversation alone and says the files are not rewound', async (_, options) => {
+    const s = forking(options);
+    const source = await sourceOf(s);
+    const id = await fork(s, source.id, source.ends[0]!);
+    expect(rowOf(id)).toMatchObject({ folder: realpathSync(work), workspaceKind: 'folder' });
+    expect(added(s)).toEqual([]);
+    expect(s.claude.opened.at(-1)).toMatchObject({ folder: realpathSync(work), fork: { turnId: 'turn-a' } });
+    expect(stepsIn(s, id)).toEqual(['agent:running', 'agent:done']);
+    expect(noticesIn(s, id)).toEqual([{ code: 'session.notice.forkedWithoutFiles', params: { title: 'first', turn: 1 } }]);
+  });
+
+  test('a fork is refused, with a code, for an unknown session or turn, a turn that is not forkable and a source that is not idle or is preparing', async () => {
+    const s = forking();
+    const source = await sourceOf(s);
+    const refused = (sessionId: string, eventId: number, code: string) => expect(s.sessions.fork({ sessionId, eventId })).rejects.toMatchObject({ code });
+    await refused('00000000-0000-4000-8000-000000000000', source.ends[0]!, 'session.unknown');
+    await refused(source.id, 9999, 'session.fork.unknownTurn');
+    await refused(source.id, source.ends[0]! - 1, 'session.fork.unknownTurn'); // an event that is no turn_end
+    const bare = await say(s, source.id, 'third', undefined); // the provider gave no id
+    await refused(source.id, bare, 'session.fork.notForkable');
+    s.sessions.send({ sessionId: source.id, text: 'go' });
+    await refused(source.id, source.ends[0]!, 'session.fork.busy');
+    s.claude.conversations[0]!.emit({ kind: 'approval', approvalId: 'a', tool: 'Bash', choices: [] });
+    await refused(source.id, source.ends[0]!, 'session.fork.busy');
+    const other = await s.sessions.openPlan({ plan: planFor() });
+    await refused(other.session.id, source.ends[0]!, 'session.fork.preparing');
+    expect(rows('sessions')).toHaveLength(2);
+  });
+
+  test('a fork is refused for a session switching agent and for a turn whose agent is no longer configured', async () => {
+    let agents = [{ name: 'claude', account: 'claude' }, { name: 'second', account: 'claude' }] as ChatAgent[];
+    const s = forking({ extra: { agents: () => agents } });
+    const source = await sourceOf(s);
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    const open = s.claude.open.bind(s.claude);
+    s.claude.open = async (args) => (await gate, open(args));
+    const switching = s.sessions.switchAgent({ sessionId: source.id, agent: 'second' });
+    await expect(s.sessions.fork({ sessionId: source.id, eventId: source.ends[0]! })).rejects.toMatchObject({ code: 'session.switching' });
+    release();
+    await switching;
+    agents = agents.filter((agent) => agent.name !== 'claude');
+    await expect(s.sessions.fork({ sessionId: source.id, eventId: source.ends[0]! })).rejects.toMatchObject({ code: 'session.agentRemoved', params: { agent: 'claude' } });
+    // with it back, a turn from before the switch forks with the agent and conversation that ran it
+    agents = [...agents, { name: 'claude', account: 'claude' } as ChatAgent];
+    s.claude.open = open;
+    const id = await fork(s, source.id, source.ends[0]!);
+    expect(rowOf(id)).toMatchObject({ agent: 'claude' });
+    expect(s.claude.opened.at(-1)).toMatchObject({ fork: { nativeId: 'native-1', turnId: 'turn-a' } });
+  });
+
+  test('a child session is not forked', async () => {
+    const s = delegation();
+    const parent = await s.parent('plain');
+    const { childId } = await s.start(parent.id, 'edit');
+    await expect(s.sessions.fork({ sessionId: childId, eventId: 1 })).rejects.toMatchObject({ code: 'session.child.owned', params: { action: 'fork' } });
+  });
+
+  test('when the conversation cannot be forked the fork goes on by handoff, says so, and is handed it again at the next open; the files are the same', async () => {
+    const s = forking();
+    const source = await sourceOf(s);
+    s.claude.refuseFork = true;
+    const id = await fork(s, source.id, source.ends[0]!);
+    const opened = s.claude.opened.at(-1)!;
+    expect(opened.fork).toBeUndefined();
+    expect(opened.instructions).toContain('re first');
+    expect(opened.instructions).not.toContain('second');
+    expect(noticesIn(s, id).map((notice) => notice.code)).toEqual(['session.notice.forked', 'session.notice.forkedByHandoff']);
+    expect(added(s)).toHaveLength(1);
+    await s.sessions.close({ sessionId: id });
+    await s.sessions.resume({ sessionId: id });
+    expect(s.claude.opened.at(-1)).toMatchObject({ instructions: opened.instructions });
+    expect(s.claude.opened.at(-1)!.fork).toBeUndefined();
+    expect(noticesIn(s, id)).toHaveLength(2);
+  });
+
+  test('a fork with no conversation of its own yet is forked again at each open, and resumed by its own id once it has one', async () => {
+    const s = forking();
+    const source = await sourceOf(s);
+    const id = await fork(s, source.id, source.ends[0]!);
+    await s.sessions.close({ sessionId: id }); // before any message: the provider has written nothing to resume
+    await s.sessions.resume({ sessionId: id });
+    expect(s.claude.opened.at(-1)).toMatchObject({ fork: { nativeId: 'native-1', turnId: 'turn-a' } });
+    const conversation = s.claude.conversations.at(-1)!;
+    conversation.nativeId = 'native-fork';
+    await say(s, id, 'go on', 'turn-f', conversation);
+    expect(rowOf(id)).toMatchObject({ nativeId: 'native-fork', forkPending: null });
+    await s.sessions.close({ sessionId: id });
+    await s.sessions.resume({ sessionId: id });
+    expect(s.claude.opened.at(-1)).toMatchObject({ resume: 'native-fork' });
+    expect(s.claude.opened.at(-1)!.fork).toBeUndefined();
+    expect(s.claude.opened.at(-1)!.instructions).toBeUndefined();
+  });
+
+  test('an agent that names the forked conversation at once has it kept', async () => {
+    const s = forking({ idAtOnce: true });
+    const source = await sourceOf(s);
+    const id = await fork(s, source.id, source.ends[0]!);
+    expect(rowOf(id)).toMatchObject({ nativeId: `native-${s.claude.opened.length}`, forkPending: null });
+  });
+
+  test('a step that fails stops the fork with its reason, Try again repeats it from there, and any other refusal of the agent is not a handoff', async () => {
+    const s = forking();
+    const source = await sourceOf(s);
+    const restore = `restore --source=refs/carrier/snapshots/${source.id}/1 --staged --worktree :/`;
+    s.git.failures.set(restore, { ok: false, code: 128, stderr: 'fatal: broken' });
+    const { session } = await s.sessions.fork({ sessionId: source.id, eventId: source.ends[0]! });
+    await settled(s, session.id, 'failed');
+    expect(eventsOf(s, session.id).at(-1)).toMatchObject({ step: 'restore', status: 'failed', code: 'session.step.couldNotBeDone', params: { step: 'restore' } });
+    s.git.failures.delete(restore);
+    s.claude.refuseOpen = { nth: s.claude.opened.length + 1, with: 'not logged in' };
+    await s.sessions.retryPreparation({ sessionId: session.id });
+    await settled(s, session.id, 'failed');
+    expect(eventsOf(s, session.id).at(-1)).toMatchObject({ step: 'agent', status: 'failed', detail: 'not logged in' });
+    await expect(s.sessions.resume({ sessionId: session.id })).rejects.toMatchObject({ code: 'session.preparationUnfinished' });
+    await s.sessions.retryPreparation({ sessionId: session.id });
+    await settled(s, session.id);
+    expect(added(s)).toHaveLength(1);
+    expect(stepsIn(s, session.id)).toEqual(['worktree:running', 'worktree:done', 'restore:running', 'restore:failed', 'restore:running', 'restore:done', 'agent:running', 'agent:failed', 'agent:running', 'agent:done']);
+    expect(s.claude.opened.at(-1)).toMatchObject({ fork: { turnId: 'turn-a' } });
+    expect(noticesIn(s, session.id).map((notice) => notice.code)).toEqual(['session.notice.forked']);
+  });
+
+  test('the source cannot be deleted while a fork of it is not prepared; once the fork has its worktree and conversation it goes, and the fork works on', async () => {
+    const s = forking();
+    const source = await sourceOf(s);
+    let release!: () => void;
+    s.git.worktreePending = new Promise((resolve) => (release = resolve));
+    s.claude.refuseOpen = { nth: s.claude.opened.length + 1, with: 'not logged in' };
+    const { session } = await s.sessions.fork({ sessionId: source.id, eventId: source.ends[0]! });
+    await expect(s.sessions.delete({ sessionId: source.id })).rejects.toMatchObject({ code: 'session.fork.unprepared' });
+    release();
+    await settled(s, session.id, 'failed'); // a Try again still reads the source's snapshot
+    await expect(s.sessions.delete({ sessionId: source.id })).rejects.toMatchObject({ code: 'session.fork.unprepared' });
+    await s.sessions.retryPreparation({ sessionId: session.id });
+    await settled(s, session.id);
+    await s.sessions.delete({ sessionId: source.id });
+    expect(listedRow(s, session.id)).toMatchObject({ forkedFrom: { id: source.id, title: null } });
+    await say(s, session.id, 'still here', 'turn-f');
+    expect(eventsOf(s, session.id).at(-1)).toMatchObject({ kind: 'turn_end', outcome: 'ok' });
+    expect(s.sessions.mcpView.storedEvents(session.id, { after: -1, kinds: ['user'], limit: 10 }).map((e) => e.data.text)).toContain('first');
+  });
+
+  test('a fork takes snapshots of its own, so it forks again, and archive, rename, a switch of agent and delete leave its source alone', async () => {
+    const s = forking({ chat: { agents: { claude: { account: 'claude' }, second: { account: 'claude' } } } });
+    const source = await sourceOf(s);
+    const before = rowOf(source.id);
+    const first = await fork(s, source.id, source.ends[0]!);
+    const path = rowOf(first).worktreePath as string;
+    s.git.repos.set(path, { head: rowOf(first).worktreeBranch, branches: [], commit: 'def', snapshots: s.repo.snapshots });
+    s.claude.conversations.at(-1)!.nativeId = 'native-fork';
+    const end = await say(s, first, 'in the fork', 'turn-f');
+    const again = await fork(s, first, end);
+    expect(s.claude.opened.at(-1)).toMatchObject({ fork: { nativeId: 'native-fork', turnId: 'turn-f' } });
+    expect(rowOf(again)).toMatchObject({ title: 'Fork: Fork: first', worktreeBase: realpathSync(work), forkedFromSessionId: first });
+    expect(s.sessions.mcpView.storedEvents(again, { after: -1, kinds: ['user'], limit: 10 }).map((e) => e.data.text)).toEqual(['first', 'in the fork']);
+
+    // a switch before the fork has a conversation hands the new agent what the source said, and nothing is forked later
+    await s.sessions.switchAgent({ sessionId: again, agent: 'second' });
+    expect(s.claude.opened.at(-1)!.instructions).toContain('in the fork');
+    expect(rowOf(again)).toMatchObject({ agent: 'second', forkPending: null });
+    s.sessions.rename({ sessionId: again, title: 'Mine' });
+    await s.sessions.archive({ sessionId: again, archived: true });
+    await s.sessions.delete({ sessionId: again });
+    expect(rowOf(again)).toBeUndefined();
+    expect(rowOf(source.id)).toEqual(before);
+    expect(Object.keys(s.repo.snapshots!).filter((ref) => ref.includes(source.id))).toHaveLength(2);
+  });
+
+  test('cancelling a fork that is preparing takes it and its worktree away, with no plan to put back', async () => {
+    const s = forking();
+    const source = await sourceOf(s);
+    s.git.worktreePending = new Promise(() => {});
+    const { session } = await s.sessions.fork({ sessionId: source.id, eventId: source.ends[0]! });
+    await vi.waitFor(() => expect(added(s)).toHaveLength(1));
+    expect(await s.sessions.cancelPreparation({ sessionId: session.id })).toEqual({ plan: null });
+    expect(rows('sessions').map((row) => row.id)).toEqual([source.id]);
+    expect(rows('chat_events').every((event) => event.sessionId === source.id)).toBe(true);
+  });
 });

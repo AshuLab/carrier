@@ -3266,6 +3266,30 @@ public enum Copy {
         String(localized: "chatErrorDetails", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func chatDetails(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatDetails", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatAlertNote(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatAlertNote", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatAlertTip(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatAlertTip", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatAlertImportant(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatAlertImportant", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatAlertWarning(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatAlertWarning", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatAlertCaution(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatAlertCaution", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func chatNoticeConversationLost(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "chatNoticeConversationLost", bundle: bundle ?? carrierResources, locale: locale)
     }

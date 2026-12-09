@@ -393,12 +393,13 @@ private func call(_ id: Int, _ tool: String, _ arg: String = "", output: [String
         switch block {
         case .line: "line"
         case .bullet(let level, _): "bullet\(level)"
-        case .code(let language, _, let code): "code \(language ?? "-") \(code.split(separator: "\n").count)"
+        case .code(let language, _, let code, _): "code \(language ?? "-") \(code.split(separator: "\n").count)"
         case .gap: "gap"
         case .table: "table"
         case .numbered: "numbered"
         case .quote: "quote"
         case .rule: "rule"
+        default: "other"
         }
     }
     #expect(blocks.map(shape) == [
@@ -407,13 +408,13 @@ private func call(_ id: Int, _ tool: String, _ arg: String = "", output: [String
     guard case .line(let first) = blocks[0] else { return }
     #expect(first.runs.contains { $0.inlinePresentationIntent == .code && String(first.characters[$0.range]) == "Page.tsx" })
     // the code is kept as written: its indentation and the lines of a block with a blank one
-    guard case .code(_, _, let code) = blocks[11] else { return }
+    guard case .code(_, _, let code, _) = blocks[11] else { return }
     #expect(code.hasPrefix("export function Plans") && code.contains("\n    <section className="))
 }
 
 @Test func aFenceLeftOpenByAMessageStillBeingWrittenIsABlockToTheEnd() throws {
     let blocks = markdownBlocks(try golden("streaming").streaming)
-    guard case .code(let language, _, let code) = blocks.last else {
+    guard case .code(let language, _, let code, _) = blocks.last else {
         Issue.record("the open fence is not a code block")
         return
     }
@@ -1754,7 +1755,7 @@ private func answered(_ json: String) throws -> ChatEvent { try JSONDecoder().de
     func shape(_ block: MarkdownBlock) -> String {
         switch block {
         case .numbered(let level, let number, _): "numbered \(level) \(number)"
-        case .quote(let text): "quote \(String(text.characters).replacingOccurrences(of: "\n", with: "/"))"
+        case .quote(let inside): "quote \(inside.compactMap { if case .line(let text) = $0 { String(text.characters) } else { nil } }.joined(separator: "/"))"
         case .rule: "rule"
         case .line: "line"
         default: "other"

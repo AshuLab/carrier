@@ -17,6 +17,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- Markdown in the conversation draws much more of what agents write: headings of three sizes, boxes for task lists, bullets that wrap under their text, GitHub's alerts, `<details>`, `<kbd>` and `<br>`, footnotes, formulas (written with Unicode signs, the ones on their own lines on a blackboard), emoji by name, images as a link to open, and inline code and links on boxes with round corners. Code blocks inside code blocks, `~~~`, `+` lists, tables without outer pipes and lists or code inside quotes no longer show as raw text.
+- A link whose words look like an address opens its own address, not the words'.
 - A stopped turn, a failed turn and a lost conversation are cuts across the conversation, like a compaction: Continue and Try again are inside the capsule and turn into a spinner while a light runs out along the lines, a failed turn's error opens from an arrow in the capsule, in a code block with its Copy, and every cut that happens while you watch comes in the way a change of agent does.
 - The host's notices (Carrier's tools unavailable, a worktree started from an older copy, a project not added, project actions that did not run) are orange cards with the whole text instead of a line cut at two.
 - The theme gallery (Settings > Appearance and Terminal) reaches the edges of its card, so themes are cut there instead of short of it, and its arrows are larger glass circles.

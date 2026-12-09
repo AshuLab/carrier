@@ -198,6 +198,22 @@
           }
         ]
       }
+    },
+    {
+      "id": "b4000000-0000-4000-8000-000000000008",
+      "agent": "claude",
+      "harness": "claude",
+      "folder": "/Users/dev/carrier",
+      "workspace": {
+        "kind": "folder"
+      },
+      "title": "Markdown",
+      "nativeId": "n-markdown",
+      "state": "idle",
+      "createdAgo": 2400000,
+      "lastActiveAgo": 120000,
+      "archived": false,
+      "live": true
     }
   ]
 }

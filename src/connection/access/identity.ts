@@ -41,3 +41,14 @@ export const serverToken = (file: string) => readOrCreate(file, () => randomByte
 
 /** The server's own id: stable across restarts, so a client can tell servers apart and keep what it read from each one apart. */
 export const serverId = (file: string) => readOrCreate(file, randomUUID, idPattern);
+
+/** The server's id as `file` has it, or null when the server never ran here (nothing is created): what a client of the sessions service reads to tell that two hosts are one server. */
+export function readServerId(file: string): string | null {
+  try {
+    const value = readFileSync(file, 'utf8').trim();
+    return idPattern.test(value) ? value : null;
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null;
+    throw error;
+  }
+}

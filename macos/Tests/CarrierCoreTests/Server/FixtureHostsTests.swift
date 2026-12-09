@@ -96,3 +96,17 @@ private final class Readers: @unchecked Sendable {
     #expect(five(rig.hosts.thisMac, "claude") == 0.42 && five(studio, "studio-work") == 0.12 && five(box, "claude") == 0.96)
     #expect(five(studio, "claude") == nil && five(box, "gemini") == nil && rig.hosts.thisMac.usage.quotas.contains { $0.account == "studio-work" } == false)
 }
+
+@MainActor @Test func theFixtureHostThatSaysThisMacsServerIdIsConnectedButShownOnlyInRemoteHosts() async throws {
+    let rig = try Rig()
+    defer { rig.stop() }
+    #expect(await until { rig.hosts.duplicates.count == 1 && rig.all.hosts.count == 3 && rig.all.hosts.allSatisfy(\.read) })
+    let copy = try #require(rig.hosts.connections.first { $0.name == "Mac (Tailscale)" })
+    #expect(copy.reach.answers && copy.serverId == fixtureThisMacServerId && rig.hosts.thisMac.serverId == fixtureThisMacServerId)
+    #expect(rig.hosts.duplicates == [copy.id: ServerChoice.thisMacID])
+    // not in the sidebar's hosts, rows or choices, and Remote Hosts says whose copy it is
+    #expect(rig.all.labels.map(\.name).dropFirst() == ["Mac Studio", "build-box"] && rig.all.active.allSatisfy { $0.host != copy.id })
+    #expect(rig.hosts.shown.count == 3 && rig.hosts.showing(rig.hosts.connections.map(\.choice)).contains { $0.id == copy.id } == false)
+    guard case .remote(let record) = copy.choice else { Issue.record("a remote host"); return }
+    #expect(remoteHostRows(records: [record], reach: [record.id: copy.reach], sameAs: rig.hosts.sameServerNames(bundle: english.bundle, locale: english.locale), bundle: english.bundle, locale: english.locale)[0].sameServer == "Same server as This Mac")
+}

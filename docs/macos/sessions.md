@@ -146,6 +146,12 @@ Keep-awake is fed by This Mac's sessions alone, whichever host the app is lookin
 `--fixture-hosts` shows it: [the fixture flags](../../macos/README.md#fixture-hosts).
 `SidebarHostsTests` has the rules; `AllSessionsTests` the stale rows.
 
+A host that is the same server as This Mac, or as an earlier host (This Mac added by its Tailscale address, or one server added twice under two names), is not listed a second time: its sessions, its group and its header are left out of the sidebar, the Sessions home, Snoozed, Archive, the palette and the status menu, and it counts in no banner, badge or menu bar dot.
+The server says its own id in `hostInfo` (`serverId`), `HostConnection.serverId` holds it for This Mac and for every remote host, and `sameServerHosts` decides which host stays: This Mac first, then the registry's order.
+A host that does not say an id is never the same as another.
+When an id arrives after the others the lists change without a restart, and when the host that stays is removed the other one comes back.
+The repeated host is still connected and is still listed in Settings › Remote Hosts, where its row says "Same server as This Mac".
+
 ## Conversation
 
 The conversation of a session, changing its agent and the context and limits beside the microphone are in [chat](chat.md); an epic's Agent output is in [epics](epics.md#the-epics-agent-output).

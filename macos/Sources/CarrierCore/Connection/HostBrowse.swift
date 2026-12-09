@@ -9,12 +9,15 @@ public struct HostInfo: Decodable, Equatable, Sendable {
     public let projectsFolder: String
     public let carrierFolder: String
     public let hostname: String
+    /// The id of the host's server (`GET /info`'s `serverId`); nil while `carrier server` never ran there. Two hosts that say the same one are one server.
+    public let serverId: String?
 
-    public init(home: String, projectsFolder: String, carrierFolder: String, hostname: String = "") {
+    public init(home: String, projectsFolder: String, carrierFolder: String, hostname: String = "", serverId: String? = nil) {
         self.home = home
         self.projectsFolder = projectsFolder
         self.carrierFolder = carrierFolder
         self.hostname = hostname
+        self.serverId = serverId
     }
 }
 

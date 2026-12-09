@@ -58,14 +58,17 @@ public struct RemoteHostRow: Equatable, Identifiable, Sendable {
     public let tone: ServerTone
     /// What to do about it; nothing while it is connected or being looked at.
     public let problem: String?
+    /// "Same server as This Mac" (or as the earlier host's name) for a host the app does not show again; nil for the others. Already the first part of `detail`.
+    public let sameServer: String?
 
     public var id: UUID { record.id }
     public var icon: HostIcon { record.icon }
 }
 
-/// The rows of the page, one per server added, from what each last said (a server not looked at yet is `reading`) and the app's version.
+/// The rows of the page, one per server added, from what each last said (a server not looked at yet is `reading`) and the app's version. `sameAs` names, for a host that is a server an earlier host
+/// already is (`HostConnections.sameServerNames`), that earlier host: its row says so first, so the person can see why the app shows it once and can remove it.
 public func remoteHostRows(
-    records: [ServerRecord], reach: [UUID: HostReach] = [:], appVersion: String = "", bundle: Bundle? = nil, locale: Locale = .current
+    records: [ServerRecord], reach: [UUID: HostReach] = [:], appVersion: String = "", sameAs: [UUID: String] = [:], bundle: Bundle? = nil, locale: Locale = .current
 ) -> [RemoteHostRow] {
     records.map { record in
         let answer = reach[record.id] ?? .reading
@@ -82,8 +85,9 @@ public func remoteHostRows(
         case .refused: (status, tone, problem) = (Copy.serversReachRefused(bundle: bundle, locale: locale), .attention, Copy.serversHelpRefused(bundle: bundle, locale: locale))
         case .sessionsDown: (status, tone, problem) = (Copy.serversReachSessionsDown(bundle: bundle, locale: locale), .attention, Copy.serversHelpSessionsDown(bundle: bundle, locale: locale))
         }
-        let detail = [status, record.url.absoluteString, version].compactMap { $0 }.joined(separator: " · ")
-        return RemoteHostRow(record: record, state: state, title: record.name, status: status, detail: detail, version: version, tone: tone, problem: problem)
+        let same = sameAs[record.id].map { Copy.serversSameServerAs(server: $0, bundle: bundle, locale: locale) }
+        let detail = [same, status, record.url.absoluteString, version].compactMap { $0 }.joined(separator: " · ")
+        return RemoteHostRow(record: record, state: state, title: record.name, status: status, detail: detail, version: version, tone: tone, problem: problem, sameServer: same)
     }
 }
 

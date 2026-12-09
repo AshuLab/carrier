@@ -7,12 +7,15 @@ import Foundation
 /// The home the fixture host says it has: a made-up Mac, so a path is shown the way a person's would be.
 let fixtureHostHome = "/Users/demo"
 
+/// The id This Mac's fixture server says in `hostInfo`: the host of `hosts.json` that says the same one is This Mac again (`--fixture-hosts`).
+public let fixtureThisMacServerId = "5e1f0000-0000-4000-8000-000000000001"
+
 extension FixtureServer {
     /// `hostInfo`: the projects folder follows `sessions.json` of the scratch home, as the real host's does after Change….
     func hostInfo(_ id: Int) -> Data {
         let sessions = try? Data(contentsOf: URL(fileURLWithPath: CarrierPlaces(folder: home).sessionsConfig))
         return Self.answer(id, [
-            "home": fixtureHostHome, "projectsFolder": projectsFolder(sessionsJSON: sessions, carrierFolder: home, home: fixtureHostHome), "carrierFolder": home, "hostname": "fixture-mac",
+            "home": fixtureHostHome, "projectsFolder": projectsFolder(sessionsJSON: sessions, carrierFolder: home, home: fixtureHostHome), "carrierFolder": home, "hostname": "fixture-mac", "serverId": fixtureThisMacServerId,
         ])
     }
 

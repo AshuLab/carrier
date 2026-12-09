@@ -11,7 +11,7 @@ extension AddProjectSheet {
 
     @MainActor static func hostRowsNow() -> [ServerRow] {
         let local = ServerStatusModel.shared
-        return serverRows(choices: ServerRegistry.shared.choices, thisMac: (local.status, local.version), reach: RemoteHostsModel.shared.reach)
+        return serverRows(choices: HostConnections.shared.showing(ServerRegistry.shared.choices), thisMac: (local.status, local.version), reach: RemoteHostsModel.shared.reach)
     }
 
     /// The hosts this use of the sheet talks to (`projectSheetHosts`).

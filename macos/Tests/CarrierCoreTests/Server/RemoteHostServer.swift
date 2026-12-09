@@ -34,6 +34,8 @@ final class RemoteHostServer: @unchecked Sendable {
     private var offerListeners: Set<ObjectIdentifier> = []
     /// What `usage` answers, as the JSON of its quotas.
     private var usageQuotas = "[]"
+    /// The id of its server that `hostInfo` says; nil is a host that never ran `carrier server`.
+    private var serverId: String?
     var port: UInt16 { listener.port?.rawValue ?? 0 }
     var url: String { "ws://127.0.0.1:\(port)" }
 
@@ -96,6 +98,8 @@ final class RemoteHostServer: @unchecked Sendable {
 
     /// What the host offers from now on: the JSON of the `agents` and `accounts` members of the reply. Its revision is a digest of it, so the same words are the same revision.
     func setOffers(agents: String, accounts: String) { lock.withLock { offered = #""agents":\#(agents),"accounts":\#(accounts)"# } }
+    /// The id `hostInfo` says from now on (nil: none); the app reads it when it connects, or when it looks at the host again.
+    func set(serverId: String?) { lock.withLock { self.serverId = serverId } }
     /// What `usage` answers from now on: the JSON array of its accounts' quotas.
     func setUsage(quotas: String) { lock.withLock { usageQuotas = quotas } }
     /// What the host's Antigravity CLI lists from now on, as the JSON array of `{id, label}`; `fail` is a CLI that fails (`models.failed`).
@@ -129,7 +133,7 @@ final class RemoteHostServer: @unchecked Sendable {
     /// The session ids `command` was asked of.
     func ids(of command: String) -> [String] { lock.withLock { received.filter { $0.cmd == command }.flatMap(\.ids) } }
     func asks(_ command: String) -> Int { lock.withLock { asked[command, default: 0] } }
-    /// How many connections have asked something: the `GET /info` the app makes to read the server's id is not one.
+    /// How many connections have asked something: every request, `hostInfo` that says the server's id included, counts.
     var connectionsAsking: Int { lock.withLock { askers.count } }
 
     func stop() {
@@ -177,6 +181,12 @@ final class RemoteHostServer: @unchecked Sendable {
                 if command == "usage" {
                     let quotas = lock.withLock { usageQuotas }
                     say(connection, ok(id, #"{"checkedAt":1,"quotas":\#(quotas),"summary":{}}"#))
+                    receive(connection)
+                    return
+                }
+                if command == "hostInfo" {
+                    let said = lock.withLock { serverId }.map { #""\#($0)""# } ?? "null"
+                    say(connection, ok(id, #"{"home":"/h","projectsFolder":"/h/p","carrierFolder":"/h/.carrier","hostname":"x","serverId":\#(said)}"#))
                     receive(connection)
                     return
                 }

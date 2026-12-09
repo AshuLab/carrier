@@ -2,7 +2,8 @@ import { existsSync } from 'node:fs';
 import { readdir, stat } from 'node:fs/promises';
 import { homedir, hostname } from 'node:os';
 import { dirname, isAbsolute, join, resolve } from 'node:path';
-import { carrierHome, expandHome } from '../config/places.ts';
+import { carrierHome, expandHome, serverIdPathOf } from '../config/places.ts';
+import { readServerId } from '../connection/access/identity.ts';
 import { readProjectsFile, type ProjectEntry } from '../config/projects.ts';
 import type { Git } from './git.ts';
 import { refusal } from './project-edits.ts';
@@ -17,9 +18,9 @@ import { resolveOrigin } from './workspace.ts';
 const MAX_ENTRIES = 2000;
 const GIT_PARALLEL = 8;
 
-/** Where the host is: the home of the user it runs as, where clones and new projects go by default, its Carrier folder and its name. */
+/** Where the host is: the home of the user it runs as, where clones and new projects go by default, its Carrier folder and its name, and the id of its server (`GET /info`'s `serverId`; null while `carrier server` never ran in that folder), which tells a client that two hosts are one server. */
 export function hostInfo() {
-  return { home: homedir(), projectsFolder: projectsFolder(), carrierFolder: carrierHome(), hostname: hostname() };
+  return { home: homedir(), projectsFolder: projectsFolder(), carrierFolder: carrierHome(), hostname: hostname(), serverId: readServerId(serverIdPathOf()) };
 }
 
 export type ListedProject = ProjectEntry & { status: 'ok' | 'notFound'; isGit: boolean; repo: string | null };

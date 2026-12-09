@@ -36,13 +36,15 @@ Save writes the changes (the same checks as Add, `serverAddProblem`), and the se
   What is wrong is one orange line (`ProblemLine`) under the card, in words: a name that is too long, an address that does not read, a plain `ws://` address that is not Tailscale or loopback (`serverAddProblem`), the server's own refusal (a wrong token), a server that cannot be reached (`serverCheckProblem`), or the Keychain refusing the token (the server is then not added).
   The line goes away when a field changes.
   A server that was added is connected at once and its sessions show in the sidebar; the project sheet's host select has the same Add Remote Host… ([projects](projects.md), `AddProjectHost.swift`).
+- A server that is the same one as This Mac, or as a host added before it (the server says its id, and This Mac added by its Tailscale address says This Mac's), is connected and listed here, and its row begins "Same server as This Mac" or "Same server as <name>" (`remoteHostRows(sameAs:)`).
+  The app shows it nowhere else (the sidebar, the projects, the New session host choices, the notifications), so removing it changes nothing but this row.
 - The Settings search finds the page and its group (`SettingsIndex`: `servers.hosts`).
 
 The registry is `ServerRegistry.shared`, which the app points at `servers.json` and the Keychain at launch; under `--fixture` and `--selftest` it stays in memory, so the page works there and keeps nothing.
 
 ## Where it lives in the code
 
-- `CarrierCore/Settings/ServersPage.swift`: `remoteHostRows(records:reach:appVersion:)` (the page's rows: words, dot, what to do), `hostReach(failedWith:)` (a failed look into a state), `serverRows(...)` (the project sheet's host menu) and `serverAddProblem(_:)` (a `ServerProblem`, or any other error as the Keychain's, into words), tested in `ServersPageTests` in both languages.
+- `CarrierCore/Settings/ServersPage.swift`: `remoteHostRows(records:reach:appVersion:sameAs:)` (the page's rows: words, dot, what to do), `hostReach(failedWith:)` (a failed look into a state), `serverRows(...)` (the project sheet's host menu) and `serverAddProblem(_:)` (a `ServerProblem`, or any other error as the Keychain's, into words), tested in `ServersPageTests` in both languages.
 - `CarrierCore/Server/ServerRegistry.swift` and `ServerAddress.swift`: what is kept and the rules for what is typed; `Carrier/Platform/KeychainTokenStore.swift`: the Keychain.
 - `Carrier/Features/Settings/ServersTab.swift`: the page, thin; `AddRemoteHostSheet.swift` and `HostSheet.swift`: the Add and View sheets (the View sheet has the notify switch; `HostSheetMuteTests` reads its source); `RemoteHostsModel.swift`: whether each server answers and its id, from the host connections (`CarrierCore/Server/HostConnection.swift`, `HostConnections.swift`); `ServerTile.swift`: the mark and dot of a row; `SettingsPage.servers` (`CarrierCore/Settings/SettingsPage.swift`, the sidebar tile in `SettingsSidebar.swift`, the dispatch in `SettingsPages.swift`).
 - Its words are the `servers*` copy keys and `settingsPageServers*`.

@@ -30,7 +30,7 @@ struct SidebarTabView: View {
     }
 
     /// By host is offered, and taken while nothing was chosen, only with more than one host.
-    private var hostCount: Int { HostConnections.shared.connections.count }
+    private var hostCount: Int { HostConnections.shared.shown.count }
 
     private var shownSort: Binding<SessionSort> {
         Binding(

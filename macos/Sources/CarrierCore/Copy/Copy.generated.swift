@@ -16876,6 +16876,10 @@ public enum Copy {
         String(localized: "serversViewNamed \(server)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func serversSameServerAs(server: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serversSameServerAs \(server)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func serversConnection(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "serversConnection", bundle: bundle ?? carrierResources, locale: locale)
     }

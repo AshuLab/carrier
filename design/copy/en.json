@@ -4399,6 +4399,7 @@
   "serversHelpSessionsDown": "The server is up but nothing started its sessions service. It starts when a client asks: check again.",
   "serversViewButton": "View",
   "serversViewNamed": "View {server}",
+  "serversSameServerAs": "Same server as {server}",
   "serversConnection": "Connection",
   "serversStatusTitle": "Status",
   "serversVersionTitle": "Version",

@@ -82,7 +82,7 @@ struct ProjectsTabView: View {
     /// The hosts as the host menu has them: This Mac first, then each server added, with what each last said.
     private func serverRowsNow() -> [ServerRow] {
         let local = ServerStatusModel.shared
-        return serverRows(choices: ServerRegistry.shared.choices, thisMac: (local.status, local.version), reach: RemoteHostsModel.shared.reach)
+        return serverRows(choices: HostConnections.shared.showing(ServerRegistry.shared.choices), thisMac: (local.status, local.version), reach: RemoteHostsModel.shared.reach)
     }
 
     /// The model of the host a section is of.
@@ -199,9 +199,10 @@ struct ProjectsTabView: View {
         defer { others.pageClosed() }
         var opening = true
         while Task.isCancelled == false {
-            if ServerRegistry.shared.choices.count > 1 {
+            let choices = HostConnections.shared.showing(ServerRegistry.shared.choices)
+            if choices.count > 1 {
                 async let thisMac: Void = ServerStatusModel.shared.refresh()
-                await others.refresh(ServerRegistry.shared.choices, immediate: opening)
+                await others.refresh(choices, immediate: opening)
                 await thisMac
             }
             opening = false

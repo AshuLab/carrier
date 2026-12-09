@@ -164,7 +164,7 @@ private func sameJSON(_ a: Data, _ b: Data) throws -> Bool {
     defer { server.stop() }
     let host = SessionsClient(socketPath: { server.sessionsSocketPath })
     let info = try await host.hostInfo()
-    #expect(info == HostInfo(home: "/Users/demo", projectsFolder: server.home + "/projects", carrierFolder: server.home, hostname: "fixture-mac"))
+    #expect(info == HostInfo(home: "/Users/demo", projectsFolder: server.home + "/projects", carrierFolder: server.home, hostname: "fixture-mac", serverId: fixtureThisMacServerId))
     // `~` is the made-up home; the listing is sorted without regard to case, with the dot folders marked and the repositories flagged
     let home = try await host.listDirectory("~")
     #expect(home.path == "/Users/demo" && home.parent == "/Users" && home.truncated == false)

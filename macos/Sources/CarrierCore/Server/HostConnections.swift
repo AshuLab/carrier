@@ -47,6 +47,32 @@ import Observation
 
     public func connection(for id: String) -> HostConnection? { connections.first { $0.id == id } }
 
+    /// The hosts that are a server an earlier host already is, each with the id of that earlier host (`sameServerHosts`). Every connection stays open and its own screens (Remote Hosts) still list it,
+    /// but no list that draws or counts hosts takes it: they go through `shown` or `showing`.
+    public var duplicates: [String: String] { sameServerHosts(connections.map { (id: $0.id, serverId: $0.serverId) }) }
+
+    /// The connections the app draws and counts, in order: all but the duplicates.
+    public var shown: [HostConnection] {
+        let duplicates = duplicates
+        return connections.filter { duplicates[$0.id] == nil }
+    }
+
+    /// `choices` without the duplicates.
+    public func showing(_ choices: [ServerChoice]) -> [ServerChoice] {
+        let duplicates = duplicates
+        return choices.filter { duplicates[$0.id] == nil }
+    }
+
+    /// For each remote host that is a duplicate (by its record id), the name of the host it repeats: This Mac's (`Copy.serversThisMac`) or the earlier host's own. What Remote Hosts says on its row.
+    public func sameServerNames(bundle: Bundle? = nil, locale: Locale = .current) -> [UUID: String] {
+        var names: [UUID: String] = [:]
+        for (id, keptId) in duplicates {
+            guard let uuid = UUID(uuidString: id), let kept = connection(for: keptId) else { continue }
+            names[uuid] = kept.isLocal ? Copy.serversThisMac(bundle: bundle, locale: locale) : kept.name
+        }
+        return names
+    }
+
     /// What the host `id` says it offers (its chat agents and accounts), nil while it has not said or when the host is gone: what a session of that host is drawn from (docs/adr/server/0079).
     public func offers(of id: String) -> HostOffers? { connection(for: id)?.offers }
 

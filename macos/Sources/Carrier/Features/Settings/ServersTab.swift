@@ -15,7 +15,7 @@ struct ServersTabView: View {
     private static let appVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
 
     var body: some View {
-        let rows = remoteHostRows(records: remoteRecords, reach: hosts.reach, appVersion: Self.appVersion)
+        let rows = remoteHostRows(records: remoteRecords, reach: hosts.reach, appVersion: Self.appVersion, sameAs: hosts.sameAs)
         SettingsPageBody {
             SettingsGroup(id: "hosts", title: Copy.serversGroupHosts()) {
                 if rows.isEmpty {

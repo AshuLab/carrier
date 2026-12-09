@@ -23,8 +23,14 @@ const refusedWith = async (call: Promise<unknown>) => {
   return (error as ChatRefused).code;
 };
 
-test('hostInfo answers the user home, the projects folder of sessions.json (~ expanded), the Carrier folder and the host name', () => {
-  expect(hostInfo()).toEqual({ home: homedir(), projectsFolder: join(root, 'projects'), carrierFolder: root, hostname: hostname() });
+test('hostInfo answers the user home, the projects folder of sessions.json (~ expanded), the Carrier folder, the host name and the server id (null until the server ran)', () => {
+  expect(hostInfo()).toEqual({ home: homedir(), projectsFolder: join(root, 'projects'), carrierFolder: root, hostname: hostname(), serverId: null });
+  const id = '0a1b2c3d-0000-4000-8000-00000000abcd';
+  writeFileSync(join(root, 'server.id'), `${id}\n`);
+  expect(hostInfo().serverId).toBe(id);
+  writeFileSync(join(root, 'server.id'), 'not an id');
+  expect(hostInfo().serverId).toBeNull();
+  rmSync(join(root, 'server.id'));
   writeFileSync(join(root, 'sessions.json'), JSON.stringify({ projectsFolder: '~/code' }));
   expect(hostInfo().projectsFolder).toBe(join(homedir(), 'code'));
 });

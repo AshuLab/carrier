@@ -57,6 +57,8 @@ public struct HostSessions: Equatable {
     @ObservationIgnored private let feeds = Mutex<[String: Task<Void, Never>]>([:])
     @ObservationIgnored private var listeners: [Int: AsyncStream<HostSessions>.Continuation] = [:]
     @ObservationIgnored private var listenerCount = 0
+    /// The hosts the listeners were last told have no list because they are a duplicate (`HostConnections.duplicates`).
+    @ObservationIgnored private var told: Set<String> = []
 
     public init(connections: HostConnections = .shared) {
         self.connections = connections
@@ -67,18 +69,18 @@ public struct HostSessions: Equatable {
 
     // MARK: - What is held
 
-    /// Every host's sessions, This Mac first: the order of the connections.
-    public var hosts: [HostSessions] { connections.connections.map(state(of:)) }
+    /// Every host's sessions, This Mac first: the order of the connections, a host that is the same server as an earlier one left out (`HostConnections.shown`).
+    public var hosts: [HostSessions] { connections.shown.map(state(of:)) }
 
-    /// The sessions of one host; nil for a host that is not connected.
-    public func host(_ id: String) -> HostSessions? { connections.connection(for: id).map(state(of:)) }
+    /// The sessions of one host; nil for a host that is not connected or is the same server as an earlier one.
+    public func host(_ id: String) -> HostSessions? { connections.shown.first { $0.id == id }.map(state(of:)) }
 
     /// The rows of one host, active then archived; none for a host that is not connected or has not answered.
     public func entries(forHost id: String) -> [SessionRow] { host(id)?.rows ?? [] }
 
     /// How each host stands, for the lists that draw it (docs/adr/server/0078): This Mac first, then the registry's order.
     public var labels: [HostLabel] {
-        connections.connections.map { connection in
+        connections.shown.map { connection in
             let held = state(of: connection)
             return HostLabel(
                 id: connection.id, name: connection.name, icon: connection.icon, status: HostLabel.status(reach: connection.reach, stale: held.stale), answeredAt: held.answeredAt
@@ -137,6 +139,8 @@ public struct HostSessions: Equatable {
             _ = connections.connections
             // a new address is told as it happens, not at the host's next read
             for connection in connections.connections { _ = connection.addressEpoch }
+            // the id of a host that arrives late, or changes, makes it a duplicate or not
+            _ = connections.duplicates
         } onChange: { [weak self] in
             Task { @MainActor in self?.follow() }
         }
@@ -166,8 +170,15 @@ public struct HostSessions: Equatable {
         // what was read at a host's old address is not its list at the new one: start over and say so
         for connection in connections.connections where held[connection.id].map({ $0.epoch != connection.addressEpoch }) ?? false {
             held[connection.id] = nil
-            publish(state(of: connection))
+            if connections.duplicates[connection.id] == nil { publish(state(of: connection)) }
         }
+        // a host that turned out to be the same server as an earlier one is told to the listeners as gone, and one that stops being it gets its rows back
+        let hidden = Set(connections.duplicates.keys)
+        for id in hidden.subtracting(told) where present.contains(id) { publish(HostSessions(host: id)) }
+        for id in told.subtracting(hidden) {
+            if let connection = connections.connection(for: id), held[id] != nil { publish(state(of: connection)) }
+        }
+        told = hidden
     }
 
     private func apply(_ update: SessionsUpdate, host id: String) {
@@ -182,7 +193,7 @@ public struct HostSessions: Equatable {
             authoritative: update.authoritative && update.stale == false, answeredAt: update.stale ? held[id]?.answeredAt : update.readAt,
             epoch: connections.connection(for: id)?.addressEpoch ?? 0
         )
-        if let connection = connections.connection(for: id) { publish(state(of: connection)) }
+        if let connection = connections.connection(for: id), connections.duplicates[id] == nil { publish(state(of: connection)) }
     }
 
     private func publish(_ change: HostSessions) {

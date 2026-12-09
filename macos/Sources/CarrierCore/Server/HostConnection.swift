@@ -32,7 +32,8 @@ final class HostAddress: Sendable {
     public private(set) var reach = HostReach.reading
     /// The sessions as of the last read, with `stale` set when the host did not answer that time; nil until the first read.
     public private(set) var sessions: SessionsUpdate?
-    /// The `serverId` of the host's `GET /info`, read when it connects; nil for This Mac and while it is not said.
+    /// The id the host's server says in `hostInfo` (the one of its `GET /info`), read when it connects and again on the slow safety read while it is nil; This Mac's too. Nil while it is not said:
+    /// a host whose `carrier server` never ran has none, and nil is never equal to anything (`sameServerHosts`).
     public private(set) var serverId: String?
     /// How many times the host was given a new address or token: what was read before a change is not this host's list at its new address.
     public private(set) var addressEpoch = 0
@@ -187,7 +188,10 @@ final class HostAddress: Sendable {
             reach = .connected(version: version)
             if case .connected = before {
                 // the offers are read again on the slow safety read, as the sessions are: a notice is at most once
-                if offersDue() { askOffers() }
+                if offersDue() {
+                    askOffers()
+                    if serverId == nil { readServerId() }
+                }
             } else {
                 readServerId()
                 askOffers()
@@ -196,15 +200,14 @@ final class HostAddress: Sendable {
         for listener in listeners.values { listener.yield(update) }
     }
 
-    /// The server's own id, asked once each time the host connects; a host that does not say it has none.
+    /// The server's own id, asked each time the host connects (and on the safety read while it is nil: `carrier server` may start after the app); a host that does not say it has none.
     private func readServerId() {
-        guard address.isRemote, case .remote(let record) = choice else { return }
         asking?.cancel()
-        let target = address.current
+        let (target, client) = (address.current, client)
         asking = Task { [weak self] in
-            let said = await fetchServerId(of: target, url: record.url)
+            let said = try? await client.hostInfo().serverId
             guard let self, Task.isCancelled == false, target == address.current else { return }
-            serverId = said
+            if serverId != said { serverId = said }
         }
     }
 }

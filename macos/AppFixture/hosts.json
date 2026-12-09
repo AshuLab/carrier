@@ -342,6 +342,53 @@
      "live": true
     }
    ]
+  },
+  {
+   "name": "Mac (Tailscale)",
+   "icon": "world",
+   "serverId": "5e1f0000-0000-4000-8000-000000000001",
+   "sessions": [
+    {
+     "id": "c1000000-0000-4000-8000-000000000001",
+     "agent": "claude",
+     "harness": "claude",
+     "folder": "/Users/dev/carrier",
+     "workspace": {
+      "kind": "worktree",
+      "branch": "feat/route-actions",
+      "from": "main",
+      "base": "/Users/dev/carrier",
+      "path": "/Users/dev/carrier-worktrees/route-actions"
+     },
+     "title": "Route every session action to the host that owns it",
+     "nativeId": "n-0001",
+     "state": "working",
+     "createdAgo": 86400000,
+     "lastActiveAgo": 120000,
+     "archived": false,
+     "live": true
+    },
+    {
+     "id": "c1000000-0000-4000-8000-000000000002",
+     "agent": "codex",
+     "harness": "claude",
+     "folder": "/Users/dev/portal",
+     "workspace": {
+      "kind": "worktree",
+      "branch": "fix/sso-login",
+      "from": "main",
+      "base": "/Users/dev/portal",
+      "path": "/Users/dev/portal-worktrees/sso-login"
+     },
+     "title": "Fix the login redirect after the SSO round trip when the session cookie is older than the identity provider allows",
+     "nativeId": "n-0002",
+     "state": "waiting_approval",
+     "createdAgo": 86400000,
+     "lastActiveAgo": 360000,
+     "archived": false,
+     "live": true
+    }
+   ]
   }
  ]
 }

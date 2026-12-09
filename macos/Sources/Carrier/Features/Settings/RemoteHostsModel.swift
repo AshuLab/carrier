@@ -15,6 +15,9 @@ import Observation
     /// The id each server that answered says in its `/info`, for the View sheet.
     var serverIds: [UUID: String] { remote.reduce(into: [:]) { if let said = $1.1.serverId { $0[$1.0] = said } } }
 
+    /// Which earlier host each remote host that is the same server is (`HostConnections.sameServerNames`); the app shows those hosts once, and Remote Hosts says so on their row.
+    var sameAs: [UUID: String] { hosts.sameServerNames() }
+
     private var remote: [(UUID, HostConnection)] {
         hosts.connections.compactMap { connection in
             guard case .remote(let record) = connection.choice else { return nil }

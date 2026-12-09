@@ -82,7 +82,7 @@ struct NewSessionView: View {
     }
 
     /// The hosts that answer now, in the registry's order: what the draft's host rule reads.
-    private var answeringHosts: [String] { HostConnections.shared.connections.filter { $0.reach.answers }.map(\.id) }
+    private var answeringHosts: [String] { HostConnections.shared.shown.filter { $0.reach.answers }.map(\.id) }
 
     /// "Work in <workspace> on <Current folder | New worktree>": the workspace is a chip that opens the folders, and where it works
     /// is another. A new worktree shows the name it will have (with ↻, and the name is typed over in place) and the branch it starts from;

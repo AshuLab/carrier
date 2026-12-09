@@ -4399,6 +4399,7 @@
   "serversHelpSessionsDown": "El servidor está en marcha, pero nadie inició su servicio de sesiones. Arranca cuando un cliente lo pide: comprueba de nuevo.",
   "serversViewButton": "Ver",
   "serversViewNamed": "Ver {server}",
+  "serversSameServerAs": "El mismo servidor que {server}",
   "serversConnection": "Conexión",
   "serversStatusTitle": "Estado",
   "serversVersionTitle": "Versión",

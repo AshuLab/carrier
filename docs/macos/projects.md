@@ -3,6 +3,11 @@
 A project is an entry of `projects.json` identified by its folder: the Projects page of Settings, and the parts of a new session that choose, create or add one.
 The file and the disks are the server's: the app reads no `projects.json`, no folder and no `.git` of this Mac. `ProjectsModel` (one for each host) asks its own host (`hostInfo` for where its home and projects folder are, `listProjects` for the rows with their status, `isGit` and `repo`, `listProjectDisk`, `listProjectClones`, `listDirectory` for the folder browser) and sends each change to it, so the server of this Mac and a remote one behave the same ([0071](../adr/server/0071-the-app-reads-projects-and-folders-from-the-server-in-use-and-never-from-this-macs-disk.md), [the hand-off](../specs/server-front-door.md)). What stays of this Mac's by nature: a folder dropped from Finder (accepted only for This Mac, the only host Add project works on), a project's icon image, moving a folder to the Trash, Reveal in Finder and Locate…, which opens the system's folder panel; they are disabled or hidden for another host.
 
+### A server added twice
+
+A host that is the same server as This Mac or as an earlier host (the server says its id in `hostInfo`, `sameServerHosts`) has no listing of its own on the Projects page, in the palette or in the sheet's host select: its projects are the earlier host's.
+Remote Hosts still lists it and says "Same server as This Mac" (or as the earlier host's name), so it can be removed.
+
 ### How a host's projects are kept up to date
 
 Every host says when its projects change ([0081](../adr/server/0081-a-host-says-when-its-projects-change.md)) and none is polled: its `ProjectsModel` reads `listProjects` when the host's notice names another revision than the one the last read had (`rev`, a digest of the file's entries and whether each folder is there), when the connection is subscribed again after a reconnect and every 60 seconds as a safety read (a file edited by hand says nothing), and one read answers a burst of notices.

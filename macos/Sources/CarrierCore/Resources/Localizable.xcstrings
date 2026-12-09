@@ -58606,6 +58606,23 @@
         }
       }
     },
+    "serversSameServerAs %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Same server as %1$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El mismo servidor que %1$@"
+          }
+        }
+      }
+    },
     "serversSave": {
       "extractionState": "manual",
       "localizations": {

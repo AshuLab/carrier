@@ -194,7 +194,7 @@ import SwiftUI
     @MainActor static func makeNewSession() -> NewSessionModel {
         let thisMac = HostConnections.shared.thisMac
         let hosts = DraftHosts(
-            options: { HostConnections.shared.connections.map { DraftHostOption(id: $0.id, answers: $0.reach.answers) } },
+            options: { HostConnections.shared.shown.map { DraftHostOption(id: $0.id, answers: $0.reach.answers) } },
             resolve: { draftHost(of: $0) },
             lastUsed: { AppPreferences().lastNewSessionHost },
             remember: { AppPreferences().lastNewSessionHost = $0 })

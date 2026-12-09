@@ -80,7 +80,7 @@ extension ProjectsModel {
     /// This Mac's list is followed on its own (`ProjectsModel.follow`).
     func followRemotes() async {
         while Task.isCancelled == false {
-            if pagesOpen == 0 { await refresh(ServerRegistry.shared.choices, measuring: false, immediate: false) }
+            if pagesOpen == 0 { await refresh(HostConnections.shared.showing(ServerRegistry.shared.choices), measuring: false, immediate: false) }
             try? await Task.sleep(for: .seconds(15))
         }
     }

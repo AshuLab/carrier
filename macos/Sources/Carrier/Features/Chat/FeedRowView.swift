@@ -23,14 +23,17 @@ struct FeedRowView: View, Equatable {
     let offersWayOut: Bool
     /// What a run of the agent's work needs to know to draw itself: whether it is the one working now.
     let work: WorkState
+    /// The `turn_end` this answer can be forked at, nil when it offers no Fork.
+    let forkAt: Int?
     @Environment(\.feedActions) private var actions
     @AppStorage(Preference.chatMessageTimes) private var messageTimes
     @State private var hovering = false
     @State private var copied = false
     @State private var overCopy = false
+    @State private var overFork = false
 
-    init(row: FeedRow, time: Int?, summary: TurnSummary?, pinned: Bool, flipped: Binding<Set<String>>, agent: String, commands: [ChatCommand], offersWayOut: Bool, work: WorkState) {
-        (self.row, self.time, self.summary, self.pinned, self.agent, self.commands, self.offersWayOut, self.work) = (row, time, summary, pinned, agent, commands, offersWayOut, work)
+    init(row: FeedRow, time: Int?, summary: TurnSummary?, pinned: Bool, flipped: Binding<Set<String>>, agent: String, commands: [ChatCommand], offersWayOut: Bool, work: WorkState, forkAt: Int? = nil) {
+        (self.row, self.time, self.summary, self.pinned, self.agent, self.commands, self.offersWayOut, self.work, self.forkAt) = (row, time, summary, pinned, agent, commands, offersWayOut, work, forkAt)
         _flipped = flipped
         flippedHere = flippedKeys(of: row.id, in: flipped.wrappedValue)
     }
@@ -38,7 +41,7 @@ struct FeedRowView: View, Equatable {
     // everything the body draws from; `actions`, `messageTimes` and the other states and defaults of the row invalidate it by themselves
     static func == (a: Self, b: Self) -> Bool {
         a.row == b.row && a.time == b.time && a.summary == b.summary && a.pinned == b.pinned && a.flippedHere == b.flippedHere && a.agent == b.agent
-            && a.commands == b.commands && a.offersWayOut == b.offersWayOut && a.work == b.work
+            && a.commands == b.commands && a.offersWayOut == b.offersWayOut && a.work == b.work && a.forkAt == b.forkAt
     }
 
     var body: some View {
@@ -71,7 +74,7 @@ struct FeedRowView: View, Equatable {
                 MarkdownView(text: text)
                 // the cursor takes the footer's height, so the answer does not grow when it ends and the footer takes its place
                 if inProgress { Text("▍").foregroundStyle(.secondary).frame(height: 24, alignment: .leading) }
-                if inProgress == false { footer(text, summary: summary, asks: true) }
+                if inProgress == false { footer(text, summary: summary, asks: true, forkAt: forkAt) }
             }
             .onHover { hovering = $0 }
         case .turnEnd(_, let summary):
@@ -83,8 +86,8 @@ struct FeedRowView: View, Equatable {
             EmptyView() // drawn over the message box, never in the feed (`visibleFeed`)
         case .decided(_, let text, let allow):
             ApprovalDecidedView(text: text, allow: allow)
-        case .line(_, let text):
-            Text(text).codeFont(12).foregroundStyle(.secondary).lineLimit(2).textSelection(.enabled)
+        case .line(_, let text, let whole):
+            Text(text).codeFont(12).foregroundStyle(.secondary).lineLimit(whole ? nil : 2).textSelection(.enabled)
         case .switched(_, let switched), .switching(_, let switched):
             // one branch for both: the divider that was working is the same view when the host has recorded it, so its spinner turns into the arrow in place
             AgentSwitchDivider(switched: switched, working: { if case .switching = row { true } else { false } }())
@@ -106,14 +109,15 @@ struct FeedRowView: View, Equatable {
 }
 
 extension FeedRowView {
-    /// Under a message: the copy button, its time and, for an agent message, what the turn that ended on it says of itself (the model as a
+    /// Under a message: the copy button, Fork on the answer that offers it, its time and, for an agent message, what the turn that ended on it says of itself (the model as a
     /// chip, how long, the tokens). The row is the same height with or without them, so showing them moves nothing; they fade in and out.
-    fileprivate func footer(_ text: String, summary: TurnSummary?, asks: Bool) -> some View {
+    fileprivate func footer(_ text: String, summary: TurnSummary?, asks: Bool, forkAt: Int? = nil) -> some View {
         // the copy button is AppKit's: the pointer over it can end the row's hover, so over the button it keeps the footer up itself, and the button
         // stays hit-testable (it is only ever reached from inside the row, where the footer is already up)
-        let shown = hovering || overCopy || pinned || copied
+        let shown = hovering || overCopy || overFork || pinned || copied
         return HStack(spacing: Tokens.Space.s14) {
             copyControl(text, asks: asks).opacity(shown ? 1 : 0)
+            if let forkAt { forkControl(forkAt).opacity(shown ? 1 : 0) }
             stamp(shown: shown)
             if let summary { summaryView(summary).opacity(shown ? 1 : 0) }
         }
@@ -151,10 +155,7 @@ extension FeedRowView {
     /// Copies the message as it was written (its Markdown) and says so with a green tick for a moment. An agent message also offers its plain text, with the
     /// Markdown marks taken out, from the menu next to the button.
     @ViewBuilder private func copyControl(_ text: String, asks: Bool) -> some View {
-        let label = Glyph(copied ? .check : .copy, size: 14).foregroundStyle(copied ? Color.green : Color.secondary)
-            .frame(width: 26, height: 22)
-        .background(RoundedRectangle(cornerRadius: Tokens.Radius.small).fill(Color.secondary.opacity(overCopy ? 0.16 : 0)))
-        .contentShape(RoundedRectangle(cornerRadius: Tokens.Radius.small))
+        let label = footerIcon(copied ? .check : .copy, tint: copied ? .green : .secondary, over: overCopy)
         Group {
             if asks {
                 Menu {
@@ -169,6 +170,21 @@ extension FeedRowView {
         .buttonStyle(.plain).fixedSize()
         .onHover { overCopy = $0 }
         .help(Copy.chatCopyMessage()).accessibilityLabel(Copy.chatCopyMessage())
+    }
+
+    private func forkControl(_ eventId: Int) -> some View {
+        Button { actions.fork(at: eventId) } label: { footerIcon(.gitBranch, tint: .secondary, over: overFork) }
+            .buttonStyle(.plain).fixedSize()
+            .onHover { overFork = $0 }
+            .help(Copy.chatForkFromHere()).accessibilityLabel(Copy.chatForkFromHere())
+    }
+
+    /// The face of a button of the footer: its glyph, with a faint fill under the pointer.
+    private func footerIcon(_ icon: AppIcon, tint: Color, over: Bool) -> some View {
+        Glyph(icon, size: 14).foregroundStyle(tint)
+            .frame(width: 26, height: 22)
+            .background(RoundedRectangle(cornerRadius: Tokens.Radius.small).fill(Color.secondary.opacity(over ? 0.16 : 0)))
+            .contentShape(RoundedRectangle(cornerRadius: Tokens.Radius.small))
     }
 
     private func copy(_ text: String) {
@@ -217,7 +233,7 @@ struct WorkState: Equatable {
     let since: Int?
 }
 
-/// What a row asks of the conversation (Continue, Try again), handed down the environment. It is the same value at every pass: it holds the
+/// What a row asks of the conversation (Continue, Try again, Fork), handed down the environment. It is the same value at every pass: it holds the
 /// model and two are equal when they hold the same one, where a closure made at each pass would differ every time and invalidate every row that
 /// reads it. Where a row is only shown (the Settings preview) there is no model and the actions do nothing.
 struct FeedActions: Equatable {
@@ -225,6 +241,7 @@ struct FeedActions: Equatable {
 
     func continueTurn() { if let model { Task { await model.continueTurn() } } }
     func retry() { if let model { Task { await model.retry() } } }
+    func fork(at eventId: Int) { if let model { Task { await model.fork(at: eventId) } } }
 
     static func == (a: Self, b: Self) -> Bool { a.model === b.model }
 }

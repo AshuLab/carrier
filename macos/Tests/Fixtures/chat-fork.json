@@ -1,0 +1,19 @@
+{
+  "session": {
+    "id": "7b8c9d0e-1f2a-4b3c-8d4e-5f6a7b8c9d0e",
+    "agent": "claude",
+    "harness": "claude",
+    "folder": "/Users/dev/carrier",
+    "title": "Fork: Add a retry to the sync worker",
+    "nativeId": null,
+    "state": "preparing",
+    "createdAt": 1792003700000,
+    "lastActiveAt": 1792003700000,
+    "archived": false,
+    "parentSessionId": null,
+    "forkedFrom": { "id": "5d1f7c3a-0b6e-4a52-9a1d-3c7e8b2f4a01", "title": "Add a retry to the sync worker" },
+    "children": [],
+    "preparation": "running",
+    "workspace": { "kind": "folder" }
+  }
+}

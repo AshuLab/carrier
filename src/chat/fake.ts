@@ -82,6 +82,8 @@ export class FakeChatRunner implements ChatRunner {
   refuseWith: string | undefined;
   /** Set to make only the nth `open` (1 is the first) refuse, as a provider that fails once does; the others open. */
   refuseOpen: { nth: number; with: string } | undefined;
+  /** Set to make a `fork` refuse as an adapter that cannot fork does; any other `open` goes on. */
+  refuseFork = false;
   /** Applied to each new conversation, to script its answers. */
   setup: (conversation: FakeConversation) => void = () => {};
 
@@ -89,6 +91,7 @@ export class FakeChatRunner implements ChatRunner {
     this.opened.push(args);
     if (this.refuseWith !== undefined) throw new ChatRefused('fake.refused', this.refuseWith);
     if (this.refuseOpen?.nth === this.opened.length) throw new ChatRefused('fake.refused', this.refuseOpen.with);
+    if (args.fork !== undefined && this.refuseFork) throw new ChatRefused('agent.forkFailed', 'The fake could not fork', { agent: 'Fake' });
     const conversation = new FakeConversation();
     this.setup(conversation);
     this.conversations.push(conversation);
@@ -150,6 +153,12 @@ export type FakeRepo = {
   /** The lines of `git reflog show --format=%H%x09%gs HEAD` and of `... --format=%H <the branch>`: none when absent. */
   reflog?: string[];
   branchReflog?: string[];
+  /** The commit `HEAD` is at, which a turn snapshot needs; a repository without it has no commit. */
+  commit?: string;
+  /** The paths `git ls-files -o` prints: the untracked files that are not ignored. */
+  untracked?: string[];
+  /** The snapshot refs made here, with their commits: `update-ref` fills it and `update-ref -d` empties it. */
+  snapshots?: Record<string, string>;
   /** The way from the top of the repository down to this folder (`sub/`) when it is a subfolder of one: git then answers for the repository around it. */
   prefix?: string;
   /** Where git says FETCH_HEAD is, when a test wants a fetch time. */
@@ -219,6 +228,8 @@ export class FakeGit implements Git {
     }
     const failure = this.failures.get(args.join(' '));
     if (failure !== undefined) return failure;
+    // a snapshot is restored in a worktree git made here, which has no entry of its own
+    if ((args[0] === 'restore' || args[0] === 'reset') && [...this.repos.values()].some((known) => known.worktrees?.some((made) => made.path === folder))) return { ok: true, out: '' };
     const repo = this.repos.get(folder);
     if (repo === undefined) return { ok: false, code: 128, stderr: 'fatal: not a git repository' };
     const out = (...printed: string[]) => ({ ok: true as const, out: printed.map((line) => `${line}\n`).join('') });
@@ -229,6 +240,19 @@ export class FakeGit implements Git {
       writeFileSync(join(path, '.git'), `gitdir: ${path}.private\n`);
     };
     const [verb, ...rest] = args[0] === '--no-optional-locks' ? args.slice(1) : args;
+    // the commands of a turn snapshot and of its restore
+    if (verb === 'rev-parse' && rest.includes('--absolute-git-dir')) return rest.includes('--show-toplevel') ? out(folder, join(folder, '.git')) : out(join(folder, '.git'));
+    if (verb === 'rev-parse' && rest.at(-1) === 'HEAD^{commit}') return repo.commit === undefined ? no : out(repo.commit);
+    if (verb === 'ls-files' && rest.includes('-o')) return { ok: true as const, out: (repo.untracked ?? []).map((path) => `${path}\0`).join('') };
+    if (verb === 'read-tree' || verb === 'add' || verb === 'restore' || verb === 'reset') return out();
+    if (verb === 'write-tree') return out('tree');
+    if (verb === 'commit-tree') return out(`snapshot-of-${repo.commit}`);
+    if (verb === 'update-ref') {
+      if (rest[0] === '-d') delete repo.snapshots?.[rest[1]!];
+      else (repo.snapshots ??= {})[rest[0]!] = rest[1]!;
+      return out();
+    }
+    if (verb === 'for-each-ref' && rest.at(-1)!.startsWith('refs/carrier/')) return out(...Object.keys(repo.snapshots ?? {}).filter((ref) => ref.startsWith(rest.at(-1)!)));
     if (verb === 'rev-parse' && rest.includes('--verify')) return [...repo.branches.map((name) => `refs/heads/${name}`), ...(repo.remoteBranches ?? []).map((name) => `refs/remotes/origin/${name}`)].includes(rest.at(-1)!) ? out(rest.at(-1)!) : no;
     if (verb === 'worktree' && rest[0] === 'add') {
       const signal = options?.signal;
@@ -245,7 +269,8 @@ export class FakeGit implements Git {
       // worktree add --no-track -b <branch> <path> <start>: the branch and the folder appear, as git makes them
       const [branch, path, start] = rest.slice(3);
       const known = [...repo.branches.map((name) => `refs/heads/${name}`), ...(repo.remoteBranches ?? []).map((name) => `refs/remotes/origin/${name}`)];
-      if (repo.branches.includes(branch!) || known.includes(start!) === false) return { ok: false, code: 128, stderr: 'fatal: invalid reference' };
+      const snapshot = start!.endsWith('^') && repo.snapshots?.[start!.slice(0, -1)] !== undefined; // a fork's worktree is cut from the parent of a snapshot
+      if (repo.branches.includes(branch!) || (known.includes(start!) === false && snapshot === false)) return { ok: false, code: 128, stderr: 'fatal: invalid reference' };
       madeFolder(path!);
       repo.branches.push(branch!);
       (repo.worktrees ??= []).push({ path: path!, branch: branch! });

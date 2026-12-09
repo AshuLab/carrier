@@ -13,7 +13,7 @@ Adding a `chat.json` field: [`src/config/AGENTS.md`](../config/AGENTS.md#adding-
 - `host.ts`: its lifecycle (lock, `chat.db`, socket).
 - `server.ts`: the socket (`chat.sock`, a strict request union and a hello like the engine's).
 - `idle.ts`: the rule that ends the host.
-- `sessions.ts`: what the requests do (open, send, events, close, the idle close of a session no request names, `openPlan`).
+- `sessions.ts`: what the requests do (open, send, events, close, the idle close of a session no request names, `openPlan`, `fork`).
   An archive of a live idle session does not wait for its agent to end; a delete does: its worktree cannot go under a running agent.
   Both stop its processes, then recheck.
   `openPlan`: a plan (a folder, a repository to clone or a new project, with a branch or a worktree) becomes a `preparing` session; its steps (`clone`, `fetch`, `worktree`, `checkout`, `action`) run in the background and are stored as `step` events (ADR 0018; `startFrom`, `worktreeStart` and the fetch before the cut: [spec](../../docs/specs/session-worktrees.md)).
@@ -21,7 +21,7 @@ Adding a `chat.json` field: [`src/config/AGENTS.md`](../config/AGENTS.md#adding-
   A stop or `cancelPreparation` aborts the running action; a restore keeps its folder and the next open goes on from that action, `retryPreparation` repeats a failed preparation from where it stopped, `cancelPreparation` deletes the session and answers the plan.
   A child session (`parentSessionId`, `startChild` of `delegate_start`, ADR 0033) is a session of its own agent in its parent's folder, with its options lowered to the parent's level.
   Its row is inserted first (no `await` before), so it holds one of the parent's four slots and its `delegationRequestId` (never in a summary) while it opens, and goes if the open fails. The list leaves children out; a parent's summary has `children`.
-  `refuseChild` refuses `send`, `resume`, `archive`, `delete`, `rename`, `regenerateTitle`, `setOption` and a switch on a child; `interrupt`, `close`, `answer`, `events` work as usual. It opens with `child: true` (Allow and Deny only); its MCP token never gets `act`.
+  `refuseChild` refuses `send`, `resume`, `archive`, `delete`, `rename`, `regenerateTitle`, `setOption`, `fork` and a switch on a child; `interrupt`, `close`, `answer`, `events` work as usual. It opens with `child: true` (Allow and Deny only); its MCP token never gets `act`.
   `switchAgent` (ADR 0032) moves an idle session to another agent: the new conversation opens with the handoff as its `instructions`, the old one closes after that, so a refusal leaves the session as it was.
   The session is in `switching`, which every request and a second switch check; the old conversation is detached. The notice has `switched: { from, to }`; later opens and resumes pass the handoff again.
   `regenerateTitle` ([ADR 0038](../../docs/adr/agents/0038-a-text-generator-is-declared-in-providers-json-and-the-chat-host-writes-session-titles-with-it.md)) rewrites one title with the text generator, `regenerateTitles` queues the first-line ones, `autoTitle` titles a session after its first ok reply.

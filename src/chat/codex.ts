@@ -80,7 +80,7 @@ export const realCodexDeps: CodexChatDeps = { resolve: (command, env) => resolve
 
 export function codexChatRunner(deps: CodexChatDeps = realCodexDeps): ChatRunner {
   return {
-    async open({ folder, resume, options = {}, command, launch = {}, env, mcp, instructions, child = false }) {
+    async open({ folder, resume, fork, options = {}, command, launch = {}, env, mcp, instructions, child = false }) {
       let binary: string;
       try {
         binary = deps.resolve(command, env);
@@ -91,10 +91,11 @@ export function codexChatRunner(deps: CodexChatDeps = realCodexDeps): ChatRunner
       if (!(await deps.loggedIn(binary, env))) throw new ChatRefused('agent.notLoggedIn', 'Codex is not logged in; run "codex login" once to log in', { agent: 'Codex' });
       const conversation = new CodexConversation(options, binary, child);
       try {
-        await conversation.start(deps, { folder, env, resume, launch, mcp, instructions });
+        await conversation.start(deps, { folder, env, resume, fork, launch, mcp, instructions });
       } catch (error) {
-        log.error('codex could not be started', error);
         await conversation.close();
+        if (error instanceof ChatRefused) throw error; // only the fork's refusal comes out of `start`, and it logged itself where it was raised
+        log.error('codex could not be started', error);
         throw resume === undefined ? new ChatRefused('agent.startFailed', 'Codex could not be started', { agent: 'Codex' }) : new ChatRefused('agent.resumeFailed', 'Codex could not resume that conversation', { agent: 'Codex' });
       }
       return conversation;
@@ -158,7 +159,7 @@ class CodexConversation implements ChatConversation {
     this.sandbox = chosen.sandbox ?? 'workspace-write';
   }
 
-  async start(deps: CodexChatDeps, { folder, env, resume, launch, mcp, instructions }: { folder: string; env: NodeJS.ProcessEnv; resume: string | undefined; launch: ChatLaunch; mcp: { serverName: string; url: string; token: string; tools?: string[] } | undefined; instructions: string | undefined }) {
+  async start(deps: CodexChatDeps, { folder, env, resume, fork, launch, mcp, instructions }: { folder: string; env: NodeJS.ProcessEnv; resume: string | undefined; fork: { nativeId: string; turnId: string } | undefined; launch: ChatLaunch; mcp: { serverName: string; url: string; token: string; tools?: string[] } | undefined; instructions: string | undefined }) {
     this.mcpServerName = mcp?.serverName;
     const tools = mcp?.tools ?? [];
     this.limitWaitMs = deps.limitWaitMs ?? 2000;
@@ -172,12 +173,22 @@ class CodexConversation implements ChatConversation {
     if (version !== CODEX_APP_SERVER_VERSION) log.warn('codex app-server is not the version this adapter was written against', { found: version, expected: CODEX_APP_SERVER_VERSION });
     this.notify('initialized');
     const params = { cwd: folder, approvalPolicy: this.approvalPolicy, sandbox: this.sandbox, ...(this.chosen.model && { model: this.chosen.model }),
-      ...(instructions !== undefined && { developerInstructions: instructions }), // thread/start and thread/resume both take it
+      ...(instructions !== undefined && { developerInstructions: instructions }), // thread/start, thread/resume and thread/fork all take it
       // over the pipe, so that the token is in neither `argv` nor a config file
       // every tool of the chat MCP is named under `tools` and approved, whatever the approval policy: none asks
       ...(mcp !== undefined && { config: { [`mcp_servers.${mcp.serverName}`]: { url: mcp.url, default_tools_approval_mode: 'auto', ...(tools.length > 0 && { tools: Object.fromEntries(tools.map((name) => [name, { approval_mode: 'approve' }])) }), http_headers: { Authorization: `Bearer ${mcp.token}` } } } }),
     };
-    const started = await this.request(resume === undefined ? 'thread/start' : 'thread/resume', resume === undefined ? params : { threadId: resume, ...params });
+    // A fork is a thread of its own at once, on disk before its first turn, and takes a turn with no `thread/resume` (docs/research/session-fork-spike.md).
+    const started = fork !== undefined
+      ? await this.request('thread/fork', { threadId: fork.nativeId, lastTurnId: fork.turnId, ...params }).catch((error: Error & { code?: unknown }) => {
+          // `-32600` is what it refuses a turn or a thread with (docs/research/session-fork-spike.md) and is also what a malformed request gets, so the words count too;
+          // `-32601` is a Codex that has no `thread/fork`. Anything else is a failed start.
+          const refused = (error.code === -32600 && /turn not found|in-progress turn|no rollout found/i.test(error.message)) || error.code === -32601;
+          if (refused === false) throw error;
+          log.warn('codex refused to fork a thread', { error: String(error) });
+          throw new ChatRefused('agent.forkFailed', 'Codex could not fork that conversation', { agent: 'Codex' });
+        })
+      : await this.request(resume === undefined ? 'thread/start' : 'thread/resume', resume === undefined ? params : { threadId: resume, ...params });
     this.nativeId = started.thread.id;
     // Codex says how the MCP started in a notification after thread/start, not in its reply: wait for it, a little, so that a failure is known when `open` returns.
     if (mcp !== undefined) {
@@ -349,7 +360,7 @@ class CodexConversation implements ChatConversation {
   /** One line from the server. Never throws: a line it cannot read or does not know gives no event. */
   private receive(line: string) {
     try {
-      const m = JSON.parse(line) as { id?: number; method?: unknown; params?: any; result?: unknown; error?: { message?: unknown } };
+      const m = JSON.parse(line) as { id?: number; method?: unknown; params?: any; result?: unknown; error?: { code?: unknown; message?: unknown } };
       if (typeof m.method === 'string' && m.id !== undefined) this.serverRequest(m.id, m.method, m.params);
       else if (typeof m.method === 'string') {
         const events = this.translate(m.method, m.params);
@@ -360,7 +371,7 @@ class CodexConversation implements ChatConversation {
         const call = this.waiting.get(m.id);
         this.waiting.delete(m.id);
         if (m.error === undefined) call?.resolve(m.result);
-        else call?.reject(new Error(`codex answered with an error: ${String(m.error?.message)}`));
+        else call?.reject(Object.assign(new Error(`codex answered with an error: ${String(m.error?.message)}`), { code: m.error?.code }));
       }
     } catch (error) {
       log.error('a codex message could not be handled', error);
@@ -484,7 +495,8 @@ class CodexConversation implements ChatConversation {
     }
   }
 
-  private turnEnd(turn: { status?: unknown; error?: { message?: unknown } } | undefined, limitAnnounced = false): ChatEvent[] {
+  private turnEnd(turn: { id?: unknown; status?: unknown; error?: { message?: unknown } } | undefined, limitAnnounced = false): ChatEvent[] {
+    const providerTurnId = typeof turn?.id === 'string' ? turn.id : this.turnId;
     const outcome = turn?.status === 'completed' ? 'ok' : turn?.status === 'interrupted' ? 'interrupted' : 'error';
     const usage = this.usage;
     if (this.lastContext !== undefined) usage.contextTokens = this.lastContext;
@@ -496,7 +508,7 @@ class CodexConversation implements ChatConversation {
     this.usage = {};
     const events: ChatEvent[] = [];
     if (outcome === 'error' && !limitAnnounced) events.push({ kind: 'error', text: typeof turn?.error?.message === 'string' ? turn.error.message : 'The turn failed' });
-    events.push({ kind: 'turn_end', outcome, model: this.model, usage });
+    events.push({ kind: 'turn_end', outcome, model: this.model, usage, ...(providerTurnId !== undefined && { providerTurnId }) });
     return events;
   }
 }

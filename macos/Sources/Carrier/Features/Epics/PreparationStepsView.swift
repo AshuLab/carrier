@@ -9,6 +9,8 @@ struct PreparationStepsView: View {
     @Environment(\.pieceTheme) private var theme
     let steps: [StepRow]
     let preparation: ChatSession.Preparation?
+    /// False for a fork, which has no first message to send.
+    var sendsMessage = true
     /// What the host refused when asked to try again or to cancel, in words.
     let refusal: String?
     let retry: () -> Void
@@ -23,7 +25,7 @@ struct PreparationStepsView: View {
     private static let slowAfter: TimeInterval = 20
     private static let timerAfter: TimeInterval = 5
 
-    private var items: [OutlineItem] { preparationOutline(steps) }
+    private var items: [OutlineItem] { preparationOutline(steps, sendsMessage: sendsMessage) }
     private var current: OutlineItem? { items.first { $0.status == .running || $0.status == .failed } }
     private var failed: Bool { preparation == .failed || current?.status == .failed }
     /// Changes when the step it is on does, or how it stands.

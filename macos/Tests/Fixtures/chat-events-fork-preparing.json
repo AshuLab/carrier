@@ -1,0 +1,11 @@
+{
+  "sessionId": "a2000000-0000-4000-8000-000000000002",
+  "events": [
+    {"id": 1, "at": 1792000001000, "kind": "notice", "text": "Forked from \"Rename the sync worker flags\" at the end of its turn 2.", "code": "session.notice.forked", "params": {"title": "Rename the sync worker flags", "turn": 2}},
+    {"id": 2, "at": 1792000002000, "kind": "step", "step": "worktree", "status": "running"},
+    {"id": 3, "at": 1792000003000, "kind": "step", "step": "worktree", "status": "done"},
+    {"id": 4, "at": 1792000004000, "kind": "step", "step": "restore", "status": "running"}
+  ],
+  "cursor": 4,
+  "streaming": ""
+}

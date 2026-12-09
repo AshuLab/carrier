@@ -118,6 +118,8 @@ The adapter treats a `system/init` that arrives while it is not in a turn as the
 The host opens the turn for it, so its `turn_end` is recorded in `chat_turns` with its usage, and keeps the session `working` until that `turn_end`.
 When the last task ends the host waits `FOLLOW_UP_MS` for that `turn_start` before it goes idle, because a subagent stopped after the turn may open no turn at all.
 
+**Codex** feeds the same events from its own protocol, thread by thread (a subagent is a thread of its own, joined to its spawn by the thread id): [codex-subagents-and-terminals](../research/codex-subagents-and-terminals.md). Codex sends no `turn_start` when a subagent ends after the turn did, so its adapter opens the turn with the result.
+
 **Stop is a new request.**
 `ChatConversation` gains `stopTask(taskId)`, implemented by the Claude adapter with `Query.stopTask` and by the Codex adapter with `turn/interrupt` of the subagent's thread (a background terminal is `thread/backgroundTerminals/terminate`); the chat host's protocol gains a request for it behind its own capability, so an older host is told apart (`capabilities` in `src/chat/server.ts`).
 The message box's Stop sends it for each running subagent after the interrupt.

@@ -258,6 +258,15 @@
   "text.app.server.unauthorized": "The server did not accept the token. Check it in the server's settings.",
   "text.app.session.folderGone": "Its folder was deleted, so it cannot go on",
   "text.app.session.hostGone": "This session's host was removed, so nothing can be done to it",
+  "text.attachment.incomplete": "Only {received, number} of {size, number} bytes of the file arrived",
+  "text.attachment.nameInvalid": "The file's name is not a plain name, so the host cannot keep it",
+  "text.attachment.noRoom": "The host holds too many files waiting for a message; they are removed after a day",
+  "text.attachment.outOfOrder": "A part of the file arrived out of order: the host expected the one at byte {expected, number}",
+  "text.attachment.overrun": "The file is longer than it said it was",
+  "text.attachment.tooBig": "The file is too big: the host keeps at most {megabytes, number} MB",
+  "text.attachment.tooMany": "Too many files are being uploaded at once: at most {count, number}",
+  "text.attachment.unknown": "The host has no upload under that name; it may have been cut off",
+  "text.attachment.writeFailed": "The host could not write the file",
   "text.config.invalid": "The configuration is not valid",
   "text.config.problem": "{problem, select, notJson {{path} is not valid JSON, so it was not changed} notAnObject {{path} is not a JSON object, so it was not changed} notARepo {{path} must be owner/name} notAProject {{path} is not a project: add it as a project, then turn on its Carrier switch} providerNotDeclared {{path} names a provider that is not declared in providers} stepRepeated {{path}: the step repeats another step of the list} stepOwnRole {{path}: the step is the role's own provider and model, so it would move nowhere} invalidName {The skill name is not valid: use 1 to 64 letters, digits, “_”, “.” or “-”, starting with a letter or a digit.} exists {There is already something at {path}, so the skill was not created and nothing was written.} notWritten {The skill could not be written at {path}, so nothing was created.} invalid {{path} is not valid, so nothing was written} empty {{path} cannot be empty} other {There is a problem in {path}}}",
   "text.dismiss.notClosed": "The epic is not closed: only a merged or cancelled epic can be dismissed",
@@ -1038,6 +1047,8 @@
   "chatAttachmentNotFound": "Not found",
   "chatAttachmentTooBig": "Too big · {size}",
   "chatAttachmentCarrierOwn": "Carrier's own file",
+  "chatAttachmentUploading": "Uploading · {percent, number}%",
+  "chatAttachmentUploadFailed": "Could not upload",
   "chatPasteNoField": "No text field has the cursor, so the text was not pasted.",
   "chatPasteNoPermission": "Accessibility is off for Carrier, or macOS dropped it when the app updated, so the text was not pasted.",
   "chatPasteSecureField": "The field is secure, so the text was not pasted.",
@@ -4440,5 +4451,6 @@
   "projectsDetailFolderGone": "The folder is not on {host} any more.",
   "newSessionNoHostAnswers": "No host answers. Start the server of This Mac in Settings, or check your remote hosts.",
   "newSessionHostNotAnswering": "{host} does not answer, so a session cannot start there. Try again when it is connected.",
-  "attachOnlyThisMac": "A file of this Mac cannot be attached to a session on {host}: it cannot read it. Write what it needs in the message, or start the session on This Mac."
+  "chatSendUploading": "Waiting for the files to finish uploading",
+  "attachFolderOnlyThisMac": "A folder cannot be attached to a session on {host}: it is only a path on this Mac, which {host} cannot read. Attach the files in it, or start the session on This Mac."
 }

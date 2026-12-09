@@ -53,6 +53,8 @@ extension SessionsHost {
     func hostInfo() async throws -> HostInfo { throw NotFaked(request: "hostInfo") }
     func listProjects() async throws -> [HostProject] { throw NotFaked(request: "listProjects") }
     func listDirectory(_ path: String) async throws -> DirectoryListing { throw NotFaked(request: "listDirectory") }
+    func uploadAttachment(_ file: URL, progress: @escaping @Sendable (Int64) -> Void) async throws -> HostAttachment { throw NotFaked(request: "beginAttachment") }
+    func discardAttachment(_ id: String) async throws { throw NotFaked(request: "discardAttachment") }
     func sessionsSettings() async throws -> SessionsSettingsRead { throw NotFaked(request: "getSessionsSettings") }
     func engineConfig() async throws -> EngineConfigRead { throw NotFaked(request: "getEngineConfig") }
     func forgeAgents() async throws -> ForgeAgentsRead { throw NotFaked(request: "listForgeAgents") }

@@ -46,9 +46,9 @@ struct AttachmentChip: View {
         .glassSurface(.regular.tint(tint?.opacity(0.3)), flat: tint.map { $0.opacity(0.16) } ?? Color.primary.opacity(0.07), in: RoundedRectangle(cornerRadius: Tokens.Radius.card))
         .contentShape(RoundedRectangle(cornerRadius: Tokens.Radius.card))
         .onHover { hovering = $0 }
-        .onTapGesture { if let open { open() } else { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: file.path)]) } }
+        .onTapGesture { if let open { open() } else if let local = file.local { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: local)]) } }
         .help(file.path)
-        .task(id: file.path) { thumbnail = await Self.thumbnail(of: file) }
+        .task(id: file.local) { thumbnail = await Self.thumbnail(of: file) }
         .accessibilityElement(children: .combine)
     }
 
@@ -58,6 +58,11 @@ struct AttachmentChip: View {
                 Image(nsImage: thumbnail).resizable().scaledToFill()
             } else {
                 Glyph(symbol, size: 15, bold: true).foregroundStyle(.white)
+            }
+            // a file still going to the host: the badge turns a small spinner and the line under the name says how far (the chip reads "Uploading · 40%")
+            if file.uploading != nil {
+                Color.black.opacity(0.35)
+                ProgressView().controlSize(.small).tint(.white)
             }
         }
         .frame(width: 32, height: 32)
@@ -105,9 +110,9 @@ struct AttachmentChip: View {
 
     /// An image as its own badge, cut small by ImageIO, which does not read all of a large picture to do it.
     private static func thumbnail(of file: AttachedFile) async -> NSImage? {
-        guard file.kind == .image, file.problem == nil else { return nil }
+        guard file.kind == .image, file.problem == nil, let local = file.local else { return nil }
         return await Task.detached {
-            guard let source = CGImageSourceCreateWithURL(URL(fileURLWithPath: file.path) as CFURL, nil) else { return nil }
+            guard let source = CGImageSourceCreateWithURL(URL(fileURLWithPath: local) as CFURL, nil) else { return nil }
             let options: [CFString: Any] = [kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceCreateThumbnailWithTransform: true, kCGImageSourceThumbnailMaxPixelSize: 96]
             return CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary).map { NSImage(cgImage: $0, size: .zero) }
         }.value
@@ -117,6 +122,8 @@ struct AttachmentChip: View {
 /// The files that came with a message the person sent, as the chips of the box without their ×; what each is is read when they show.
 struct SentAttachments: View {
     let paths: [String]
+    /// The host the message went to: the files of another host are not on this Mac's disk, and are not looked for there.
+    let host: String
     @State private var files: [AttachedFile] = []
     @State private var previewing: AttachedFile?
 
@@ -128,14 +135,14 @@ struct SentAttachments: View {
         .frame(maxWidth: .infinity, alignment: .trailing)
         .task(id: paths) {
             let folder = carrierFolder(environment: ProcessInfo.processInfo.environment, home: NSHomeDirectory())
-            files = paths.map { attachedFile(at: URL(fileURLWithPath: $0), carrierFolder: folder) }
+            files = paths.map { sentFile(at: $0, host: host, carrierFolder: folder) }
         }
     }
 }
 
 extension AttachedFile {
     /// What Quick Look can show: a file that goes, not a folder.
-    var canPreview: Bool { problem == nil && kind != .folder }
+    var canPreview: Bool { problem == nil && kind != .folder && local != nil }
 }
 
 extension View {

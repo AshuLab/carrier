@@ -48,8 +48,9 @@ struct ConversationBox: View {
                 canSend: model.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false, canSendWithText: true, busy: model.busy,
                 focus: $boxFocused, commands: model.shownCommands, dictationOwner: "session:\(model.key.stored)", dictateRequest: dictations,
                 history: { model.rows.compactMap { if case .user(_, let sent) = $0 { sent } else { nil } } + (model.queued.map { [$0] } ?? []) },
-                // a file of this Mac is no use to a session of another host (docs/adr/server/0080)
-                attachRefusal: fileAttachRefusal(host: model.key.host, hostName: HostConnections.shared.connection(for: model.key.host)?.name ?? model.key.host),
+                // a file goes up to the session's host, whichever it is; a folder is only a path of this Mac
+                uploads: model.uploads, host: model.key.host,
+                folderRefusal: folderAttachRefusal(host: model.key.host, hostName: HostConnections.shared.connection(for: model.key.host)?.name ?? model.key.host),
                 meter: showsContextUsage ? contextMeter : nil,
                 send: { Task { await model.submit(whileWorking: whileWorking) } }, stop: { Task { await model.stop() } }
             ) {

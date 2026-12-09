@@ -3231,19 +3231,19 @@
         }
       }
     },
-    "attachOnlyThisMac %@": {
+    "attachFolderOnlyThisMac %@": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A file of this Mac cannot be attached to a session on %1$@: it cannot read it. Write what it needs in the message, or start the session on This Mac."
+            "value": "A folder cannot be attached to a session on %1$@: it is only a path on this Mac, which %1$@ cannot read. Attach the files in it, or start the session on This Mac."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un archivo de esta Mac no se puede adjuntar a una sesión en %1$@: no puede leerlo. Escribe lo que necesita en el mensaje, o inicia la sesión en esta Mac."
+            "value": "Una carpeta no se puede adjuntar a una sesión en %1$@: es solo una ruta de esta Mac, que %1$@ no puede leer. Adjunta los archivos que contiene, o inicia la sesión en esta Mac."
           }
         }
       }
@@ -5253,6 +5253,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Demasiado grande · %1$@"
+          }
+        }
+      }
+    },
+    "chatAttachmentUploadFailed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not upload"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo subir"
+          }
+        }
+      }
+    },
+    "chatAttachmentUploading %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uploading · %1$lld%%"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Subiendo · %1$lld%%"
           }
         }
       }
@@ -9264,6 +9298,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@ (%2$@) · Nueva línea (%3$@)"
+          }
+        }
+      }
+    },
+    "chatSendUploading": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waiting for the files to finish uploading"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esperando a que terminen de subirse los archivos"
           }
         }
       }
@@ -80522,6 +80573,159 @@
           "stringUnit": {
             "state": "translated",
             "value": "El servicio de sesiones tardó demasiado en responder"
+          }
+        }
+      }
+    },
+    "text.attachment.incomplete %lld %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only %1$lld of %2$lld bytes of the file arrived"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo llegaron %1$lld de %2$lld bytes del archivo"
+          }
+        }
+      }
+    },
+    "text.attachment.nameInvalid": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The file's name is not a plain name, so the host cannot keep it"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El nombre del archivo no es un nombre simple, así que el servidor no puede guardarlo"
+          }
+        }
+      }
+    },
+    "text.attachment.noRoom": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The host holds too many files waiting for a message; they are removed after a day"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El servidor guarda demasiados archivos a la espera de un mensaje; se borran al cabo de un día"
+          }
+        }
+      }
+    },
+    "text.attachment.outOfOrder %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A part of the file arrived out of order: the host expected the one at byte %1$lld"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una parte del archivo llegó fuera de orden: el servidor esperaba la del byte %1$lld"
+          }
+        }
+      }
+    },
+    "text.attachment.overrun": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The file is longer than it said it was"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El archivo es más largo de lo que dijo"
+          }
+        }
+      }
+    },
+    "text.attachment.tooBig %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The file is too big: the host keeps at most %1$lld MB"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El archivo es demasiado grande: el servidor guarda como máximo %1$lld MB"
+          }
+        }
+      }
+    },
+    "text.attachment.tooMany %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Too many files are being uploaded at once: at most %1$lld"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se están subiendo demasiados archivos a la vez: como máximo %1$lld"
+          }
+        }
+      }
+    },
+    "text.attachment.unknown": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The host has no upload under that name; it may have been cut off"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El servidor no tiene ninguna subida con ese nombre; puede que se cortara"
+          }
+        }
+      }
+    },
+    "text.attachment.writeFailed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The host could not write the file"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El servidor no pudo escribir el archivo"
           }
         }
       }

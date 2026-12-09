@@ -5,6 +5,7 @@ import { installFileLogging } from '../logging/logger.ts';
 import { realClock, type Clock } from '../orchestration/clock.ts';
 import { acquireLock } from '../storage/lock.ts';
 import { chatAgentsOf } from './account.ts';
+import { createAttachmentUploads } from './attachment-uploads.ts';
 import { sweepPending } from './attachments.ts';
 import { claudeChatRunner } from './claude.ts';
 import { codexChatRunner } from './codex.ts';
@@ -193,7 +194,7 @@ export async function startSessionsHost(overrides: Partial<SessionsHostDeps> = {
       joined: () => void idle?.joined(),
       left: () => void idle?.left(),
     };
-    closeServer = (await startSessionsServer({ stateDir, startedAt: deps.clock.now(), changes: sessions.changes, controls: { ...sessions, ...usage, listProjectDisk: disk.listProjectDisk, hostInfo, listProjects: () => listProjects(deps.git), listDirectory, getProjectIconImage, cloneProject: projects.cloneProject, listProjectClones: projects.listProjectClones, dismissClone: projects.dismissClone, newProject: projects.newProject, githubRepos: projects.githubRepos, repoBranches: projects.repoBranches, getSessionsSettings: () => getSessionsSettings(), editSessionsSettings: ({ changes }) => editSessionsSettings(changes), ...providersRequests(carrierHome(), () => sessions.changes.offersChanged()), ...engineRequests(), ...doctorRequests(), ...skillRequests(), ...notifyingEdits }, stop, clients })).close;
+    closeServer = (await startSessionsServer({ stateDir, startedAt: deps.clock.now(), changes: sessions.changes, uploads: createAttachmentUploads(), controls: { ...sessions, ...usage, listProjectDisk: disk.listProjectDisk, hostInfo, listProjects: () => listProjects(deps.git), listDirectory, getProjectIconImage, cloneProject: projects.cloneProject, listProjectClones: projects.listProjectClones, dismissClone: projects.dismissClone, newProject: projects.newProject, githubRepos: projects.githubRepos, repoBranches: projects.repoBranches, getSessionsSettings: () => getSessionsSettings(), editSessionsSettings: ({ changes }) => editSessionsSettings(changes), ...providersRequests(carrierHome(), () => sessions.changes.offersChanged()), ...engineRequests(), ...doctorRequests(), ...skillRequests(), ...notifyingEdits }, stop, clients })).close;
   } catch (error) {
     close();
     throw error;

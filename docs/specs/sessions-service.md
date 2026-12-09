@@ -77,6 +77,10 @@ The app keeps one connection open for what it reads again and again (`list`, `ev
 { cmd: 'getEngineConfig' }                                 // engine.json as the engine loads it: `{ rev, exists, config }`
 { cmd: 'listForgeAgents' }                                 // the Agent Forge bots of the host: `{ agents, registry }`
 { cmd: 'listDoctorChecks' }                                // the checks of `carrier doctor`, run on the host: `{ checks }`
+{ cmd: 'beginAttachment'; name: string; size: number }      // starts keeping a file for the next message: `{ attachment }`, an id the host makes (see Attachments)
+{ cmd: 'putAttachmentChunk'; attachment: string; offset: number; data: string } // the next bytes of it, base64, at most 32 KiB of bytes: `{ received }`
+{ cmd: 'finishAttachment'; attachment: string }            // the file is whole: `{ path }` on the host, which the message names
+{ cmd: 'discardAttachment'; attachment: string }           // takes a file away, open or whole; `{}`, and no error for one that is gone
 { cmd: 'stop' }                                            // the host: close every session and exit
 ```
 
@@ -100,6 +104,36 @@ The terminal client polls `events` by cursor every 200 ms; the app subscribes an
 { event: 'changed'; topic: 'sessions'; rev: number }
 { event: 'changed'; topic: 'session'; sessionId: string; cursor: number }
 ```
+
+#### Attachments
+
+A client that is not on the host's machine cannot put a file in the host's `sessions/pending` folder, so it sends the file over the connection: `beginAttachment` with the name and the size, `putAttachmentChunk` for each part in order, `finishAttachment` for the path, and `discardAttachment` to take it back.
+The host (`src/sessions/attachment-uploads.ts`) answers these four from the connection itself, not from `ChatControls`, because an upload belongs to the connection that began it.
+This Mac's own app uses them too: there is no other way in.
+
+The id is `randomUUID()`, the same shape as a session's.
+The file is written in `sessions/pending/<id>.part/<name>` while it is not whole, and `finishAttachment` renames the folder to `sessions/pending/<id>` and answers `{ path: '<carrier>/sessions/pending/<id>/<name>' }`, which is the layout `claimAttachments` takes: the app puts that path in the block "Attached files:" after the message, and the host moves the copy into the session when the message is sent.
+An unfinished `.part` is no id `claimAttachments` takes, and the day sweep of pending removes it like any other entry.
+
+The host checks, as an allowlist, and refuses in words with a code (the English words are the fallback, the code is what a client decides by):
+
+- `attachment.nameInvalid`: the name is not a plain name, that is empty or blank, `.` or `..`, over 255 bytes, or holds `/`, `\`, NUL or another control character (a newline would break the list of files).
+  Any other Unicode name goes.
+- `attachment.tooBig` (`megabytes`): the size is over 25 MiB, the limit of the app.
+- `attachment.tooMany` (`count`): the connection has four uploads open.
+- `attachment.noRoom`: `sessions/pending` holds 1 GiB, counting what is open at its whole size.
+- `attachment.outOfOrder` (`expected`): the offset is not what was written, so there is no hole and no overwrite.
+- `attachment.overrun`: the chunk goes past the size said.
+- `attachment.incomplete` (`received`, `size`): `finishAttachment` before every byte arrived.
+- `attachment.unknown`: no upload open with that id on this connection (a second `finishAttachment`, an upload the connection lost, an id of another connection).
+- `attachment.writeFailed`: the disk would not take it; the upload is dropped and the failure is logged.
+
+A request line is at most 1 MiB on the Unix socket but a frame of the remote connection holds 64 KiB, so a chunk is at most 32 KiB of bytes (43,692 characters of base64), about 43 KiB with the rest of the request.
+The chunks go one at a time and each waits for its reply; the reply to `putAttachmentChunk` says how many bytes the host has, which is the client's progress.
+A connection that closes takes its unfinished uploads with it at once; a whole one stays until its message is sent, a `discardAttachment` or the day.
+`discardAttachment` takes only an id, never a path, and removes `pending/<id>` (a symlink named like an id is removed as the link).
+Folders are not uploaded.
+The golden `attachment-upload.json` has one upload with its replies and two refusals, and is read by the app's tests.
 
 ### Offers
 

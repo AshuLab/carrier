@@ -54,7 +54,7 @@ struct FeedRowView: View, Equatable {
             let split = splitPastes(attached.text)
             let sent = (paths: attached.paths, text: split.text, pastes: split.pastes)
             VStack(alignment: .trailing, spacing: Tokens.Space.s8) {
-                if sent.paths.isEmpty == false { SentAttachments(paths: sent.paths).padding(.bottom, Tokens.Space.s3) }
+                if sent.paths.isEmpty == false { SentAttachments(paths: sent.paths, host: host).padding(.bottom, Tokens.Space.s3) }
                 if sent.pastes.isEmpty == false {
                     VStack(alignment: .trailing, spacing: Tokens.Space.s6) {
                         ForEach(Array(sent.pastes.enumerated()), id: \.offset) { _, pasted in PastedTextCard(text: pasted).frame(maxWidth: 440) }

@@ -45,6 +45,8 @@ import Observation
     /// The long texts pasted into the box and the files dropped on it, which go with the next message; kept like the draft.
     public var pastes: [PastedEntry] = [] { didSet { if pastes != oldValue { keepUnsent() } } }
     public var files: [AttachedFile] = [] { didSet { if files != oldValue { keepUnsent() } } }
+    /// Sends the files of the box to the session's host as they are dropped.
+    @ObservationIgnored public lazy var uploads = AttachmentUploads(box: self, carrierFolder: carrierFolder(environment: ProcessInfo.processInfo.environment, home: NSHomeDirectory())) { [weak self] in try? self?.owner() }
     /// The agents the session could switch to, and whether a switch is under way. The panel of the message box lists the agents and changes one with `switchAgent`.
     public internal(set) var switchTargets: [AgentChoice] = []
     public internal(set) var switching = false
@@ -219,7 +221,12 @@ import Observation
         draft = memory.loadDraft(key)
         let kept = memory.loadUnsent(key)
         pastes = kept.pastes.map { PastedEntry(text: $0) }
-        files = kept.files
+        // an upload that was running when the box was left is not running any more
+        files = kept.files.map { file in
+            var file = file
+            if file.uploading != nil { (file.uploading, file.problem) = (nil, .notUploaded) }
+            return file
+        }
         queued = kept.queued
     }
 
@@ -319,3 +326,5 @@ import Observation
         } while again
     }
 }
+
+extension ConversationModel: AttachmentBox {}

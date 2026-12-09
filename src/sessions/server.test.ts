@@ -19,6 +19,7 @@ import { providersRequests } from './providers-requests.ts';
 import { ChatRefused, textCode } from './runner.ts';
 import { MAX_ICON_BASE64 } from './project-icons.ts';
 import { realClock } from '../orchestration/clock.ts';
+import { MAX_ATTACHMENT_BYTES, MAX_CHUNK_BYTES, createAttachmentUploads } from './attachment-uploads.ts';
 import { createChangeHub, type ChangeHub } from './changes.ts';
 import { startGateway } from '../connection/remote/gateway.ts';
 import { sessionsRequest, startSessionsServer, type ChatControls } from './server.ts';
@@ -178,7 +179,7 @@ async function open({ stop = async () => {}, clients = noClients } = {}) {
   projectsRevNow = 'p1';
   modelsRefusal = undefined;
   hub = createChangeHub({ clock: realClock, cursorOf: (sessionId) => ofThis.cursors[sessionId], watchedChanged: (sessionIds) => ofThis.watched.push(sessionIds), offersRev: () => offersRevNow, projectsRev: () => projectsRevNow });
-  const server = await startSessionsServer({ stateDir: dir, startedAt: 1234, controls: controls(), changes: hub, stop, clients });
+  const server = await startSessionsServer({ stateDir: dir, startedAt: 1234, controls: controls(), changes: hub, uploads: createAttachmentUploads(home()), stop, clients });
   closers.push(server.close);
 }
 
@@ -268,6 +269,29 @@ test.each([
   const c = await client();
   expect(await c.ask(line)).toEqual({ id, ok: false, error: 'invalid request', code: 'request.invalid', params: {} });
   expect(await c.ask('{"id":9,"cmd":"list"}')).toMatchObject({ id: 9, ok: true });
+});
+
+test('a file goes up over the socket in chunks, with a refusal in words and a code, and a connection that closes takes its unfinished uploads', async () => {
+  await open();
+  const pending = sessionsPlacesOf(home()).pending;
+  const c = await client();
+  const begun = await c.ask('{"id":1,"cmd":"beginAttachment","name":"a b.txt","size":6}');
+  expect(begun).toMatchObject({ id: 1, ok: true });
+  const attachment: string = begun.data.attachment;
+  expect(await c.ask(`{"id":2,"cmd":"putAttachmentChunk","attachment":"${attachment}","offset":3,"data":"ZGVm"}`)).toMatchObject({ id: 2, ok: false, code: 'attachment.outOfOrder', params: { expected: 0 } });
+  expect(await c.ask(`{"id":3,"cmd":"putAttachmentChunk","attachment":"${attachment}","offset":0,"data":"YWJj"}`)).toEqual({ id: 3, ok: true, data: { received: 3 } });
+  expect(await c.ask(`{"id":4,"cmd":"putAttachmentChunk","attachment":"${attachment}","offset":3,"data":"ZGVm"}`)).toEqual({ id: 4, ok: true, data: { received: 6 } });
+  const done = await c.ask(`{"id":5,"cmd":"finishAttachment","attachment":"${attachment}"}`);
+  expect(done).toEqual({ id: 5, ok: true, data: { path: join(pending, attachment, 'a b.txt') } });
+  expect(readFileSync(done.data.path, 'utf8')).toBe('abcdef');
+  const half = (await c.ask('{"id":6,"cmd":"beginAttachment","name":"half.txt","size":6}')).data.attachment;
+  expect(readdirSync(pending).sort()).toEqual([attachment, `${half}.part`].sort());
+  c.socket.destroy();
+  await vi.waitFor(() => expect(readdirSync(pending)).toEqual([attachment]));
+  // a whole upload is taken back by another connection, by its id
+  const d = await client();
+  expect(await d.ask(`{"id":1,"cmd":"discardAttachment","attachment":"${attachment}"}`)).toEqual({ id: 1, ok: true, data: {} });
+  expect(readdirSync(pending)).toEqual([]);
 });
 
 test('events takes the lists revision the client has and passes it on', async () => {
@@ -1468,6 +1492,47 @@ describe('subscribe and the notices (ADR 0076)', () => {
       client.terminate();
     }
   });
+
+  test('a whole file of the most a file may weigh crosses the remote gateway in chunks of the most a chunk may carry, each in one frame under the 64 KiB cap, and the connection that drops takes an unfinished one', async () => {
+    await open();
+    const gateway = await startGateway({ address: { host: '127.0.0.1', port: 0 }, token: 'a'.repeat(64), serverId: '0b3c7a4e-5d6f-4a1b-8c9d-0e1f2a3b4c5d', version: '9.9.9', sockets: { engine: join(dir, 'engine.sock'), sessions: join(dir, 'sessions.sock') } });
+    closers.push(gateway.close);
+    const connect = async () => {
+      const client = new WebSocket(`ws://127.0.0.1:${gateway.port}/sessions`, { headers: { Authorization: `Bearer ${'a'.repeat(64)}` } });
+      const waiting = new Map<number, (reply: any) => void>();
+      client.on('message', (data) => {
+        const frame = JSON.parse(data.toString());
+        waiting.get(frame.id)?.(frame);
+      });
+      await new Promise<void>((resolve) => client.once('open', () => resolve()));
+      let next = 0;
+      const ask = (request: object) =>
+        new Promise<any>((resolve) => {
+          const id = ++next;
+          waiting.set(id, resolve);
+          client.send(JSON.stringify({ id, ...request }));
+        });
+      return { client, ask };
+    };
+    const { client, ask } = await connect();
+    try {
+      const bytes = Buffer.alloc(MAX_ATTACHMENT_BYTES, 7);
+      const { data } = await ask({ cmd: 'beginAttachment', name: 'big.bin', size: bytes.length });
+      for (let offset = 0; offset < bytes.length; offset += MAX_CHUNK_BYTES) {
+        const reply = await ask({ cmd: 'putAttachmentChunk', attachment: data.attachment, offset, data: bytes.subarray(offset, offset + MAX_CHUNK_BYTES).toString('base64') });
+        if (reply.ok !== true) throw new Error(JSON.stringify(reply));
+      }
+      const done = await ask({ cmd: 'finishAttachment', attachment: data.attachment });
+      expect(readFileSync(done.data.path).equals(bytes)).toBe(true);
+      const half = await ask({ cmd: 'beginAttachment', name: 'half.bin', size: 10 });
+      const pending = sessionsPlacesOf(home()).pending;
+      expect(readdirSync(pending).sort()).toEqual([data.attachment, `${half.data.attachment}.part`].sort());
+      client.terminate();
+      await vi.waitFor(() => expect(readdirSync(pending)).toEqual([data.attachment]));
+    } finally {
+      client.terminate();
+    }
+  }, 30_000);
 
   test('offers answers what the controls say, and a subscribe to the offers is told of a change of the revision with a line of its own', async () => {
     await open();

@@ -35,9 +35,13 @@ struct MessageBox<Selects: View>: View {
     var dictateRequest = 0
     /// The messages the person sent in this session, oldest first, read when Up starts a walk back through them; none when there is nothing to walk (the draft).
     var history: () -> [String] = { [] }
-    /// Why a file of this Mac cannot be attached here, in words: the session is on another host, which cannot read a path on this Mac. Nil when files can be attached.
-    var attachRefusal: String?
-    /// What was said of a refused file, until a file is accepted or the host changes.
+    /// Sends the files dropped on the box to the host of the session, and takes the host's copy away when a chip is taken out.
+    var uploads: AttachmentUploads
+    /// The host the box's session is on, which decides how the files of a message already sent are shown (`sentFile`).
+    var host: String
+    /// Why a folder cannot be attached here, in words: the session is on another host, which cannot read a path on this Mac. Nil when folders can be attached. A file is never refused for its host.
+    var folderRefusal: String?
+    /// What was said of a refused folder, until a file is accepted or the host changes.
     @State var attachNotice: String?
     /// What goes beside the microphone: the ring of the context and the limits in an open session; nothing in the draft, which has neither yet.
     var meter: AnyView?
@@ -81,8 +85,11 @@ struct MessageBox<Selects: View>: View {
     /// them into cards again before the send has read it (the card stayed and nothing was sent).
     @State private var fired: String?
 
-    /// Whether there is something to send: a text, or a pasted text when the session would take one.
-    private var ready: Bool { canSend || (pastes.contains { $0.text.allSatisfy(\.isWhitespace) == false } && canSendWithText == true) }
+    /// Whether a file is still going to the host: the message waits for it.
+    var waitingForFiles: Bool { attachments.contains { $0.uploading != nil } }
+
+    /// Whether there is something to send: a text, or a pasted text when the session would take one; not while a file is still going to the host.
+    private var ready: Bool { waitingForFiles == false && (canSend || (pastes.contains { $0.text.allSatisfy(\.isWhitespace) == false } && canSendWithText == true)) }
 
     private var dictationPresentation: DictationPresentation? { dictation.presentation(for: dictationOwner) }
 
@@ -203,7 +210,7 @@ struct MessageBox<Selects: View>: View {
             if let failure = dictation.session.failure(for: dictationOwner) {
                 ProblemNotice(title: Copy.chatDictationFailed(), detail: failure.cause, failed: true)
             }
-            if let attachNotice, attachRefusal != nil { ProblemNotice(sentences: attachNotice) }
+            if let attachNotice, folderRefusal != nil { ProblemNotice(sentences: attachNotice) }
         }
         // a walk that ends by typing keeps the message being edited with its files and texts, and what the box held before is added after them
         .onChange(of: walk.walking) { _, walking in
@@ -314,21 +321,16 @@ struct MessageBox<Selects: View>: View {
 
     /// Enter and the button: sends, and makes the arrow bounce when there is something to send.
     private func fire() {
-        guard sendAllowed || busy else { return }
+        guard sendAllowed || busy, waitingForFiles == false else { return }
         // the walk ends with the send: what the box held before it comes back once the message is on its way, so the draft's files and texts are not lost
         let heldDraft = held
         walk.reset()
         held = nil
-        // a copy the host swept after a day is made again first; the chips take the new ones, and a file that cannot be had any more stops the send so its chip says so
-        if ready, attachments.isEmpty == false {
-            let fresh = refreshedCopies(attachments, carrierFolder: carrier)
-            let lost = lostInRefresh(attachments, fresh)
-            attachments = fresh
-            if lost {
-                held = heldDraft
-                mergeHeld()
-                return
-            }
+        // a copy the host may have swept (it is old) is uploaded again first, and a file that cannot be had any more says so on its chip: the send waits for the person to see it
+        if ready, attachments.isEmpty == false, uploads.refreshStale() {
+            held = heldDraft
+            mergeHeld()
+            return
         }
         if ready || busy { sent += 1 }
         // the long texts go in blocks under what is typed, then the files as paths; both are taken out of the box once the message is on its way
@@ -361,6 +363,6 @@ struct MessageBox<Selects: View>: View {
             .glassSurface(active ? .regular.tint(theme.accentGlass).interactive() : .regular, flat: active ? theme.accentGlass : Color.primary.opacity(0.08), in: Circle())
             .disabled(active == false)
             .animation(.smooth(duration: 0.25), value: active)
-        .help(busy ? Copy.chatStop() : Copy.chatSendHelp(send: sendHelp, key: sendKey == .return ? "↩" : "⌘↩", newLine: sendKey == .return ? "⇧↩" : "↩")).accessibilityLabel(busy ? Copy.chatStop() : Copy.chatSend())
+        .help(busy ? Copy.chatStop() : waitingForFiles ? Copy.chatSendUploading() : Copy.chatSendHelp(send: sendHelp, key: sendKey == .return ? "↩" : "⌘↩", newLine: sendKey == .return ? "⇧↩" : "↩")).accessibilityLabel(busy ? Copy.chatStop() : Copy.chatSend())
     }
 }

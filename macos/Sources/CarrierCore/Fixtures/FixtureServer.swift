@@ -96,6 +96,8 @@ public final class FixtureServer {
     let chatProjectCleanup: [String: [String: Any]]
     /// The worktrees `removeProjectWorktree` and Clean up took, which `listProjectWorktrees` no longer lists (read with `lock`).
     var removedWorktrees: Set<String> = []
+    /// The files being uploaded to the fixture home's pending folder (`FixtureServer+Attachments.swift`), by id: the name, the size it said and the bytes written so far.
+    var attachmentUploads: [String: (name: String, size: Int64, written: Int64)] = [:]
     /// The clones from Settings the host runs or has failed: `chat-project-clones.json` at the start, then what `cloneProject` and `dismissClone` change (read with `lock`).
     var chatClones: [[String: Any]]
     let chatProviders: [String: Any]

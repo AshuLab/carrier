@@ -64,6 +64,8 @@ public func agentChoices(_ agents: [ChatAgent], health: HostHealth? = nil) -> [A
     /// The long texts pasted into the box and the files dropped on it: kept, with the text, until the message is sent (see `reopen`).
     public var pastes: [PastedEntry] = []
     public var files: [AttachedFile] = []
+    /// Sends the files of the box to the draft's host as they are dropped.
+    @ObservationIgnored public lazy var uploads = AttachmentUploads(box: self, carrierFolder: carrierFolder(environment: ProcessInfo.processInfo.environment, home: NSHomeDirectory())) { [weak self] in self?.host }
     public internal(set) var sending = false
     /// Why `open` was refused (or the host would not start), said in words in the draft; nil when it worked.
     public internal(set) var refusal: Refusal?
@@ -207,3 +209,5 @@ func sendParts(_ codes: [String], _ build: ([String]) -> String) -> [SendStep.Pa
     if words.isEmpty == false { parts.append(.text(words)) }
     return parts
 }
+
+extension NewSessionModel: AttachmentBox {}

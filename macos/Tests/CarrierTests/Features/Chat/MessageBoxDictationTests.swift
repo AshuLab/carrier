@@ -29,6 +29,11 @@ private let english = (bundle: Copy.bundle("en"), locale: Locale(identifier: "en
     return controller
 }
 
+/// The files of a box that holds none, for a test that draws the box and sends nothing.
+@MainActor private final class NoFiles: AttachmentBox { var files: [AttachedFile] = [] }
+@MainActor private let noFiles = NoFiles()
+@MainActor let idleUploads = AttachmentUploads(box: noFiles, carrierFolder: "/nowhere") { nil }
+
 @MainActor @Test(arguments: [
     DictationSession.State.idle, .gettingReady, .listening, .transcribing,
 ])
@@ -38,7 +43,7 @@ func theMessageBoxBuildsInEveryStateOfADictationAtWideAndNarrowWidths(state: Dic
     for width in [320.0, 700.0] {
         let box = MessageBox(
             text: .constant("uno dos"), attachments: .constant([]), pastes: .constant([]), placeholder: "Message the agent", canSend: true, canSendWithText: true, focus: .constant(false),
-            dictationOwner: "box", dictation: dictation, send: {}
+            dictationOwner: "box", dictation: dictation, uploads: idleUploads, host: ServerChoice.thisMacID, send: {}
         ) { Text("Claude Code · Sonnet") }
         let renderer = ImageRenderer(content: box.frame(width: width))
         #expect(renderer.cgImage != nil, "\(state) at \(width)")
@@ -51,7 +56,7 @@ func theMessageBoxBuildsInEveryStateOfADictationAtWideAndNarrowWidths(state: Dic
     #expect(dictation.session.failure(for: "another")?.cause == nil)
     let box = MessageBox(
         text: .constant(""), attachments: .constant([]), pastes: .constant([]), placeholder: "Message the agent", canSend: false, canSendWithText: true, focus: .constant(false),
-        dictationOwner: "box", dictation: dictation, send: {}
+        dictationOwner: "box", dictation: dictation, uploads: idleUploads, host: ServerChoice.thisMacID, send: {}
     ) { Text("Claude Code") }
     #expect(ImageRenderer(content: box.frame(width: 320)).cgImage != nil)
 }
@@ -281,7 +286,7 @@ private let boxField = DictationField(owner: "box", text: { "" }, caret: { 0 }, 
             MessageBox(
                 text: .constant(""), attachments: .constant([]), pastes: .constant([]), placeholder: "", canSend: false, canSendWithText: true,
                 focus: Binding(get: { false }, set: { if $0 { self.focused = true } }),
-                dictationOwner: "box", dictation: dictation, dictateRequest: request, send: {}
+                dictationOwner: "box", dictation: dictation, dictateRequest: request, uploads: idleUploads, host: ServerChoice.thisMacID, send: {}
             ) { Text("Claude Code") }.frame(width: 600))
         host.frame = NSRect(x: 0, y: 0, width: 600, height: 300)
         host.layoutSubtreeIfNeeded()

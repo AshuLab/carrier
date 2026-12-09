@@ -35,15 +35,14 @@ With nothing selected it takes the last host a session was started on (the app p
 If that host does not answer, it takes This Mac when This Mac answers and else the first connected host (This Mac first, then the order the hosts were added).
 If no host answers, the view says so in words and cannot send.
 That is one pure function, `newSessionHost(selected:lastUsed:hosts:)` (`CarrierCore/Sessions/NewSessionHost.swift`), applied by `NewSessionModel.opened(from:)` (hooked through `WindowShell.newSessionOpening`) and again by `hostsChanged()` when a host starts or stops answering.
-The host select of the "Choose where to work" sheet changes the host of that draft and no other (`NewSessionModel.choose(host:)`); the draft resets its workspace, agents and options for the new host and drops the files already attached.
+The host select of the "Choose where to work" sheet changes the host of that draft and no other (`NewSessionModel.choose(host:)`); the draft resets its workspace, agents and options for the new host and sends the files already attached to it again.
 The host is remembered as the last one only when a session is actually started there.
 Each draft owns its host (`DraftHost`: its client, projects, health and the check that the host is ready), and the command palette's draft is a separate one.
 A start on a host that does not answer is refused in words; for This Mac the app makes sure the local service runs first (`SessionsHostStarter.ensureRunning(host:)`), and for any other host it only checks that the connection answers (`checkRemote`).
 The session key after a start is built from the host the start used.
 
-A file of This Mac cannot be attached to a session on another host: it cannot read it.
-A draft whose host is not This Mac refuses the file with a sentence that names the host ("A file of this Mac cannot be attached to a session on {host}: it cannot read it. Write what it needs in the message, or start the session on This Mac.", `fileAttachRefusal(host:hostName:)`, copy `attachOnlyThisMac`), and so does a conversation of such a session.
-The sessions of This Mac attach as before.
+A file dropped on the box is uploaded to the host of the draft, whichever it is, This Mac's included ([chat](chat.md#attachments)); changing the draft's host takes each uploaded copy away from the old host and uploads the files again to the new one, from where they were dropped.
+A folder is only a path of This Mac, so a draft whose host is not This Mac refuses it with a sentence that names the host ("A folder cannot be attached to a session on {host}: it is only a path on this Mac, which {host} cannot read. Attach the files in it, or start the session on This Mac.", `folderAttachRefusal(host:hostName:)`, copy `attachFolderOnlyThisMac`), and so does a conversation of such a session, and changing the draft to such a host drops the folders already attached.
 
 The "Start from" tab of the branch picker for a remote host does not read a file: the app has no request to read a remote host's `sessions.json` (only `editSessionsSettings` writes), so the draft of a remote host uses the documented default (`defaultWorktreeStart`, Remote) and not This Mac's setting, which it used to read by mistake.
 The new-session defaults move into the server's own `sessions.json` in a later step.

@@ -31,7 +31,7 @@ final class MessageBoxDictationKeysTests: XCTestCase {
         let dictation = DictationController(registry: registry, capture: ScriptedCapture())
         let view = MessageBox(
             text: .constant("hola"), attachments: .constant([]), pastes: .constant([]), placeholder: "", canSend: true, canSendWithText: true, focus: .constant(false),
-            dictationOwner: "box", dictation: dictation, send: { [unowned self] in sent += 1 }
+            dictationOwner: "box", dictation: dictation, uploads: idleUploads, host: ServerChoice.thisMacID, send: { [unowned self] in sent += 1 }
         ) { Text("Claude Code") }
         let host = NSHostingView(rootView: view.frame(width: 600))
         host.frame = NSRect(x: 0, y: 0, width: 600, height: 300)

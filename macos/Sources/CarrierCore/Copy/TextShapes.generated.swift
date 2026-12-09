@@ -50,6 +50,15 @@ app.sessionsService.notAnswering||=
 app.sessionsService.notRunning||=
 app.sessionsService.notUnderstood||=
 app.sessionsService.tookTooLong||=
+attachment.incomplete||=received:n size:n
+attachment.nameInvalid||=
+attachment.noRoom||=
+attachment.outOfOrder||=expected:n
+attachment.overrun||=
+attachment.tooBig||=megabytes:n
+attachment.tooMany||=count:n
+attachment.unknown||=
+attachment.writeFailed||=
 config.invalid||=
 config.problem|problem|notJson=path:s|notAnObject=path:s|notARepo=path:s|notAProject=path:s|providerNotDeclared=path:s|stepRepeated=path:s|stepOwnRole=path:s|invalidName=|exists=path:s|notWritten=path:s|invalid=path:s|empty=path:s|other=path:s
 dismiss.notClosed||=

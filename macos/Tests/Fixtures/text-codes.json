@@ -115,6 +115,42 @@
       "agent": "example"
     }
   },
+  "attachment.incomplete": {
+    "params": {
+      "received": 2,
+      "size": 2
+    }
+  },
+  "attachment.nameInvalid": {
+    "params": {}
+  },
+  "attachment.noRoom": {
+    "params": {}
+  },
+  "attachment.outOfOrder": {
+    "params": {
+      "expected": 2
+    }
+  },
+  "attachment.overrun": {
+    "params": {}
+  },
+  "attachment.tooBig": {
+    "params": {
+      "megabytes": 2
+    }
+  },
+  "attachment.tooMany": {
+    "params": {
+      "count": 2
+    }
+  },
+  "attachment.unknown": {
+    "params": {}
+  },
+  "attachment.writeFailed": {
+    "params": {}
+  },
   "config.invalid": {
     "params": {}
   },

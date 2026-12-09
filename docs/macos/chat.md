@@ -6,7 +6,7 @@ The conversation of a session: how it is read from the sessions service and draw
 
 Selecting a session (`.session(id:)`) shows its conversation (`Carrier/Features/Chat/ConversationView.swift`; the logic is in `CarrierCore/Chat/ChatConversation.swift` and `ConversationModel+*.swift`).
 While the view is on screen a task runs `ConversationModel.run()`, which asks the sessions service for `events` by cursor every 250 ms while the session works (a turn, or subagents in the background) and someone can see the window, every 2 s while the session is idle with the app in front, every 5 s idle with the window on screen behind another app, and about every 30 s while the window is hidden or the Mac asleep (`conversationWait`; a change of who is looking, or a send, cuts the wait short), in pages of at most 200 (a full page is followed at once by the next), and ends with the task when the person selects something else.
-Every call of a conversation (`events`, the live updates subscription and its slow safety read, send, answer, stop, options, agent switch, subagents and processes) goes to the host that owns its session, found from the session's key at each call (`ConversationModel.owner()`, from the `SessionHosts` resolver the view gives, `HostConnections.client(for:)`), never to a default host (the app has none); with that host removed the conversation behaves as a host that does not answer ("The sessions service is not answering") and asks no other one. A message's attachments are files of This Mac put in its folder and named in the text, so a conversation whose host is not This Mac refuses a file of This Mac with a sentence that names the host (`fileAttachRefusal`, [new session](new-session.md#the-host-of-the-draft)) and uploading them to the host is a later step.
+Every call of a conversation (`events`, the live updates subscription and its slow safety read, send, answer, stop, options, agent switch, subagents and processes) goes to the host that owns its session, found from the session's key at each call (`ConversationModel.owner()`, from the `SessionHosts` resolver the view gives, `HostConnections.client(for:)`), never to a default host (the app has none); with that host removed the conversation behaves as a host that does not answer ("The sessions service is not answering") and asks no other one. A message's attachments are uploaded to that same host ([Attachments](#attachments)).
 These `events` are also what keeps that session's agent awake.
 The host closes an idle session that no request names for ten minutes by default (`idleCloseMinutes`, Settings › Sessions) (listing the sessions does not name it), so the one on screen stays and the others fall asleep, and sending to a sleeping one wakes it as before.
 The options and the commands are most of that reply and almost never change, so `SessionsClient` keeps the ones of each session with the host's `listsRev` and sends it back; a host that lists `listsRev` leaves them out while they are the same, and the reply the model reads has the kept ones in them.
@@ -100,7 +100,29 @@ The button at the left of the message box (`ComposerMenuButton`) opens a panel w
 
 What is in a session's box and not sent is still there when the person comes back to the session: the text, the long pasted texts, the dropped files and the message held while a turn is open (`ConversationModel.draft`, `pastes`, `files` and `queued`, kept in `OptionsMemory` as `Unsent`, in memory only like the text; deleting the session forgets them, archiving it does not).
 A message sent while only subagents run goes at once, and one held goes as soon as the turn ends (the subagents may still run), which the poll sees when the session is open again; a poll that ends after its view went away does not send it, so the next view's model is the only one that does.
-The held message carries its files as paths under `sessions/pending`, which the host sweeps after a day: one held for longer than that goes with a path that no longer exists (the chips in the box are copied again before they are sent, the held text is not).
+The held message carries its files as paths under `sessions/pending` on the host, which the host sweeps after a day: one held for longer than that goes with a path that no longer exists (the chips in the box are uploaded again before they are sent when their copy is older than 12 hours, the held text is not).
+
+### Attachments
+
+A file dropped on the message box (or a picture dragged in as data, written to a temporary file first) is uploaded at once to the host of the session, This Mac's own included: the app keeps no copy of it, and the code does not ask whether the host is this Mac.
+`AttachmentUploads` (`CarrierCore/Chat/AttachmentUploads.swift`, one for the draft and one for each conversation, owned by their models) makes the chip and starts the upload; `SessionsClient.uploadAttachment` sends the file over one connection of its own in chunks of 32 KiB ([the requests](../specs/sessions-service.md#attachments)) and answers the path the host keeps it at.
+The message then names that path in the block "Attached files:", and the host moves the copy into the session when the message is sent.
+The chip is the file's from the drop to the send (its `id` does not change; its `path` becomes the host's):
+
+- While it goes: the badge shows a small spinner and the line under the name says "Uploading · 40%" (the bytes the host has).
+  A small file passes through it in a blink.
+- When it is whole: the name over its size, as before.
+  A click still opens the preview of the original on this Mac, as long as the original is there (a picture dragged in as data has no original left once it is uploaded, so its chip keeps the type's badge and cannot be previewed).
+- When it fails: the chip stays, in red, with the reason in words: the host's refusal ("The file is too big: the host keeps at most 25 MB", "The host holds too many files waiting for a message…"), "The sessions service is not answering", or "Could not upload" when this Mac could not read the file.
+  A file that fails is left out of the message, as a file that is too big, gone or Carrier's own always was.
+- Taking its × out while it goes cancels the upload (the host drops what it has when the connection closes) and, once it is whole, sends `discardAttachment` so the host's copy goes too.
+  A copy that does not go (the host does not answer) is swept by the host after a day.
+- Send is off while any chip uploads, its tip says "Waiting for the files to finish uploading", and Enter does nothing; the box does not start a walk back through the sent messages (Up) while a file is going either.
+- A copy older than 12 hours (`AttachmentUploads.staleAfter`; the host sweeps after a day) is uploaded again from the original when Send is pressed, and the send waits for it: press Send again when the chips are done.
+  If the original is gone the chip says "Not found" and the send waits for the person to see it.
+
+A folder is not uploaded: it stays the path of the folder on this Mac, which only This Mac's host can read, and a session of another host refuses it in words ([new session](new-session.md#the-host-of-the-draft)).
+The files of a message already sent are read from this Mac's disk (size, type, preview) only for a session of This Mac (`sentFile`); for another host the chip shows the name and the type and no size, and cannot be previewed, since the file is not on this Mac.
 
 ### The messages sent, with Up and Down
 

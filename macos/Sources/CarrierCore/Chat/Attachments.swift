@@ -2,8 +2,9 @@ import Foundation
 
 // Files handed to the chat by dropping them on the message box. The agent reads a file by its path with its own tools, so attaching one is
 // putting its path in the message (docs/ explorations: attachments-options): a block of lines after what the person wrote, which the
-// conversation reads back to show the files as chips under the bubble. The host moves each copy still in pending into the session when the
-// message goes, and rewrites its path (src/sessions/attachments.ts).
+// conversation reads back to show the files as chips under the bubble. A file is uploaded to the host of the session as soon as it is dropped
+// (`AttachmentUploads`), whichever host that is, This Mac included, and the path in the message is the one the host says (`sessions/pending/<id>/<name>`
+// there). The host moves each copy still in pending into the session when the message goes, and rewrites its path (src/sessions/attachments.ts).
 
 public enum AttachmentKind: Equatable, Sendable { case image, pdf, folder, log, code, data, archive, other }
 
@@ -12,23 +13,46 @@ public enum AttachmentProblem: Equatable, Sendable {
     case tooBig(Int64)
     /// A file of Carrier's own folder (the engine's state and the sessions service's database): not for an agent.
     case carrierOwn
+    /// The host did not take it, or could not be reached: its refusal, shown in the language of the moment.
+    case refused(Refusal)
+    /// The file could not be read on this Mac to be sent.
+    case notUploaded
+}
+
+/// The copy a host keeps of an uploaded file, until the message that names it is sent: its id (to take it away again) and when it was made (the host sweeps what stays a day).
+public struct HostCopy: Equatable, Sendable {
+    public let id: String
+    public let at: Date
+
+    public init(id: String, at: Date) { (self.id, self.at) = (id, at) }
 }
 
 public struct AttachedFile: Equatable, Identifiable, Sendable {
-    public let path: String
+    /// What the chip is known by: it does not change when the file is uploaded and its `path` becomes the host's.
+    public internal(set) var id: String
+    /// What the message names: the file's own path for a folder, and for a file the path the host said once it was uploaded; until then, where the file is on this Mac.
+    public var path: String
     public let kind: AttachmentKind
     /// Bytes of a file; nil for a folder.
     public let size: Int64?
     /// What a folder holds (its first level).
     public let items: Int?
-    public let problem: AttachmentProblem?
-    /// Where the person dropped it from, when what is at `path` is the copy Carrier keeps.
+    public var problem: AttachmentProblem?
+    /// Where the person dropped it from, for a file that is uploaded: the original on this Mac, which is read again when its copy on the host is gone.
     public var source: String?
+    /// Bytes of the file the host has so far, while it is being uploaded; nil otherwise.
+    public var uploading: Int64?
+    /// The copy the host keeps, once the upload is done.
+    public var copy: HostCopy?
+    /// Whether `path` is on a host and not on this Mac, so that this Mac cannot read it (the files of a message sent to another host).
+    public var onHost = false
 
-    public var id: String { path }
     public var name: String { (path as NSString).lastPathComponent }
+    /// Where this Mac can read the file, to show it or open it: the original of an uploaded file, or the path itself; nil for a file only a host has.
+    public var local: String? { source ?? (onHost ? nil : path) }
 
-    public init(path: String, kind: AttachmentKind, size: Int64? = nil, items: Int? = nil, problem: AttachmentProblem? = nil) {
+    public init(path: String, kind: AttachmentKind, size: Int64? = nil, items: Int? = nil, problem: AttachmentProblem? = nil, id: String? = nil) {
+        self.id = id ?? path
         self.path = path
         self.kind = kind
         self.size = size
@@ -36,10 +60,12 @@ public struct AttachedFile: Equatable, Identifiable, Sendable {
         self.problem = problem
     }
 
-    /// "48 KB", "14 items": under the name.
+    /// "48 KB", "14 items", "Uploading · 40%": under the name.
     public func detail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         if let items { return Copy.chatAttachmentItems(count: items, bundle: bundle, locale: locale) }
         guard let size else { return "" }
+        if let uploading, size > 0 { return Copy.chatAttachmentUploading(percent: Int(min(100, uploading * 100 / size)), bundle: bundle, locale: locale) }
+        if uploading != nil { return Copy.chatAttachmentUploading(percent: 0, bundle: bundle, locale: locale) }
         return ByteCountFormatter.string(fromByteCount: size, countStyle: .file)
     }
 
@@ -49,6 +75,8 @@ public struct AttachedFile: Equatable, Identifiable, Sendable {
         case .missing?: Copy.chatAttachmentNotFound(bundle: bundle, locale: locale)
         case .tooBig(let bytes)?: Copy.chatAttachmentTooBig(size: ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file), bundle: bundle, locale: locale)
         case .carrierOwn?: Copy.chatAttachmentCarrierOwn(bundle: bundle, locale: locale)
+        case .refused(let refusal)?: refusal.shown(bundle: bundle, locale: locale)
+        case .notUploaded?: Copy.chatAttachmentUploadFailed(bundle: bundle, locale: locale)
         case nil: nil
         }
     }
@@ -89,22 +117,6 @@ public func attachedFile(at url: URL, carrierFolder: String, fileManager: FileMa
     return AttachedFile(path: path, kind: attachmentKind(ofExtension: url.pathExtension), size: size, problem: problem)
 }
 
-/// A file the person dropped, as the chat holds it: a copy under `<carrier>/sessions/pending/<id>/<name>`, so deleting or moving the original
-/// leaves the conversation its file. A folder (or a file that cannot go) stays where it is, and the copy is not made.
-public func attachedCopy(of url: URL, carrierFolder: String, fileManager: FileManager = .default) -> AttachedFile {
-    var file = attachedFile(at: url, carrierFolder: carrierFolder, fileManager: fileManager)
-    let source = url.standardizedFileURL.path
-    if file.problem == nil, file.kind != .folder {
-        let folder = URL(fileURLWithPath: attachmentsFolder(carrierFolder)).appendingPathComponent(UUID().uuidString)
-        let copy = folder.appendingPathComponent(url.lastPathComponent)
-        if (try? fileManager.createDirectory(at: folder, withIntermediateDirectories: true)) != nil, (try? fileManager.copyItem(at: url, to: copy)) != nil {
-            file = attachedFile(at: copy, carrierFolder: carrierFolder, fileManager: fileManager)
-        }
-    }
-    file.source = source
-    return file
-}
-
 /// A picture dragged in as data and nothing else (a screenshot's thumbnail offers only that): written to a folder of its own, named as the Mac
 /// names a screenshot, so that it goes as any file does. The caller attaches it (which copies it) and removes the folder.
 public func droppedImageFile(_ data: Data, ext: String, now: Date = Date(), fileManager: FileManager = .default) -> URL? {
@@ -117,37 +129,21 @@ public func droppedImageFile(_ data: Data, ext: String, now: Date = Date(), file
     return file
 }
 
-/// The files about to go with a message, each with the copy Carrier keeps: one whose copy the host swept after a day in the box is copied again from
-/// where the person dropped it, as the original is at this moment (an edited file goes in its new version). When the original cannot go either, the
-/// file comes back with its problem (`.missing`, too big, Carrier's own), and `lostInRefresh` says so.
-public func refreshedCopies(_ files: [AttachedFile], carrierFolder: String, fileManager: FileManager = .default) -> [AttachedFile] {
-    files.map { file in
-        guard let source = file.source, fileManager.fileExists(atPath: file.path) == false else { return file }
-        return attachedCopy(of: URL(fileURLWithPath: source), carrierFolder: carrierFolder, fileManager: fileManager)
-    }
+/// A file of a message that was sent, as a chip: what this Mac can say of it when it is on this Mac's own disk (its size, and whether it is still there), and only its name and kind
+/// when the message went to another host, whose disk this Mac cannot see (so it never says "not found" of a file it did not look for).
+public func sentFile(at path: String, host: String, carrierFolder: String, fileManager: FileManager = .default) -> AttachedFile {
+    if host == ServerChoice.thisMacID { return attachedFile(at: URL(fileURLWithPath: path), carrierFolder: carrierFolder, fileManager: fileManager) }
+    var file = AttachedFile(path: path, kind: path.hasSuffix("/") ? .folder : attachmentKind(ofExtension: (path as NSString).pathExtension))
+    file.onHost = true
+    return file
 }
-
-/// A file that could go before `refreshedCopies` and cannot after it: the message would leave it out without a word, so the send waits for the person to see it.
-public func lostInRefresh(_ before: [AttachedFile], _ after: [AttachedFile]) -> Bool {
-    zip(before, after).contains { $0.problem == nil && $1.problem != nil }
-}
-
-/// Takes the copy of a file out again (the person removed its chip before sending); only ever something inside the pending folder.
-public func discardAttachment(_ file: AttachedFile, carrierFolder: String, fileManager: FileManager = .default) {
-    guard file.source != nil else { return }
-    let folder = URL(fileURLWithPath: file.path).deletingLastPathComponent()
-    guard folder.deletingLastPathComponent().standardizedFileURL.path == attachmentsFolder(carrierFolder) else { return }
-    try? fileManager.removeItem(at: folder)
-}
-
-private func attachmentsFolder(_ carrierFolder: String) -> String { CarrierPlaces(folder: URL(fileURLWithPath: carrierFolder).standardizedFileURL.path).sessionsPending }
 
 private let attachmentsHeading = "Attached files:"
 
 /// The message the agent gets: what the person wrote, then a line a file with its path (a folder's ends with a slash). The files that cannot
 /// go are left out; without any, the text as it is.
 public func messageWithAttachments(_ text: String, files: [AttachedFile]) -> String {
-    let going = files.filter { $0.problem == nil }
+    let going = files.filter { $0.problem == nil && $0.uploading == nil }
     guard going.isEmpty == false else { return text }
     let lines = going.map { "- " + $0.path + ($0.kind == .folder ? "/" : "") }
     return text + "\n\n" + attachmentsHeading + "\n" + lines.joined(separator: "\n")

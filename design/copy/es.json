@@ -258,6 +258,15 @@
   "text.app.server.unauthorized": "El servidor no aceptó el token. Revísalo en los ajustes del servidor.",
   "text.app.session.folderGone": "Su carpeta se eliminó, así que no puede continuar",
   "text.app.session.hostGone": "El host de esta sesión se quitó, así que no se puede hacer nada con ella",
+  "text.attachment.incomplete": "Solo llegaron {received, number} de {size, number} bytes del archivo",
+  "text.attachment.nameInvalid": "El nombre del archivo no es un nombre simple, así que el servidor no puede guardarlo",
+  "text.attachment.noRoom": "El servidor guarda demasiados archivos a la espera de un mensaje; se borran al cabo de un día",
+  "text.attachment.outOfOrder": "Una parte del archivo llegó fuera de orden: el servidor esperaba la del byte {expected, number}",
+  "text.attachment.overrun": "El archivo es más largo de lo que dijo",
+  "text.attachment.tooBig": "El archivo es demasiado grande: el servidor guarda como máximo {megabytes, number} MB",
+  "text.attachment.tooMany": "Se están subiendo demasiados archivos a la vez: como máximo {count, number}",
+  "text.attachment.unknown": "El servidor no tiene ninguna subida con ese nombre; puede que se cortara",
+  "text.attachment.writeFailed": "El servidor no pudo escribir el archivo",
   "text.config.invalid": "La configuración no es válida",
   "text.config.problem": "{problem, select, notJson {{path} no es un JSON válido, así que no se cambió} notAnObject {{path} no es un objeto JSON, así que no se cambió} notARepo {{path} debe ser propietario/nombre} notAProject {{path} no es un proyecto: agrégalo como proyecto y activa su interruptor de Carrier} providerNotDeclared {{path} nombra un proveedor que no está declarado en providers} stepRepeated {{path}: el paso repite otro paso de la lista} stepOwnRole {{path}: el paso es el proveedor y el modelo del propio rol, así que no llevaría a ninguna parte} invalidName {El nombre de la skill no es válido: usa de 1 a 64 letras, dígitos, «_», «.» o «-», empezando con una letra o un dígito.} exists {Ya hay algo en {path}, así que la skill no se creó y no se escribió nada.} notWritten {No se pudo escribir la skill en {path}, así que no se creó nada.} invalid {{path} no es válido, así que no se escribió nada} empty {{path} no puede estar vacío} other {Hay un problema en {path}}}",
   "text.dismiss.notClosed": "El epic no está cerrado: solo se puede descartar uno fusionado o cancelado",
@@ -1038,6 +1047,8 @@
   "chatAttachmentNotFound": "No se encontró",
   "chatAttachmentTooBig": "Demasiado grande · {size}",
   "chatAttachmentCarrierOwn": "Archivo propio de Carrier",
+  "chatAttachmentUploading": "Subiendo · {percent, number}%",
+  "chatAttachmentUploadFailed": "No se pudo subir",
   "chatPasteNoField": "Ningún campo de texto tiene el cursor, así que el texto no se pegó.",
   "chatPasteNoPermission": "La accesibilidad está desactivada para Carrier, o macOS la quitó al actualizarse la app, así que el texto no se pegó.",
   "chatPasteSecureField": "El campo es seguro, así que el texto no se pegó.",
@@ -4440,5 +4451,6 @@
   "projectsDetailFolderGone": "La carpeta ya no está en {host}.",
   "newSessionNoHostAnswers": "Ningún host responde. Inicia el servidor de esta Mac en Ajustes, o revisa tus hosts remotos.",
   "newSessionHostNotAnswering": "{host} no responde, así que no se puede iniciar una sesión allí. Inténtalo de nuevo cuando esté conectado.",
-  "attachOnlyThisMac": "Un archivo de esta Mac no se puede adjuntar a una sesión en {host}: no puede leerlo. Escribe lo que necesita en el mensaje, o inicia la sesión en esta Mac."
+  "chatSendUploading": "Esperando a que terminen de subirse los archivos",
+  "attachFolderOnlyThisMac": "Una carpeta no se puede adjuntar a una sesión en {host}: es solo una ruta de esta Mac, que {host} no puede leer. Adjunta los archivos que contiene, o inicia la sesión en esta Mac."
 }

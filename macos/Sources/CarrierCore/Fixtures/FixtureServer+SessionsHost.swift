@@ -122,6 +122,8 @@ extension FixtureServer {
             return listDirectory(id, path)
         case "listProjectWorktrees", "listProjectDisk", "removeProjectWorktree", "previewProjectCleanup", "cleanProjectWorktrees", "setProjectIconImage", "getProjectIconImage", "listWatchedRepos", "watchProject", "unwatchProject":
             if let answer = projectsHostReply(id, request ?? [:]) { return answer }
+        case "beginAttachment", "putAttachmentChunk", "finishAttachment", "discardAttachment":
+            if let answer = attachmentReply(id, request ?? [:]) { return answer }
         case "dismissClone":
             guard let repo = request?["repo"] as? String else { break }
             return Self.answer(id, ["clones": locked {

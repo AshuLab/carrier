@@ -63,67 +63,6 @@ private func temporaryFolder() throws -> URL {
     #expect(splitAttachments("Attached files:\n- /a/b").paths == ["/a/b"] && splitAttachments("Attached files:\n- /a/b").text.isEmpty)
 }
 
-@Test func aDroppedFileIsKeptInCarriersFolderAndSurvivesItsOriginal() throws {
-    let folder = try temporaryFolder()
-    defer { try? FileManager.default.removeItem(at: folder) }
-    let carrier = folder.appendingPathComponent("carrier").standardizedFileURL.path
-    let original = folder.appendingPathComponent("shot.png")
-    try Data(count: 64).write(to: original)
-
-    let kept = attachedCopy(of: original, carrierFolder: carrier)
-    #expect(kept.path.hasPrefix(carrier + "/sessions/pending/") && kept.name == "shot.png" && kept.kind == .image && kept.source == original.standardizedFileURL.path)
-    try FileManager.default.removeItem(at: original)
-    #expect(FileManager.default.fileExists(atPath: kept.path))
-
-    // taking its chip out takes the copy out
-    discardAttachment(kept, carrierFolder: carrier)
-    #expect(FileManager.default.fileExists(atPath: kept.path) == false)
-
-    // a folder stays where it is, and nothing outside the pending folder is ever deleted
-    let sub = folder.appendingPathComponent("fixtures")
-    try FileManager.default.createDirectory(at: sub, withIntermediateDirectories: true)
-    let dir = attachedCopy(of: sub, carrierFolder: carrier)
-    #expect(dir.path == sub.standardizedFileURL.path)
-    discardAttachment(dir, carrierFolder: carrier)
-    #expect(FileManager.default.fileExists(atPath: sub.path))
-}
-
-@Test func aCopyTheHostSweptIsMadeAgainFromItsSourceAndWhenThatIsGoneItSaysSo() throws {
-    let folder = try temporaryFolder()
-    defer { try? FileManager.default.removeItem(at: folder) }
-    let carrier = folder.appendingPathComponent("carrier").standardizedFileURL.path
-    let original = folder.appendingPathComponent("log.txt")
-    try Data("hello".utf8).write(to: original)
-    let kept = attachedCopy(of: original, carrierFolder: carrier)
-
-    // a copy that is still there stays as it is
-    #expect(refreshedCopies([kept], carrierFolder: carrier) == [kept])
-
-    // the host swept it after a day: the same file comes back, in a new copy
-    try FileManager.default.removeItem(atPath: kept.path)
-    let again = try #require(refreshedCopies([kept], carrierFolder: carrier).first)
-    #expect(again.path != kept.path && again.path.hasPrefix(carrier + "/sessions/pending/") && again.problem == nil && again.source == kept.source)
-    #expect(try String(contentsOfFile: again.path, encoding: .utf8) == "hello")
-
-    // the original is gone too: it cannot go, and the message leaves it out
-    try FileManager.default.removeItem(atPath: again.path)
-    try FileManager.default.removeItem(at: original)
-    let goneFiles = refreshedCopies([again], carrierFolder: carrier)
-    let gone = try #require(goneFiles.first)
-    #expect(gone.problem == .missing)
-    #expect(messageWithAttachments("hi", files: [gone]) == "hi")
-    // that is a loss to say before sending; a file that already said its problem, or one made again, is not
-    #expect(lostInRefresh([again], goneFiles))
-    #expect(lostInRefresh([gone], goneFiles) == false)
-    #expect(lostInRefresh([kept], [again]) == false)
-
-    // a file with no copy (a folder, a file that stayed where it is) is never touched
-    let sub = folder.appendingPathComponent("fixtures")
-    try FileManager.default.createDirectory(at: sub, withIntermediateDirectories: true)
-    let dir = attachedCopy(of: sub, carrierFolder: carrier)
-    #expect(refreshedCopies([dir], carrierFolder: carrier) == [dir])
-}
-
 @Test func aPictureDraggedAsDataIsWrittenToAFileNamedByItsTime() throws {
     let now = Date(timeIntervalSince1970: 1_700_000_000)
     let file = try #require(droppedImageFile(Data([1, 2, 3]), ext: "png", now: now))

@@ -3,7 +3,7 @@ import { basename, dirname, join } from 'node:path';
 import { createScopedLogger } from '@ashulab/universal-logger';
 import { sessionsPlacesOf } from '../config/places.ts';
 
-// The app copies a dropped file to `sessions/pending/<id>/<name>` and lists its path in a block after the message (Attachments.swift).
+// The app uploads a dropped file to `sessions/pending/<id>/<name>` (`attachment-uploads.ts`) and lists the path the host said in a block after the message (Attachments.swift).
 // When the message is sent the host moves each copy into the session, `sessions/data/<session>/attachments/<id>/<name>`,
 // so deleting the session takes its files with it; what is never sent is swept from pending after a day.
 

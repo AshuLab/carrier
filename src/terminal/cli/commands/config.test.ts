@@ -7,6 +7,7 @@ import { sessionsConfigPathOf, sessionsPlacesOf, engineConfigPathOf, projectsPat
 import { addProjects, validEngineFile, validEngineRepos } from '../../../config/testing.ts';
 import { fakeEngine } from '../../../sessions/fake-engine.ts';
 import { realClock } from '../../../orchestration/clock.ts';
+import { createAttachmentUploads } from '../../../sessions/attachment-uploads.ts';
 import { createChangeHub } from '../../../sessions/changes.ts';
 import { startSessionsServer, type ChatControls } from '../../../sessions/server.ts';
 import { ChatRefused } from '../../../sessions/runner.ts';
@@ -63,7 +64,7 @@ test.each([['not json'], [''], ['{"cmd":"editSessionsSettings"}'], ['{"cmd":"nop
 async function owner(controls: Partial<ChatControls>) {
   const stateDir = sessionsPlacesOf(folder).state;
   mkdirSync(stateDir, { recursive: true });
-  const server = await startSessionsServer({ stateDir, startedAt: 1, controls: controls as ChatControls, changes: createChangeHub({ clock: realClock, cursorOf: () => undefined, watchedChanged: () => {}, offersRev: () => '', projectsRev: () => '' }), stop: async () => {}, clients: { joined() {}, left() {} } });
+  const server = await startSessionsServer({ stateDir, startedAt: 1, controls: controls as ChatControls, changes: createChangeHub({ clock: realClock, cursorOf: () => undefined, watchedChanged: () => {}, offersRev: () => '', projectsRev: () => '' }), uploads: createAttachmentUploads(folder), stop: async () => {}, clients: { joined() {}, left() {} } });
   closers.push(server.close);
 }
 

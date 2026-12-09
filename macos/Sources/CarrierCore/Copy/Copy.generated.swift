@@ -2874,6 +2874,14 @@ public enum Copy {
         String(localized: "chatAttachmentCarrierOwn", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func chatAttachmentUploading(percent: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatAttachmentUploading \(percent)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatAttachmentUploadFailed(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatAttachmentUploadFailed", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func chatPasteNoField(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "chatPasteNoField", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -17076,7 +17084,11 @@ public enum Copy {
         String(localized: "newSessionHostNotAnswering \(host)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func attachOnlyThisMac(host: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "attachOnlyThisMac \(host)", bundle: bundle ?? carrierResources, locale: locale)
+    public static func chatSendUploading(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatSendUploading", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func attachFolderOnlyThisMac(host: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "attachFolderOnlyThisMac \(host)", bundle: bundle ?? carrierResources, locale: locale)
     }
 }

@@ -228,7 +228,7 @@ struct NewSessionView: View {
         MessageBox(
             text: $model.text, attachments: $model.files, pastes: $model.pastes, placeholder: model.folder == nil ? Copy.newSessionPlaceholderNone() : Copy.newSessionPlaceholderWrite(),
             canSend: model.canSend, canSendWithText: model.canSendWithText, sendHelp: model.canSend ? Copy.newSessionSend() : model.noHostAnswers ? model.noHostNotice : model.noAgentReason ?? Copy.newSessionSendHelp(),
-            focus: $boxFocused, commands: model.agentCommands, dictationOwner: "new-session", dictateRequest: dictations, history: { NewSessionPrompts.standard.recent }, attachRefusal: model.attachRefusal, send: send
+            focus: $boxFocused, commands: model.agentCommands, dictationOwner: "new-session", dictateRequest: dictations, history: { NewSessionPrompts.standard.recent }, uploads: model.uploads, host: model.hostId, folderRefusal: model.folderAttachRefusal, send: send
         ) {
             ComposerMenuButton(
                 host: model.hostId,

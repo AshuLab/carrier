@@ -70,8 +70,9 @@ The model pickers use the catalog of their own host: the draft's, the project's,
 **A session key is built from the host the start used,** and the command palette's start carries its host; palette project rows are per host.
 
 **Attachments.**
-A draft or a conversation whose host is not This Mac refuses a file of this Mac with a sentence that names the host, and changing the draft's host drops the files already attached.
-The sessions of This Mac attach as before.
+A draft or a conversation whose host is not This Mac refused a file of this Mac with a sentence that names the host, and changing the draft's host dropped the files already attached.
+The sessions of This Mac attached as before.
+That was a stop-gap: a file is uploaded to its session's host now, see [Attachments](#attachments-after-step-4).
 
 **Usage** read This Mac's host in this step, and so did the context-usage button of a remote session, which showed This Mac's account data (a known gap).
 The button is per host now (see [What changed after step 4](#what-changed-after-step-4)); the Usage page is still This Mac's.
@@ -151,6 +152,24 @@ The doctor's wait is now above the host's 120 seconds (135), so what the person 
 Nothing with a credential is returned: `engine.json` and `providers.json` hold none, the forge registry is read through an allowlist, and the server's token file is not read over the wire, since it is the way into the server and of This Mac by nature, so the Server page keeps reading it from disk.
 The Server page's `carrier server status --json` and `launchctl`, and the sign-in that opens Terminal, stay local for the same reason: they are about This Mac's process and not about a configuration file.
 
+### Attachments after step 4
+
+A file dropped on a message box is sent to the host of that session, This Mac's own included, and the message names the path the host says.
+The app no longer copies it into This Mac's Carrier folder, and nothing in the model code asks whether the host is this Mac.
+That cost the 25 MiB limit nothing: through the Unix socket a file of that size takes about half a second, in 800 chunks.
+
+Four requests, named as 0074 asks (a verb and the thing): `beginAttachment { name, size }` answers `{ attachment }`, `putAttachmentChunk { attachment, offset, data }` answers `{ received }`, `finishAttachment { attachment }` answers `{ path }` and `discardAttachment { attachment }` answers `{}`.
+A chunk is at most 32 KiB of bytes, so its base64 request is about 43 KiB: a remote frame holds 64 KiB, and the Unix socket's 1 MiB line is never close.
+The id is made by the host, the layout is the host's (`sessions/pending/<id>/<name>`, which `claimAttachments` already claims) and the app never builds a host path.
+The host answers them from the connection itself, not from the controls, because an upload belongs to the connection that began it: when the connection closes, what is not whole is dropped (the remote client cannot leave a file half written), and a whole one waits in pending for its message, a `discardAttachment` or the day sweep.
+A client that does not ask first is right: there is no capability to check (0069), and the app and the host are the same version.
+
+The host refuses by allowlist and says why in words with a code: a name that is not a plain name (no separators, `..`, NUL or control characters, at most 255 bytes), an offset that is not what it has written, a chunk past the size said, a file over 25 MiB, more than four uploads open on a connection, and more than 1 GiB in pending (an open upload counted at its whole size).
+The 25 MiB is the app's own limit, repeated in the host so a client that skips the app's check cannot fill the disk with one file.
+
+Folders are not uploaded: a folder is still only its path, so it goes only to This Mac's host, and another host refuses it in words.
+Uploading one would be the same requests with relative paths under one id and caps on count and size; it is left for when someone asks.
+
 ## Alternatives considered
 
 A host picker in Settings, to choose which host a page edits.
@@ -169,7 +188,7 @@ That is the default nobody chose that 0075 set out to remove, and with several h
 With a remote host chosen anywhere, the Settings pages show and change This Mac's server, and the page says "This Mac" truthfully.
 Someone who only uses remote hosts and has no server on This Mac sees the Settings of a server that is not running; each write says so, or runs `carrier config` on This Mac when the app has a `carrier`.
 The Remote Hosts page lists the hosts and has no marker of which is "in use": there is none.
-Since step 2, New session, the `+` of a group, the pickers and attachments name their own host, and Add project is This Mac's only.
+Since step 2, New session, the `+` of a group, the pickers and attachments name their own host, and Add project is This Mac's only; attachments are uploaded to that host.
 The context-usage button of a session shows the usage of that session's account on that session's host, and the Usage page is still This Mac's.
 The Projects page lists the projects of each host and writes only those of This Mac: the page of a remote project is read-only, so no client writes another host's `projects.json`.
 It extends [0075](0075-the-app-keeps-a-connection-to-every-host-at-once.md) and replaces the server in use of [0071](0071-the-app-reads-projects-and-folders-from-the-server-in-use-and-never-from-this-macs-disk.md) and [0079](0079-a-host-says-its-own-models-and-accounts.md); step 2 edited them minimally, with a note where they name the server in use, and left their decisions as they were.

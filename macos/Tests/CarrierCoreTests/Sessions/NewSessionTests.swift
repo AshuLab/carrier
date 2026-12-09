@@ -2208,20 +2208,21 @@ private func hostOptions(_ answering: [String], silent: [String] = []) -> [Draft
     #expect(draft.defaults.workIn == .newWorktree && draft.defaults.start.agent == "codex" && draft.defaults.start.effort == "high")
 }
 
-@MainActor @Test func aFileOfThisMacCannotBeAttachedToASessionOnAnotherHostAndIsDroppedWhenTheHostChanges() {
+@MainActor @Test func aFolderOfThisMacCannotBeAttachedToASessionOnAnotherHostAndIsDroppedWhenTheHostChanges() {
     let rig = HostRig()
     let draft = rig.draft()
-    #expect(draft.canAttachFiles && draft.attachRefusal == nil)
-    draft.files = [AttachedFile(path: "/c/pending/1/shot.png", kind: .image, size: 10)]
+    #expect(draft.folderAttachRefusal == nil)
+    draft.files = [AttachedFile(path: "/w/fixtures", kind: .folder, items: 3), AttachedFile(path: "/c/pending/1/shot.png", kind: .image, size: 10)]
     draft.choose(host: "b")
-    #expect(draft.canAttachFiles == false && draft.files.isEmpty)
-    #expect(draft.attachRefusal == "A file of this Mac cannot be attached to a session on Box b: it cannot read it. Write what it needs in the message, or start the session on This Mac.")
+    // the folder is only a path of this Mac; the file goes again to the new host, from where it was dropped (a chip with no original is kept as it is)
+    #expect(draft.files.map(\.kind) == [.image])
+    #expect(draft.folderAttachRefusal == "A folder cannot be attached to a session on Box b: it is only a path on this Mac, which Box b cannot read. Attach the files in it, or start the session on This Mac.")
     draft.choose(host: thisMac)
-    #expect(draft.attachRefusal == nil)
+    #expect(draft.folderAttachRefusal == nil)
     // a conversation says the same for its own host
-    #expect(fileAttachRefusal(host: thisMac, hostName: "This Mac") == nil)
-    #expect(fileAttachRefusal(host: "b", hostName: "Studio", bundle: english.bundle, locale: english.locale)?.contains("Studio") == true)
-    #expect(fileAttachRefusal(host: "b", hostName: "Studio", bundle: spanish.bundle, locale: spanish.locale)?.hasPrefix("Un archivo de esta Mac") == true)
+    #expect(folderAttachRefusal(host: thisMac, hostName: "This Mac") == nil)
+    #expect(folderAttachRefusal(host: "b", hostName: "Studio", bundle: english.bundle, locale: english.locale)?.contains("Studio") == true)
+    #expect(folderAttachRefusal(host: "b", hostName: "Studio", bundle: spanish.bundle, locale: spanish.locale)?.hasPrefix("Una carpeta no se puede adjuntar") == true)
 }
 
 @MainActor @Test func theCommandPaletteStartsInTheHostOfTheProjectAndGivesBackTheKeyOfThatHost() async {

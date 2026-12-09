@@ -1,0 +1,91 @@
+[
+  {
+    "request": {
+      "cmd": "beginAttachment",
+      "name": "Informe ñ.txt",
+      "size": 9
+    },
+    "reply": {
+      "ok": true,
+      "data": {
+        "attachment": "3f2b6a52-8f5e-4a63-9d5b-0a1d2c3e4f50"
+      }
+    }
+  },
+  {
+    "request": {
+      "cmd": "putAttachmentChunk",
+      "attachment": "3f2b6a52-8f5e-4a63-9d5b-0a1d2c3e4f50",
+      "offset": 0,
+      "data": "SG9sYSA="
+    },
+    "reply": {
+      "ok": true,
+      "data": {
+        "received": 5
+      }
+    }
+  },
+  {
+    "request": {
+      "cmd": "putAttachmentChunk",
+      "attachment": "3f2b6a52-8f5e-4a63-9d5b-0a1d2c3e4f50",
+      "offset": 5,
+      "data": "bXVuZA=="
+    },
+    "reply": {
+      "ok": true,
+      "data": {
+        "received": 9
+      }
+    }
+  },
+  {
+    "request": {
+      "cmd": "finishAttachment",
+      "attachment": "3f2b6a52-8f5e-4a63-9d5b-0a1d2c3e4f50"
+    },
+    "reply": {
+      "ok": true,
+      "data": {
+        "path": "/carrier/sessions/pending/3f2b6a52-8f5e-4a63-9d5b-0a1d2c3e4f50/Informe ñ.txt"
+      }
+    }
+  },
+  {
+    "request": {
+      "cmd": "discardAttachment",
+      "attachment": "3f2b6a52-8f5e-4a63-9d5b-0a1d2c3e4f50"
+    },
+    "reply": {
+      "ok": true,
+      "data": {}
+    }
+  },
+  {
+    "request": {
+      "cmd": "beginAttachment",
+      "name": "../x",
+      "size": 1
+    },
+    "reply": {
+      "ok": false,
+      "code": "attachment.nameInvalid",
+      "params": {}
+    }
+  },
+  {
+    "request": {
+      "cmd": "beginAttachment",
+      "name": "big.bin",
+      "size": 26214401
+    },
+    "reply": {
+      "ok": false,
+      "code": "attachment.tooBig",
+      "params": {
+        "megabytes": 25
+      }
+    }
+  }
+]

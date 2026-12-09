@@ -12,6 +12,7 @@ import { addExtraReviewerRequest, createSkillRequest, editBehaviorRequest, editF
 import { MAX_SUBSCRIBED_SESSIONS, type ChangeHub, type Subscription } from './changes.ts';
 import { harnessModelsHarnesses } from './harness-models.ts';
 import { plan } from './plan.ts';
+import { MAX_CHUNK_BASE64, type AttachmentConnection, type AttachmentUploads } from './attachment-uploads.ts';
 import { MAX_ICON_BASE64 } from './project-icons.ts';
 import { projectNamePattern } from './projects.ts';
 import { ChatRefused } from './runner.ts';
@@ -91,6 +92,16 @@ export const projectRequests = [
 // What deletes things on the host's disk: the worktrees of a project that are merged, and a project's folder. Neither has a `force`.
 export const cleanProjectWorktreesRequest = z.strictObject({ id, cmd: z.literal('cleanProjectWorktrees'), folder: folderPath });
 export const deleteProjectFolderRequest = z.strictObject({ id, cmd: z.literal('deleteProjectFolder'), path: folderPath });
+// The upload of a file to the host's `sessions/pending` (`attachment-uploads.ts`): `beginAttachment` answers the upload's id, the chunks follow in order, `finishAttachment` answers the host's path.
+// They are answered by the connection itself (its open uploads end with it), not by `ChatControls`.
+const attachment = z.uuid();
+const base64 = /^[A-Za-z0-9+/]+={0,2}$/;
+export const attachmentRequests = [
+  z.strictObject({ id, cmd: z.literal('beginAttachment'), name: z.string().min(1).max(255), size: z.int().min(0) }),
+  z.strictObject({ id, cmd: z.literal('putAttachmentChunk'), attachment, offset: z.int().min(0), data: z.string().min(1).max(MAX_CHUNK_BASE64).regex(base64) }),
+  z.strictObject({ id, cmd: z.literal('finishAttachment'), attachment }),
+  z.strictObject({ id, cmd: z.literal('discardAttachment'), attachment }),
+] as const;
 export const usageRequest = z.strictObject({
   id,
   cmd: z.literal('usage'),
@@ -160,6 +171,7 @@ export const sessionsRequest = z.union([
   z.strictObject({ id, cmd: z.literal('getProjectIconImage'), path: folderPath }),
   usageRequest,
   usageOverrideRequest,
+  ...attachmentRequests,
   editSessionsSettingsRequest,
   getSessionsSettingsRequest,
   setAccountsRequest,
@@ -333,7 +345,7 @@ export type ChatControls = {
   createSkill(args: Args<'createSkill'>): Promise<unknown>;
 };
 
-async function run(request: Exclude<Request, { cmd: 'stop' | 'subscribe' }>, controls: ChatControls): Promise<unknown> {
+async function run(request: Exclude<Request, { cmd: 'stop' | 'subscribe' }>, controls: ChatControls, uploads: AttachmentConnection): Promise<unknown> {
   switch (request.cmd) {
     case 'agents':
       return controls.agents();
@@ -429,6 +441,14 @@ async function run(request: Exclude<Request, { cmd: 'stop' | 'subscribe' }>, con
       return controls.listDirectory({ path: request.path });
     case 'getProjectIconImage':
       return controls.getProjectIconImage({ path: request.path });
+    case 'beginAttachment':
+      return uploads.begin({ name: request.name, size: request.size });
+    case 'putAttachmentChunk':
+      return uploads.put({ attachment: request.attachment, offset: request.offset, data: request.data });
+    case 'finishAttachment':
+      return uploads.finish({ attachment: request.attachment });
+    case 'discardAttachment':
+      return uploads.discard({ attachment: request.attachment });
     case 'usage':
       return controls.usage({ refresh: request.refresh, days: request.days, provider: request.provider, source: request.source, search: request.search, account: request.account });
     case 'usageOverride':
@@ -508,7 +528,7 @@ async function run(request: Exclude<Request, { cmd: 'stop' | 'subscribe' }>, con
   }
 }
 
-async function answer(line: string, controls: ChatControls, stopAfterReply: () => void, subscription: Subscription): Promise<Reply> {
+async function answer(line: string, controls: ChatControls, stopAfterReply: () => void, subscription: Subscription, uploads: AttachmentConnection): Promise<Reply> {
   let value: unknown;
   try {
     value = JSON.parse(line);
@@ -527,7 +547,7 @@ async function answer(line: string, controls: ChatControls, stopAfterReply: () =
   }
   if (parsed.data.cmd === 'subscribe') return { id: parsed.data.id, ok: true, data: subscription.replace({ sessions: parsed.data.sessions ?? false, sessionIds: parsed.data.sessionIds ?? [], offers: parsed.data.offers ?? false, projects: parsed.data.projects ?? false }) };
   try {
-    return { id: parsed.data.id, ok: true, data: await run(parsed.data, controls) };
+    return { id: parsed.data.id, ok: true, data: await run(parsed.data, controls, uploads) };
   } catch (error) {
     if (error instanceof ChatRefused || error instanceof ConfigRefused) return refused(parsed.data.id, error.code, error.message, error.params);
     log.error(`${parsed.data.cmd} failed`, error);
@@ -539,10 +559,11 @@ async function answer(line: string, controls: ChatControls, stopAfterReply: () =
  * Opens `sessions.sock` in `stateDir`: newline-delimited JSON, a hello on connect and one reply per request, like the engine's.
  * The caller holds the sessions lock, so a socket file already there is a leftover of a crash. Unlike the engine, a socket
  * that cannot open rejects: a host without it is of no use. `clients` is told when a client connects or leaves.
+ * `uploads` keeps the files a client sends in chunks (`beginAttachment`...); each connection has its own open ones and a connection that closes drops them.
  * `changes` is what `subscribe` subscribes a connection to: its notices go out on the connection as lines of their own, with no `id`, and a connection that closes drops its subscriptions.
  * `close()` is synchronous and removes the file.
  */
-export async function startSessionsServer({ stateDir, startedAt, controls, changes, stop, clients }: { stateDir: string; startedAt: number; controls: ChatControls; changes: ChangeHub; stop: () => Promise<void>; clients: { joined(): void; left(): void } }): Promise<{ close: () => void }> {
+export async function startSessionsServer({ stateDir, startedAt, controls, changes, uploads, stop, clients }: { stateDir: string; startedAt: number; controls: ChatControls; changes: ChangeHub; uploads: AttachmentUploads; stop: () => Promise<void>; clients: { joined(): void; left(): void } }): Promise<{ close: () => void }> {
   const path = sessionsSocketIn(stateDir);
   const { fits, bytes } = socketPathFits(path);
   if (fits === false) throw new Error(`${path} is ${bytes} bytes, too long for a socket; use a shorter CARRIER_HOME`);
@@ -557,18 +578,20 @@ export async function startSessionsServer({ stateDir, startedAt, controls, chang
       const subscription = changes.connect((notice) => {
         if (connection.destroyed === false) connection.send(notice);
       });
+      const files = uploads.connect();
       let replies = Promise.resolve(); // one reply per request, in the order asked: a slow `open` does not let a later reply overtake it
       return {
         line: (line) => {
           // `stop`: the reply is flushed first, then the shutdown runs
           replies = replies.then(async () => {
             let afterReply: (() => void) | undefined;
-            const reply = await answer(line, controls, () => void (afterReply = () => void stop().catch((error) => log.error('stop failed', error))), subscription);
+            const reply = await answer(line, controls, () => void (afterReply = () => void stop().catch((error) => log.error('stop failed', error))), subscription, files);
             connection.send(reply, afterReply);
           });
         },
         closed: () => {
           subscription.close();
+          files.close();
           clients.left();
         },
       };

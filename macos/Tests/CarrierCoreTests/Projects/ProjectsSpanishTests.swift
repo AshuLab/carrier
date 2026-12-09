@@ -335,7 +335,7 @@ private func temporaryFolder() throws -> String {
     #expect(Copy.projectsDismissClone(repo: "acme/web", bundle: b, locale: l) == "Descartar la clonación fallida de acme/web")
     #expect(Copy.projectsDetailFolderGone(host: "Esta Mac", bundle: b, locale: l) == "La carpeta ya no está en Esta Mac.")
     #expect(Copy.projectsDetailHostDown(host: "Build box", bundle: b, locale: l) == "Build box no responde. Esto es lo último que dijo; los cambios esperan hasta que responda.")
-    #expect(Copy.attachOnlyThisMac(host: "Build box", bundle: b, locale: l) == "Un archivo de esta Mac no se puede adjuntar a una sesión en Build box: no puede leerlo. Escribe lo que necesita en el mensaje, o inicia la sesión en esta Mac.")
+    #expect(Copy.attachFolderOnlyThisMac(host: "Build box", bundle: b, locale: l) == "Una carpeta no se puede adjuntar a una sesión en Build box: es solo una ruta de esta Mac, que Build box no puede leer. Adjunta los archivos que contiene, o inicia la sesión en esta Mac.")
     #expect(Copy.projectsOfferDetail(name: "Web", bundle: b, locale: l) == "Cuando eliges dónde trabajar, Web está en la lista")
     #expect(Copy.projectsReadOnlyOnHost(host: "Build box", bundle: b, locale: l) == "Este proyecto está en Build box. Cámbialo en ese host.")
     #expect(Copy.projectsRemoveDetailDisk(name: "Web", bundle: b, locale: l) == "Saca Web de Carrier, y también sus archivos si lo eliges")

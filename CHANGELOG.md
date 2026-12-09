@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- A file dropped on a message is uploaded to the host of its session, whichever host that is, This Mac's included: the chip shows "Uploading · 40%" while it goes, says in words why when the host refuses or cannot be reached, and Send waits for it; taking the chip out removes the copy from the host. The sessions service takes four requests for it, `beginAttachment`, `putAttachmentChunk`, `finishAttachment` and `discardAttachment`, checks the name, the order of the chunks and the size (25 MiB a file, 1 GiB waiting in all) and drops an upload whose connection closes. A folder can still be attached only to a session on This Mac.
 - The sessions service answers four reads that a client no longer needs a disk for: `getEngineConfig` (the engine's config as the engine loads it, with a revision), `listForgeAgents` (the Agent Forge bots, by name, label and app id), `listDoctorChecks` (the checks of `carrier doctor`, run on the server, with a two-minute limit), and `providers` now also says each account's editor fields (`autoCompact`, `launchArgs`, `idleCompaction`, `model`, `provider`), who uses it, and whether `providers.json` exists. The app still reads the files until its Settings pages are moved over.
 - Settings › Server has "Start this Mac's server when the app opens", on by default: turned off, the app starts the server of this Mac only when you start a session on it or press Start.
 - A server's `sessions.json` has a `newSession` object (provider, model, reasoning, access and where a session works), and a session started without naming a provider (`carrier chat --workspace` with no `--agent`, a plan with none) opens with it; `carrier config` and the new `getSessionsSettings` request edit and read it.
@@ -87,7 +88,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
-- A file of this Mac can no longer be attached to a draft or a conversation whose host is another one, where the host could not read it: the app says so in words and names the host, and changing the draft's host drops the files already attached.
 - The dev build's Dock icon keeps its "DEV" label: the first change to the app's settings used to clear it, and now it is shown whenever nothing needs you (the count replaces it while something does).
 - The Subagents list of a session's header stays open when its button is clicked; it closed again a moment after opening.
 - With another host looked at, a Behavior, Watching, Roles, Identities or Engine identity save that the host cannot take is refused ("The sessions service is not answering") and never written to This Mac's `engine.json` through `carrier config`; the Roles page lists and creates skills on This Mac and not on another host; and the app no longer creates a remote host's accounts at launch because This Mac has no `providers.json`.

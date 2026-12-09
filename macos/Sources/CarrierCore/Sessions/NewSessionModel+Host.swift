@@ -51,6 +51,7 @@ extension NewSessionModel {
     /// Makes `id` the draft's host, with everything that was read from the other dropped; the draft starting on `id` already, or a host the app does not hold, changes nothing.
     private func switchHost(to id: String) {
         guard id != hostId, let next = hosts?.resolve(id) else { return }
+        let previous = host
         draftHost = next
         reset(folder: nil)
         refusal = nil
@@ -63,22 +64,21 @@ extension NewSessionModel {
         loadingOptions = false
         projectsPath = ""
         home = ""
-        // a file of this Mac is no use to a host that is not this Mac's (docs/adr/server/0080)
-        if canAttachFiles == false { files = [] }
+        // a folder is only a path of this Mac, no use to another host; the files go again to the new host, from where they were dropped
+        if hostId != ServerChoice.thisMacID { files.removeAll { $0.kind == .folder } }
+        uploads.moved(from: previous)
         starts += 1
     }
 
     /// What the draft says when no host answers.
     public var noHostNotice: String { Copy.newSessionNoHostAnswers(bundle: bundle, locale: locale) }
 
-    /// Whether the host the draft starts on can read a file of this Mac: only This Mac's can. A session on another host is told no, in words (`attachRefusal`).
-    public var canAttachFiles: Bool { hostId == ServerChoice.thisMacID }
-
-    /// The sentence that says why a file cannot be attached to a draft on another host, nil when it can.
-    public var attachRefusal: String? { fileAttachRefusal(host: hostId, hostName: draftHost.name, bundle: bundle, locale: locale) }
+    /// The sentence that says why a folder cannot be attached to a draft on another host, nil when it can.
+    public var folderAttachRefusal: String? { CarrierCore.folderAttachRefusal(host: hostId, hostName: draftHost.name, bundle: bundle, locale: locale) }
 }
 
-/// Why a file of this Mac cannot be attached to a session of `host`, in words naming it; nil for This Mac's own, whose files they are. A path on this Mac is meaningless to another machine, so nothing is sent.
-public func fileAttachRefusal(host: String, hostName: String, bundle: Bundle? = nil, locale: Locale = .current) -> String? {
-    host == ServerChoice.thisMacID ? nil : Copy.attachOnlyThisMac(host: hostName, bundle: bundle, locale: locale)
+/// Why a folder cannot be attached to a session of `host`, in words naming it; nil for This Mac's own, whose paths they are. A folder is not uploaded, only named by its path, and a path of this Mac means nothing on another host.
+/// A file has no such rule: it is uploaded to whichever host the session is on.
+public func folderAttachRefusal(host: String, hostName: String, bundle: Bundle? = nil, locale: Locale = .current) -> String? {
+    host == ServerChoice.thisMacID ? nil : Copy.attachFolderOnlyThisMac(host: hostName, bundle: bundle, locale: locale)
 }

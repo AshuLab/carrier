@@ -15,8 +15,12 @@ public enum FeedRow: Equatable, Identifiable {
     case approval(id: String, ApprovalCard)
     /// An approval that was answered: one line, green when the choice allowed and red when it did not.
     case decided(id: String, text: String, allow: Bool)
-    /// An approval that is not waiting any more and was not answered (its turn ended): one plain line.
+    /// An approval that is not waiting any more and was not answered (its turn ended), or what the host said with no code the app knows: one plain line.
     case line(id: String, text: String)
+    /// Where a fork was cut from: a cut that names the source and its turn, and says so when the files were not rewound.
+    case forked(id: String, from: String, turn: Int, filesRewound: Bool)
+    /// Something the host says about the session: a lost conversation is a cut, the rest are cards with the whole text.
+    case notice(id: String, SessionNotice, text: String)
     /// The point where the session changed agent: who it was and who it is, drawn as a divider with both agents and a line of what carried over.
     case switched(id: String, ChatEvent.Switched)
     /// The same divider while the host is still changing the agent (`ConversationModel.outgoing`): a spinner stands where the arrow will be.
@@ -34,7 +38,41 @@ public enum FeedRow: Equatable, Identifiable {
     public var id: String {
         switch self {
         case .user(let id, _), .agent(let id, _, _), .turnEnd(let id, _), .tools(let id, _), .approval(let id, _), .decided(let id, _, _),
-            .line(let id, _), .switched(let id, _), .switching(let id, _), .error(let id, _), .stopped(let id), .cleared(let id, _), .compacted(let id, _): id
+            .line(let id, _), .forked(let id, _, _, _), .notice(let id, _, _), .switched(let id, _), .switching(let id, _), .error(let id, _), .stopped(let id), .cleared(let id, _), .compacted(let id, _): id
+        }
+    }
+}
+
+/// The notices of the host about one session that the app knows by their code; any other, and one stored before the codes, stays a plain line.
+public enum SessionNotice: Equatable {
+    case conversationLost, toolsUnavailable, olderStart, projectNotAdded, actionsNotRun, actionWentOn, forkByHandoff, forkLeftOut, forkWillLack
+
+    public init?(code: String?) {
+        switch code {
+        case "session.notice.conversationLost": self = .conversationLost
+        case "session.notice.mcpNotStarted", "session.notice.mcpNotUsed": self = .toolsUnavailable
+        case "session.notice.startedFromFetched", "session.notice.startedFromLocal": self = .olderStart
+        case "session.notice.projectNotAdded": self = .projectNotAdded
+        case "session.notice.actionsNotRun": self = .actionsNotRun
+        case "session.notice.actionWentOn": self = .actionWentOn
+        case "session.notice.forkedByHandoff": self = .forkByHandoff
+        case "session.notice.forkLeftOut": self = .forkLeftOut
+        case "session.notice.leftOutOfSnapshot": self = .forkWillLack
+        default: return nil
+        }
+    }
+
+    public func title(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        switch self {
+        case .conversationLost: Copy.chatNoticeConversationLost(bundle: bundle, locale: locale)
+        case .toolsUnavailable: Copy.chatNoticeToolsUnavailable(bundle: bundle, locale: locale)
+        case .olderStart: Copy.chatNoticeOlderStart(bundle: bundle, locale: locale)
+        case .projectNotAdded: Copy.chatNoticeProjectNotAdded(bundle: bundle, locale: locale)
+        case .actionsNotRun: Copy.chatNoticeActionsNotRun(bundle: bundle, locale: locale)
+        case .actionWentOn: Copy.chatNoticeActionWentOn(bundle: bundle, locale: locale)
+        case .forkByHandoff: Copy.chatNoticeForkByHandoff(bundle: bundle, locale: locale)
+        case .forkLeftOut: Copy.chatNoticeForkLeftOut(bundle: bundle, locale: locale)
+        case .forkWillLack: Copy.chatNoticeForkWillLack(bundle: bundle, locale: locale)
         }
     }
 }
@@ -113,6 +151,21 @@ public struct Compaction: Equatable {
 
 /// Whether a message of the person is the `/clear` command: the whole text, with no argument.
 public func isClearCommand(_ text: String) -> Bool { text.trimmingCharacters(in: .whitespacesAndNewlines) == "/clear" }
+
+/// The agent each row happened with, by row id: the session's agent now, and before a change of agent the one it was then. What a row says of its agent (the
+/// error that stopped it, whose answer it is) stays as it was when the session changes agent.
+public func rowAgents(_ rows: [FeedRow], now: String) -> [String: String] {
+    var agent = now
+    var agents: [String: String] = [:]
+    for row in rows.reversed() {
+        agents[row.id] = agent
+        switch row {
+        case .switched(_, let switched), .switching(_, let switched): agent = switched.from
+        default: break
+        }
+    }
+    return agents
+}
 
 /// The row of the mark or banner that offers a way out (Continue, Try again): the last stopped or failed turn, and only while the
 /// person has not written since. Earlier ones are only a record.

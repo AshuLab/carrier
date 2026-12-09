@@ -44,6 +44,14 @@ public struct SessionRecord: Decodable, Equatable, Sendable {
     /// The harnesses the session has run turns on, in the order it first used them; a session that changed agent has more than one. Just its own
     /// harness from a host that does not say.
     public let providers: [String]
+    /// The session this one was forked from; nil for any other, and from a host that does not say.
+    public let forkedFrom: ForkedFrom?
+
+    /// `title` is the source's as it is now, nil once the source is deleted.
+    public struct ForkedFrom: Decodable, Equatable, Sendable {
+        public let id: String
+        public let title: String?
+    }
 
     /// A child session as its parent lists it. `level` is the permission level it runs at (0 reads only, 1 asks before each change, 2 edits without asking), nil when the host does not say.
     public struct Child: Decodable, Equatable, Sendable {
@@ -63,7 +71,7 @@ public struct SessionRecord: Decodable, Equatable, Sendable {
         public let from: String?
     }
 
-    private enum CodingKeys: String, CodingKey { case id, agent, harness, folder, title, state, createdAt, lastActiveAt, archived, workspace, live, preparation, kept, deleteAt, lastMessage, turns, model, parentSessionId, children, diff, pr, background, providers }
+    private enum CodingKeys: String, CodingKey { case id, agent, harness, folder, title, state, createdAt, lastActiveAt, archived, workspace, live, preparation, kept, deleteAt, lastMessage, turns, model, parentSessionId, children, diff, pr, background, providers, forkedFrom }
     private struct Kind: Decodable {
         let kind: String
         let base: String?
@@ -99,6 +107,7 @@ public struct SessionRecord: Decodable, Equatable, Sendable {
         children = try values.decodeIfPresent([Child].self, forKey: .children) ?? []
         let used = try values.decodeIfPresent([String].self, forKey: .providers) ?? []
         providers = used.isEmpty ? [harness] : used
+        forkedFrom = try values.decodeIfPresent(ForkedFrom.self, forKey: .forkedFrom)
         let placed = try values.decodeIfPresent(Kind.self, forKey: .workspace)
         guard let placed, placed.kind == "worktree" else { workspace = nil; return }
         guard let base = placed.base else { throw DecodingError.keyNotFound(CodingKeys.workspace, .init(codingPath: decoder.codingPath, debugDescription: "a worktree without its base folder")) }

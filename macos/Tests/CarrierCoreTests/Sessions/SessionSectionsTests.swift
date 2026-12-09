@@ -285,13 +285,14 @@ func everySessionIsShownOldestFirstAndOnlyTheNewestIsOpen(total: Int) {
     let blocks = markdownBlocks("**no blockers**, see `a.ts`.\n\n\n- one\n  - two\n## Next\nhttps://github.com/acme/web/pull/1 and [x](javascript:alert(1)) and [ok](https://a.co)\n")
     func text(_ block: MarkdownBlock) -> String {
         switch block {
-        case .line(let line), .bullet(_, let line): String(line.characters)
-        case .code(_, _, let code): code
+        case .line(let line), .bullet(_, let line), .heading(_, let line): String(line.characters)
+        case .code(_, _, let code, _): code
         case .gap: "·"
         case .table: "table"
         case .numbered: "numbered"
         case .quote: "quote"
         case .rule: "rule"
+        default: "other"
         }
     }
     #expect(blocks.map(text) == ["no blockers, see a.ts.", "·", "one", "two", "Next", "https://github.com/acme/web/pull/1 and x and ok"])

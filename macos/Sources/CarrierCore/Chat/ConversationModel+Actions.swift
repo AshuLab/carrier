@@ -127,6 +127,25 @@ extension ConversationModel {
     /// Continue on the mark of a stopped turn.
     public func continueTurn() async { await deliver("Continue", refill: false) }
 
+    /// Fork under an answer: the host makes the new session and the app opens it; this one stays as it was. A refusal is said in words.
+    public func fork(at eventId: Int) async {
+        // a second click while the first is being asked would make a second fork
+        guard forking == false else { return }
+        forking = true
+        defer { forking = false }
+        do {
+            let id = try await owner().fork(sessionId, at: eventId)
+            clearRefusal()
+            onForked?(id)
+        } catch {
+            refusedText = nil
+            refusal = report(error, "fork the session")
+        }
+    }
+
+    /// Whether the preparation on screen is a fork's: it sends no first message, and Cancel deletes the session with no draft to go back to.
+    public var preparingFork: Bool { preparation != nil && restoring == false && events.contains(where: isForkNotice) }
+
     /// Try again on a failed preparation: the host repeats the steps that did not finish and the list fills in again.
     public func retryPreparation() async {
         do {
@@ -141,12 +160,14 @@ extension ConversationModel {
 
     /// Cancel while preparing: the host stops the running step and deletes the session, and answers the plan for the draft to take back; nil
     /// when it refused, which is said in words (`preparationRefusal`) and leaves the session as it was, or when the session stays (a worktree
-    /// coming back: only its running action stops, and there is no draft to refill), which says nothing.
+    /// coming back: only its running action stops, and there is no draft to refill), which says nothing. A fork's is deleted and answers nil too.
     public func cancelPreparation() async -> SessionPlan? {
+        let fork = preparingFork
         do {
             let plan = try await owner().cancelPreparation(sessionId)
             preparationRefusal = nil
-            if plan == nil { await poll() }
+            // a cancelled fork is gone: reading it again would only say so
+            if plan == nil, fork == false { await poll() }
             return plan
         } catch {
             preparationRefusal = report(error, "cancel the preparation").text

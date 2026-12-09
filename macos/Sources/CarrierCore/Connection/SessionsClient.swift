@@ -64,6 +64,14 @@ public struct SessionsClient: SessionsHost {
         return reply.session.id
     }
 
+    /// The host reads git and copies the transcript before it answers, and asking again after a timeout would make a second fork: the wait is long.
+    public func fork(_ id: String, at eventId: Int) async throws -> String {
+        let fields = ",\"sessionId\":\"\(try wireId(id))\",\"eventId\":\(eventId)"
+        let target = address()
+        let reply: OpenedReply = try await sessionsRequest(target, "fork", fields: fields, timeout: 30)
+        return reply.session.id
+    }
+
     public func retryPreparation(_ id: String) async throws {
         let fields = ",\"sessionId\":\"\(try wireId(id))\""
         let target = address()

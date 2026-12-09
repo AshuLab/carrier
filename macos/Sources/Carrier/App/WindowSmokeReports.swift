@@ -166,7 +166,7 @@ extension WindowController {
     }
 
     /// One line: what the window has (the width of the sidebar's row, which is the sidebar's, and the x and width of the header, which is where the detail's card is) against
-    /// what the layout says it should (`SidebarStore.shownWidth` and the gap: the sidebar is out of the window at its left edge while hidden), and where the sidebar's button
+    /// what the layout says it should (`SidebarStore.shownWidth` and the gap: the sidebar stays at the window's left edge, under the detail while hidden), and where the sidebar's button
     /// and what follows it go (`HeaderMetrics`; the button is SwiftUI's, so only its wanted place is here).
     @MainActor func columnsReport(_ window: NSWindow) -> String {
         let width = Double(window.contentView?.bounds.width ?? 0)
@@ -176,7 +176,7 @@ extension WindowController {
         func box(_ rect: CGRect?) -> String { rect.map { "x \(Int($0.minX.rounded())) width \(Int($0.width.rounded()))" } ?? "missing" }
         let gap = LayoutMetrics.gap
         let header = CGRect(x: wantedSidebar + gap, y: 0, width: width - wantedSidebar - 2 * gap, height: 0)
-        return "columns (sidebar \(model.shell.sidebarShown ? "shown" : "hidden"), \(Int(shown)) wide in a window \(Int(width)) wide, stored \(Int(SidebarStore().width))): sidebar row \(box(rows.first?.row)) (wanted x \(Int(wantedSidebar - shown)) width \(Int(shown))), header \(box(rows.last?.row)) (wanted \(box(header))), sidebar button wanted x \(Int(HeaderMetrics.sidebarToggleLeft(fullScreen: false))), logo and first item x \(Int(HeaderMetrics.afterSidebarToggle(fullScreen: false)))"
+        return "columns (sidebar \(model.shell.sidebarShown ? "shown" : "hidden"), \(Int(shown)) wide in a window \(Int(width)) wide, stored \(Int(SidebarStore().width))): sidebar row \(box(rows.first?.row)) (wanted x 0 width \(Int(shown))), header \(box(rows.last?.row)) (wanted \(box(header))), sidebar button wanted x \(Int(HeaderMetrics.sidebarToggleLeft(fullScreen: false))), logo and first item x \(Int(HeaderMetrics.afterSidebarToggle(fullScreen: false)))"
     }
 
     /// Where the window's three buttons sit, left edge and distance of their middle from the top of the window: they are meant to be in line with the header's first item

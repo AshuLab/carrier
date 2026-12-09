@@ -589,9 +589,9 @@ describe('the tokens', () => {
     ]);
   });
 
-  it('commit the twenty themes and the seven accent presets', () => {
+  it('commit the thirty-two themes and the seven accent presets', () => {
     const { themes, accents } = loadSources(REPOSITORY_ROOT).tokens;
-    expect(themes.map(([name]) => name)).toEqual(['carrier', 'graphite', 'ocean', 'forest', 'sunset', 'paper', 'rose', 'lavender', 'midnight', 'solarized', 'nord', 'gruvbox', 'dracula', 'tokyoNight', 'catppuccin', 'oneDark', 'monokai', 'rosePine', 'everforest', 'ayu']);
+    expect(themes.map(([name]) => name)).toEqual(['carrier', 'graphite', 'ocean', 'forest', 'sunset', 'paper', 'rose', 'lavender', 'midnight', 'solarized', 'nord', 'gruvbox', 'dracula', 'tokyoNight', 'catppuccin', 'oneDark', 'monokai', 'rosePine', 'everforest', 'ayu', 'kanagawa', 'flexoki', 'vitesse', 'synthwave', 'cobalt2', 'zenburn', 'vesper', 'crimson', 'obsidian', 'matrix', 'cyberpunk', 'shadesOfPurple']);
     expect(accents.map(([name]) => name)).toEqual(['blue', 'purple', 'pink', 'red', 'orange', 'green', 'graphite']);
   });
 });

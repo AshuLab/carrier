@@ -80,7 +80,7 @@ extension PanelView {
     }
 
     /// The sidebar's button: over the sidebar's top row or the detail's header, right after the window's buttons, in the same place with the sidebar shown or hidden
-    /// (`HeaderMetrics.sidebarToggleLeft`). It is not part of the header, so it does not move when the sidebar slides.
+    /// (`HeaderMetrics.sidebarToggleLeft`). It is not part of the header, so it does not move when the sidebar is shown or hidden.
     var sidebarToggle: some View {
         IconButton(icon: .sidebar, name: Copy.epicsToolbarSidebarHelp(), large: true) { model.shell.toggleSidebar() }
             .padding(.leading, HeaderMetrics.sidebarToggleLeft(fullScreen: chrome.isFullScreen))

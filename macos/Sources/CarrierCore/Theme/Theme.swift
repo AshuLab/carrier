@@ -26,10 +26,11 @@ public struct RGBA: Equatable, Codable, Sendable {
 /// The two versions a theme is drawn in; the color scheme picks the one that shows.
 public enum ThemeScheme: CaseIterable, Sendable { case light, dark }
 
-/// The twenty themes of the gallery. A theme sets the color of the windows, the color of the sidebar and an accent of its own, each for
+/// The thirty-two themes of the gallery. A theme sets the color of the windows, the color of the sidebar and an accent of its own, each for
 /// the light and the dark version (`docs/research/macos-app-design/theme-reach.md`: nothing else a theme says is promised).
 public enum Theme: String, CaseIterable, Codable, Sendable {
     case carrier, graphite, ocean, forest, sunset, paper, rose, lavender, midnight, solarized, nord, gruvbox, dracula, tokyoNight, catppuccin, oneDark, monokai, rosePine, everforest, ayu
+    case kanagawa, flexoki, vitesse, synthwave, cobalt2, zenburn, vesper, crimson, obsidian, matrix, cyberpunk, shadesOfPurple
 
     public func title(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         switch self {
@@ -53,6 +54,18 @@ public enum Theme: String, CaseIterable, Codable, Sendable {
         case .rosePine: Copy.choiceThemeRosePine(bundle: bundle, locale: locale)
         case .everforest: Copy.choiceThemeEverforest(bundle: bundle, locale: locale)
         case .ayu: Copy.choiceThemeAyu(bundle: bundle, locale: locale)
+        case .kanagawa: Copy.choiceThemeKanagawa(bundle: bundle, locale: locale)
+        case .flexoki: Copy.choiceThemeFlexoki(bundle: bundle, locale: locale)
+        case .vitesse: Copy.choiceThemeVitesse(bundle: bundle, locale: locale)
+        case .synthwave: Copy.choiceThemeSynthwave(bundle: bundle, locale: locale)
+        case .cobalt2: Copy.choiceThemeCobalt2(bundle: bundle, locale: locale)
+        case .zenburn: Copy.choiceThemeZenburn(bundle: bundle, locale: locale)
+        case .vesper: Copy.choiceThemeVesper(bundle: bundle, locale: locale)
+        case .crimson: Copy.choiceThemeCrimson(bundle: bundle, locale: locale)
+        case .obsidian: Copy.choiceThemeObsidian(bundle: bundle, locale: locale)
+        case .matrix: Copy.choiceThemeMatrix(bundle: bundle, locale: locale)
+        case .cyberpunk: Copy.choiceThemeCyberpunk(bundle: bundle, locale: locale)
+        case .shadesOfPurple: Copy.choiceThemeShadesOfPurple(bundle: bundle, locale: locale)
         }
     }
 

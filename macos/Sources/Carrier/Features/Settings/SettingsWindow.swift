@@ -135,17 +135,16 @@ struct SettingsRoot: View {
                 .navigationSubtitle(title?.subtitle ?? navigator.page.detail())
                 .toolbar {
                     ToolbarItem(placement: .navigation) {
-                        ToolbarBackForward(
-                            backName: Copy.settingsBack(),
-                            forwardName: Copy.settingsForward(),
-                            canGoBack: navigator.history.canGoBack,
-                            canGoForward: navigator.history.canGoForward,
-                            backShortcut: KeyboardShortcut("[", modifiers: .command),
-                            forwardShortcut: KeyboardShortcut("]", modifiers: .command),
-                            back: navigator.back,
-                            forward: navigator.forward
-                        )
+                        HeaderNavigation {
+                            SeparatedButtons {
+                                IconButton(icon: .chevronLeft, name: Copy.settingsBack(), enabled: navigator.history.canGoBack, large: true, action: navigator.back)
+                                    .keyboardShortcut("[", modifiers: .command)
+                                IconButton(icon: .chevronRight, name: Copy.settingsForward(), enabled: navigator.history.canGoForward, large: true, action: navigator.forward)
+                                    .keyboardShortcut("]", modifiers: .command)
+                            }
+                        }
                     }
+                    .sharedBackgroundVisibility(.hidden)
                     if let headerNote { ToolbarItem(placement: .primaryAction) { SettingsNoteView(note: headerNote, pending: ReloadStatus.shared.pending, ask: { ReloadStatus.shared.ask() }) } }
                     if let actionTitle = headerAction.title {
                         ToolbarItem(placement: .primaryAction) {

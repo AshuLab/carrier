@@ -19,6 +19,7 @@ struct TerminalThemeGroup: View {
         SettingsGroup(id: "pane-theme", title: Copy.terminalSettingsThemeGroup()) {
             SettingsStackedRow(id: "theme", title: Copy.terminalSettingsTheme(), detail: Copy.terminalSettingsThemeDetail(), first: true) {
                 ThemeGallery(cells: themeChoice.cells, chosen: themeChoice.chosen, action: { themeOverride = TerminalThemeCells.stored(picking: $0) })
+                    .settingsFlushSides()
             }
             SettingsTabRow(id: "group-style", title: Copy.terminalSettingsGroupStyle(), detail: Copy.terminalSettingsGroupStyleDetail()) {
                 SegmentedChoice(options: groupStyleOptions, selection: $groupStyle)

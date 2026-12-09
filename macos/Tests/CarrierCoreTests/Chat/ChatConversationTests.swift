@@ -20,6 +20,8 @@ private func texts(_ rows: [FeedRow]) -> [String] {
         case .approval(_, let card): "card: \(card.question) | \(card.arg ?? "") | \(card.choices.map(\.label).joined(separator: " / "))"
         case .decided(_, let text, let allow): "\(allow ? "allowed" : "declined"): \(text)"
         case .line(_, let text): "line: \(text)"
+        case .forked(_, let from, let turn, let filesRewound): "forked from \(from) at \(turn)\(filesRewound ? "" : ", files kept")"
+        case .notice(_, let notice, let text): "notice \(notice): \(text)"
         case .switched(_, let switched): "switched: \(switched.from) -> \(switched.to)"
         case .switching(_, let switched): "switching: \(switched.from) -> \(switched.to)"
         case .error(_, let text): "error: \(text)"
@@ -298,6 +300,34 @@ private func call(_ id: Int, _ tool: String, _ arg: String = "", output: [String
     #expect(openOutcome(rows) == nil)
 }
 
+@Test func aRowKeepsTheAgentItHappenedWithAfterTheSessionChangesAgent() {
+    let rows: [FeedRow] = [
+        .error(id: "first", text: "out of tokens"),
+        .switched(id: "s1", .init(from: "claude", to: "codex")),
+        .error(id: "second", text: "out of tokens"),
+        .switched(id: "s2", .init(from: "codex", to: "work")),
+        .agent(id: "last", text: "hi", inProgress: false),
+    ]
+    let agents = rowAgents(rows, now: "work")
+    #expect(["first", "second", "last"].map { agents[$0] } == ["claude", "codex", "work"])
+}
+
+@Test func aNoticeWithACodeTheAppKnowsIsItsOwnRowAndAnyOtherCodeStaysALine() throws {
+    func row(_ code: String) throws -> FeedRow? {
+        let event = try JSONDecoder().decode(ChatEvent.self, from: Data(#"{"id":1,"at":0,"kind":"notice","text":"words","code":"session.notice.\#(code)"}"#.utf8))
+        return chatFeed([event], bundle: english.bundle, locale: english.locale).last
+    }
+    let known: [(String, SessionNotice)] = [
+        ("conversationLost", .conversationLost), ("mcpNotStarted", .toolsUnavailable), ("mcpNotUsed", .toolsUnavailable), ("startedFromFetched", .olderStart),
+        ("startedFromLocal", .olderStart), ("projectNotAdded", .projectNotAdded), ("actionsNotRun", .actionsNotRun), ("actionWentOn", .actionWentOn),
+    ]
+    for (code, notice) in known {
+        guard case .notice(_, let shown, _)? = try row(code) else { Issue.record("no notice for \(code)"); continue }
+        #expect(shown == notice)
+    }
+    guard case .line? = try row("somethingNewer") else { Issue.record("an unknown code is a line"); return }
+}
+
 @Test func aChangeOfAgentIsItsOwnRowWithBothAgentsAndWordsOfWhatCarriedOver() {
     let rows = chatFeed([
         ChatEvent(id: 1, at: 0, kind: "user", text: "Hola"),
@@ -364,12 +394,13 @@ private func call(_ id: Int, _ tool: String, _ arg: String = "", output: [String
         switch block {
         case .line: "line"
         case .bullet(let level, _): "bullet\(level)"
-        case .code(let language, _, let code): "code \(language ?? "-") \(code.split(separator: "\n").count)"
+        case .code(let language, _, let code, _): "code \(language ?? "-") \(code.split(separator: "\n").count)"
         case .gap: "gap"
         case .table: "table"
         case .numbered: "numbered"
         case .quote: "quote"
         case .rule: "rule"
+        default: "other"
         }
     }
     #expect(blocks.map(shape) == [
@@ -378,13 +409,13 @@ private func call(_ id: Int, _ tool: String, _ arg: String = "", output: [String
     guard case .line(let first) = blocks[0] else { return }
     #expect(first.runs.contains { $0.inlinePresentationIntent == .code && String(first.characters[$0.range]) == "Page.tsx" })
     // the code is kept as written: its indentation and the lines of a block with a blank one
-    guard case .code(_, _, let code) = blocks[11] else { return }
+    guard case .code(_, _, let code, _) = blocks[11] else { return }
     #expect(code.hasPrefix("export function Plans") && code.contains("\n    <section className="))
 }
 
 @Test func aFenceLeftOpenByAMessageStillBeingWrittenIsABlockToTheEnd() throws {
     let blocks = markdownBlocks(try golden("streaming").streaming)
-    guard case .code(let language, _, let code) = blocks.last else {
+    guard case .code(let language, _, let code, _) = blocks.last else {
         Issue.record("the open fence is not a code block")
         return
     }
@@ -539,6 +570,13 @@ private final class ScriptedHost: SessionsHost, @unchecked Sendable {
     var cancelled = 0
     var refusePreparation: ControlError?
     var cancelPlan: SessionPlan? = SessionPlan(agent: "claude", folder: "/x", text: "hello")
+    var forks: [Int] = []
+    var refusingFork: ControlError?
+    func fork(_ id: String, at eventId: Int) async throws -> String {
+        forks.append(eventId)
+        if let refusingFork { throw refusingFork }
+        return "the-fork"
+    }
     var stopped: [String] = []
     var refusingStopTask: ControlError?
     /// The tasks `stopTask` refuses, by id, when the others stop.
@@ -1328,7 +1366,7 @@ private func actionStep(_ id: Int, _ name: String, _ when: String, _ status: Str
     host.streaming = "more"
     let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in })
     await model.poll()
-    #expect(model.times == ["e1": 1_000, "e2": 2_000])
+    #expect(model.times == ["e1": 1_000, "e2": 2_000, "e3": 3_000])  // a turn that ended has its time too: a `/clear`'s cut is its row
     #expect(model.times["streaming"] == nil)
 }
 
@@ -1708,7 +1746,7 @@ private func answered(_ json: String) throws -> ChatEvent { try JSONDecoder().de
     func shape(_ block: MarkdownBlock) -> String {
         switch block {
         case .numbered(let level, let number, _): "numbered \(level) \(number)"
-        case .quote(let text): "quote \(String(text.characters).replacingOccurrences(of: "\n", with: "/"))"
+        case .quote(let inside): "quote \(inside.compactMap { if case .line(let text) = $0 { String(text.characters) } else { nil } }.joined(separator: "/"))"
         case .rule: "rule"
         case .line: "line"
         default: "other"
@@ -2436,4 +2474,102 @@ private final class Flag: @unchecked Sendable { var raised = false }
     await working.poll()
     working.chooseAgent("codex")
     #expect(working.agent == "claude" && working.pendingAgent == nil)
+}
+
+@Test func aTurnEndReadsTheProvidersIdAndTheForkableMarkAndOneWithoutThemHasNeither() throws {
+    let ends = try golden("finished").events.filter { $0.kind == "turn_end" }
+    #expect(ends.map(\.providerTurnId) == ["0f8b6c1e-3a52-4d9a-9b0c-7e2f4a1d5c33", nil])
+    #expect(ends.map(\.forkable) == [true, nil])
+}
+
+// MARK: fork
+
+private func ended(_ id: Int, forkable: Bool) -> ChatEvent {
+    var event = ChatEvent(id: id, at: id, kind: "turn_end", outcome: "ok")
+    event.forkable = forkable ? true : nil
+    return event
+}
+
+private func asked(_ id: Int) -> ChatEvent { ChatEvent(id: id, at: id, kind: "user", text: "q\(id)") }
+
+@Test func onlyTheLastAnswerOfAMarkedTurnOffersAForkAtItsEnd() {
+    let events = [
+        asked(1), say(2), ended(3, forkable: false),
+        asked(4), say(5), ChatEvent(id: 6, at: 6, kind: "tool_start", callId: "c", tool: "Read"), say(7), ChatEvent(id: 8, at: 8, kind: "tool_end", callId: "c", status: "ok"),
+        ChatEvent(id: 9, at: 9, kind: "assistant", text: "inside a subagent", parentCallId: "c"), ended(10, forkable: true),
+        // a marked turn with no answer of its own has nowhere to offer it, and must not take the one before
+        asked(11), ended(12, forkable: true),
+        // a turn still open
+        asked(13), say(14),
+    ]
+    #expect(forkPoints(in: events) == ["e7": 10])
+}
+
+@MainActor @Test func forkIsOfferedOnlyWhileTheSessionIsIdle() async {
+    let host = ScriptedHost()
+    host.events = [asked(1), say(2)]
+    host.state = .idle
+    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in })
+    await model.poll()
+    // the host holds the end of a turn back while it takes its snapshot: idle with no mark yet offers nothing
+    #expect(model.offeredForks.isEmpty)
+    host.events.append(ended(3, forkable: true))
+    await model.poll()
+    #expect(model.offeredForks == ["e2": 3])
+    for state in [SessionRecord.State.working, .waitingApproval, .preparing] {
+        host.state = state
+        await model.poll()
+        #expect(model.offeredForks.isEmpty)
+    }
+}
+
+@MainActor @Test func forkingTellsTheNewSessionAndARefusalIsSaidInWords() async {
+    let host = ScriptedHost()
+    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in })
+    var opened: [String] = []
+    model.onForked = { opened.append($0) }
+    host.refusingFork = .remote(.words("This session cannot be forked at that turn"))
+    await model.fork(at: 3)
+    #expect(opened.isEmpty && model.refusal?.text == "This session cannot be forked at that turn" && model.refusedText == nil)
+    host.refusingFork = nil
+    await model.fork(at: 3)
+    #expect(opened == ["the-fork"] && model.refusal == nil && host.forks == [3, 3])
+}
+
+@MainActor @Test func aForkBeingPreparedSendsNoMessageAndCancellingItReadsItNoMore() async {
+    let host = ScriptedHost()
+    var notice = ChatEvent(id: 1, at: 1, kind: "notice", text: "Forked", code: "session.notice.forked")
+    notice.params = ["title": "A", "turn": 1]
+    host.events = [notice, ChatEvent(id: 2, at: 2, kind: "step", status: "running", step: "restore")]
+    host.preparation = .running
+    host.state = .preparing
+    host.cancelPlan = nil
+    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in })
+    await model.poll()
+    #expect(model.preparingFork)
+    #expect(preparationOutline(model.steps, sendsMessage: false).map(\.step) == ["restore", "agent"])
+    #expect(preparationOutline(model.steps).map(\.step) == ["restore", "agent", "message"])
+    let reads = host.asked.count
+    let plan = await model.cancelPreparation()
+    #expect(plan == nil && model.preparationRefusal == nil && host.asked.count == reads)
+}
+
+@Test func theRestoreStepOfAForkHasWordsOfItsOwn() {
+    let step = { ChatEvent(id: $0, at: $0, kind: "step", status: $1, step: "restore") }
+    for (status, words) in [("running", "Restoring the files…"), ("done", "Restored the files"), ("failed", "Could not restore the files")] {
+        #expect(preparationSteps([step(1, status)], preparation: .running, bundle: english.bundle, locale: english.locale).map(\.line) == [words])
+    }
+    #expect(preparationSteps([step(1, "running")], preparation: .running, bundle: spanish.bundle, locale: spanish.locale).map(\.line) == ["Restaurando los archivos…"])
+}
+
+@Test func aForkIsACutThatNamesItsSourceAndWhatItLacksIsACard() {
+    var forked = ChatEvent(id: 1, at: 1, kind: "notice", text: "stored words", code: "session.notice.forkedWithoutFiles")
+    forked.params = ["title": "The task", "turn": 2]
+    let lacks = ChatEvent(id: 2, at: 2, kind: "notice", text: "demo.mov was left out", code: "session.notice.forkLeftOut")
+    let other = ChatEvent(id: 3, at: 3, kind: "notice", text: "new conversation")
+    #expect(chatFeed([forked, lacks, other], bundle: english.bundle, locale: english.locale) == [
+        .forked(id: "e1", from: "The task", turn: 2, filesRewound: false),
+        .notice(id: "e2", .forkLeftOut, text: "demo.mov was left out"),
+        .line(id: "e3", text: "new conversation"),
+    ])
 }

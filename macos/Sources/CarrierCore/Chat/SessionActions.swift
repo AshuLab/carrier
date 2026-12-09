@@ -142,9 +142,19 @@ public enum SessionRemovalKind: Sendable {
         if let failed = await run("delete", key, { try await $0.delete(key.id) }) {
             return failed
         }
+        await forgot(key)
+        return nil
+    }
+
+    /// The host deleted the session on a request that is not `delete` (a cancelled fork): the app lets go of it as after one.
+    public func deletedByHost(_ key: SessionKey) async {
+        changed(key)
+        await forgot(key)
+    }
+
+    private func forgot(_ key: SessionKey) async {
         await didRemoveSession(key)
         await didDeleteSession(key)
-        return nil
     }
 
     private struct Refusal: Error { let words: String }

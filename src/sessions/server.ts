@@ -119,6 +119,7 @@ export const sessionsRequest = z.union([
   z.strictObject({ id, cmd: z.literal('answer'), sessionId, approvalId: z.string().min(1), choiceId: z.string().min(1), answers: z.record(z.string().max(1000), z.string().max(4000)).refine((a) => Object.keys(a).length <= 4).optional() }),
   z.strictObject({ id, cmd: z.literal('interrupt'), sessionId }),
   z.strictObject({ id, cmd: z.literal('switchAgent'), sessionId, agent: z.string().min(1).max(200) }),
+  z.strictObject({ id, cmd: z.literal('fork'), sessionId, eventId: id }),
   z.strictObject({ id, cmd: z.literal('stopTask'), sessionId, taskId: z.string().min(1) }),
   z.strictObject({ id, cmd: z.literal('agentOptions'), agent: z.string().min(1) }),
   z.strictObject({ id, cmd: z.literal('setOption'), sessionId, option: z.string().min(1), value: z.string().min(1) }),
@@ -218,6 +219,8 @@ export type ChatControls = {
   interrupt(args: Args<'interrupt'>): Promise<unknown>;
   /** Switches an idle session to another configured agent; answers what `resume` answers, and refuses in words with the session as it was. */
   switchAgent(args: Args<'switchAgent'>): Promise<unknown>;
+  /** Forks an idle session at a forkable turn; answers the new session, `preparing`, and refuses in words with a code. */
+  fork(args: Args<'fork'>): Promise<unknown>;
   /** Stops one running subagent of the session and not its turn; refused in words for a session or a task that is not there. */
   stopTask(args: Args<'stopTask'>): Promise<unknown>;
   setOption(args: Args<'setOption'>): Promise<unknown>;
@@ -346,6 +349,8 @@ async function run(request: Exclude<Request, { cmd: 'stop' | 'subscribe' }>, con
       return controls.interrupt({ sessionId: request.sessionId });
     case 'switchAgent':
       return controls.switchAgent({ sessionId: request.sessionId, agent: request.agent });
+    case 'fork':
+      return controls.fork({ sessionId: request.sessionId, eventId: request.eventId });
     case 'stopTask':
       return controls.stopTask({ sessionId: request.sessionId, taskId: request.taskId });
     case 'agentOptions':

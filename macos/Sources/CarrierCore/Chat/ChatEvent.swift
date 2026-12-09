@@ -109,6 +109,10 @@ public struct ChatEvent: Codable, Equatable {
     public var params: [String: TextParam]?
     /// What a subagent returned (or why it failed), on an ended `task` event when the provider sent one; nil otherwise.
     public var summary: String?
+    /// A `turn_end`'s turn as the provider names it; nil when it gave none, and from a host that does not say.
+    public var providerTurnId: String?
+    /// True on a `turn_end` a fork can be cut at; nil otherwise.
+    public var forkable: Bool?
 
     /// The `text` of a notice or the `detail` of a step (`words`) in the person's language: the copy of the event's code, else the words, which is all an event stored before the codes has.
     public func shown(_ words: String?, bundle: Bundle? = nil, locale: Locale = .current) -> String? {

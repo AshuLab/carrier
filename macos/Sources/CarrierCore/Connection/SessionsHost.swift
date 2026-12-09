@@ -99,6 +99,9 @@ public protocol SessionsHost {
     func usage(_ query: UsageQuery) async throws -> UsageSnapshot
     /// Sets or clears the price of a model for the cost in `usage`; refused in words for a rate the host cannot use.
     func usageOverride(_ override: UsageOverride) async throws
+    /// Forks an idle session at a `turn_end` the host marked `forkable` (`eventId` is that event's) and answers the new session's id at once: the host
+    /// prepares it in the background. Refused in words for a source that is not idle or a turn that cannot be forked.
+    func fork(_ id: String, at eventId: Int) async throws -> String
     /// The events of a session after the cursor, at most `limit` (the host takes 1 to 200).
     func events(_ id: String, after: Int, limit: Int) async throws -> ChatEvents
     /// One element each time the host says the session changed (its latest event cursor, which may repeat: streaming text, the state and approvals change without a new event), for as long as the stream

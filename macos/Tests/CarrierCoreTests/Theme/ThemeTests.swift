@@ -104,10 +104,22 @@ import Testing
         (.rosePine, .dark, 0x191724, 0x1f1d2e, 0xebbcba), (.rosePine, .light, 0xfaf4ed, 0xf2e9e1, 0xd7827e),
         (.everforest, .dark, 0x2d353b, 0x232a2e, 0xa7c080), (.everforest, .light, 0xfffbef, 0xf2efdf, 0x8da101),
         (.ayu, .dark, 0x242936, 0x1f2430, 0xffcc66), (.ayu, .light, 0xfcfcfc, 0xf8f9fa, 0xf29718),
+        (.kanagawa, .dark, 0x1f1f28, 0x16161d, 0x7e9cd8), (.kanagawa, .light, 0xf2ecbc, 0xe5ddb0, 0x4d699b),
+        (.flexoki, .dark, 0x100f0f, 0x1c1b1a, 0xda702c), (.flexoki, .light, 0xfffcf0, 0xf2f0e5, 0xbc5215),
+        (.vitesse, .dark, 0x121212, 0x181818, 0x4d9375), (.vitesse, .light, 0xffffff, 0xf7f7f7, 0x1c6b48),
+        (.synthwave, .dark, 0x262335, 0x241b2f, 0xff7edb), (.synthwave, .light, 0xfbf7ff, 0xefe8f8, 0xb4278f),
+        (.cobalt2, .dark, 0x193549, 0x15232d, 0xffc600), (.cobalt2, .light, 0xf3f8fc, 0xe3eef7, 0x9a6a00),
+        (.zenburn, .dark, 0x3f3f3f, 0x353535, 0xf0dfaf), (.zenburn, .light, 0xf0efe4, 0xe3e2d3, 0x5f7f5f),
+        (.vesper, .dark, 0x101010, 0x1a1a1a, 0xffc799), (.vesper, .light, 0xfaf7f4, 0xeee9e3, 0xa65f1e),
+        (.crimson, .dark, 0x140a0c, 0x1f0f12, 0xff3b4e), (.crimson, .light, 0xfbf4f4, 0xf2e5e6, 0xc1121f),
+        (.obsidian, .dark, 0x000000, 0x0a0a0b, 0x2f8cff), (.obsidian, .light, 0xffffff, 0xf0f0f2, 0x0066ff),
+        (.matrix, .dark, 0x030a05, 0x07130a, 0x00ff66), (.matrix, .light, 0xf2faf3, 0xe3f1e5, 0x00781f),
+        (.cyberpunk, .dark, 0x0b0b10, 0x14141c, 0xfcee0a), (.cyberpunk, .light, 0xfdfbe9, 0xf4f0cf, 0x8a6d00),
+        (.shadesOfPurple, .dark, 0x2d2b55, 0x222244, 0xfad000), (.shadesOfPurple, .light, 0xf6f4ff, 0xe9e5fb, 0x6943ff),
     ]
 
-    @Test func the_twenty_themes_in_both_versions_keep_the_values_of_the_switch_they_came_from() {
-        #expect(Theme.allCases.count == 20 && Self.before.count == 40)
+    @Test func the_thirty_two_themes_in_both_versions_keep_the_values_of_the_switch_they_came_from() {
+        #expect(Theme.allCases.count == 32 && Self.before.count == 64)
         for (theme, scheme, window, sidebar, accent) in Self.before {
             #expect(
                 themeSurfaces(theme, scheme: scheme, translucent: false) == ThemeSurfaces(window: RGBA(hex: window), sidebar: RGBA(hex: sidebar), accent: accent.map { RGBA(hex: $0) }),

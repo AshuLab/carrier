@@ -4856,6 +4856,91 @@
         }
       }
     },
+    "chatAlertCaution": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Caution"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Precaución"
+          }
+        }
+      }
+    },
+    "chatAlertImportant": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Important"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importante"
+          }
+        }
+      }
+    },
+    "chatAlertNote": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Note"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nota"
+          }
+        }
+      }
+    },
+    "chatAlertTip": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tip"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Consejo"
+          }
+        }
+      }
+    },
+    "chatAlertWarning": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Warning"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Advertencia"
+          }
+        }
+      }
+    },
     "chatApprovalAllow %@": {
       "extractionState": "manual",
       "localizations": {
@@ -6394,6 +6479,23 @@
         }
       }
     },
+    "chatDetails": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Details"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detalles"
+          }
+        }
+      }
+    },
     "chatDictationFailed": {
       "extractionState": "manual",
       "localizations": {
@@ -6965,6 +7067,23 @@
         }
       }
     },
+    "chatErrorDetails": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Error details"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detalles del error"
+          }
+        }
+      }
+    },
     "chatErrorGeneric": {
       "extractionState": "manual",
       "localizations": {
@@ -7063,6 +7182,74 @@
           "stringUnit": {
             "state": "translated",
             "value": "Se eliminó la carpeta de esta sesión"
+          }
+        }
+      }
+    },
+    "chatForkFromHere": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fork from here"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hacer un fork desde aquí"
+          }
+        }
+      }
+    },
+    "chatForkedTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Forked"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fork"
+          }
+        }
+      }
+    },
+    "chatForkedTurn %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "turn %1$lld"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "turno %1$lld"
+          }
+        }
+      }
+    },
+    "chatForkedWithoutFiles": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The files are not rewound: this fork works in the same folder, with the conversation alone."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los archivos no vuelven atrás: este fork trabaja en la misma carpeta, solo con la conversación."
           }
         }
       }
@@ -7335,6 +7522,159 @@
           "stringUnit": {
             "state": "translated",
             "value": "El agente no ha iniciado sesión"
+          }
+        }
+      }
+    },
+    "chatNoticeActionWentOn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A project action failed"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Falló una acción del proyecto"
+          }
+        }
+      }
+    },
+    "chatNoticeActionsNotRun": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Project actions did not run"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las acciones del proyecto no corrieron"
+          }
+        }
+      }
+    },
+    "chatNoticeConversationLost": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New conversation"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conversación nueva"
+          }
+        }
+      }
+    },
+    "chatNoticeForkByHandoff": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Forked from a summary"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fork a partir de un resumen"
+          }
+        }
+      }
+    },
+    "chatNoticeForkLeftOut": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A large file was left out"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quedó fuera un archivo grande"
+          }
+        }
+      }
+    },
+    "chatNoticeForkWillLack": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A fork will not have a file"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un fork no tendrá un archivo"
+          }
+        }
+      }
+    },
+    "chatNoticeOlderStart": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Worktree started from an older copy"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El worktree salió de una copia anterior"
+          }
+        }
+      }
+    },
+    "chatNoticeProjectNotAdded": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Project not added"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Proyecto no agregado"
+          }
+        }
+      }
+    },
+    "chatNoticeToolsUnavailable": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carrier tools unavailable"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Herramientas de Carrier no disponibles"
           }
         }
       }
@@ -9998,13 +10338,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "■ You stopped this turn"
+            "value": "You stopped this turn"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "■ Detuviste este turno"
+            "value": "Detuviste este turno"
           }
         }
       }
@@ -12492,6 +12832,57 @@
         }
       }
     },
+    "choiceThemeCobalt2": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cobalt2"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cobalt2"
+          }
+        }
+      }
+    },
+    "choiceThemeCrimson": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Crimson"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carmesí"
+          }
+        }
+      }
+    },
+    "choiceThemeCyberpunk": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cyberpunk"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cyberpunk"
+          }
+        }
+      }
+    },
     "choiceThemeDracula": {
       "extractionState": "manual",
       "localizations": {
@@ -12522,6 +12913,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Everforest"
+          }
+        }
+      }
+    },
+    "choiceThemeFlexoki": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flexoki"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flexoki"
           }
         }
       }
@@ -12577,6 +12985,23 @@
         }
       }
     },
+    "choiceThemeKanagawa": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kanagawa"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kanagawa"
+          }
+        }
+      }
+    },
     "choiceThemeLavender": {
       "extractionState": "manual",
       "localizations": {
@@ -12590,6 +13015,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lavanda"
+          }
+        }
+      }
+    },
+    "choiceThemeMatrix": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Matrix"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Matrix"
           }
         }
       }
@@ -12641,6 +13083,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nord"
+          }
+        }
+      }
+    },
+    "choiceThemeObsidian": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obsidian"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obsidiana"
           }
         }
       }
@@ -12730,6 +13189,23 @@
         }
       }
     },
+    "choiceThemeShadesOfPurple": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shades of Purple"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shades of Purple"
+          }
+        }
+      }
+    },
     "choiceThemeSolarized": {
       "extractionState": "manual",
       "localizations": {
@@ -12764,6 +13240,23 @@
         }
       }
     },
+    "choiceThemeSynthwave": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Synthwave '84"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Synthwave '84"
+          }
+        }
+      }
+    },
     "choiceThemeTokyoNight": {
       "extractionState": "manual",
       "localizations": {
@@ -12777,6 +13270,57 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tokyo Night"
+          }
+        }
+      }
+    },
+    "choiceThemeVesper": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vesper"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vesper"
+          }
+        }
+      }
+    },
+    "choiceThemeVitesse": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vitesse"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vitesse"
+          }
+        }
+      }
+    },
+    "choiceThemeZenburn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zenburn"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zenburn"
           }
         }
       }
@@ -28434,6 +28978,57 @@
           "stringUnit": {
             "state": "translated",
             "value": "Listo"
+          }
+        }
+      }
+    },
+    "epicsStepRestoreDone": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restored the files"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Archivos restaurados"
+          }
+        }
+      }
+    },
+    "epicsStepRestoreFailed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not restore the files"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudieron restaurar los archivos"
+          }
+        }
+      }
+    },
+    "epicsStepRestoreRunning": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restoring the files…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restaurando los archivos…"
           }
         }
       }
@@ -79319,6 +79914,23 @@
         }
       }
     },
+    "text.agent.forkFailed %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ could not fork that conversation"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ no pudo hacer un fork de esa conversación"
+          }
+        }
+      }
+    },
     "text.agent.launchArg.notFlag %@": {
       "extractionState": "manual",
       "localizations": {
@@ -83508,6 +84120,23 @@
         }
       }
     },
+    "text.session.child.owned.fork": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This session belongs to its parent session and cannot be forked"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta sesión pertenece a su sesión madre y no se puede hacer un fork de ella"
+          }
+        }
+      }
+    },
     "text.session.child.owned.other": {
       "extractionState": "manual",
       "localizations": {
@@ -84207,6 +84836,91 @@
         }
       }
     },
+    "text.session.fork.busy": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This session is working or waiting for an approval; interrupt it or wait, then fork it"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta sesión está trabajando o esperando una aprobación; interrúmpela o espera y luego haz el fork"
+          }
+        }
+      }
+    },
+    "text.session.fork.notForkable": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This session cannot be forked at that turn"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se puede hacer un fork de esta sesión en ese turno"
+          }
+        }
+      }
+    },
+    "text.session.fork.preparing": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This session is being prepared; wait for it to finish, then fork it"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta sesión se está preparando; espera a que termine y luego haz el fork"
+          }
+        }
+      }
+    },
+    "text.session.fork.unknownTurn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This session has no such turn"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta sesión no tiene ese turno"
+          }
+        }
+      }
+    },
+    "text.session.fork.unprepared": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A fork of this session is not prepared yet; wait for it to finish, or delete the fork, then delete this one"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un fork de esta sesión todavía no está preparado; espera a que termine, o elimina el fork, y luego elimina esta"
+          }
+        }
+      }
+    },
     "text.session.gone": {
       "extractionState": "manual",
       "localizations": {
@@ -84327,6 +85041,91 @@
           "stringUnit": {
             "state": "translated",
             "value": "El agente no encontró esta conversación, así que esta es una nueva en la misma carpeta: no recuerda lo que hay arriba."
+          }
+        }
+      }
+    },
+    "text.session.notice.forkLeftOut %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ was untracked and over 10 MB, so this fork does not have it."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ no estaba en git y pesaba más de 10 MB, así que este fork no lo tiene."
+          }
+        }
+      }
+    },
+    "text.session.notice.forked %@ %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Forked from \"%1$@\" at the end of its turn %2$lld."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fork de \"%1$@\" al final de su turno %2$lld."
+          }
+        }
+      }
+    },
+    "text.session.notice.forkedByHandoff": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The agent could not fork this conversation, so it goes on from a selection of the earlier messages and can read the rest; reasoning and tool results did not carry over."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El agente no pudo hacer un fork de esta conversación, así que continúa desde una selección de los mensajes anteriores y puede leer el resto; el razonamiento y los resultados de herramientas no se trasladaron."
+          }
+        }
+      }
+    },
+    "text.session.notice.forkedWithoutFiles %@ %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Forked from \"%1$@\" at the end of its turn %2$lld. The files are not rewound: this fork works in the same folder, with the conversation alone."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fork de \"%1$@\" al final de su turno %2$lld. Los archivos no se rebobinan: este fork trabaja en la misma carpeta, solo con la conversación."
+          }
+        }
+      }
+    },
+    "text.session.notice.leftOutOfSnapshot %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ is untracked and over 10 MB, so a fork of this session will not have it."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ no está en git y pesa más de 10 MB, así que un fork de esta sesión no lo tendrá."
           }
         }
       }
@@ -84859,6 +85658,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "No se pudo hacer el proyecto"
+          }
+        }
+      }
+    },
+    "text.session.step.couldNotBeDone.restore": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The restore could not be done"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo hacer la restauración"
           }
         }
       }

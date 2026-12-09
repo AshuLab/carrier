@@ -19,6 +19,7 @@ import type { ChatConversation, ChatEvent } from './runner.ts';
 // a file: declining leaves no file, allowing creates it. A fifth hands it the sessions MCP, a real loopback server, and asks it to call `capabilities`.
 // A seventh has it call `delegate_start` of the sessions MCP in each mode (`default`, `acceptEdits`, `auto`, `dontAsk`, `plan`): the call starts a child and no approval is asked.
 // A sixth opens with a handoff in its instructions in a folder with a skill and sends the skill first: it must run as a command, and the handoff must still be known.
+// An eighth forks a two-turn conversation at its first turn into another folder: the fork knows what the first said, not the second, and has an id of its own.
 // No token is read or printed: the agent runs with the environment of this process, as the sessions service runs it.
 const enabled = process.env.CARRIER_IT_CLAUDE_CHAT === '1';
 
@@ -208,6 +209,38 @@ describe.skipIf(!enabled)('the Claude chat adapter against the real Claude', () 
     } finally {
       await own.close();
       rmSync(work, { recursive: true, force: true });
+    }
+  });
+
+  test('a fork at the first of two turns, opened in another folder, knows what that turn said and not the next', { timeout: 240_000 }, async () => {
+    const other = realpathSync(mkdtempSync(join(tmpdir(), 'carrier-claude-fork-')));
+    const open = (where: string, fork?: { nativeId: string; turnId: string }) => claudeChatRunner().open({ folder: where, command: process.env.CARRIER_IT_CLAUDE_COMMAND, options: { model: 'haiku' }, env: process.env, fork });
+    const turnOf = async (conversation: ChatConversation, events: ChatEvent[], text: string) => {
+      const from = events.length;
+      conversation.send(text);
+      await expect.poll(() => events.slice(from).some((e) => e.kind === 'turn_end'), { timeout: 120_000, interval: 200 }).toBe(true);
+      return events.slice(from);
+    };
+    const source = await open(folder);
+    const said: ChatEvent[] = [];
+    source.onEvent((event) => said.push(event));
+    let forked: ChatConversation | undefined;
+    try {
+      const first = (await turnOf(source, said, 'Remember the secret word PINEAPPLE. Reply with just: OK')).at(-1) as { providerTurnId?: string };
+      await turnOf(source, said, 'Remember a second secret word, MANGO. Reply with just: OK');
+      expect(first.providerTurnId).toBeDefined();
+      forked = await open(other, { nativeId: source.nativeId!, turnId: first.providerTurnId! });
+      const events: ChatEvent[] = [];
+      forked.onEvent((event) => events.push(event));
+      const answer = (await turnOf(forked, events, 'Which secret words did I ask you to remember? Answer with just the words.')).filter((e) => e.kind === 'assistant').map((e) => (e as { text: string }).text).join(' ');
+      expect(answer).toContain('PINEAPPLE');
+      expect(answer).not.toContain('MANGO');
+      expect(forked.nativeId).toMatch(/^[0-9a-f-]{36}$/);
+      expect(forked.nativeId).not.toBe(source.nativeId);
+    } finally {
+      await forked?.close();
+      await source.close();
+      rmSync(other, { recursive: true, force: true });
     }
   });
 });

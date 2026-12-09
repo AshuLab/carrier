@@ -70,6 +70,10 @@ const controls = (): ChatControls => ({
     return { session: { id: sessionId, agent }, options: [] };
   },
   stopTask: async ({ sessionId, taskId }) => ({ sessionId, taskId }),
+  fork: async ({ sessionId, eventId }) => {
+    if (eventId === 9) throw new ChatRefused('session.fork.notForkable', 'This session cannot be forked at that turn');
+    return { session: { forkedFrom: { id: sessionId }, forkedAt: eventId } };
+  },
   setOption: async ({ option, value }) => ({ option, value }),
   agentOptions: async ({ agent }) => ({ agent }),
   events: ({ after = 0, reasoning, lists }) => ({ after, ...(reasoning !== undefined && { reasoning }), ...(lists !== undefined && { lists }) }),
@@ -351,6 +355,17 @@ test('archive takes a session and a boolean, delete a session, both strict', asy
   expect(await c.ask(`{"id":2,"cmd":"archive","sessionId":"${uuid}"}`)).toEqual({ id: 2, ok: false, error: 'invalid request', code: 'request.invalid', params: {} });
   expect(await c.ask(`{"id":3,"cmd":"delete","sessionId":"${uuid}"}`)).toEqual({ id: 3, ok: true, data: {} });
   expect(await c.ask(`{"id":4,"cmd":"delete","sessionId":"${uuid}","archived":true}`)).toEqual({ id: 4, ok: false, error: 'invalid request', code: 'request.invalid', params: {} });
+});
+
+test('fork takes a session and the id of an event, strict, and a refusal reaches the client with its code', async () => {
+  await open();
+  const c = await client();
+  expect(await c.ask(`{"id":1,"cmd":"fork","sessionId":"${uuid}","eventId":7}`)).toEqual({ id: 1, ok: true, data: { session: { forkedFrom: { id: uuid }, forkedAt: 7 } } });
+  expect(await c.ask(`{"id":2,"cmd":"fork","sessionId":"${uuid}","eventId":9}`)).toEqual({ id: 2, ok: false, error: 'This session cannot be forked at that turn', code: 'session.fork.notForkable', params: {} });
+  const invalid = { ok: false, error: 'invalid request', code: 'request.invalid', params: {} };
+  for (const fields of ['"sessionId":"UUID"', '"eventId":7', '"sessionId":"UUID","eventId":0', '"sessionId":"UUID","eventId":1.5', '"sessionId":"UUID","eventId":"7"', '"sessionId":"../x","eventId":7', '"sessionId":"UUID","eventId":7,"agent":"codex"']) {
+    expect(await c.ask(`{"id":3,"cmd":"fork",${fields.replace('UUID', uuid)}}`), fields).toEqual({ id: 3, ...invalid });
+  }
 });
 
 test('switchAgent takes a session and the name of an agent, strict, and a refusal reaches the client in words', async () => {

@@ -61,6 +61,7 @@ extension SessionsHost {
     func usage(_ query: UsageQuery) async throws -> UsageSnapshot { throw NotFaked(request: "usage") }
     func usageOverride(_ override: UsageOverride) async throws { throw NotFaked(request: "usageOverride") }
     func switchAgent(_ id: String, to agent: String) async throws -> AgentSwitch { throw NotFaked(request: "switchAgent") }
+    func fork(_ id: String, at eventId: Int) async throws -> String { throw NotFaked(request: "fork") }
     func rename(_ id: String, _ title: String) async throws { throw NotFaked(request: "rename") }
     func regenerateTitle(_ id: String) async throws -> String { throw NotFaked(request: "regenerateTitle") }
     func regenerateTitles() async throws -> Int { throw NotFaked(request: "regenerateTitles") }

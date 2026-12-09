@@ -21,6 +21,7 @@ const ADD_TIMEOUT_MS = 60_000;
 export const REMOVE_TIMEOUT_MS = 180_000;
 
 /**
+ * `at` cuts from that commit instead of a branch (a fork's snapshot): `from` is then only recorded, and defaults to the branch checked out in `folder`.
  * `startFrom` says which copy of the branch `from` the worktree is cut from: `remote` is `origin/<from>` when the repository lists it (else the local branch,
  * which is all there is for a branch never pushed), `local` is the local branch. A `from` that already carries `origin/`, or no `startFrom`, is the ref `from` names.
  * Creates `<CARRIER_HOME>/sessions/worktrees/<owner>/<repo>/<name>` on a new branch `carrier/<name>` cut from that, in the
@@ -29,10 +30,11 @@ export const REMOVE_TIMEOUT_MS = 180_000;
  * that `workspace` does not list and a name that is invalid or taken. When git fails nothing is left behind.
  * Callers run it one at a time, so what it checked is still true when git adds. `signal` stops the add, and what it made is taken away.
  */
-export async function createWorktree(git: Git, folder: string, request: { from: string; name?: string; startFrom?: 'remote' | 'local' }, signal?: AbortSignal): Promise<MadeWorktree> {
+export async function createWorktree(git: Git, folder: string, request: { from?: string; name?: string; startFrom?: 'remote' | 'local'; at?: string }, signal?: AbortSignal): Promise<MadeWorktree> {
   const { info, takenBecause, freeName } = await repository(git, folder);
   const listed = (name: string) => info.branches.find((branch) => branch.name === name);
-  const start = request.startFrom === 'remote' && request.from.startsWith('origin/') === false ? (listed(`origin/${request.from}`) ?? listed(request.from)) : listed(request.from);
+  const from = request.from ?? info.branch ?? 'HEAD';
+  const start = request.at !== undefined ? { name: from, remote: false } : request.startFrom === 'remote' && from.startsWith('origin/') === false ? (listed(`origin/${from}`) ?? listed(from)) : listed(from);
   if (start === undefined) throw new ChatRefused('worktree.startNotListed', 'The branch to start from is not one this repository lists');
   if (request.name !== undefined) {
     const refusal = invalidReason(request.name) ?? takenBecause(request.name);
@@ -46,7 +48,7 @@ export async function createWorktree(git: Git, folder: string, request: { from: 
     folder: existsSync(made.path) === false,
   };
   // The start point is spelled as a full ref, so it cannot read as an option, and `--no-track` leaves the new branch without an upstream.
-  const added = await git.run(folder, ['worktree', 'add', '--no-track', '-b', made.branch, made.path, `${start.remote ? 'refs/remotes/' : 'refs/heads/'}${start.name}`], { timeoutMs: ADD_TIMEOUT_MS, signal });
+  const added = await git.run(folder, ['worktree', 'add', '--no-track', '-b', made.branch, made.path, request.at ?? `${start.remote ? 'refs/remotes/' : 'refs/heads/'}${start.name}`], { timeoutMs: ADD_TIMEOUT_MS, signal });
   if (added.ok === false) {
     if (added.aborted === true) log.info('git worktree add stopped'); // the person left: not a failure of git
     else log.error('git worktree add failed', { code: added.code, timedOut: added.timedOut === true });

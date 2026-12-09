@@ -5,7 +5,7 @@ public func linkedText(_ text: String) -> AttributedString { withWebLinks(Attrib
 
 /// `text` with its web addresses as links, and any other link it already had (a Markdown one) taken away: the agent writes
 /// this text, so only http and https may open.
-private func withWebLinks(_ text: AttributedString) -> AttributedString {
+func withWebLinks(_ text: AttributedString) -> AttributedString {
     var linked = text
     for run in text.runs {
         if let link = run.link, browserURL(link.absoluteString) == nil { linked[run.range].link = nil }
@@ -16,29 +16,62 @@ private func withWebLinks(_ text: AttributedString) -> AttributedString {
         guard let url = match.url, let link = browserURL(url.absoluteString), let range = Range(match.range, in: plain),
               let start = AttributedString.Index(range.lowerBound, within: linked), let end = AttributedString.Index(range.upperBound, within: linked)
         else { continue }
+        // a link the text already has keeps its address, whatever its words look like
+        if linked[start..<end].runs.contains(where: { $0.link != nil }) { continue }
         linked[start..<end].link = link
     }
     return linked
 }
 
-/// A line of an agent's message as the view lays it out.
+/// A block of an agent's message as the view lays it out. `level` is how many lists deep it is.
 public enum MarkdownBlock: Equatable {
     case line(AttributedString)
-    /// A `- ` list item; `level` is how many steps of two spaces it is indented.
+    case heading(level: Int, AttributedString)
+    /// A `- `, `* ` or `+ ` list item; `level` is how many steps of two spaces it is indented. What goes on under it is in the same text, on lines of its own.
     case bullet(level: Int, AttributedString)
-    /// A fenced block: `language` is what follows the opening fence, nil when nothing does, and `file` the path the fence gives
-    /// ("ts src/a.ts"). Its text is kept as written.
-    case code(language: String?, file: String? = nil, String)
-    /// A blank line, once however many there were.
-    case gap
+    /// A list item with a box: `- [ ] ` or `- [x] `.
+    case task(level: Int, done: Bool, AttributedString)
     /// A `1. ` list item, with the number it was written with.
     case numbered(level: Int, number: Int, AttributedString)
-    /// Lines that start with `>`, together as one block (its lines joined by newlines).
-    case quote(AttributedString)
+    /// A fenced or indented block: `language` is what follows the opening fence, nil when nothing does, and `file` the path the fence gives
+    /// ("ts src/a.ts"). Its text is kept as written, less the indentation of the list it is in.
+    case code(language: String?, file: String? = nil, String, level: Int = 0)
+    /// A blank line, once however many there were.
+    case gap
+    /// Lines that start with `>`, read as blocks of their own.
+    case quote([MarkdownBlock])
+    /// A quote that starts with `[!NOTE]` or the like.
+    case alert(MarkdownAlert, [MarkdownBlock])
+    /// `<details>`: its summary, and what shows when it is opened.
+    case details(summary: AttributedString, [MarkdownBlock])
+    /// A formula on lines of its own (`$$ … $$`), already written with Unicode signs.
+    case math(String)
+    /// What a `[^1]` of the text says, at the end of the message.
+    case footnote(number: Int, AttributedString)
     /// A line of only `---`, `***` or `___`.
     case rule
     /// A table of pipes (`| a | b |` over `|---|---|`): its header, a row of cells per line after it, and how each column aligns.
     case table(MarkdownTable)
+}
+
+public enum MarkdownAlert: String, Equatable, CaseIterable {
+    case note, tip, important, warning, caution
+
+    public func title(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        switch self {
+        case .note: Copy.chatAlertNote(bundle: bundle, locale: locale)
+        case .tip: Copy.chatAlertTip(bundle: bundle, locale: locale)
+        case .important: Copy.chatAlertImportant(bundle: bundle, locale: locale)
+        case .warning: Copy.chatAlertWarning(bundle: bundle, locale: locale)
+        case .caution: Copy.chatAlertCaution(bundle: bundle, locale: locale)
+        }
+    }
+}
+
+/// A key of `<kbd>`: the view draws it as one.
+public enum KeyboardAttribute: AttributedStringKey {
+    public typealias Value = Bool
+    public static let name = "carrier.keyboard"
 }
 
 public struct MarkdownTable: Equatable {
@@ -70,7 +103,7 @@ public struct MarkdownTable: Equatable {
 }
 
 /// The cells of a table line, without the pipes at its ends; `\|` is a pipe inside a cell.
-private func tableCells(_ line: Substring) -> [String] {
+func tableCells(_ line: Substring) -> [String] {
     var text = line.trimmingCharacters(in: .whitespaces)
     if text.hasPrefix("|") { text.removeFirst() }
     if text.hasSuffix("|"), text.hasSuffix("\\|") == false { text.removeLast() }
@@ -79,7 +112,7 @@ private func tableCells(_ line: Substring) -> [String] {
 }
 
 /// The alignments a table's separator line says (`|---|:--:|--:|`), nil when the line is not a separator.
-private func tableAligns(_ line: Substring) -> [MarkdownTable.Align]? {
+func tableAligns(_ line: Substring) -> [MarkdownTable.Align]? {
     guard line.contains("|") || line.contains("---") else { return nil }
     var aligns: [MarkdownTable.Align] = []
     for cell in tableCells(line.drop { $0 == " " }) {
@@ -88,75 +121,4 @@ private func tableAligns(_ line: Substring) -> [MarkdownTable.Align]? {
         aligns.append(cell.hasPrefix(":") && cell.hasSuffix(":") ? .center : cell.hasSuffix(":") ? .trailing : .leading)
     }
     return aligns.isEmpty ? nil : aligns
-}
-
-/// An agent's message as Markdown, a block per line: bold, italics, code and links inside the line, `- ` lists as bullets and
-/// `#` headings as bold lines, which the inline parser leaves alone, and fenced code as a block of its own (one left open, as in a
-/// message still being written, runs to the end), `1. ` lists, `>` quotes, rules and tables of pipes. ponytail: no nested blocks (a
-/// list inside a quote is a quote line); a block parser if agents start writing those.
-public func markdownBlocks(_ text: String) -> [MarkdownBlock] {
-    let options = AttributedString.MarkdownParsingOptions(interpretedSyntax: .inlineOnlyPreservingWhitespace)
-    func inline(_ line: String) -> AttributedString {
-        withWebLinks((try? AttributedString(markdown: line, options: options)) ?? AttributedString(line))
-    }
-    var blocks: [MarkdownBlock] = []
-    var fence: (language: String?, file: String?, lines: [String])?
-    let lines = text.split(separator: "\n", omittingEmptySubsequences: false)
-    var index = 0
-    while index < lines.count {
-        let line = lines[index]
-        index += 1
-        let trimmed = line.drop { $0 == " " }
-        let indent = line.count - trimmed.count
-        if trimmed.hasPrefix("```") {
-            if let open = fence {
-                blocks.append(.code(language: open.language, file: open.file, open.lines.joined(separator: "\n")))
-                fence = nil
-            } else {
-                let info = fenceInfo(String(trimmed.drop { $0 == "`" }))
-                fence = (info.language, info.file, [])
-            }
-            continue
-        }
-        if fence != nil {
-            fence?.lines.append(String(line))
-            continue
-        }
-        if trimmed.allSatisfy(\.isWhitespace) {
-            if blocks.isEmpty == false, blocks.last != .gap { blocks.append(.gap) }
-        } else if trimmed.hasPrefix("|"), index < lines.count, let aligns = tableAligns(lines[index]), case let header = tableCells(trimmed), header.count == aligns.count {
-            // the rows run while the lines have a pipe; a table still being written has the rows it has so far
-            var rows: [[AttributedString]] = []
-            index += 1
-            while index < lines.count, lines[index].contains("|"), lines[index].allSatisfy(\.isWhitespace) == false {
-                let cells = tableCells(lines[index].drop { $0 == " " })
-                rows.append((0..<header.count).map { inline($0 < cells.count ? cells[$0] : "") })
-                index += 1
-            }
-            blocks.append(.table(MarkdownTable(header: header.map { inline($0) }, aligns: aligns, rows: rows)))
-        } else if trimmed.count >= 3, trimmed.allSatisfy({ "-*_ ".contains($0) }), Set(trimmed.filter { $0 != " " }).count == 1, trimmed.first != " " {
-            blocks.append(.rule)
-        } else if trimmed.hasPrefix(">") {
-            let quoted = inline(String(trimmed.dropFirst().drop { $0 == " " }))
-            if case .quote(var open)? = blocks.last {
-                open.append(AttributedString("\n"))
-                open.append(quoted)
-                blocks[blocks.count - 1] = .quote(open)
-            } else {
-                blocks.append(.quote(quoted))
-            }
-        } else if case let digits = trimmed.prefix(while: \.isNumber), digits.isEmpty == false, digits.count <= 9, let number = Int(digits),
-                  case let rest = trimmed.dropFirst(digits.count), rest.hasPrefix(". ") || rest.hasPrefix(") ") {
-            blocks.append(.numbered(level: indent / 2, number: number, inline(String(rest.dropFirst(2)))))
-        } else if trimmed.hasPrefix("- ") || trimmed.hasPrefix("* ") {
-            blocks.append(.bullet(level: indent / 2, inline(String(trimmed.dropFirst(2)))))
-        } else if trimmed.hasPrefix("#"), case let title = trimmed.drop(while: { $0 == "#" }).drop(while: { $0 == " " }), title.isEmpty == false {
-            blocks.append(.line(inline("**\(title)**")))
-        } else {
-            blocks.append(.line(inline(String(line))))
-        }
-    }
-    if let open = fence { blocks.append(.code(language: open.language, file: open.file, open.lines.joined(separator: "\n"))) }
-    if blocks.last == .gap { blocks.removeLast() }
-    return blocks
 }

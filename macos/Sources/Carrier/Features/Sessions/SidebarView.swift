@@ -6,7 +6,7 @@ import SwiftUI
 /// left and scrolls its own list; the sections above it are rows at the top and the ones under it rows at the foot (Archive closes Sessions' panel).
 /// The rows draw their own fill, selected or hovered, so what is under a section is plain rows and not a `List`.
 /// The sidebar has no surface of its own: it rests on the window's background (`PanelBackground`), and the panels beside it are the cards. It is laid out at the width
-/// it has when shown (`SidebarSplit` slides it in and out), full height, with the window's buttons and the sidebar's own button over its top row.
+/// it has when shown (`SidebarSplit` fades it out under the detail), full height, with the window's buttons and the sidebar's own button over its top row.
 struct SidebarView: View {
     private let timeChanges = TimeFormatChanges()
     let snapshot: PanelSnapshot?

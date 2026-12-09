@@ -38,6 +38,11 @@
   "agent.effort.turning": {
     "params": {}
   },
+  "agent.forkFailed": {
+    "params": {
+      "agent": "example"
+    }
+  },
   "agent.launchArg.notFlag": {
     "params": {
       "entry": "example"
@@ -888,6 +893,21 @@
       "remote": "example"
     }
   },
+  "session.fork.busy": {
+    "params": {}
+  },
+  "session.fork.notForkable": {
+    "params": {}
+  },
+  "session.fork.preparing": {
+    "params": {}
+  },
+  "session.fork.unknownTurn": {
+    "params": {}
+  },
+  "session.fork.unprepared": {
+    "params": {}
+  },
   "session.gone": {
     "params": {}
   },
@@ -917,6 +937,31 @@
   },
   "session.notice.conversationLost": {
     "params": {}
+  },
+  "session.notice.forkLeftOut": {
+    "params": {
+      "file": "example"
+    }
+  },
+  "session.notice.forked": {
+    "params": {
+      "title": "example",
+      "turn": 2
+    }
+  },
+  "session.notice.forkedByHandoff": {
+    "params": {}
+  },
+  "session.notice.forkedWithoutFiles": {
+    "params": {
+      "title": "example",
+      "turn": 2
+    }
+  },
+  "session.notice.leftOutOfSnapshot": {
+    "params": {
+      "file": "example"
+    }
   },
   "session.notice.mcpNotStarted": {
     "params": {}

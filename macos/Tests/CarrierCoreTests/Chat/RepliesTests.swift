@@ -216,3 +216,9 @@ private func epicJSON(_ extra: String) -> String {
     #expect(skipped.code == "worktree.uncommitted")
     #expect(throws: DecodingError.self) { try decode(#"{"path":"/p","reason":"r"}"# as String, as: ProjectCleanup.Skipped.self) }
 }
+
+// the golden the host's test checks its own `fork` reply against (src/chat/sessions.test.ts)
+@Test func theForkReplyDecodesIntoTheNewSession() throws {
+    let url = testPaths().fixtures.appendingPathComponent("chat-fork.json")
+    #expect(try JSONDecoder().decode(OpenedReply.self, from: Data(contentsOf: url)).session.id == "7b8c9d0e-1f2a-4b3c-8d4e-5f6a7b8c9d0e")
+}

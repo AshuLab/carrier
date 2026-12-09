@@ -65,14 +65,8 @@ struct NoticesGalleryView: View {
                     }
                 }
                 group(Copy.noticesGalleryGroupConversation()) {
-                    item(Copy.noticesGalleryCaptionTurnFailedLast()) {
-                        FailureBannerView(
-                            banner: failedTurnBanner(agent: "claude", error: Copy.noticesGallerySampleTurnFailed()),
-                            agent: "claude", host: HostConnections.shared.thisMac.id, copyDetails: true, retry: {})
-                    }
-                    item(Copy.noticesGalleryCaptionTurnFailedRecord()) {
-                        FailureBannerView(banner: failedTurnBanner(agent: "claude", error: Copy.noticesGallerySampleTurnFailed()), agent: "claude", host: HostConnections.shared.thisMac.id, copyDetails: true, retry: nil)
-                    }
+                    item(Copy.noticesGalleryCaptionTurnFailedLast()) { failedCut(CutAction(glyph: .refresh, title: Copy.pieceTryAgain(), run: {})) }
+                    item(Copy.noticesGalleryCaptionTurnFailedRecord()) { failedCut(nil) }
                     item(Copy.noticesGalleryCaptionSendRefused()) {
                         FailureBannerView(
                             banner: refusalBanner(agent: "claude", reason: notLoggedIn),
@@ -101,6 +95,11 @@ struct NoticesGalleryView: View {
             .frame(maxWidth: messageWidth.points, alignment: .leading).frame(maxWidth: .infinity)
         }
         .scaledFont(13)
+    }
+
+    private func failedCut(_ action: CutAction?) -> some View {
+        let error = Copy.noticesGallerySampleTurnFailed()
+        return ContextCutDivider(glyph: .warning, title: failedTurnBanner(agent: "claude", error: error).title, tint: .red, action: action, error: error)
     }
 
     /// The refusal of a provider that is not signed in: the code the host gives, and its words in the language of the app.

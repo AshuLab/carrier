@@ -17,7 +17,7 @@ What a script does check is that every piece has its entry in the gallery (`maco
 
 They hold for every front-end; the sections after the catalog say how the Mac applies them.
 
-- **The theme gives the colours.** The twenty themes, the accents and the semantic colours come from `design/tokens.json`; a piece takes them from its environment and never writes a colour of its own.
+- **The theme gives the colours.** The 32 themes, the accents and the semantic colours come from `design/tokens.json`; a piece takes them from its environment and never writes a colour of its own.
   A second front-end that wrote its own would drift from the first in a week.
 - **The words are copy keys.** Every text a person reads is a key of `design/copy/` with an English and a Spanish value, read through `Copy`; a piece shows the text it is given.
 - **A state is never the colour alone.** A word, an icon or a shape says it too (a `StatusChip` has its word; with "Tell states apart by shape" on, the state pieces draw their symbol).
@@ -212,17 +212,11 @@ Takes: `icon`, `active` (what it opened is open), `tall` (36 pt, `ToolbarPillBut
 States: normal; selected (`active`); disabled; hover (live).
 Use for: an icon-only button of a glass strip of the toolbar. Not for: a button with words (that is `ToolbarPillButton`).
 
-### ToolbarBackForward
-Kind: Buttons · File: `macos/Sources/CarrierUI/Buttons/ToolbarBackForward.swift` · Web: `<ToolbarBackForward>`
-Takes: `backName`, `forwardName`, `canGoBack`, `canGoForward`, `backShortcut`, `forwardShortcut`, `back`, `forward`.
-States: both on; back only; forward only; both off (each dimmed).
-Use for: ‹ › of Settings' toolbar: the toolbar's own buttons, so it keeps their size and glass (the item that holds it draws no glass of its own on top). Not for: the main window's header (its ‹ › are `IconButton`s in a `HeaderNavigation`), nor a pair of actions that are not history.
-
 ### HeaderNavigation
 Kind: Buttons · File: `macos/Sources/CarrierUI/Buttons/HeaderNavigation.swift` · Web: `<HeaderNavigation>`
 Takes: its buttons as content (‹ › in a `SeparatedButtons`, or a subagent view's ‹ Back).
 States: ‹ › with both on; with forward off.
-Use for: the glass capsule at the leading end of the main window's header (`PanelHeader.navigationButtons`): 36 pt tall (`ToolbarPillButton.toolbarHeight`), the buttons 3 pt in from its ends, `glassSurface(in: .capsule)`. Not for: a group of actions (that is `SeparatedButtons` on a glass capsule of its own).
+Use for: the glass capsule at the leading end of the main window's header (`PanelHeader.navigationButtons`) and of Settings' toolbar (whose item hides the toolbar's own glass, `sharedBackgroundVisibility(.hidden)`): 36 pt tall (`ToolbarPillButton.toolbarHeight`), the buttons 3 pt in from its ends, `glassSurface(in: .capsule)`. Not for: a group of actions (that is `SeparatedButtons` on a glass capsule of its own).
 
 ### SeparatedButtons
 Kind: Buttons · File: `macos/Sources/CarrierUI/Buttons/SeparatedButtons.swift` · Web: `<SeparatedButtons>`
@@ -270,7 +264,7 @@ Use for: the first step of the screen a stage's info button opens: three groups 
 Kind: Cards · File: `macos/Sources/CarrierUI/Cards/SettingsGroup.swift` · Web: `<SettingsGroup>`
 Takes: `id`, `title`, `footer`, `card` (false leaves the content on the panel's background, for content that is cards itself), `accessory` (a control at the right of the title), its rows as content, `.icon(image)` (a mark before the title: a host's icon over its projects), and `.below { }` (an action under the card, outside the grid and before the footer: Add Remote Host under its list).
 States: normal; with a footer; with an icon; with an accessory; without the card; with an action below.
-Use for: a group of rows of a Settings page: a small uppercase title over a card, or a section of a form. Not for: a card inside another card (pass `card: false`), and a list of things that open a screen of their own (that is a card of `NavigationRow`).
+Use for: a group of rows of a Settings page: a small uppercase title over a card, or a section of a form. A row's content that scrolls sideways takes `settingsFlushSides()`: no room at its sides, so it is cut at the card's edge (it keeps that room at the ends by reading `\.settingsFlushInset`). Not for: a card inside another card (pass `card: false`), and a list of things that open a screen of their own (that is a card of `NavigationRow`).
 
 ### SettingsTabCard
 Kind: Cards · File: `macos/Sources/CarrierUI/Cards/SettingsTabCard.swift` · Web: `<SettingsTabCard>`
@@ -300,7 +294,7 @@ Use for: the facts of a card that opens on a row: a path or branch cut in the mi
 Kind: Cards · File: `macos/Sources/CarrierUI/Cards/CodeBlockView.swift` · Web: `<CodeBlockView>`
 Takes: `name`, `file`, `code`, `copyText`, `isDiff`, `runs`, `diffLines`, `monospace`, `foldAfter`, `spare`.
 States: normal; a diff; folded (a long block under Show more lines); hover (Copy shows, live).
-Use for: a fenced block of an agent's message, coloured by what each piece of code is. Not for: a line of output (that is `MonoLines`).
+Use for: a fenced block of an agent's message, coloured by what each piece of code is, and the raw text of a tool or of a failed turn. Not for: a line of output (that is `MonoLines`).
 
 ### HoverCard
 Kind: Cards · File: `macos/Sources/CarrierUI/Cards/HoverCard.swift` · Web: `<HoverCard>` around a row
@@ -348,7 +342,7 @@ Use for: a capsule with a word in it: the state is never the colour alone. Not f
 Kind: Feedback · File: `macos/Sources/CarrierUI/Feedback/BannerView.swift` · Web: `<Banner>`
 Takes: `title`, `detail`, `hint`, `tint`, `account`, `copyDetails` (nil leaves the button out), `retry` (nil makes it a record).
 States: error; warning; record (no retry).
-Use for: a failed turn or a refused send, as a `NoticeCard`. Not for: a notice that is not a failure (that is `NoticeCard`).
+Use for: a refused send, or a failed turn in an agent's transcript, as a `NoticeCard`. Not for: a failed turn of the conversation (that is a cut, `ContextCutDivider`) or a notice that is not a failure (that is `NoticeCard`).
 
 ### EmptyStateView
 Kind: Feedback · File: `macos/Sources/CarrierUI/Feedback/EmptyStateView.swift` · Web: `<EmptyState>`
@@ -563,8 +557,8 @@ Use for: the top row of the main window's detail column, in place of a system to
 ### SidebarSplit
 Kind: Layout · File: `macos/Sources/CarrierUI/Layout/SidebarSplit.swift` · Web: none (a flex row with a resizable first column)
 Takes: `shown` (the sidebar in or out of the window), `width` (what the sidebar opens at, kept inside `SidebarStore.widthRange`), `resized` (told the width once, when a drag of the divider ends, to keep it) and the `sidebar` and `detail` views, one view each. It reads no preference.
-States: normal (the gap between the sidebar and the card is the divider, nothing drawn in it); closed (only the detail, the sidebar slid out of the window's left edge).
-Use for: the main window's two columns (`PanelView`), in place of `NavigationSplitView`, whose sidebar paints its own glass and leaves a seam. It draws no surface: the window's one surface (`PanelBackground`) is under both columns. The sidebar is laid out at its final width and only slid, by one animated value (`reveal`, `.smooth(duration: 0.25)`, none with Reduce Motion), so its rows are not laid out at each step; the detail takes what it leaves and keeps 560 pt in a narrow window (`SidebarStore.shownWidth`; the sidebar never goes under 280). The divider is the 8 pt gap at the sidebar's right edge: the resize cursor, a drag that follows the pointer, and for VoiceOver an adjustable value (20 pt a step); it takes no pointer while the sidebar is hidden. A sidebar that is out for good takes no focus and is hidden from VoiceOver; in the tree it is labelled "Sidebar". Not for: Settings' window, which keeps its `NavigationSplitView`.
+States: normal (the gap between the sidebar and the card is the divider, nothing drawn in it); closed (only the detail, the sidebar invisible under it).
+Use for: the main window's two columns (`PanelView`), in place of `NavigationSplitView`, whose sidebar paints its own glass and leaves a seam. It draws no surface: the window's one surface (`PanelBackground`) is under both columns. The sidebar is laid out at its final width and never moves, so its rows are not laid out at each step: hiding it, it fades out, shrinks to 90% and blurs 16 pt in 0.15 s while the detail grows over it (one animated value, `reveal`, `.smooth(duration: 0.25)`; none of it with Reduce Motion); the detail takes the whole width and keeps 560 pt in a narrow window (`SidebarStore.shownWidth`; the sidebar never goes under 280). The divider is the 8 pt gap at the sidebar's right edge: the resize cursor, a drag that follows the pointer, and for VoiceOver an adjustable value (20 pt a step); it takes no pointer while the sidebar is hidden. A sidebar that is out for good takes no focus and is hidden from VoiceOver; in the tree it is labelled "Sidebar". Not for: Settings' window, which keeps its `NavigationSplitView`.
 
 ### PanelCard
 Kind: Layout (a modifier, `.panelCard(_:)`) · File: `macos/Sources/CarrierUI/Modifiers/PanelCard.swift` · Web: none (a card with a radius and an optional border)
@@ -756,7 +750,7 @@ Use for: the picture of a theme wherever one is shown, the gallery of themes fir
 Kind: Selects · File: `macos/Sources/CarrierUI/Selects/ThemeGallery.swift` · Web: `<ThemeGallery>`
 Takes: `cells` (`ThemeCell`: an id, the name it goes by and the theme drawn), `chosen` (a cell's id), `action` (the id picked).
 States: normal (the chosen cell with the accent's edge and a tick before its name, and a ring inside the edge while the gallery has the keyboard); long (forty cells: three rows, half a column cut at the right edge, the forward arrow); at the end (the last column whole, the back arrow only); with a leading cell (the terminal's: the first cell draws a theme under "Same as app" and is the chosen one); hover and focus (live).
-Use for: choosing one theme among many: cells of the theme's tile (`ThemeTile`, in the version the window shows) with the name under it, in three fixed rows that fill column by column and scroll sideways, so the page's height does not change with the number of themes; the arrows at the sides scroll by three columns and hide at the ends; up and down move a cell inside a column and left and right one column (`themeGalleryMove`), choosing as they go and scrolling until the cell is whole. The piece draws the cells it is given, so a leading cell is only a cell the caller puts first: the terminal's page builds its list with `terminalThemeCells` (`CarrierCore/Theme`), whose first cell is the app's theme with the words "Same as app" and which is the chosen one while the terminal has no theme of its own. Not for: a choice among a few words (that is `SelectMenu` or `SegmentedChoice`).
+Use for: choosing one theme among many: cells of the theme's tile (`ThemeTile`, in the version the window shows) with the name under it, in three fixed rows that fill column by column and scroll sideways, so the page's height does not change with the number of themes; the arrows at the sides (36 pt glass circles) scroll by three columns and hide at the ends; in a card it takes `settingsFlushSides()`, so cells are cut at the card's edge; up and down move a cell inside a column and left and right one column (`themeGalleryMove`), choosing as they go and scrolling until the cell is whole. The piece draws the cells it is given, so a leading cell is only a cell the caller puts first: the terminal's page builds its list with `terminalThemeCells` (`CarrierCore/Theme`), whose first cell is the app's theme with the words "Same as app" and which is the chosen one while the terminal has no theme of its own. Not for: a choice among a few words (that is `SelectMenu` or `SegmentedChoice`).
 
 ### SkillPicker
 Kind: Selects · File: `macos/Sources/CarrierUI/Selects/SkillPicker.swift` · Web: `<SkillPicker>`
@@ -849,7 +843,7 @@ It takes any shape that is insettable (`.capsule`, `.circle`, `.rect(cornerRadiu
 `edge: false` is for a backdrop that has no outline of its own (the sidebar's fallback under a pinned header).
 Terminal translucency (`appearance.translucent`, `terminal.opacity`) is a different thing and stays separate: a terminal pane is always a card of its own, even with Cards off (`terminalSurfaceCard`, shared with the Settings previews), and it obeys Glass through `glassSurface` with the same `CardGlass.veil` as the page's card: Glass off is the theme's opaque colour under a 1 pt hairline; Glass on is the system's glass (its rim of light) with the pane painting the theme's colour at the person's opacity over it, so nothing blurs over the text; the pane is kept 2 pt in from the card's edge (`TerminalSurfaceCard.rim`) so its tone does not hide the glass's rim. The tab strip and the Terminal page's header rest on the window, not on the terminal's tone, and the card starts 8 pt below the header's row so the header's buttons have as much room under them as over them.
 The message box's flat fill is a notch darker than the window in the dark scheme (black at 22 %), not a lighter one.
-Work the agent did (calls, thoughts, messages, an error) is drawn with the chat's views (`ChatToolGroupView`, `MarkdownView`, `FailureBannerView`) wherever it shows; do not draw a second tool card.
+Work the agent did (calls, thoughts, messages, an error) is drawn with the chat's views (`ChatToolGroupView`, `MarkdownView`, `FailureBannerView`) wherever it shows; do not draw a second tool card. In the conversation itself a failed turn is a cut, not a banner.
 
 - **The line on top is 30 pt**: a 16 pt lead (`Disc`: green tick, orange or red "!", a turning ring, a hollow ring), a bold title, a quiet summary (12.5 pt, `secondary`), what is at the right that never moves (a time in `tertiary`, a `PullRequestChip`) and a `CardChevron` (9 pt, right when folded, 90° when open).
 - **Kind chip (`KindChipView`)**: a small capsule on the live line of a call group (`ChatToolGroupView`) that names what the agent is waiting on (Thinking, Read, Search, Edit, Shell, an MCP server's name, subagents, or Needs you).
@@ -875,7 +869,7 @@ Work the agent did (calls, thoughts, messages, an error) is drawn with the chat'
 - **A row that opens or links is one click target as a whole**: a 4 % fill under the pointer, and no lone small icon as the only way in.
   A `Button` or a `Link`, never only `.onTapGesture`: a tap gesture is not reachable with the keyboard.
 - **An arrow that says "this opens GitHub" shows under the pointer**, not all the time.
-- **A notice about an account wears its mark before the title** (`NoticeCard(account:)`, which takes an `AccountMark`; the failed turn's banner), only when the account has an icon, a color or a label; one with none shows the title alone, as the footer of an answer does.
+- **A notice about an account wears its mark before the title** (`NoticeCard(account:)`, which takes an `AccountMark`; the refused send's banner), only when the account has an icon, a color or a label; one with none shows the title alone, as the footer of an answer does.
 - **Say a kind in a word, not in a dot** (`BLOCKER`, `SUGGESTION`): a colour alone is not read by everyone.
 - **Open and fold a card with `flipCard`**: smooth, and none with Reduce Motion.
 - **One thing, one card**: what a card's rows were checked by is its foot (a line under a divider), not a second card under it.
@@ -901,12 +895,13 @@ A feed that is a column of the window (the Agent output of an epic) is not made 
 - **Nothing is pinned over a feed that has no background**: the rows would scroll under its text.
 - **The column is as wide as the chat's message width** (`appearance.messageWidth`), never a fixed one.
 - **The text of a message (the agent's answer, the person's bubble) takes `.chatText()`, not `.scaledFont`**: its size and line spacing are the chat's own, which the app's text size does not multiply (the person's bubble and a subagent's brief pass `bubble: true`: they add no room between lines at Normal), and the gap between messages is `MessageSpacing.gap`, not the density. A font outside `ScaledFont.swift` still cannot be built from a number: use `Font.chat` / `NSFont.chat`.
-- **What ends a feed (a stop that needs a person) is a `NoticeCard` as its last element**, never pinned: orange for what needs a person and red for what failed.
+- **What ends the feed of an epic (a stop that needs a person) is a `NoticeCard` as its last element**, never pinned: orange for what needs a person and red for what failed.
 - **A row of a session's feed (`FeedRowView`) is `Equatable` and its `==` lists everything it draws**: a new input goes into `==`, or its change is not drawn.
   What a row asks of the conversation (Continue, Try again) comes from `\.feedActions`, a value that is equal at every pass, never from a closure made in the parent's body: a different closure each pass draws every row again.
 - **Every `NoticeCard` is glass filled with its own colour** (the closed-session notice's look) and nothing else: no edge, no neutral dark variant; the colour and the badge say what it is (red for what failed, orange for what needs a person, grey for what is only held or kept). It goes through `glassSurface`, so Flat draws it as a quiet fill.
-- **A problem the person is told of in a session or in a new one is `ProblemNotice`** (orange for what is theirs to solve: a refusal of the host, a name that cannot be used, no provider ready, a host older than the app (also over every page of Settings); red for what failed: a session that could not be read, a dictation, a folder), or `BannerView` for a refused send or a failed turn (it adds Try again and the line that says where to sign in); never a plain coloured line under the box.
-  Every message of the conversation that is not a message is one `NoticeCard`. `splitNotice` breaks a sentence into title and detail. `--fixture` has the session "Notices" (`NoticesGalleryView`) with all of them at once, to look at a change to one beside the rest.
+- **A problem the person is told of in a session or in a new one is `ProblemNotice`** (orange for what is theirs to solve: a refusal of the host, a name that cannot be used, no provider ready, a host older than the app (also over every page of Settings); red for what failed: a session that could not be read, a dictation, a folder), or `BannerView` for a refused send (it adds Try again and the line that says where to sign in); never a plain coloured line under the box.
+  Something that happened to the conversation (a context cut, a stopped turn, a failed one, a lost conversation, a fork) is a cut, `ContextCutDivider`: a line across with a glass capsule, its way out (Continue, Try again) inside the capsule; every other message of the conversation that is not a message is one `NoticeCard`.
+  A cut that happens while it is watched comes in with `CutEntrance` (as the switch of agent does), never one of the history, and not with Reduce Motion. `splitNotice` breaks a sentence into title and detail. `--fixture` has the session "Notices" (`NoticesGalleryView`) with all of them at once, to look at a change to one beside the rest.
   What is left as a line on purpose: Settings' `ProblemLine`, the dictation widget's own notices, the sidebar's blocks (a narrow column) and the text inside a row of a list.
 - **Background processes are a segment in the window header and a list under it (`BackgroundSegment`, `ProcessesListPopover`)**, never a card over the message box: the segment after the Subagents one in the header's capsule (`SessionHeaderCluster`, 36 pt, one glass capsule for both, a hairline between them), with the prompt glyph (`Glyph(.terminal, size: 12)`), the number running and the check and number ended, drawn while the view has a process that runs or ended and counting only the processes that view launched.
   It follows the Subagents segment's rules (accent while any runs, grey otherwise, the red dot after a failure) except that it never moves the arc, even with Reduce Motion off, so nothing in it reads as the model working; its tooltip and VoiceOver say "Processes, 1 running, 2 ended".
@@ -917,7 +912,7 @@ A feed that is a column of the window (the Agent output of an epic) is not made 
 - **The header's terminal button is `AppIcon.squareTerminal`** (a square with a prompt: it opens the session's terminal drawer), so it is not read as the Processes button next to it, whose glyph is the bare prompt (`AppIcon.terminal`, which also stands for a shell command everywhere else).
 - **The actions of a `NoticeCard` are `NoticeActionStyle`, never the accent**: the accent the person chose does not read on the card's glass (violet on grey was 2.7:1). The main action is the card's own colour (lighter on dark, deeper on light) on a pill of that colour; the quiet one (Copy details, the cross that drops a queued message) is near-primary words with a pill under the pointer. The card hands its colour down in `noticeTint`. Its detail and hint are `primary` at 78 %, not `secondary`.
 - **Links in a header are `ToolbarPillButton`s on one glass capsule** (Settings' toolbar: the item hides the toolbar's own glass, `sharedBackgroundVisibility(.hidden)`).
-- **The header's glass is capsules, not the system's toolbar.** ‹ › (or a subagent view's ‹ Back), the Subagents and Processes segments (one capsule) and the terminal button each sit in a `.glassSurface(in: .capsule)` of the same height; the sidebar's and the inspector's buttons are `IconButton`s with no glass under them. Settings' own toolbar stays flat.
+- **The header's glass is capsules, not the system's toolbar.** ‹ › (or a subagent view's ‹ Back), the Subagents and Processes segments (one capsule) and the terminal button each sit in a `.glassSurface(in: .capsule)` of the same height; the sidebar's and the inspector's buttons are `IconButton`s with no glass under them. Settings' toolbar wears the same ‹ › capsule.
 - **A screen with several actions puts them in the toolbar through `SettingsHeaderButtons`** (`settingsHeaderButtons` in the environment: `set(owner, [(button, run)])` when it appears and whenever a button's state changes, `clear(owner)` when it goes), which draws a `ToolbarPillButton` on its own glass capsule for each (Watching's Check now and Watch a project…; a project's page has Pin, a toggle whose icon takes the accent while it is on, and New session here, the screen's one main action, `primary`, on accent glass); a single toggle is `SettingsHeaderAction` (the Projects list's Add project). Not buttons in the page's first row.
 
 ## Lines
@@ -946,7 +941,7 @@ Every `Glyph` is drawn again when either changes; for SF Symbols the weight is t
 A solid icon (`.warningFilled`, `.playFilled`) is a filled file where the set has one (Tabler), a filled outline where that stays readable (Lucide's play and stop) and an outline where it does not.
 
 What the system draws stays in SF Symbols whatever the set is, so that it looks like the rest of the Mac.
-That is the window's toolbar (‹ ›, ⋯ and the Back and Forward of Settings), the items of any menu (the status item's, a context menu, the composer's pop-ups), the menu bar's icon, the check and chevrons of a select and the disclosure of a list.
+That is the window's toolbar (⋯ and the like), the items of any menu (the status item's, a context menu, the composer's pop-ups), the menu bar's icon, the check and chevrons of a select and the disclosure of a list.
 The item of a menu and the native button of the window's toolbar are `Label("Reveal", systemIcon: .folder)`.
 The system draws their images, so they take the icon's SF Symbol, and a `Label(icon:)` there would lose its image.
 The glass pills of the toolbar (`ToolbarPillButton`, `ToolbarGlassIconButton`) are ours and use `AppIcon`.

@@ -1,6 +1,6 @@
 # 0081 - A host says when its projects change
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-08
 
 ## Context

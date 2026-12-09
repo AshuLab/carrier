@@ -1,6 +1,6 @@
 # 0078 - The sidebar shows the sessions of every host
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-07
 
 ## Context

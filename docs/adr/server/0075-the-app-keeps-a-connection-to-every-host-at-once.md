@@ -1,6 +1,6 @@
 # 0075 - The app keeps a connection to every host at once
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-06
 
 ## Context

@@ -1,6 +1,6 @@
 # 0077 - A session is named by its host and its id
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-07
 
 ## Context

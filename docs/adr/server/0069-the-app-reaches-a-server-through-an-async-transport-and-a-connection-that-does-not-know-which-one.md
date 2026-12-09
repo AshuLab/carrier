@@ -1,6 +1,6 @@
 # 0069 - The app reaches a server through an async transport and a connection that does not know which one
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-04
 
 ## Context

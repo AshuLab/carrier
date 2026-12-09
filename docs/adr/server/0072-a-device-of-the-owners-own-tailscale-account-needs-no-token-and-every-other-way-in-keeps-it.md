@@ -1,6 +1,6 @@
 # 0072 - A device of the owner's own Tailscale account needs no token, and every other way in keeps it
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-05
 
 ## Context

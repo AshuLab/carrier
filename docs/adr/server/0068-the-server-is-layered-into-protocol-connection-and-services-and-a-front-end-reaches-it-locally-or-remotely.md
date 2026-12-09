@@ -1,6 +1,6 @@
 # 0068 - The server is layered into protocol, connection and services, and a front-end reaches it locally or remotely
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-04
 
 ## Context

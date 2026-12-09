@@ -1,6 +1,6 @@
 # 0071 - The app reads projects and folders from the server in use, and never from this Mac's disk
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-05
 
 ## Context

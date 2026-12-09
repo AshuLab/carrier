@@ -1,6 +1,6 @@
 # 0079 - A host says its own models and accounts
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-07
 
 ## Context

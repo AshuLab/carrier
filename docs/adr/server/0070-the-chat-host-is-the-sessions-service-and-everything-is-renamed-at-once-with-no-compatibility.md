@@ -1,6 +1,6 @@
 # 0070 - The chat host is the sessions service, and everything is renamed at once with no compatibility
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-04
 
 ## Context

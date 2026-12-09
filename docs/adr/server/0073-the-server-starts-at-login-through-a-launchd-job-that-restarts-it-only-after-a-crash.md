@@ -1,6 +1,6 @@
 # 0073 - The server starts at login through a launchd job that restarts it only after a crash
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-05
 
 ## Context

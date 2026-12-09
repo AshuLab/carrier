@@ -1,6 +1,6 @@
 # 0076 - The sessions service pushes change notices and the client pulls the state
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-06
 
 ## Context

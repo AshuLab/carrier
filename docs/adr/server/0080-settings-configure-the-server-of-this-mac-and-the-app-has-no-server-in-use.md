@@ -1,6 +1,6 @@
 # 0080 - Settings configure the server of This Mac, and the app has no server in use
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-08
 
 ## Context

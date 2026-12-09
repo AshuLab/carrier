@@ -1,6 +1,6 @@
 # 0074 - Project requests follow one naming convention, break the old names at once, and the server owns what a project holds
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-06
 
 ## Context

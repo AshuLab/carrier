@@ -58,7 +58,7 @@ const olderThan = (found: string, floor: string) => {
 
 /** Why a session with these options may not delegate, in words for the agent, or undefined when it may: it needs options on the scale, whatever the mode, and a Codex app-server of the floor or later. */
 export function delegationRefusal(harness: string, options: Record<string, string>, appServerVersion?: string): string | undefined {
-  if (!isScaleHarness(harness)) return `A ${harness} session cannot delegate`;
+  if (!isScaleHarness(harness)) return `Sessions on ${harness === 'agy' ? 'Antigravity' : harness} cannot delegate`;
   const own = scaleOptions(harness, options);
   if (levelOf(harness, options) === undefined) return `This session's options (${Object.entries(own).map(([key, value]) => `${key} ${value}`).join(', ')}) are off the permission scale, so a child cannot be given a level`;
   if (harness === 'codex' && appServerVersion === undefined) return 'The version of this Codex app-server is not known, so delegation is not offered';

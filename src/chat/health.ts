@@ -29,8 +29,8 @@ export interface HealthProbes {
 export const realProbes: HealthProbes = {
   loggedIn: async (harness, { configDir, command }, timeoutMs) => {
     if (harness !== 'agy') return cliLoggedIn(harness, configDir, timeoutMs, command);
-    // `agy` has no status command: the doctor asks it for /usage, which costs nothing
-    const login = await agyLogin({ startAgy });
+    // `agy` has no status command: the doctor asks it for /usage, which is a model-free call but takes three seconds or so; it ends the probe at the limit
+    const login = await agyLogin({ startAgy }, { command, timeoutMs });
     if (login === 'unknown') throw new Error('could not tell whether agy is logged in');
     return login === 'in';
   },

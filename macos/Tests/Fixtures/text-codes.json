@@ -790,6 +790,12 @@
   "session.delegation.refused": {
     "params": {}
   },
+  "session.delegation.targetOffScale": {
+    "params": {
+      "agent": "example",
+      "harness": "example"
+    }
+  },
   "session.deleting": {
     "params": {}
   },

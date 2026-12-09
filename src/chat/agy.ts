@@ -1,4 +1,4 @@
-import { spawn } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
 import { createInterface } from 'node:readline';
 import { createScopedLogger } from '@ashulab/universal-logger';
 import { endGroup, resolveAgentBinary } from './group.ts';
@@ -20,8 +20,10 @@ const MODE_WIRE = Object.fromEntries(Object.entries(MODE_NAMES).map(([wire, name
 const LEVEL_ORDER = ['none', 'low', 'medium', 'high', 'xhigh', 'max'];
 /** What agy itself does, as opposed to a skill: the rest of its commands are the person's or a plugin's. */
 const BUILTIN_COMMANDS = new Set(['goal', 'compact', 'schedule', 'browser', 'plan', 'grill-me', 'teamwork', 'learn', 'boost', 'clear']);
-/** How long a cancel waits for the prompt to be there, which agy needs to take it, and how long the end of the turn after it. */
+/** How long a cancel waits for the first sign of the turn before it goes, and how long the end of the turn after it. Measured with agy 1.5.27: a cancel sent at once is taken and the turn ends in under two seconds, so these only guard a hung agy. */
 const CANCEL_SETTLE_MS = 15_000;
+/** How long agy has to start and open or resume a conversation: it answers in a second or two, and a hung one would hold `open` (and the options probe, which keeps its promise) for ever. */
+const START_LIMIT_MS = 45_000;
 
 /** The lines of one `agy acp` process. Absent from tests, where a script plays the server. */
 export type AgyTransport = {
@@ -37,6 +39,12 @@ export type AgyChatDeps = {
   resolve: (command: string | undefined, env: NodeJS.ProcessEnv) => string;
   /** Starts `<binary> acp` followed by `args`, as the leader of its own process group. */
   spawn: (binary: string, options: { cwd: string; env: NodeJS.ProcessEnv; args: string[] }) => AgyTransport;
+  /** Deletes a conversation agy saved, for a probe that never spoke: `session/new` writes one even when no turn follows. Never rejects. */
+  forget: (binary: string, env: NodeJS.ProcessEnv, nativeId: string) => Promise<void>;
+  /** How long `initialize` and the opening of the conversation may take. Default 45000. */
+  startLimitMs?: number;
+  /** How long a cancelled turn may take to end before the process is ended. Default 15000. */
+  cancelLimitMs?: number;
 };
 
 const ownGroup: AgyChatDeps['spawn'] = (binary, { cwd, env, args }) => {
@@ -57,11 +65,19 @@ const ownGroup: AgyChatDeps['spawn'] = (binary, { cwd, env, args }) => {
   };
 };
 
-export const realAgyDeps: AgyChatDeps = { resolve: (command, env) => resolveAgentBinary('agy', command, env), spawn: ownGroup };
+const forgetConversation: AgyChatDeps['forget'] = (binary, env, nativeId) =>
+  new Promise((done) => {
+    execFile(binary, ['conversations', 'clean', '--yes', nativeId], { env, timeout: 15_000 }, (error) => {
+      if (error !== null) log.warn('agy could not delete the conversation of a probe', { error: String(error) });
+      done();
+    });
+  });
+
+export const realAgyDeps: AgyChatDeps = { resolve: (command, env) => resolveAgentBinary('agy', command, env), spawn: ownGroup, forget: forgetConversation };
 
 export function agyChatRunner(deps: AgyChatDeps = realAgyDeps): ChatRunner {
   return {
-    async open({ folder, resume, fork, options = {}, command, launch = {}, env, mcp, instructions, child = false }) {
+    async open({ folder, resume, fork, options = {}, command, launch = {}, env, mcp, instructions, child = false, probe = false }) {
       let binary: string;
       try {
         binary = deps.resolve(command, env);
@@ -71,7 +87,7 @@ export function agyChatRunner(deps: AgyChatDeps = realAgyDeps): ChatRunner {
       }
       // agy's session ids cannot be cut at a turn: there is no fork to offer
       if (fork !== undefined) throw new ChatRefused('agent.forkFailed', 'Antigravity cannot fork a conversation', { agent: 'Antigravity' });
-      const conversation = new AgyConversation(options, binary, child);
+      const conversation = new AgyConversation(options, binary, child, probe);
       try {
         await conversation.start(deps, { folder, env, resume, launch, mcp, instructions });
       } catch (error) {
@@ -139,8 +155,17 @@ class AgyConversation implements ChatConversation {
   private usage: ChatUsage = {};
   private context: { used?: number; size?: number } = {};
   private opened = new Set<string>();
+  /** Set once the process has ended, on its own or by `close`: nothing is asked of it after that. */
+  private gone = false;
+  private probe: boolean;
+  /** Whether a turn was ever asked of this conversation. */
+  private spoke = false;
+  private stopping: Promise<void> | undefined;
+  private cancelLimitMs = CANCEL_SETTLE_MS;
+  private forget: (() => Promise<void>) | undefined;
 
-  constructor(chosen: Record<string, string>, binary: string, child: boolean) {
+  constructor(chosen: Record<string, string>, binary: string, child: boolean, probe: boolean) {
+    this.probe = probe;
     this.chosen = chosen;
     this.binary = binary;
     this.child = child;
@@ -151,7 +176,9 @@ class AgyConversation implements ChatConversation {
     this.transport = deps.spawn(this.binary, { cwd: folder, env, args: launch.launchArgs ?? [] });
     this.transport.onLine((line) => this.receive(line));
     this.transport.onExit(() => this.ended());
-    const hello = await this.request('initialize', { protocolVersion: 1, clientCapabilities: {} });
+    this.cancelLimitMs = deps.cancelLimitMs ?? CANCEL_SETTLE_MS;
+    const limit = deps.startLimitMs ?? START_LIMIT_MS;
+    const hello = await this.within(limit, this.request('initialize', { protocolVersion: 1, clientCapabilities: {} }));
     const version = text(hello?.agentInfo?.version);
     if (version !== AGY_ACP_VERSION) log.warn('agy is not the version this adapter was written against', { found: version, expected: AGY_ACP_VERSION });
     // over the pipe, so that the token is in neither `argv` nor a file
@@ -161,17 +188,22 @@ class AgyConversation implements ChatConversation {
     const params = { cwd: folder, mcpServers, ...(instructions !== undefined && canAppend && { _meta: { antigravity: { systemPrompt: { append: instructions } } } }) };
     let session: Wire;
     try {
-      session = resume === undefined ? await this.request('session/new', params) : await this.request('session/resume', { sessionId: resume, ...params });
+      session = await this.within(limit, resume === undefined ? this.request('session/new', params) : this.request('session/resume', { sessionId: resume, ...params }));
     } catch (error) {
       // -32000 is what it answers while nobody is logged in, at once and with no browser
       if ((error as { code?: unknown }).code === -32000) throw new ChatRefused('agent.notLoggedIn', 'Antigravity is not logged in; run "agy" once to log in', { agent: 'Antigravity' });
       throw error;
     }
     this.nativeId = resume ?? text(session.sessionId);
+    // a probe that opens a new conversation leaves an empty one on disk: it is the one thing of agy's this adapter deletes
+    if (this.probe && resume === undefined && this.nativeId !== undefined) this.forget = () => deps.forget(this.binary, env, this.nativeId!);
     this.read(session);
     // what the agent was asked to start with goes in before the first turn: the session opens on the user's own settings
     for (const [id, value] of [['model', this.chosen.model], ['effort', this.chosen.effort], ['permissionMode', this.chosen.permissionMode]] as const) {
-      if (value !== undefined && value !== '') await this.setOption(id, value);
+      if (value === undefined || value === '') continue;
+      // an effort stored for a model that has levels, kept after the person moved to one that has none, no longer applies: it is not a mistake
+      if (id === 'effort' && !this.options.some((option) => option.id === 'effort')) continue;
+      await this.setOption(id, value);
     }
   }
 
@@ -205,6 +237,7 @@ class AgyConversation implements ChatConversation {
 
   private startTurn(prompt: string) {
     this.turning = true;
+    this.spoke = true;
     this.prompted = false;
     this.usage = {};
     this.context = {};
@@ -213,7 +246,8 @@ class AgyConversation implements ChatConversation {
     this.request('session/prompt', { sessionId: this.nativeId, prompt: [{ type: 'text', text: prompt }] }).then(
       (result) => this.finish(result),
       (error) => {
-        if (this.closing) return;
+        // the process ending on its own has said so already, with the end of the turn
+        if (this.closing || !this.turning) return;
         log.error('agy did not run the turn', error);
         this.flush();
         this.emit({ kind: 'error', text: 'Antigravity did not run the turn' }, { kind: 'turn_end', outcome: 'error', model: this.model });
@@ -225,29 +259,33 @@ class AgyConversation implements ChatConversation {
   answer(approvalId: string, choiceId: string) {
     const ask = this.pending.get(approvalId);
     if (ask === undefined) throw new ChatRefused('agent.approval.notPending', 'That approval is not pending any more');
-    if (!(choiceId in ask.replies)) throw new ChatRefused('agent.approval.choiceUnknown', 'That is not one of the choices');
+    if (!Object.hasOwn(ask.replies, choiceId)) throw new ChatRefused('agent.approval.choiceUnknown', 'That is not one of the choices');
     this.pending.delete(approvalId);
     this.emit({ kind: 'approval_answered', approvalId, choiceId });
     this.respond(ask.requestId, ask.replies[choiceId]);
   }
 
-  async interrupt() {
-    if (!this.turning) return;
+  /** One stop at a time: a second press joins the first. */
+  interrupt(): Promise<void> {
+    if (!this.turning) return Promise.resolve();
+    return (this.stopping ??= this.stop().finally(() => (this.stopping = undefined)));
+  }
+
+  private async stop() {
     this.denyPending();
-    // agy drops a cancel that arrives before it has taken the prompt: give it the moment it needs
+    // agy takes a cancel sent at once, but a turn that has said nothing yet gets a moment to be there
     for (let waited = 0; !this.prompted && this.turning && waited < 2_000; waited += 50) await new Promise((resolve) => setTimeout(resolve, 50));
     if (!this.turning) return;
     this.notify('session/cancel', { sessionId: this.nativeId });
-    for (let waited = 0; this.turning && waited < CANCEL_SETTLE_MS; waited += 50) await new Promise((resolve) => setTimeout(resolve, 50));
-    if (this.turning) {
-      // it did not end the turn: the process goes, which is the end of it
-      log.warn('agy did not end a cancelled turn in time');
-      await this.close();
-      this.flush();
-      this.emit({ kind: 'turn_end', outcome: 'interrupted', model: this.model });
-      this.turning = false;
-      for (const listener of this.endListeners) listener();
-    }
+    for (let waited = 0; this.turning && waited < this.cancelLimitMs; waited += 50) await new Promise((resolve) => setTimeout(resolve, 50));
+    if (!this.turning) return;
+    // it did not end the turn: the process goes, which is the end of it, and the person is told why the session closes
+    log.warn('agy did not end a cancelled turn in time');
+    this.turning = false;
+    await this.close();
+    this.flush();
+    this.emit({ kind: 'error', text: 'Antigravity did not stop in time, so its process was ended' }, { kind: 'turn_end', outcome: 'interrupted', model: this.model });
+    for (const listener of this.endListeners) listener();
   }
 
   async setOption(id: string, value: string) {
@@ -279,9 +317,11 @@ class AgyConversation implements ChatConversation {
   async close() {
     if (this.closing) return;
     this.closing = true;
+    this.gone = true;
     this.denyPending();
     this.rejectWaiting();
     if (this.transport?.pid !== undefined) await endGroup(this.transport.pid);
+    if (!this.spoke) await this.forget?.();
   }
 
   onEvent(listener: (event: ChatEvent) => void) {
@@ -307,6 +347,7 @@ class AgyConversation implements ChatConversation {
   }
 
   private ended() {
+    this.gone = true;
     this.rejectWaiting();
     if (this.closing) return;
     // The process ended on its own: that is the end of the turn that was running.
@@ -317,9 +358,17 @@ class AgyConversation implements ChatConversation {
     for (const listener of this.endListeners) listener();
   }
 
+  /** `promise`, or a rejection when it takes longer than `ms`. */
+  private within<T>(ms: number, promise: Promise<T>): Promise<T> {
+    let timer: NodeJS.Timeout | undefined;
+    const late = new Promise<never>((_, reject) => (timer = setTimeout(() => reject(new Error(`agy did not answer in ${ms / 1000} s`)), ms)));
+    return Promise.race([promise, late]).finally(() => clearTimeout(timer));
+  }
+
   private request(method: string, params: unknown) {
     const id = this.nextId++;
     return new Promise<any>((resolve, reject) => {
+      if (this.gone) return reject(new Error('The agy process ended'));
       this.waiting.set(id, { resolve, reject });
       this.transport.write(JSON.stringify({ jsonrpc: '2.0', id, method, params }));
     });
@@ -458,8 +507,8 @@ class AgyConversation implements ChatConversation {
     if (this.context.used !== undefined) usage.contextTokens = this.context.used;
     if (this.context.size !== undefined) usage.contextWindow = this.context.size;
     const events: ChatEvent[] = [];
-    // `refusal` is what it says when the account has no quota left; the person is told, and the reset is not known
-    if (reason === 'refusal') events.push({ kind: 'error', text: 'Antigravity refused the turn: the account is out of quota', reason: 'usage_limit' });
+    // `refusal` is agy's word for a turn it will not run; T3 Code reads it as a quota that ran out, which was not seen here, so no reset or limit is claimed
+    if (reason === 'refusal') events.push({ kind: 'error', text: 'Antigravity refused the turn (it does so when the account is out of quota, and when the model declines)' });
     else if (reason !== 'end_turn' && reason !== 'cancelled') events.push({ kind: 'error', text: `The turn ended with "${reason ?? 'no reason'}"` });
     const outcome = reason === 'end_turn' ? 'ok' : reason === 'cancelled' ? 'interrupted' : 'error';
     this.turning = false;

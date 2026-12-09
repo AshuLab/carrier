@@ -81,7 +81,7 @@ Blocking or interrupting an open session because a check failed.
 
 Notifications of a check that changes while the app is in the background.
 
-Antigravity in the chat (it is not offered there); the doctor's Antigravity probe stays part of the engine's layer.
+Antigravity's probe is the doctor's own (`agy -p /usage`), run by the chat host for an `agy` account since the chat offers it; it takes about three seconds, inside the five of the limit.
 
 ## Open questions
 

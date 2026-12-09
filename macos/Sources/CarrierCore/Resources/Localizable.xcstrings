@@ -80590,6 +80590,23 @@
         }
       }
     },
+    "text.session.delegation.targetOffScale %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The agent \"%1$@\" runs on %2$@, which has no permission levels, so a session cannot delegate to it"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El agente \"%1$@\" corre en %2$@, que no tiene niveles de permiso, así que una sesión no puede delegarle"
+          }
+        }
+      }
+    },
     "text.session.deleting": {
       "extractionState": "manual",
       "localizations": {

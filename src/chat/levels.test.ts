@@ -99,7 +99,8 @@ test('delegation is refused only for what the mechanism cannot do: options off t
   expect(delegationRefusal('codex', codex('read-only', 'never'), '0.130.0')).toBeUndefined();
   expect(delegationRefusal('claude', claude('bypassPermissions'))).toMatch(/off the permission scale/);
   expect(delegationRefusal('codex', codex('danger-full-access', 'on-request'), '0.130.0')).toMatch(/off the permission scale/);
-  expect(delegationRefusal('gemini', {})).toBe('A gemini session cannot delegate');
+  expect(delegationRefusal('gemini', {})).toBe('Sessions on gemini cannot delegate');
+  expect(delegationRefusal('agy', {})).toBe('Sessions on Antigravity cannot delegate');
   expect(delegationRefusal('codex', {})).toMatch(/not known/);
   expect(delegationRefusal('codex', {}, '0.121.9')).toMatch(/older than 0.122.0/);
 });

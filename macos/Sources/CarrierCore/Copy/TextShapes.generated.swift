@@ -199,6 +199,7 @@ session.closed||=
 session.command.unknown||=
 session.delegation.offScale||=
 session.delegation.refused||=
+session.delegation.targetOffScale||=agent:s harness:s
 session.deleting||=
 session.deliveryFailed||=
 session.fetch.failed||=

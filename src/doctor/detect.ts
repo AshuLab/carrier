@@ -63,7 +63,7 @@ export const realMachine: Machine = {
       execFile(command, ['--version'], { timeout: 5_000 }, (error, stdout) => resolve(error === null ? stdout.split('\n')[0]?.trim() || undefined : undefined)),
     ),
   login: async (harness, configDir, command) => {
-    if (harness === 'agy') return agyLogin({ startAgy });
+    if (harness === 'agy') return agyLogin({ startAgy }, { command });
     return (await cliLoggedIn(harness, configDir, undefined, command)) ? 'in' : 'out';
   },
   localModels: (local) => listLocalModels(local),

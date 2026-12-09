@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { AGY_ACP_VERSION, agyChatRunner, familiesOf, type AgyTransport } from './agy.ts';
+import { AGY_ACP_VERSION, agyChatRunner, familiesOf, type AgyChatDeps, type AgyTransport } from './agy.ts';
 import { ChatRefused, type ChatEvent } from './runner.ts';
 
 // The adapter against a script that plays `agy acp` as agy 1.5.27 answered it (docs/research/antigravity-chat.md): only the transport is faked.
@@ -46,8 +46,10 @@ function server(options: { answers?: Record<string, (params: any) => unknown>; a
   return { transport, written };
 }
 
-const open = (script: ReturnType<typeof server>, args: Parameters<ReturnType<typeof agyChatRunner>['open']>[0] extends infer A ? Partial<A> : never = {}) =>
-  agyChatRunner({ resolve: () => 'agy', spawn: () => script.transport }).open({ folder: '/work', env: {}, ...args });
+const forgotten: string[] = [];
+const deps = (script: ReturnType<typeof server>, more: Partial<AgyChatDeps> = {}): AgyChatDeps => ({ resolve: () => 'agy', spawn: () => script.transport, forget: async (_binary, _env, id) => void forgotten.push(id), ...more });
+const open = (script: ReturnType<typeof server>, args: Parameters<ReturnType<typeof agyChatRunner>['open']>[0] extends infer A ? Partial<A> : never = {}, more: Partial<AgyChatDeps> = {}) =>
+  agyChatRunner(deps(script, more)).open({ folder: '/work', env: {}, ...args });
 
 const collect = (conversation: Awaited<ReturnType<typeof open>>) => {
   const events: ChatEvent[] = [];
@@ -197,14 +199,14 @@ test('a cancel ends the turn as interrupted once agy answers its prompt', async 
   expect(events.at(-2)).toEqual({ kind: 'assistant', text: 'wor' });
 });
 
-test('an account out of quota is a usage limit, and any other stop is an error', async () => {
-  for (const [stopReason, reason] of [['refusal', 'usage_limit'], ['max_tokens', undefined]] as const) {
+test('a refusal and any other stop but the end of the turn are an error', async () => {
+  for (const stopReason of ['refusal', 'max_tokens']) {
     const script = server({ after: { 'session/prompt': (_params, say) => say({ id: script.written.find((m) => m.method === 'session/prompt')!.id, result: { stopReason } }) } });
     const conversation = await open(script);
     const events = collect(conversation);
     conversation.send('go');
     await until(() => events.some((e) => e.kind === 'turn_end'));
-    expect(events.find((e) => e.kind === 'error')).toMatchObject(reason === undefined ? {} : { reason });
+    expect(events.find((e) => e.kind === 'error')).toBeDefined();
     expect(events.at(-1)).toMatchObject({ kind: 'turn_end', outcome: 'error' });
   }
 });
@@ -221,7 +223,7 @@ test('it resumes with session/resume and says it could not when agy does not kno
 test('no login is a refusal in words, a missing binary too, and a fork is not offered', async () => {
   const out = server({ answers: { 'session/new': () => Object.assign(new Error('Authentication required'), { code: -32000 }) } });
   await expect(open(out)).rejects.toMatchObject({ code: 'agent.notLoggedIn' });
-  await expect(agyChatRunner({ resolve: () => { throw new Error('none'); }, spawn: () => server().transport }).open({ folder: '/work', env: {} })).rejects.toMatchObject({ code: 'agent.notInstalled' });
+  await expect(agyChatRunner(deps(server(), { resolve: () => { throw new Error('none'); } })).open({ folder: '/work', env: {} })).rejects.toMatchObject({ code: 'agent.notInstalled' });
   await expect(open(server(), { fork: { nativeId: 's-1', turnId: 't' } })).rejects.toMatchObject({ code: 'agent.forkFailed' });
 });
 
@@ -242,6 +244,89 @@ test('a process that ends on its own ends the turn with an error and calls the e
   conversation.onEnd(() => ended++);
   conversation.send('go');
   script.transport.exit();
+  // the rejection of the prompt comes a tick later and must not say it again
+  await new Promise((resolve) => setTimeout(resolve, 10));
   expect(events.map((e) => e.kind)).toEqual(['error', 'turn_end']);
   expect(ended).toBe(1);
+  await expect(conversation.setOption('model', 'gemini-4-neon')).rejects.toThrow('ended');
+});
+
+test('a session that kept an effort and moved to a model with no levels opens again', async () => {
+  const script = server();
+  const conversation = await open(script, { options: { model: 'gemini-pro-orchestrator', effort: 'high', permissionMode: 'default' } });
+  expect(conversation.options.some((o) => o.id === 'effort')).toBe(false);
+  expect(script.written.filter((m) => m.method === 'session/set_config_option').map((m) => m.params.configId)).toEqual(['model', 'mode']);
+  // a level that the model does have but not this one is still a mistake of the config
+  await expect(open(server(), { options: { model: 'claude-sonnet-5-5', effort: 'xhigh' } })).rejects.toMatchObject({ code: 'agent.option.valueUnknown' });
+});
+
+test('a choice that is not one of the offered is refused, whatever the object it is looked up in has', async () => {
+  const script = server({ after: { 'session/prompt': (_p, say) => say({ id: 'r1', method: 'session/request_permission', params: { toolCall: { name: 'run_command' }, options: [{ optionId: 'allow', name: 'Allow', kind: 'allow_once' }] } }) } });
+  const conversation = await open(script);
+  const events = collect(conversation);
+  conversation.send('go');
+  await until(() => events.some((e) => e.kind === 'approval'));
+  for (const bad of ['constructor', '__proto__', 'toString']) expect(() => conversation.answer('r1', bad)).toThrow(ChatRefused);
+  expect(script.written.some((m) => m.id === 'r1')).toBe(false);
+});
+
+test('two presses of Stop are one cancel', async () => {
+  const script = server({ after: { 'session/prompt': (_p, say) => update(say, { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'a' } }) } });
+  const conversation = await open(script);
+  const events = collect(conversation);
+  conversation.send('go');
+  await until(() => events.some((e) => e.kind === 'delta'));
+  const first = conversation.interrupt();
+  const second = conversation.interrupt();
+  await until(() => script.written.some((m) => m.method === 'session/cancel'));
+  script.transport.say({ id: script.written.find((m) => m.method === 'session/prompt')!.id, result: { stopReason: 'cancelled' } });
+  await Promise.all([first, second]);
+  expect(script.written.filter((m) => m.method === 'session/cancel')).toHaveLength(1);
+  expect(events.filter((e) => e.kind === 'turn_end')).toHaveLength(1);
+});
+
+test('a cancel that agy does not answer ends the process and tells the person why, once', async () => {
+  const script = server({ after: { 'session/prompt': (_p, say) => update(say, { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'a' } }) } });
+  const conversation = await open(script, {}, { cancelLimitMs: 100 });
+  const events = collect(conversation);
+  let ended = 0;
+  conversation.onEnd(() => ended++);
+  conversation.send('go');
+  await until(() => events.some((e) => e.kind === 'delta'));
+  await Promise.all([conversation.interrupt(), conversation.interrupt()]);
+  expect(events.filter((e) => e.kind === 'turn_end')).toEqual([{ kind: 'turn_end', outcome: 'interrupted', model: 'gemini-4-neon' }]);
+  expect(events.filter((e) => e.kind === 'error')).toEqual([{ kind: 'error', text: 'Antigravity did not stop in time, so its process was ended' }]);
+  expect(ended).toBe(1);
+});
+
+test('an agy that never answers the start is given up on, and the open fails in words', async () => {
+  const script = server({ answers: { initialize: () => new Promise(() => {}) as never } });
+  // the fake answers synchronously, so this one never says anything at all
+  script.transport.write = () => {};
+  await expect(open(script, {}, { startLimitMs: 30 })).rejects.toMatchObject({ code: 'agent.startFailed' });
+});
+
+test('a probe deletes the empty conversation it made, and a conversation that spoke or was resumed is never deleted', async () => {
+  forgotten.length = 0;
+  const probe = await open(server(), { probe: true });
+  await probe.close();
+  expect(forgotten).toEqual(['s-1']);
+
+  forgotten.length = 0;
+  const script = server({ after: { 'session/prompt': (_p, say) => say({ id: script.written.find((m) => m.method === 'session/prompt')!.id, result: { stopReason: 'end_turn' } }) } });
+  const spoke = await open(script, { probe: true });
+  spoke.send('hi');
+  await spoke.close();
+  await (await open(server(), { probe: true, resume: 's-1' })).close();
+  await (await open(server())).close();
+  expect(forgotten).toEqual([]);
+});
+
+test('a refusal is told as it is, with no limit claimed', async () => {
+  const script = server({ after: { 'session/prompt': (_p, say) => say({ id: script.written.find((m) => m.method === 'session/prompt')!.id, result: { stopReason: 'refusal' } }) } });
+  const conversation = await open(script);
+  const events = collect(conversation);
+  conversation.send('go');
+  await until(() => events.some((e) => e.kind === 'turn_end'));
+  expect(events.find((e) => e.kind === 'error')).not.toHaveProperty('reason');
 });

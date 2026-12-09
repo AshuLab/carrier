@@ -40,6 +40,15 @@ With `request-review`, tried in a scratch folder (`agy acp --gemini-dir <folder>
 The `mode` option (`default`, `accept-edits`, `auto`, `plan`) is agy's own scale; the adapter names it `permissionMode` with Claude's ids (`acceptEdits`), so the message box's access slider draws it with no change in the app.
 `agy acp` takes `--dangerously-skip-permissions`; the chat does not pass it.
 
+## Measured while answering the review
+
+- A cancel sent at once, with no wait after the prompt, is taken: the prompt answers `cancelled` in under two seconds at 0, 50, 300 and 1500 ms (T3 Code's note that agy drops an early cancel was not seen with 1.5.27).
+  The adapter still gives a turn that has said nothing two seconds before it cancels, and ends the process when the turn is not over fifteen seconds after the cancel; those two numbers guard a hung agy and were not needed here.
+- `session/new` writes a conversation file (`conversations/<id>.db`) even when no turn follows, and `session/close` does not delete it.
+  The options probe (`probe: true` in `open`) therefore deletes its own empty conversation with `agy conversations clean --yes <id>`, and only that one: a conversation that was resumed or that took a turn is never deleted.
+- `refusal` is read by T3 Code as a quota that ran out; it was not seen here, so the adapter tells it as a refusal with no limit claimed.
+- `agy -p /usage`, the doctor's login probe, takes 3.1 to 3.5 s, inside the five seconds of the chat's health limit but not by much.
+
 ## What T3 Code does that this adapter does not
 
 - It sends `authenticate` before the session and runs `agy acp --login` itself, pasting the code back: this adapter uses the login the person already has, as the other two do.

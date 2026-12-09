@@ -413,6 +413,7 @@
   "text.session.closed": "This session is closed",
   "text.session.command.unknown": "This session does not list that command",
   "text.session.delegation.offScale": "This session's options are off the permission scale, so a child cannot be given a level",
+  "text.session.delegation.targetOffScale": "The agent \"{agent}\" runs on {harness}, which has no permission levels, so a session cannot delegate to it",
   "text.session.delegation.refused": "The session cannot delegate with those permissions",
   "text.session.deleting": "This session is being deleted",
   "text.session.deliveryFailed": "The message could not be delivered to the agent",

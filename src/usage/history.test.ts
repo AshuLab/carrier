@@ -60,13 +60,13 @@ const codexLog = (session: string, snapshots: { input: number; cached: number; o
   }),
 ];
 
-function insertChat(chat: ReturnType<typeof openChatDatabase>, o: { id: string; nativeId?: string | null; agent?: string; harness?: 'claude' | 'codex'; at?: number; model?: string | null; usage: Record<string, number> }) {
+function insertChat(chat: ReturnType<typeof openChatDatabase>, o: { id: string; nativeId?: string | null; agent?: string; harness?: 'claude' | 'codex' | 'agy'; at?: number; model?: string | null; usage: Record<string, number> }) {
   chat.insert(sessions).values({ id: o.id, agent: o.agent ?? 'claude', harness: o.harness ?? 'claude', folder: `/work/${o.id}`, nativeId: o.nativeId ?? null, createdAt: 1, lastActiveAt: 1 }).run();
   insertTurn(chat, { ...o, agent: o.agent ?? 'claude', harness: o.harness ?? 'claude', nativeId: o.nativeId ?? null });
 }
 
 /** A turn on a session that exists, with the harness, agent and conversation that ran it. */
-function insertTurn(chat: ReturnType<typeof openChatDatabase>, o: { id: string; nativeId: string | null; agent: string; harness: 'claude' | 'codex'; at?: number; model?: string | null; usage: Record<string, number> }) {
+function insertTurn(chat: ReturnType<typeof openChatDatabase>, o: { id: string; nativeId: string | null; agent: string; harness: 'claude' | 'codex' | 'agy'; at?: number; model?: string | null; usage: Record<string, number> }) {
   chat.insert(chatTurns).values({ sessionId: o.id, harness: o.harness, agent: o.agent, nativeId: o.nativeId, startedAt: o.at ?? NOW - HOUR, model: o.model === undefined ? 'claude-sonnet-4-5' : o.model, outcome: 'ok', durationMs: 1, toolCalls: 0, usage: o.usage }).run();
 }
 
@@ -544,6 +544,12 @@ test('Codex chat turns subtract the cached tokens from the input', async () => {
   const { chat, run } = setup();
   insertChat(chat, { id: 's1', harness: 'codex', agent: 'codex', model: 'gpt-5-codex', usage: { inputTokens: 1000, cachedInputTokens: 900, outputTokens: 20, reasoningOutputTokens: 5 } });
   expect((await run()).totals.tokens).toEqual({ input: 100, cachedInput: 900, cacheWrite: 0, output: 20, reasoning: 5 });
+});
+
+test('Antigravity chat turns keep the cache apart from the input and count the reasoning once, inside the output', async () => {
+  const { chat, run } = setup();
+  insertChat(chat, { id: 's1', harness: 'agy', agent: 'agy', model: 'gemini-4-neon', usage: { inputTokens: 100, cacheReadInputTokens: 900, cacheCreationInputTokens: 7, outputTokens: 20, thoughtTokens: 5 } });
+  expect((await run()).totals.tokens).toEqual({ input: 100, cachedInput: 900, cacheWrite: 7, output: 20, reasoning: 0 });
 });
 
 test('an epic run is read from the engine database by model, with the cost the CLI reported', async () => {

@@ -66,7 +66,7 @@ public func modelOptions(_ offer: AgentOffer?, bundle: Bundle? = nil, locale: Lo
     }
 }
 
-/// The models `agy models` prints (the chat host has no adapter for Antigravity, so it lists none): a first line "Fetching available models...", then
+/// The models `agy models` prints (a role names the full id, with the level in it, while the chat host lists families and levels apart): a first line "Fetching available models...", then
 /// `id<TAB>label` for each. A line with no tab is not a model.
 public func parseAgyModels(_ output: String) -> [ModelOption] {
     output.split(separator: "\n").compactMap { line in

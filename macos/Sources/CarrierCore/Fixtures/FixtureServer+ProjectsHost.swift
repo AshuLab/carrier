@@ -73,9 +73,6 @@ extension FixtureServer {
         case "getProjectIconImage":
             guard let path = request["path"] as? String else { return nil }
             return Self.answer(id, ["image": projectIconImage(of: path).map { $0 as Any } ?? NSNull()])
-        case "deleteProjectFolder":
-            guard let path = request["path"] as? String else { return nil }
-            return deleteProjectFolder(id, path: path)
         case "listWatchedRepos":
             return Self.answer(id, ["repos": watchedRepos, "engineRunning": engineRunning])
         case "watchProject", "unwatchProject":
@@ -127,38 +124,5 @@ extension FixtureServer {
         }
         if let previous, previous.contains("/") == false { try? FileManager.default.removeItem(atPath: iconsFolder + "/" + previous) }
         return Self.answer(id, ["saved": ((try? ProjectsFile(folder: home).read()) ?? []).first { $0.path == path }?.json ?? ["path": path]])
-    }
-
-    /// `deleteProjectFolder` as the host does it: only a project Carrier made, and nothing is touched while the golden listing says its main clone or a worktree holds work that is not saved or a session is open. The folder is removed only
-    /// when it lies in the fixture home, so a made-up folder of the golden file is left alone and the project goes all the same.
-    private func deleteProjectFolder(_ id: Int, path: String) -> Data {
-        guard let entry = ((try? ProjectsFile(folder: home).read()) ?? []).first(where: { $0.path == path }) else {
-            return Self.refused(id, "project.missing", "No project has the path \(path)", ["path": .string(path)])
-        }
-        guard entry.origin == "cloned" || entry.origin == "created" else {
-            return Self.refused(id, "project.notMadeByCarrier", "\(path) was not cloned or created by Carrier, so Carrier does not delete its folder", ["path": .string(path)])
-        }
-        guard FileManager.default.fileExists(atPath: path) else {
-            return Self.refused(id, "project.folderMissing", "The folder of \(path) is already gone; remove the project instead", ["path": .string(path)])
-        }
-        let listed = chatProjectWorktrees[name(of: path)]
-        let gone = locked { removedWorktrees }
-        let worktrees = (listed?["worktrees"] as? [[String: Any]] ?? []).filter { gone.contains($0["path"] as? String ?? "") == false }
-        var blockers: [[String: String]] = []
-        if let state = (listed?["main"] as? [String: Any])?["state"] as? String, state != "clean" { blockers.append(["path": path, "kind": "main", "reason": state]) }
-        for worktree in worktrees {
-            let at = worktree["path"] as? String ?? ""
-            if worktree["activity"] as? String == "sessionOpen" { blockers.append(["path": at, "kind": "worktree", "reason": "sessionOpen"]) }
-            if worktree["activity"] as? String == "uncommitted" { blockers.append(["path": at, "kind": "worktree", "reason": "uncommitted"]) }
-            if worktree["integration"] as? String == "notPushed" { blockers.append(["path": at, "kind": "worktree", "reason": "notPushed"]) }
-        }
-        if blockers.isEmpty == false { return Self.answer(id, ["deleted": false, "blockers": blockers]) }
-        // a session's worktree goes with the project; the engine's and the person's own are left where they are
-        let removed = worktrees.filter { ($0["kind"] as? String ?? "session") == "session" }.compactMap { $0["path"] as? String }
-        let left = worktrees.filter { ($0["kind"] as? String ?? "session") != "session" }.map { ["path": $0["path"] as? String ?? "", "kind": $0["kind"] as? String ?? "own"] }
-        if path.hasPrefix(home + "/") { try? FileManager.default.removeItem(atPath: path) }
-        locked { removedWorktrees.formUnion(removed) }
-        do { try fixtureEditProjects(home: home) { projects in projects.removeAll { $0["path"] as? String == path } } } catch { return Self.refused(id, "project.deleteFailed", "The folder of \(path) could not be deleted completely; the project was kept", ["path": .string(path)]) }
-        return Self.answer(id, ["deleted": true, "path": path, "removedWorktrees": removed, "leftWorktrees": left])
     }
 }

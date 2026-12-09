@@ -96,7 +96,14 @@ The box is centred in the same width as the feed: when the system keeps the scro
 
 Settings > Chat > Message box > Context and limits (`chat.showsContextUsage`, on by default) shows or hides it; off, the box has nothing beside the microphone.
 In an open session the message box has a ring left of the microphone (`ContextUsageButton`, [how it is drawn](../ui.md#the-ring-beside-the-microphone)): the outer ring is how full the context is, the inner one how much of the session's account has been used of its 5h limit.
-The context is the last turn that told it (`contextUse(rows)`: `context_tokens` over `context_window`, so a turn cut short leaves the one before); the limits are the account's, from the same quotas as the Usage page (`accountUsage(model.agent, …)`).
-The quotas are asked of the host when the ring appears, when a turn ends and when the popover opens, and never more than once a minute (for a session of another host the ring still shows This Mac's account data, a known gap; `UsageStore.loadUnlessRecent`: the host keeps the quotas that long, and each ask also reads the history of what was used); the page's own minute timer is not on in a conversation.
-A session whose host does not send the window shows the tokens and no ring share; an account that is signed out says so instead of showing meters, and a host that did not answer says the limits could not be read.
+The context is the last turn that told it (`contextUse(rows)`: `context_tokens` over `context_window`, so a turn cut short leaves the one before); the limits are those of the session's account on the session's own host (`accountUsage`, with the account `HostOffers.account(of:)` gives the agent).
+The quotas are the answer of that host's `usage` request, kept by its connection (`HostConnection.usage`, found from the session's `host/id` key: `HostConnections.connection(for: key.host)`), so a session of Mac Studio never shows This Mac's numbers, even when both have an account with the same name.
+The quotas are asked of the host when the ring appears, when a turn ends and when the popover opens, and never more than once a minute (`UsageStore.loadUnlessRecent`: the host keeps the quotas that long, and each ask also reads the history of what was used); the page's own minute timer is not on in a conversation.
+A usage limit that stops a turn asks that session's host again.
+A session whose host does not send the window shows the tokens and no ring share; an account that is signed out says so instead of showing meters.
+For a session of This Mac a host that did not answer says "The limits could not be read. Open Usage to see why." and an account with no limits says "No limits to show for this account.".
+For a session of another host the words name the host: "The limits of Mac Studio could not be read." when it did not answer, and "Mac Studio has no limits to show for this account." when it answers and has nothing for that account (`contextLimitsWords(host:)`).
+Before the first answer it says "Checking the limits…".
+The popover of a session of another host has no Open Usage button, since the Usage page is This Mac's and would show other numbers than the ones above it.
+A host the app no longer holds has no ring.
 The tooltip and VoiceOver read the ring in words (`contextRingWords`): the window the inner ring follows by its name (5h, Weekly or Monthly), "near the limit" from 90 % and "limits last known" when stale, since the color and the dimming say that only to the eye.

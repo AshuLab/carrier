@@ -32,6 +32,8 @@ final class RemoteHostServer: @unchecked Sendable {
     /// What the host says it offers, as the JSON of `agents` and `accounts`, and who listens for a change of it.
     private var offered = #""agents":[],"accounts":[]"#
     private var offerListeners: Set<ObjectIdentifier> = []
+    /// What `usage` answers, as the JSON of its quotas.
+    private var usageQuotas = "[]"
     var port: UInt16 { listener.port?.rawValue ?? 0 }
     var url: String { "ws://127.0.0.1:\(port)" }
 
@@ -94,6 +96,8 @@ final class RemoteHostServer: @unchecked Sendable {
 
     /// What the host offers from now on: the JSON of the `agents` and `accounts` members of the reply. Its revision is a digest of it, so the same words are the same revision.
     func setOffers(agents: String, accounts: String) { lock.withLock { offered = #""agents":\#(agents),"accounts":\#(accounts)"# } }
+    /// What `usage` answers from now on: the JSON array of its accounts' quotas.
+    func setUsage(quotas: String) { lock.withLock { usageQuotas = quotas } }
     /// What the host's Antigravity CLI lists from now on, as the JSON array of `{id, label}`; `fail` is a CLI that fails (`models.failed`).
     func setModels(_ json: String, fail: Bool = false) { lock.withLock { (models, modelsFail) = (json, fail) } }
     /// The revision of what is offered now.
@@ -167,6 +171,12 @@ final class RemoteHostServer: @unchecked Sendable {
                 if command == "harnessModels" {
                     let (body, fail) = lock.withLock { (models, modelsFail) }
                     say(connection, fail ? #"{"id":\#(id),"ok":false,"error":"The models of agy could not be listed","code":"models.failed","params":{"harness":"agy"}}"# : ok(id, #"{"harness":"agy","models":\#(body)}"#))
+                    receive(connection)
+                    return
+                }
+                if command == "usage" {
+                    let quotas = lock.withLock { usageQuotas }
+                    say(connection, ok(id, #"{"checkedAt":1,"quotas":\#(quotas),"summary":{}}"#))
                     receive(connection)
                     return
                 }

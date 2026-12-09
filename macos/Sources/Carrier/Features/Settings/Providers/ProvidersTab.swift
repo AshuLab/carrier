@@ -15,7 +15,7 @@ struct ProvidersTabView: View {
     /// Use in a role… on an account no role names: opens the Roles page.
     let openRoles: () -> Void
     let store = AppHealth.providers
-    private let usage = AppUsage.store
+    private let usage = HostConnections.shared.thisMac.usage
     @State private var config: Data?
     @State private var sessionsConfig: Data?
     @State private var looking = false

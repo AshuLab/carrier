@@ -12,6 +12,14 @@ struct ConversationBox: View {
     @AppStorage(Preference.appearanceMessageWidth) private var messageWidth
     @AppStorage(Preference.chatShowsContextUsage) private var showsContextUsage
 
+    /// The ring of the session's account, on the usage its own host answered (the account is the one its host runs the agent on); a host the app no longer holds has none.
+    private var contextMeter: AnyView? {
+        guard let connection = HostConnections.shared.connection(for: model.key.host) else { return nil }
+        return AnyView(ContextUsageButton(
+            context: contextUse(model.rows), account: connection.offers?.account(of: model.agent) ?? model.agent, store: connection.usage,
+            hostName: connection.isLocal ? nil : connection.name, busy: model.busy))
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: Tokens.Space.s8) {
             let approvals = pendingApprovals(model.rows)
@@ -42,7 +50,7 @@ struct ConversationBox: View {
                 history: { model.rows.compactMap { if case .user(_, let sent) = $0 { sent } else { nil } } + (model.queued.map { [$0] } ?? []) },
                 // a file of this Mac is no use to a session of another host (docs/adr/server/0080)
                 attachRefusal: fileAttachRefusal(host: model.key.host, hostName: HostConnections.shared.connection(for: model.key.host)?.name ?? model.key.host),
-                meter: showsContextUsage ? AnyView(ContextUsageButton(context: contextUse(model.rows), account: model.agent, store: AppUsage.store, busy: model.busy)) : nil,
+                meter: showsContextUsage ? contextMeter : nil,
                 send: { Task { await model.submit(whileWorking: whileWorking) } }, stop: { Task { await model.stop() } }
             ) {
                 ComposerMenuButton(

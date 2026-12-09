@@ -81,8 +81,8 @@ extension ProjectsModel {
         projectWatchRow(repo: repo, repos: watchedRepos, configMissing: watchConfigMissing, engineRunning: engineRunning, outcome: watchOutcome, failure: watchFailure, bundle: bundle, locale: locale)
     }
 
-    /// What stopping the watch of `repo` says: the epics of it that stop, which only a host that is this Mac's snapshot knows (`epics`), else that it is not known, and whether the change applies at once.
+    /// What stopping the watch of `repo` says: the epics of it that stop (This Mac's snapshot knows them, the only host whose watch the app changes), and whether the change applies at once.
     public func stopWatchingWords(epics: RepoEpics?) -> String {
-        removalText(hostIsHere ? epics : nil, appliesNow: engineRunning, bundle: bundle, locale: locale)
+        removalText(epics, appliesNow: engineRunning, bundle: bundle, locale: locale)
     }
 }

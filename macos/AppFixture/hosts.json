@@ -140,6 +140,24 @@
      { "id": "gpt-oss-120b-medium", "label": "GPT-OSS 120B (Medium)" }
     ]
    },
+   "usage": {
+    "quotas": [
+     {
+      "account": "studio-work", "displayName": "Studio work", "provider": "claude", "status": "ok", "planType": "team",
+      "windows": [
+       { "id": "five_hour", "label": "5h", "usedPercent": 12, "resetLabel": "in 4 hours" },
+       { "id": "seven_day", "label": "Weekly", "usedPercent": 33, "resetLabel": "in 3 days" }
+      ]
+     },
+     {
+      "account": "codex", "provider": "codex", "status": "ok", "planType": "pro",
+      "windows": [
+       { "id": "primary", "label": "5h", "usedPercent": 71, "resetLabel": "in 2 hours" },
+       { "id": "secondary", "label": "Weekly", "usedPercent": 58, "resetLabel": "in 5 days" }
+      ]
+     }
+    ]
+   },
    "sessionsSettings": {
     "worktreeStart": "local",
     "newSession": { "agent": "codex", "effort": "high", "workIn": "newWorktree" }
@@ -255,6 +273,17 @@
     ]
    },
    "harnessModels": {},
+   "usage": {
+    "quotas": [
+     {
+      "account": "claude", "provider": "claude", "status": "ok",
+      "windows": [
+       { "id": "five_hour", "label": "5h", "usedPercent": 96, "resetLabel": "in 40 minutes" },
+       { "id": "seven_day", "label": "Weekly", "usedPercent": 80, "resetLabel": "in 2 days" }
+      ]
+     }
+    ]
+   },
    "sessions": [
     {
      "id": "c3000000-0000-4000-8000-000000000001",

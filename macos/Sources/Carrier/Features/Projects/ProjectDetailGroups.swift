@@ -37,17 +37,19 @@ extension ProjectDetailView {
         SettingsGroup(title: Copy.projectsNewSessionsHere()) {
             SettingsTabRow(title: Copy.projectsOffer(), detail: Copy.projectsOfferDetail(name: row.name), first: true) {
                 Toggle(Copy.projectsOffer(), isOn: Binding(get: { row.hidden == false }, set: { shown in Task { await model.setHidden(shown == false, path: row.path) } }))
-                    .labelsHidden().toggleStyle(.switch).controlSize(.mini)
+                    .labelsHidden().toggleStyle(.switch).controlSize(.mini).disabled(writes.canChange == false).help(writes.reason() ?? "")
             }
             SettingsTabRow(id: "starts-with", title: Copy.projectsStartsWith(), detail: Copy.projectsStartsWithDetail()) {
-                startPicker
+                startPicker.disabled(writes.canChange == false).help(writes.reason() ?? "")
             }
             if page.git {
                 SettingsTabRow(id: "work-in", title: Copy.projectsWorkIn(), detail: Copy.projectsWorkInDetail()) {
                     ChoicePopUp(label: Copy.projectsWorkIn(), options: workInOptions, selection: defaultBinding(.workIn, row.defaults.workIn?.projectValue))
+                        .disabled(writes.canChange == false).help(writes.reason() ?? "")
                 }
                 SettingsTabRow(title: Copy.projectsBaseBranch(), detail: Copy.projectsBaseBranchDetail()) {
                     ChoicePopUp(label: Copy.projectsBaseBranch(), options: branchOptions, selection: defaultBinding(.baseBranch, row.defaults.baseBranch))
+                        .disabled(writes.canChange == false).help(writes.reason() ?? "")
                 }
             }
             // the last row opens the screen of the commands that run for a new worktree or after a clone
@@ -55,6 +57,7 @@ extension ProjectDetailView {
                 Text(projectActionsSummary(row.actions.count)).scaledFont(12).foregroundStyle(.secondary)
             }
         }
+        // the Actions row only opens a screen; the screen is read-only for another host's project
         .opacity(row.status == .ready ? 1 : 0.55).allowsHitTesting(row.status == .ready)
     }
 
@@ -64,7 +67,7 @@ extension ProjectDetailView {
         return SettingsGroup(title: Copy.projectsWatchingGroup()) {
             SettingsTabRow(title: Copy.projectsLetWatch(), detail: watch.detail, first: true, problem: watch.problem) {
                 Toggle(Copy.projectsLetWatch(), isOn: Binding(get: { watch.isOn }, set: { $0 ? setWatching(true) : (confirmingStop = true) }))
-                    .labelsHidden().toggleStyle(.switch).controlSize(.mini).disabled(watch.canChange == false)
+                    .labelsHidden().toggleStyle(.switch).controlSize(.mini).disabled(watch.canChange == false || writes.canChange == false).help(writes.reason() ?? "")
             }
         }
     }
@@ -72,11 +75,11 @@ extension ProjectDetailView {
     /// Takes the project out of Carrier, asking first; a project Carrier made also offers its files.
     var removeGroup: some View {
         let offersDisk = canDeleteFromDisk(origin: row.origin)
-        let detail = offersDisk ? Copy.projectsRemoveDetailDisk(name: row.name) : model.hostIsHere ? Copy.projectsRemoveDetail() : Copy.projectsRemoveDetailOnHost(host: host.server.title)
+        let detail = offersDisk ? Copy.projectsRemoveDetailDisk(name: row.name) : Copy.projectsRemoveDetail()
         return SettingsGroup(title: Copy.projectsRemoveGroup()) {
             SettingsTabRow(title: Copy.projectsRemoveFromCarrier(), detail: detail, first: true) {
                 Button(role: .destructive) { offersDisk ? (choosingRemove = true) : (confirmingRemove = true) } label: { Text(Copy.projectsRemoveEllipsis()) }
-                    .buttonStyle(SecondaryCapsuleButtonStyle()).disabled(deleting)
+                    .buttonStyle(SecondaryCapsuleButtonStyle()).disabled(deleting || writes.canChange == false).help(writes.reason() ?? "")
             }
         }
     }

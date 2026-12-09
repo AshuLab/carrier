@@ -168,55 +168,6 @@ extension ProjectIconImage: Decodable {
 
 struct ProjectIconImageReply: Decodable { let image: ProjectIconImage? }
 
-/// What `deleteProjectFolder` answers: what blocks the delete (nothing was touched), or the folders it removed.
-public enum ProjectFolderDeletion: Equatable, Sendable {
-    /// Where the work is and what would be lost.
-    public struct Blocker: Decodable, Equatable, Sendable {
-        public enum Kind: String, Decodable, Sendable { case main, worktree }
-        public enum Reason: String, Decodable, Sendable { case uncommitted, notPushed, sessionOpen }
-
-        public let path: String
-        public let kind: Kind
-        public let reason: Reason
-
-        public init(path: String, kind: Kind, reason: Reason) {
-            self.path = path
-            self.kind = kind
-            self.reason = reason
-        }
-    }
-
-    /// A worktree outside the project's folder that is not the sessions service's, left as it is.
-    public struct Left: Decodable, Equatable, Sendable {
-        public let path: String
-        public let kind: ProjectWorktree.Kind
-
-        public init(path: String, kind: ProjectWorktree.Kind) {
-            self.path = path
-            self.kind = kind
-        }
-    }
-
-    case blocked([Blocker])
-    /// `removedWorktrees` are the folders of the sessions' worktrees outside the project's folder, which went with it (their branches and sessions stay).
-    case deleted(path: String, removedWorktrees: [String], leftWorktrees: [Left])
-}
-
-extension ProjectFolderDeletion: Decodable {
-    private enum CodingKeys: String, CodingKey { case deleted, blockers, path, removedWorktrees, leftWorktrees }
-
-    public init(from decoder: Decoder) throws {
-        let values = try decoder.container(keyedBy: CodingKeys.self)
-        if try values.decode(Bool.self, forKey: .deleted) {
-            self = .deleted(
-                path: try values.decode(String.self, forKey: .path), removedWorktrees: try values.decode([String].self, forKey: .removedWorktrees),
-                leftWorktrees: try values.decode([Left].self, forKey: .leftWorktrees))
-        } else {
-            self = .blocked(try values.decode([Blocker].self, forKey: .blockers))
-        }
-    }
-}
-
 /// The reply of `listWatchedRepos`: the `owner/name` of each repository the host's engine watches (nil when the host has no engine config: Carrier is not set up on it), and whether that engine runs.
 public struct WatchedRepos: Decodable, Equatable, Sendable {
     public let repos: [String]?

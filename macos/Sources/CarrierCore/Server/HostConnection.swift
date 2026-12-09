@@ -41,6 +41,8 @@ final class HostAddress: Sendable {
     public private(set) var offers: HostOffers?
     /// The client of this host's sessions service: it talks to this host and no other.
     @ObservationIgnored public let client: SessionsClient
+    /// What this host's `usage` last answered: its accounts' limits and its consumption. The context button of a session of this host reads this one and no other host's (docs/adr/server/0080).
+    @ObservationIgnored public let usage: UsageStore
 
     @ObservationIgnored private let address: HostAddress
     @ObservationIgnored private var reading: Task<Void, Never>?
@@ -67,7 +69,9 @@ final class HostAddress: Sendable {
         self.address = address
         self.offerStore = offerStore
         self.offersSafety = offersSafety
-        client = SessionsClient(address: { address.current }, links: links)
+        let client = SessionsClient(address: { address.current }, links: links)
+        self.client = client
+        usage = UsageStore(host: client)
     }
 
     /// The key of a session of this host (docs/adr/server/0077).
@@ -157,6 +161,7 @@ final class HostAddress: Sendable {
         serverId = nil
         offers = nil
         offersReadAt = nil
+        usage.forget()
         if started {
             stop()
             start()

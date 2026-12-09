@@ -62,7 +62,9 @@ struct ConversationView: View {
         // a model made at every pass over the parent's body is wasted work: the events count them
         Signposts.render.emitEvent("ConversationModel init")
         let model = ConversationModel(hosts: { HostConnections.shared.client(for: $0) }, key: key, memory: .userDefaults, offers: .shared)
-        model.onQuotaError = { AppUsage.refresher.limitHit() }
+        // the quota that ran out is the session's host's: that host's usage is asked again, This Mac's included
+        let usage = HostConnections.shared.connection(for: key.host)?.usage
+        model.onQuotaError = { if let usage { Task { await usage.load(refresh: true) } } }
         _model = State(initialValue: model)
     }
 

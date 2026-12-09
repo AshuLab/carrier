@@ -3,14 +3,13 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// The one Usage state the window holds, asked of the sessions service of This Mac (the fixture's under `--fixture`). The usage of each host is a later item: for now the page, the Providers page and the
-/// context meter all read This Mac's.
+/// What keeps the Usage page current: the page, the Providers page and the epics' limit alerts are This Mac's, so this refreshes the usage of This Mac's connection (`HostConnection.usage`, the fixture's under
+/// `--fixture`). The context button of a session reads the usage of its own session's host, not this one (docs/adr/server/0080).
 enum AppUsage {
-    @MainActor static let store = UsageStore(host: HostConnections.shared.thisMac.client)
-    @MainActor static let refresher = UsageRefresher(store: store)
+    @MainActor static let refresher = UsageRefresher(store: HostConnections.shared.thisMac.usage)
 }
 
-/// The Usage page of the sidebar foot: the live quotas pooled by provider in one card (`usageProviders` decides every row), each provider with
+/// The Usage page of the sidebar foot (This Mac's usage): the live quotas pooled by provider in one card (`usageProviders` decides every row), each provider with
 /// its drawer, then the consumption (`ConsumptionSection`, docs/specs/usage-and-limits.md). The page has no automated test; the rows, the
 /// meters' shapes, the numbers and the refresh triggers are `CarrierCore`'s.
 struct UsageView: View {

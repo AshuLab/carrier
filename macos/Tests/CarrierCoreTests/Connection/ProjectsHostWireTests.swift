@@ -71,24 +71,6 @@ private func serve(reply: [String: Any], wire: Wire) -> TestServer {
     #expect(try await SessionsClient(socketPath: { none.path }).getProjectIconImage(path: "/p/app") == nil)
 }
 
-@Test func deletingAProjectsFolderAsksTheHostAndReadsWhatBlocksItOrWhatWentAndWhatWasLeft() async throws {
-    let blocked: [String: Any] = ["ok": true, "data": ["deleted": false, "blockers": [
-        ["path": "/p/app", "kind": "main", "reason": "uncommitted"], ["path": "/w/a", "kind": "worktree", "reason": "sessionOpen"], ["path": "/w/b", "kind": "worktree", "reason": "notPushed"],
-    ]]]
-    let wire = Wire()
-    let server = serve(reply: blocked, wire: wire)
-    defer { server.stop() }
-    #expect(try await SessionsClient(socketPath: { server.path }).deleteProjectFolder(path: "/p/app") == .blocked([
-        .init(path: "/p/app", kind: .main, reason: .uncommitted), .init(path: "/w/a", kind: .worktree, reason: .sessionOpen), .init(path: "/w/b", kind: .worktree, reason: .notPushed),
-    ]))
-    #expect(wire.sent.count == 1 && wire.sent[0] as NSDictionary == ["cmd": "deleteProjectFolder", "path": "/p/app"] as NSDictionary)
-
-    let done: [String: Any] = ["ok": true, "data": ["deleted": true, "path": "/p/app", "removedWorktrees": ["/w/a"], "leftWorktrees": [["path": "/me/fix", "kind": "own"]]]]
-    let gone = serve(reply: done, wire: Wire())
-    defer { gone.stop() }
-    #expect(try await SessionsClient(socketPath: { gone.path }).deleteProjectFolder(path: "/p/app") == .deleted(path: "/p/app", removedWorktrees: ["/w/a"], leftWorktrees: [.init(path: "/me/fix", kind: .own)]))
-}
-
 @Test(arguments: [("engine-watch-project.json", true, ["AshuLab/carrier", "acme/web", "new/one"]), ("engine-unwatch-project.json", false, ["AshuLab/carrier"])])
 func watchingAndUnwatchingGoOutAsTheirGoldensSayAndTheReplyIsTheListAsSavedWithWhatTheEngineDid(file: String, on: Bool, repos: [String]) async throws {
     let (request, reply) = try golden(file)

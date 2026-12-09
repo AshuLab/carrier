@@ -77,9 +77,6 @@ public protocol SessionsHost {
     func setProjectIconImage(path: String, image: ProjectIconImage) async throws
     /// The icon image of the project at `path`, nil when it has none or the file is gone.
     func getProjectIconImage(path: String) async throws -> ProjectIconImage?
-    /// Deletes the folder of the project at `path` from the host's disk for good (no Trash, no force) and takes the project out of the list, when the project is one Carrier made and nothing
-    /// holds work that is not saved: otherwise nothing is touched and the answer says what blocks it. Refused in words for any other project.
-    func deleteProjectFolder(path: String) async throws -> ProjectFolderDeletion
     /// The repositories the host's engine watches and whether it runs.
     func listWatchedRepos() async throws -> WatchedRepos
     /// Makes the engine of the host watch `repo` (`owner/name`) and answers the list as saved and what the running engine did with it.

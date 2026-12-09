@@ -5300,18 +5300,6 @@ public enum Copy {
         String(localized: "projectsDeleteFromDiskSized \(worktrees) \(size)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func projectsDeleteFromServer(host: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "projectsDeleteFromServer \(host)", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func projectsDeleteFromServerSized(size: String, host: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "projectsDeleteFromServerSized \(size) \(host)", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func projectsDeleteBlockedMessage(blockers: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "projectsDeleteBlockedMessage \(blockers)", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func projectsDeleteSessionWorking(name: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "projectsDeleteSessionWorking \(name)", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -11029,6 +11017,14 @@ public enum Copy {
 
     public static func usageLimitsFailed(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "usageLimitsFailed", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func usageLimitsFailedOn(host: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "usageLimitsFailedOn \(host)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func usageLimitsNoneOn(host: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "usageLimitsNoneOn \(host)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func usageLimitsChecking(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -16944,12 +16940,12 @@ public enum Copy {
         String(localized: "projectsRemoveGroup", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func projectsRemoveDetailOnHost(host: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "projectsRemoveDetailOnHost \(host)", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func projectsDetailHostDown(host: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "projectsDetailHostDown \(host)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsReadOnlyOnHost(host: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsReadOnlyOnHost \(host)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func projectsDetailViewHost(bundle: Bundle? = nil, locale: Locale = .current) -> String {

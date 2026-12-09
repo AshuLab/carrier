@@ -44,7 +44,6 @@ extension SessionsHost {
     func cleanProjectWorktrees(_ folder: String) async throws -> ProjectCleanup { throw NotFaked(request: "cleanProjectWorktrees") }
     func setProjectIconImage(path: String, image: ProjectIconImage) async throws { throw NotFaked(request: "setProjectIconImage") }
     func getProjectIconImage(path: String) async throws -> ProjectIconImage? { throw NotFaked(request: "getProjectIconImage") }
-    func deleteProjectFolder(path: String) async throws -> ProjectFolderDeletion { throw NotFaked(request: "deleteProjectFolder") }
     func listWatchedRepos() async throws -> WatchedRepos { throw NotFaked(request: "listWatchedRepos") }
     func watchProject(_ repo: String) async throws -> WatchedReposSaved { throw NotFaked(request: "watchProject") }
     func unwatchProject(_ repo: String) async throws -> WatchedReposSaved { throw NotFaked(request: "unwatchProject") }

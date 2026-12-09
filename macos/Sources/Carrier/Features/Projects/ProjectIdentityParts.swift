@@ -51,18 +51,21 @@ struct ProjectNameField: View {
 /// A tag capsule with a cross button to remove it.
 struct ProjectTagChip: View {
     let tag: String
-    let remove: () -> Void
+    /// Nil on a page that cannot change the project: the chip is its words alone.
+    let remove: (() -> Void)?
 
     var body: some View {
         HStack(spacing: Tokens.Space.s5) {
             Text(tag).scaledFont(12, weight: .medium).lineLimit(1).truncationMode(.tail)
-            Button(action: remove) {
-                Glyph(.close, size: 9, bold: true).foregroundStyle(.secondary)
-                    .frame(width: 16, height: 16).background(Circle().fill(Color.primary.opacity(0.12))).contentShape(Circle())
+            if let remove {
+                Button(action: remove) {
+                    Glyph(.close, size: 9, bold: true).foregroundStyle(.secondary)
+                        .frame(width: 16, height: 16).background(Circle().fill(Color.primary.opacity(0.12))).contentShape(Circle())
+                }
+                .buttonStyle(.plain).help(Copy.projectsRemoveTag(tag: tag)).accessibilityLabel(Copy.projectsRemoveTagLabel(tag: tag))
             }
-            .buttonStyle(.plain).help(Copy.projectsRemoveTag(tag: tag)).accessibilityLabel(Copy.projectsRemoveTagLabel(tag: tag))
         }
-        .padding(.leading, Tokens.Space.s10).padding(.trailing, Tokens.Space.s5).padding(.vertical, Tokens.Space.s3)
+        .padding(.leading, Tokens.Space.s10).padding(.trailing, remove == nil ? Tokens.Space.s10 : Tokens.Space.s5).padding(.vertical, Tokens.Space.s3)
         .background(Capsule().fill(Color.primary.opacity(0.07)))
     }
 }

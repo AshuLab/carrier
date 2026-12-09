@@ -7,9 +7,12 @@ import SwiftUI
 /// Usage page's own meters.
 struct ContextUsageButton: View {
     let context: ContextUse?
-    /// The session's account, as `providers.json` names it: the limits are its own.
+    /// The session's account, as `providers.json` of its host names it: the limits are its own.
     let account: String
+    /// The usage the session's host answered (`HostConnection.usage`): never another host's.
     let store: UsageStore
+    /// The session's host when it is not This Mac, by name: its words name it, and the Usage page (This Mac's) is not offered for it.
+    let hostName: String?
     /// Whether the agent is answering: its end asks the quotas again, since the turn spent some.
     let busy: Bool
     @State private var open = false
@@ -24,7 +27,7 @@ struct ContextUsageButton: View {
             .help(words)
             .accessibilityLabel(Copy.usageRingNone())
             .accessibilityValue(words)
-            .popover(isPresented: $open, arrowEdge: .top) { ContextUsageDetail(context: context, account: account, store: store, usage: usage, close: { open = false }) }
+            .popover(isPresented: $open, arrowEdge: .top) { ContextUsageDetail(context: context, account: account, store: store, hostName: hostName, usage: usage, close: { open = false }) }
             // asked when it appears, when a turn ends and when the popover opens, and never more than once a minute (the host's own)
             .task { await store.loadUnlessRecent() }
             .onChange(of: busy) { _, working in if working == false { Task { await store.loadUnlessRecent() } } }
@@ -89,6 +92,7 @@ private struct ContextUsageDetail: View {
     let context: ContextUse?
     let account: String
     let store: UsageStore
+    let hostName: String?
     let usage: AccountUsage?
     let close: () -> Void
 
@@ -109,10 +113,13 @@ private struct ContextUsageDetail: View {
             } else {
                 Text(limitsWords).scaledFont(11).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
-            SettingsDivider()
-            HStack {
-                Spacer(minLength: 0)
-                Button(Copy.usageOpen()) { close(); WindowController.shared.showUsage() }.buttonStyle(SecondaryCapsuleButtonStyle()).controlSize(.small)
+            // the Usage page is This Mac's: for a session of another host it would show other numbers than the ones above
+            if hostName == nil {
+                SettingsDivider()
+                HStack {
+                    Spacer(minLength: 0)
+                    Button(Copy.usageOpen()) { close(); WindowController.shared.showUsage() }.buttonStyle(SecondaryCapsuleButtonStyle()).controlSize(.small)
+                }
             }
         }
         .padding(Tokens.Space.s14).frame(width: 290)
@@ -120,6 +127,6 @@ private struct ContextUsageDetail: View {
 
     /// Why there are no meters (`contextLimitsWords` decides).
     private var limitsWords: String {
-        contextLimitsWords(account: account, quotas: store.quotas, failed: store.error != nil, checking: store.isLoading || store.snapshot == nil)
+        contextLimitsWords(account: account, quotas: store.quotas, failed: store.error != nil, checking: store.isLoading || store.snapshot == nil, host: hostName)
     }
 }

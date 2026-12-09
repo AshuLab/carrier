@@ -33,6 +33,17 @@ import Observation
 
     public init(host: SessionsHost) { self.host = host }
 
+    /// The host has another address: what it answered before was another machine's, so it is dropped and an ask still on its way is ignored.
+    func forget() {
+        asked += 1
+        snapshot = nil
+        quotas = []
+        error = nil
+        loadedAt = nil
+        isLoading = false
+        isRefreshing = false
+    }
+
     /// Any of the filters that narrow the history is on, so an empty chart can say it is the filters and offer to clear them.
     public var hasActiveFilters: Bool { providerFilter != .all || accountFilter != nil || sourceFilter != .all || searchText.trimmingCharacters(in: .whitespaces).isEmpty == false }
 

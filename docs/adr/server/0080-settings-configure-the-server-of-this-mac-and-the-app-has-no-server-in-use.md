@@ -59,8 +59,8 @@ The same sheet in New session mode keeps its host select and acts on the chosen 
 **The Projects page still lists the projects of other hosts.**
 Gone are the "in use" words, the ordering of sections by in-use and "Switch to {host} first".
 "New session here" goes to the project's own host, and is off only when that host does not answer or the folder is gone.
-A remote project's detail page still reads and writes through that host's own model and client: pin, tags, the new-session defaults, the icon image, Locate, Remove (and delete the folder), watch and unwatch, and the worktree remove and Clean up.
-That is unchanged and still undecided: it is the remaining write to another host's `projects.json` that this decision rules out, and it stays until the person decides whether remote project pages are read-only.
+A remote project's detail page read and wrote through that host's own model and client: pin, tags, the new-session defaults, the icon image, Locate, Remove (and delete the folder), watch and unwatch, and the worktree remove and Clean up.
+That was the remaining write to another host's `projects.json` that this decision rules out, and it was left open until the person decided: the page of a remote project is read-only (see [What changed after step 4](#what-changed-after-step-4)).
 
 **Everything that was read from `ProjectsModel.shared` and `ModelCatalog.shared` is per host now.**
 The sidebar group titles, the project tiles, the session menu and the palette use the projects of the session's or the project's host; the epics use This Mac's.
@@ -73,8 +73,8 @@ The model pickers use the catalog of their own host: the draft's, the project's,
 A draft or a conversation whose host is not This Mac refuses a file of this Mac with a sentence that names the host, and changing the draft's host drops the files already attached.
 The sessions of This Mac attach as before.
 
-**Usage** still reads This Mac's host for now; Usage per host is a later item.
-The context-usage button of a remote session still shows This Mac's account data (a known gap).
+**Usage** read This Mac's host in this step, and so did the context-usage button of a remote session, which showed This Mac's account data (a known gap).
+The button is per host now (see [What changed after step 4](#what-changed-after-step-4)); the Usage page is still This Mac's.
 
 **What was deleted:** `ServerRegistry.active`, `activeIsLocal`, `address(for:)` and `select`; the `active` field of `servers.json` (an old file that still has the key loads and the key is dropped at the next write); `HostConnections.inUse` and `inUseId`; `AllSessions.inUse`; the default address of `SessionsClient`.
 
@@ -117,6 +117,26 @@ The Sessions page of Settings edits This Mac's through `editSessionsSettings` an
 Both stay, in Starting and stopping on the Server page.
 With the first off, the app only looks at the socket when it opens, and the service starts when a session is started on This Mac or Start is pressed.
 
+### What changed after step 4
+
+**The context-usage button of a session reads the usage of its own host.**
+Each host connection keeps a `UsageStore` (`HostConnection.usage`), asked of that host's own `usage` command: the same request as before, with the `account` and `provider` it already answers, so the server did not change.
+The session finds it from the host in its `host/id` key (`HostConnections.connection(for: key.host)?.usage`), and looks up the account that its host runs the session's agent on (`HostOffers.account(of:)`), so two hosts that both have an account called `claude` show their own numbers.
+A usage limit that stops a turn asks the session's host again.
+A host with a new address forgets what the old one said.
+When the host does not answer, the popover says "The limits of {host} could not be read."; when it answers and has nothing for that account, "{host} has no limits to show for this account."; it never shows This Mac's numbers for another host's session.
+For a session of This Mac the words are the ones it always had.
+A session of another host has no Open Usage button, because the Usage page is This Mac's.
+`AppUsage.store` is gone: the Usage page, the Providers page and the toolbar's Check again read `HostConnections.shared.thisMac.usage`, and `AppUsage` keeps only the refresher of that store.
+The Usage page itself is not made host-aware: it keeps showing This Mac's quotas and consumption, whichever host the app is looking at, and its Sign in, Check again and price overrides are This Mac's.
+
+**The page of a project of another host is read-only.**
+Each host owns its `projects.json` (the same rule as for its settings), so the app no longer writes it from another machine: the person changes a remote project on that host, with `carrier config` or the app that runs there.
+The page still lists and browses the project, shows its worktrees, disk and what the host watches, copies its path, and starts a New session here on that host; it opens with a notice that says where to change it, and every control that would write (Pin, name, icon, tags, Offer this project, Start with, Work in, Base branch, Actions, the Carrier switch, Remove, a worktree's Remove and Clean up) is off with the same words as its tooltip.
+It is a pure state (`ProjectPageWrites`), so it is tested without the view.
+Deleted because nothing reaches it any more: the folder browser of Locate on a remote host, deleting the folder of a project on a remote host (`deleteFolderOnHost`, `ProjectFolderDeleteResult`, the client's `deleteProjectFolder`, and the words for it) and the remote branches of the Remove dialog and of Stop watching.
+The sessions service keeps its `deleteProjectFolder` and the other writes: `carrier config` and any other client of a host still use them.
+
 ## Alternatives considered
 
 A host picker in Settings, to choose which host a page edits.
@@ -136,7 +156,7 @@ With a remote host chosen anywhere, the Settings pages show and change This Mac'
 Someone who only uses remote hosts and has no server on This Mac sees the Settings of a server that is not running; each write says so, or runs `carrier config` on This Mac when the app has a `carrier`.
 The Remote Hosts page lists the hosts and has no marker of which is "in use": there is none.
 Since step 2, New session, the `+` of a group, the pickers and attachments name their own host, and Add project is This Mac's only.
-Usage still reads This Mac's host, and the context-usage button of a remote session still shows This Mac's account data.
-The Projects page still reads and writes the projects of each host it lists, through that host's own model: a write to another host's `projects.json`, which this decision rules out and which stays open (see the note above on remote project pages).
+The context-usage button of a session shows the usage of that session's account on that session's host, and the Usage page is still This Mac's.
+The Projects page lists the projects of each host and writes only those of This Mac: the page of a remote project is read-only, so no client writes another host's `projects.json`.
 It extends [0075](0075-the-app-keeps-a-connection-to-every-host-at-once.md) and replaces the server in use of [0071](0071-the-app-reads-projects-and-folders-from-the-server-in-use-and-never-from-this-macs-disk.md) and [0079](0079-a-host-says-its-own-models-and-accounts.md); step 2 edited them minimally, with a note where they name the server in use, and left their decisions as they were.
 Detail, what is built and what is left: [the hand-off](../../specs/server-front-door.md#what-is-left-in-order).

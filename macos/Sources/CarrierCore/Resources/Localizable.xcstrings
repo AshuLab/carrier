@@ -42851,23 +42851,6 @@
         }
       }
     },
-    "projectsDeleteBlockedMessage %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@\n\nCarrier does not delete a folder that holds work that is not saved or a session that is open. Save or push it and close the sessions, then try again. Nothing was deleted."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@\n\nCarrier no borra una carpeta que tiene trabajo sin guardar o una sesión abierta. Guárdalo o súbelo y cierra las sesiones, y vuelve a intentarlo. No se borró nada."
-          }
-        }
-      }
-    },
     "projectsDeleteFromDisk %lld": {
       "extractionState": "manual",
       "localizations": {
@@ -43010,40 +42993,6 @@
                 }
               }
             }
-          }
-        }
-      }
-    },
-    "projectsDeleteFromServer %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Deletes its folder permanently on %1$@, with the worktrees its sessions made. This cannot be undone: nothing goes to the Trash."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Borra su carpeta para siempre en %1$@, con los worktrees que hicieron sus sesiones. No se puede deshacer: nada va a la Papelera."
-          }
-        }
-      }
-    },
-    "projectsDeleteFromServerSized %@ %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Deletes its folder (%1$@) permanently on %2$@, with the worktrees its sessions made. This cannot be undone: nothing goes to the Trash."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Borra su carpeta (%1$@) para siempre en %2$@, con los worktrees que hicieron sus sesiones. No se puede deshacer: nada va a la Papelera."
           }
         }
       }
@@ -45285,6 +45234,23 @@
         }
       }
     },
+    "projectsReadOnlyOnHost %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This project is on %1$@. Change it on that host."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este proyecto está en %1$@. Cámbialo en ese host."
+          }
+        }
+      }
+    },
     "projectsRemovalWords": {
       "extractionState": "manual",
       "localizations": {
@@ -45349,23 +45315,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Saca %1$@ de Carrier, y también sus archivos si lo eliges"
-          }
-        }
-      }
-    },
-    "projectsRemoveDetailOnHost %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Its folder, worktrees and sessions stay on %1$@."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Su carpeta, sus worktrees y sus sesiones se quedan en %1$@."
           }
         }
       }
@@ -88475,6 +88424,23 @@
         }
       }
     },
+    "usageLimitsFailedOn %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The limits of %1$@ could not be read."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudieron leer los límites de %1$@."
+          }
+        }
+      }
+    },
     "usageLimitsNone": {
       "extractionState": "manual",
       "localizations": {
@@ -88488,6 +88454,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "No hay límites que mostrar para esta cuenta."
+          }
+        }
+      }
+    },
+    "usageLimitsNoneOn %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ has no limits to show for this account."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ no tiene límites que mostrar para esta cuenta."
           }
         }
       }

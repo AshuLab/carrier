@@ -62,14 +62,6 @@ extension SessionsClient {
         return (try await sessionsRequest(target, "getProjectIconImage", fields: fields) as ProjectIconImageReply).image
     }
 
-    public func deleteProjectFolder(path: String) async throws -> ProjectFolderDeletion {
-        if path.isEmpty || path.count > 4096 { throw ControlError.remote(.folderUnusable) }
-        let fields = ",\"path\":\(jsonString(path))"
-        let target = address()
-        // the host reads git and its sessions before it deletes, and removing a folder with its dependencies takes a while
-        return try await sessionsRequest(target, "deleteProjectFolder", fields: fields, timeout: 300)
-    }
-
     public func listWatchedRepos() async throws -> WatchedRepos {
         let target = address()
         return try await sessionsRequest(target, "listWatchedRepos")

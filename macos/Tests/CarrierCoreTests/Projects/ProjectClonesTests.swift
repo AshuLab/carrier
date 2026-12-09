@@ -47,15 +47,6 @@ final class CloneHost: SessionsHost, @unchecked Sendable {
             projects[at]["icon"] = ["image": UUID().uuidString.lowercased() + (image.mime == .png ? ".png" : ".jpg")]
         }
     }
-    /// What `deleteProjectFolder` answers and the paths it was asked for.
-    var deletion: ProjectFolderDeletion = .deleted(path: "", removedWorktrees: [], leftWorktrees: [])
-    private(set) var deletesAsked: [String] = []
-    func deleteProjectFolder(path: String) async throws -> ProjectFolderDeletion {
-        lock.withLock { deletesAsked.append(path) }
-        if let failure { throw failure }
-        if case .deleted = deletion, let writes { try fixtureEditProjects(home: writes) { $0.removeAll { $0["path"] as? String == path } } }
-        return deletion
-    }
     /// The repositories the host's engine watches, whether it runs and what it answers to a change; `watchesAsked` are the calls, as "watch owner/name" or "unwatch owner/name".
     var watched: [String] = []
     var engineRunning = true

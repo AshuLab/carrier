@@ -2,14 +2,14 @@ import CryptoKit
 import Foundation
 import Network
 
-/// The other hosts of `--fixture-hosts` (docs/adr/server/0078): Mac Studio and build-box, each a WebSocket on loopback that says hello and answers `list`, `events`, `offers`, `harnessModels`, `getSessionsSettings` and `subscribe` from `hosts.json`, registered in the
+/// The other hosts of `--fixture-hosts` (docs/adr/server/0078): Mac Studio and build-box, each a WebSocket on loopback that says hello and answers `list`, `events`, `offers`, `harnessModels`, `getSessionsSettings`, `usage` and `subscribe` from `hosts.json`, registered in the
 /// registry as remote hosts, so the window can be looked at with several hosts and no second Mac. `down` stops Mac Studio a few seconds after the launch, so its last rows stay on screen as a host that does not
 /// answer keeps them; `reading` makes build-box say hello only after a while, so the window shows it being read first. This Mac's own extra sessions are `thisMac`, for `FixtureServer`.
 public final class FixtureHosts: @unchecked Sendable {
     /// Where the fixture hosts' words are: `hosts.json` in the fixtures folder.
     public struct Plan {
         public let thisMac: [[String: Any]]
-        let hosts: [(name: String, icon: HostIcon, color: HostColor?, sessions: [[String: Any]], offers: [String: Any], harnessModels: [String: Any], settings: [String: Any])]
+        let hosts: [(name: String, icon: HostIcon, color: HostColor?, sessions: [[String: Any]], offers: [String: Any], harnessModels: [String: Any], settings: [String: Any], usage: [String: Any])]
 
         public init(fixtures: String) throws {
             let path = fixtures + "/hosts.json"
@@ -20,7 +20,7 @@ public final class FixtureHosts: @unchecked Sendable {
             self.hosts = hosts.compactMap { host in
                 guard let name = host["name"] as? String else { return nil }
                 let sessions = (host["sessions"] as? [[String: Any]] ?? []).map { FixtureServer.relativeTimes($0, nowMs: now) }
-                return (name, HostIcon(rawValue: host["icon"] as? String ?? "") ?? .carrier, (host["color"] as? String).flatMap(HostColor.init(rawValue:)), sessions, host["offers"] as? [String: Any] ?? [:], host["harnessModels"] as? [String: Any] ?? [:], host["sessionsSettings"] as? [String: Any] ?? [:])
+                return (name, HostIcon(rawValue: host["icon"] as? String ?? "") ?? .carrier, (host["color"] as? String).flatMap(HostColor.init(rawValue:)), sessions, host["offers"] as? [String: Any] ?? [:], host["harnessModels"] as? [String: Any] ?? [:], host["sessionsSettings"] as? [String: Any] ?? [:], host["usage"] as? [String: Any] ?? [:])
             }
         }
     }
@@ -38,7 +38,7 @@ public final class FixtureHosts: @unchecked Sendable {
     public init(plan: Plan, registry: ServerRegistry, down: Bool, reading: Bool) throws {
         var servers: [FixtureHostServer] = []
         for (index, host) in plan.hosts.enumerated() {
-            let server = try FixtureHostServer(sessions: host.sessions, offers: host.offers, harnessModels: host.harnessModels, settings: host.settings, helloDelay: reading && index == 1 ? 4 : 0)
+            let server = try FixtureHostServer(sessions: host.sessions, offers: host.offers, harnessModels: host.harnessModels, settings: host.settings, usage: host.usage, helloDelay: reading && index == 1 ? 4 : 0)
             servers.append(server)
             let record = try registry.add(name: host.name, address: server.url, token: "", icon: host.icon)
             if let color = host.color { colors[record.id.uuidString] = color }
@@ -74,11 +74,14 @@ private final class FixtureHostServer: @unchecked Sendable {
     private let harnessModels: [String: Any]
     /// What the host says its `sessions.json` holds (`hosts.json`'s `sessionsSettings`: its own defaults for a new session, which are not This Mac's), with the built-in defaults under it.
     private let settings: [String: Any]
+    /// What the host answers to `usage` for any filter (`hosts.json`'s `usage`: its own accounts' limits, not This Mac's); a host with none says it has no accounts.
+    private let usage: [String: Any]
     private let helloDelay: TimeInterval
     var url: String { "ws://127.0.0.1:\(listener.port?.rawValue ?? 0)" }
 
-    init(sessions: [[String: Any]], offers: [String: Any], harnessModels: [String: Any], settings: [String: Any], helloDelay: TimeInterval) throws {
+    init(sessions: [[String: Any]], offers: [String: Any], harnessModels: [String: Any], settings: [String: Any], usage: [String: Any], helloDelay: TimeInterval) throws {
         self.sessions = sessions
+        self.usage = ["summary": ["tokens": [String: Int](), "costUsd": 0, "turns": 0] as [String: Any]].merging(usage) { $1 }
         self.harnessModels = harnessModels
         let builtIn: [String: Any] = ["archiveAfterDays": 15, "deleteAfterDays": 30, "worktreeStart": "remote", "idleCloseMinutes": 10, "newSession": ["agent": "", "model": "", "effort": "", "access": [String: String](), "workIn": "baseFolder"] as [String: Any]]
         self.settings = builtIn.merging(settings) { $1 }
@@ -143,6 +146,9 @@ private final class FixtureHostServer: @unchecked Sendable {
                     }
                 case "getSessionsSettings":
                     let body = (try? JSONSerialization.data(withJSONObject: ["settings": settings], options: .sortedKeys)).map { String(decoding: $0, as: UTF8.self) } ?? "{}"
+                    say(connection, #"{"id":\#(id),"ok":true,"data":\#(body)}"#)
+                case "usage":
+                    let body = (try? JSONSerialization.data(withJSONObject: usage, options: .sortedKeys)).map { String(decoding: $0, as: UTF8.self) } ?? "{}"
                     say(connection, #"{"id":\#(id),"ok":true,"data":\#(body)}"#)
                 case "events":
                     say(connection, #"{"id":\#(id),"ok":true,"data":{"events":[],"cursor":0,"streaming":"","session":{"state":"idle","live":true,"agent":"claude","archived":false}}}"#)

@@ -84,3 +84,15 @@ private final class Readers: @unchecked Sendable {
     #expect(rig.all.entries(forHost: studio.id).isEmpty == false && rig.all.entries(forHost: studio.id).allSatisfy(\.stale))
     #expect(rig.all.labels.filter { $0.status == .connected }.count == 2)
 }
+
+@MainActor @Test func eachFixtureHostAnswersItsOwnUsageSoARemoteSessionsButtonDiffersFromThisMacs() async throws {
+    let rig = try Rig()
+    defer { rig.stop() }
+    #expect(await until { rig.all.hosts.count == 3 && rig.all.hosts.allSatisfy(\.read) })
+    let (studio, box) = (try #require(rig.hosts.connections.first { $0.name == "Mac Studio" }), try #require(rig.hosts.connections.first { $0.name == "build-box" }))
+    for connection in [rig.hosts.thisMac, studio, box] { await connection.usage.load() }
+    func five(_ connection: HostConnection, _ account: String) -> Double? { accountUsage(account, in: connection.usage.quotas, now: 0)?.five?.used }
+    // This Mac's `claude` is at 42 %, the account behind Mac Studio's claude agent is its own, and build-box's `claude` is another number again
+    #expect(five(rig.hosts.thisMac, "claude") == 0.42 && five(studio, "studio-work") == 0.12 && five(box, "claude") == 0.96)
+    #expect(five(studio, "claude") == nil && five(box, "gemini") == nil && rig.hosts.thisMac.usage.quotas.contains { $0.account == "studio-work" } == false)
+}

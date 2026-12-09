@@ -153,6 +153,23 @@ public enum ProjectNewSession: Equatable, Sendable {
     public var isEnabled: Bool { self == .ready }
 }
 
+/// Whether a project's page can change the project. Each host owns its `projects.json` (docs/adr/server/0080): the page of a project of another host shows it and writes nothing, and says where to change it.
+/// The page still starts a session there and still lists and browses it.
+public enum ProjectPageWrites: Equatable, Sendable {
+    case allowed
+    /// The project is on another host, named as the person knows it.
+    case readOnly(host: String)
+
+    public init(hostIsHere: Bool, hostName: String) { self = hostIsHere ? .allowed : .readOnly(host: hostName) }
+
+    public var canChange: Bool { self == .allowed }
+
+    /// Why nothing on the page changes it; nil when it can be changed.
+    public func reason(bundle: Bundle? = nil, locale: Locale = .current) -> String? {
+        if case .readOnly(let host) = self { Copy.projectsReadOnlyOnHost(host: host, bundle: bundle, locale: locale) } else { nil }
+    }
+}
+
 extension SettingsPlace {
     /// What follows a project's folder in the path of its place: the id of the host it is on (none: This Mac), and `actions` for its Actions screen.
     private static let actionsStep = "actions"

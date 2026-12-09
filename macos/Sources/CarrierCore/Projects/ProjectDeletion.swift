@@ -1,8 +1,7 @@
 import Foundation
 
 // Deleting a project from disk (docs/adr/0040): what the Remove question offers, what stops it and what the person must confirm, and the move to the Trash.
-// On this Mac every step refuses before it acts and nothing is ever removed outright (the Trash). On another host the host deletes the folder for good (`deleteProjectFolder`), refusing while anything is not saved:
-// the app only says what the host answered, in words, after asking the person with the same care (`deleteFromServerWords`).
+// Every step refuses before it acts and nothing is ever removed outright (the Trash). Only a project of This Mac's server is deleted from the app: another host's projects are read-only here (docs/adr/server/0080).
 
 /// Whether the Remove question offers deleting from disk: only a folder Carrier made (`cloned`, `created`), never one the person added.
 public func canDeleteFromDisk(origin: String) -> Bool { origin == "cloned" || origin == "created" }
@@ -120,48 +119,4 @@ public func systemTrash(_ url: URL) throws -> URL {
     var result: NSURL?
     try FileManager.default.trashItem(at: url, resultingItemURL: &result)
     return (result as URL?) ?? url
-}
-
-/// What "Also delete from disk" says it does on a host that is not this Mac: the folder goes for good on that host, with what it holds (the project's total, when known) and the worktrees its sessions made,
-/// and there is no Trash to take it back from.
-public func deleteFromServerWords(host: String, bytes: Int?, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-    guard let bytes else { return Copy.projectsDeleteFromServer(host: host, bundle: bundle, locale: locale) }
-    return Copy.projectsDeleteFromServerSized(size: ByteCountFormatter.string(fromByteCount: Int64(bytes), countStyle: .file), host: host, bundle: bundle, locale: locale)
-}
-
-/// What the host answered to deleting a project's folder: what blocks it (nothing was touched), or that the folder and the project went.
-public enum ProjectFolderDeleteResult: Equatable, Sendable {
-    /// One line for each thing that holds work that is not saved or a session that is open.
-    case blocked([String])
-    /// `left` is one line for each worktree that is not the sessions service's, which stays where it is.
-    case deleted(left: [String])
-}
-
-/// A blocker as a line: the folder's name (the project's own, or the worktree's) and what it holds.
-public func deleteBlockerWords(_ blocker: ProjectFolderDeletion.Blocker, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-    let name = projectFolderName(blocker.path)
-    return switch blocker.reason {
-    case .uncommitted: Copy.projectsDeleteUncommitted(name: name, bundle: bundle, locale: locale)
-    case .notPushed: Copy.projectsDeleteNotPushed(name: name, bundle: bundle, locale: locale)
-    case .sessionOpen: Copy.projectsDeleteWorktreeSessionOpen(branch: name, bundle: bundle, locale: locale)
-    }
-}
-
-extension ProjectsModel {
-    /// Asks the host to delete the folder of the project at `path` for good, for a project on a host that is not this Mac (this Mac's goes to the Trash, `deleteFromDisk`); the person has been asked first
-    /// (`deleteFromServerWords`). The host refuses while a worktree or the project's own folder holds work that is not saved or a session is open: the answer is `blocked` with a line for each, and nothing was
-    /// touched. When it deleted, the projects are read again and the project is gone from them. Throws the host's words when it refuses (a project Carrier did not make, a folder it will not delete), and
-    /// the model says no itself for a project that was not made by Carrier.
-    public func deleteFolderOnHost(path: String) async throws -> ProjectFolderDeleteResult {
-        guard let entry = rows.first(where: { $0.path == path }), canDeleteFromDisk(origin: entry.origin) else {
-            throw ProjectTrashError(words: Copy.projectsDeleteOnlyMade(bundle: bundle, locale: locale))
-        }
-        switch try await host.deleteProjectFolder(path: path) {
-        case .blocked(let blockers):
-            return .blocked(blockers.map { deleteBlockerWords($0, bundle: bundle, locale: locale) })
-        case .deleted(_, _, let left):
-            await refresh()
-            return .deleted(left: left.map(\.path))
-        }
-    }
 }

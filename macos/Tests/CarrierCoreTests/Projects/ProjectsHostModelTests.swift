@@ -105,49 +105,6 @@ private func notPushed(_ name: String) -> ProjectWorktree {
     #expect(model.watchRow(repo: "acme/web").problem == Copy.projectsWatchNoEngine(bundle: english.bundle, locale: english.locale))
 }
 
-// MARK: deleting a folder on a server
-
-@MainActor @Test func deletingAFolderOnAServerIsBlockedWithALineForEachThingThatHoldsWorkAndGoesWhenNothingDoes() async throws {
-    let carrier = try temporaryFolder()
-    defer { try? FileManager.default.removeItem(atPath: carrier) }
-    try entries(["/srv/app", "/srv/other"]).write(to: ProjectsFile(folder: carrier).url)
-    let host = CloneHost(writing: carrier)
-    host.deletion = .blocked([.init(path: "/srv/app", kind: .main, reason: .uncommitted), .init(path: "/w/a-fix", kind: .worktree, reason: .sessionOpen), .init(path: "/w/a-spike", kind: .worktree, reason: .notPushed)])
-    let model = projectsModel(host, repo: { _ in nil }, local: false)
-    await model.refresh()
-    #expect(try await model.deleteFolderOnHost(path: "/srv/app") == .blocked([
-        Copy.projectsDeleteUncommitted(name: "app", bundle: english.bundle, locale: english.locale),
-        Copy.projectsDeleteWorktreeSessionOpen(branch: "a-fix", bundle: english.bundle, locale: english.locale),
-        Copy.projectsDeleteNotPushed(name: "a-spike", bundle: english.bundle, locale: english.locale),
-    ]))
-    // nothing was touched: the project is still listed
-    #expect(model.rows.map(\.path) == ["/srv/app", "/srv/other"])
-
-    host.deletion = .deleted(path: "/srv/app", removedWorktrees: ["/w/a-fix"], leftWorktrees: [.init(path: "/me/app-spike", kind: .own)])
-    #expect(try await model.deleteFolderOnHost(path: "/srv/app") == .deleted(left: ["/me/app-spike"]))
-    #expect(host.deletesAsked == ["/srv/app", "/srv/app"] && model.rows.map(\.path) == ["/srv/other"])
-}
-
-@MainActor @Test func aProjectCarrierDidNotMakeIsNeverAskedToTheHostToDeleteAndTheHostsRefusalIsThrown() async throws {
-    let carrier = try temporaryFolder()
-    defer { try? FileManager.default.removeItem(atPath: carrier) }
-    try Data(#"{"projects":[{"path":"/srv/mine","origin":"added"},{"path":"/srv/made","origin":"created"}]}"#.utf8).write(to: ProjectsFile(folder: carrier).url)
-    let host = CloneHost(writing: carrier)
-    let model = projectsModel(host, repo: { _ in nil }, local: false)
-    await model.refresh()
-    await #expect(throws: ProjectTrashError(words: Copy.projectsDeleteOnlyMade(bundle: english.bundle, locale: english.locale))) { _ = try await model.deleteFolderOnHost(path: "/srv/mine") }
-    #expect(host.deletesAsked.isEmpty)
-    host.failure = ControlError.remote(Refusal(code: "project.folderMissing", text: "The folder of /srv/made is already gone; remove the project instead"))
-    await #expect(throws: ControlError.remote(Refusal(code: "project.folderMissing", text: "The folder of /srv/made is already gone; remove the project instead"))) { _ = try await model.deleteFolderOnHost(path: "/srv/made") }
-}
-
-@Test func theQuestionBeforeDeletingOnAServerNamesTheServerAndItsSizeWhenKnown() {
-    let size = ByteCountFormatter.string(fromByteCount: 3_000_000, countStyle: .file)
-    #expect(deleteFromServerWords(host: "build box", bytes: nil, bundle: english.bundle, locale: english.locale) == Copy.projectsDeleteFromServer(host: "build box", bundle: english.bundle, locale: english.locale))
-    #expect(deleteFromServerWords(host: "build box", bytes: 3_000_000, bundle: english.bundle, locale: english.locale) == Copy.projectsDeleteFromServerSized(size: size, host: "build box", bundle: english.bundle, locale: english.locale))
-    #expect(deleteFromServerWords(host: "caja", bytes: nil, bundle: spanish.bundle, locale: spanish.locale).contains("caja"))
-}
-
 // MARK: pictures, by host
 
 /// The picture `images` has for `ref` once the ask a read starts has been answered, nil when it has none after a while.

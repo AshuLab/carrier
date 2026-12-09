@@ -38,8 +38,8 @@ extension ProjectDetailView {
                                 // the trash alone: the tooltip and the label say what the icon does, so no word sits in the row
                                 Button { Task { await removeWorktree(item.id) } } label: { Glyph(.trash, size: 14).frame(width: 24, height: 24).contentShape(Rectangle()) }
                                     .buttonStyle(HoverFillButtonStyle()).foregroundStyle(.secondary)
-                                    .disabled(item.removeBlockedBy() != nil || removing.contains(item.id))
-                                    .help(item.removeBlockedBy() ?? Copy.projectsRemoveWorktreeHelp())
+                                    .disabled(writes.canChange == false || item.removeBlockedBy() != nil || removing.contains(item.id))
+                                    .help(writes.reason() ?? item.removeBlockedBy() ?? Copy.projectsRemoveWorktreeHelp())
                                     .accessibilityLabel(Copy.projectsRemoveWorktreeLabel(branch: item.branch))
                                     .accessibilityHint(item.removeBlockedBy() ?? "")
                             }
@@ -55,7 +55,7 @@ extension ProjectDetailView {
                     SettingsTabRow(title: Copy.projectsCleanUpTitle(), detail: Copy.projectsCleanUpDetail(words: words)) {
                         Button { confirmingCleanup = true } label: { Text(Copy.projectsCleanUp()) }
                             .buttonStyle(SecondaryCapsuleButtonStyle())
-                            .disabled(removing.isEmpty == false)
+                            .disabled(writes.canChange == false || removing.isEmpty == false).help(writes.reason() ?? "")
                     }
                 }
                 if let cleanUpNote {
@@ -107,26 +107,6 @@ extension ProjectDetailView {
                 deletionAsk = DeletionAsk(title: Copy.projectsUnsavedTitle(name: row.name), message: Copy.projectsUnsavedMessage(unsaved: check.unsaved.joined(separator: "\n")), canConfirm: true)
             } else {
                 try await model.deleteFromDisk(path: row.path, worktrees: folders)
-                close()
-            }
-        } catch ControlError.remote(let refusal) {
-            deletionAsk = DeletionAsk(title: Copy.projectsNotDeleted(name: row.name), message: refusal.shown())
-        } catch let error as ProjectTrashError {
-            deletionAsk = DeletionAsk(title: Copy.projectsNotDeleted(name: row.name), message: error.words)
-        } catch {
-            deletionAsk = DeletionAsk(title: Copy.projectsNotDeleted(name: row.name), message: Copy.projectsHostNoAnswerNothingDeleted())
-        }
-    }
-
-    /// Deletes the project's folder on a server that is not this Mac, for good: the host refuses while anything is not saved or a session is open, and says what, and nothing is touched then.
-    func deleteFromServer() async {
-        deleting = true
-        defer { deleting = false }
-        do {
-            switch try await model.deleteFolderOnHost(path: row.path) {
-            case .blocked(let blockers):
-                deletionAsk = DeletionAsk(title: Copy.projectsCannotDeleteYet(name: row.name), message: Copy.projectsDeleteBlockedMessage(blockers: blockers.joined(separator: "\n")))
-            case .deleted:
                 close()
             }
         } catch ControlError.remote(let refusal) {

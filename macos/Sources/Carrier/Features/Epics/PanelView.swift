@@ -192,7 +192,7 @@ struct PanelView: View {
                         } else if shell.selection == .archive {
                             ArchiveView(rows: model.sessions.rows, sort: $archiveSort) { shell.selection = .session($0) }
                         } else if shell.selection == .usage {
-                            UsageView(store: AppUsage.store)
+                            UsageView(store: HostConnections.shared.thisMac.usage)
                         } else if shell.selection == .newSession {
                             NewSessionView(model: model.newSession, openHealth: { WindowController.shared.showSettings(.health) }, opened: { shell.selection = .session($0) }, request: shell.conversationRequest)
                         } else if let emptyPage {

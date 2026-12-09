@@ -60,7 +60,7 @@ extension PanelView {
             .glassSurface(in: .capsule)
         }
         if shell.selection == .usage {
-            CheckAgainButton(skin: .toolbar, checking: AppUsage.store.isRefreshing, failed: AppUsage.store.error != nil) { AppUsage.refresher.checkAgain() }
+            CheckAgainButton(skin: .toolbar, checking: HostConnections.shared.thisMac.usage.isRefreshing, failed: HostConnections.shared.thisMac.usage.error != nil) { AppUsage.refresher.checkAgain() }
                 .help(Copy.epicsToolbarCheckUsageHelp())
         }
         if let snapshot, shell.selection == .carrier {

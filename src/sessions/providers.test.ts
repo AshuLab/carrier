@@ -4,6 +4,8 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import type { Machine } from '../doctor/detect.ts';
 import { FakeClock } from '../orchestration/fake.ts';
+import { fileURLToPath } from 'node:url';
+import { readFileSync } from 'node:fs';
 import { createProviders } from './providers.ts';
 
 let home: string;
@@ -36,10 +38,10 @@ test('each account has its state, found by its own binary and judged by its own 
   const asked: unknown[] = [];
   const reply = await providers({ login: async (harness, configDir) => (asked.push([harness, configDir]), configDir === '/logins/work' ? 'out' : 'in') })();
   expect(reply.accounts).toEqual([
-    { name: 'claude', harness: 'claude', found: true, path: '/opt/bin/claude', version: '/opt/bin/claude 1.0', state: 'ready' },
-    { name: 'claude-work', harness: 'claude', displayName: 'Work', configDir: '/logins/work', found: true, path: '/opt/bin/claude', version: '/opt/bin/claude 1.0', state: 'signedOut' },
-    { name: 'mine', harness: 'codex', command: '/opt/mine/codex', found: true, path: '/opt/mine/codex', version: '/opt/mine/codex 1.0', state: 'ready' },
-    { name: 'gone', harness: 'codex', command: '/opt/gone', found: false, state: 'missing' },
+    { name: 'claude', harness: 'claude', uses: ['Chat agent claude'], found: true, path: '/opt/bin/claude', version: '/opt/bin/claude 1.0', state: 'ready' },
+    { name: 'claude-work', harness: 'claude', displayName: 'Work', configDir: '/logins/work', uses: [], found: true, path: '/opt/bin/claude', version: '/opt/bin/claude 1.0', state: 'signedOut' },
+    { name: 'mine', harness: 'codex', command: '/opt/mine/codex', uses: [], found: true, path: '/opt/mine/codex', version: '/opt/mine/codex 1.0', state: 'ready' },
+    { name: 'gone', harness: 'codex', command: '/opt/gone', uses: [], found: false, state: 'missing' },
   ]);
   expect(asked).toContainEqual(['claude', '/logins/work']);
   expect(asked).toContainEqual(['claude', undefined]);
@@ -111,4 +113,48 @@ test('a file whose textGenerator is not declared answers the problem with no gen
   const reply = await providers()();
   expect(reply).toMatchObject({ accounts: [], problem: { path: 'textGenerator' } });
   expect(reply).not.toHaveProperty('textGenerator');
+});
+
+// What the Providers editor shows of an account (the fields of providers.json it edits, and who uses it), which the app used to read from the file. The reply is the golden chat-providers-fields.json (UPDATE_FIXTURES=1 rewrites it).
+test('an account carries the editor\'s fields as the file has them and who uses it, and the reply equals chat-providers-fields.json', async () => {
+  writeFile(
+    JSON.stringify({
+      providers: {
+        claude: { harness: 'claude', autoCompact: 300000, launchArgs: ['--chrome'], idleCompaction: false, model: 'opus' },
+        'claude-work': { harness: 'claude', configDir: '/logins/work', displayName: 'Work', label: 'Work', icon: 'briefcase', color: 'blue', autoCompact: 'auto' },
+        codex: { harness: 'codex', provider: 'ollama', model: 'qwen3:8b' },
+      },
+      textGenerators: { ollama: { kind: 'ollama', model: 'qwen3:8b' } },
+      textGenerator: 'ollama',
+    }),
+  );
+  writeFileSync(join(home, 'engine.json'), JSON.stringify({ agents: { author: { provider: 'claude' }, reviewer: { provider: 'codex' }, extraReviewers: { ux: { provider: 'claude-work', failover: [{ provider: 'codex' }] } } }, repos: [{ name: 'acme/web', agents: { author: { provider: 'claude-work' } } }], failover: { roles: { author: [{ provider: 'codex' }] } } }));
+  writeFileSync(join(home, 'sessions.json'), JSON.stringify({ agents: { work: { account: 'claude-work' } } }));
+  const reply = await providers()();
+  expect(reply.fileExists).toBe(true);
+  expect(reply.accounts.map(({ name, uses }) => [name, uses])).toEqual([
+    ['claude', ['Author']],
+    ['claude-work', ['Extra reviewer ux', 'Author in acme/web', 'Chat agent work']],
+    ['codex', ['Reviewer', 'Failover of extra reviewer ux', 'Failover of Author']],
+  ]);
+  expect(reply.accounts[0]).toMatchObject({ autoCompact: 300000, launchArgs: ['--chrome'], idleCompaction: false, model: 'opus' });
+  expect(reply.accounts[1]).toMatchObject({ autoCompact: 'auto', label: 'Work', icon: 'briefcase', color: 'blue', configDir: '/logins/work' });
+  expect(reply.accounts[2]).toMatchObject({ provider: 'ollama', model: 'qwen3:8b' });
+  const request = { cmd: 'providers' };
+  const json = `${JSON.stringify({ request, reply: { ok: true, data: reply } }, null, 2)}\n`;
+  const file = fileURLToPath(new URL('../../macos/Tests/Fixtures/chat-providers-fields.json', import.meta.url));
+  if (process.env.UPDATE_FIXTURES === '1') writeFileSync(file, json);
+  expect(json).toBe(readFileSync(file, 'utf8'));
+});
+
+test('fileExists says whether providers.json is there, the uses are left out when engine.json cannot be read, and nothing but the schema\'s keys leaves', async () => {
+  expect((await providers()()).fileExists).toBe(false);
+  writeProviders({ claude: { harness: 'claude' } });
+  writeFileSync(join(home, 'engine.json'), '{ nope');
+  const reply = await providers()();
+  expect(reply.fileExists).toBe(true);
+  expect(reply.accounts[0]).not.toHaveProperty('uses');
+  // a key the schema does not know is refused (the file is strict), so the reply is the problem and no account
+  writeProviders({ claude: { harness: 'claude', env: { TOKEN: 'secret' } } });
+  expect(JSON.stringify(await providers()())).not.toContain('secret');
 });

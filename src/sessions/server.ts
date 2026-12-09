@@ -8,7 +8,7 @@ import { openLocalListener } from '../connection/local/listener.ts';
 import { socketPathFits } from '../connection/local/socket-path.ts';
 import { refused, type Hello, type Reply } from '../protocol/messages.ts';
 import { version } from '../protocol/version.ts';
-import { addExtraReviewerRequest, createSkillRequest, editBehaviorRequest, editFailoverRequest, editPersonaRequest, editRepoRoleRequest, editRoleRequest, editSkillsRequest, listSkillsRequest, listWatchedReposRequest, removeExtraReviewerRequest, setLeadReviewerRequest, setOrchestratorProfileRequest, setRepoExtraReviewersRequest, setWatchedReposRequest, unwatchProjectRequest, watchProjectRequest } from './engine-config-schemas.ts';
+import { addExtraReviewerRequest, createSkillRequest, editBehaviorRequest, editFailoverRequest, editPersonaRequest, editRepoRoleRequest, editRoleRequest, editSkillsRequest, getEngineConfigRequest, listForgeAgentsRequest, listSkillsRequest, listWatchedReposRequest, removeExtraReviewerRequest, setLeadReviewerRequest, setOrchestratorProfileRequest, setRepoExtraReviewersRequest, setWatchedReposRequest, unwatchProjectRequest, watchProjectRequest } from './engine-config-schemas.ts';
 import { MAX_SUBSCRIBED_SESSIONS, type ChangeHub, type Subscription } from './changes.ts';
 import { harnessModelsHarnesses } from './harness-models.ts';
 import { plan } from './plan.ts';
@@ -150,6 +150,8 @@ export const sessionsRequest = z.union([
   z.strictObject({ id, cmd: z.literal('repoBranches'), repo: z.string().regex(repoNamePattern) }),
   z.strictObject({ id, cmd: z.literal('health'), refresh: z.boolean().optional() }),
   z.strictObject({ id, cmd: z.literal('providers') }),
+  // the `listDoctorChecks` request: the checks of `carrier doctor`, run on the host (ADR 0080, missing protocol requests)
+  z.strictObject({ id, cmd: z.literal('listDoctorChecks') }),
   // the `hostInfo`, `listProjects` and `listDirectory` requests: what the app's folder chooser reads from the host's disk
   z.strictObject({ id, cmd: z.literal('hostInfo') }),
   z.strictObject({ id, cmd: z.literal('listProjects') }),
@@ -171,6 +173,8 @@ export const sessionsRequest = z.union([
   watchProjectRequest,
   unwatchProjectRequest,
   listWatchedReposRequest,
+  getEngineConfigRequest,
+  listForgeAgentsRequest,
   editBehaviorRequest,
   editRoleRequest,
   editRepoRoleRequest,
@@ -266,6 +270,8 @@ export type ChatControls = {
   health(args: Args<'health'>): Promise<unknown>;
   /** The accounts of `providers.json` with their state, the harnesses found with no account and the local servers; a file that does not match answers `problem`. */
   providers(): Promise<unknown>;
+  /** `{ checks }`: what `carrier doctor --json` prints, run on the host in at most two minutes; refused with `doctor.notSetUp`, `doctor.configInvalid` or `doctor.timedOut`. */
+  listDoctorChecks(): Promise<unknown>;
   /** `{ home, projectsFolder, carrierFolder, hostname }`: the host's user home, where clones and new projects go by default, its Carrier folder and its name. */
   hostInfo(): unknown;
   /** `{ projects }`: each entry of `projects.json` as the file has it, plus `status` (`ok` or `notFound`), `isGit` and `repo` (`owner/name` of a GitHub `origin`, else null); hidden ones too. */
@@ -300,6 +306,10 @@ export type ChatControls = {
   updateProjectTags(args: Args<'updateProjectTags'>): unknown;
   updateProjectActions(args: Args<'updateProjectActions'>): unknown;
   setProjectsFolder(args: Args<'setProjectsFolder'>): unknown;
+  /** `{ rev, exists, config }`: `engine.json` as the engine loads it (the defaults in, no `providers`); `exists: false` with the built-in defaults for a host with no file; refused with `config.problem` for a file the engine would not run on. */
+  getEngineConfig(): unknown;
+  /** `{ agents, registry }`: the bots of the Agent Forge registry on the host (`name`, `label`, `appId` only) and whether it is `found`, `none` or `unreadable`. */
+  listForgeAgents(): unknown;
   /** `{ repos, engineRunning }`: the repos `engine.json` watches, in its order, and whether an engine answers on its socket; refused with `config.problem` for a file that is not there or cannot be read. */
   listWatchedRepos(): Promise<unknown>;
   /** Each writes `engine.json` and answers `{ saved, engine, reason? }`: the part it changed, and whether the running engine applied it, kept its settings (`reason`) or is not running; refused with `config.problem` for a file or a result the engine's schema refuses. */
@@ -409,6 +419,8 @@ async function run(request: Exclude<Request, { cmd: 'stop' | 'subscribe' }>, con
       return controls.health({ refresh: request.refresh });
     case 'providers':
       return controls.providers();
+    case 'listDoctorChecks':
+      return controls.listDoctorChecks();
     case 'hostInfo':
       return controls.hostInfo();
     case 'listProjects':
@@ -455,6 +467,10 @@ async function run(request: Exclude<Request, { cmd: 'stop' | 'subscribe' }>, con
       return controls.updateProjectActions({ path: request.path, actions: request.actions });
     case 'setProjectsFolder':
       return controls.setProjectsFolder({ folder: request.folder });
+    case 'getEngineConfig':
+      return controls.getEngineConfig();
+    case 'listForgeAgents':
+      return controls.listForgeAgents();
     case 'listWatchedRepos':
       return controls.listWatchedRepos();
     case 'setWatchedRepos':

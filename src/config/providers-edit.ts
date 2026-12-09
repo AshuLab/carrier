@@ -135,9 +135,19 @@ export function accountUses(folder = carrierHome()): Map<string, string[]> {
   const engine = readObject(engineConfigPathOf(folder), 'engine.json') ?? {};
   const roles = isObject(engine.agents) ? engine.agents : {};
   for (const [role, title] of Object.entries(roleTitles)) add(isObject(roles[role]) && roles[role].provider, title);
+  // an extra reviewer, with its own failover steps, at the top and in a repo
+  const extras = (map: unknown, where: string) => {
+    for (const [key, extra] of Object.entries(isObject(map) ? map : {})) {
+      if (isObject(extra) === false) continue;
+      add(extra.provider, `Extra reviewer ${key}${where}`);
+      for (const step of Array.isArray(extra.failover) ? extra.failover : []) add(isObject(step) && step.provider, `Failover of extra reviewer ${key}${where}`);
+    }
+  };
+  extras(roles.extraReviewers, '');
   for (const repo of Array.isArray(engine.repos) ? engine.repos : []) {
     if (isObject(repo) === false || typeof repo.name !== 'string' || isObject(repo.agents) === false) continue;
     for (const [role, title] of Object.entries(roleTitles)) add(isObject(repo.agents[role]) && repo.agents[role].provider, `${title} in ${repo.name}`);
+    extras(repo.agents.extraReviewers, ` in ${repo.name}`);
   }
   const lists = isObject(engine.failover) && isObject(engine.failover.roles) ? engine.failover.roles : {};
   for (const [role, title] of Object.entries(roleTitles)) {

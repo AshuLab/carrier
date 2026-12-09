@@ -1,0 +1,21 @@
+{
+  "request": {
+    "cmd": "listForgeAgents"
+  },
+  "reply": {
+    "ok": true,
+    "data": {
+      "agents": [
+        {
+          "name": "artanis-agent",
+          "label": "Artanis",
+          "appId": "123456"
+        },
+        {
+          "name": "nova"
+        }
+      ],
+      "registry": "found"
+    }
+  }
+}

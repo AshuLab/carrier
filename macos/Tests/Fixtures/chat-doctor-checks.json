@@ -1,0 +1,298 @@
+{
+  "request": {
+    "cmd": "listDoctorChecks"
+  },
+  "reply": {
+    "ok": true,
+    "data": {
+      "checks": [
+        {
+          "name": "AshuLab/carrier is a project",
+          "status": "ok"
+        },
+        {
+          "name": "acme/web is a project",
+          "status": "ok"
+        },
+        {
+          "name": "new/one is a project",
+          "status": "fail",
+          "detail": "new/one is not a project: add it as a project, then turn on its Carrier switch",
+          "detailCode": "doctor.notAProject",
+          "detailParams": {
+            "repo": "new/one"
+          },
+          "fix": "add new/one as a project (Settings > Projects, or open its folder in a session), then turn on its Carrier switch",
+          "fixCode": "doctor.fix.addProject",
+          "fixParams": {
+            "repo": "new/one"
+          }
+        },
+        {
+          "name": "git installed",
+          "status": "ok"
+        },
+        {
+          "name": "gh installed",
+          "status": "ok"
+        },
+        {
+          "name": "claude installed",
+          "status": "ok"
+        },
+        {
+          "name": "codex installed",
+          "status": "ok"
+        },
+        {
+          "name": "agent-forge installed",
+          "status": "ok"
+        },
+        {
+          "name": "claude provider claude is logged in",
+          "status": "ok"
+        },
+        {
+          "name": "codex provider codex is logged in",
+          "status": "fail",
+          "detail": "not logged in in the environment Carrier runs in",
+          "detailCode": "doctor.loginMissingInEnvironment",
+          "detailParams": {},
+          "fix": "log in with: codex login",
+          "fixCode": "doctor.fix.login",
+          "fixParams": {
+            "harness": "codex"
+          }
+        },
+        {
+          "name": "agy provider agy is logged in",
+          "status": "warn",
+          "detail": "could not run agy to check the login",
+          "detailCode": "doctor.agyNotRunnable",
+          "detailParams": {},
+          "fix": "install Antigravity and run agy once to sign in",
+          "fixCode": "doctor.fix.install",
+          "fixParams": {
+            "tool": "agy"
+          }
+        },
+        {
+          "name": "forge agent artanis-agent can mint a token for AshuLab/carrier",
+          "status": "ok",
+          "repo": "AshuLab/carrier",
+          "profiles": [
+            "author-bot"
+          ]
+        },
+        {
+          "name": "your gh login can mint a token for AshuLab/carrier",
+          "status": "ok",
+          "repo": "AshuLab/carrier",
+          "profiles": [
+            "reviewer-bot"
+          ]
+        },
+        {
+          "name": "your gh login can read AshuLab/carrier",
+          "status": "ok",
+          "repo": "AshuLab/carrier",
+          "profiles": [
+            "reviewer-bot"
+          ]
+        },
+        {
+          "name": "AshuLab/carrier has the Solve labels",
+          "status": "ok",
+          "repo": "AshuLab/carrier",
+          "profiles": [
+            "reviewer-bot"
+          ]
+        },
+        {
+          "name": "forge agent artanis-agent can mint a token for acme/web",
+          "status": "ok",
+          "repo": "acme/web",
+          "profiles": [
+            "author-bot"
+          ]
+        },
+        {
+          "name": "your gh login can mint a token for acme/web",
+          "status": "ok",
+          "repo": "acme/web",
+          "profiles": [
+            "reviewer-bot"
+          ]
+        },
+        {
+          "name": "your gh login can read acme/web",
+          "status": "ok",
+          "repo": "acme/web",
+          "profiles": [
+            "reviewer-bot"
+          ]
+        },
+        {
+          "name": "acme/web has the Solve labels",
+          "status": "ok",
+          "repo": "acme/web",
+          "profiles": [
+            "reviewer-bot"
+          ]
+        },
+        {
+          "name": "forge agent artanis-agent can mint a token for new/one",
+          "status": "ok",
+          "repo": "new/one",
+          "profiles": [
+            "author-bot"
+          ]
+        },
+        {
+          "name": "your gh login can mint a token for new/one",
+          "status": "ok",
+          "repo": "new/one",
+          "profiles": [
+            "reviewer-bot"
+          ]
+        },
+        {
+          "name": "your gh login can read new/one",
+          "status": "ok",
+          "repo": "new/one",
+          "profiles": [
+            "reviewer-bot"
+          ]
+        },
+        {
+          "name": "new/one has the Solve labels",
+          "status": "ok",
+          "repo": "new/one",
+          "profiles": [
+            "reviewer-bot"
+          ]
+        },
+        {
+          "name": "AshuLab/carrier author can use the skill ship",
+          "status": "ok",
+          "repo": "AshuLab/carrier",
+          "profiles": [
+            "author-bot"
+          ],
+          "role": "author",
+          "skill": "ship"
+        },
+        {
+          "name": "AshuLab/carrier author can use the skill code-resolve",
+          "status": "ok",
+          "repo": "AshuLab/carrier",
+          "profiles": [
+            "author-bot"
+          ],
+          "role": "author",
+          "skill": "code-resolve"
+        },
+        {
+          "name": "AshuLab/carrier reviewer can use the skill code-review",
+          "status": "ok",
+          "repo": "AshuLab/carrier",
+          "profiles": [
+            "reviewer-bot"
+          ],
+          "role": "reviewer",
+          "skill": "code-review"
+        },
+        {
+          "name": "AshuLab/carrier reviewer can use the skill code-post",
+          "status": "ok",
+          "repo": "AshuLab/carrier",
+          "profiles": [
+            "reviewer-bot"
+          ],
+          "role": "reviewer",
+          "skill": "code-post"
+        },
+        {
+          "name": "acme/web author can use the skill ship",
+          "status": "ok",
+          "repo": "acme/web",
+          "profiles": [
+            "author-bot"
+          ],
+          "role": "author",
+          "skill": "ship"
+        },
+        {
+          "name": "acme/web author can use the skill code-resolve",
+          "status": "ok",
+          "repo": "acme/web",
+          "profiles": [
+            "author-bot"
+          ],
+          "role": "author",
+          "skill": "code-resolve"
+        },
+        {
+          "name": "acme/web reviewer can use the skill code-review",
+          "status": "ok",
+          "repo": "acme/web",
+          "profiles": [
+            "reviewer-bot"
+          ],
+          "role": "reviewer",
+          "skill": "code-review"
+        },
+        {
+          "name": "acme/web reviewer can use the skill code-post",
+          "status": "ok",
+          "repo": "acme/web",
+          "profiles": [
+            "reviewer-bot"
+          ],
+          "role": "reviewer",
+          "skill": "code-post"
+        },
+        {
+          "name": "new/one author can use the skill ship",
+          "status": "ok",
+          "repo": "new/one",
+          "profiles": [
+            "author-bot"
+          ],
+          "role": "author",
+          "skill": "ship"
+        },
+        {
+          "name": "new/one author can use the skill code-resolve",
+          "status": "ok",
+          "repo": "new/one",
+          "profiles": [
+            "author-bot"
+          ],
+          "role": "author",
+          "skill": "code-resolve"
+        },
+        {
+          "name": "new/one reviewer can use the skill code-review",
+          "status": "ok",
+          "repo": "new/one",
+          "profiles": [
+            "reviewer-bot"
+          ],
+          "role": "reviewer",
+          "skill": "code-review"
+        },
+        {
+          "name": "new/one reviewer can use the skill code-post",
+          "status": "ok",
+          "repo": "new/one",
+          "profiles": [
+            "reviewer-bot"
+          ],
+          "role": "reviewer",
+          "skill": "code-post"
+        }
+      ]
+    }
+  }
+}

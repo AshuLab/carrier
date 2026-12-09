@@ -137,6 +137,13 @@ It is a pure state (`ProjectPageWrites`), so it is tested without the view.
 Deleted because nothing reaches it any more: the folder browser of Locate on a remote host, deleting the folder of a project on a remote host (`deleteFolderOnHost`, `ProjectFolderDeleteResult`, the client's `deleteProjectFolder`, and the words for it) and the remote branches of the Remove dialog and of Stop watching.
 The sessions service keeps its `deleteProjectFolder` and the other writes: `carrier config` and any other client of a host still use them.
 
+**The host answers the reads that the Settings pages still do on disk, and the app does not use them yet.**
+The sessions service has four reads where the Behavior, Watching, Roles, Identities, Providers and Health pages read This Mac's files: `getEngineConfig` (`engine.json` as the engine loads it, with its defaults and a revision), `providers` with the editor's fields and who uses each account, `listForgeAgents` (the Agent Forge bots by name, label and app id) and `listDoctorChecks` (the checks of `carrier doctor`, run on the host).
+They are named as ADR 0074 names reads and no capability announces them.
+The app still reads the files and runs `carrier doctor` until the Swift round makes the pages ask; the shapes are in [the spec](../../specs/server-front-door.md#what-is-done) (24).
+`getEngineConfig` is refused for a file the engine would not load, as a write is, and does not give a wrong value its default as `getSessionsSettings` does: the engine's schema has no fallback, and showing a default the engine does not run on would be wrong.
+Nothing with a credential is returned: `engine.json` and `providers.json` hold none, the forge registry is read through an allowlist, and the server's token file is not read over the wire, since it is the way into the server and of This Mac by nature, so the Server page keeps reading it from disk.
+
 ## Alternatives considered
 
 A host picker in Settings, to choose which host a page edits.

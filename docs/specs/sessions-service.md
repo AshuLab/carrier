@@ -73,7 +73,10 @@ The app keeps one connection open for what it reads again and again (`list`, `ev
 { cmd: 'delete'; sessionId: string }
 { cmd: 'events'; sessionId: string; after?: number; limit: number; lists?: string }   // limit 1..200
 { cmd: 'health'; refresh?: boolean }                       // whether git, gh and each agent's CLI work; kept thirty seconds unless `refresh`
-{ cmd: 'providers' }                                       // the accounts of providers.json with their state, the harnesses found with no account and the local servers; `problem` and no accounts when the file does not match
+{ cmd: 'providers' }                                       // the accounts of providers.json with their state, their editor fields and who uses each, `fileExists`, the harnesses found with no account and the local servers; `problem` and no accounts when the file does not match
+{ cmd: 'getEngineConfig' }                                 // engine.json as the engine loads it: `{ rev, exists, config }`
+{ cmd: 'listForgeAgents' }                                 // the Agent Forge bots of the host: `{ agents, registry }`
+{ cmd: 'listDoctorChecks' }                                // the checks of `carrier doctor`, run on the host: `{ checks }`
 { cmd: 'stop' }                                            // the host: close every session and exit
 ```
 
@@ -193,6 +196,11 @@ An icon image is a PNG or JPEG of at most 32 KiB (the remote gateway's frame is 
 A main clone or worktree with uncommitted changes or unpushed commits, or a worktree whose session is open, stops it with `{ deleted: false, blockers }` and nothing changes; otherwise the session worktrees outside the folder are removed, the folder is deleted, the entry leaves `projects.json` and the reply is `{ deleted: true, path, removedWorktrees, leftWorktrees }`.
 `editSessionsSettings { changes }` (`editSessionsSettings` of `config.ts`) changes `archiveAfterDays`, `deleteAfterDays`, `worktreeStart`, `idleCloseMinutes` and `newSession` of `sessions.json`, and `null` removes a key; `newSession` is replaced whole and every field of it is checked.
 `getSessionsSettings` (`getSessionsSettings` of `config.ts`, golden `chat-sessions-settings.json`) answers `{ settings: { archiveAfterDays, deleteAfterDays, worktreeStart, idleCloseMinutes, newSession } }` as the host reads the file (a wrong value is the built-in default), and refuses `config.problem` when the file is not valid at all.
+`getEngineConfig` (`readEngineConfig` of `config/engine-read.ts`, golden `engine-get-config.json`) answers `{ rev, exists, config }`: `engine.json` as the engine loads it (its schema over the defaults, with `providers.json` and `projects.json`), without `providers`.
+With no file it is `exists: false` and the built-in defaults; a file the engine would not load, that is not JSON or an object, or is over 1 MiB, is refused `config.problem` with its `path` and `problem`, and nothing is given a default.
+`listForgeAgents` (golden `engine-list-forge-agents.json`) answers `{ agents: { name, label?, appId? }[], registry: 'found' | 'none' | 'unreadable' }`, the bots of the host's Agent Forge registry, by an allowlist of those three fields.
+`listDoctorChecks` (`doctor-requests.ts`, golden `chat-doctor-checks.json`) answers `{ checks }` as `carrier doctor --json` prints them, from the same `runDoctor`; it is refused `doctor.notSetUp`, `doctor.configInvalid` or `doctor.timedOut` (120 seconds), and requests that come together share one run.
+`providers` answers for each account the editor's fields (`model`, `provider`, `autoCompact`, `launchArgs`, `idleCompaction`) and `uses` (who names it, in words), and `fileExists` ([shapes](server-front-door.md#what-is-done), 24).
 A session started with no `agent` (`open`, or a plan) takes the `newSession` defaults (`startingWith` in `sessions.ts`): the agent the file names when it is listed and found, else the first found, and its model, reasoning and access only when that agent offers them; with no agent at all it refuses `agent.none`.
 `providers-requests.ts` and `engine-reload.ts` hold the five of `providers.json`: `setAccounts { accounts }`, `addAccount { account }`, `editAccount { name, changes }`, `removeAccount { name }` (refused while a role, a repo override, a failover list or a chat agent names the account) and `setTextGenerator { choice }`.
 `config/providers-edit.ts` writes the file, then `reloadEngine` asks the engine to read it, and the reply is `{ saved, engine }` with `engine` `applied`, `refused` (with `engineReason`) or `notRunning`; `fake-engine.ts` is the engine socket the tests ask.

@@ -11,3 +11,5 @@
 `carrier doctor --json` prints them as one JSON array of `{ name, status, detail?, detailCode?, detailParams?, fix?, fixCode?, fixParams?, repo?, profiles?, role?, skill? }` and nothing else, with the same exit code; the macOS app's Health tab runs it.
 Each `detail` and each `fix` is built with its code and params (`fixes.ts` returns them with the words), and the pair is there exactly when its words are.
 The words stay as they were; `macos/Tests/Fixtures/doctor.json` is written by `UPDATE_FIXTURES=1 pnpm test` from `doctor-contract.test.ts`, and so is its copy in `macos/DevFixtures`.
+
+The sessions service runs the same checks for a client (`listDoctorChecks`, `src/sessions/doctor-requests.ts`): the same `runDoctor` and the same loading of `engine.json`, answered as `{ checks }` with a time limit; `carrier doctor` itself is unchanged.

@@ -138,6 +138,11 @@
       "command": "example"
     }
   },
+  "doctor.configInvalid": {
+    "params": {
+      "path": "example"
+    }
+  },
   "doctor.fix.addProject": {
     "params": {
       "repo": "example"
@@ -274,6 +279,9 @@
   "doctor.notOnPath": {
     "params": {}
   },
+  "doctor.notSetUp": {
+    "params": {}
+  },
   "doctor.projectsUnreadable": {
     "params": {
       "error": "example"
@@ -312,6 +320,11 @@
       "bytes": 2,
       "max": 2,
       "path": "example"
+    }
+  },
+  "doctor.timedOut": {
+    "params": {
+      "seconds": 2
     }
   },
   "epic.stop.agentNeedsHuman": {

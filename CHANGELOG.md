@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- The sessions service answers four reads that a client no longer needs a disk for: `getEngineConfig` (the engine's config as the engine loads it, with a revision), `listForgeAgents` (the Agent Forge bots, by name, label and app id), `listDoctorChecks` (the checks of `carrier doctor`, run on the server, with a two-minute limit), and `providers` now also says each account's editor fields (`autoCompact`, `launchArgs`, `idleCompaction`, `model`, `provider`), who uses it, and whether `providers.json` exists. The app still reads the files until its Settings pages are moved over.
 - Settings › Server has "Start this Mac's server when the app opens", on by default: turned off, the app starts the server of this Mac only when you start a session on it or press Start.
 - A server's `sessions.json` has a `newSession` object (provider, model, reasoning, access and where a session works), and a session started without naming a provider (`carrier chat --workspace` with no `--agent`, a plan with none) opens with it; `carrier config` and the new `getSessionsSettings` request edit and read it.
 

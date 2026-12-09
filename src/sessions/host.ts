@@ -18,6 +18,7 @@ import { createProjects, ghBranches, ghLogin, ghRepos, ghToken, type GithubRepos
 import { ghPullRequests, type PullRequests } from './pull-requests.ts';
 import { openSessionsDatabase } from './db.ts';
 import { engineRequests } from './engine-requests.ts';
+import { doctorRequests } from './doctor-requests.ts';
 import { providersRequests } from './providers-requests.ts';
 import { skillRequests } from './skill-requests.ts';
 import { idleExit } from './idle.ts';
@@ -192,7 +193,7 @@ export async function startSessionsHost(overrides: Partial<SessionsHostDeps> = {
       joined: () => void idle?.joined(),
       left: () => void idle?.left(),
     };
-    closeServer = (await startSessionsServer({ stateDir, startedAt: deps.clock.now(), changes: sessions.changes, controls: { ...sessions, ...usage, listProjectDisk: disk.listProjectDisk, hostInfo, listProjects: () => listProjects(deps.git), listDirectory, getProjectIconImage, cloneProject: projects.cloneProject, listProjectClones: projects.listProjectClones, dismissClone: projects.dismissClone, newProject: projects.newProject, githubRepos: projects.githubRepos, repoBranches: projects.repoBranches, getSessionsSettings: () => getSessionsSettings(), editSessionsSettings: ({ changes }) => editSessionsSettings(changes), ...providersRequests(carrierHome(), () => sessions.changes.offersChanged()), ...engineRequests(), ...skillRequests(), ...notifyingEdits }, stop, clients })).close;
+    closeServer = (await startSessionsServer({ stateDir, startedAt: deps.clock.now(), changes: sessions.changes, controls: { ...sessions, ...usage, listProjectDisk: disk.listProjectDisk, hostInfo, listProjects: () => listProjects(deps.git), listDirectory, getProjectIconImage, cloneProject: projects.cloneProject, listProjectClones: projects.listProjectClones, dismissClone: projects.dismissClone, newProject: projects.newProject, githubRepos: projects.githubRepos, repoBranches: projects.repoBranches, getSessionsSettings: () => getSessionsSettings(), editSessionsSettings: ({ changes }) => editSessionsSettings(changes), ...providersRequests(carrierHome(), () => sessions.changes.offersChanged()), ...engineRequests(), ...doctorRequests(), ...skillRequests(), ...notifyingEdits }, stop, clients })).close;
   } catch (error) {
     close();
     throw error;

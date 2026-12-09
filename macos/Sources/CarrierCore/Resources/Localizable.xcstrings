@@ -80951,6 +80951,23 @@
         }
       }
     },
+    "text.doctor.configInvalid %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the checks cannot run on a config the engine would not load: %1$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "las comprobaciones no pueden correr con una configuración que el motor no cargaría: %1$@"
+          }
+        }
+      }
+    },
     "text.doctor.fix.addProject %@": {
       "extractionState": "manual",
       "localizations": {
@@ -81624,6 +81641,23 @@
         }
       }
     },
+    "text.doctor.notSetUp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carrier is not set up on this host, so there is nothing to check"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carrier no está configurado en este servidor, así que no hay nada que comprobar"
+          }
+        }
+      }
+    },
     "text.doctor.projectsUnreadable %@": {
       "extractionState": "manual",
       "localizations": {
@@ -81739,6 +81773,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@ ocupa %2$lld bytes y una ruta de socket admite %3$lld, así que Carrier arranca sin su socket de control"
+          }
+        }
+      }
+    },
+    "text.doctor.timedOut %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the checks did not finish in %1$lld seconds"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "las comprobaciones no terminaron en %1$lld segundos"
           }
         }
       }

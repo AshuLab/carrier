@@ -1,0 +1,85 @@
+{
+  "request": {
+    "cmd": "getEngineConfig"
+  },
+  "reply": {
+    "ok": true,
+    "data": {
+      "rev": "bbf5ab80e6795a94",
+      "exists": true,
+      "config": {
+        "pollIntervalMinutes": 5,
+        "labels": {
+          "epic": "solve:epic",
+          "ready": "solve:epic:ready",
+          "running": "carrier:status:running",
+          "readyForTest": "carrier:status:ready-for-test",
+          "needsHuman": "carrier:status:needs-human"
+        },
+        "finishedWindowDays": 15,
+        "logLevel": "info",
+        "repos": [
+          {
+            "name": "AshuLab/carrier",
+            "skills": {
+              "ship": "ship"
+            }
+          },
+          {
+            "name": "acme/web",
+            "agents": {
+              "author": {
+                "model": "opus"
+              }
+            }
+          }
+        ],
+        "profiles": {
+          "author-bot": {
+            "kind": "forge",
+            "agent": "artanis-agent"
+          },
+          "reviewer-bot": {
+            "kind": "gh"
+          }
+        },
+        "orchestratorProfile": "reviewer-bot",
+        "agents": {
+          "author": {
+            "profile": "author-bot",
+            "provider": "claude",
+            "model": "m"
+          },
+          "reviewer": {
+            "profile": "reviewer-bot",
+            "provider": "codex",
+            "model": "m"
+          }
+        },
+        "skills": {
+          "ship": "ship",
+          "review": {
+            "review": "code-review",
+            "publish": "code-post"
+          },
+          "fix": "code-resolve"
+        },
+        "failover": {
+          "triggers": [
+            "usage_limit"
+          ]
+        },
+        "limits": {
+          "maxConcurrentEpics": 3,
+          "maxReviews": 7,
+          "maxLeadRounds": 2,
+          "maxExecutionRetries": 3,
+          "maxExecutionHours": 4,
+          "githubCallTimeoutSeconds": 30,
+          "autoResume": false,
+          "autoResumeMaxHours": 12
+        }
+      }
+    }
+  }
+}

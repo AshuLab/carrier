@@ -52,7 +52,9 @@ Adding a `sessions.json` field: [`src/config/AGENTS.md`](../config/AGENTS.md#add
 - `disk.ts`: what a project takes on disk, behind `projects` ([how](../../docs/specs/sessions-host.md#refusals-and-config-requests-in-the-code)).
 - `browse.ts`: `hostInfo`, `listProjects` and `listDirectory`, what a front-end asks of the host's disk ([how](../../docs/specs/sessions-service.md)).
 - `ChatRefused`, `project-edits.ts`, `providers-requests.ts`, `engine-reload.ts`: [refusals and config requests](../../docs/specs/sessions-host.md#refusals-and-config-requests-in-the-code).
-- `providers.ts`: the `providers` request (accounts with their state, `unadded`, local servers, `textGenerator` or `problem`; from `doctor/detect.ts`).
+- `providers.ts`: the `providers` request (accounts with their state, the editor's fields and `uses`, `fileExists`, `unadded`, local servers, `textGenerator` or `problem`; from `doctor/detect.ts`).
+- `doctor-requests.ts`: `listDoctorChecks`, the checks of `carrier doctor` run on the host with `runDoctor` (120 s, one run shared).
+- `engine-requests.ts` also answers `getEngineConfig` (`config/engine-read.ts`) and `listForgeAgents` (`terminal/wizard/forge-registry.ts`), the reads that go with its writes; both name no capability.
 - `mcp.ts`: the sessions MCP (ADR 0024), a loopback HTTP server the host starts before `sessions.sock`; toolkits under `mcp/`.
   `McpSessionRegistry`: a hashed bearer token per live conversation, revoked by `invocationId` at its end.
   `defineTool`: every tool declares its access level and is listed and callable only for a token with the capability it needs (`delegate_start` needs `act`); a `delegation` tool also needs `sessions.delegationRefusal` (`levels.ts`) to find none, checked again on the call.

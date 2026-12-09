@@ -1,13 +1,24 @@
+import { existsSync } from 'node:fs';
+import { accountUses } from '../config/providers-edit.ts';
+import { providersPathOf } from '../config/places.ts';
 import { readProvidersFile, type accountColors, type accountIcons, type Providers } from '../config/providers.ts';
 import { detect, type Machine } from '../doctor/detect.ts';
 import { harnessNames, type HarnessName } from '../harnesses/names.ts';
 import { localKinds, type LocalProvider } from '../harnesses/local.ts';
 import type { Clock } from '../orchestration/clock.ts';
 import type { TextParams } from '../orchestration/text-params.ts';
+import { ChatRefused } from './runner.ts';
 import { PROBE_LIMIT_MS, type ToolState } from './health.ts';
 
 export type ProvidersReply = {
-  accounts: { name: string; harness: HarnessName; displayName?: string; label?: string; icon?: (typeof accountIcons)[number]; color?: (typeof accountColors)[number]; command?: string; configDir?: string; found: boolean; path?: string; version?: string; state: ToolState }[];
+  /**
+   * `model`, `provider`, `autoCompact`, `launchArgs` and `idleCompaction` are the editor's fields as the file has them, left out when it has none; `configDir` and `command` are absolute (`~` expanded, as the engine reads them).
+   * `uses` says in words who names the account (a role, a repo's override, a failover list, an extra reviewer, a chat agent), as `removeAccount` refuses it; it is left out when `engine.json` or `sessions.json` cannot be read.
+   * Nothing else of the file leaves: the schema is strict, so these are all its keys, and the text generators are `textGenerator`. `launchArgs` is what the person typed and can hold anything they put in an argument.
+   */
+  accounts: { name: string; harness: HarnessName; displayName?: string; label?: string; icon?: (typeof accountIcons)[number]; color?: (typeof accountColors)[number]; model?: string; provider?: LocalProvider; command?: string; configDir?: string; autoCompact?: 'auto' | number; launchArgs?: string[]; idleCompaction?: boolean; uses?: string[]; found: boolean; path?: string; version?: string; state: ToolState }[];
+  /** Whether `providers.json` is there: with no file the accounts are the default ones, one per harness, and an edit of one that is not in the file is refused. */
+  fileExists: boolean;
   /** A harness whose CLI is found and no account has. */
   unadded: { harness: HarnessName; path: string; version?: string }[];
   servers: { kind: LocalProvider; running: boolean; models: string[] }[];
@@ -31,6 +42,16 @@ function within<T>(clock: Clock, probe: Promise<T>, onTimeout: () => T): Promise
   });
 }
 
+/** Who names each account, or undefined when `engine.json` or `sessions.json` cannot be read (a file that is there and does not parse). */
+function whoUses() {
+  try {
+    return accountUses();
+  } catch (error) {
+    if (error instanceof ChatRefused === false) throw error;
+    return undefined;
+  }
+}
+
 /**
  * What the Mac has, for the app's Providers page: the accounts of `providers.json` (read now) with their state, the harnesses found that no
  * account has, and the local servers. Built from the one detector; a probe that does not answer in five seconds is `unknown`, a version
@@ -51,9 +72,11 @@ export function createProviders({ clock, machine, binaryFound }: { clock: Clock;
     const read = readProvidersFile();
     if (read.ok === false) {
       const { path, message } = read.errors[0]!;
-      return { accounts: [], unadded: [], servers: [], problem: { path, message, code: 'providers.keyInvalid', params: { path } } };
+      return { accounts: [], fileExists: true, unadded: [], servers: [], problem: { path, message, code: 'providers.keyInvalid', params: { path } } };
     }
     const providers: Providers = read.providers;
+    const fileExists = existsSync(providersPathOf());
+    const uses = whoUses();
     const detected = await detect(limited, providers);
 
     const accounts = await Promise.all(
@@ -74,6 +97,12 @@ export function createProviders({ clock, machine, binaryFound }: { clock: Clock;
           ...(account.color !== undefined && { color: account.color }),
           ...(account.command !== undefined && { command: account.command }),
           ...(account.configDir !== undefined && { configDir: account.configDir }),
+          ...(account.model !== undefined && { model: account.model }),
+          ...(account.provider !== undefined && { provider: account.provider }),
+          ...(account.autoCompact !== undefined && { autoCompact: account.autoCompact }),
+          ...(account.launchArgs !== undefined && { launchArgs: account.launchArgs }),
+          ...(account.idleCompaction !== undefined && { idleCompaction: account.idleCompaction }),
+          ...(uses !== undefined && { uses: uses.get(name) ?? [] }),
           found,
           ...(found && path !== undefined && { path }),
           ...(version !== undefined && { version }),
@@ -89,6 +118,6 @@ export function createProviders({ clock, machine, binaryFound }: { clock: Clock;
       const server = detected.servers[kind];
       return { kind, running: server.running, models: server.running ? server.models : [] };
     });
-    return { accounts, unadded, servers, ...(read.textGenerator && { textGenerator: read.textGenerator }) };
+    return { accounts, fileExists, unadded, servers, ...(read.textGenerator && { textGenerator: read.textGenerator }) };
   };
 }

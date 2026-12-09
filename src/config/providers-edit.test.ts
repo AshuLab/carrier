@@ -130,6 +130,14 @@ test('removeAccount is refused with who uses the account: a role, a repo overrid
   expect(removeAccount('f', folder)).toEqual({ saved: { providers: {} } });
 });
 
+test('an extra reviewer, its own failover step and a repo\'s extra reviewer count as uses of an account too', () => {
+  seed({ providers: { a: { harness: 'claude' }, b: { harness: 'claude' }, c: { harness: 'claude' } } });
+  writeFileSync(sessionsConfigPathOf(folder), '{"agents":{"me":{"account":"z"}}}');
+  writeFileSync(engineConfigPathOf(folder), JSON.stringify({ agents: { extraReviewers: { ux: { provider: 'a', failover: [{ provider: 'b' }] } } }, repos: [{ name: 'acme/web', agents: { extraReviewers: { sec: { provider: 'c' } } } }] }));
+  const uses = { a: 'Extra reviewer ux', b: 'Failover of extra reviewer ux', c: 'Extra reviewer sec in acme/web' };
+  for (const [name, who] of Object.entries(uses)) expect(refusal(() => removeAccount(name, folder))).toMatchObject({ code: 'account.inUse', params: { uses: who } });
+});
+
 test('without a sessions.json the default chat agents use the accounts claude and codex; with agents of its own they do not', () => {
   seed({ providers: { claude: { harness: 'claude' }, codex: { harness: 'codex' }, other: { harness: 'codex' } } });
   expect(refusal(() => removeAccount('claude', folder))).toMatchObject({ code: 'account.inUse', params: { uses: 'Chat agent claude' } });

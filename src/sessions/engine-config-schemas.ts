@@ -14,6 +14,9 @@ export const setWatchedReposRequest = z.strictObject({ id, cmd: z.literal('setWa
 export const watchProjectRequest = z.strictObject({ id, cmd: z.literal('watchProject'), repo: z.string().max(200) });
 export const unwatchProjectRequest = z.strictObject({ id, cmd: z.literal('unwatchProject'), repo: z.string().max(200) });
 export const listWatchedReposRequest = z.strictObject({ id, cmd: z.literal('listWatchedRepos') });
+// The reads of the engine's config: `engine.json` as the engine loads it, and the bots of the Agent Forge registry on this host (names, labels and app ids only).
+export const getEngineConfigRequest = z.strictObject({ id, cmd: z.literal('getEngineConfig') });
+export const listForgeAgentsRequest = z.strictObject({ id, cmd: z.literal('listForgeAgents') });
 export const editBehaviorRequest = z.strictObject({
   id,
   cmd: z.literal('editBehavior'),

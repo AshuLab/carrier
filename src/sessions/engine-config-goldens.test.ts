@@ -16,7 +16,7 @@ import { skillRequests } from './skill-requests.ts';
 let registry: string;
 beforeEach(() => {
   registry = mkdtempSync(join(tmpdir(), 'cg-'));
-  writeFileSync(join(registry, 'agents.json'), JSON.stringify({ agents: [{ name: 'artanis-agent' }, { name: 'nova' }] }));
+  writeFileSync(join(registry, 'agents.json'), JSON.stringify({ agents: [{ name: 'artanis-agent', label: 'Artanis', appId: 123456, privateKeyPath: '/secret/key.pem' }, { name: 'nova', appId: 'not-a-number', clientSecret: 'shh' }] }));
   vi.stubEnv('AGENT_FORGE_CONFIG', join(registry, 'agents.json'));
 });
 afterEach(() => {
@@ -53,6 +53,37 @@ test('the watchProject and unwatchProject requests and their replies equal engin
 
 test('the listWatchedRepos request and reply equal engine-list-watched-repos.json, with an engine that answers', async () => {
   await golden('engine-list-watched-repos', { cmd: 'listWatchedRepos' });
+});
+
+test('the getEngineConfig request and reply equal engine-get-config.json: the config as the engine loads it, with a revision', async () => {
+  await golden('engine-get-config', { cmd: 'getEngineConfig' });
+});
+
+test('the listForgeAgents request and reply equal engine-list-forge-agents.json, and say nothing but the name, the label and the app id of each bot', async () => {
+  await golden('engine-list-forge-agents', { cmd: 'listForgeAgents' });
+  const json = readFileSync(fileURLToPath(new URL('../../macos/Tests/Fixtures/engine-list-forge-agents.json', import.meta.url)), 'utf8');
+  expect(json).not.toMatch(/secret|shh|privateKey/);
+});
+
+test('getEngineConfig changes with the file and not with a restart: its revision is a digest of what it says', async () => {
+  const folder = mkdtempSync(join(tmpdir(), 'cg-'));
+  try {
+    addProjects(folder, validEngineRepos);
+    const { getEngineConfig } = engineRequests(folder);
+    const none = getEngineConfig() as { rev: string; exists: boolean };
+    expect(none.exists).toBe(false);
+    writeFileSync(engineConfigPathOf(folder), JSON.stringify(validEngineFile));
+    const first = getEngineConfig() as { rev: string; exists: boolean };
+    expect(first.exists).toBe(true);
+    expect(first.rev).not.toBe(none.rev);
+    expect((getEngineConfig() as { rev: string }).rev).toBe(first.rev);
+    writeFileSync(engineConfigPathOf(folder), JSON.stringify({ ...validEngineFile, pollIntervalMinutes: 9 }));
+    expect((getEngineConfig() as { rev: string }).rev).not.toBe(first.rev);
+    writeFileSync(engineConfigPathOf(folder), '[1]');
+    expect(() => getEngineConfig()).toThrow(expect.objectContaining({ code: 'config.problem' }));
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
 });
 
 test('listWatchedRepos says null for a folder with no engine.json and refuses one that cannot be read', async () => {

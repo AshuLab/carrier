@@ -49,6 +49,7 @@ Adding a `chat.json` field: [`src/config/AGENTS.md`](../config/AGENTS.md#adding-
 - `instructions.ts`: what every agent is told, the `instructions` of `ChatRunner.open` (`chatInstructions`: that this is Carrier, that the chat draws Mermaid, what the MCP's tools are for).
   Something new to tell the agents is a section there; a new MCP tool has to be named in it, or its test fails.
   `openConversation` adds it to every open but a probe, so a Claude conversation is always on the `claude_code` preset with it appended.
+  The person's own appended prompt (Claude's `--append-system-prompt[-file]` launch args, Codex's `developer_instructions`) would be replaced by it, so each adapter sends both.
 - `handoff.ts`: `buildHandoff`, a switched session's handoff, 16,000 bytes at most, which goes at the end of those instructions.
 - `levels.ts`: the four permission levels as pure data (`levelOf`, `childOptions`; ADR 0036).
 - `health.ts`: the `health` request (`git`, `gh` and each agent's CLI, verdicts only; [spec](../../docs/specs/chat-host.md)).

@@ -41,7 +41,6 @@ public enum PiecesGalleryData {
          }
         """
 
-    /// Longer than a block shows before it folds.
     public static let diagram = """
         flowchart TD
           A[Epic ready] --> B[Engine claims it]
@@ -52,6 +51,7 @@ public enum PiecesGalleryData {
           C -- stuck --> F[needs-human]
         """
 
+    /// Longer than a block shows before it folds.
     public static let longCode = (1...40).map { "let value\($0) = \($0)" }.joined(separator: "\n")
 
     /// A made-up catalog for the theme gallery: the real themes over and over, each cell numbered so the names differ.

@@ -11,8 +11,5 @@ func mermaidImage(_ source: String, dark: Bool, accent: NSColor) -> NSImage? {
         ink: base.ink, secondaryTextColor: base.secondaryTextColor, tertiaryTextColor: base.tertiaryTextColor,
         canvas: base.canvas, accent: accent, hairline: base.hairline, prefersDark: dark
     )
-    // a copy: the description is ours, the cached image is the library's
-    guard let image = MermaidRenderer.image(source: source, theme: theme)?.copy() as? NSImage else { return nil }
-    image.accessibilityDescription = MermaidRenderer.altText(source: source)
-    return image
+    return MermaidRenderer.image(source: source, theme: theme)
 }

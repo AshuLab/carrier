@@ -6,6 +6,7 @@ import SwiftUI
 struct MermaidBlockView: View {
     @Environment(\.colorScheme) private var scheme
     @Environment(\.pieceTheme) private var theme
+    @Environment(\.windowSize) private var window
     let source: String
     @State private var large = false
 
@@ -13,7 +14,10 @@ struct MermaidBlockView: View {
         let image = mermaidImage(source, dark: scheme == .dark, accent: NSColor(theme.accent))
         CodeBlockView(language: "Mermaid", code: source, drawing: image, problem: image == nil ? Copy.chatDiagramFailed() : nil, expand: { large = true })
             .sheet(isPresented: $large) {
-                if let image { DiagramSheet(image: image) { large = false } }
+                if let image {
+                    let size = sheetSize(windowWidth: window.width, windowHeight: window.height, maxWidth: 900)
+                    DiagramSheet(image: image, size: CGSize(width: size.width, height: size.height)) { large = false }
+                }
             }
     }
 }
@@ -21,17 +25,18 @@ struct MermaidBlockView: View {
 /// The diagram large: it opens fitted, the slider or a pinch zooms it and it scrolls.
 private struct DiagramSheet: View {
     let image: NSImage
+    let size: CGSize
     let close: () -> Void
     @State private var zoom: CGFloat
     @GestureState private var pinch: CGFloat = 1
 
-    private static let size = CGSize(width: 900, height: 640)
     private static let zooms: ClosedRange<CGFloat> = 0.25...4
 
-    init(image: NSImage, close: @escaping () -> Void) {
+    init(image: NSImage, size: CGSize, close: @escaping () -> Void) {
         self.image = image
+        self.size = size
         self.close = close
-        let fit = min((Self.size.width - 48) / image.size.width, (Self.size.height - 96) / image.size.height)
+        let fit = min((size.width - 48) / image.size.width, (size.height - 96) / image.size.height)
         _zoom = State(initialValue: min(max(fit, Self.zooms.lowerBound), 2))
     }
 
@@ -56,6 +61,6 @@ private struct DiagramSheet: View {
                     .onEnded { zoom = min(max(zoom * $0.magnification, Self.zooms.lowerBound), Self.zooms.upperBound) }
             )
         }
-        .frame(width: Self.size.width, height: Self.size.height)
+        .frame(width: size.width, height: size.height)
     }
 }

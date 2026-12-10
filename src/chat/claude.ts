@@ -1,4 +1,6 @@
 import { execFile, spawn } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { resolve as resolvePath } from 'node:path';
 import { query as sdkQuery, USAGE_LIMIT_ERROR_PREFIXES, type ModelInfo, type PermissionResult, type PermissionUpdate, type Query, type SDKMessage, type SDKUserMessage, type SlashCommand } from '@anthropic-ai/claude-agent-sdk';
 import { createScopedLogger } from '@ashulab/universal-logger';
 import { z } from 'zod';
@@ -164,6 +166,9 @@ class ClaudeConversation implements ChatConversation {
       this.command = o.command;
       return child;
     });
+    // Claude Code drops its own `--append-system-prompt` flags when the SDK sends an `append`, so what the account appends travels in that value
+    const { 'append-system-prompt': appended, 'append-system-prompt-file': appendedFile, ...otherArgs } = extraArgs;
+    const append = instructions === undefined ? undefined : [instructions, appendedFile && readFileSync(resolvePath(folder, appendedFile), 'utf8'), appended].filter(Boolean).join('\n\n');
     this.query = deps.query({
       prompt: this.input.iterable,
       options: {
@@ -174,7 +179,7 @@ class ClaudeConversation implements ChatConversation {
         // without it a foreground subagent's thinking and text never arrive, only its calls (docs/research/chat-subagents.md)
         forwardSubagentText: true,
         // by default Claude Code sends each thinking block with its text left out, so there is nothing to show; this asks for the summary
-        extraArgs: { ...extraArgs, 'thinking-display': 'summarized' },
+        extraArgs: { ...(append === undefined ? extraArgs : otherArgs), 'thinking-display': 'summarized' },
         canUseTool: (tool, input, { toolUseID, suggestions = [], title }) => this.ask(toolUseID, tool, input, suggestions, title),
         ...(spawnOwn && { spawnClaudeCodeProcess: spawnOwn }),
         ...(this.chosen.model && { model: this.chosen.model }),
@@ -184,7 +189,7 @@ class ClaudeConversation implements ChatConversation {
         // the one-step fork, not `forkSession()`: it takes this account's `env` (docs/research/session-fork-spike.md)
         ...(this.fork && { resume: this.fork.nativeId, forkSession: true, resumeSessionAt: this.fork.turnId }),
         // the system prompt stays Claude Code's own and the instructions are appended to it: a handoff in front of a command made the model run its skill itself
-        ...(instructions !== undefined && { systemPrompt: { type: 'preset' as const, preset: 'claude_code' as const, append: instructions } }),
+        ...(append !== undefined && { systemPrompt: { type: 'preset' as const, preset: 'claude_code' as const, append } }),
         // The SDK writes `mcpServers` into the `argv` of the claude process, where any user of the machine can read it, so the header names the token and the token itself rides in that process's environment (Claude Code expands `${VAR}` in these headers). Never in `extraArgs`, never in a config file; every tool of it runs without asking, each named, whatever the mode.
         ...(mcp && {
           // the SDK's default, 'initialize', needs a claude binary of 2.1.326 or newer and ours is the person's own: an older one would fail at startup

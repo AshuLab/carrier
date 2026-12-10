@@ -9,7 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Added
 
 - Mermaid diagrams are drawn in the conversation, natively: switch between the diagram and its code, or expand it to zoom. One that cannot be drawn stays as code.
-- The agents of the chat are told that it draws Mermaid and what Carrier's own tools are for, so they draw a diagram without being asked.
+- The agents of the chat are told that it draws Mermaid and what Carrier's own tools are for, so in a new conversation they draw a diagram without being asked.
 
 ### Changed
 

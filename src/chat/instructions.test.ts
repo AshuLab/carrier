@@ -1,13 +1,10 @@
 import { expect, test } from 'vitest';
 import { chatInstructions } from './instructions.ts';
-import { agents } from './mcp/agents.ts';
-import { capabilities } from './mcp/capabilities.ts';
-import { delegateStart, delegateWait } from './mcp/delegate.ts';
-import { history } from './mcp/history.ts';
+import { mcpTools } from './mcp/tools.ts';
 
 test('every tool of the chat MCP is named, so a new one is not forgotten', () => {
   const text = chatInstructions({ mcp: true });
-  for (const tool of [capabilities, history, agents, delegateStart, delegateWait]) expect(text).toContain(`\`${tool.name}\``);
+  for (const tool of mcpTools) expect(text).toContain(`\`${tool.name}\``);
 });
 
 test('a session is told of the tools only when it has them, and a delegated one nothing about delegating', () => {

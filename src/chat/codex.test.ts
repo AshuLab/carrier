@@ -78,6 +78,10 @@ function replay(lines: Line[]) {
           { name: 'old', description: 'Gone', path: '/skills/old/SKILL.md', scope: 'user', enabled: false, pluginId: null },
         ] }] } });
         return;
+      } else if (message.method === 'config/read') {
+        // the person's config, with no instructions of their own unless a test gives them
+        play({ id: message.id, result: answers['config/read']?.(message.params) ?? { config: { developer_instructions: null } } });
+        return;
       } else if (message.method === 'thread/resume' && message.params.threadId === 'unknown') {
         play({ id: message.id, error: { code: -32600, message: 'no rollout found' } });
         return;
@@ -824,6 +828,14 @@ test('instructions go as developerInstructions in thread/start and in thread/res
   expect(without.seen.written.find((m) => m.method === 'thread/start')!.params).not.toHaveProperty('developerInstructions');
   const resumedWithout = await openWith(resumed, { resume: threadId });
   expect(resumedWithout.seen.written.find((m) => m.method === 'thread/resume')!.params).not.toHaveProperty('developerInstructions');
+});
+
+test('the developer_instructions of the person\'s config are not replaced: they go before ours', async () => {
+  const { transport, seen, answers } = replay(main);
+  answers['config/read'] = () => ({ config: { developer_instructions: 'THEIRS' } });
+  await codexChatRunner(deps(transport)).open({ folder: '/work', env: {}, instructions: 'OURS' });
+  expect(seen.written.find((m) => m.method === 'config/read')!.params).toMatchObject({ cwd: '/work' });
+  expect(seen.written.find((m) => m.method === 'thread/start')!.params.developerInstructions).toBe('THEIRS\n\nOURS');
 });
 
 test('every tool of the chat MCP is approved by name, delegate_start included, on thread/start and thread/resume', async () => {

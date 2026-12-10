@@ -3,9 +3,9 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// The text of the message box. The text the app holds is plain (`/name` is what a command is in it); here a command the provider lists,
-/// written whole and followed by a space, is a pill with its icon and the colour of its kind, that the caret crosses and Delete removes
-/// as one. A `/` starts a command anywhere in the text, and `cursor` says where the caret is so the box can list what it leads to.
+/// The text of the message box. The text the app holds is plain (`/name` is what a command is in it, and a long pasted text is its block marked `pasted`); here a
+/// command the provider lists, written whole and followed by a space, is a pill with its icon and the colour of its kind, and a pasted text is a card on lines of
+/// its own, in the place where it was pasted; the caret crosses each and Delete removes it as one. A `/` starts a command anywhere in the text, and `cursor` says where the caret is so the box can list what it leads to.
 struct CommandTextView: NSViewRepresentable {
     /// `older` and `newer` are Up and Down with the caret on the first or the last line as drawn and no list of commands open: the box may take them to walk the messages sent.
     enum Key { case send, tab, up, down, escape, older, newer }
@@ -32,8 +32,6 @@ struct CommandTextView: NSViewRepresentable {
     /// Files dropped on the text: the box attaches them (true when it did).
     var onFiles: (([URL]) -> Bool)?
     var onFileDrag: ((Bool) -> Void)?
-    /// A text pasted that is longer than `pastedTextThreshold`: the box keeps it beside the text (true when it did).
-    var onLargePaste: ((String) -> Bool)?
     var sendKey = AppPreferences.defaultSendKey
     var writingTools = AppPreferences.defaultWritingTools
     var checksSpelling = AppPreferences.defaultChecksSpelling
@@ -98,7 +96,10 @@ struct CommandTextView: NSViewRepresentable {
         view.placeholder = placeholder
         view.onFiles = onFiles
         view.onFileDrag = onFileDrag
-        view.onLargePaste = onLargePaste
+        view.onOpenCard = { [weak coordinator, weak view] index, card, frame in
+            guard let coordinator, let view else { return }
+            coordinator.open(card, at: index, from: frame, in: view)
+        }
         view.insertionPointColor = NSColor(context.environment.pieceTheme.accent)
         view.codeAccent = NSColor(context.environment.pieceTheme.accent)
         view.codeDark = context.environment.colorScheme == .dark
@@ -173,18 +174,31 @@ struct CommandTextView: NSViewRepresentable {
         return layout.usedRect(for: container).height
     }
 
-    /// The text with each command written whole and followed by a space as a pill.
+    /// The text with each pasted block as a card and each command written whole and followed by a space as a pill.
     func render(_ text: String, commands: [ChatCommand]) -> NSAttributedString {
         let ns = text as NSString
         let out = NSMutableAttributedString()
-        var plainFrom = 0
-        for span in commandSpans(in: text, among: commands) {
-            out.append(NSAttributedString(string: ns.substring(with: NSRange(location: plainFrom, length: span.range.location - plainFrom))))
-            out.append(NSAttributedString(attachment: PillAttachment(span.command)))
-            plainFrom = NSMaxRange(span.range)
+        // what is typed: its commands are pills
+        func typed(_ range: NSRange) {
+            let part = ns.substring(with: range)
+            let words = part as NSString
+            var from = 0
+            for span in commandSpans(in: part, among: commands) {
+                out.append(NSAttributedString(string: words.substring(with: NSRange(location: from, length: span.range.location - from))))
+                out.append(NSAttributedString(attachment: PillAttachment(span.command)))
+                from = NSMaxRange(span.range)
+            }
+            out.append(NSAttributedString(string: words.substring(from: from)))
         }
-        out.append(NSAttributedString(string: ns.substring(from: plainFrom)))
+        var from = 0
+        for block in pastedBlocks(in: text) {
+            typed(NSRange(location: from, length: block.range.location - from))
+            out.append(NSAttributedString(attachment: PasteAttachment(block: ns.substring(with: block.range), pasted: block.text)))
+            from = NSMaxRange(block.range)
+        }
+        typed(NSRange(location: from, length: ns.length - from))
         out.addAttributes(Self.attributes, range: NSRange(location: 0, length: out.length))
+        styleCards(in: out)
         return out
     }
 
@@ -208,6 +222,8 @@ struct CommandTextView: NSViewRepresentable {
 
         func textDidChange(_ notification: Notification) {
             guard updating == false, let view = notification.object as? PillTextView, view.hasMarkedText() == false else { return }
+            // a card keeps to lines of its own: a word typed against it, or the break before it deleted, puts the break back
+            view.keepCardsOnTheirOwnLines()
             let text = view.plain
             let cursor = view.plainOffset(of: view.selectedRange().location)
             // a command becomes a pill only where there is a slash: no other text needs rendering again
@@ -219,6 +235,7 @@ struct CommandTextView: NSViewRepresentable {
                     updating = false
                 }
             }
+            view.styleCardParagraphs()
             view.styleCode()
             view.typingAttributes = CommandTextView.attributes
             view.scrollRangeToVisible(view.selectedRange())
@@ -227,6 +244,16 @@ struct CommandTextView: NSViewRepresentable {
             parent.text = text
             parent.cursor = cursor
             parent.onTyped()
+        }
+
+        /// The card being read or edited.
+        private var editing: CardEditing?
+
+        /// Opens a card to read its text and edit it; what is edited goes into the card when the popover closes.
+        @MainActor func open(_ card: PasteAttachment, at index: Int, from frame: NSRect, in view: PillTextView) {
+            editing?.popover.close()
+            editing = CardEditing(card: card, index: index, view: view)
+            editing?.show(from: frame)
         }
 
         func textViewDidChangeSelection(_ notification: Notification) {

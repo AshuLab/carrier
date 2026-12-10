@@ -49,20 +49,18 @@ struct FeedRowView: View, Equatable {
         case .user(_, let text):
             // the files that came with it are chips over the bubble, and the bubble is what the person wrote
             let attached = splitAttachments(text)
-            let split = splitPastes(attached.text)
-            let sent = (paths: attached.paths, text: split.text, pastes: split.pastes)
             VStack(alignment: .trailing, spacing: Tokens.Space.s8) {
-                if sent.paths.isEmpty == false { SentAttachments(paths: sent.paths).padding(.bottom, Tokens.Space.s3) }
-                if sent.pastes.isEmpty == false {
-                    VStack(alignment: .trailing, spacing: Tokens.Space.s6) {
-                        ForEach(Array(sent.pastes.enumerated()), id: \.offset) { _, pasted in PastedTextCard(text: pasted).frame(maxWidth: 440) }
+                if attached.paths.isEmpty == false { SentAttachments(paths: attached.paths).padding(.bottom, Tokens.Space.s3) }
+                // what was typed and the texts pasted into it, in the order they were written
+                ForEach(Array(messageParts(attached.text).enumerated()), id: \.offset) { _, part in
+                    switch part {
+                    case .typed(let words):
+                        SentMessageText(text: words, commands: commands)
+                            .padding(.horizontal, Tokens.Space.s14).padding(.vertical, Tokens.Space.s8)
+                            .glassSurface(.regular.tint(theme.accent.opacity(0.1)), flat: theme.accent.opacity(0.16), in: RoundedRectangle(cornerRadius: Tokens.Radius.panel))
+                    case .pasted(let pasted):
+                        PastedTextCard(text: pasted).frame(maxWidth: 440)
                     }
-                    .padding(.bottom, Tokens.Space.s3)
-                }
-                if sent.text.isEmpty == false {
-                    SentMessageText(text: sent.text, commands: commands)
-                        .padding(.horizontal, Tokens.Space.s14).padding(.vertical, Tokens.Space.s8)
-                        .glassSurface(.regular.tint(theme.accent.opacity(0.1)), flat: theme.accent.opacity(0.16), in: RoundedRectangle(cornerRadius: Tokens.Radius.panel))
                 }
                 footer(text, summary: nil, asks: false)
             }

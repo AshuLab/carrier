@@ -201,25 +201,23 @@ private func cleanRepo(_ folder: String) -> WorkspaceInfo {
     let model = await draft(FakeChat())
     await model.choose(folder: "/w/api")
     model.text = "half a thought"
-    model.pastes = [PastedEntry(text: "a long log")]
     model.files = [AttachedFile(path: "/c/pending/1/shot.png", kind: .image, size: 10)]
     // the person goes to another session and comes back: nothing changes; asking for New session while it is open starts the place over, but not what was written
     await model.load()
     #expect(model.folder == "/w/api" && model.text == "half a thought")
     model.reopen()
-    #expect(model.folder == nil && model.text == "half a thought" && model.pastes.map(\.text) == ["a long log"] && model.files.count == 1)
+    #expect(model.folder == nil && model.text == "half a thought" && model.files.count == 1)
     await model.choose(folder: "/w/api")
     #expect(await model.send() == opened)
-    #expect(model.text == "" && model.pastes.isEmpty && model.files.isEmpty)
+    #expect(model.text == "" && model.files.isEmpty)
 }
 
 @MainActor @Test func aRestoredPlanGoesBeforeADraftAlreadyInProgressAndDoesNotReplaceIt() async {
     let model = await draft(FakeChat())
     model.text = "a new idea"
-    model.pastes = [PastedEntry(text: "a long log")]
     model.restore(SessionPlan(agent: "claude", folder: "/w/api", text: "build the thing"))
     await model.load()
-    #expect(model.text == "build the thing\na new idea" && model.pastes.map(\.text) == ["a long log"])
+    #expect(model.text == "build the thing\na new idea")
 }
 
 @MainActor @Test func aSessionsNewSessionOnItsBranchOpensTheDraftWithAWorktreeCutFromThatBranch() async {

@@ -3,13 +3,22 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// A command in the text: its icon over a tint of its kind, then its name.
-final class PillAttachment: NSTextAttachment {
+/// A character of the box that stands for more than itself: `plainText` is what it is in the text the box holds.
+class PlainTextAttachment: NSTextAttachment {
     let plainText: String
 
-    init(_ command: ChatCommand) {
-        plainText = "/\(command.name)"
+    init(plainText: String) {
+        self.plainText = plainText
         super.init(data: nil, ofType: nil)
+    }
+
+    required init?(coder: NSCoder) { fatalError("an attachment of the box is not stored") }
+}
+
+/// A command in the text: its icon over a tint of its kind, then its name.
+final class PillAttachment: PlainTextAttachment {
+    init(_ command: ChatCommand) {
+        super.init(plainText: "/\(command.name)")
         let image = Self.image(for: command)
         self.image = image
         bounds = CGRect(x: 0, y: -6, width: image.size.width, height: image.size.height)

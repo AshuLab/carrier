@@ -72,3 +72,56 @@ import Testing
         #expect(hidden(open + 1) == false)
     }
 }
+
+// MARK: pasted texts in the box
+
+@MainActor private func box(_ text: String, commands: [ChatCommand] = []) -> PillTextView {
+    let view = PillTextView(frame: .zero)
+    let parent = CommandTextView(text: .constant(text), cursor: .constant(0), focus: .constant(false), placeholder: "", minLines: 1, commands: commands, onKey: { _ in false })
+    view.textStorage?.setAttributedString(parent.render(text, commands: commands))
+    return view
+}
+
+@MainActor @Test func aPastedBlockInTheTextIsACardAndTheTextStaysAsItWas() {
+    let text = "before\n" + pastedBlock("one\ntwo") + "\nafter"
+    let view = box(text)
+    #expect(view.string == "before\n\u{FFFC}\nafter")
+    #expect(view.plain == text)
+    // the caret counts the block as the characters it is in the text
+    #expect(view.plainOffset(of: view.string.utf16.count) == text.utf16.count)
+    #expect(view.location(ofPlainOffset: text.utf16.count) == view.string.utf16.count)
+}
+
+@MainActor @Test func aLongPasteGoesInWhereTheCaretIsOnLinesOfItsOwn() {
+    let view = PillTextView(frame: .zero)
+    view.string = "before after"
+    view.setSelectedRange(NSRange(location: 7, length: 0))
+    let pasted = String(repeating: "x", count: pastedTextThreshold + 1)
+    view.insertCard(of: pasted)
+    #expect(view.plain == "before \n" + pastedBlock(pasted) + "\nafter")
+    #expect(view.plainOffset(of: view.selectedRange().location) == ("before \n" + pastedBlock(pasted) + "\n").utf16.count)
+}
+
+@MainActor @Test func aWordTypedAgainstACardGetsItsOwnLineSoTheBlockStaysABlock() {
+    let view = box("a\n" + pastedBlock("x") + "\nb")
+    view.textStorage?.insert(NSAttributedString(string: "typed"), at: view.string.utf16.count - 1)
+    view.textStorage?.insert(NSAttributedString(string: "typed"), at: 2)
+    view.keepCardsOnTheirOwnLines()
+    #expect(pastedBlocks(in: view.plain).map(\.text) == ["x"])
+}
+
+@MainActor @Test func aCardOpenedAndEmptiedGoesOutOfTheText() {
+    let view = box("a\n" + pastedBlock("x") + "\nb")
+    view.replaceCard(at: 2, with: "")
+    #expect(view.plain == "a\n\nb")
+    let again = box("a\n" + pastedBlock("x") + "\nb")
+    again.replaceCard(at: 2, with: "changed")
+    #expect(pastedBlocks(in: again.plain).map(\.text) == ["changed"])
+}
+
+@MainActor @Test func aCommandInsideAPastedBlockIsNotAPill() {
+    let compact = ChatCommand(id: "compact", name: "compact", description: "Free up context", kind: .command)
+    let view = box("/compact \n" + pastedBlock("run /compact now") + "\n", commands: [compact])
+    #expect(view.string.filter { $0 == "\u{FFFC}" }.count == 2)
+    #expect(view.plain == "/compact \n" + pastedBlock("run /compact now") + "\n")
+}

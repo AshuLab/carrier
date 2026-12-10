@@ -4,7 +4,7 @@ import CarrierUI
 import SwiftUI
 
 /// The text view: it shows the placeholder, pastes and copies plain text, and counts positions the way the plain text does, where a pill
-/// is the `/name` it stands for.
+/// is the `/name` it stands for and a card of a pasted text is its block.
 final class PillTextView: NSTextView {
     var placeholder = ""
 
@@ -21,12 +21,113 @@ final class PillTextView: NSTextView {
         NSAttributedString(string: placeholder, attributes: attributes).draw(in: bounds)
     }
 
-    /// A paste that is long goes to the box as a card; any other is typed in as plain text.
-    var onLargePaste: ((String) -> Bool)?
-
+    /// A paste that is long goes into the text as a card, where the caret is; any other is typed in as plain text.
     override func paste(_ sender: Any?) {
-        if let pasted = NSPasteboard.general.string(forType: .string), pasted.utf16.count > pastedTextThreshold, onLargePaste?(pasted) == true { return }
+        if let pasted = NSPasteboard.general.string(forType: .string), pasted.utf16.count > pastedTextThreshold {
+            insertCard(of: pasted)
+            return
+        }
         pasteAsPlainText(sender)
+    }
+
+    /// A card for `pasted` in place of the selection, on lines of its own, and the caret on the line after it.
+    func insertCard(of pasted: String) {
+        let ns = string as NSString
+        let selection = selectedRange()
+        let piece = NSMutableAttributedString()
+        if selection.location > 0, ns.character(at: selection.location - 1) != 10 { piece.append(NSAttributedString(string: "\n")) }
+        piece.append(NSAttributedString(attachment: PasteAttachment(pasting: pasted)))
+        // the line after the card is the one the caret goes to: an existing break is that line's start
+        let next = NSMaxRange(selection)
+        let hasBreak = next < ns.length && ns.character(at: next) == 10
+        if hasBreak == false { piece.append(NSAttributedString(string: "\n")) }
+        piece.addAttributes(CommandTextView.attributes, range: NSRange(location: 0, length: piece.length))
+        let target = selection.location + piece.length + (hasBreak ? 1 : 0)
+        guard shouldChangeText(in: selection, replacementString: piece.string) else { return }
+        textStorage?.replaceCharacters(in: selection, with: piece)
+        styleCardParagraphs()
+        didChangeText()
+        setSelectedRange(NSRange(location: min(target, (string as NSString).length), length: 0))
+        scrollRangeToVisible(selectedRange())
+    }
+
+    /// A card sits on lines of its own, so that its block is a block in the text: a line break is put before it and after it where there is none (a deleted one, a
+    /// word typed against it). True when it put any.
+    @discardableResult func keepCardsOnTheirOwnLines() -> Bool {
+        guard let storage = textStorage, hasPills else { return false }
+        var breaks: [Int] = []
+        let ns = storage.string as NSString
+        storage.enumerateAttribute(.attachment, in: NSRange(location: 0, length: storage.length)) { value, range, _ in
+            guard value is PasteAttachment else { return }
+            if range.location > 0, ns.character(at: range.location - 1) != 10 { breaks.append(range.location) }
+            if NSMaxRange(range) < ns.length, ns.character(at: NSMaxRange(range)) != 10 { breaks.append(NSMaxRange(range)) }
+        }
+        guard breaks.isEmpty == false else { return false }
+        var caret = selectedRange().location
+        // from the end, so the places still to do stay where they were
+        for place in breaks.sorted(by: >) {
+            storage.insert(NSAttributedString(string: "\n", attributes: CommandTextView.attributes), at: place)
+            if place <= caret { caret += 1 }
+        }
+        setSelectedRange(NSRange(location: caret, length: 0))
+        return true
+    }
+
+    /// Every card as tall as it is and the other lines as the box fixes them.
+    func styleCardParagraphs() {
+        guard let storage = textStorage, hasPills else { return }
+        let whole = NSMutableAttributedString(attributedString: storage)
+        styleCards(in: whole)
+        storage.beginEditing()
+        whole.enumerateAttribute(.paragraphStyle, in: NSRange(location: 0, length: whole.length)) { style, range, _ in
+            if let style { storage.addAttribute(.paragraphStyle, value: style, range: range) }
+        }
+        storage.endEditing()
+    }
+
+    /// The card under `point` (in this view's own coordinates), where it is and the place of its character in the text.
+    private func card(at point: NSPoint) -> (card: PasteAttachment, frame: NSRect, index: Int)? {
+        guard let layout = layoutManager, let container = textContainer, let storage = textStorage, storage.length > 0 else { return nil }
+        let inset = textContainerOrigin
+        let local = NSPoint(x: point.x - inset.x, y: point.y - inset.y)
+        let glyph = layout.glyphIndex(for: local, in: container)
+        let index = layout.characterIndexForGlyph(at: glyph)
+        guard let card = storage.attribute(.attachment, at: index, effectiveRange: nil) as? PasteAttachment else { return nil }
+        let box = layout.boundingRect(forGlyphRange: NSRange(location: glyph, length: 1), in: container).offsetBy(dx: inset.x, dy: inset.y)
+        return box.contains(point) ? (card, box, index) : nil
+    }
+
+    /// A click on a card takes it out (on its cross) or opens it to read and edit (anywhere else); a click anywhere else is the text's.
+    override func mouseDown(with event: NSEvent) {
+        let point = convert(event.locationInWindow, from: nil)
+        guard let hit = card(at: point) else { return super.mouseDown(with: event) }
+        if PasteCell.cross(in: hit.frame).insetBy(dx: -4, dy: -4).contains(point) {
+            change(NSRange(location: hit.index, length: 1), to: "")
+        } else {
+            onOpenCard?(hit.index, hit.card, hit.frame)
+        }
+    }
+
+    /// The person clicked a card to open it: where its character is, the card and where it is drawn.
+    var onOpenCard: ((Int, PasteAttachment, NSRect) -> Void)?
+
+    /// Puts `text` in place of what is in `range` as one change the undo remembers.
+    func change(_ range: NSRange, to text: String) {
+        guard shouldChangeText(in: range, replacementString: text) else { return }
+        textStorage?.replaceCharacters(in: range, with: text)
+        didChangeText()
+    }
+
+    /// Puts the card at `index` back with another text, or none when it is empty.
+    func replaceCard(at index: Int, with pasted: String) {
+        guard let storage = textStorage, index < storage.length, storage.attribute(.attachment, at: index, effectiveRange: nil) is PasteAttachment else { return }
+        let range = NSRange(location: index, length: 1)
+        guard pasted.isEmpty == false else { return change(range, to: "") }
+        let card = NSMutableAttributedString(attachment: PasteAttachment(pasting: pasted))
+        card.addAttributes(CommandTextView.attributes, range: NSRange(location: 0, length: 1))
+        guard shouldChangeText(in: range, replacementString: card.string) else { return }
+        storage.replaceCharacters(in: range, with: card)
+        didChangeText()
     }
 
     /// In an empty box the caret has the height of the font and sits at the top of a line that is taller (the box fixes the line height), so
@@ -201,7 +302,7 @@ final class PillTextView: NSTextView {
         var location = 0
         var counted = 0
         while location < storage.length, counted < offset {
-            if let pill = storage.attribute(.attachment, at: location, effectiveRange: nil) as? PillAttachment {
+            if let pill = storage.attribute(.attachment, at: location, effectiveRange: nil) as? PlainTextAttachment {
                 counted += (pill.plainText as NSString).length
             } else {
                 counted += 1
@@ -216,7 +317,7 @@ final class PillTextView: NSTextView {
 private func plainText(_ text: NSAttributedString) -> String {
     var out = ""
     text.enumerateAttribute(.attachment, in: NSRange(location: 0, length: text.length)) { value, range, _ in
-        if let pill = value as? PillAttachment {
+        if let pill = value as? PlainTextAttachment {
             out += pill.plainText
         } else {
             out += (text.string as NSString).substring(with: range)

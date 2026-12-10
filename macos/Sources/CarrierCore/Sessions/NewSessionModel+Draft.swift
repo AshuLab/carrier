@@ -66,7 +66,7 @@ extension NewSessionModel {
         case .repo(let name): await choose(repo: name)
         case .newProject(let name): choose(newProject: name)
         }
-        // the plan's text goes first and what was already written stays under it, as `editQueued` does; the pastes and files stay with their text
+        // the plan's text goes first and what was already written stays under it, as `editQueued` does; the files stay with their text
         text = text.isEmpty ? plan.text : plan.text + "\n" + text
         if agents.contains(where: { $0.name == plan.agent && $0.available }) { agent = plan.agent }
         restoredOptions = plan.options
@@ -84,7 +84,7 @@ extension NewSessionModel {
     }
 
     /// New session asked for again while its draft is open (and after a send) starts here: no workspace (nor the branch and worktree that depend
-    /// on it) and nothing the last opening left half done, except what the person wrote (the text, the pasted texts and the files): it stays
+    /// on it) and nothing the last opening left half done, except what the person wrote (the text, with the texts pasted into it, and the files): it stays
     /// until it is sent. The agent and its options are the person's taste, not part of where the session works, and stay.
     public func reopen() {
         clearWorkspace()
@@ -95,7 +95,6 @@ extension NewSessionModel {
     public func blank() {
         reopen()
         text = ""
-        pastes = []
         files = []
     }
 

@@ -2,7 +2,7 @@ import { execFile, spawn } from 'node:child_process';
 import { createInterface } from 'node:readline';
 import { createScopedLogger } from '@ashulab/universal-logger';
 import { endGroup, resolveAgentBinary } from './group.ts';
-import { ChatRefused, type ChatChoice, type ChatCommand, type ChatConversation, type ChatEvent, type ChatLaunch, type ChatOption, type ChatRunner, type ChatUsage } from './runner.ts';
+import { ChatRefused, type BackgroundTask, type ChatChoice, type ChatCommand, type ChatConversation, type ChatEvent, type ChatLaunch, type ChatOption, type ChatRunner, type ChatUsage } from './runner.ts';
 
 // The Antigravity adapter of the chat runner: the user's own `agy acp`, the Agent Client Protocol over stdio, one JSON object per line
 // (docs/research/antigravity-chat.md). No npm dependency: the adapter spawns the binary and speaks the protocol itself.
@@ -26,6 +26,29 @@ const CANCEL_SETTLE_MS = 15_000;
 const START_LIMIT_MS = 45_000;
 /** How long a close waits for agy to cancel and close its session before the process is ended. It answers in well under a second. */
 const RELEASE_LIMIT_MS = 3_000;
+
+/** The tools that start a subagent: it works on its own and reports back to the one that started it, with a `send_message` call. */
+const SUBAGENT_TOOLS = new Set(['invoke_subagent', 'start_subagent']);
+
+/** One subagent agy started, which is one `task` row. */
+type Subagent = {
+  /** The call that started it. */
+  callId: string;
+  /** What the app names it by: the launching call's id, which is all agy says of it when it starts. */
+  taskId: string;
+  role?: string;
+  title: string;
+  startedAt: number;
+  tools: number;
+  ended: boolean;
+  /** Whether the end said what it returned. */
+  reported: boolean;
+  /** agy's own id of it: the start of the id of every call it makes, known when the first of them comes. */
+  agyId?: string;
+};
+
+/** A command agy left running in the background (`IsDaemon`): it ends the turn and goes on, and agy says when it ends. */
+type Daemon = { command: string; startedAt: number; parentTaskId?: string };
 
 /** The lines of one `agy acp` process. Absent from tests, where a script plays the server. */
 export type AgyTransport = {
@@ -156,8 +179,11 @@ class AgyConversation implements ChatConversation {
   private thought = '';
   private usage: ChatUsage = {};
   private context: { used?: number; size?: number } = {};
-  /** The calls started and not ended, by id, with the tool each is. */
-  private opened = new Map<string, string>();
+  /** The calls started and not ended, by id, with the tool each is and the call that started the subagent it was made in. */
+  private opened = new Map<string, { tool: string; parentCallId?: string }>();
+  private subagents: Subagent[] = [];
+  /** The commands left running in the background, by the id of the call that started each. */
+  private daemons = new Map<string, Daemon>();
   /** Set once the process has ended, on its own or by `close`: nothing is asked of it after that. */
   private gone = false;
   private probe: boolean;
@@ -288,7 +314,7 @@ class AgyConversation implements ChatConversation {
     this.turning = false;
     await this.close();
     this.flush();
-    this.emit({ kind: 'error', text: 'Antigravity did not stop in time, so its process was ended' }, { kind: 'turn_end', outcome: 'interrupted', model: this.model });
+    this.emit(...this.endSubagents('stopped'), ...this.stopDaemons(), { kind: 'error', text: 'Antigravity did not stop in time, so its process was ended' }, { kind: 'turn_end', outcome: 'interrupted', model: this.model });
     for (const listener of this.endListeners) listener();
   }
 
@@ -368,7 +394,7 @@ class AgyConversation implements ChatConversation {
     if (this.closing) return;
     // The process ended on its own: that is the end of the turn that was running.
     this.flush();
-    this.emit({ kind: 'error', text: 'The Antigravity process ended' });
+    this.emit(...this.endSubagents('failed'), { kind: 'error', text: 'The Antigravity process ended' });
     if (this.turning) this.emit({ kind: 'turn_end', outcome: 'error', model: this.model });
     this.turning = false;
     for (const listener of this.endListeners) listener();
@@ -477,20 +503,40 @@ class AgyConversation implements ChatConversation {
       case 'tool_call': {
         const callId = String(update.toolCallId);
         const tool = toolName(text(update.name) ?? text(update.title) ?? 'tool');
-        this.opened.set(callId, tool);
+        const owner = this.ownerOf(callId);
+        this.opened.set(callId, { tool, ...(owner !== undefined && { parentCallId: owner.callId }) });
         this.flush();
-        return [{ kind: 'tool_start', callId, tool, ...(argOf(update.rawInput) !== undefined && { arg: argOf(update.rawInput) }) }];
+        const events: ChatEvent[] = [{ kind: 'tool_start', callId, tool, ...(argOf(update.rawInput) !== undefined && { arg: argOf(update.rawInput) }), ...(owner !== undefined && { parentCallId: owner.callId }) }];
+        if (owner !== undefined) events.push(...this.progress(owner, tool));
+        else if (SUBAGENT_TOOLS.has(text(update.name) ?? '') && !this.subagents.some((s) => s.callId === callId)) events.push(this.launch(callId, update.rawInput));
+        if (update.rawInput?.IsDaemon === true) {
+          this.daemons.set(callId, { command: argOf(update.rawInput) ?? tool, startedAt: Date.now(), ...(owner !== undefined && { parentTaskId: owner.taskId }) });
+          events.push(this.backgroundEvent());
+        }
+        return events;
       }
       case 'tool_call_update': {
         const callId = String(update.toolCallId);
         // `pending` is a call waiting to be allowed and `in_progress` one that was: neither ends it
         if (update.status !== 'completed' && update.status !== 'failed') return [];
-        if (!this.opened.delete(callId)) return [];
+        const call = this.opened.get(callId);
+        // a command left running in the background says when it ends, after its turn did
+        if (call === undefined && !this.daemons.has(callId)) return [];
+        this.opened.delete(callId);
         const code = count(update.rawOutput?.exit_code ?? update.rawOutput?.exitCode);
         // agy says `completed` for a command that exited badly
         const status = update.status === 'failed' || (code !== undefined && code !== 0) ? 'err' : 'ok';
         const output = text(update.rawOutput?.output) ?? text(update.rawOutput?.combinedOutput) ?? update.content?.map((c: Wire) => text(c?.content?.text)).find((t: unknown) => t !== undefined);
-        return [{ kind: 'tool_end', callId, tool: toolName(text(update.name) ?? text(update.title) ?? 'tool'), status, ...(output !== undefined && { output: output.split('\n').slice(0, 200) }) }];
+        const events: ChatEvent[] = [];
+        if (call !== undefined) events.push({ kind: 'tool_end', callId, tool: toolName(text(update.name) ?? text(update.title) ?? 'tool'), status, ...(output !== undefined && { output: output.split('\n').slice(0, 200) }), ...(call.parentCallId !== undefined && { parentCallId: call.parentCallId }) });
+        if (this.daemons.has(callId)) events.push(...this.daemonEnded(callId, status === 'err' ? 'failed' : 'completed'));
+        const launched = this.subagents.find((s) => s.callId === callId);
+        // a subagent that could not be started never reports
+        if (launched !== undefined && status === 'err') events.push(...this.endSubagent(launched, 'failed', output));
+        // a subagent reports by messaging the one that started it: that message is what it returned
+        const owner = this.subagents.find((s) => s.callId === call?.parentCallId);
+        if (owner !== undefined && status === 'ok' && text(update.name) === 'send_message' && text(update.rawInput?.Recipient) === this.nativeId) events.push(...this.endSubagent(owner, 'completed', text(update.rawInput?.Message)));
+        return events;
       }
       case 'usage_update':
         this.context = { used: count(update.used), size: count(update.size) };
@@ -509,13 +555,93 @@ class AgyConversation implements ChatConversation {
     }
   }
 
+  /**
+   * The subagent a call was made in. agy puts the subagent's id before the id of every call it makes (`<id>:call_…`) and does not say which launch it belongs to,
+   * so the first call of an id binds it to the earliest launch that has not been heard from: right for one subagent at a time, and for several that speak in the order they started.
+   */
+  private ownerOf(callId: string): Subagent | undefined {
+    const at = callId.indexOf(':');
+    if (at < 0) return undefined;
+    const agyId = callId.slice(0, at);
+    const bound = this.subagents.find((s) => s.agyId === agyId);
+    if (bound !== undefined) return bound;
+    const next = this.subagents.find((s) => s.agyId === undefined && !s.ended);
+    if (next !== undefined) next.agyId = agyId;
+    return next;
+  }
+
+  /** A subagent starts: `Role` names it and `Prompt` is what it was asked. */
+  private launch(callId: string, input: Wire | undefined): ChatEvent {
+    const role = text(input?.Role);
+    const title = (text(input?.Prompt)?.split('\n').find((line) => line.trim() !== '')?.trim() ?? role ?? 'Subagent').slice(0, 120);
+    const subagent: Subagent = { callId, taskId: callId, ...(role !== undefined && { role }), title, startedAt: Date.now(), tools: 0, ended: false, reported: false };
+    this.subagents.push(subagent);
+    return this.taskEvent(subagent, 'started');
+  }
+
+  private progress(subagent: Subagent, tool: string): ChatEvent[] {
+    if (subagent.ended) return [];
+    subagent.tools++;
+    return [{ kind: 'task', callId: subagent.callId, taskId: subagent.taskId, state: 'progress', lastTool: tool, tools: subagent.tools, ms: Date.now() - subagent.startedAt }];
+  }
+
+  private taskEvent(subagent: Subagent, state: 'started' | 'completed' | 'failed' | 'stopped', summary?: string): ChatEvent {
+    return {
+      kind: 'task', callId: subagent.callId, taskId: subagent.taskId, state, text: subagent.title, ...(subagent.role !== undefined && { agentType: subagent.role }), background: true,
+      ...(state !== 'started' && { tools: subagent.tools, ms: Date.now() - subagent.startedAt, ...(summary !== undefined && summary.trim() !== '' && { summary }) }),
+    };
+  }
+
+  /** A subagent ends. One whose turn ended before it reported can still report, and that is said once more with what it returned. */
+  private endSubagent(subagent: Subagent, state: 'completed' | 'failed' | 'stopped', summary?: string): ChatEvent[] {
+    const hasSummary = summary !== undefined && summary.trim() !== '';
+    if (subagent.ended && (subagent.reported || !hasSummary)) return [];
+    subagent.ended = true;
+    subagent.reported = subagent.reported || hasSummary;
+    return [this.taskEvent(subagent, state, summary)];
+  }
+
+  private endSubagents(state: 'completed' | 'failed' | 'stopped'): ChatEvent[] {
+    return this.subagents.flatMap((s) => this.endSubagent(s, state));
+  }
+
+  /** Every command left running, as `background` says it. */
+  private backgroundEvent(): ChatEvent {
+    const tasks: BackgroundTask[] = [...this.daemons].map(([id, d]) => ({ id, kind: 'run_command', description: d.command, agentWork: false, ...(d.parentTaskId !== undefined && { parentTaskId: d.parentTaskId }) }));
+    return { kind: 'background', tasks };
+  }
+
+  /** A command left running ended: it is kept as a process that ended, and no longer in the background. */
+  private daemonEnded(callId: string, state: 'completed' | 'failed' | 'stopped'): ChatEvent[] {
+    const daemon = this.daemons.get(callId);
+    if (daemon === undefined) return [];
+    this.daemons.delete(callId);
+    return [{ kind: 'process', taskId: callId, state, taskType: 'run_command', text: daemon.command, ...(daemon.parentTaskId !== undefined && { parentTaskId: daemon.parentTaskId }), ms: Date.now() - daemon.startedAt }, this.backgroundEvent()];
+  }
+
+  private stopDaemons(): ChatEvent[] {
+    return [...this.daemons.keys()].flatMap((callId) => this.daemonEnded(callId, 'stopped'));
+  }
+
+  /**
+   * Ends a command left running. agy has one way to end them: a cancel of the session, which ends every command it runs, so all that were left end together.
+   * A subagent cannot be stopped alone: the cancel would end the turn with it.
+   */
+  async stopTask(taskId: string) {
+    if (!this.daemons.has(taskId)) throw new Error('Antigravity can stop a command left running, not a subagent on its own');
+    this.notify('session/cancel', { sessionId: this.nativeId });
+    this.emit(...this.stopDaemons());
+  }
+
   /** The reply of `session/prompt`: the end of the turn. */
   private finish(result: Wire) {
     this.flush();
     // a call with no end at the end of the turn is a command agy left running (a server it started with IsDaemon), which never says it ended: it ends here, as running on, so it does not stay a call in progress for ever
-    const left = [...this.opened].map(([callId, tool]): ChatEvent => ({ kind: 'tool_end', callId, tool, status: result?.stopReason === 'cancelled' ? 'err' : 'ok', output: [result?.stopReason === 'cancelled' ? 'Stopped' : 'Left running in the background'] }));
-    this.opened.clear();
     const reason = text(result?.stopReason);
+    const left = [...this.opened].map(([callId, call]): ChatEvent => ({ kind: 'tool_end', callId, tool: call.tool, status: reason === 'cancelled' ? 'err' : 'ok', output: [reason === 'cancelled' ? 'Stopped' : 'Left running in the background'], ...(call.parentCallId !== undefined && { parentCallId: call.parentCallId }) }));
+    this.opened.clear();
+    // agy keeps the turn open while a subagent works, so one that has not reported when the turn ends is done; a cancel kills the commands it left running
+    const ends = [...this.endSubagents(reason === 'cancelled' ? 'stopped' : reason === 'end_turn' ? 'completed' : 'failed'), ...(reason === 'cancelled' ? this.stopDaemons() : [])];
     const usage: ChatUsage = {};
     const raw: Wire = result?.usage ?? {};
     // agy's `inputTokens` leaves out what it read from the cache, and its `outputTokens` already holds the reasoning
@@ -531,6 +657,6 @@ class AgyConversation implements ChatConversation {
     else if (reason !== 'end_turn' && reason !== 'cancelled') events.push({ kind: 'error', text: `The turn ended with "${reason ?? 'no reason'}"` });
     const outcome = reason === 'end_turn' ? 'ok' : reason === 'cancelled' ? 'interrupted' : 'error';
     this.turning = false;
-    this.emit(...left, ...events, { kind: 'turn_end', outcome, model: this.model, usage });
+    this.emit(...left, ...ends, ...events, { kind: 'turn_end', outcome, model: this.model, usage });
   }
 }

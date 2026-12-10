@@ -51,16 +51,26 @@ The `mode` option (`default`, `accept-edits`, `auto`, `plan`) is agy's own scale
 
 ## Background work and subagents
 
-- A command that outlives its turn: `run_command` carries `IsDaemon: true` in `rawInput` for a server, and the turn ends normally while the server runs; the call gets no completed update.
+- A command that outlives its turn: `run_command` carries `IsDaemon: true` in `rawInput` for a server, and the turn ends normally while the command runs.
   A command that is not a daemon holds the turn open until it ends, and agy wakes itself to tell it (a `sleep 12` ended the turn at 17.9 s).
   The adapter ends a call still open at the end of a turn as `ok` with the output "Left running in the background", as T3 Code does (`terminalizeOpenForegroundTools`), so it does not stay a call in progress for ever.
+- When a daemon ends on its own, agy says so after the turn: a late `tool_call_update` with `status: completed` and the `exit_code` (a `sleep 8` started at 5.5 s, the turn ended at 11.9 s, the update came at 13.6 s).
+  The adapter lists a daemon in `background` while it runs and, on that update, stores it as a `process` that ended (`completed`, or `failed` with a bad exit code) and lists the rest again.
+  T3 Code has no process of its own for it: the command is a tool row that reads "Running sleep" and then "Ran sleep".
 - agy starts such a command in a process group of its own, so killing agy's group left the server running (PID 1, still listening).
   `session/cancel`, sent even after the turn ended, makes agy end its running commands (the server was gone within three seconds); `session/close` answers `{}` and does not.
+  There is no way to end one command: `stopTask` of a daemon sends the cancel, and every command left running ends as `stopped` with it.
+  A cancelled turn ends them too.
   T3 Code sends `session/close` and, on Linux only, reaps a systemd scope; on macOS it leaves such a daemon.
   `close()` therefore sends `session/cancel` and then `session/close` (three seconds at most) to a conversation that spoke, before it ends the process: measured with agy 1.5.27, the close takes 0.2 s and nothing is left.
-- Subagents: `invoke_subagent` asks for approval like any call, the subagent reports with `send_message` (also asked), and the main agent answers.
-  They show as ordinary calls; ACP gives them no session id, and T3 Code reads `brain/<id>/` to draw them.
-  Showing subagents and background commands in the window header, as Claude and Codex do, is not done.
+- Subagents: `invoke_subagent` (`Prompt`, `Role`, `TypeName`) asks for approval like any call and answers at once (`completed` in 40 ms, no output); the subagent works on and reports with a `send_message` (`Message`, `Recipient` = the main session's id), which is asked too.
+  The main turn stays open while it works.
+  ACP shows nothing of what the subagent does but the calls it makes, with the id of each as `<subagentId>:call_…`; its thinking and its text are not sent, and no usage of its own.
+  Nothing links that id to the launching call: T3 Code finds the link on disk, in the child's inbox (`brain/<id>/.system_generated/messages/*.json`, `sourceMetadata.tool.toolCall.id`), and reads the child's state (`brain/<root>/.system_generated/subagents/<id>.json`) and thread (`logs/transcript.jsonl`).
+  The adapter reads no file: it binds the first call of an unknown id to the earliest launch not yet heard from, which is right for one subagent at a time and for several that speak in the order they started.
+  A task is the launching call (`taskId` = its `callId`; `Role` is the type and the first line of the `Prompt` the title); the calls of the subagent carry its `parentCallId` and count as its progress; its `send_message` to the main session ends it as `completed` with the message as summary; one that has not reported when the turn ends ends with it (`completed`, `stopped` for a cancel, `failed` for any other reason); a launch that fails fails it.
+  A subagent cannot be stopped alone (a cancel would end the turn), so `stopTask` refuses one, as T3 Code's ACP adapter does not implement it either.
+  Not done: a swarm (`swarm` tool), a batch launch in one call, tokens and time of a subagent, and reading `brain/`.
 
 ## What T3 Code does that this adapter does not
 

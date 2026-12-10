@@ -368,8 +368,8 @@ test('a call agy left running when the turn ended (a server it started) ends the
   const events = collect(conversation);
   conversation.send('serve');
   await until(() => events.some((e) => e.kind === 'turn_end'));
-  expect(events.filter((e) => e.kind !== 'delta').map((e) => e.kind)).toEqual(['tool_start', 'tool_end', 'turn_end']);
-  expect(events[1]).toEqual({ kind: 'tool_end', callId: 'd1', tool: 'run_command', status: 'ok', output: ['Left running in the background'] });
+  expect(events.filter((e) => e.kind !== 'delta').map((e) => e.kind)).toEqual(['tool_start', 'background', 'tool_end', 'turn_end']);
+  expect(events[2]).toEqual({ kind: 'tool_end', callId: 'd1', tool: 'run_command', status: 'ok', output: ['Left running in the background'] });
 });
 
 test('closing a conversation that spoke tells agy to cancel and close first, so what it started in the background ends; one that never spoke is just ended', async () => {
@@ -397,4 +397,174 @@ test('a close does not wait for an agy that does not answer session/close for ev
   const began = Date.now();
   await conversation.close();
   expect(Date.now() - began).toBeLessThan(5000); // the limit is three seconds
+});
+
+const promptId = (script: ReturnType<typeof server>) => script.written.find((m) => m.method === 'session/prompt')!.id;
+const launched = { Prompt: 'List the files\nand report', Role: 'File Lister', TypeName: 'self' };
+const child = 'aaaaaaaa-1111-2222-3333-444444444444';
+
+test('a subagent is a task: its launch names it, the calls it makes are inside it, and its message to the main agent is what it returned', async () => {
+  const script = server({
+    after: {
+      'session/prompt': (_p, say) => {
+        update(say, { sessionUpdate: 'tool_call', toolCallId: 'call_1', name: 'invoke_subagent', rawInput: launched });
+        update(say, { sessionUpdate: 'tool_call_update', toolCallId: 'call_1', name: 'invoke_subagent', status: 'completed', rawInput: launched });
+        update(say, { sessionUpdate: 'tool_call', toolCallId: `${child}:call_9`, name: 'send_message', rawInput: { Message: 'seven files', Recipient: 's-1' } });
+        update(say, { sessionUpdate: 'tool_call_update', toolCallId: `${child}:call_9`, name: 'send_message', status: 'completed', rawInput: { Message: 'seven files', Recipient: 's-1' } });
+        say({ id: promptId(script), result: { stopReason: 'end_turn' } });
+      },
+    },
+  });
+  const conversation = await open(script);
+  const events = collect(conversation);
+  conversation.send('go');
+  await until(() => events.some((e) => e.kind === 'turn_end'));
+  const seen = events.filter((e) => e.kind !== 'delta');
+  expect(seen[0]).toEqual({ kind: 'tool_start', callId: 'call_1', tool: 'invoke_subagent', arg: 'List the files\nand report' });
+  expect(seen[1]).toMatchObject({ kind: 'task', callId: 'call_1', taskId: 'call_1', state: 'started', text: 'List the files', agentType: 'File Lister', background: true });
+  expect(seen[2]).toMatchObject({ kind: 'tool_end', callId: 'call_1', status: 'ok' });
+  // the subagent's own call hangs from the call that launched it, and counts as its progress
+  expect(seen[3]).toEqual({ kind: 'tool_start', callId: `${child}:call_9`, tool: 'send_message', arg: 'seven files', parentCallId: 'call_1' });
+  expect(seen[4]).toMatchObject({ kind: 'task', callId: 'call_1', state: 'progress', lastTool: 'send_message', tools: 1 });
+  expect(seen[5]).toMatchObject({ kind: 'tool_end', callId: `${child}:call_9`, parentCallId: 'call_1' });
+  expect(seen[6]).toMatchObject({ kind: 'task', callId: 'call_1', taskId: 'call_1', state: 'completed', summary: 'seven files', tools: 1 });
+  // and it ends once: the end of the turn does not say it again
+  expect(seen.filter((e) => e.kind === 'task' && e.state === 'completed')).toHaveLength(1);
+  expect(seen.at(-1)).toMatchObject({ kind: 'turn_end', outcome: 'ok' });
+});
+
+test('a subagent that has not reported when the turn ends is done with it, and a stopped turn stops it', async () => {
+  for (const [stopReason, state, outcome] of [['end_turn', 'completed', 'ok'], ['cancelled', 'stopped', 'interrupted']] as const) {
+    const script = server({
+      after: {
+        'session/prompt': (_p, say) => {
+          update(say, { sessionUpdate: 'tool_call', toolCallId: 'call_1', name: 'invoke_subagent', rawInput: launched });
+          update(say, { sessionUpdate: 'tool_call_update', toolCallId: 'call_1', status: 'completed', rawInput: launched });
+          say({ id: promptId(script), result: { stopReason } });
+        },
+      },
+    });
+    const conversation = await open(script);
+    const events = collect(conversation);
+    conversation.send('go');
+    await until(() => events.some((e) => e.kind === 'turn_end'));
+    const tasks = events.filter((e) => e.kind === 'task');
+    expect(tasks.map((e) => e.kind === 'task' && e.state)).toEqual(['started', state]);
+    expect(tasks[1]).not.toHaveProperty('summary');
+    expect(events.at(-1)).toMatchObject({ kind: 'turn_end', outcome });
+  }
+});
+
+test('subagents that start together are told apart by the id agy gives their calls, each bound to a launch in the order they started', async () => {
+  const other = 'bbbbbbbb-1111-2222-3333-444444444444';
+  const script = server({
+    after: {
+      'session/prompt': (_p, say) => {
+        for (const [id, role] of [['call_1', 'One'], ['call_2', 'Two']]) update(say, { sessionUpdate: 'tool_call', toolCallId: id, name: 'invoke_subagent', rawInput: { Prompt: `do ${role}`, Role: role } });
+        for (const [id, text] of [[child, 'first'], [other, 'second']]) {
+          update(say, { sessionUpdate: 'tool_call', toolCallId: `${id}:call_1`, name: 'view_file', rawInput: { AbsolutePath: '/x' } });
+          update(say, { sessionUpdate: 'tool_call', toolCallId: `${id}:call_2`, name: 'send_message', rawInput: { Message: text, Recipient: 's-1' } });
+          update(say, { sessionUpdate: 'tool_call_update', toolCallId: `${id}:call_2`, name: 'send_message', status: 'completed', rawInput: { Message: text, Recipient: 's-1' } });
+        }
+        say({ id: promptId(script), result: { stopReason: 'end_turn' } });
+      },
+    },
+  });
+  const conversation = await open(script);
+  const events = collect(conversation);
+  conversation.send('go');
+  await until(() => events.some((e) => e.kind === 'turn_end'));
+  expect(events.filter((e) => e.kind === 'tool_start' && e.callId.includes(':')).map((e) => e.kind === 'tool_start' && [e.callId, e.parentCallId])).toEqual([
+    [`${child}:call_1`, 'call_1'], [`${child}:call_2`, 'call_1'], [`${other}:call_1`, 'call_2'], [`${other}:call_2`, 'call_2'],
+  ]);
+  expect(events.filter((e) => e.kind === 'task' && e.state === 'completed').map((e) => e.kind === 'task' && [e.callId, e.agentType, e.summary])).toEqual([['call_1', 'One', 'first'], ['call_2', 'Two', 'second']]);
+});
+
+test('a message of a subagent to another one is not its report, and a launch that failed is a task that failed', async () => {
+  const script = server({
+    after: {
+      'session/prompt': (_p, say) => {
+        update(say, { sessionUpdate: 'tool_call', toolCallId: 'call_1', name: 'invoke_subagent', rawInput: launched });
+        update(say, { sessionUpdate: 'tool_call', toolCallId: `${child}:call_2`, name: 'send_message', rawInput: { Message: 'psst', Recipient: 'someone-else' } });
+        update(say, { sessionUpdate: 'tool_call_update', toolCallId: `${child}:call_2`, name: 'send_message', status: 'completed', rawInput: { Message: 'psst', Recipient: 'someone-else' } });
+        update(say, { sessionUpdate: 'tool_call', toolCallId: 'call_3', name: 'invoke_subagent', rawInput: { Prompt: 'again', Role: 'Late' } });
+        update(say, { sessionUpdate: 'tool_call_update', toolCallId: 'call_3', name: 'invoke_subagent', status: 'failed', rawInput: { Prompt: 'again' }, rawOutput: { output: 'no more subagents' } });
+        say({ id: promptId(script), result: { stopReason: 'end_turn' } });
+      },
+    },
+  });
+  const conversation = await open(script);
+  const events = collect(conversation);
+  conversation.send('go');
+  await until(() => events.some((e) => e.kind === 'turn_end'));
+  const ends = events.filter((e) => e.kind === 'task' && e.state !== 'started' && e.state !== 'progress');
+  expect(ends.map((e) => e.kind === 'task' && [e.callId, e.state, e.summary])).toEqual([['call_3', 'failed', 'no more subagents'], ['call_1', 'completed', undefined]]);
+});
+
+test('a command left running is a background process: it is listed, and it ends as a process when agy says so after the turn', async () => {
+  const run = { CommandLine: 'python3 -m http.server', IsDaemon: true };
+  const script = server({
+    after: {
+      'session/prompt': (_p, say) => {
+        update(say, { sessionUpdate: 'tool_call', toolCallId: 'd1', name: 'run_command', rawInput: run });
+        say({ id: promptId(script), result: { stopReason: 'end_turn' } });
+      },
+    },
+  });
+  const conversation = await open(script);
+  const events = collect(conversation);
+  conversation.send('serve');
+  await until(() => events.some((e) => e.kind === 'turn_end'));
+  expect(events.find((e) => e.kind === 'background')).toEqual({ kind: 'background', tasks: [{ id: 'd1', kind: 'run_command', description: 'python3 -m http.server', agentWork: false }] });
+  const before = events.length;
+  // the command ends on its own, later, with a code
+  update(script.transport.say, { sessionUpdate: 'tool_call_update', toolCallId: 'd1', name: 'run_command', status: 'completed', rawOutput: { output: 'bye', exit_code: 1 } });
+  expect(events.slice(before)).toEqual([
+    expect.objectContaining({ kind: 'process', taskId: 'd1', state: 'failed', taskType: 'run_command', text: 'python3 -m http.server' }),
+    { kind: 'background', tasks: [] },
+  ]);
+  expect(events.slice(before).some((e) => e.kind === 'tool_end')).toBe(false); // its call was closed at the turn's end
+});
+
+test('stopping a command left running cancels the session and ends them all as stopped; a subagent cannot be stopped alone', async () => {
+  const script = server({
+    after: {
+      'session/prompt': (_p, say) => {
+        update(say, { sessionUpdate: 'tool_call', toolCallId: 'd1', name: 'run_command', rawInput: { CommandLine: 'serve a', IsDaemon: true } });
+        update(say, { sessionUpdate: 'tool_call', toolCallId: 'd2', name: 'run_command', rawInput: { CommandLine: 'serve b', IsDaemon: true } });
+        update(say, { sessionUpdate: 'tool_call', toolCallId: 'call_1', name: 'invoke_subagent', rawInput: launched });
+        say({ id: promptId(script), result: { stopReason: 'end_turn' } });
+      },
+    },
+  });
+  const conversation = await open(script);
+  const events = collect(conversation);
+  conversation.send('go');
+  await until(() => events.some((e) => e.kind === 'turn_end'));
+  await expect(conversation.stopTask!('call_1')).rejects.toThrow(/subagent/);
+  const before = events.length;
+  await conversation.stopTask!('d1');
+  expect(script.written.at(-1)).toMatchObject({ method: 'session/cancel', params: { sessionId: 's-1' } });
+  expect(events.slice(before).map((e) => e.kind === 'process' ? [e.taskId, e.state] : e.kind)).toEqual([['d1', 'stopped'], 'background', ['d2', 'stopped'], 'background']);
+  expect(events.at(-1)).toEqual({ kind: 'background', tasks: [] });
+});
+
+test('a cancelled turn ends the commands left running from earlier turns too', async () => {
+  const script = server({
+    after: {
+      'session/prompt': (_p, say) => {
+        update(say, { sessionUpdate: 'tool_call', toolCallId: 'd1', name: 'run_command', rawInput: { CommandLine: 'serve', IsDaemon: true } });
+      },
+    },
+  });
+  const conversation = await open(script);
+  const events = collect(conversation);
+  conversation.send('go');
+  await until(() => events.some((e) => e.kind === 'tool_start'));
+  const stopping = conversation.interrupt();
+  await until(() => script.written.some((m) => m.method === 'session/cancel'));
+  script.transport.say({ id: promptId(script), result: { stopReason: 'cancelled' } });
+  await stopping;
+  expect(events.filter((e) => e.kind === 'process').map((e) => e.kind === 'process' && [e.taskId, e.state])).toEqual([['d1', 'stopped']]);
+  expect(events.at(-1)).toMatchObject({ kind: 'turn_end', outcome: 'interrupted' });
 });

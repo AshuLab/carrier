@@ -7,6 +7,11 @@ import Foundation
 public struct LaunchFailure: Equatable {
     public let reason: String
     public let tail: String
+
+    public init(reason: String, tail: String) {
+        self.reason = reason
+        self.tail = tail
+    }
 }
 
 /// How a start that failed for a tool the PATH lacks is tried again: the settings now, the command they make, and where the new settings are kept.

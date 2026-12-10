@@ -11,7 +11,9 @@ final class WindowController: NSObject, NSWindowDelegate {
     /// The smallest the window can be resized to. The hosting controller does not enforce it (see `makeWindow`), the delegate does.
     static let minContent = NSSize(width: 1100, height: 600)
 
-    let model = PanelModel()
+    let model: PanelModel
+    /// Whether the first-run flow covers the window. Made with the controller, before the first launch's setup detection saves what says Carrier ran before.
+    let onboarding: OnboardingPresenter
     var window: NSWindow?
     /// The window's transparent title bar and where its three buttons are; kept with the window.
     private var chrome: WindowChrome?
@@ -20,6 +22,16 @@ final class WindowController: NSObject, NSWindowDelegate {
     private var sessionsTask: Task<Void, Never>?
     /// The engine's state, followed while the window is open.
     private var stateTask: Task<Void, Never>?
+
+    override init() {
+        let model = PanelModel()
+        self.model = model
+        onboarding = MainActor.assumeIsolated { OnboardingPresenter.atLaunch(shell: model.shell) }
+        super.init()
+    }
+
+    /// Whether the first-run flow is on screen: the window's sidebar, page and shortcuts are not there to act on.
+    var onboardingShows: Bool { MainActor.assumeIsolated { onboarding.isShowing } }
 
     /// Adds the "Open window" item at the end of the menu.
     func addMenuItem(to menu: NSMenu, bundle: Bundle? = nil, locale: Locale = .current) {
@@ -43,6 +55,12 @@ final class WindowController: NSObject, NSWindowDelegate {
     }
 
     @objc private func openFromMenu() { open() }
+
+    /// Opens the window if it is closed and shows the first-run flow over it, from the menu and from Settings > About. Finishing it brings the person back to where they were.
+    func showOnboarding() {
+        open()
+        MainActor.assumeIsolated { onboarding.show() }
+    }
 
     @objc private func settingsFromMenu() { showSettings() }
 
@@ -75,18 +93,25 @@ final class WindowController: NSObject, NSWindowDelegate {
 
     // For the main menu: each opens the window (or brings it forward) first.
 
+    // While the first-run flow is on screen they only bring the window forward: the selection they would change is hidden behind it.
+
     func show(_ selection: Selection) {
         open()
+        if onboardingShows { return }
         model.shell.selection = selection
     }
 
     func search() {
         open()
+        if onboardingShows { return }
         model.shell.perform(.search)
     }
 
     /// For the Conversation menu: acts only while a conversation is open.
-    func conversation(_ action: ConversationAction) { model.shell.perform(.conversation(action)) }
+    func conversation(_ action: ConversationAction) {
+        if onboardingShows { return }
+        model.shell.perform(.conversation(action))
+    }
 
     /// What a session's menu does in the window (`SessionContextMenu`).
     func setUnread(_ key: SessionKey, _ unread: Bool) { model.setUnread(key, unread) }
@@ -108,80 +133,18 @@ final class WindowController: NSObject, NSWindowDelegate {
     }
 
     /// The global shortcut in a session: the open conversation focuses its message box and starts its dictation, or stops it.
-    func dictateInMessageBox() { model.shell.perform(.conversation(.dictate)) }
+    func dictateInMessageBox() {
+        if onboardingShows { return }
+        model.shell.perform(.conversation(.dictate))
+    }
 
     /// Main application window when open.
     var mainWindow: NSWindow? { window }
 
-    /// Opens the main window and creates a new standalone terminal rooted at the user's home folder, in `group` when given (opened if it was folded).
-    @MainActor
-    func openNewTerminal(group: UUID? = nil) {
-        open(epic: nil)
-        let store = CarrierTerminalStore.shared
-        let id = store.createStandaloneTerminal(workingDirectory: nil)
-        if let group {
-            store.move(terminals: [id], toGroup: group)
-            store.setGroupCollapsed(group, false)
-        }
-        model.shell.selection = .terminal(id: id)
-    }
-
-    /// Returns drawer toggle state for the currently visible session or epic, without initializing the terminal store lazily.
-    @MainActor
-    func terminalDrawerToggleState() -> (isOpen: Bool, toggle: @MainActor () -> Void)? {
-        guard window?.isVisible == true else { return nil }
-        switch model.shell.selection {
-        case .session(let key):
-            guard let session = model.sessions.rows.first(where: { $0.key == key }) else { return nil }
-            let owner = TerminalOwner.session(session.key)
-            return (
-                isOpen: model.shell.isTerminalDrawerOpen(for: owner),
-                toggle: { [weak self] in
-                    guard let self else { return }
-                    if model.shell.isTerminalDrawerOpen(for: owner) {
-                        model.shell.setTerminalDrawerOpen(false, for: owner)
-                    } else {
-                        if CarrierTerminalStore.shared.tabs(for: owner).isEmpty {
-                            _ = CarrierTerminalStore.shared.openTab(for: owner, workingDirectory: session.folder)
-                        }
-                        model.shell.setTerminalDrawerOpen(true, for: owner)
-                    }
-                }
-            )
-        case .epic(let repo, let issue):
-            let owner = TerminalOwner.epic(repo: repo, issue: issue)
-            guard CarrierTerminalStore.sharedIfInitialized?.tabs(for: owner).isEmpty == false else { return nil }
-            return (
-                isOpen: model.shell.isTerminalDrawerOpen(for: owner),
-                toggle: { [weak self] in
-                    self?.model.shell.toggleTerminalDrawer(for: owner)
-                }
-            )
-        default:
-            return nil
-        }
-    }
-
-    /// Active standalone or drawer terminal owner visible in the main window, if any.
-    var preferredTerminalOwner: TerminalOwner? {
-        guard window?.isVisible == true else { return nil }
-        switch model.shell.selection {
-        case .terminal(let id):
-            return .terminal(id)
-        case .session(let key):
-            let owner = TerminalOwner.session(key)
-            return model.shell.isTerminalDrawerOpen(for: owner) ? owner : nil
-        case .epic(let repo, let issue):
-            let owner = TerminalOwner.epic(repo: repo, issue: issue)
-            return model.shell.isTerminalDrawerOpen(for: owner) ? owner : nil
-        default:
-            return nil
-        }
-    }
-
     /// A shortcut that reads the sessions, from the main menu.
     func perform(_ action: ShortcutAction) {
         open()
+        if onboardingShows { return }
         run(action)
     }
 
@@ -191,9 +154,9 @@ final class WindowController: NSObject, NSWindowDelegate {
         )
     }
 
-    func toggleSidebar() { model.shell.toggleSidebar() }
+    func toggleSidebar() { if onboardingShows == false { model.shell.toggleSidebar() } }
 
-    func toggleInspector() { model.shell.toggleInspector() }
+    func toggleInspector() { if onboardingShows == false { model.shell.toggleInspector() } }
 
     func open(selecting epic: EpicMenuItem? = nil) { open(epic: epic.map { EpicRef(repo: $0.repo, issue: $0.issue) }) }
 
@@ -206,7 +169,10 @@ final class WindowController: NSObject, NSWindowDelegate {
         NSApp.setActivationPolicy(.regular)
         NSApp.activate(ignoringOtherApps: true)
         window.makeKeyAndOrderFront(nil)
-        MainActor.assumeIsolated { LaunchPhases.shared.windowOrdered() }
+        MainActor.assumeIsolated {
+            LaunchPhases.shared.windowOrdered()
+            onboarding.windowDidOpen()
+        }
         refreshPace()
     }
 
@@ -221,10 +187,15 @@ final class WindowController: NSObject, NSWindowDelegate {
     /// Opens the Usage page of the main window (the history of tokens and cost, which Settings only points to).
     func showUsage() {
         open()
+        if onboardingShows { return }
         model.shell.selection = .usage
     }
 
     func close() { window?.close() }
+
+    /// For the self-test: whether the first-run flow covers the window, and what ending it does.
+    var onboardingStatus: String { "onboarding \(onboardingShows ? "shown" : "hidden")" }
+    func skipOnboarding() { MainActor.assumeIsolated { onboarding.finish(.skipped) } }
 
     /// For the self-test: whether the window is on screen and whether its monitor runs.
     var status: String { "visible \(window?.isVisible == true), monitor \(stop != nil)" }
@@ -234,7 +205,7 @@ final class WindowController: NSObject, NSWindowDelegate {
         defer { Signposts.launch.endInterval("make window", signpost) }
         let chrome = MainActor.assumeIsolated { WindowChrome() }
         self.chrome = chrome
-        let host = NSHostingController(rootView: PanelView(model: model).environment(MainActor.assumeIsolated { Viewing.shared }).environment(chrome))
+        let host = NSHostingController(rootView: WindowRootView(model: model, presenter: onboarding).environment(MainActor.assumeIsolated { Viewing.shared }).environment(chrome))
         // the header is ours: the window takes neither a toolbar nor a title from the split view (which would draw its title in the title bar)
         host.sceneBridgingOptions = []
         // the content does not size the window: following its minimum size loops in layout when the inspector comes and goes
@@ -256,6 +227,8 @@ final class WindowController: NSObject, NSWindowDelegate {
             else { return event }
             // the palette over the window takes the keyboard: the table's other keys do nothing, and are not left to the menu either
             if self.model.shell.paletteOpen, command != .palette { return nil }
+            // the first-run flow covers the window: the keys that act on the sidebar and the selection do nothing, and are not left to the menu either
+            if self.onboardingShows { return command.action == nil ? event : nil }
             guard let action = command.action else { return event }
             self.run(action)
             return nil
@@ -329,7 +302,11 @@ final class WindowController: NSObject, NSWindowDelegate {
     @objc private func windowClosed() {
         // `willClose` comes while the window is still on screen
         refreshPace(windowShown: false)
-        MainActor.assumeIsolated { DictationController.shared.stopBoxDictation() }
+        MainActor.assumeIsolated {
+            DictationController.shared.stopBoxDictation()
+            // a first-run flow that is left on screen stops probing while the window is closed
+            onboarding.windowDidClose()
+        }
         // the app stays in the Dock and the menu bar: a closed window is a closed window, and the Dock icon opens it again
         stop?.set()
         stop = nil

@@ -43,3 +43,14 @@ extension MicrophonePermission {
         }
     }
 }
+
+extension AgentPermission {
+    /// The chip of the Permissions page; nil when the probe could not tell, which is no chip and not a guess.
+    public var answer: PermissionAnswer? {
+        switch self {
+        case .allowed: .allowed
+        case .notAllowed: .notAllowed
+        case .unknown: nil
+        }
+    }
+}

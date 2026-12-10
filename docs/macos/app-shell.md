@@ -1,10 +1,12 @@
 # The app shell
 
 How `Carrier.app` sits on the Mac: the Dock, the menu bar item, the window and its sidebar and file icons; an epic's resume card, pipeline and Agent output are in [epics](epics.md).
+The first-run flow that can cover the window is in [onboarding](onboarding.md).
 
 ## Dock and menu bar
 
 `Carrier.app` is an app of the Dock: it has its icon there (`Resources/AppIcon.icon`; a dev build has `Resources/AppIconDev.icon`, the same with a pink mark; `scripts/make-icon.sh` compiles them into `Resources/Compiled`, which is committed and which `build-app.sh` copies), opens on its window, keeps its menu bar (Carrier, File, Edit, View, Conversation, Engine, Window, Help: `MainMenu.swift`, built from the shortcut table of `CarrierCore/Shell/Shortcuts.swift`, the Edit menu being what gives ⌘C and ⌘V to a text field), remembers where its window was, stays running when the window is closed and opens it again from the Dock icon (whose menu has New Session and Open Window).
+The Carrier menu has About Carrier, Check for Updates… and Welcome to Carrier…, which opens the [first-run flow](onboarding.md#reopening-it) again over the window.
 Besides, it shows one menu bar item at the right of the screen.
 Its menu is a list of groups, each a section header and its rows, rebuilt each time it opens.
 The first three come from what the app keeps alive (`StatusMenuGroups`), so they work with the window closed:
@@ -33,6 +35,9 @@ A failed download leaves `Retry`, which checks again and downloads what it finds
 A check the person asks for (Settings > About, Check for Updates… in the menu) that finds an update shows it in the pill too; one that finds nothing, or fails before any download, says so in an alert.
 While the sidebar is hidden the pill is not shown; with Reduce Motion the glow, the shimmer and the bounce stop and the words still tell the state.
 `--fixture-update` plays the whole course with a made-up version.
+
+The window's content is `WindowRootView` (`Carrier/App/`): the sidebar and the page (`PanelView`), or, while `OnboardingPresenter.isShowing`, the [first-run flow](onboarding.md) alone, which takes the whole window (a 0.35 s fade between the two, none with Reduce Motion).
+They are never both in the view tree: while the flow shows, the window's key monitor and the menu commands that select something do nothing ([onboarding](onboarding.md#how-it-takes-the-window)), and the panel is made again when the flow ends.
 
 The window's sidebar is a stack in a fixed order: Home, Sessions, Terminal, Carrier, then Settings and Usage at the foot, with no line above them.
 One section is open at a time and takes all the room that is left, scrolling its own list; the sections above it are folded to their row at the top and the ones under it to their row at the foot (`SidebarView.Slot`).

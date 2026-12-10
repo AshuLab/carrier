@@ -45,6 +45,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Codex sessions show their running subagents and background processes in the window header, as Claude's do: a subagent's work is drawn inside its run line, a command that outlives its turn is listed under Processes, and Stop ends either one. The host asks Codex for its experimental API to read them, and expects Codex 0.175.0.
 - Settings > Appearance > File icons: files wear the icons of Material Icon Theme, Catppuccin, Symbols or Charmed. The row for the app's own icons is now called Interface icons.
 - A folder a conversation writes as code (`src/`) has its folder icon before it.
+- The first time Carrier opens, a guide takes the window in five steps: how Carrier looks (color scheme, accent and theme, changed live), which agents (Claude Code, Codex, Antigravity) and programs (git, the GitHub CLI) are installed and signed in, with the command that fixes what is missing and Open in Terminal to run it, the system permissions, and how the pieces fit together; none of it blocks you, and Skip for now ends it. Welcome to Carrier… in the Carrier menu and a row in Settings › About open it again. Installs that were in use before are not shown it. `--onboarding` shows it on any launch.
+- Settings › Permissions has a group "For your agents, not Carrier" with Full Disk Access and Screen & System Audio Recording, each with what macOS says about Carrier and a button to its pane of System Settings. An agent has them only when the app that started it does, so a chip says what Carrier has and not a promise about every agent; neither counts toward the Permissions badge.
 
 ### Changed
 

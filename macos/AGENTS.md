@@ -21,6 +21,16 @@ No view starts a process, reads or writes a file or opens a socket: it asks a mo
 What each area does is in its doc under `docs/macos/` ([the list](README.md#what-the-app-does)), and the code map and tests of lifecycle, epics, dictation, terminal and keep awake are in the section of their doc called "Where it lives in the code" (keep awake: "Code and tests"):
 [lifecycle](../docs/macos/lifecycle.md) (Lifecycle), [app-shell](../docs/macos/app-shell.md) (App), [sessions](../docs/macos/sessions.md), [chat](../docs/macos/chat.md), [new-session](../docs/macos/new-session.md), [epics](../docs/macos/epics.md), [projects](../docs/macos/projects.md), [terminal](../docs/macos/terminal.md), [dictation](../docs/macos/dictation.md), [usage](../docs/macos/usage.md), [keep-awake](../docs/macos/keep-awake.md), [palette](../docs/macos/palette.md), [settings](../docs/macos/settings.md) with [Server](../docs/macos/settings-server.md) and [Remote Hosts](../docs/macos/settings-servers.md).
 
+## First-run onboarding
+
+What it does is in [onboarding](../docs/macos/onboarding.md).
+The window shows the five-step flow in place of the sidebar and the page (`Carrier/Features/Onboarding/`, its words and probes `CarrierCore/Onboarding/`).
+`WindowRootView` (`Carrier/App/`) swaps `OnboardingView` and `PanelView` on `OnboardingPresenter.isShowing`; the presenter (`OnboardingPresenter.swift`, `OnboardingPresenterTests`) is made by `WindowController` before the first launch's setup detection saves anything, and `finish(_:)` marks `onboarding.completed` and, on the first run, selects New session.
+The presenter also owns the step 3 probes' watch: `WindowController` tells it when the window opens and closes (`windowDidOpen`, `windowDidClose`), and the watch runs only while the flow is on screen in an open window, so the view starts nothing itself.
+The flow starts the server with `SessionsHostStarter.checkWithoutAlerts`, never `checkAtOpen`, so nothing pops over it.
+The launch rule is the pure `onboardingLaunch(completed:started:usedBefore:forced:scripted:)` (`CarrierCore/Onboarding/OnboardingGate.swift`, `OnboardingGateTests`): a saved `SetupStore` at launch means Carrier ran before, and `onboarding.started` is what makes a clean install that quit mid-flow see it again.
+While it shows, `WindowController` leaves the selection, the sidebar and the window's shortcuts alone (`onboardingShows`), and Welcome to Carrier… in the Carrier menu and the About row call `showOnboarding()`.
+
 ## Tests
 
 The gated recognizer tests (`{Apple,FluidAudio,WhisperKit}RecognizerTests`) run only with `CARRIER_IT_DICTATION` naming a folder laid out as the app keeps its models ([layout](../docs/macos/dictation.md#speech-models)).

@@ -103,6 +103,8 @@
   "engine.carrier": { "type": "string", "default": "", "page": "none" },
   "shellSetup": { "type": "map", "of": "string", "default": {}, "page": "none" },
   "carrier.installedVersion": { "type": "map", "of": "string", "default": {}, "page": "none" },
+  "onboarding.completed": { "type": "bool", "default": false, "page": "none" },
+  "onboarding.started": { "type": "bool", "default": false, "page": "none" },
   "terminal.style": { "values": ["carrier", "classic"], "swift": "TerminalStyleChoice", "default": "carrier", "page": "terminal" },
   "terminal.theme": { "values": ["carrier", "graphite", "ocean", "forest", "sunset", "paper", "rose", "lavender", "midnight", "solarized", "nord", "gruvbox", "dracula", "tokyoNight", "catppuccin", "oneDark", "monokai", "rosePine", "everforest", "ayu", "kanagawa", "flexoki", "vitesse", "synthwave", "cobalt2", "zenburn", "vesper", "crimson", "obsidian", "matrix", "cyberpunk", "shadesOfPurple"], "swift": "Theme", "optional": true, "page": "terminal" },
   "terminal.font.family": { "type": "string", "optional": true, "page": "terminal" },

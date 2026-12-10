@@ -62,6 +62,10 @@ struct AboutTabView: View {
                     Button { if let url = browserURL(repositoryURL) { NSWorkspace.shared.open(url) } } label: { Text(Copy.aboutStarButton()) }
                         .buttonStyle(SecondaryCapsuleButtonStyle())
                 }
+                SettingsTabRow(id: "welcome", title: Copy.onboardingWelcomeTitle(), detail: Copy.onboardingWelcomeLead()) {
+                    Button { WindowController.shared.showOnboarding() } label: { Text(Copy.sessionOpen()) }
+                        .buttonStyle(SecondaryCapsuleButtonStyle())
+                }
             }
             SettingsGroup(id: "updates", title: Copy.aboutGroupUpdates()) {
                 SettingsTabRow(title: Copy.aboutRowCarrier(version: version), detail: thisCarrierDetail, first: true) { thisCarrierAction }

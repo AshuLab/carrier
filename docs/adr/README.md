@@ -101,6 +101,7 @@ A status that names a later record means that record changed part or all of this
 - [0059](app/0059-subagents-live-in-the-window-header-and-a-conversation-keeps-only-the-run-line.md) - Subagents live in the window header, and a conversation keeps only the run line (accepted; replaces the subagent row of [the chat spec](../specs/subagents-in-the-chat.md))
 - [0061](app/0061-the-terminal-sidebar-keeps-its-own-state-in-a-file-beside-the-terminal-layout.md) - The terminal sidebar keeps its own state in a file beside the terminal layout (accepted)
 - [0064](app/0064-the-embedded-terminal-is-carriers-own-on-libghostty-vt-and-ghostty-is-removed.md) - The embedded terminal is Carrier's own, on libghostty-vt, and Ghostty's surface is removed (accepted; supersedes [0027](app/0027-embedded-terminal-runs-in-process-with-ghosttykit.md))
+- [0083](app/0083-the-first-run-is-a-full-window-onboarding-that-marks-itself-done-on-skip.md) - The first run is a full-window onboarding that marks itself done on skip (proposed)
 
 ## server
 

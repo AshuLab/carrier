@@ -22,19 +22,27 @@ import Observation
 
     /// At open, and again when the Settings window closes: starts This Mac's host if it does not answer, whichever host the app is looking at, and only while "Start this Mac's server when the app opens" (`server.startOnOpen`) is on;
     /// with it off the host is only asked. With `node` or `carrier` missing there is no alert, only `missing`; a start that fails keeps the alert.
-    func checkAtOpen(done: @escaping (Bool) -> Void = { _ in }) { run(alertWhenMissing: false, startAllowed: AppPreferences().value(Preference.serverStartOnOpen), done: done) }
+    func checkAtOpen(done: @escaping (Bool) -> Void = { _ in }) {
+        run(alertWhenMissing: false, alertOnFailure: true, startAllowed: AppPreferences().value(Preference.serverStartOnOpen), done: done)
+    }
+
+    /// The check at open for a caller that says what it found in its own place (the first-run flow's step 3): the same start under the same preference, but nothing is ever shown over the window.
+    /// A start that fails is in the log and `done` says false.
+    func checkWithoutAlerts(done: @escaping (Bool) -> Void) {
+        run(alertWhenMissing: false, alertOnFailure: false, startAllowed: AppPreferences().value(Preference.serverStartOnOpen), done: done)
+    }
 
     /// A session is being started on the host `host`: `done` is called on the main thread with whether that host answers, so the session can go on. This Mac's service is started when it does not run (false after the alert
     /// when `carrier` or `node` is missing); a draft for another host only asks its connection whether it answers, and nothing of that host is started.
     func ensureRunning(host: String, done: @escaping (Bool) -> Void) {
         guard host == ServerChoice.thisMacID else { return checkRemote(host, done: done) }
-        run(alertWhenMissing: true, startAllowed: true, done: done)
+        run(alertWhenMissing: true, alertOnFailure: true, startAllowed: true, done: done)
     }
 
     /// The Server page's Start: This Mac's server, with the alert if it cannot be started.
-    func startThisMac(done: @escaping (Bool) -> Void) { run(alertWhenMissing: true, startAllowed: true, done: done) }
+    func startThisMac(done: @escaping (Bool) -> Void) { run(alertWhenMissing: true, alertOnFailure: true, startAllowed: true, done: done) }
 
-    private func run(alertWhenMissing: Bool, startAllowed: Bool, done: @escaping (Bool) -> Void) {
+    private func run(alertWhenMissing: Bool, alertOnFailure: Bool, startAllowed: Bool, done: @escaping (Bool) -> Void) {
         let settings = SetupController.shared.settings, carrier = SetupController.shared.carrier
         let command = startSessionsHostCommand(settings: settings, carrier: carrier, environment: ProcessInfo.processInfo.environment)
         // the socket asked here and the one the start waits on are the same: the Carrier folder decides both
@@ -70,7 +78,7 @@ import Observation
                         let failure = await StartController.launcher.launch(command, name: Copy.lifecycleSessionsServiceName())
                         DispatchQueue.main.async {
                             self.starting = false
-                            if let failure { StartController.showAlert(title: Copy.lifecycleAlertSessionsServiceTitle(), reason: failure.reason, tail: failure.tail) } else {
+                            if let failure { Self.report(failure, alerting: alertOnFailure) } else {
                                 // the sidebar's reads back off while the host is down: it is up now, so they need not wait
                                 HostConnections.shared.thisMac.client.refreshSessions(archived: false)
                             }
@@ -85,6 +93,15 @@ import Observation
                 }
             }
         }
+    }
+
+    /// A start that did not come up is always in the log; the alert is for the callers that ask for it.
+    static func report(
+        _ failure: LaunchFailure, alerting: Bool, log: (String) -> Void = { FileHandle.standardError.write(Data("carrier: \($0)\n".utf8)) },
+        alert: (LaunchFailure) -> Void = { StartController.showAlert(title: Copy.lifecycleAlertSessionsServiceTitle(), reason: $0.reason, tail: $0.tail) }
+    ) {
+        log("the sessions service did not start: \(failure.reason)")
+        if alerting { alert(failure) }
     }
 
     /// Whether the host `id`, which is on another machine, answers: its hello is read and the connection closed. Nothing is started and nothing is said, since what

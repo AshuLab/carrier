@@ -118,6 +118,8 @@ extension AppDelegate {
             ("stop Carrier", { MenuControls.shared.selfTest(.stop) }),
             ("activation policy accessory", { "\(NSApp.activationPolicy() == .accessory)" }),
             ("setup", { SetupController.shared.summary }),
+            // `--onboarding` opens on the flow; any other scripted run is treated as having seen it
+            ("onboarding at launch", { WindowController.shared.onboardingStatus }),
             ("open settings", { WindowController.shared.showSettings(); return WindowController.shared.settingsStatus }),
             ("close settings", { WindowController.shared.closeSettings(); return WindowController.shared.settingsStatus }),
             ("app windows open", { "\(NSApp.windows.filter { $0.isVisible && $0.level != .statusBar }.count)" }),
@@ -129,6 +131,9 @@ extension AppDelegate {
             ("open window", { WindowController.shared.open(); return WindowController.shared.status }),
             ("close window", { WindowController.shared.close(); return WindowController.shared.status }),
             ("reopen window", { WindowController.shared.open(); return WindowController.shared.status }),
+            // the menu's Welcome to Carrier… and the Skip for now that ends it, as a click would
+            ("show onboarding", { WindowController.shared.showOnboarding(); return WindowController.shared.onboardingStatus }),
+            ("skip onboarding", { WindowController.shared.skipOnboarding(); return WindowController.shared.onboardingStatus }),
             ("rings, window open", { MainActor.assumeIsolated { RingHostView.summary } }),
             ("rings, window closed", { WindowController.shared.close(); return MainActor.assumeIsolated { RingHostView.summary } }),
             ("choose About Carrier", { self.chooseAbout() }),

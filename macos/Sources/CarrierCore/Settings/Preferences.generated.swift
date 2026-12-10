@@ -165,6 +165,8 @@ public enum Preference {
     public static let engineCarrier = PreferenceKey<String>("engine.carrier", default: "")
     public static let shellSetup = PreferenceKey<[String: String]>("shellSetup", default: [:])
     public static let carrierInstalledVersion = PreferenceKey<[String: String]>("carrier.installedVersion", default: [:])
+    public static let onboardingCompleted = PreferenceKey<Bool>("onboarding.completed", default: false)
+    public static let onboardingStarted = PreferenceKey<Bool>("onboarding.started", default: false)
     public static let terminalStyle = PreferenceKey<TerminalStyleChoice>("terminal.style", default: TerminalStyleChoice(rawValue: "carrier")!)
     public static let terminalTheme = OptionalPreferenceKey<Theme>("terminal.theme")
     public static let terminalFontFamily = OptionalPreferenceKey<String>("terminal.font.family")
@@ -434,6 +436,8 @@ public enum Preference {
         "server.startOnOpen": true,
         "engine.startOnOpen": false,
         "engine.carrier": "",
+        "onboarding.completed": false,
+        "onboarding.started": false,
         "terminal.style": "carrier",
         "terminal.font.thicken": false,
         "terminal.font.faintOpacity": 0.5,

@@ -313,9 +313,14 @@ struct IndexBuilder {
             return page(.permissions, "macos-permissions", "permissionsGroup", [
                 ("microphone", "dictationItemMicrophone", "permissionsMicrophoneDetail"), ("accessibility", "dictationItemAccessibility", "permissionsAccessibilityDetail"),
                 ("notifications", "settingsPageNotifications", "permissionsNotificationsDetail"),
+            ]) + page(.permissions, "agent-permissions", "onboardingPermissionsGroupAgents", [
+                // the details are one-liners of a select message, which a search cannot read as words
+                ("full-disk-access", "permissionsFullDiskAccess", ""), ("screen-recording", "permissionsScreenRecording", ""),
             ])
         case .about:
-            return page(.about, "about", "aboutGroupAbout", [("star-carrier-on-github", "aboutStarTitle", "aboutStarDetail")])
+            return page(.about, "about", "aboutGroupAbout", [
+                ("star-carrier-on-github", "aboutStarTitle", "aboutStarDetail"), ("welcome", "onboardingWelcomeTitle", "onboardingWelcomeLead"),
+            ])
                 + page(.about, "updates", "aboutGroupUpdates", [
                     ("check-by-itself", "aboutRowCheck", "aboutRowCheckDetail"),
                     ("install-by-itself", "aboutRowInstall", "aboutRowInstallDetail"), ("update-delay", "aboutRowDelay", "settingsIndexAboutUpdateDelayDetail"),

@@ -19,6 +19,7 @@ Specs and research are history (each says whether it was built); the area docs s
 ## The macOS app, by area
 
 - [app-shell](macos/app-shell.md): the app shell: Dock, menu bar item, window, sidebar and file icons, and Updates: the update pill (the About page is in settings).
+- [onboarding](macos/onboarding.md): Onboarding: the first-run flow that checks the agents, the programs and the permissions, when it shows and how to reopen it.
 - [lifecycle](macos/lifecycle.md): Lifecycle: how the app starts and replaces the engine and the sessions service.
 - [sessions](macos/sessions.md): Sessions: the home, the archive and how the app reads the sessions service.
 - [new-session](macos/new-session.md): Sessions: a new session as a plan, its workspace, worktree and preparation.
@@ -227,6 +228,7 @@ Images used by the README: [assets](assets/) (`carrier-logo.png`, `app-overview.
 - [0055 A refusal, and every text Node sends a person, carries a code and its parameters, and its English words are the fallback](adr/design/0055-a-refusal-carries-a-code-and-its-parameters-and-its-english-words-are-the-fallback.md)
 - [0058 Settings splits roles from identities, and a role holds everything it runs with](adr/app/0058-settings-splits-roles-from-identities-and-a-role-holds-everything-it-runs-with.md)
 - [0064 The embedded terminal is Carrier's own, on libghostty-vt, and Ghostty's surface is removed](adr/app/0064-the-embedded-terminal-is-carriers-own-on-libghostty-vt-and-ghostty-is-removed.md)
+- [0083 The first run is a full-window onboarding that marks itself done on skip](adr/app/0083-the-first-run-is-a-full-window-onboarding-that-marks-itself-done-on-skip.md)
 
 ### The Carrier folder and its files
 

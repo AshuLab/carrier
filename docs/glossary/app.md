@@ -97,3 +97,8 @@ _Avoid_: run pane, task terminal.
 It only reaches what the app already has (it adds a door, not behaviour), and it lives inside the window.
 See [command-palette](../specs/command-palette.md).
 _Avoid_: command (alone: a chat command is the message box's slash command, a shortcut action is a row of the Keybindings table, and the command line and the command pane are the terminal's), spotlight, quick switcher, command bar.
+
+**Onboarding** - The first-run flow: five steps (welcome, look, agents and programs, system permissions, all set) that replace the window's sidebar and page until the person finishes or skips, and that they can open again from the Carrier menu or Settings › About.
+Skipping and finishing both mean the person has seen it, so it does not open by itself again; an install that was used before it existed is marked as seen without showing it.
+See [onboarding](../macos/onboarding.md) and [0083](../adr/app/0083-the-first-run-is-a-full-window-onboarding-that-marks-itself-done-on-skip.md).
+_Avoid_: setup wizard (nothing is installed or required), welcome screen (that is its first step), tour.

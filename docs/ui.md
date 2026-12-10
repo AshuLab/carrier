@@ -839,6 +839,22 @@ A list that is full-width (Sessions, Terminals, Archive) reaches the card's edge
 A corner inside a card is `layout.innerRadius(inset:)`, concentric with the card's.
 Secondary and tertiary text have no stronger token for use over a picture: the legibility guard (`BackgroundLook`'s veil floor) is measured against the primary text, so over a picture the secondary text is the one at risk and the veil is what protects it.
 
+## The first-run flow
+
+Five steps in a column of 600 pt, centered in the window under the transparent title bar (`Carrier/Features/Onboarding/`); it replaces the sidebar and the page, so it has no header and no toolbar.
+Its surface is the theme's window color, solid.
+It is made of the pieces above and draws three of its own, each used by this flow alone: `OnboardingSchemeCards` (the color scheme as three small windows: Auto, Light, Dark), `OnboardingThemeStrip` (`ThemeTile`s in one row, because the three rows of `ThemeGallery` do not leave room for the rest of the step) and the diagram of the last step.
+The rest are small parts of its own layout (the heading, the 30 pt icon tile of a row, Back with Continue, the command field and the permission row), also not for use elsewhere.
+
+- **One accent button per step**: Continue, or Start using Carrier on the last; Back is a round `IconButton`, and Skip for now is a `HoverTextButtonStyle` on the first step only.
+  Return presses the main button of the step on screen, never the one of a step that is leaving.
+- **A step is blocks that rise** (`onboardingRise(n)`, 45 ms apart) inside a step that slides: the one that leaves fades, blurs 8 pt and shifts 28 pt in 0.16 s, the one that comes in starts 0.12 s later, slides 56 pt from the side the move came from and sharpens in 0.42 s.
+  Reduce Motion makes it a crossfade, and the step the flow opens on is just there.
+  A move that arrives while another is sliding does nothing.
+- **The column scrolls only when the window is too short for it**; the step is otherwise centered, so no step moves the window's content around.
+- **A state is a word in a `StatusChip`** (Ready green, Not signed in orange, Not installed grey, a spinner while it is being looked at), never the color alone.
+- **A command is a field with Copy and Open in Terminal**: the field is a 24 pt box with a quiet fill and monospaced text cut in the middle, with the whole command as its tip; the command is one of the fixed lines of `onboardingToolCommand`, never a value a probe returned.
+
 ## Cards in the feed
 
 One shell for every card that is "a line on top and rows under it": **`.workCard()`** (`WorkCard.swift`), a `primary` fill at 4.5 % under glass, rounded 12.

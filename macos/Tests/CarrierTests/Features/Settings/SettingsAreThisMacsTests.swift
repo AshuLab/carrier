@@ -49,8 +49,9 @@ private let inUseMarkers = ["inUse", "inUseId", "ServerRegistry.shared.active", 
     // `ensureRunning` is the New session draft's and names the draft's host: This Mac's service is started, another host is only asked whether it answers
     let ensure = try #require(text.range(of: "func ensureRunning"))
     #expect(text[ensure.lowerBound..<start.lowerBound].contains("guard host == ServerChoice.thisMacID else { return checkRemote(host, done: done) }"))
-    #expect(text.contains("func checkAtOpen(done: @escaping (Bool) -> Void = { _ in }) { run(alertWhenMissing: false, startAllowed: AppPreferences().value(Preference.serverStartOnOpen), done: done) }"))
-    #expect(text.contains("func startThisMac(done: @escaping (Bool) -> Void) { run(alertWhenMissing: true, startAllowed: true, done: done) }"))
+    #expect(text.contains("run(alertWhenMissing: false, alertOnFailure: true, startAllowed: AppPreferences().value(Preference.serverStartOnOpen), done: done)"))
+    #expect(text.contains("run(alertWhenMissing: false, alertOnFailure: false, startAllowed: AppPreferences().value(Preference.serverStartOnOpen), done: done)"))
+    #expect(text.contains("func startThisMac(done: @escaping (Bool) -> Void) { run(alertWhenMissing: true, alertOnFailure: true, startAllowed: true, done: done) }"))
 }
 
 @Test func editingOrRemovingAHostOnlyTouchesItsOwnConnection() throws {

@@ -13,6 +13,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- The conversation timeline's ticks sit a little further from the edge (4 pt), better balanced with the card that opens beside them.
 - The words of the notifications are clearer and speak to you: "needs your attention", what is waiting for you and what to do next (for example "Open Carrier to start it again"). Same ones in Spanish.
 - Every kind of notification is on by default, including A problem and a session that is Done; each still has its own switch in Settings › Notifications. The map of what the app notifies is in `docs/macos/notifications.md`.
 - The Dock badge counts everything that waits for you: epics that need a person, epics ready for test, sessions that wait for an approval and the sessions they started that wait.

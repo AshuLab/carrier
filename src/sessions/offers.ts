@@ -13,7 +13,7 @@ export type OffersReply = {
 };
 
 /**
- * The accounts of `providers.json` as the client draws them: the name each has, whether its binary is found on this host (a chat agent says it for itself, but an account no chat offers, Antigravity's, does not) and its icon, color and label,
+ * The accounts of `providers.json` as the client draws them: the name each has, whether its binary is found on this host (a chat agent says it for itself, but an account no agent names does not) and its icon, color and label,
  * nothing the host runs them with.
  */
 export function accountsOffered(providers: Providers, found: (account: Providers[string]) => boolean): OffersReply['accounts'] {

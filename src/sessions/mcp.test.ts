@@ -452,7 +452,7 @@ const offers: Record<string, { id: string; values: { id: string; label: string }
   'claude-read': [{ id: 'model', values: [{ id: 'sonnet', label: 'Sonnet' }] }],
 };
 let probed: string[];
-const askAgents = async (caller: { harness: string; options: Record<string, string> }, args?: unknown) => {
+const askAgents = async (caller: { harness: string; options: Record<string, string> }, args?: unknown, listed: Listed[] = roster) => {
   probed = [];
   const own = await startMcpServer({
     registry,
@@ -460,7 +460,7 @@ const askAgents = async (caller: { harness: string; options: Record<string, stri
     sessions: {
       ...store,
       snapshot: (id) => ({ id, agent: 'caller', harness: caller.harness, folder: '/work', model: null, options: caller.options }),
-      agents: () => roster,
+      agents: () => listed,
       delegationRefusal: () => delegationRefusal(caller.harness, caller.options, '0.122.0'),
       agentOptions: (name) => configured[name] ?? {},
       offer: async (name) => {
@@ -478,6 +478,15 @@ const askAgents = async (caller: { harness: string; options: Record<string, stri
     await own.close();
   }
 };
+
+test('agents says an Antigravity agent cannot be delegated to, and gives it no child level', async () => {
+  const listed = [...roster.slice(0, 1), { name: 'anti', harness: 'agy', account: 'agy', found: true }];
+  const { text } = await askAgents({ harness: 'claude', options: { permissionMode: 'default' } }, undefined, listed);
+  expect(JSON.parse(text).agents).toEqual([
+    { name: 'claude-edit', harness: 'claude', found: true, state: 'ready', childLevel: 1 },
+    { name: 'anti', harness: 'agy', found: true, state: 'unknown', notOffered: 'Sessions on Antigravity cannot delegate' },
+  ]);
+});
 
 test('agents lists each configured agent with its state and the level it would have as a child of the caller, with no models unless asked', async () => {
   expect(agents).toMatchObject({ name: 'agents', access: 'readsAsSession' });

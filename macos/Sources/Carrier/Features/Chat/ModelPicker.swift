@@ -24,7 +24,7 @@ import SwiftUI
     private(set) var agents: [ChatAgent] = []
     private(set) var offers: [String: [ModelOption]] = [:]
     private(set) var loading = false
-    /// The models of Antigravity that each host announced (`harnessModels`: the sessions service has no chat adapter for it, so the host runs its own CLI), by host id; the picker shows those of the catalog's host.
+    /// The models of Antigravity for a role that each host announced (`harnessModels`: a role names the full id with the level in it, while the chat lists families and levels apart, so the host runs its own CLI), by host id; the picker shows those of the catalog's host.
     private(set) var agyModels: [String: [ModelOption]] = [:]
 
     /// What the provider with this harness offers; nil while nothing says (no host, or none asked yet).

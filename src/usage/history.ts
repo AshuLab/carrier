@@ -350,7 +350,9 @@ const dayKey = (ms: number) => {
 };
 
 /** What a chat turn used, in the channels of the harness that wrote it. Claude's input excludes the cached tokens, Codex's includes them. */
-function chatTokens(harness: 'claude' | 'codex', usage: Record<string, number>): Tokens {
+function chatTokens(harness: 'claude' | 'codex' | 'agy', usage: Record<string, number>): Tokens {
+  // agy's `inputTokens` leaves out what it read from the cache, and its `outputTokens` already holds the reasoning
+  if (harness === 'agy') return { input: count(usage.inputTokens), cachedInput: count(usage.cacheReadInputTokens), cacheWrite: count(usage.cacheCreationInputTokens), output: count(usage.outputTokens), reasoning: 0 };
   if (harness === 'claude') return { input: count(usage.input_tokens), cachedInput: count(usage.cache_read_input_tokens), cacheWrite: count(usage.cache_creation_input_tokens), output: count(usage.output_tokens), reasoning: 0 };
   const cached = count(usage.cachedInputTokens);
   return { input: Math.max(0, count(usage.inputTokens) - cached), cachedInput: cached, cacheWrite: 0, output: count(usage.outputTokens), reasoning: count(usage.reasoningOutputTokens) };

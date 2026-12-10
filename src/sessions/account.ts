@@ -15,20 +15,19 @@ export function readAccounts(folder = carrierHome()): Providers {
 export type ChatAgents = ChatAgent[] | (() => ChatAgent[]);
 
 /**
- * The agents of `sessions.json` when it lists some; else one per account of `providers.json` but Antigravity's (a chat does not offer it), named as
- * the account. Read now, so an account added in Settings is there with no restart. A wrong `providers.json` is refused, naming the key.
+ * The agents of `sessions.json` when it lists some; else one per account of `providers.json`, named as the account. Read now, so an account added in Settings is there with no restart. A wrong `providers.json` is refused, naming the key.
  */
 export function chatAgentsOf(configured: ChatAgent[] | undefined): ChatAgent[] {
   if (configured !== undefined) return configured;
-  return Object.entries(readAccounts()).filter(([, account]) => account.harness !== 'agy').map(([name]) => ({ name, account: name }));
+  return Object.keys(readAccounts()).map((name) => ({ name, account: name }));
 }
 
-/** What a chat agent runs with: its account's harness, binary, compaction and launch arguments, and login, the login as the environment the CLI reads it from. Refuses, naming the account, one that is missing or Antigravity's. */
+/** What a chat agent runs with: its account's harness, binary, compaction and launch arguments, and login, the login as the environment the CLI reads it from. Refuses, naming the account, one that is missing. */
 export function chatAccount(providers: Providers, agent: ChatAgent, env: NodeJS.ProcessEnv = {}) {
   const found = providers[agent.account];
   if (found === undefined) throw new ChatRefused('providers.accountMissing', `The chat agent "${agent.name}" names the account "${agent.account}", which is not in providers.json`, { agent: agent.name, account: agent.account });
-  if (found.harness === 'agy') throw new ChatRefused('providers.accountNotOffered', `The chat agent "${agent.name}" names the account "${agent.account}", which is Antigravity's: a chat does not offer it`, { agent: agent.name, account: agent.account });
   const { harness, configDir } = found;
   const { command, ...launch } = runtimeOf(found);
-  return { harness, command, launch, configDir, env: configDir === undefined ? env : { ...env, [configDirVariable[harness]]: configDir } };
+  // Antigravity has no variable for its folder: it reads the login of the user
+  return { harness, command, launch, configDir, env: configDir === undefined || harness === 'agy' ? env : { ...env, [configDirVariable[harness]]: configDir } };
 }

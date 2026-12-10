@@ -35,15 +35,16 @@ After step 2 of [0080](0080-settings-configure-the-server-of-this-mac-and-the-ap
 
 Every host says a revision, so every host's offers are kept and warmed. There is no path for a host that does not say one: every host runs the same version as the app.
 
-## Models of a harness with no chat adapter
+## Models of a harness for a role
 
-A harness that no chat serves, which today is Antigravity (`agy`: `chatAgentsOf` leaves its accounts out, and it is a harness of Roles and failover steps), has no agent to start and ask `agentOptions`, so the app used to run its own CLI (`agy models`) in the app's process, with the path the Providers page had read.
+A role names an Antigravity model (`agy`) by its full id, with the level of reasoning in it (`gemini-4-argon-low`), while the chat adapter that arrived with release 0.30.0 lists the family and the level apart (the family as the model, the level as the option `effort`), so `agentOptions` does not give a role what it writes.
+The app used to run its own CLI (`agy models`) in the app's process for that, with the path the Providers page had read.
 That was the one place where the app launched a program to learn something about a host, and it knew only This Mac.
 The host says them like everything else, and the app runs nothing to learn anything about a host.
 
 The sessions service answers `harnessModels { harness: 'agy' }` with `{ harness, models: [{ id, label }] }`: the lines `agy models` prints as `id<TAB>label` after its `Fetching available models...` line, parsed by the host (`src/sessions/harness-models.ts`).
-It is a request of its own and not a case of `agentOptions`: that one names a chat agent and starts it in a folder of nobody's, and an Antigravity account is not one; a second field on it would make two requests of different cost and cause out of one name.
-The harness is an enum of one value, so a request that names `claude` is refused as invalid (a chat serves it), and a later harness with no adapter adds a value and a parser.
+It is a request of its own and not a case of `agentOptions`: that one names a chat agent and starts it in a folder of nobody's, and a role is not one; a second field on it would make two requests of different cost and cause out of one name.
+The harness is an enum of one value, so a request that names `claude` is refused as invalid (a chat lists its models through `agentOptions`), and a later harness whose chat lists models apart from what a role writes adds a value and a parser.
 The families and levels of the picker (`gemini-4-argon` at `low`, `medium`, `high`) are still drawn by the app from the model ids, since the level is part of the id the role writes and the order of the slider is the app's.
 
 The host runs the CLI of the first account of that harness in `providers.json` whose program it found, with the account's own `command` (else the `agy` the host's `PATH` finds, never a wrapper) and the environment it runs chats with; `agy` has no variable for a config folder, so there is none to add.
@@ -88,5 +89,5 @@ A hand edit of `providers.json` shows up in the app after at most one safety int
 The New session draft, the model pickers, the Settings pages (Providers, Roles, Chat preview, Usage), the cards of the epics and the health of the server stay on the server in use; they move with the per-host Settings step, and the draft with the New session rework, which comes last.
 Superseded by [0080](0080-settings-configure-the-server-of-this-mac-and-the-app-has-no-server-in-use.md): Settings, the health and the epics are This Mac's (step 1), and the draft and its pickers take the draft's host (step 2); Usage still reads This Mac's host.
 Done: notifications, the Dock badge and the reminders for every host, each host with its own memory and banners grouped when a host says more than three at once; the banner of a single session (Needs attention, Done and the reminder) names its host in its body when there is more than one host; a click on a banner whose host is gone, or whose session is no longer listed, opens the window and selects nothing (`sessionToSelect`); a mute for each host, a switch apart from hiding it (in the host header's menu and in Remote Hosts; This Mac cannot be muted: a muted host posts no banner or reminder, adds nothing to the Dock badge or the menu-bar icon and still updates its memory, so unmuting never banners its backlog); a dot on the menu-bar icon (the existing orange one) when an unmuted host that answers has a session that needs you; the dev build's "DEV" Dock label kept at a count of zero; keep-awake fed only by This Mac's work; and the guards against writing the wrong host. Next, in order: settings for each host, the health of each host, attachments uploaded to the host, and a `+` in each host's header with the New session rework, which the person deferred on purpose, after which the server in use goes. Detail and what is not checked: [the hand-off](../../specs/server-front-door.md#what-is-left-in-order).
-The models of the `agy` harness are listed by the host that has it ([Models of a harness with no chat adapter](#models-of-a-harness-with-no-chat-adapter)).
+The models of the `agy` harness are listed by the host that has it ([Models of a harness for a role](#models-of-a-harness-for-a-role)).
 It extends [0075](0075-the-app-keeps-a-connection-to-every-host-at-once.md), [0076](0076-the-sessions-service-pushes-change-notices-and-the-client-pulls-the-state.md) and [0077](0077-a-session-is-named-by-its-host-and-its-id.md), which are not edited.

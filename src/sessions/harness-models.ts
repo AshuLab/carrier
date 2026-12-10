@@ -2,12 +2,12 @@ import { spawn } from 'node:child_process';
 import { tmpdir } from 'node:os';
 
 /**
- * The models of a harness no chat adapter serves ([ADR 0079](../../docs/adr/server/0079-a-host-says-its-own-models-and-accounts.md), `harnessModels`): Antigravity has no runner in the sessions service, so its own CLI is asked on the host,
+ * The models of a harness as a role names them ([ADR 0079](../../docs/adr/server/0079-a-host-says-its-own-models-and-accounts.md), `harnessModels`): the full id with the level in it, which the Antigravity runner lists apart (a family and an option), so its own CLI is asked on the host,
  * with the binary and the environment the host runs that account with, and the app never runs it.
  */
 export type HarnessModel = { id: string; label: string };
 export type HarnessModelsReply = { harness: HarnessModelsHarness; models: HarnessModel[] };
-/** The harnesses this request answers for; a harness a chat serves lists its models through `agentOptions`. */
+/** The harnesses this request answers for; a chat lists its models through `agentOptions`. */
 export const harnessModelsHarnesses = ['agy'] as const;
 export type HarnessModelsHarness = (typeof harnessModelsHarnesses)[number];
 

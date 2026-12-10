@@ -117,7 +117,7 @@ export const sessionsRequest = z.union([
   z.strictObject({ id, cmd: z.literal('agents') }),
   // the `offers` request: the agents and the accounts of the host with the revision of both, which launches no agent (ADR 0079)
   z.strictObject({ id, cmd: z.literal('offers') }),
-  // the `harnessModels` request: the models of a harness no chat serves, listed by its own CLI on the host (ADR 0079)
+  // the `harnessModels` request: the models of a harness as a role names them, listed by its own CLI on the host (ADR 0079)
   z.strictObject({ id, cmd: z.literal('harnessModels'), harness: z.enum(harnessModelsHarnesses) }),
   z.strictObject({ id, cmd: z.literal('list'), archived: z.boolean().optional() }),
   z.strictObject({ id, cmd: z.literal('open'), agent: z.string().min(1).optional(), folder: z.string().min(1), options: z.record(z.string(), z.string()).optional(), worktree: z.strictObject({ from: z.string().min(1).max(1000), name: z.string().max(1000).optional() }).optional() }),
@@ -217,7 +217,7 @@ export type ChatControls = {
   agents(): unknown;
   /** The agents as `agents` answers them, the accounts with the name and look each has, and the revision of both (`OffersReply`); launches no agent, and is refused as `agents` is for a `providers.json` that does not match. */
   offers(): unknown;
-  /** The models of a harness no chat serves, from its own CLI run on the host (`HarnessModelsReply`), kept for the revision of the offers; refused with a code when it cannot (`models.noAccount`, `models.failed`, `models.timedOut`). */
+  /** The models of a harness as a role names them, from its own CLI run on the host (`HarnessModelsReply`), kept for the revision of the offers; refused with a code when it cannot (`models.noAccount`, `models.failed`, `models.timedOut`). */
   harnessModels(args: Args<'harnessModels'>): Promise<unknown>;
   list(args: Args<'list'>): unknown;
   open(args: Omit<Extract<Request, { cmd: 'open'; folder: string }>, 'id' | 'cmd'>): Promise<unknown>;

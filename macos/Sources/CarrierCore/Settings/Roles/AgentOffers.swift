@@ -5,7 +5,7 @@ import Foundation
 /// An offer belongs to one host: it is kept by the host's id and the agent's name, since two hosts can both have an agent named `claude` that offers other models. What is kept for a host is dropped when that host's
 /// revision of its offers changes (`told`), which the host's own connection tells when it connects and when the host says it changed:
 @MainActor public final class AgentOfferStore {
-    /// What is kept for one host: the revision it was kept under, the offer of each agent and the models of each harness no chat serves (Antigravity's, which the host lists by running its own CLI).
+    /// What is kept for one host: the revision it was kept under, the offer of each agent and the models of each harness as a role names them (Antigravity's, which the host lists by running its own CLI).
     private struct Kept: Codable {
         var rev: String
         var offers: [String: AgentOffer] = [:]
@@ -40,7 +40,7 @@ import Foundation
     /// What was kept for the agent of the host, nil when nothing was or the host's revision changed since.
     public func offer(_ agent: String, host: String) -> AgentOffer? { kept[host]?.offers[agent] }
 
-    /// What was kept of the models the host listed for a harness no chat serves, nil when nothing was or the host's revision changed since.
+    /// What was kept of the models the host listed for a harness as a role names them, nil when nothing was or the host's revision changed since.
     public func harnessModels(_ harness: String, host: String) -> [ModelOption]? { kept[host]?.harnessModels[harness] }
 
     /// The revision of the host's offers as the host says it now. Another one than what was kept drops everything kept for that host, and only that host.
@@ -68,7 +68,7 @@ import Foundation
         return offer
     }
 
-    /// Asks the host for the models of a harness no chat serves and keeps the answer by host and harness, on disk too. The host runs its own CLI to know, so the app runs nothing; asking while an answer is awaited
+    /// Asks the host for the models of a harness as a role names them and keeps the answer by host and harness, on disk too. The host runs its own CLI to know, so the app runs nothing; asking while an answer is awaited
     /// shares it, a failure (a host that cannot, or refuses) leaves what was kept, and an answer that arrives after the host's revision changed is given and not kept.
     @discardableResult public func refreshHarnessModels(_ harness: String, host id: String, client: SessionsHost) async throws -> [ModelOption] {
         let slot = id + "/models/" + harness

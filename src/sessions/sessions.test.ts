@@ -109,11 +109,11 @@ test('a chat agent hands its runner the account\'s compaction and launch argumen
   expect(claude.opened[1]!.launch).toEqual({});
 });
 
-test('a chat agent on an account that is not in providers.json, or is Antigravity\'s, is refused naming the account, and a file that does not match names the key', async () => {
+test('a chat agent on an account that is not in providers.json, is refused naming the account, an account of a harness with no runner too, and a file that does not match names the key', async () => {
   writeProviders({ claude: { harness: 'claude' }, agy: { harness: 'agy' } });
   const { sessions, claude } = setup({ agents: { ghost: { account: 'ghost' }, anti: { account: 'agy' } } });
   await expect(sessions.open({ agent: 'ghost', folder: work })).rejects.toThrow(/account "ghost".*not in providers\.json/);
-  await expect(sessions.open({ agent: 'anti', folder: work })).rejects.toThrow(/account "agy".*Antigravity/);
+  await expect(sessions.open({ agent: 'anti', folder: work })).rejects.toThrow(/no chat runner for agy/);
   await expect(sessions.agentOptions({ agent: 'ghost' })).rejects.toThrow(/"ghost"/);
   expect(sessions.agents()).toEqual([{ name: 'ghost', harness: 'unknown', account: 'ghost', model: undefined, found: false }, { name: 'anti', harness: 'agy', account: 'agy', model: undefined, found: false }]);
   expect(claude.opened).toEqual([]);
@@ -3916,7 +3916,7 @@ const listing = (runner: FakeChatRunner) => (conversation: FakeConversation) => 
 const codexRunnerOf: { current?: FakeChatRunner } = {};
 
 function delegation(extra: Partial<Parameters<typeof createSessions>[0]> = {}) {
-  const [claude, codex] = [new FakeChatRunner(), new FakeChatRunner()];
+  const [claude, codex, agy] = [new FakeChatRunner(), new FakeChatRunner(), new FakeChatRunner()];
   codexRunnerOf.current = codex;
   claude.setup = listing(claude);
   codex.setup = listing(codex);
@@ -3931,14 +3931,28 @@ function delegation(extra: Partial<Parameters<typeof createSessions>[0]> = {}) {
     cx: { account: 'codex', options: { sandbox: 'workspace-write', approvalPolicy: 'on-request' } },
     cxcareful: { account: 'codex', options: { sandbox: 'workspace-write', approvalPolicy: 'untrusted' } },
     cxread: { account: 'codex', options: { sandbox: 'read-only', approvalPolicy: 'untrusted' } },
+    anti: { account: 'agy' },
   };
   const mcp = withMcp();
-  const s = setup({ agents }, { runners: { claude, codex }, probes: probesOf(), binaryFound: () => true, ...mcp.extra, ...extra });
+  const s = setup({ agents }, { runners: { claude, codex, agy }, probes: probesOf(), binaryFound: () => true, ...mcp.extra, ...extra });
   const parent = async (agent = 'main', folder = work) => (await s.sessions.open({ agent, folder })).session;
   const start = (parentId: string, agent: string, task = 'do the thing', more: { model?: string; requestId?: string } = {}) => s.sessions.mcpView.startChild(parentId, { agent, task, ...more });
   const children = () => s.db.select().from(schemaSessions).all().filter((found) => found.parentSessionId !== null);
-  return { ...s, claude, codex, registry: mcp.registry, parent, start, children };
+  return { ...s, claude, codex, agy, registry: mcp.registry, parent, start, children };
 }
+
+test('a session on an Antigravity agent runs on the agy runner, its options probe says it is one, and nobody can delegate to it or from it', async () => {
+  const s = delegation();
+  await s.sessions.agentOptions({ agent: 'anti' });
+  expect(s.agy.opened.at(-1)).toMatchObject({ probe: true });
+  const { session } = await s.sessions.open({ agent: 'anti', folder: work });
+  expect(session).toMatchObject({ harness: 'agy' });
+  expect(s.agy.opened.at(-1)!.probe).toBeUndefined();
+  expect(s.sessions.mcpView.delegationRefusal(session.id)).toBe('Sessions on Antigravity cannot delegate');
+  const parent = await s.parent();
+  await expect(s.start(parent.id, 'anti')).rejects.toMatchObject({ code: 'session.delegation.targetOffScale' });
+  expect(s.agy.opened).toHaveLength(2); // the probe and the session: the refusal spent nothing
+});
 
 test('delegate_start makes a child session of its own agent in the parent\'s folder, plain even when the parent\'s is a worktree, with the task as its title and first message', async () => {
   const git = new FakeGit();

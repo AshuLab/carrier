@@ -40,11 +40,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - A project's page in Settings › Projects is redesigned: a header with the project's icon (a click changes it, an image on any host), its name as a field, the host it is on with its repository and its tags; then Location (the folder, with Reveal in Finder on this Mac and Copy path on another host, and GitHub), New sessions (Offer this project, Start with, Work in, Base branch and Actions as the last row), Worktrees and disk, Watching and Remove. Pin and a New session here button are in the toolbar; New session here is off, and says why, for a project of a server that is not the one in use.
 - A project of another host opens on that host's own connection, and a host that does not answer shows what it last said, dimmed, under a notice with View host; a project whose folder is gone shows a notice with Locate… on its host.
 - Settings › Server's Remote Login row keeps its Open Sharing settings button while Remote Login is on, and with Tailscale running says it is not needed and can be turned off there.
-- Codex sessions can edit files with Carrier's default permissions: a file change is asked about (Allow, Deny, for the session) and shown as an edit with its diff, where it used to be refused and invisible. The agent's questions, its requests for more permissions, an MCP server's approvals, web searches, images, plans and compactions are shown as well.
-- A Codex agent is woken when a subagent or a background command it started ends after its turn did, with the result as the input of a turn, as Claude's is.
-- Codex sessions show their running subagents and background processes in the window header, as Claude's do: a subagent's work is drawn inside its run line, a command that outlives its turn is listed under Processes, and Stop ends either one. The host asks Codex for its experimental API to read them, and expects Codex 0.175.0.
-- Settings > Appearance > File icons: files wear the icons of Material Icon Theme, Catppuccin, Symbols or Charmed. The row for the app's own icons is now called Interface icons.
-- A folder a conversation writes as code (`src/`) has its folder icon before it.
 - The first time Carrier opens, a guide takes the window in five steps: how Carrier looks (color scheme, accent and theme, changed live), which agents (Claude Code, Codex, Antigravity) and programs (git, the GitHub CLI) are installed and signed in, with the command that fixes what is missing and Open in Terminal to run it, the system permissions, and how the pieces fit together; none of it blocks you, and Skip for now ends it. Welcome to Carrier… in the Carrier menu and a row in Settings › About open it again. Installs that were in use before are not shown it. `--onboarding` shows it on any launch.
 - Settings › Permissions has a group "For your agents, not Carrier" with Full Disk Access and Screen & System Audio Recording, each with what macOS says about Carrier and a button to its pane of System Settings. An agent has them only when the app that started it does, so a chip says what Carrier has and not a promise about every agent; neither counts toward the Permissions badge.
 
@@ -85,7 +80,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   `updateProjectIcon` no longer takes an image name: `changes.image` is only `null`, and an image is set with `setProjectIconImage`.
   `cleanProjectWorktrees { folder, run }` is two requests, `previewProjectCleanup { folder }` and `cleanProjectWorktrees { folder }`. Nothing keeps the old names.
 - Settings are organized by who owns what they set: above a divider, the server's side (the Server tile first and alone, Remote Hosts under it, Work with Providers, Sessions and Projects, Automation with Watching, Roles, Identities, Behavior and Engine); below it, this app's (General, Appearance, Notifications, Keybindings, Dictation and Keep awake, then Workspace with Chat, Sidebar and Terminal, then System with Permissions and About). A search also finds a page by the name of its heading. "Start Carrier when the app opens", "Ask before stopping Carrier" and the Programs (`carrier`, `node`, the `PATH` and Look for the tools again) moved from Engine to the end of the Server page, and "Ask before deleting a session" moved from Sessions to Chat.
-- Files wear many more icons: all of Material Icon Theme's (5.41.0) instead of 19, matched by its own rules, so configuration files, tests and most languages have one of their own, with the light variant on a light theme.
 
 ### Removed
 
@@ -101,8 +95,27 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - The Subagents list of a session's header stays open when its button is clicked; it closed again a moment after opening.
 - With another host looked at, a Behavior, Watching, Roles, Identities or Engine identity save that the host cannot take is refused ("The sessions service is not answering") and never written to This Mac's `engine.json` through `carrier config`; the Roles page lists and creates skills on This Mac and not on another host; and the app no longer creates a remote host's accounts at launch because This Mac has no `providers.json`.
 - Keep awake counts only the sessions working on this Mac, whichever host you are looking at: a session working on another host no longer keeps this Mac awake, and this Mac's own sessions count while another host is selected. The Keep awake page says it is for this Mac.
-- ⌘W with a terminal focused closes that terminal (its pane in a split, else its tab) and no longer the whole window; with nothing of the terminal focused it still closes the window.
 
+## [0.30.0] - 2026-12-10
+
+A chat session can run on Antigravity, next to Claude and Codex. Codex sessions can edit files with Carrier's default permissions and show their subagents and background processes. Files wear many more icons, with four sets to choose from, and ⌘W in a terminal closes the terminal instead of the window.
+
+### Added
+
+- Antigravity is a provider of the chat: a session can run on an `agy` account, choosing its model (each family with its levels of reasoning), its permission mode and its commands and skills from the message box, with approvals, Stop, resume, usage and the chat MCP, as Claude and Codex do. The host speaks to `agy acp` (the Agent Client Protocol); the session uses your own Antigravity login, and what it asks for follows your `toolPermission` setting. Its subagents show as rows with the calls they make and what they reported (starting one and its report to the main agent run without asking), and a command it leaves running in the background is listed as a process until it ends or you stop it (which ends all of them: agy has no way to end one). It cannot fork a conversation or delegate yet.
+- Codex sessions can edit files with Carrier's default permissions: a file change is asked about (Allow, Deny, for the session) and shown as an edit with its diff, where it used to be refused and invisible. The agent's questions, its requests for more permissions, an MCP server's approvals, web searches, images, plans and compactions are shown as well.
+- A Codex agent is woken when a subagent or a background command it started ends after its turn did, with the result as the input of a turn, as Claude's is.
+- Codex sessions show their running subagents and background processes in the window header, as Claude's do: a subagent's work is drawn inside its run line, a command that outlives its turn is listed under Processes, and Stop ends either one. The host asks Codex for its experimental API to read them, and expects Codex 0.175.0.
+- Settings > Appearance > File icons: files wear the icons of Material Icon Theme, Catppuccin, Symbols or Charmed. The row for the app's own icons is now called Interface icons.
+- A folder a conversation writes as code (`src/`) has its folder icon before it.
+
+### Changed
+
+- Files wear many more icons: all of Material Icon Theme's (5.41.0) instead of 19, matched by its own rules, so configuration files, tests and most languages have one of their own, with the light variant on a light theme.
+
+### Fixed
+
+- ⌘W with a terminal focused closes that terminal (its pane in a split, else its tab) and no longer the whole window; with nothing of the terminal focused it still closes the window.
 
 ## [0.29.0] - 2026-12-09
 

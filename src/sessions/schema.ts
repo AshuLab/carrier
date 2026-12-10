@@ -11,7 +11,7 @@ export const sessions = sqliteTable(
   {
     id: text().primaryKey(),
     agent: text().notNull(), // the configured agent's name
-    harness: text({ enum: ['claude', 'codex'] }).notNull(),
+    harness: text({ enum: ['claude', 'codex', 'agy'] }).notNull(),
     folder: text().notNull(), // where the agent runs: the base folder, or the worktree when there is one
     workspaceKind: text({ enum: ['folder', 'worktree'] }).notNull().default('folder'),
     worktreeBranch: text(), // the four below are set for a worktree session only
@@ -69,7 +69,7 @@ export const chatTurns = sqliteTable(
     id: integer().primaryKey({ autoIncrement: true }),
     sessionId: text().notNull().references(() => sessions.id),
     startedAt: integer().notNull(),
-    harness: text({ enum: ['claude', 'codex'] }), // who ran it, as the session had them when it ended, so a later switch of agent leaves them
+    harness: text({ enum: ['claude', 'codex', 'agy'] }), // who ran it, as the session had them when it ended, so a later switch of agent leaves them
     agent: text(),
     nativeId: text(), // the provider's conversation that ran it
     model: text(),

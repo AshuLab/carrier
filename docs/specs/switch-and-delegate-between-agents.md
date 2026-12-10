@@ -246,7 +246,7 @@ Choosing the agent on every message, and queueing a switch while the agent is wo
 A worktree of its own for a child, and a way to merge it back.
 Raising the level of a child after it started.
 Waking a parent when a child ends, a `delegate_send` or a `delegate_cancel` tool, and a child that delegates.
-Antigravity as a chat agent, which `chatAccount` refuses today.
+Antigravity as a chat agent was out of scope when this was written; the chat offers it now (`src/sessions/agy.ts`), with no delegation to it or from it.
 Connecting a session to an epic, which [0012](../adr/sessions/0012-sessions-and-epics-are-two-separate-worlds.md) keeps apart.
 Every screen of the app: the agent picker, the message about a limit, the cards and avatars of children, what opening a child shows, the indicator on a parent's row, notifications and the marks of the providers.
 The host leaves the data for them, and they are another brief.

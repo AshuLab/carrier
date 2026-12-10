@@ -40,7 +40,7 @@ public struct HostAccount: Equatable {
     public var harness: String
     public var displayName: String?
     public var identity: ProviderIdentity
-    /// Whether the host found the account's program: what tells the app to ask for the models of an account no chat serves (`harnessModels`).
+    /// Whether the host found the account's program: what tells the app to ask for the models of an account as a role names them (`harnessModels`).
     public var found: Bool
 
     public init(harness: String, displayName: String? = nil, identity: ProviderIdentity = .none, found: Bool = false) {
@@ -84,7 +84,7 @@ extension HostOffers {
     public func hasFoundAccount(ofHarness harness: String) -> Bool { accounts.values.contains { $0.harness == harness && $0.found } }
 }
 
-/// The reply of `harnessModels`: the models the host's own CLI lists for a harness no chat serves, as the host parsed them.
+/// The reply of `harnessModels`: the models the host's own CLI lists for a harness as a role names them, as the host parsed them.
 struct HarnessModelsReply: Decodable {
     struct Model: Decodable {
         let id: String

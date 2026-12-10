@@ -72,7 +72,7 @@ private final class FixtureHostServer: @unchecked Sendable {
     private let sessions: [[String: Any]]
     /// What the host says of its agents and accounts (`hosts.json`'s `offers`), with the revision it works out.
     private let offers: [String: Any]
-    /// The models its CLI lists for a harness no chat serves (`hosts.json`'s `harnessModels`, by harness).
+    /// The models its CLI lists for a harness as a role names them (`hosts.json`'s `harnessModels`, by harness).
     private let harnessModels: [String: Any]
     /// What the host says its `sessions.json` holds (`hosts.json`'s `sessionsSettings`: its own defaults for a new session, which are not This Mac's), with the built-in defaults under it.
     private let settings: [String: Any]

@@ -141,7 +141,6 @@ project.repoTaken||=repo:s
 project.sessionsConfigInvalid||=path:s problem:s
 project.timedOut|step|clone=|fetch=|other=
 providers.accountMissing||=agent:s account:s
-providers.accountNotOffered||=agent:s account:s
 providers.engineNoAnswer||=
 providers.invalid||=path:s
 providers.keyInvalid||=path:s
@@ -188,6 +187,7 @@ session.closed||=
 session.command.unknown||=
 session.delegation.offScale||=
 session.delegation.refused||=
+session.delegation.targetOffScale||=agent:s harness:s
 session.deleting||=
 session.deliveryFailed||=
 session.fetch.failed||=

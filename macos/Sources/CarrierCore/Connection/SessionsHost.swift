@@ -34,7 +34,7 @@ public protocol SessionsHost {
     /// What an agent offers (its options with the values it would start with, and the commands to invoke) before a session exists; the host
     /// starts the agent to know, and keeps the answer.
     func agentOptions(_ agent: String) async throws -> AgentOffer
-    /// The models the host's own CLI lists for a harness no chat serves (Antigravity's: `agy`), as the host parsed them (docs/adr/server/0079). The host runs that CLI with the account's own program and keeps the answer for the revision of its
+    /// The models the host's own CLI lists for a harness as a role names them (Antigravity's: `agy`, the full id with the level in it), as the host parsed them (docs/adr/server/0079). The host runs that CLI with the account's own program and keeps the answer for the revision of its
     /// offers; the app runs nothing. Refused with a code when the host has no account that can run, its CLI fails, or it does not answer in time.
     func harnessModels(_ harness: String) async throws -> [ModelOption]
     /// What a folder is as a git repository (`WorkspaceInfo.git` is false for a plain folder); refused for a folder the host will not open.

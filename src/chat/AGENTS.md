@@ -46,7 +46,10 @@ Adding a `chat.json` field: [`src/config/AGENTS.md`](../config/AGENTS.md#adding-
   `McpSessionRegistry`: a hashed bearer token per live conversation, revoked by `invocationId` at its end.
   `defineTool`: every tool declares its access level and is listed and callable only for a token with the capability it needs (`delegate_start` needs `act`); a `delegation` tool also needs `sessions.delegationRefusal` (`levels.ts`) to find none, checked again on the call.
   Every tool is handed to the adapters by name (`tools` of `ChatRunner.open`) and runs unasked (Claude: `allowedTools`, `canUseTool` in `plan`). `delegate_wait` uses `waitChildren`; `history` also reads `related` sessions.
-- `handoff.ts`: `buildHandoff`, a switched session's handoff, 16,000 bytes at most, the `instructions` of `ChatRunner.open`.
+- `instructions.ts`: what every agent is told, the `instructions` of `ChatRunner.open` (`chatInstructions`: that this is Carrier, that the chat draws Mermaid, what the MCP's tools are for).
+  Something new to tell the agents is a section there; a new MCP tool has to be named in it, or its test fails.
+  `openConversation` adds it to every open but a probe, so a Claude conversation is always on the `claude_code` preset with it appended.
+- `handoff.ts`: `buildHandoff`, a switched session's handoff, 16,000 bytes at most, which goes at the end of those instructions.
 - `levels.ts`: the four permission levels as pure data (`levelOf`, `childOptions`; ADR 0036).
 - `health.ts`: the `health` request (`git`, `gh` and each agent's CLI, verdicts only; [spec](../../docs/specs/chat-host.md)).
 - `git.ts`: the port to git (`realGit`, `FakeGit` in `fake.ts`); `retryingOnLock` redoes a fetch or prune once on a `.lock` (`execution/git-lock.ts`, shared with the engine).

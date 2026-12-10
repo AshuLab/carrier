@@ -98,6 +98,8 @@ struct PiecesGalleryCards: View {
                 GalleryState(.normal) { CodeBlockView(language: "swift", code: PiecesGalleryData.code).frame(width: 520) }
                 GalleryState(.changes) { CodeBlockView(language: "diff", file: PiecesGalleryData.file, code: PiecesGalleryData.diff).frame(width: 520) }
                 GalleryState(.folded) { CodeBlockView(language: "swift", code: PiecesGalleryData.longCode).frame(width: 520) }
+                GalleryState(.image) { MermaidBlockView(source: PiecesGalleryData.diagram).frame(width: 520) }
+                GalleryState(.error) { MermaidBlockView(source: "flowchart TD\n  A[Epic ready --> B[Engine").frame(width: 520) }
             }
             GalleryEntry("HoverCard") {
                 GalleryState(.normal) { Text(sample(.row)).padding(Tokens.Space.s8).background(Color.primary.opacity(0.07), in: Capsule()).hoverCard { Text(sample(.detail)).padding(Tokens.Space.s12).frame(width: 240) } }

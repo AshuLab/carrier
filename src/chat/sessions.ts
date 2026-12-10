@@ -14,6 +14,7 @@ import type { Clock } from '../orchestration/clock.ts';
 import type { ChatDb } from './db.ts';
 import { checkFolder, checkProjectFolder } from './folder.ts';
 import { buildHandoff } from './handoff.ts';
+import { chatInstructions } from './instructions.ts';
 import { realMachine, type Machine } from '../doctor/detect.ts';
 import { createHealth, realProbes, type HealthProbes } from './health.ts';
 import { childOptions, delegationRefusal, harnessLabel, isScaleHarness, type Level, levelOf } from './levels.ts';
@@ -822,8 +823,10 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
   const revoke = (invocationId: string) => mcp?.registry.revokeByInvocation(invocationId);
 
   async function openConversation({ chosen, runner, command, launch, env }: Launch, args: { folder: string; options: Record<string, string>; resume?: string; fork?: { nativeId: string; turnId: string }; child?: boolean; probe?: boolean; mcp?: { serverName: string; url: string; token: string; tools?: string[] }; instructions?: string }) {
+    // `args.instructions` is the handoff, when there is one; a probe sends no message, so it is told nothing
+    const instructions = args.probe === true ? undefined : chatInstructions({ mcp: args.mcp !== undefined, child: args.child, handoff: args.instructions });
     try {
-      return await runner.open({ ...args, command, launch, env });
+      return await runner.open({ ...args, ...(instructions !== undefined && { instructions }), command, launch, env });
     } catch (error) {
       if (error instanceof ChatRefused) throw error;
       log.error('a chat runner failed to open', error);

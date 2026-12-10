@@ -10,7 +10,7 @@ A person does not build the app: `brew install ashulab/tap/carrier` installs the
 The app also updates itself: it embeds Sparkle, checks for a new release by itself and asks before it installs, and when it opens at the new version it upgrades `carrier` with Homebrew (log: `<folder>/engine/logs/app-upgrade.log`) and replaces the sessions service and the engine that were running when they are free to replace (see the end of [Start Carrier](../docs/macos/lifecycle.md#start-carrier)).
 Whether it checks and whether it installs by itself are Sparkle's preferences and have no Settings page yet.
 The whole flow is in [releasing](../docs/releasing.md#2-what-the-installed-app-does).
-The app is signed ad hoc, not notarized, and the cask clears the quarantine attribute after the download; if macOS still refuses it, see [troubleshooting](../docs/troubleshooting.md#macos-will-not-open-the-app).
+A release is signed with the Developer ID and notarized ([ADR 0087](../docs/adr/app/0087-the-app-is-signed-with-the-developer-id-and-notarized.md)): `sign-app.sh` signs it inside out (`CARRIER_SIGN_IDENTITY`; ad hoc without one, which is what a local build and a fork get), `notarize.sh` sends the disk image to Apple and staples it, and `release-local.sh <version>` does the whole chain on this Mac ([setup](../docs/releasing.md#setting-up-signing)). A build of your own is signed ad hoc and the cask clears the quarantine attribute after the download; if macOS still refuses it, see [troubleshooting](../docs/troubleshooting.md#macos-will-not-open-the-app).
 [Install](../docs/install.md#uninstall) has the uninstall and what it leaves.
 The rest of this file is for developing the app.
 
@@ -59,7 +59,7 @@ The libghostty-vt licence ships in `Contents/Resources/Licenses/libghostty-vt`.
 `update-key.pub` holds the update key's public half (the private half is the repository secret `SPARKLE_PRIVATE_KEY`, see [releasing](../docs/releasing.md#4-the-update-key)); change it only to start a new key pair.
 The build number is that `CFBundleVersion`: the same version always gives the same number, and a build with no version is `1`, so a local build is older than any release.
 
-Check the signature with `codesign --verify Carrier.app` and `codesign -dv Carrier.app` (it should say `Signature=adhoc`).
+Check the signature with `codesign --verify --deep --strict Carrier.app` and `codesign -dv Carrier.app` (a local build says `Signature=adhoc`; one signed with `CARRIER_SIGN_IDENTITY` says `flags=0x10000(runtime)` and its Team ID).
 
 ## Test
 
@@ -160,7 +160,7 @@ With the app idle, the live bytes should stay flat; a steady rise is a leak, or 
 Start the app with `MallocStackLogging=lite` and ask `malloc_history <pid> <address>` (the addresses come from `heap <pid> -addresses all`) for the stack that allocated what is still alive.
 
 The system's own reports on hangs, CPU and disk use, crashes and the daily metrics reach the app through MetricKit (`Carrier/Platform/MetricsSink.swift`) and are kept as JSON in `<Carrier folder>/app/logs/metrics/`, the newest 30.
-macOS decides when to deliver them, up to a day later, and may deliver none to an app signed ad hoc; a fixture, a self-test and a smoke run do not subscribe.
+macOS decides when to deliver them, up to a day later, and may deliver none to an app signed ad hoc (a Developer ID app does not have that doubt); a fixture, a self-test and a smoke run do not subscribe.
 
 A performance test counts work, never time, so it gives the same answer in CI: `ConversationModel.feedWork` (the events a feed was built from), `dictationDays(_:calendar:work:)`, `filesChangedModel(_:lookups:)` and the `publishes(_:over:)` seam.
 Where a finding is not fixed yet, the test says so with `withKnownIssue("what is missing")`: it passes today and the failed expectation shows the real number.

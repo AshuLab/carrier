@@ -22,7 +22,8 @@ Where to look: the panel in the terminal shows each epic's stage, its history, r
 
 ### macOS will not open the app
 
-An app dragged out of the downloaded disk image keeps the quarantine attribute, and the cask clears it after it downloads the app, because the app is signed ad hoc and not notarized ([ADR 0017](adr/release/0017-carrier-is-installed-with-a-homebrew-tap-and-the-app-is-not-signed-with-a-developer-id.md)). If macOS still says it cannot open or verify `Carrier.app` (for example you copied the app from somewhere else, or the step did not run), clear the attribute by hand and open it again:
+A release of Carrier is signed with a Developer ID and notarized, so macOS opens it with no dialog ([ADR 0087](adr/app/0087-the-app-is-signed-with-the-developer-id-and-notarized.md)); if it says it cannot open or verify `Carrier.app` anyway, check first that the disk image is from the Release page and not damaged (`codesign --verify --deep --strict /Applications/Carrier.app` and `spctl -a -vv /Applications/Carrier.app` should both pass), and that the Mac can reach Apple, which Gatekeeper asks the first time.
+A release from before notarization ([ADR 0017](adr/release/0017-carrier-is-installed-with-a-homebrew-tap-and-the-app-is-not-signed-with-a-developer-id.md)) and an app you built yourself are signed ad hoc and keep the quarantine attribute from a download (the cask clears it for the first ones): clear it by hand and open it again:
 
 ```bash
 xattr -dr com.apple.quarantine /Applications/Carrier.app

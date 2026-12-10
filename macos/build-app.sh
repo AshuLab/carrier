@@ -1,5 +1,5 @@
 #!/bin/bash
-# Builds Carrier.app with SwiftPM (needs Xcode selected, see README.md) and signs it ad hoc.
+# Builds Carrier.app with SwiftPM (needs Xcode selected, see README.md) and signs it with sign-app.sh: ad hoc, or with CARRIER_SIGN_IDENTITY when it is set.
 # Usage: ./build-app.sh [version] [--open]   (version is written into the plist, 0.1.0 when none is given)
 # CARRIER_REUSE_BUILD=1 skips `swift build` and bundles the release binary that is already there (check-app.sh and the release build many bundles from one compile).
 # No version means a dev build: its own name, bundle id and settings, and no updater, so it never gets mixed up with the installed Carrier.
@@ -192,6 +192,7 @@ grep -q "Permission is hereby granted" "$LICENSES/libghostty-vt/LICENSE" || { ec
 grep -q "FluidAudio" "$LICENSES/THIRD-PARTY-NOTICES.md" || { echo "error: $APP lacks the third-party notices" >&2; exit 1; }
 grep -q "Copyright (c) 2024 Mitchell Hashimoto, Ghostty contributors" "$LICENSES/THIRD-PARTY-NOTICES.md" || { echo "error: $APP lacks the Ghostty MIT copyright notice" >&2; exit 1; }
 grep -q "OUT OF OR IN CONNECTION WITH THE SOFTWARE" "$LICENSES/THIRD-PARTY-NOTICES.md" || { echo "error: $APP lacks the Ghostty MIT licence text" >&2; exit 1; }
-codesign --force --deep --sign - "$APP"
+# inside out, in sign-app.sh (ad hoc unless CARRIER_SIGN_IDENTITY names a certificate; ADR 0087)
+./sign-app.sh "$APP"
 echo "built $APP"
 if [ "$OPEN" = true ]; then open "$APP"; fi

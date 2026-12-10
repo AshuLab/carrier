@@ -66,6 +66,14 @@ expect "native addons of better-sqlite3 in the engine" "$(ls "$E/node_modules/be
 [ -z "$(find "$E" -type f -name node -print -quit)" ] || fail "a node binary is inside the engine: the person's own Node.js runs it"
 [ -z "$(find "$E" -type l -print -quit)" ] || fail "the engine holds a symlink"
 codesign --verify --deep --strict Carrier.app || fail "codesign --verify --deep --strict failed"
+# the entitlements the Developer ID signature gives the app (sign-app.sh, ADR 0087) must be ones codesign accepts, and only the microphone: no certificate is needed to prove it, an ad hoc one on a copy does
+# (an XML comment holding two hyphens in the file made AMFI refuse it once, and only a signed copy shows that)
+ENT_DIR="$(mktemp -d)"
+cp Carrier.app/Contents/MacOS/Carrier "$ENT_DIR/Carrier"
+codesign --force --sign - --options runtime --entitlements Carrier.entitlements "$ENT_DIR/Carrier" 2>/dev/null || fail "codesign does not accept Carrier.entitlements"
+expect "entitlements of the app" "$(codesign -d --entitlements - "$ENT_DIR/Carrier" 2>/dev/null | grep -c 'com.apple.security')" 1
+codesign -d --entitlements - "$ENT_DIR/Carrier" 2>/dev/null | grep -q 'com.apple.security.device.audio-input' || fail "Carrier.entitlements does not hold the microphone entitlement"
+rm -rf "$ENT_DIR"
 # a release ships without its debug map (STABs, type "-" in nm -a) and keeps the symbols in Carrier.dSYM, which must be the one of the signed binary (crash reports are symbolicated with it)
 BIN=Carrier.app/Contents/MacOS/Carrier
 # (the linker's own OPT marker, `radr://5614542`, survives `strip -S`: it is no debug map)

@@ -105,14 +105,67 @@ describe('release.yml, the two architectures', () => {
     expect(check).toContain('test "$(readlink mount/Applications)" = /Applications');
   });
 
-  it('signs the app ad hoc in a step of its own, before the disk image, and leaves the Developer ID plan next to it', () => {
+  it('signs the app with sign-app.sh in a step of its own, before the disk image', () => {
     const names = (app?.steps ?? []).map((step) => step.name);
-    expect(text('Sign the app')).toContain('codesign --force --sign - macos/Carrier.app');
+    expect(text('Sign the app')).toContain('./macos/sign-app.sh macos/Carrier.app');
+    expect(text('Sign the app'), 'no inline codesign: the order of signing lives in one script').not.toMatch(/^\s*codesign /m);
+    expect(names.indexOf('Import the signing certificate')).toBeLessThan(names.indexOf('Sign the app'));
     expect(names.indexOf('Sign the app')).toBeLessThan(names.indexOf('Disk image'));
-    expect(workflow).toContain('notarize it (`xcrun notarytool submit --wait`)');
-    // the Sparkle signature is over the file as it is published, so it is made on the disk image and last
-    expect(names.indexOf('Disk image')).toBeLessThan(names.indexOf('Sign the disk image'));
+  });
+
+  it('imports the certificate into a keychain made for the job, with a random password, and deletes it even when the job fails', () => {
+    const names = (app?.steps ?? []).map((step) => step.name);
+    const imported = text('Import the signing certificate');
+    for (const secret of ['MACOS_CERTIFICATE_P12', 'MACOS_CERTIFICATE_PASSWORD', 'NOTARY_API_KEY_P8', 'NOTARY_API_KEY_ID', 'NOTARY_API_ISSUER_ID']) {
+      expect(imported).toContain(`\${{ secrets.${secret} }}`);
+    }
+    expect(imported).toContain('openssl rand');
+    expect(imported).toContain('security create-keychain');
+    expect(imported).toContain('::add-mask::');
+    expect(imported).toContain('set +x');
+    expect(workflow.replace(/^ *#.*$/gm, ''), 'nothing turns tracing on').not.toMatch(/set -[a-z]*x|bash -x/);
+    const cleanup = (app?.steps ?? []).find((step) => step.name === 'Delete the signing keychain');
+    expect(cleanup?.text).toContain('if: always()');
+    expect(cleanup?.text).toContain('security delete-keychain');
+    expect(names.indexOf('Delete the signing keychain')).toBeGreaterThan(names.indexOf('Check the appcast'));
+  });
+
+  it('keeps signing ad hoc, loudly, when there is no certificate secret, so a fork and a dry run still work', () => {
+    const imported = text('Import the signing certificate');
+    expect(imported).toContain('if [ -z "$MACOS_CERTIFICATE_P12" ]');
+    expect(imported).toContain('::warning title=Signing ad hoc::');
+    expect(imported).toContain('AD HOC, NOT NOTARIZED');
+    expect(imported, 'the certificate without the notary secrets is a mistake, not a fallback').toContain('the Apple secrets are all or none');
+    expect(text('Notarize and staple')).toContain('::warning title=Not notarized::');
+  });
+
+  it('notarizes the disk image with the API key, staples it, and only then makes the checksum and the Sparkle signature', () => {
+    const names = (app?.steps ?? []).map((step) => step.name);
+    const notarize = text('Notarize and staple');
+    expect(notarize).toContain('./macos/notarize.sh "out/Carrier-$VERSION$SUFFIX.dmg"');
+    expect(notarize).toContain('CARRIER_NOTARY_KEY_PATH');
+    expect(notarize).toContain('trap \'rm -f "$KEY_PATH"\' EXIT');
+    expect(notarize).not.toMatch(/--password|--apple-id/);
+    expect(names.indexOf('Disk image')).toBeLessThan(names.indexOf('Notarize and staple'));
+    // stapling changes the file, so what is computed over it comes after
+    expect(names.indexOf('Notarize and staple')).toBeLessThan(names.indexOf('Checksum'));
+    expect(names.indexOf('Notarize and staple')).toBeLessThan(names.indexOf('Check the disk image'));
+    expect(names.indexOf('Notarize and staple')).toBeLessThan(names.indexOf('Sign the disk image'));
+    expect(text('Disk image'), 'the checksum is not made before the stapling').not.toContain('shasum');
+    expect(text('Checksum')).toContain('shasum -a 256 "Carrier-$VERSION$SUFFIX.dmg"');
+    // the Sparkle signature is over the file as it is published, so it is made on the stapled disk image and last
+    expect(names.indexOf('Checksum')).toBeLessThan(names.indexOf('Sign the disk image'));
     expect(text('Sign the disk image')).toContain('"out/Carrier-$VERSION$SUFFIX.dmg"');
+    expect(names.indexOf('Sign the disk image')).toBeLessThan(names.indexOf('Appcast'));
+  });
+
+  it('checks what Gatekeeper says of a notarized image and that the app has the hardened runtime and no exception', () => {
+    const check = text('Check the disk image');
+    expect(check).toContain('xcrun stapler validate');
+    expect(check).toContain('spctl -a -t open --context context:primary-signature -vv');
+    expect(check).toContain('spctl -a -vv mount/Carrier.app');
+    expect(check).toContain('(runtime)');
+    expect(check).toContain('com.apple.security.cs.');
   });
 
   it('packs the server tarballs for the four platform and architecture pairs, and checks them', () => {

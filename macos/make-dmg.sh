@@ -5,6 +5,8 @@
 # The window's layout (icon size, the app on the left, the link on the right, no toolbar, status bar or sidebar) is set through Finder, which needs a login session.
 # Where Finder cannot be scripted, or does not answer in time, the image is built without the layout and says so on stderr: it still works, it is only plainer.
 # CARRIER_DMG_PLAIN=1 skips the layout on purpose.
+# With CARRIER_SIGN_IDENTITY set to a real identity (a name or a SHA-1, as for sign-app.sh) the image itself is signed too, with a secure timestamp (CARRIER_SIGN_TIMESTAMP=none for offline tests):
+# notarization accepts a signed image and the ticket is stapled to it afterwards (ADR 0087). Unset or "-", the image is not signed, as before.
 # The result is verified (`hdiutil verify`), then mounted read-only on a scratch mount point to check it holds Carrier.app and the link, and detached.
 # Only the volumes this script mounted are detached, each by the mount point it was given.
 set -euo pipefail
@@ -169,6 +171,18 @@ forget "$RW_MOUNT"
 echo "make-dmg: compressing"
 # LZMA (ULMO) is the smallest of what hdiutil writes; the app needs macOS 26, which reads it.
 hdiutil convert "$RW" -format ULMO -ov -quiet -o "$OUT"
+
+# The image is signed after it is final and before it is verified, so what is checked below is the file that ships.
+SIGN_IDENTITY="${CARRIER_SIGN_IDENTITY:--}"
+if [ "$SIGN_IDENTITY" != "-" ]; then
+  [[ "$SIGN_IDENTITY" =~ ^[0-9A-Fa-f]{40}$ ]] || [[ "$SIGN_IDENTITY" =~ ^[A-Za-z0-9][A-Za-z0-9\ ._,:\(\)@\'+-]*$ ]] || fail "CARRIER_SIGN_IDENTITY must be '-', a 40-digit SHA-1 or a certificate name"
+  case "${CARRIER_SIGN_TIMESTAMP:-secure}" in secure) DMG_TIMESTAMP=--timestamp ;; none) DMG_TIMESTAMP=--timestamp=none ;; *) fail "CARRIER_SIGN_TIMESTAMP must be 'secure' or 'none'" ;; esac
+  DMG_KEYCHAIN=()
+  [ -z "${CARRIER_SIGN_KEYCHAIN:-}" ] || DMG_KEYCHAIN=(--keychain "$CARRIER_SIGN_KEYCHAIN")
+  echo "make-dmg: signing the image"
+  codesign --force --sign "$SIGN_IDENTITY" ${DMG_KEYCHAIN[@]+"${DMG_KEYCHAIN[@]}"} "$DMG_TIMESTAMP" "$OUT" || fail "codesign failed for $OUT"
+  codesign --verify --strict "$OUT" || fail "the signature of $OUT does not verify"
+fi
 
 hdiutil verify -quiet "$OUT" || fail "hdiutil verify failed for $OUT"
 

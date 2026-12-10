@@ -11,6 +11,8 @@ on:
     paths:
       - 'macos/build-app.sh'
       - 'macos/make-dmg.sh'
+      - 'macos/sign-app.sh'
+      - 'macos/Carrier.entitlements'
       - 'scripts/build-engine.sh'
       - 'macos/update-key.pub'
       - 'macos/Package.swift'

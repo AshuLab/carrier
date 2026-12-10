@@ -23,7 +23,8 @@
 
 **The app (a Mac on macOS 26 or later):** download the `.dmg` of the [latest release](https://github.com/AshuLab/carrier/releases/latest) (`Carrier-X.Y.Z.dmg` for Apple Silicon, `Carrier-X.Y.Z-intel.dmg` for Intel), open it and drag Carrier to the Applications folder.
 The app carries its own engine, so it does not need Homebrew, but it does need [Node.js](https://nodejs.org) 22 or newer: the first run checks it.
-It is not notarized yet, so macOS may stop it the first time: right-click it and choose Open, or run `xattr -dr com.apple.quarantine /Applications/Carrier.app`.
+It is signed with a Developer ID and notarized, so it opens with no warning.
+Only a build from before notarization, or one you built yourself, may be stopped the first time: right-click it and choose Open, or run `xattr -dr com.apple.quarantine /Applications/Carrier.app`.
 
 **With Homebrew**, the command and the app (the cask installs the `.dmg`'s app):
 

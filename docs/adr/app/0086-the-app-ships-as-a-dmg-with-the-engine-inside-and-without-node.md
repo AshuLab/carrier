@@ -1,6 +1,6 @@
 # 0086 - The app ships as a dmg with the engine inside and without Node
 
-- Status: accepted; amends [0017](../release/0017-carrier-is-installed-with-a-homebrew-tap-and-the-app-is-not-signed-with-a-developer-id.md) ("Homebrew is how the engine is installed", for the app), [0051](../release/0051-the-app-also-ships-as-an-intel-build-with-its-own-zip-and-feed.md) (the artifact is a dmg, no longer a zip) and the engine's route through Homebrew in [0022](../release/0022-the-app-updates-itself-with-sparkle-and-the-engine-through-homebrew.md)
+- Status: accepted; amends [0017](../release/0017-carrier-is-installed-with-a-homebrew-tap-and-the-app-is-not-signed-with-a-developer-id.md) ("Homebrew is how the engine is installed", for the app), [0051](../release/0051-the-app-also-ships-as-an-intel-build-with-its-own-zip-and-feed.md) (the artifact is a dmg, no longer a zip) and the engine's route through Homebrew in [0022](../release/0022-the-app-updates-itself-with-sparkle-and-the-engine-through-homebrew.md); its signing plan ("Signing is ad hoc for now") is carried out by [0087](0087-the-app-is-signed-with-the-developer-id-and-notarized.md)
 - Date: 2026-12-10
 
 ## Context

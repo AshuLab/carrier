@@ -27,3 +27,4 @@ dist/
 macos/.build/
 macos/Carrier.app/
 macos/Carrier.dSYM/
+macos/release/

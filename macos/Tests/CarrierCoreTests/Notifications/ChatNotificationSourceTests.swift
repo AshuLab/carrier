@@ -14,19 +14,19 @@ private func session(_ id: String, _ state: SessionState, archived: Bool = false
 
 @Test func aSessionThatGoesFromWorkingToWaitingNeedsAttentionAndOpensOnItself() {
     let due = events(from: [session("1", .working)], to: [session("1", .waiting)])
-    #expect(due == [AppNotification(.chatNeedsAttention, title: "Session 1 needs attention", body: "It waits for an approval", subject: .session("1"))])
+    #expect(due == [AppNotification(.chatNeedsAttention, title: "Session 1 needs your attention", body: "It is waiting for your approval or answer", subject: .session("1"))])
 }
 
 @Test func aSessionThatGoesFromWorkingToIdleIsDone() {
     let due = events(from: [session("1", .working)], to: [session("1", .idle)])
-    #expect(due == [AppNotification(.chatDone, title: "Session 1 is done", body: "The agent finished its turn", subject: .session("1"))])
+    #expect(due == [AppNotification(.chatDone, title: "Session 1 finished", body: "The agent is done. It is your turn", subject: .session("1"))])
 }
 
 @Test func aSessionThatStopsOnAFailureSaysSoOnceAndIsNotDone() {
     let turn = events(from: [session("1", .working)], to: [session("1", .idle, failure: .turn)])
-    #expect(turn == [AppNotification(.chatFailed, title: "Session 1 failed", body: "Its turn ended in an error", subject: .session("1"))])
+    #expect(turn == [AppNotification(.chatFailed, title: "Session 1 failed", body: "Its last turn ended in an error", subject: .session("1"))])
     let start = events(from: [session("1", .working)], to: [session("1", .idle, failure: .preparation)])
-    #expect(start == [AppNotification(.chatFailed, title: "Session 1 failed", body: "It could not start", subject: .session("1"))])
+    #expect(start == [AppNotification(.chatFailed, title: "Session 1 failed", body: "The session could not start", subject: .session("1"))])
     // the same failure again says nothing, and a new failure after a turn that ran is a new notification
     #expect(events(from: [session("1", .idle, failure: .turn)], to: [session("1", .idle, failure: .turn)]).isEmpty)
     #expect(events(from: [session("1", .idle, failure: .turn)], to: [session("1", .working)]).isEmpty)
@@ -38,7 +38,7 @@ private func session(_ id: String, _ state: SessionState, archived: Bool = false
 
 @Test func aSessionWhoseChildStartsToWaitNeedsAttentionWhileItsOwnStateDoesNotChange() {
     let due = events(from: [session("1", .working)], to: [session("1", .working, childrenWaiting: 1)])
-    #expect(due == [AppNotification(.chatNeedsAttention, title: "Session 1 needs attention", body: "A session it started waits for an approval", subject: .session("1"))])
+    #expect(due == [AppNotification(.chatNeedsAttention, title: "Session 1 needs your attention", body: "A session it started is waiting for your approval or answer", subject: .session("1"))])
     // another child waiting adds one; the same count, or fewer, says nothing
     #expect(events(from: [session("1", .working, childrenWaiting: 1)], to: [session("1", .working, childrenWaiting: 2)]).count == 1)
     #expect(events(from: [session("1", .working, childrenWaiting: 1)], to: [session("1", .working, childrenWaiting: 1)]).isEmpty)
@@ -66,7 +66,7 @@ private func session(_ id: String, _ state: SessionState, archived: Bool = false
 @Test func theSourceSeedsOnTheFirstListAndSaysWhatChangesAfter() {
     let chat = ChatNotificationSource(bundle: english.bundle, locale: english.locale)
     #expect(chat.observe([session("1", .working)]).events.isEmpty)
-    #expect(chat.observe([session("1", .waiting)]).events.map(\.title) == ["Session 1 needs attention"])
+    #expect(chat.observe([session("1", .waiting)]).events.map(\.title) == ["Session 1 needs your attention"])
     #expect(chat.observe([session("1", .waiting)]).events.isEmpty)
 }
 
@@ -82,7 +82,7 @@ private func session(_ id: String, _ state: SessionState, archived: Bool = false
     #expect(reading.waiting.map(\.weight) == [1, 1, 2])
     // a session that waits and has children that wait is told once: only the first repeats
     #expect(reading.waiting.map { $0.notification?.kind } == [.chatNeedsAttention, nil, .chatNeedsAttention])
-    #expect(reading.waiting[2].notification?.body == "A session it started waits for an approval")
+    #expect(reading.waiting[2].notification?.body == "A session it started is waiting for your approval or answer")
 }
 
 // in Spanish
@@ -91,9 +91,9 @@ private let inSpanish = (bundle: spanish.bundle, locale: spanish.locale)
 
 @Test func aSessionThatNeedsAnApprovalIsDoneOrFailedNotifiesInSpanish() {
     let waiting = events(from: [session("1", .working)], to: [session("1", .waiting)], language: inSpanish)
-    #expect(waiting == [AppNotification(.chatNeedsAttention, title: "Session 1 requiere atención", body: "Espera una aprobación", subject: .session("1"))])
+    #expect(waiting == [AppNotification(.chatNeedsAttention, title: "Session 1 necesita tu atención", body: "Espera tu aprobación o tu respuesta", subject: .session("1"))])
     let done = events(from: [session("1", .working)], to: [session("1", .idle)], language: inSpanish)
-    #expect(done == [AppNotification(.chatDone, title: "Session 1 terminó", body: "El agente terminó su turno", subject: .session("1"))])
+    #expect(done == [AppNotification(.chatDone, title: "Session 1 terminó", body: "El agente terminó. Es tu turno", subject: .session("1"))])
     let failed = events(from: [session("1", .working)], to: [session("1", .idle, failure: .turn)], language: inSpanish)
     #expect(failed.map(\.kind) == [.chatFailed])
     #expect(failed[0].title.contains("Session 1") && failed[0].title != "Session 1 failed")

@@ -180,6 +180,6 @@ private func after(_ minutes: Double) -> Date { start.addingTimeInterval(minutes
     let inSpanish = testNotification(sound: true, quiet: false, bundle: spanish.bundle, locale: spanish.locale)
     #expect(inSpanish == AppNotification(.test, title: "Prueba de Carrier", body: "Las notificaciones funcionan", sound: true, quiet: false))
     let inEnglish = testNotification(sound: false, quiet: true, bundle: english.bundle, locale: english.locale)
-    #expect(inEnglish == AppNotification(.test, title: "Carrier test", body: "Notifications work", sound: false, quiet: true))
+    #expect(inEnglish == AppNotification(.test, title: "Carrier test", body: "Notifications are working", sound: false, quiet: true))
 }
 

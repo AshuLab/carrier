@@ -13,25 +13,25 @@ private func events(from previous: PanelSnapshot?, to new: PanelSnapshot, langua
 
 @Test func anEpicThatNowNeedsAPersonNotifiesWithItsReason() {
     let due = events(from: Note.snapshot([Note.epic(7)]), to: Note.snapshot([Note.epic(7, .needsHuman, reason: "review limit")]))
-    #expect(due == [AppNotification(.epicNeedsYou, title: "a/b #7 needs attention", body: "review limit", subject: .epic(EpicRef(repo: "a/b", issue: 7)))])
+    #expect(due == [AppNotification(.epicNeedsYou, title: "a/b #7 needs your attention", body: "review limit", subject: .epic(EpicRef(repo: "a/b", issue: 7)))])
 }
 
 @Test func aNeedsHumanWithoutAReasonStillSaysWhatHappened() {
     let due = events(from: Note.snapshot(), to: Note.snapshot([Note.epic(7, .needsHuman)]))
     #expect(due.count == 1)
-    #expect(due[0].title == "a/b #7 needs attention")
-    #expect(due[0].body == "It stopped and waits for a person")
+    #expect(due[0].title == "a/b #7 needs your attention")
+    #expect(due[0].body == "It stopped and is waiting for you")
 }
 
 @Test func anEpicNewInTheReadyListNotifiesWithItsPullRequest() {
     let due = events(from: Note.snapshot(), to: Note.snapshot(done: [Note.ready(9, pr: 42)]))
-    #expect(due == [AppNotification(.epicReady, title: "a/b #9 is ready for test", body: "Pull request #42", subject: .epic(EpicRef(repo: "a/b", issue: 9)))])
+    #expect(due == [AppNotification(.epicReady, title: "a/b #9 is ready for test", body: "Pull request #42 is waiting for you to test it", subject: .epic(EpicRef(repo: "a/b", issue: 9)))])
 }
 
 @Test func aReadyEpicWithoutAPullRequestStillNotifies() {
     let due = events(from: Note.snapshot(), to: Note.snapshot(done: [Note.ready(9)]))
     #expect(due.map(\.title) == ["a/b #9 is ready for test"])
-    #expect(due.map(\.body) == ["Its work is done"])
+    #expect(due.map(\.body) == ["Its work is done and it waits for you to test it"])
 }
 
 @Test func whatWasAlreadyThereDoesNotNotify() {
@@ -42,7 +42,7 @@ private func events(from previous: PanelSnapshot?, to new: PanelSnapshot, langua
 
 @Test func theSameIssueNumberInAnotherRepoIsAnotherEpic() {
     let due = events(from: Note.snapshot([Note.epic(7, .needsHuman)]), to: Note.snapshot([Note.epic(7, .needsHuman), Note.epic(7, .needsHuman, repo: "c/d")]))
-    #expect(due.map(\.title) == ["c/d #7 needs attention"])
+    #expect(due.map(\.title) == ["c/d #7 needs your attention"])
 }
 
 @Test func theFirstSnapshotOnlySeeds() {
@@ -64,7 +64,7 @@ private func events(from previous: PanelSnapshot?, to new: PanelSnapshot, langua
 @Test func theSourceSeedsOnTheFirstSnapshotAndSaysWhatChangesAfter() {
     let engine = source()
     #expect(engine.observe(Note.running(Note.snapshot([Note.epic(1, .needsHuman)], done: [Note.ready(3)]))).events.isEmpty)
-    #expect(engine.observe(Note.running(Note.snapshot([Note.epic(1, .needsHuman), Note.epic(2, .needsHuman)], done: [Note.ready(3)]))).events.map(\.title) == ["a/b #2 needs attention"])
+    #expect(engine.observe(Note.running(Note.snapshot([Note.epic(1, .needsHuman), Note.epic(2, .needsHuman)], done: [Note.ready(3)]))).events.map(\.title) == ["a/b #2 needs your attention"])
     #expect(engine.observe(Note.running(Note.snapshot([Note.epic(1, .needsHuman), Note.epic(2, .needsHuman)], done: [Note.ready(3)]))).events.isEmpty)
 }
 
@@ -104,9 +104,9 @@ private func events(from previous: PanelSnapshot?, to new: PanelSnapshot, langua
 @Test func aRepoGitHubRefusesNotifiesOnceUntilItRecovers() {
     let fine = Note.snapshot(watched: [Note.watched("a/b")])
     let refused = Note.snapshot(watched: [Note.watched("a/b", ok: false, error: "Repository not found")])
-    #expect(events(from: fine, to: refused) == [AppNotification(.problem, title: "a/b was refused by GitHub", body: "Repository not found")])
+    #expect(events(from: fine, to: refused) == [AppNotification(.problem, title: "GitHub refused a/b", body: "Repository not found")])
     let withoutError = Note.snapshot(watched: [Note.watched("a/b", ok: false)])
-    #expect(events(from: fine, to: withoutError) == [AppNotification(.problem, title: "a/b was refused by GitHub", body: "GitHub refused it")])
+    #expect(events(from: fine, to: withoutError) == [AppNotification(.problem, title: "GitHub refused a/b", body: "Carrier cannot read it. Check its access.")])
     #expect(events(from: refused, to: refused).isEmpty)
     #expect(events(from: refused, to: fine).isEmpty)
     #expect(events(from: fine, to: refused).count == 1)
@@ -115,13 +115,13 @@ private func events(from previous: PanelSnapshot?, to new: PanelSnapshot, langua
 @Test func aStopTheAppDidNotAskForIsAProblemAndOneItDidAskForIsNot() {
     let engine = source()
     _ = engine.observe(Note.running(Note.snapshot()))
-    #expect(engine.observe(.stopped).events.map(\.title) == ["Carrier stopped"])
+    #expect(engine.observe(.stopped).events.map(\.title) == ["Carrier stopped unexpectedly"])
     #expect(engine.observe(.stopped).events.isEmpty) // already stopped: the retries say nothing more
     _ = engine.observe(Note.running(Note.snapshot()))
     engine.expectStop()
     #expect(engine.observe(.stopped).events.isEmpty)
     _ = engine.observe(Note.running(Note.snapshot()))
-    #expect(engine.observe(.stopped).events.map(\.title) == ["Carrier stopped"])
+    #expect(engine.observe(.stopped).events.map(\.title) == ["Carrier stopped unexpectedly"])
 }
 
 @Test func aStopAskedForThatNeverHappensDoesNotHideACrashLater() {
@@ -130,7 +130,7 @@ private func events(from previous: PanelSnapshot?, to new: PanelSnapshot, langua
     _ = engine.observe(Note.running(Note.snapshot()))
     engine.expectStop(for: 30)
     clock.now = Date(timeIntervalSince1970: 31)
-    #expect(engine.observe(.stopped).events.map(\.title) == ["Carrier stopped"])
+    #expect(engine.observe(.stopped).events.map(\.title) == ["Carrier stopped unexpectedly"])
 }
 
 @Test func aCarrierThatNeverRanIsNotStopped() {
@@ -141,8 +141,8 @@ private func events(from previous: PanelSnapshot?, to new: PanelSnapshot, langua
 
 @Test func aStopTheAppDidNotAskForSaysItsTitleAndBodyInBothLanguages() {
     for (language, title, body) in [
-        (english, "Carrier stopped", "It stopped without being asked. Open the app to start it again."),
-        (spanish, "Carrier se detuvo", "Se detuvo sin que nadie lo pidiera. Abre la app para iniciarlo de nuevo."),
+        (english, "Carrier stopped unexpectedly", "Open Carrier to start it again."),
+        (spanish, "Carrier se detuvo de forma inesperada", "Abre Carrier para iniciarlo de nuevo."),
     ] {
         let engine = source((language.bundle, language.locale))
         _ = engine.observe(Note.running(Note.snapshot()))
@@ -158,9 +158,9 @@ private let inSpanish = (bundle: spanish.bundle, locale: spanish.locale)
 @Test func anEpicThatNeedsAPersonNotifiesInSpanishWithItsIssueNumberUngrouped() {
     // 1234 stays 1234: an issue number is not grouped by the locale (`es_AR` would write 1.234)
     let withReason = events(from: Note.snapshot([Note.epic(1234)]), to: Note.snapshot([Note.epic(1234, .needsHuman, reason: "review limit")]), language: inSpanish)
-    #expect(withReason == [AppNotification(.epicNeedsYou, title: "a/b #1234 requiere atención", body: "review limit", subject: .epic(EpicRef(repo: "a/b", issue: 1234)))])
+    #expect(withReason == [AppNotification(.epicNeedsYou, title: "a/b #1234 necesita tu atención", body: "review limit", subject: .epic(EpicRef(repo: "a/b", issue: 1234)))])
     let withoutReason = events(from: Note.snapshot(), to: Note.snapshot([Note.epic(7, .needsHuman)]), language: inSpanish)
-    #expect(withoutReason == [AppNotification(.epicNeedsYou, title: "a/b #7 requiere atención", body: "Se detuvo y espera a una persona", subject: .epic(EpicRef(repo: "a/b", issue: 7)))])
+    #expect(withoutReason == [AppNotification(.epicNeedsYou, title: "a/b #7 necesita tu atención", body: "Se detuvo y te está esperando", subject: .epic(EpicRef(repo: "a/b", issue: 7)))])
 }
 
 @Test func theReasonOfAnEpicThatNeedsAPersonIsSaidInSpanishWhenItHasACode() {
@@ -172,9 +172,9 @@ private let inSpanish = (bundle: spanish.bundle, locale: spanish.locale)
 
 @Test func anEpicReadyForTestNotifiesInSpanishWithAndWithoutItsPullRequest() {
     let withPull = events(from: Note.snapshot(), to: Note.snapshot(done: [Note.ready(9, pr: 1042)]), language: inSpanish)
-    #expect(withPull == [AppNotification(.epicReady, title: "a/b #9 está listo para probar", body: "Pull request #1042", subject: .epic(EpicRef(repo: "a/b", issue: 9)))])
+    #expect(withPull == [AppNotification(.epicReady, title: "a/b #9 está listo para probar", body: "El pull request #1042 espera que lo pruebes", subject: .epic(EpicRef(repo: "a/b", issue: 9)))])
     let withoutPull = events(from: Note.snapshot(), to: Note.snapshot(done: [Note.ready(9)]), language: inSpanish)
-    #expect(withoutPull == [AppNotification(.epicReady, title: "a/b #9 está listo para probar", body: "Su trabajo está terminado", subject: .epic(EpicRef(repo: "a/b", issue: 9)))])
+    #expect(withoutPull == [AppNotification(.epicReady, title: "a/b #9 está listo para probar", body: "Su trabajo terminó y espera que lo pruebes", subject: .epic(EpicRef(repo: "a/b", issue: 9)))])
 }
 
 @Test func aProblemAndARefusedRepoNotifyInSpanishAndKeepTheTextsTheyCarry() {
@@ -182,7 +182,7 @@ private let inSpanish = (bundle: spanish.bundle, locale: spanish.locale)
     #expect(stalled == [AppNotification(.problem, title: "Carrier tiene un problema", body: "GitHub is stalled")])
     let fine = Note.snapshot(watched: [Note.watched("a/b")])
     let withError = events(from: fine, to: Note.snapshot(watched: [Note.watched("a/b", ok: false, error: "Repository not found")]), language: inSpanish)
-    #expect(withError == [AppNotification(.problem, title: "a/b fue rechazado por GitHub", body: "Repository not found")])
+    #expect(withError == [AppNotification(.problem, title: "GitHub rechazó a/b", body: "Repository not found")])
     let withoutError = events(from: fine, to: Note.snapshot(watched: [Note.watched("a/b", ok: false)]), language: inSpanish)
-    #expect(withoutError == [AppNotification(.problem, title: "a/b fue rechazado por GitHub", body: "GitHub lo rechazó")])
+    #expect(withoutError == [AppNotification(.problem, title: "GitHub rechazó a/b", body: "Carrier no puede leerlo. Revisa su acceso.")])
 }

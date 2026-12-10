@@ -38,9 +38,9 @@ private func session(_ id: String, _ state: SessionState, archived: Bool = false
         rig.engine(both)
         return rig.centre.posted.map(\.title)
     }
-    #expect(titles([]) == ["a/b #7 needs attention", "a/b #9 is ready for test"])
+    #expect(titles([]) == ["a/b #7 needs your attention", "a/b #9 is ready for test"])
     #expect(titles([.epicNeedsYou]) == ["a/b #9 is ready for test"])
-    #expect(titles([.epicReady]) == ["a/b #7 needs attention"])
+    #expect(titles([.epicReady]) == ["a/b #7 needs your attention"])
     #expect(titles([.epicNeedsYou, .epicReady]).isEmpty)
 }
 
@@ -53,7 +53,7 @@ private func session(_ id: String, _ state: SessionState, archived: Bool = false
     off = []
     // the epic that needed a person while the switch was off is not news when it goes on
     rig.engine(Note.snapshot([Note.epic(1, .needsHuman), Note.epic(2, .needsHuman)]))
-    #expect(rig.centre.titles == [["a/b #2 needs attention"]])
+    #expect(rig.centre.titles == [["a/b #2 needs your attention"]])
 }
 
 @Test func theChatSwitchesSilenceEachKindAlone() {
@@ -65,10 +65,10 @@ private func session(_ id: String, _ state: SessionState, archived: Bool = false
         rig.chat(after)
         return rig.centre.posted.map(\.title)
     }
-    #expect(titles([]) == ["Session 1 needs attention", "Session 2 is done", "Session 3 failed"])
-    #expect(titles([.chatNeedsAttention]) == ["Session 2 is done", "Session 3 failed"])
-    #expect(titles([.chatDone]) == ["Session 1 needs attention", "Session 3 failed"])
-    #expect(titles([.chatFailed]) == ["Session 1 needs attention", "Session 2 is done"])
+    #expect(titles([]) == ["Session 1 needs your attention", "Session 2 finished", "Session 3 failed"])
+    #expect(titles([.chatNeedsAttention]) == ["Session 2 finished", "Session 3 failed"])
+    #expect(titles([.chatDone]) == ["Session 1 needs your attention", "Session 3 failed"])
+    #expect(titles([.chatFailed]) == ["Session 1 needs your attention", "Session 2 finished"])
     #expect(titles([.chatNeedsAttention, .chatDone, .chatFailed]).isEmpty)
 }
 
@@ -133,7 +133,7 @@ private func session(_ id: String, _ state: SessionState, archived: Bool = false
     let engine = EngineNotificationSource(bundle: spanish.bundle, locale: spanish.locale)
     hub.feed(engine, Note.running(Note.snapshot()))
     hub.feed(engine, Note.running(Note.snapshot([Note.epic(2, .needsHuman)])))
-    #expect(centre.titles == [["a/b #2 requiere atención"]])
+    #expect(centre.titles == [["a/b #2 necesita tu atención"]])
 }
 
 // the Dock badge
@@ -188,17 +188,17 @@ private func session(_ id: String, _ state: SessionState, archived: Bool = false
     rig.chat([session("1", .working)])
     rig.clock.now = Note.after(10)
     rig.chat([session("1", .waiting)])
-    #expect(rig.centre.titles == [["Session 1 needs attention"]])
+    #expect(rig.centre.titles == [["Session 1 needs your attention"]])
 
     rig.clock.now = Note.after(15)
     rig.hub.remind()
-    #expect(rig.centre.titles.last == ["a/b #1 needs attention"])
+    #expect(rig.centre.titles.last == ["a/b #1 needs your attention"])
     rig.clock.now = Note.after(24)
     rig.hub.remind()
     #expect(rig.centre.titles.count == 2)
     rig.clock.now = Note.after(25)
     rig.hub.remind()
-    #expect(rig.centre.titles.last == ["Session 1 needs attention"])
+    #expect(rig.centre.titles.last == ["Session 1 needs your attention"])
     rig.clock.now = Note.after(30)
     rig.hub.remind()
     #expect(rig.centre.titles.count == 4)
@@ -209,10 +209,10 @@ private func session(_ id: String, _ state: SessionState, archived: Bool = false
     let rig = Rig(policy: NotificationPolicy(reminder: { .quarterHour }))
     rig.chat([session("1", .working)])
     rig.chat([session("1", .working, childrenWaiting: 1)])
-    #expect(rig.centre.titles == [["Session 1 needs attention"]])
+    #expect(rig.centre.titles == [["Session 1 needs your attention"]])
     rig.clock.now = Note.start.addingTimeInterval(901)
     rig.hub.remind()
-    #expect(rig.centre.titles == [["Session 1 needs attention"], ["Session 1 needs attention"]])
+    #expect(rig.centre.titles == [["Session 1 needs your attention"], ["Session 1 needs your attention"]])
 }
 
 @Test func anItemThatStopsNeedingAttentionStopsRemindingAndOneThatReturnsStartsOver() {
@@ -225,7 +225,7 @@ private func session(_ id: String, _ state: SessionState, archived: Bool = false
     // its return notified at 11, so the clock started over then and the first 10 minutes did not count
     rig.clock.now = Note.after(25)
     rig.hub.remind()
-    #expect(rig.centre.titles == [["a/b #1 needs attention"]])
+    #expect(rig.centre.titles == [["a/b #1 needs your attention"]])
     rig.clock.now = Note.after(26)
     rig.hub.remind()
     #expect(rig.centre.titles.count == 2)

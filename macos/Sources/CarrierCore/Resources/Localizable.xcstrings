@@ -37379,13 +37379,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The agent finished its turn"
+            "value": "The agent is done. It is your turn"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El agente terminó su turno"
+            "value": "El agente terminó. Es tu turno"
           }
         }
       }
@@ -37396,7 +37396,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ is done"
+            "value": "%1$@ finished"
           }
         },
         "es": {
@@ -37413,13 +37413,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "It stopped and waits for a person"
+            "value": "It stopped and is waiting for you"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Se detuvo y espera a una persona"
+            "value": "Se detuvo y te está esperando"
           }
         }
       }
@@ -37430,13 +37430,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ #%2$@ needs attention"
+            "value": "%1$@ #%2$@ needs your attention"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ #%2$@ requiere atención"
+            "value": "%1$@ #%2$@ necesita tu atención"
           }
         }
       }
@@ -37464,13 +37464,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Its work is done"
+            "value": "Its work is done and it waits for you to test it"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Su trabajo está terminado"
+            "value": "Su trabajo terminó y espera que lo pruebes"
           }
         }
       }
@@ -37481,13 +37481,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pull request #%1$@"
+            "value": "Pull request #%1$@ is waiting for you to test it"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pull request #%1$@"
+            "value": "El pull request #%1$@ espera que lo pruebes"
           }
         }
       }
@@ -37515,13 +37515,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "GitHub refused it"
+            "value": "Carrier cannot read it. Check its access."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "GitHub lo rechazó"
+            "value": "Carrier no puede leerlo. Revisa su acceso."
           }
         }
       }
@@ -37532,13 +37532,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ was refused by GitHub"
+            "value": "GitHub refused %1$@"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ fue rechazado por GitHub"
+            "value": "GitHub rechazó %1$@"
           }
         }
       }
@@ -37549,13 +37549,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A session it started waits for an approval"
+            "value": "A session it started is waiting for your approval or answer"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Una sesión que inició espera una aprobación"
+            "value": "Una sesión que inició espera tu aprobación o tu respuesta"
           }
         }
       }
@@ -37566,13 +37566,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "It could not start"
+            "value": "The session could not start"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No pudo empezar"
+            "value": "La sesión no pudo empezar"
           }
         }
       }
@@ -37600,13 +37600,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Its turn ended in an error"
+            "value": "Its last turn ended in an error"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Su turno terminó con un error"
+            "value": "Su último turno terminó con un error"
           }
         }
       }
@@ -37617,13 +37617,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "It waits for an approval"
+            "value": "It is waiting for your approval or answer"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Espera una aprobación"
+            "value": "Espera tu aprobación o tu respuesta"
           }
         }
       }
@@ -37634,13 +37634,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ needs attention"
+            "value": "%1$@ needs your attention"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ requiere atención"
+            "value": "%1$@ necesita tu atención"
           }
         }
       }
@@ -37651,13 +37651,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "It stopped without being asked. Open the app to start it again."
+            "value": "Open Carrier to start it again."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Se detuvo sin que nadie lo pidiera. Abre la app para iniciarlo de nuevo."
+            "value": "Abre Carrier para iniciarlo de nuevo."
           }
         }
       }
@@ -37668,13 +37668,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carrier stopped"
+            "value": "Carrier stopped unexpectedly"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carrier se detuvo"
+            "value": "Carrier se detuvo de forma inesperada"
           }
         }
       }
@@ -37702,7 +37702,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Notifications work"
+            "value": "Notifications are working"
           }
         },
         "es": {

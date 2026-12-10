@@ -90,6 +90,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- A host that goes away is shown as not answering at once even when a request on its connection failed first: the app closed that connection itself, and the loop that waits for the host's notices was not told, so it slept up to the safety read (20 seconds) on a dead connection.
 - The dev build's Dock icon keeps its "DEV" label: the first change to the app's settings used to clear it, and now it is shown whenever nothing needs you (the count replaces it while something does).
 - The Subagents list of a session's header stays open when its button is clicked; it closed again a moment after opening.
 - With another host looked at, a Behavior, Watching, Roles, Identities or Engine identity save that the host cannot take is refused ("The sessions service is not answering") and never written to This Mac's `engine.json` through `carrier config`; the Roles page lists and creates skills on This Mac and not on another host; and the app no longer creates a remote host's accounts at launch because This Mac has no `providers.json`.

@@ -50,11 +50,11 @@ public actor ServiceConnection {
     /// Ends the connection: every request that waits fails with `ControlError.closed`.
     public func close() {
         transport.close()
-        end(ControlError.closed, byService: false)
+        end(ControlError.closed)
     }
 
     /// Tells `notice` each change the service announces on its own (a line with an `event` and no `id`), in the order they come and before any reply that comes after them,
-    /// and `ended` once when the service closes the connection or it breaks (not when this side closes it, which `close()`'s caller knows). A second call replaces the first;
+    /// and `ended` once when the connection ends, whoever ends it: the service, a break, or this side (the kept connection closes one whose request failed, and a loop that waits on it must hear of that too). A second call replaces the first;
     /// on a connection that already ended, `ended` is called at once.
     func observe(notice: @escaping @Sendable (HostNotice) -> Void, ended: @escaping @Sendable () -> Void) {
         onNotice = notice
@@ -107,9 +107,9 @@ public actor ServiceConnection {
         reader = Task { [transport] in
             do {
                 for try await message in transport.messages { receive(message) }
-                end(ControlError.closed, byService: true)
+                end(ControlError.closed)
             } catch {
-                end(error, byService: true)
+                end(error)
             }
         }
     }
@@ -146,11 +146,11 @@ public actor ServiceConnection {
         let event: String?
     }
 
-    /// The connection is over: what waits fails with `error`, and nothing is asked after. `byService` is whether the other side ended it, which an observer is told.
-    private func end(_ error: Error, byService: Bool) {
+    /// The connection is over: what waits fails with `error`, and nothing is asked after. An observer is told.
+    private func end(_ error: Error) {
         guard ended == nil else { return }
         ended = error
-        if byService { onEnd?() }
+        onEnd?()
         reader?.cancel()
         let waiting = pending
         pending = [:]

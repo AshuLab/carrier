@@ -170,7 +170,7 @@ private final class Heard: @unchecked Sendable {
     #expect(got == Counted(n: 4) && heard.all.isEmpty && heard.ended == 0)
 }
 
-@Test func theObserverIsToldOnceWhenTheServiceEndsTheConnectionAndNotWhenTheAppCloses() async throws {
+@Test func theObserverIsToldOnceWhenTheConnectionEndsWhoeverEndsIt() async throws {
     let transport = ScriptedTransport()
     let connection = try await opened(transport)
     let heard = Heard()
@@ -184,7 +184,10 @@ private final class Heard: @unchecked Sendable {
     await closing.observe(notice: { silent.add($0) }, ended: { silent.end() })
     await closing.close()
     try await Task.sleep(for: .milliseconds(50))
-    #expect(silent.ended == 0)
+    // the kept connection closes one whose request failed before the reader saw the end: a loop that waits on it is woken all the same
+    #expect(silent.ended == 1)
+    await closing.close()
+    #expect(silent.ended == 1)
     // a connection that already ended tells a new observer at once
     let late = Heard()
     await connection.observe(notice: { late.add($0) }, ended: { late.end() })

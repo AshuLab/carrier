@@ -14,6 +14,8 @@ extension NSAttributedString.Key {
 /// Selectable text that draws its chips with round corners and keeps the indentation of its lists: what `Text` does neither of for text that can be selected.
 struct MarkdownText: NSViewRepresentable {
     let text: NSAttributedString
+    /// Takes only the width its text needs, up to the width offered (a bubble that is as wide as what it says); by default, all of it.
+    var hugs = false
 
     func makeNSView(context: Context) -> MarkdownTextView { .make() }
 
@@ -21,7 +23,10 @@ struct MarkdownText: NSViewRepresentable {
 
     /// All the width offered, and the height the text takes in it; with none offered (a table asking how wide a cell is) the width of its longest line.
     func sizeThatFits(_ proposal: ProposedViewSize, nsView: MarkdownTextView, context: Context) -> CGSize? {
-        nsView.fitting(width: proposal.width.flatMap { $0.isFinite ? max($0, 20) : nil })
+        let offered = proposal.width.flatMap { $0.isFinite ? max($0, 20) : nil }
+        guard hugs else { return nsView.fitting(width: offered) }
+        let natural = nsView.fitting(width: nil).width
+        return nsView.fitting(width: offered.map { min($0, natural) } ?? natural)
     }
 }
 
@@ -83,7 +88,11 @@ final class MarkdownTextView: NSTextView {
         guard let storage else { return "" }
         var words = ""
         storage.enumerateAttribute(.ornament, in: selectedRange()) { ornament, range, _ in
-            if ornament == nil { words += (storage.string as NSString).substring(with: range) }
+            guard ornament == nil else { return }
+            // a pill of a sent message is the `/name` it stands for
+            storage.enumerateAttribute(.attachment, in: range) { attached, part, _ in
+                words += (attached as? PillAttachment)?.plainText ?? (storage.string as NSString).substring(with: part)
+            }
         }
         return words.replacingOccurrences(of: "\u{2028}", with: "\n")
     }
@@ -131,7 +140,7 @@ final class MarkdownTextView: NSTextView {
     }
 }
 
-private final class ChipLayoutManager: NSLayoutManager {
+final class ChipLayoutManager: NSLayoutManager {
     var hovered: NSRange?
 
     override func drawBackground(forGlyphRange glyphs: NSRange, at origin: NSPoint) {

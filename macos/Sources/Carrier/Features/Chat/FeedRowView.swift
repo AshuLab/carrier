@@ -60,7 +60,7 @@ struct FeedRowView: View, Equatable {
                     .padding(.bottom, Tokens.Space.s3)
                 }
                 if sent.text.isEmpty == false {
-                    messageText(sent.text, commands: commands).chatText(bubble: true).textSelection(.enabled)
+                    SentMessageText(text: sent.text, commands: commands)
                         .padding(.horizontal, Tokens.Space.s14).padding(.vertical, Tokens.Space.s8)
                         .glassSurface(.regular.tint(theme.accent.opacity(0.1)), flat: theme.accent.opacity(0.16), in: RoundedRectangle(cornerRadius: Tokens.Radius.panel))
                 }

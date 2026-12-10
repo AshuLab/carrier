@@ -103,6 +103,10 @@ What is in a session's box and not sent is still there when the person comes bac
 A message sent while only subagents run goes at once, and one held goes as soon as the turn ends (the subagents may still run), which the poll sees when the session is open again; a poll that ends after its view went away does not send it, so the next view's model is the only one that does.
 The held message carries its files as paths under `chat/pending`, which the host sweeps after a day: one held for longer than that goes with a path that no longer exists (the chips in the box are copied again before they are sent, the held text is not).
 
+### Code in what the person writes
+
+A `code span` between backticks (`codeSpans(in:)`, the same reading as the agent's messages) is drawn as code in both places. In the box it keeps its backticks, since the text is the plain text the person is writing, and gets the code font, the code colour and the rounded box (`PillTextView.styleCode`, run on each change of the text and of the caret). The backticks show while the caret is in the span or touches it, as the person types the closing one, and otherwise are invisible and as narrow as the air at the end of the box; a backtick deleted takes the look with it. In the bubble of a sent message (`SentMessageText`) it loses the backticks and sits on the box the agent's own code has. Nothing else of Markdown is read in a sent message: a `*` is a `*`; a command inside a span is only code. The bubble is as wide as its text (`MarkdownText(hugs:)`), and a copy has the code and the `/name` of each pill.
+
 ### The messages sent, with Up and Down
 
 With the caret on the first line of the box as it is drawn (a line that wraps counts as more than one) and no list of commands open, Up brings the message the person sent before, the newest first, and Down brings the next one; past the newest, Down puts back what was in the box, and so does Escape (`MessageBox.handle` with `CommandTextView.Key.older` and `.newer`; the rules are `PromptRecall`, tested).

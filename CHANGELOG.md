@@ -24,6 +24,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- Code between backticks shows as code in the message box and in the message you sent: on its rounded box, in the code font and colour of the agent's answers (in the sent bubble without the backticks).
 - A turn that stops on a limit or an error before using any token no longer leaves "sonnet 5.5 · 0 in · 0 out" under the error; a count of zero is not written any more.
 - The time under a message reads "2m ago" with the relative Time format, so it is not mistaken for how long the turn took.
 - New session keeps what you chose (repository or folder, branch, worktree) when you go to another page, such as Usage, a terminal or a notification, and come back. Pressing New session while the draft is open, or opening it from a project's +, still starts that part over.

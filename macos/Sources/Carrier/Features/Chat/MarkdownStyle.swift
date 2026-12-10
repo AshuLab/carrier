@@ -19,13 +19,16 @@ import CarrierUI
     /// How far each level of a list is from the one before it.
     var step: CGFloat { points(18) }
 
+    /// The colours of code and links, kept low on purpose: a message full of names and links is a lot of colour, so the tint is faint and the text only a little
+    /// lighter than the accent. The message box and a sent message draw their code with them too.
+    static func ink(accent: NSColor, dark: Bool) -> NSColor { accent.usingColorSpace(.sRGB)?.blended(withFraction: 0.12, of: dark ? .white : .black) ?? accent }
+    static func tint(accent: NSColor, dark: Bool) -> NSColor { accent.withAlphaComponent(dark ? 0.15 : 0.10) }
+
     /// Bold, italics, struck, code, keys and links. Code and links sit on a box of the accent, with a little air at both ends.
     /// With `files`, a file the text names has its type's icon before it.
     func inline(_ text: AttributedString, points: CGFloat? = nil, weight: NSFont.Weight = .regular, color: NSColor? = nil, files: Bool = true) -> NSMutableAttributedString {
         let points = points ?? size
-        // kept low on purpose: a message full of names and links is a lot of colour, so the tint is faint and the text only a little lighter than the accent
-        let ink = accent.usingColorSpace(.sRGB)?.blended(withFraction: 0.12, of: dark ? .white : .black) ?? accent
-        let tint = accent.withAlphaComponent(dark ? 0.15 : 0.10)
+        let (ink, tint) = (Self.ink(accent: accent, dark: dark), Self.tint(accent: accent, dark: dark))
         let out = NSMutableAttributedString()
         for run in text.runs {
             // a line break inside a paragraph keeps the paragraph's indentation

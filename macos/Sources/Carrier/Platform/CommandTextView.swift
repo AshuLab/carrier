@@ -54,7 +54,7 @@ struct CommandTextView: NSViewRepresentable {
 
     func makeNSView(context: Context) -> NSScrollView {
         let storage = NSTextStorage()
-        let layout = NSLayoutManager()
+        let layout = ChipLayoutManager()
         storage.addLayoutManager(layout)
         let container = NSTextContainer(size: NSSize(width: 0, height: CGFloat.greatestFiniteMagnitude))
         container.widthTracksTextView = true
@@ -100,6 +100,8 @@ struct CommandTextView: NSViewRepresentable {
         view.onFileDrag = onFileDrag
         view.onLargePaste = onLargePaste
         view.insertionPointColor = NSColor(context.environment.pieceTheme.accent)
+        view.codeAccent = NSColor(context.environment.pieceTheme.accent)
+        view.codeDark = context.environment.colorScheme == .dark
         // Writing Tools (Apple Intelligence) offer to rewrite what is selected, over the text: they are the person's to switch on
         view.writingToolsBehavior = writingTools ? .default : .none
         view.isContinuousSpellCheckingEnabled = checksSpelling
@@ -121,6 +123,7 @@ struct CommandTextView: NSViewRepresentable {
                 view.setSelectedRange(NSRange(location: view.location(ofPlainOffset: cursor), length: 0))
             }
             view.drawTentative(tentative)
+            view.styleCode()
             coordinator.reported = text
             coordinator.reportedCommands = commands
             coordinator.reportedTentative = tentative
@@ -216,6 +219,7 @@ struct CommandTextView: NSViewRepresentable {
                     updating = false
                 }
             }
+            view.styleCode()
             view.typingAttributes = CommandTextView.attributes
             view.scrollRangeToVisible(view.selectedRange())
             reported = text
@@ -227,6 +231,8 @@ struct CommandTextView: NSViewRepresentable {
 
         func textViewDidChangeSelection(_ notification: Notification) {
             guard updating == false, let view = notification.object as? PillTextView else { return }
+            // the backticks of a code span show while the caret is in it
+            view.styleCode()
             let cursor = view.plainOffset(of: view.selectedRange().location)
             if parent.cursor != cursor { parent.cursor = cursor }
         }

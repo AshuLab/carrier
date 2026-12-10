@@ -125,6 +125,45 @@ final class PillTextView: NSTextView {
         scrollRangeToVisible(selectedRange())
     }
 
+    /// The accent and scheme the code spans are drawn with, set by the box that holds this view.
+    var codeAccent = NSColor.controlAccentColor
+    var codeDark = false
+    private var hasStyledCode = false
+
+    /// Draws each code span (`like this`) in the code font, in the colour and on the box the agent's own code has, and the rest in the box's font. The text is
+    /// the plain text the person writes, so the backticks stay in it; they are drawn only while the caret is in the span or touches it, and otherwise they are
+    /// invisible and as narrow as the air a box has at its ends. A backtick deleted takes the look with it.
+    func styleCode() {
+        guard let storage = textStorage, hasMarkedText() == false else { return }
+        let spans = codeSpans(in: string)
+        guard spans.isEmpty == false || hasStyledCode else { return }
+        let whole = NSRange(location: 0, length: storage.length)
+        let (ink, tint) = (MarkdownStyle.ink(accent: codeAccent, dark: codeDark), MarkdownStyle.tint(accent: codeAccent, dark: codeDark))
+        let font = NSFont.scaledMono(13)
+        // a backtick as wide as the air at the end of a box: its own advance, less that
+        let squeeze = Self.codeAir - font.maximumAdvancement.width
+        let caret = selectedRange()
+        storage.beginEditing()
+        if hasStyledCode {
+            storage.removeAttribute(.chipFill, range: whole)
+            storage.removeAttribute(.kern, range: whole)
+            storage.addAttributes([.font: CommandTextView.font, .foregroundColor: NSColor.labelColor], range: whole)
+        }
+        for span in spans {
+            storage.addAttributes([.font: font, .foregroundColor: ink, .chipFill: tint], range: span.range)
+            guard NSMaxRange(caret) < span.range.location || caret.location > NSMaxRange(span.range) else { continue }
+            let ticks = span.inner.location - span.range.location
+            for hidden in [NSRange(location: span.range.location, length: ticks), NSRange(location: NSMaxRange(span.inner), length: ticks)] {
+                storage.addAttributes([.foregroundColor: NSColor.clear, .kern: squeeze], range: hidden)
+            }
+        }
+        storage.endEditing()
+        hasStyledCode = spans.isEmpty == false
+    }
+
+    /// How wide the air at each end of a code box is, in points.
+    private static let codeAir: CGFloat = 3
+
     /// The colour of text still being guessed: the normal one with a touch of the accent, so it keeps the contrast the secondary colour loses
     /// over the box's glass; the dotted underline of `drawTentative` says it too, for whoever does not tell the colours apart. Read when drawn,
     /// so it follows the appearance and the accent.

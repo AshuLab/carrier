@@ -1,9 +1,21 @@
 import Foundation
 
-/// Whether a diagram is small enough to lay out while the window waits for it. Past this some take seconds (a thousand relations, half a minute),
-/// and the library only limits the edges of a flowchart.
+/// What MermaidKit 2.12.1 traps on. A trap cannot be caught: it would take the app down, again at each opening of the conversation that holds it.
+/// Look at these again when the library is bumped.
+private let crashers = [
+    // `autonumber` with a number so large that counting from it overflows
+    #"autonumber[^\n]*\d{10}"#,
+    // two pipes in the name of a `subgraph` (inside `[...]` they are fine)
+    #"(?m)(^|;)\s*subgraph\b[^\n;\[]*\|[^\n;\[]*\|"#,
+    // an edge of an architecture diagram with nothing but a colon at one end
+    #"(?m)(^[\s<>]*:+[ <>]*--|--[ <>]*:+[\s<>]*$)"#,
+]
+
+/// Whether a diagram can be drawn without harm: none of what crashes the library, and small enough to lay out while the window waits for it
+/// (past this some take seconds, a thousand relations half a minute, and the library only limits the edges of a flowchart).
 public func isDrawableDiagram(_ source: String) -> Bool {
     source.utf8.count <= 8_000 && source.split(separator: "\n").count <= 200
+        && crashers.allSatisfy { source.range(of: $0, options: .regularExpression) == nil }
 }
 
 /// How far a diagram of `size` zooms in a view with `room`, and where it opens: fitted however big it is (never past double), and never so

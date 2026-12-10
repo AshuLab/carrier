@@ -88,6 +88,7 @@ Inside a line, SwiftUI's `AttributedString` reads bold, italics, struck, code an
 A `mermaid` fence is drawn once it closes (`MermaidBlockView`, drawn natively by MermaidKit through `Carrier/Platform/MermaidImage.swift`): a click or Expand opens it large with zoom, Code shows its source, and one that cannot be drawn is its code with "Couldn't draw it".
 While the message is being written it is code.
 One of more than 200 lines or 8,000 bytes is not drawn either (`isDrawableDiagram`): laying it out would hold the window.
+Nor is one with a shape MermaidKit crashes on (the same function lists them; check them when the library is bumped).
 The large view is a sheet of the window (`viewsDiagrams`), so it stays while the conversation scrolls on under it.
 A block with no language that draws with characters (boxes, a file tree) never wraps its lines.
 `CodeBlockView` draws fenced code with its language and a Copy button (`CopyButton`, the one of the console blocks).

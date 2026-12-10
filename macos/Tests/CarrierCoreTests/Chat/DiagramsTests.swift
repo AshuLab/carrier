@@ -8,6 +8,34 @@ import Testing
     #expect(isDrawableDiagram("flowchart TD\n  A[" + String(repeating: "x", count: 9_000) + "]") == false)
 }
 
+// each of these ends the process when MermaidKit draws it
+@Test(arguments: [
+    "sequenceDiagram\nautonumber 9223372036854775807\nA->>B: x\nB->>A: y",
+    "sequenceDiagram\nautonumber 1 9223372036854775807\nA->>B: x\nB->>A: y\nA->>B: z",
+    "flowchart TD\nB-->C\nsubgraph |a|\nC\nend",
+    "flowchart TD\nB-->C\nsubgraph a||b\nC\nend",
+    "flowchart TD\nB-->C\nsubgraph \"|a|\"\nC\nend",
+    "flowchart TD; B-->C; subgraph ||; C; end",
+    "architecture-beta\nservice a(server)[A]\na --> :",
+    "architecture-beta\nservice a(server)[A]\n<: -- a",
+    "architecture-beta\nservice a(server)[A]\na -- ::",
+])
+func aDiagramThatWouldCrashTheLibraryStaysCode(source: String) {
+    #expect(isDrawableDiagram(source) == false)
+}
+
+@Test(arguments: [
+    "sequenceDiagram\nautonumber 10 5\nA->>B: x",
+    "flowchart TD\nA -->|yes| B\nB -->|no| A",
+    "flowchart TD\nsubgraph s[a|b|c]\nC\nend",
+    "architecture-beta\nservice a(server)[A]\nservice b(server)[B]\na:R --> L:b",
+    "classDiagram\nA -- B : has",
+    "erDiagram\nREPO ||--o{ EPIC : has",
+])
+func whatLooksLikeThoseButIsFineIsDrawn(source: String) {
+    #expect(isDrawableDiagram(source))
+}
+
 @Test func aDiagramOpensFittedAndZoomsOnlyAsFarAsItCanBeDrawn() {
     let room = CGSize(width: 800, height: 500)
     let small = diagramZoom(of: CGSize(width: 200, height: 100), in: room)

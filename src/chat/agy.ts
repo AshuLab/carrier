@@ -552,8 +552,13 @@ class AgyConversation implements ChatConversation {
         this.mode = mode;
         return [{ kind: 'option', id: 'permissionMode', value: mode }];
       }
+      case 'session_info_update': {
+        // agy writes a title from the first message, in the first turn; an update that carries none (or the same one again) says nothing
+        const title = text(update.title);
+        return title === undefined ? [] : [{ kind: 'title', title }];
+      }
       default:
-        return []; // config_option_update, session_info_update and whatever a newer agy adds
+        return []; // config_option_update and whatever a newer agy adds
     }
   }
 

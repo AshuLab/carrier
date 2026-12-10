@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- A Claude or Antigravity session is titled with the title its provider gives it in the first turn, instead of the first line of your message, with no text generator to set up. The order is now your Rename, the provider's title, the text generator's and, last, the first line. Codex gives none, so its sessions keep using the generator. Regenerate title still writes over it.
+
 ### Fixed
 
 - New session keeps what you chose (repository or folder, branch, worktree) when you go to another page, such as Usage, a terminal or a notification, and come back. Pressing New session while the draft is open, or opening it from a project's +, still starts that part over.

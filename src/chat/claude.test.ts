@@ -107,6 +107,56 @@ test('the recorded conversation: remembers across turns, runs a tool, and every 
   expect(tool.at(-1)).toMatchObject({ kind: 'turn_end', outcome: 'ok' });
 });
 
+test('the title Claude gave is said before the end of the first turn that ended well, once, and only to a conversation that is not a child\'s', async () => {
+  const asked: [NodeJS.ProcessEnv, string][] = [];
+  let title: string | undefined;
+  const titles: NonNullable<ClaudeChatDeps['title']> = async (env, id) => (asked.push([env, id]), title);
+  const open = async (child = false) => {
+    const replayed = replay(main);
+    const conversation = await claudeChatRunner(deps(replayed.query, { title: titles })).open({ folder: '/work', env: { CLAUDE_CONFIG_DIR: '/acct' }, ...(child && { child }) });
+    const events: ChatEvent[] = [];
+    conversation.onEvent((event) => events.push(event));
+    return { conversation, events };
+  };
+
+  title = 'Migración de Postgres 14 a 16';
+  const { conversation, events } = await open();
+  const first = await turn(conversation, events, main[0]!.text);
+  expect(kinds(first)).toEqual(['assistant', 'title', 'turn_end']);
+  expect(first.find((e) => e.kind === 'title')).toEqual({ kind: 'title', title: 'Migración de Postgres 14 a 16' });
+  // the account's own environment and the conversation's id: not the process's
+  expect(asked[0]).toEqual([{ CLAUDE_CONFIG_DIR: '/acct' }, sessionId]);
+  // the same title again is not said again; a changed one is
+  expect(kinds(await turn(conversation, events, main[1]!.text))).not.toContain('title');
+  title = 'Otro título';
+  expect((await turn(conversation, events, main[2]!.text)).find((e) => e.kind === 'title')).toEqual({ kind: 'title', title: 'Otro título' });
+
+  // a child is named by its task, not by Claude
+  asked.length = 0;
+  const child = await open(true);
+  expect(kinds(await turn(child.conversation, child.events, main[0]!.text))).not.toContain('title');
+  expect(asked).toEqual([]);
+});
+
+test('a conversation Claude has not titled yet waits a moment on its first turn only, and a read that fails says nothing and does not stop the turn', async () => {
+  let reads = 0;
+  const waiting: NonNullable<ClaudeChatDeps['title']> = async () => (++reads < 3 ? undefined : 'Late title');
+  const replayed = replay(main);
+  const conversation = await claudeChatRunner(deps(replayed.query, { title: waiting })).open({ folder: '/work', env: {} });
+  const events: ChatEvent[] = [];
+  conversation.onEvent((event) => events.push(event));
+  expect(kinds(await turn(conversation, events, main[0]!.text))).toEqual(['assistant', 'title', 'turn_end']);
+  expect(reads).toBe(3);
+
+  const failing: NonNullable<ClaudeChatDeps['title']> = async () => {
+    throw new Error('disk');
+  };
+  const second = await claudeChatRunner(deps(replay(main).query, { title: failing })).open({ folder: '/work', env: {} });
+  const secondEvents: ChatEvent[] = [];
+  second.onEvent((event) => secondEvents.push(event));
+  expect(kinds(await turn(second, secondEvents, main[0]!.text))).toEqual(['assistant', 'turn_end']);
+});
+
 test('a thinking block is a reasoning event before the answer, an empty one gives none, and a recording with none yields none', async () => {
   // the recorded thinking blocks are empty (and so give none): the text is put into one ahead of the first answer, with an empty block beside it
   const thinking = (line: Line) => ({ ...line, message: { ...line.message, content: [{ type: 'thinking', thinking: '  ' }, { type: 'thinking', thinking: 'Two words, so OK.' }, ...line.message.content] } });

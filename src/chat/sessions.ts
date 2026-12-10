@@ -490,7 +490,21 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     }
   };
   /**
-   * Titles a session in the background after a turn ends well: never a child, never over a renamed or already generated title,
+   * The title the agent's provider gave the conversation goes over the first line and over an earlier one of the provider's, so that the order is the
+   * person's, the provider's, the text generator's and the first line. Never over a generated title (the generator ran, or the person asked it to
+   * write one again) or a renamed one, and never on a child.
+   */
+  const takeProviderTitle = (sessionId: string, title: string) => {
+    const found = db.select().from(sessions).where(eq(sessions.id, sessionId)).get();
+    if (found === undefined || found.parentSessionId !== null) return;
+    const source = titleSourceOf(found);
+    if (source !== 'first_line' && source !== 'provider') return;
+    const named = titleOf(title);
+    if (named === '' || (source === 'provider' && named === found.title)) return;
+    db.update(sessions).set({ title: named, titleSource: 'provider' }).where(eq(sessions.id, sessionId)).run();
+  };
+  /**
+   * Titles a session in the background after a turn ends well: never a child, never over a renamed, provider or already generated title,
    * never when there is no reply yet, and never failing or delaying the session.
    */
   const autoTitle = async (sessionId: string) => {
@@ -660,6 +674,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       touch(sessionId, live, 'working');
     }
     if (event.kind === 'delta') return void (live.streaming += event.text);
+    if (event.kind === 'title') return void takeProviderTitle(sessionId, event.title);
     if (event.kind === 'turn_start') {
       // the SDK answers a subagent that ended after the turn did: no message opened this turn, so open it here, or its `turn_end` is dropped and the session shows idle while it runs
       live.cancelFollowUp?.();

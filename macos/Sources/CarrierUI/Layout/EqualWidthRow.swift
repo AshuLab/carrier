@@ -1,12 +1,15 @@
 import SwiftUI
 
-/// Lays its children side by side, each as wide as the widest, none apart.
+/// Lays its children side by side, each as wide as the widest, none apart; with `fills` they share the width it is given instead.
 public struct EqualWidthRow: Layout {
+    private let fills: Bool
 
-    public init() {}
+    public init(fills: Bool = false) { self.fills = fills }
     public func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let sizes = subviews.map { $0.sizeThatFits(.unspecified) }
-        return CGSize(width: (sizes.map(\.width).max() ?? 0) * CGFloat(subviews.count), height: sizes.map(\.height).max() ?? 0)
+        let ideal = (sizes.map(\.width).max() ?? 0) * CGFloat(subviews.count)
+        let given = proposal.width.flatMap { $0.isFinite ? $0 : nil }
+        return CGSize(width: fills ? given ?? ideal : ideal, height: sizes.map(\.height).max() ?? 0)
     }
 
     public func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {

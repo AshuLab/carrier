@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- The panel that chooses a model is much smaller: one line per model, and the reasoning and the access are buttons you click instead of sliders. It is the same in the message box, Settings > Sessions, Settings > Roles, and a repo's and a project's settings. The model search shows only for long lists; where you could type a model's name, "Other model…" opens it.
+
 ## [0.30.0] - 2026-12-10
 
 A chat session can run on Antigravity, next to Claude and Codex. Codex sessions can edit files with Carrier's default permissions and show their subagents and background processes. Files wear many more icons, with four sets to choose from, and ⌘W in a terminal closes the terminal instead of the window.

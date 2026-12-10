@@ -1,7 +1,7 @@
 import Foundation
 
 // What the Roles page's model picker lists: the accounts that can work now, the models a provider offers and the reasoning levels a role takes.
-// The picker is the same panel the chat's message box has (providers as tabs, a search, the models, the reasoning slider), for a role of an epic.
+// The picker is the same panel the chat's message box has (providers as tabs, the models, the reasoning), for a role of an epic.
 
 /// The icon file of a harness: Antigravity's is `antigravity`, the others are named after the harness.
 public func providerIconName(harness: String) -> String { harness == "agy" ? "antigravity" : harness }
@@ -77,11 +77,11 @@ public func parseAgyModels(_ output: String) -> [ModelOption] {
 }
 
 /// An Antigravity model family: `agy models` lists each family once per level of reasoning (`gemini-4-argon-low`, `-medium`, `-high`), and the level is
-/// part of the model's id. The picker lists the family and lets the slider choose the level, so what is written is still the full id.
+/// part of the model's id. The picker lists the family and lets the reasoning row choose the level, so what is written is still the full id.
 public struct AgyFamily: Equatable, Identifiable {
     public var id: String
     public var label: String
-    /// the levels the family has, lowest to highest (`agy models` prints them in any order, and the slider reads left to right)
+    /// the levels the family has, lowest to highest (`agy models` prints them in any order, and the segments read left to right)
     public var levels: [String]
 }
 
@@ -97,7 +97,7 @@ public func agyFamilies(_ models: [ModelOption]) -> [AgyFamily] {
     for model in models {
         let (family, level) = splitAgyID(model.id)
         var label = model.label
-        // "Gemini 4 Argon (High)": the level is the slider's, not the family's name
+        // "Gemini 4 Argon (High)": the level is the reasoning row's, not the family's name
         if level != nil, label.hasSuffix(")"), let open = label.range(of: " (", options: .backwards) { label = String(label[..<open.lowerBound]) }
         if let index = families.firstIndex(where: { $0.id == family }) {
             if let level, families[index].levels.contains(level) == false { families[index].levels.append(level) }
@@ -105,7 +105,7 @@ public func agyFamilies(_ models: [ModelOption]) -> [AgyFamily] {
             families.append(AgyFamily(id: family, label: label, levels: level.map { [$0] } ?? []))
         }
     }
-    // the slider runs low to high whatever order `agy models` printed them in
+    // the segments run low to high whatever order `agy models` printed them in
     return families.map { family in
         var sorted = family
         sorted.levels.sort { (roleEfforts.firstIndex(of: $0) ?? 0) < (roleEfforts.firstIndex(of: $1) ?? 0) }

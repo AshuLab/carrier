@@ -4,11 +4,20 @@ import SwiftUI
 /// A few choices that exclude each other, in one quiet capsule: the chosen one is a single piece of the system's glass (`glassSurface`, interactive; a flat fill with Glass off) that
 /// swells under the pointer, follows it while it is pressed and settles on the nearest choice with a spring, as a segmented control of the Mac's toolbars does.
 /// The choices are as wide as the widest one, so the piece does not change size as it moves, and every one has the same type and padding whether chosen or not.
+/// With `fills` they share the width they are given; with a `tint` the piece is that colour and the chosen word is white on it.
 public struct SegmentedChoice<Value: Hashable>: View {
     let options: [(value: Value, title: String, icon: AppIcon?)]
     @Binding var selection: Value
 
-    public init(options: [(value: Value, title: String, icon: AppIcon?)], selection: Binding<Value>) { self.options = options; self._selection = selection }
+    private let tint: Color?
+    private let fills: Bool
+
+    public init(options: [(value: Value, title: String, icon: AppIcon?)], selection: Binding<Value>, tint: Color? = nil, fills: Bool = false) {
+        self.options = options
+        self._selection = selection
+        self.tint = tint
+        self.fills = fills
+    }
 
     @State private var rowSize = CGSize.zero
     /// Where the left edge of the piece is while the pointer holds it; nil when it rests on a choice.
@@ -20,7 +29,7 @@ public struct SegmentedChoice<Value: Hashable>: View {
     private var thumbX: CGFloat { held ?? CGFloat(index) * slot }
 
     public var body: some View {
-        EqualWidthRow {
+        EqualWidthRow(fills: fills) {
             ForEach(Array(options.enumerated()), id: \.offset) { position, option in
                 label(option, position: position)
             }
@@ -39,10 +48,17 @@ public struct SegmentedChoice<Value: Hashable>: View {
     /// The piece of glass: as wide and as tall as one choice. While it is held it swells into a bubble of clear glass, 20% wider and 40% taller, through which
     /// the words are seen; it is drawn at that size and not stretched, so its ends stay round. It shrinks back onto the choice it settles on.
     private var thumb: some View {
-        let bubble = held != nil
+        // a tinted piece stays its size: the bubble is clear glass, and the colour is what says the value
+        let bubble = held != nil && tint == nil
         let width = bubble ? slot * 1.2 : slot
-        return Capsule().fill(.clear)
-            .glassSurface(bubble ? .clear.interactive() : .regular.interactive(), flat: Color.primary.opacity(bubble ? 0.14 : 0.1), in: .capsule)
+        return Group {
+            if let tint {
+                Capsule().fill(tint)
+            } else {
+                Capsule().fill(.clear)
+                    .glassSurface(bubble ? .clear.interactive() : .regular.interactive(), flat: Color.primary.opacity(bubble ? 0.14 : 0.1), in: .capsule)
+            }
+        }
             .frame(width: width, height: bubble ? rowSize.height * 1.4 : rowSize.height)
             .offset(x: thumbX - (width - slot) / 2)
             .animation(bubble ? .interactiveSpring() : .spring(duration: 0.45, bounce: 0.3), value: thumbX)
@@ -54,10 +70,10 @@ public struct SegmentedChoice<Value: Hashable>: View {
         let on = position == index
         return HStack(spacing: Tokens.Space.s5) {
             if let icon = option.icon { Glyph(icon, size: 11) }
-            Text(option.title).scaledFont(12, weight: .medium)
+            Text(option.title).scaledFont(fills ? 11.5 : 12, weight: .medium).lineLimit(1).minimumScaleFactor(fills ? 0.75 : 1)
         }
-        .foregroundStyle(on ? Color.primary : Color.secondary)
-        .padding(.horizontal, Tokens.Space.s14).padding(.vertical, Tokens.Space.s4)
+        .foregroundStyle(on ? (tint == nil ? Color.primary : Color.white) : Color.secondary)
+        .padding(.horizontal, fills ? Tokens.Space.s8 : Tokens.Space.s14).padding(.vertical, Tokens.Space.s4)
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)

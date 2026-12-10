@@ -144,7 +144,7 @@ import Observation
     private func replaceEngineIfOlder(installed: String) async {
         let result = await replaceEngine(
             socketPath: controlSocketPath(), installed: installed,
-            beforeStop: { NotificationWatcher.app.expectStop() },
+            beforeStop: { AppNotifications.engine.expectStop() },
             start: { await withCheckedContinuation { next in DispatchQueue.main.async { StartController.shared.start { next.resume(returning: $0) } } } }
         )
         if case .failed(let reason) = result { FileHandle.standardError.write(Data("carrier: the older engine was not replaced: \(reason)\n".utf8)) }

@@ -2,24 +2,17 @@ import AppKit
 import CarrierCore
 import UserNotifications
 
-extension NotificationWatcher {
-    /// The app's watcher, fed from the main queue.
-    static let app = NotificationWatcher(centre: SystemNotificationCentre.shared, kinds: { AppPreferences().notificationKinds }, sound: { AppPreferences().notifiesWithSound }, quietHours: { AppPreferences().quietHours },
-        showsBadge: { AppPreferences().showsDockBadge }, setBadge: { NSApp.dockTile.badgeLabel = $0 > 0 ? "\($0)" : nil },
-        reminder: { AppPreferences().reminderInterval })
-}
-
 /// The system's notification centre. `UNUserNotificationCenter.current()` aborts a process that is not inside a bundle with an
 /// identifier, and a Swift `catch` cannot stop that, so nothing here touches it without one. Permission is asked when the
 /// first notification is due, not at launch; a denial is remembered, so it is not asked about again. Main thread only.
 final class SystemNotificationCentre: NSObject, NotificationCentre, NotificationPermissionReader, UNUserNotificationCenterDelegate {
     static let shared = SystemNotificationCentre()
 
-    private var waiting: [EpicNotification] = []
+    private var waiting: [AppNotification] = []
     private var checking = false
     private var denied = false
 
-    func post(_ notifications: [EpicNotification]) {
+    func post(_ notifications: [AppNotification]) {
         guard Bundle.main.bundleIdentifier != nil else {
             log("no bundle identifier, \(notifications.count) notification(s) not shown: run Carrier.app")
             return

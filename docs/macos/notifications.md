@@ -10,10 +10,30 @@ Each is told once, when it begins, and again only if the person chose to be remi
 
 ## How one is made
 
-`NotificationWatcher` (`CarrierCore/Settings/Notifications.swift`) compares the last state it saw with the new one and posts what changed; the first state after the app opens, or after Carrier was stopped, only seeds.
-It lives as long as the app does, with the window closed too.
-Two feeds reach it (`Carrier/App/AppDelegate.swift`): the engine's states (`react(to:)`, `EngineLink.states()`) and the chat host's session list (`react(toSessions:)`, `watchChatSessions`, read every 5 seconds, 10 in Low Power Mode).
-`SystemNotificationCentre` (`Carrier/Platform/SystemNotificationCentre.swift`) shows them; a click opens the window on the epic or the session.
+Four layers, each with one job (`CarrierCore/Notifications/`); the app wires them in `Carrier/Platform/AppNotifications.swift`.
+
+```
+engine states ──▶ EngineNotificationSource ─┐                         ┌─▶ SystemNotificationCentre (banners, click)
+chat sessions ──▶ ChatNotificationSource ───┼─▶ NotificationHub ──────┤
+any part of the app ── hub.post(...) ───────┘   policy · waiting      └─▶ Dock badge
+```
+
+| Layer | File | Job |
+| --- | --- | --- |
+| Model | `AppNotification.swift` | `AppNotification` and its `NotificationKind`: the one table that says a kind's switch, whether it reminds, shows in front and plays a sound |
+| Source | `NotificationSource.swift`, `EngineNotificationSource.swift`, `ChatNotificationSource.swift` | watches a stream of states, compares the last with the new and answers with a `Reading`: what just happened (`events`, told once) and what waits now (`waiting`, for the badge and the reminders). The first input only seeds. Knows nothing of switches or delivery |
+| Policy | `NotificationPolicy.swift` | what the person decided, read each time: which kinds are on, sound, quiet hours, badge, reminder interval |
+| Hub | `NotificationHub.swift` | the one door: applies the policy, stamps sound and quiet hours, keeps what waits (Dock badge, reminders) and hands the rest to the `NotificationCentre` |
+| Delivery | `Carrier/Platform/SystemNotificationCentre.swift` | shows them in the system's centre; a click opens the window on the epic or the session |
+
+The hub lives as long as the app does, with the window closed too.
+Two feeds reach it (`Carrier/App/AppDelegate.swift`): the engine's states (`AppNotifications.react(to:)`, `EngineLink.states()`) and the chat host's session list (`AppNotifications.react(toSessions:)`, `watchChatSessions`, read every 5 seconds, 10 in Low Power Mode).
+
+### Adding one
+
+- **From any part of the app** (it knows when it happens, like Keep awake ending): add a `NotificationKind` case, its switch if the person may turn it off (`design/preferences.json`, the Settings row and the copy) and call `AppNotifications.hub.post(AppNotification(.kind, title:, body:))`. The hub applies the policy.
+- **From a stream of states** (the way the epics and sessions are): write a `NotificationSource` whose `observe` returns a `Reading`, make one in `AppNotifications` and feed it with `hub.feed(source, input)` where the states arrive. Put what waits in `Reading.waiting` to count it in the badge and, for a kind that `reminds`, repeat it.
+- Add the row to the table below.
 
 ## What is told
 
@@ -32,7 +52,7 @@ A turn the person interrupts is not a failure.
 
 ## What the Dock shows
 
-The badge (`notify.dockBadge`) is the count of what waits for a person now (`dockBadgeCount`): the epics that need one, the epics ready for test, the live sessions waiting for an approval or an answer and the sessions they started that wait.
+The badge (`notify.dockBadge`) is the count of what waits for a person now (the `weight` of every `WaitingItem` the sources report): the epics that need one, the epics ready for test, the live sessions waiting for an approval or an answer and the sessions they started that wait.
 It follows the state, not the notifications, so it drops as soon as the person answers.
 A session that failed is told but not counted: it stays failed until the person writes to it again, and one that is left alone would hold the number up for good.
 

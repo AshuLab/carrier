@@ -24,3 +24,11 @@ public func findExecutable(_ name: String, path: String, isExecutable: (String) 
         .map { ($0 as NSString).appendingPathComponent(name) }
         .first(where: isExecutable)
 }
+
+/// What a run of `node --version` makes of the Node.js row: `output` is what it printed, nil when it did not run or failed (not usable: missing).
+/// A version below `nodeMinimumMajor` is too old; one that cannot be read is taken as there, with no version to show.
+public func onboardingNodeAnswer(path: String, output: String?) -> OnboardingProgramAnswer {
+    guard let output else { return .missing }
+    guard let version = parseNodeVersion(output) else { return .found(OnboardingToolDetail(path: path)) }
+    return version.isSupported ? .found(OnboardingToolDetail(path: path, version: version.text)) : .tooOld(version: version.text)
+}

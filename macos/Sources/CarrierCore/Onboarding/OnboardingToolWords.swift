@@ -10,8 +10,11 @@ public func onboardingToolDetail(_ row: OnboardingToolRow, bundle: Bundle? = nil
         return ""
     case .notSignedIn:
         return Copy.onboardingDetailNotSignedIn(bundle: bundle, locale: locale)
+    case .tooOld(let version):
+        return Copy.onboardingDetailNodeTooOld(version: version, minimum: nodeMinimumMajor, bundle: bundle, locale: locale)
     case .missing:
         switch row.id {
+        case .node: return Copy.onboardingDetailNodeNeeded(minimum: nodeMinimumMajor, bundle: bundle, locale: locale)
         case .git: return Copy.onboardingDetailGitNeeded(bundle: bundle, locale: locale)
         case .gh: return Copy.onboardingDetailGhOptional(bundle: bundle, locale: locale)
         case .claude, .codex, .agy: return Copy.onboardingDetailNotFound(bundle: bundle, locale: locale)
@@ -42,6 +45,7 @@ public func onboardingToolStateWord(_ status: OnboardingToolStatus, bundle: Bund
     case .ready: Copy.onboardingToolState(which: .ready, bundle: bundle, locale: locale)
     case .notSignedIn: Copy.onboardingToolState(which: .signedOut, bundle: bundle, locale: locale)
     case .missing: Copy.onboardingToolState(which: .missing, bundle: bundle, locale: locale)
+    case .tooOld: Copy.onboardingToolState(which: .tooOld, bundle: bundle, locale: locale)
     case .serverUnavailable: Copy.onboardingToolState(which: .serverUnavailable, bundle: bundle, locale: locale)
     }
 }
@@ -52,6 +56,7 @@ public func onboardingToolTitle(_ id: OnboardingToolID, bundle: Bundle? = nil, l
     case .claude: .claude
     case .codex: .codex
     case .agy: .agy
+    case .node: .node
     case .git: .git
     case .gh: .gh
     }

@@ -1,6 +1,6 @@
 # Carrier is installed with Homebrew
 
-Status: implemented (v0.1.0)
+Status: implemented (v0.1.0); since [ADR 0086](../adr/app/0086-the-app-ships-as-a-dmg-with-the-engine-inside-and-without-node.md) (not released yet) the app also ships as a `.dmg` with its own engine, and the cask's URL is that disk image. This page describes the Homebrew route as it was built.
 
 ## Problem
 

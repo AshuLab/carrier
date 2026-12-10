@@ -2,12 +2,18 @@
 
 ## Requirements
 
-- A Mac with [Homebrew](https://brew.sh). The install below brings Node.js 22 or newer, `git` and the GitHub CLI (`gh`) if they are missing. The app needs a Mac on macOS 26 or later, Apple Silicon or Intel (an Intel Mac cannot go past macOS 26, so its app stops there too). Working from a clone needs Node.js 26 and pnpm 12.
+- A Mac with [Homebrew](https://brew.sh), or [Node.js](https://nodejs.org) 22 or newer and `git` and the GitHub CLI (`gh`) from wherever you get your tools: the app from the disk image needs no Homebrew, but it does need Node.js 22 or newer. The Homebrew install below brings Node.js, `git` and `gh` if they are missing. The app needs a Mac on macOS 26 or later, Apple Silicon or Intel (an Intel Mac cannot go past macOS 26, so its app stops there too). Working from a clone needs Node.js 26 and pnpm 12.
 - At least one of the `claude`, `codex` and `agy` (Antigravity) CLIs, installed and logged in from the terminal where you run Carrier. For local models, LM Studio or Ollama running.
 - A GitHub identity for each role: [Agent Forge](https://github.com/AshuLab/agent-forge) bot profiles, or your own `gh` login. Two different ones is the clean way; if you cannot get a second one, pick the same for both and they share it: what they publish is signed with their role, and both then act with everything that login's token can do.
 - The target repos use the [Solve](https://github.com/AshuLab/skills) flow (see [preparing a repo](preparing-a-repo.md)).
 
 ## Install
+
+**The disk image.** Download `Carrier-X.Y.Z.dmg` (Apple Silicon) or `Carrier-X.Y.Z-intel.dmg` (Intel) from the [latest release](https://github.com/AshuLab/carrier/releases/latest), open it and drag Carrier to the Applications folder. The app carries its own engine, without Node: it runs on the Node.js 22 or newer that you have, and the first run says when there is none. It does not bring `claude`, `codex` or `agy`. The app is signed ad hoc and not notarized, so macOS may stop it the first time: right-click it and choose Open, or run `xattr -dr com.apple.quarantine /Applications/Carrier.app` ([ADR 0086](adr/app/0086-the-app-ships-as-a-dmg-with-the-engine-inside-and-without-node.md)).
+
+**A headless server.** `carrier-server-X.Y.Z-<platform>-<arch>.tar.gz` of the same release (`darwin` or `linux`, `arm64` or `x64`) is the same engine without the app. Extract it and run `bin/carrier server`; it needs Node.js 22 or newer on the `PATH` ([the server](server.md)).
+
+**Homebrew.**
 
 ```bash
 brew install ashulab/tap/carrier          # the `carrier` command
@@ -19,6 +25,8 @@ The first installs the `carrier` command (with `node`, `git` and `gh` if they ar
 Without Homebrew, the command alone installs with `pnpm add -g @ashulab/carrier` (or `pnpm dlx @ashulab/carrier` to run it without installing). To work on Carrier itself, clone the repo and run `pnpm install`; the app is built from the clone as [`macos/README.md`](../macos/README.md) says.
 
 ## Upgrade
+
+An app from the disk image updates itself with Sparkle, and the engine inside it with it. For the Homebrew install:
 
 ```bash
 brew upgrade carrier          # the command: the engine and the sessions service

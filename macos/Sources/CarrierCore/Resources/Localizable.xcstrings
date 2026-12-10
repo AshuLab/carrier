@@ -22093,6 +22093,23 @@
         }
       }
     },
+    "engineEmbeddedCarrier": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inside this app"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dentro de esta app"
+          }
+        }
+      }
+    },
     "engineFileAccessibility %@ %@": {
       "extractionState": "manual",
       "localizations": {
@@ -22276,6 +22293,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Inicio y detención"
+          }
+        }
+      }
+    },
+    "engineHomebrewCarrier": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "From Homebrew"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De Homebrew"
           }
         }
       }
@@ -22467,6 +22501,23 @@
         }
       }
     },
+    "engineNodeTooOld %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carrier needs Node.js %1$lld or newer"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carrier necesita Node.js %1$lld o posterior"
+          }
+        }
+      }
+    },
     "engineNotFound": {
       "extractionState": "manual",
       "localizations": {
@@ -22643,13 +22694,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Install carrier with Homebrew, or use “Use another…” and then Detect under Programs on the Server page."
+            "value": "This app has no engine inside. Install carrier with Homebrew, or use “Use another…” and then Detect under Programs on the Server page."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Instala carrier con Homebrew, o usa “Usar otro…” y luego Detectar en Programas, en la página Servidor."
+            "value": "Esta app no trae el motor. Instala carrier con Homebrew, o usa “Usar otro…” y luego Detectar en Programas, en la página Servidor."
           }
         }
       }
@@ -22905,6 +22956,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Usar otro…"
+          }
+        }
+      }
+    },
+    "engineUseEmbedded": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use the one inside the app"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usar el de la app"
           }
         }
       }
@@ -31625,6 +31693,23 @@
         }
       }
     },
+    "lifecycleEngineInApp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comes with this app and updates with it"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Viene con esta app y se actualiza con ella"
+          }
+        }
+      }
+    },
     "lifecycleEngineNotConfigured": {
       "extractionState": "manual",
       "localizations": {
@@ -31699,13 +31784,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Looked at when the app opens, for a Carrier installed with Homebrew"
+            "value": "Updated by the app only when Carrier comes from Homebrew"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Se revisa al abrir la app, para un Carrier instalado con Homebrew"
+            "value": "La app lo actualiza solo cuando Carrier viene de Homebrew"
           }
         }
       }
@@ -31846,6 +31931,23 @@
         }
       }
     },
+    "lifecycleNodeTooOld %lld %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carrier needs Node.js %1$lld or newer, and the node the app found is %2$@ (%3$@). Install a newer one, then press Detect on the Server page in Settings."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carrier necesita Node.js %1$lld o posterior, y el node que encontró la app es el %2$@ (%3$@). Instala uno más nuevo y pulsa Detectar en la página Servidor de Ajustes."
+          }
+        }
+      }
+    },
     "lifecycleOpenSettings": {
       "extractionState": "manual",
       "localizations": {
@@ -31920,30 +32022,30 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The app did not find %1$@. Run %2$@ in Terminal."
+            "value": "The app did not find %1$@. This app has no engine inside and Homebrew has none either: run %2$@ in Terminal."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La app no encontró %1$@. Ejecuta %2$@ en Terminal."
+            "value": "La app no encontró %1$@. Esta app no trae el motor y Homebrew tampoco lo tiene: ejecuta %2$@ en Terminal."
           }
         }
       }
     },
-    "lifecycleSessionsServiceMissingNode %@": {
+    "lifecycleSessionsServiceMissingNode %@ %lld": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The app did not find %1$@. Install it."
+            "value": "The app did not find %1$@. Install Node.js %2$lld or newer from nodejs.org, then press Detect on the Server page in Settings."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La app no encontró %1$@. Instálalo."
+            "value": "La app no encontró %1$@. Instala Node.js %2$lld o posterior desde nodejs.org y pulsa Detectar en la página Servidor de Ajustes."
           }
         }
       }
@@ -38037,53 +38139,19 @@
         }
       }
     },
-    "onboardingAlmostLead.agent": {
+    "onboardingAlmostLead %@": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Install an agent to start a session. Reopen this guide from the menu."
+            "value": "Install %1$@ to start a session. Reopen this guide from the menu."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Instala un agente para iniciar una sesión. Vuelve a abrir esta guía desde el menú."
-          }
-        }
-      }
-    },
-    "onboardingAlmostLead.git": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Install git to start a session. Reopen this guide from the menu."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Instala git para iniciar una sesión. Vuelve a abrir esta guía desde el menú."
-          }
-        }
-      }
-    },
-    "onboardingAlmostLead.gitAndAgent": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Install git and an agent to start a session. Reopen this guide from the menu."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Instala git y un agente para iniciar una sesión. Vuelve a abrir esta guía desde el menú."
+            "value": "Instala %1$@ para iniciar una sesión. Vuelve a abrir esta guía desde el menú."
           }
         }
       }
@@ -38186,6 +38254,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hace falta para los worktrees."
+          }
+        }
+      }
+    },
+    "onboardingDetailNodeNeeded %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Runs Carrier. Version %1$lld or newer. With nvm: nvm install %1$lld."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ejecuta Carrier. Versión %1$lld o posterior. Con nvm: nvm install %1$lld."
+          }
+        }
+      }
+    },
+    "onboardingDetailNodeTooOld %@ %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Version %1$@ is too old: %2$lld or newer is needed. With nvm: nvm install %2$lld."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La versión %1$@ es demasiado antigua: hace falta la %2$lld o posterior. Con nvm: nvm install %2$lld."
           }
         }
       }
@@ -38479,6 +38581,57 @@
         }
       }
     },
+    "onboardingMissingName.agent": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "an agent"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "un agente"
+          }
+        }
+      }
+    },
+    "onboardingMissingName.git": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "git"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "git"
+          }
+        }
+      }
+    },
+    "onboardingMissingName.node %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Node.js %1$lld or newer"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Node.js %1$lld o posterior"
+          }
+        }
+      }
+    },
     "onboardingMoreServersDetail %@": {
       "extractionState": "manual",
       "localizations": {
@@ -38509,6 +38662,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Añade más servidores después."
+          }
+        }
+      }
+    },
+    "onboardingNodeDownload": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Download Node.js"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Descargar Node.js"
           }
         }
       }
@@ -38887,6 +39057,23 @@
         }
       }
     },
+    "onboardingToolName.node": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Node.js"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Node.js"
+          }
+        }
+      }
+    },
     "onboardingToolState.missing": {
       "extractionState": "manual",
       "localizations": {
@@ -38955,19 +39142,36 @@
         }
       }
     },
+    "onboardingToolState.tooOld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Too old"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Demasiado antiguo"
+          }
+        }
+      }
+    },
     "onboardingToolsLead": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carrier uses what you already have installed."
+            "value": "Carrier uses what you already have installed: Node.js, git and one agent are needed to start a session."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carrier usa lo que ya tienes instalado."
+            "value": "Carrier usa lo que ya tienes instalado: para iniciar una sesión hacen falta Node.js, git y un agente."
           }
         }
       }

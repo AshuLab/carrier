@@ -20,5 +20,5 @@ import Testing
 
 @Test func whenSomethingIsMissingTheBannerPointsToProgramsOnTheEnginePage() {
     let detail = readinessBanner(missing: ["carrier"], detecting: false, bundle: english.bundle, locale: english.locale).detail
-    #expect(detail == "Install carrier with Homebrew, or use “Use another…” and then Detect under Programs on the Server page.")
+    #expect(detail == "This app has no engine inside. Install carrier with Homebrew, or use “Use another…” and then Detect under Programs on the Server page.")
 }

@@ -1,6 +1,6 @@
 # 0051 - The app also ships as an Intel build, with its own zip and feed
 
-- Status: proposed
+- Status: proposed; amended by [0086](../app/0086-the-app-ships-as-a-dmg-with-the-engine-inside-and-without-node.md) (the artifact of each architecture is a dmg, no longer a zip)
 - Date: 2026-11-23
 
 ## Context

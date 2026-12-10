@@ -229,6 +229,7 @@ Images used by the README: [assets](assets/) (`carrier-logo.png`, `app-overview.
 - [0058 Settings splits roles from identities, and a role holds everything it runs with](adr/app/0058-settings-splits-roles-from-identities-and-a-role-holds-everything-it-runs-with.md)
 - [0064 The embedded terminal is Carrier's own, on libghostty-vt, and Ghostty's surface is removed](adr/app/0064-the-embedded-terminal-is-carriers-own-on-libghostty-vt-and-ghostty-is-removed.md)
 - [0083 The first run is a full-window onboarding that marks itself done on skip](adr/app/0083-the-first-run-is-a-full-window-onboarding-that-marks-itself-done-on-skip.md)
+- [0086 The app ships as a dmg with the engine inside and without Node](adr/app/0086-the-app-ships-as-a-dmg-with-the-engine-inside-and-without-node.md)
 
 ### The Carrier folder and its files
 

@@ -3,13 +3,15 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// Step 5: how the pieces fit together, in a line of boxes and two rows, and the way in. Where git or every agent is missing it says so in the title and the line, and Start still works.
+/// Step 5: how the pieces fit together, in a line of boxes and two rows, and the way in. Where Node.js, git or every agent is missing it says so in the title and the line, and Start still works.
 struct OnboardingDoneStep: View {
     let tools: OnboardingTools
     let start: () -> Void
 
     private var missing: [OnboardingMissing] {
-        onboardingMissing(gitReady: tools.rows.first { $0.id == .git }?.isReady == true, agentReady: tools.rows.contains { $0.id.isAgent && $0.isReady })
+        onboardingMissing(
+            nodeReady: tools.rows.first { $0.id == .node }?.isReady == true, gitReady: tools.rows.first { $0.id == .git }?.isReady == true, agentReady: tools.rows.contains { $0.id.isAgent && $0.isReady }
+        )
     }
 
     var body: some View {

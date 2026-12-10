@@ -14,15 +14,30 @@ struct SystemOnboardingToolProbes: OnboardingToolProbes {
         try await HostConnections.shared.thisMac.client.providers()
     }
 
+    func node() async -> OnboardingProgramAnswer { await ProgramProbe.node(environment: await ProgramProbe.environment(), detected: await ProgramProbe.detectedNode()) }
     func git() async -> OnboardingProgramAnswer { await ProgramProbe.git(environment: await ProgramProbe.environment()) }
     func gh() async -> OnboardingProgramAnswer { await ProgramProbe.gh(environment: await ProgramProbe.environment()) }
 }
 
-/// The runs of `git` and `gh`, off the main thread, with the `PATH` the engine and the sessions service use, so they find what an agent would.
+/// The runs of `node`, `git` and `gh`, off the main thread, with the `PATH` the engine and the sessions service use, so they find what an agent would.
 enum ProgramProbe {
     @MainActor static func environment() -> [String: String] {
         let setup = SetupController.shared.settings
         return ProcessInfo.processInfo.environment.merging(["PATH": enginePath(detected: setup.path, node: setup.node), "GH_PROMPT_DISABLED": "1", "GH_NO_UPDATE_NOTIFIER": "1"]) { _, new in new }
+    }
+
+    /// The node the app found (`zsh -ilc`, saved in the setup): what the engine runs under.
+    @MainActor static func detectedNode() -> String { SetupController.shared.settings.node }
+
+    /// `node --version`, of the node the app found, else the first on the `PATH` (a detection that has not ended yet). Too old is a state of its own: the engine would crash on it.
+    static func node(environment: [String: String], detected: String) async -> OnboardingProgramAnswer {
+        await Task.detached {
+            let isExecutable = FileManager.default.isExecutableFile(atPath:)
+            let found = detected.hasPrefix("/") && isExecutable(detected) ? detected : findExecutable("node", path: environment["PATH"] ?? "", isExecutable: isExecutable)
+            guard let path = found else { return .missing }
+            let version = run(path, ["--version"], environment, what: "node --version")
+            return onboardingNodeAnswer(path: path, output: version?.status == 0 ? version?.text : nil)
+        }.value
     }
 
     static func git(environment: [String: String]) async -> OnboardingProgramAnswer {

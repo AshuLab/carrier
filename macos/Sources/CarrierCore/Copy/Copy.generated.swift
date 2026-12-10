@@ -312,8 +312,12 @@ public enum Copy {
         String(localized: "lifecycleSessionsServiceMissingCarrier \(names) \(command)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func lifecycleSessionsServiceMissingNode(names: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "lifecycleSessionsServiceMissingNode \(names)", bundle: bundle ?? carrierResources, locale: locale)
+    public static func lifecycleSessionsServiceMissingNode(names: String, minimum: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "lifecycleSessionsServiceMissingNode \(names) \(minimum)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func lifecycleNodeTooOld(minimum: Int, version: String, path: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "lifecycleNodeTooOld \(minimum) \(version) \(path)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func lifecycleSessionsServiceOlderTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -358,6 +362,10 @@ public enum Copy {
 
     public static func lifecycleEngineUpdateUnknown(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "lifecycleEngineUpdateUnknown", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func lifecycleEngineInApp(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "lifecycleEngineInApp", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func lifecycleEngineUpdateRunning(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -11254,6 +11262,22 @@ public enum Copy {
         String(localized: "engineUseHomebrew", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func engineUseEmbedded(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "engineUseEmbedded", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func engineEmbeddedCarrier(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "engineEmbeddedCarrier", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func engineHomebrewCarrier(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "engineHomebrewCarrier", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func engineNodeTooOld(minimum: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "engineNodeTooOld \(minimum)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func engineUseAnother(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "engineUseAnother", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -16898,23 +16922,25 @@ public enum Copy {
         String(localized: "onboardingAgentsGroup", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public enum OnboardingToolName: Sendable { case claude; case codex; case agy; case git; case gh }
+    public enum OnboardingToolName: Sendable { case claude; case codex; case agy; case node; case git; case gh }
     public static func onboardingToolName(which: OnboardingToolName, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         switch which {
         case .claude: return String(localized: "onboardingToolName.claude", bundle: bundle ?? carrierResources, locale: locale)
         case .codex: return String(localized: "onboardingToolName.codex", bundle: bundle ?? carrierResources, locale: locale)
         case .agy: return String(localized: "onboardingToolName.agy", bundle: bundle ?? carrierResources, locale: locale)
+        case .node: return String(localized: "onboardingToolName.node", bundle: bundle ?? carrierResources, locale: locale)
         case .git: return String(localized: "onboardingToolName.git", bundle: bundle ?? carrierResources, locale: locale)
         case .gh: return String(localized: "onboardingToolName.gh", bundle: bundle ?? carrierResources, locale: locale)
         }
     }
 
-    public enum OnboardingToolState: Sendable { case ready; case signedOut; case missing; case serverUnavailable }
+    public enum OnboardingToolState: Sendable { case ready; case signedOut; case missing; case tooOld; case serverUnavailable }
     public static func onboardingToolState(which: OnboardingToolState, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         switch which {
         case .ready: return String(localized: "onboardingToolState.ready", bundle: bundle ?? carrierResources, locale: locale)
         case .signedOut: return String(localized: "onboardingToolState.signedOut", bundle: bundle ?? carrierResources, locale: locale)
         case .missing: return String(localized: "onboardingToolState.missing", bundle: bundle ?? carrierResources, locale: locale)
+        case .tooOld: return String(localized: "onboardingToolState.tooOld", bundle: bundle ?? carrierResources, locale: locale)
         case .serverUnavailable: return String(localized: "onboardingToolState.serverUnavailable", bundle: bundle ?? carrierResources, locale: locale)
         }
     }
@@ -16945,6 +16971,27 @@ public enum Copy {
 
     public static func onboardingDetailGhOptional(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "onboardingDetailGhOptional", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func onboardingDetailNodeNeeded(minimum: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "onboardingDetailNodeNeeded \(minimum)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func onboardingDetailNodeTooOld(version: String, minimum: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "onboardingDetailNodeTooOld \(version) \(minimum)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func onboardingNodeDownload(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "onboardingNodeDownload", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public enum OnboardingMissingName: Sendable { case git; case node; case agent }
+    public static func onboardingMissingName(which: OnboardingMissingName, minimum: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        switch which {
+        case .git: return String(localized: "onboardingMissingName.git", bundle: bundle ?? carrierResources, locale: locale)
+        case .node: return String(localized: "onboardingMissingName.node \(minimum)", bundle: bundle ?? carrierResources, locale: locale)
+        case .agent: return String(localized: "onboardingMissingName.agent", bundle: bundle ?? carrierResources, locale: locale)
+        }
     }
 
     public static func onboardingCopy(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -17002,13 +17049,8 @@ public enum Copy {
         String(localized: "onboardingDoneLead", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public enum OnboardingAlmostLead: Sendable { case git; case agent; case gitAndAgent }
-    public static func onboardingAlmostLead(missing: OnboardingAlmostLead, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        switch missing {
-        case .git: return String(localized: "onboardingAlmostLead.git", bundle: bundle ?? carrierResources, locale: locale)
-        case .agent: return String(localized: "onboardingAlmostLead.agent", bundle: bundle ?? carrierResources, locale: locale)
-        case .gitAndAgent: return String(localized: "onboardingAlmostLead.gitAndAgent", bundle: bundle ?? carrierResources, locale: locale)
-        }
+    public static func onboardingAlmostLead(names: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "onboardingAlmostLead \(names)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func onboardingDiagramAppTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {

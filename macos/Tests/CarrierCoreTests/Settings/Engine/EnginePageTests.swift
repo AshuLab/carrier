@@ -83,12 +83,12 @@ private func files(exists: @escaping (String) -> Bool, folder: String = "/h/.car
 }
 
 private func programs(
-    carrier: String? = "/opt/homebrew/bin/carrier", own: Bool = false, version: String? = "1.4.2",
+    carrier: String? = "/opt/homebrew/bin/carrier", source: CarrierSource? = .homebrew, hasEmbedded: Bool = false, version: String? = "1.4.2",
     node: String = "/opt/homebrew/bin/node", path: String = "/opt/homebrew/bin:/usr/bin", nodeVersion: String? = "v22.1.0", runs: Bool = true,
     read: Bool = true
 ) -> EnginePrograms {
     EnginePrograms(
-        carrier: carrier, carrierIsOwn: own, carrierVersion: version, setup: SetupSettings(node: node, path: path), nodeVersion: nodeVersion,
+        carrier: carrier, carrierSource: source, hasEmbedded: hasEmbedded, carrierVersion: version, setup: SetupSettings(node: node, path: path), nodeVersion: nodeVersion,
         carrierRuns: runs, versionsRead: read
     )
 }
@@ -100,7 +100,7 @@ private func programRows(_ programs: EnginePrograms) -> [EngineRow] { page(confi
     #expect(groups.map(\.title) == ["Starting and stopping", "Programs", "GitHub identity", "Files"])
     #expect(groups[1].rows.map(\.id) == [.carrier, .node, .path, .lookAgain])
     let rows = groups[1].rows
-    #expect(rows[0].note == "/opt/homebrew/bin/carrier" && rows[0].detail == "Version 1.4.2" && rows[0].offersHomebrew == false)
+    #expect(rows[0].note == "/opt/homebrew/bin/carrier" && rows[0].detail == "From Homebrew · Version 1.4.2" && rows[0].offersDefault == nil)
     #expect(rows[1].note == "/opt/homebrew/bin/node" && rows[1].detail == "Version 22.1.0")
     #expect(rows[2].note == "/opt/homebrew/bin:/usr/bin" && rows[2].detail == "What the engine and the sessions service run with")
     #expect(rows[3].title == "Look for the tools again")
@@ -108,15 +108,28 @@ private func programRows(_ programs: EnginePrograms) -> [EngineRow] { page(confi
 }
 
 @Test func aCarrierTheAppDoesNotFindSaysNotFoundInPlaceOfAPath() {
-    let row = programRows(programs(carrier: nil, version: nil))[0]
-    #expect(row.note == "Not found" && row.detail.isEmpty && row.offersHomebrew == false)
+    let row = programRows(programs(carrier: nil, source: nil, version: nil))[0]
+    #expect(row.note == "Not found" && row.detail.isEmpty && row.offersDefault == nil)
 }
 
 @Test func aScriptTheyChoseIsTheirOwnAndOffersTheHomebrewOne() {
-    let row = programRows(programs(carrier: "/Users/me/carrier/src/terminal/cli/main.ts", own: true))[0]
+    let row = programRows(programs(carrier: "/Users/me/carrier/src/terminal/cli/main.ts", source: .own))[0]
     #expect(row.note == "/Users/me/carrier/src/terminal/cli/main.ts")
     #expect(row.detail == "Your own carrier · Version 1.4.2")
-    #expect(row.offersHomebrew)
+    #expect(row.offersDefault == .homebrew)
+}
+
+@Test func theEngineInsideTheAppSaysSoAndAnOwnOneOffersGoingBackToIt() {
+    let inside = programRows(programs(carrier: "/Applications/Carrier.app/Contents/Resources/engine/dist/terminal/cli/main.js", source: .embedded, hasEmbedded: true))[0]
+    #expect(inside.detail == "Inside this app · Version 1.4.2" && inside.offersDefault == nil)
+    let own = programRows(programs(carrier: "/work/main.ts", source: .own, hasEmbedded: true))[0]
+    #expect(own.offersDefault == .embedded)
+}
+
+@Test func aNodeOlderThanTheEngineRunsOnSaysSoAndANewerOneDoesNot() {
+    #expect(programRows(programs(nodeVersion: "v20.11.0"))[1].problem == "Carrier needs Node.js 22 or newer")
+    #expect(programRows(programs(nodeVersion: "v22.0.0"))[1].problem == nil)
+    #expect(programRows(programs(nodeVersion: "garbage"))[1].problem == nil)
 }
 
 @Test func aNodeTheShellDidNotFindSaysNotFound() {
@@ -132,9 +145,9 @@ private func programRows(_ programs: EnginePrograms) -> [EngineRow] { page(confi
 
 @Test func whileTheVersionsAreReadBothRowsSaySoAndHaveNoProblem() {
     let rows = programRows(programs(version: nil, nodeVersion: nil, read: false))
-    #expect(rows[0].detail == "Reading version…" && rows[0].problem == nil)
+    #expect(rows[0].detail == "From Homebrew · Reading version…" && rows[0].problem == nil)
     #expect(rows[1].detail == "Reading version…" && rows[1].problem == nil)
-    #expect(programRows(programs(own: true, version: nil, read: false))[0].detail == "Your own carrier · Reading version…")
+    #expect(programRows(programs(source: .own, version: nil, read: false))[0].detail == "Your own carrier · Reading version…")
 }
 
 @Test func aProgramThatDidNotAnswerItsVersionIsAProblem() {
@@ -144,12 +157,12 @@ private func programRows(_ programs: EnginePrograms) -> [EngineRow] { page(confi
 }
 
 @Test func aCarrierThatIsNotThereAnyMoreKeepsItsPathAndSaysNothingRunsThere() {
-    let row = programRows(programs(carrier: "/Users/me/gone/carrier", own: true, version: nil, runs: false))[0]
-    #expect(row.note == "/Users/me/gone/carrier" && row.problem == "Nothing runs at this path" && row.offersHomebrew)
+    let row = programRows(programs(carrier: "/Users/me/gone/carrier", source: .own, version: nil, runs: false))[0]
+    #expect(row.note == "/Users/me/gone/carrier" && row.problem == "Nothing runs at this path" && row.offersDefault == .homebrew)
 }
 
 @Test func aScriptWithNoNodeIsNotAskedItsVersionSoItHasNoProblemOfItsOwn() {
-    let row = programRows(programs(carrier: "/Users/me/carrier/main.ts", own: true, version: nil, node: "", nodeVersion: nil))[0]
+    let row = programRows(programs(carrier: "/Users/me/carrier/main.ts", source: .own, version: nil, node: "", nodeVersion: nil))[0]
     #expect(row.detail == "Your own carrier" && row.problem == nil)
 }
 

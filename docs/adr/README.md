@@ -87,9 +87,9 @@ A status that names a later record means that record changed part or all of this
 
 ## release
 
-- [0017](release/0017-carrier-is-installed-with-a-homebrew-tap-and-the-app-is-not-signed-with-a-developer-id.md) - Carrier is installed with a Homebrew tap, and the app is not signed with a Developer ID (accepted)
+- [0017](release/0017-carrier-is-installed-with-a-homebrew-tap-and-the-app-is-not-signed-with-a-developer-id.md) - Carrier is installed with a Homebrew tap, and the app is not signed with a Developer ID (accepted; amended by [0086](app/0086-the-app-ships-as-a-dmg-with-the-engine-inside-and-without-node.md): the app carries its own engine and ships as a dmg)
 - [0022](release/0022-the-app-updates-itself-with-sparkle-and-the-engine-through-homebrew.md) - The app updates itself with Sparkle, and the app brings the engine up to date through Homebrew (accepted)
-- [0051](release/0051-the-app-also-ships-as-an-intel-build-with-its-own-zip-and-feed.md) - The app also ships as an Intel build, with its own zip and feed (proposed)
+- [0051](release/0051-the-app-also-ships-as-an-intel-build-with-its-own-zip-and-feed.md) - The app also ships as an Intel build, with its own zip and feed (proposed; amended by [0086](app/0086-the-app-ships-as-a-dmg-with-the-engine-inside-and-without-node.md): the artifact is a dmg)
 
 ## app
 
@@ -103,6 +103,7 @@ A status that names a later record means that record changed part or all of this
 - [0064](app/0064-the-embedded-terminal-is-carriers-own-on-libghostty-vt-and-ghostty-is-removed.md) - The embedded terminal is Carrier's own, on libghostty-vt, and Ghostty's surface is removed (accepted; supersedes [0027](app/0027-embedded-terminal-runs-in-process-with-ghosttykit.md))
 - [0083](app/0083-the-first-run-is-a-full-window-onboarding-that-marks-itself-done-on-skip.md) - The first run is a full-window onboarding that marks itself done on skip (proposed)
 - [0085](app/0085-carrier-no-longer-checks-the-health-of-the-machine-after-the-first-run.md) - Carrier no longer checks the health of the machine after the first run (accepted; amends [0080](server/0080-settings-configure-the-server-of-this-mac-and-the-app-has-no-server-in-use.md): the health a draft asked of its host; builds on [0083](app/0083-the-first-run-is-a-full-window-onboarding-that-marks-itself-done-on-skip.md))
+- [0086](app/0086-the-app-ships-as-a-dmg-with-the-engine-inside-and-without-node.md) - The app ships as a dmg with the engine inside and without Node (accepted; amends [0017](release/0017-carrier-is-installed-with-a-homebrew-tap-and-the-app-is-not-signed-with-a-developer-id.md), [0051](release/0051-the-app-also-ships-as-an-intel-build-with-its-own-zip-and-feed.md) and the engine's route in [0022](release/0022-the-app-updates-itself-with-sparkle-and-the-engine-through-homebrew.md))
 
 ## server
 

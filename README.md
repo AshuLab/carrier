@@ -21,12 +21,18 @@
 
 ## Install
 
-You need a Mac with [Homebrew](https://brew.sh).
+**The app (a Mac on macOS 26 or later):** download the `.dmg` of the [latest release](https://github.com/AshuLab/carrier/releases/latest) (`Carrier-X.Y.Z.dmg` for Apple Silicon, `Carrier-X.Y.Z-intel.dmg` for Intel), open it and drag Carrier to the Applications folder.
+The app carries its own engine, so it does not need Homebrew, but it does need [Node.js](https://nodejs.org) 22 or newer: the first run checks it.
+It is not notarized yet, so macOS may stop it the first time: right-click it and choose Open, or run `xattr -dr com.apple.quarantine /Applications/Carrier.app`.
+
+**With Homebrew**, the command and the app (the cask installs the `.dmg`'s app):
 
 ```bash
 brew install ashulab/tap/carrier          # the `carrier` command
 brew install --cask ashulab/tap/carrier   # the Mac app (optional, macOS 26+, Apple Silicon or Intel)
 ```
+
+**A headless server** (a Mac or a Linux box that you reach from the app): download `carrier-server-X.Y.Z-<platform>-<arch>.tar.gz` from the same release (`darwin` or `linux`, `arm64` or `x64`), extract it and run `bin/carrier server`. It needs Node.js 22 or newer too ([the server](docs/server.md)).
 
 Before you use it you also need:
 
@@ -34,7 +40,7 @@ Before you use it you also need:
 - A GitHub profile for the author and another for the reviewer: [Agent Forge](https://github.com/AshuLab/agent-forge) bots, or your own `gh` login.
 - Target repos that use the [Solve](https://github.com/AshuLab/skills) flow ([how to prepare one](docs/preparing-a-repo.md)).
 
-More options (no Homebrew, upgrade, uninstall): [install](docs/install.md).
+More options (upgrade, uninstall): [install](docs/install.md).
 
 ## First run
 

@@ -16,9 +16,9 @@ func providersReply(accounts: [(String, Bool, String, String?)] = [], unadded: [
 
 private func status(_ rows: [OnboardingToolRow], _ id: OnboardingToolID) -> OnboardingToolStatus { rows.first { $0.id == id }!.status }
 
-@Test func theFiveRowsAreInTheOrderOfTheStep() {
+@Test func theSixRowsAreInTheOrderOfTheStep() {
     let rows = onboardingToolRows(OnboardingToolFacts())
-    #expect(rows.map(\.id) == [.claude, .codex, .agy, .git, .gh])
+    #expect(rows.map(\.id) == [.claude, .codex, .agy, .node, .git, .gh])
     #expect(rows.allSatisfy { $0.status == .checking })
     #expect(OnboardingToolID.allCases.filter(\.isAgent) == [.claude, .codex, .agy])
 }
@@ -28,6 +28,7 @@ private func status(_ rows: [OnboardingToolRow], _ id: OnboardingToolID) -> Onbo
     #expect(OnboardingToolID.codex.icon == .provider("codex"))
     #expect(OnboardingToolID.agy.icon == .provider("antigravity"))
     #expect(OnboardingToolID.git.icon == .file(".gitignore"))
+    #expect(OnboardingToolID.node.icon == .file("package.json"))
     #expect(OnboardingToolID.gh.icon == .text("gh"))
     for id in [OnboardingToolID.claude, .codex, .agy] {
         guard case .provider(let name) = id.icon else { Issue.record("not a provider mark"); continue }
@@ -62,6 +63,36 @@ private func status(_ rows: [OnboardingToolRow], _ id: OnboardingToolID) -> Onbo
     #expect(status(broken, .claude) == .serverUnavailable)
 }
 
+@Test func nodeIsAProgramThatCanBeTooOld() {
+    let old = onboardingToolRows(OnboardingToolFacts(node: .tooOld(version: "20.11.0")))
+    #expect(status(old, .node) == .tooOld(version: "20.11.0"))
+    #expect(old.first { $0.id == .node }?.isReady == false)
+    #expect(status(onboardingToolRows(OnboardingToolFacts(node: .missing)), .node) == .missing)
+    #expect(status(onboardingToolRows(OnboardingToolFacts(node: .found(OnboardingToolDetail(path: "/n/node", version: "22.0.0")))), .node) == .ready(OnboardingToolDetail(path: "/n/node", version: "22.0.0")))
+}
+
+@Test func theNodeAnswerComesFromWhatNodeVersionPrints() {
+    #expect(onboardingNodeAnswer(path: "/n/node", output: "v22.0.0\n") == .found(OnboardingToolDetail(path: "/n/node", version: "22.0.0")))
+    #expect(onboardingNodeAnswer(path: "/n/node", output: "v26.12.0") == .found(OnboardingToolDetail(path: "/n/node", version: "26.12.0")))
+    #expect(onboardingNodeAnswer(path: "/n/node", output: "v21.9.0\n") == .tooOld(version: "21.9.0"))
+    #expect(onboardingNodeAnswer(path: "/n/node", output: "v20.11.1") == .tooOld(version: "20.11.1"))
+    // it ran and printed something else: it is there and nobody can tell which version
+    #expect(onboardingNodeAnswer(path: "/n/node", output: "garbage") == .found(OnboardingToolDetail(path: "/n/node")))
+    // it did not run
+    #expect(onboardingNodeAnswer(path: "/n/node", output: nil) == .missing)
+}
+
+@Test func nodeHasItsDownloadPageAndItsHomebrewCommandWhileItIsNotReady() {
+    #expect(onboardingToolLink(.node, .missing) == URL(string: "https://nodejs.org"))
+    #expect(onboardingToolLink(.node, .tooOld(version: "20.1.0")) == URL(string: "https://nodejs.org"))
+    #expect(onboardingToolLink(.node, .ready(OnboardingToolDetail())) == nil)
+    #expect(onboardingToolLink(.node, .checking) == nil)
+    #expect(onboardingToolLink(.git, .missing) == nil)
+    #expect(onboardingToolCommand(.node, .missing) == "brew install node")
+    #expect(onboardingToolCommand(.node, .tooOld(version: "20.1.0")) == "brew install node")
+    #expect(onboardingToolCommand(.node, .ready(OnboardingToolDetail())) == nil)
+}
+
 @Test func programsAreAnsweredOneByOne() {
     let rows = onboardingToolRows(OnboardingToolFacts(agents: .checking, git: .found(OnboardingToolDetail(path: "/usr/bin/git", version: "2.50.1")), gh: .notSignedIn))
     #expect(status(rows, .git) == .ready(OnboardingToolDetail(path: "/usr/bin/git", version: "2.50.1")))
@@ -88,10 +119,10 @@ private func status(_ rows: [OnboardingToolRow], _ id: OnboardingToolID) -> Onbo
     }
 }
 
-@Test func aSessionNeedsGitAndOneAgent() throws {
+@Test func aSessionNeedsNodeGitAndOneAgent() throws {
     let ready = OnboardingToolDetail()
-    func can(agents: OnboardingAgentsAnswer, git: OnboardingProgramAnswer, gh: OnboardingProgramAnswer = .missing) -> Bool {
-        onboardingCanStartSession(onboardingToolRows(OnboardingToolFacts(agents: agents, git: git, gh: gh)))
+    func can(agents: OnboardingAgentsAnswer, git: OnboardingProgramAnswer, gh: OnboardingProgramAnswer = .missing, node: OnboardingProgramAnswer = .found(OnboardingToolDetail())) -> Bool {
+        onboardingCanStartSession(onboardingToolRows(OnboardingToolFacts(agents: agents, node: node, git: git, gh: gh)))
     }
     let oneAgent = OnboardingAgentsAnswer.reply(try providersReply(accounts: [("claude", false, "missing", nil), ("codex", true, "ready", nil)]))
     let noAgent = OnboardingAgentsAnswer.reply(try providersReply(accounts: [("claude", true, "signedOut", nil)]))
@@ -100,6 +131,8 @@ private func status(_ rows: [OnboardingToolRow], _ id: OnboardingToolID) -> Onbo
     #expect(can(agents: oneAgent, git: .checking) == false)
     #expect(can(agents: noAgent, git: .found(ready)) == false)
     #expect(can(agents: .unavailable, git: .found(ready)) == false)
+    #expect(can(agents: oneAgent, git: .found(ready), node: .missing) == false)
+    #expect(can(agents: oneAgent, git: .found(ready), node: .tooOld(version: "20.1.0")) == false)
     // gh is optional
     #expect(can(agents: oneAgent, git: .found(ready), gh: .missing))
 }

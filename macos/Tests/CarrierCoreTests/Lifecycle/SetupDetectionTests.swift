@@ -98,6 +98,36 @@ private let answer = """
     #expect(carrierPath(override: "", isExecutable: { _ in false }) == nil)
 }
 
+@Test func theEngineInsideTheAppComesBeforeHomebrewsAndAfterTheOverride() {
+    let inside = "/Applications/Carrier.app/Contents/Resources/engine/dist/terminal/cli/main.js"
+    #expect(carrierPath(override: "", embedded: inside, isExecutable: { _ in true }) == inside)
+    #expect(carrierPath(override: "", embedded: inside, isExecutable: { _ in Issue.record("asked"); return false }) == inside)
+    #expect(carrierPath(override: " /work/main.ts ", embedded: inside, isExecutable: { _ in true }) == "/work/main.ts")
+    // a dev build has none: Homebrew's, else nothing
+    #expect(carrierPath(override: "", embedded: nil, isExecutable: { $0 == homebrewCarrier }) == homebrewCarrier)
+    #expect(carrierPath(override: "", embedded: nil, isExecutable: { _ in false }) == nil)
+}
+
+@Test func theEngineInsideTheAppIsFoundInItsResourcesFolderOnlyWhenItsEntryIsThere() {
+    let main = "/Applications/Carrier.app/Contents/Resources/engine/dist/terminal/cli/main.js"
+    #expect(embeddedCarrierPath(resources: "/Applications/Carrier.app/Contents/Resources", fileExists: { $0 == main }) == main)
+    #expect(embeddedCarrierPath(resources: "/Applications/Carrier.app/Contents/Resources/", fileExists: { $0 == main }) == main)
+    #expect(embeddedCarrierPath(resources: "/Applications/Carrier.app/Contents/Resources", fileExists: { _ in false }) == nil)
+    #expect(embeddedCarrierPath(resources: nil, fileExists: { _ in Issue.record("asked"); return true }) == nil)
+    #expect(embeddedCarrierPath(resources: "", fileExists: { _ in Issue.record("asked"); return true }) == nil)
+    // a script: it runs under the person's node
+    #expect(carrierNeedsNode(main))
+}
+
+@Test func whichCarrierIsInUseIsTheOwnTheEmbeddedOrHomebrews() {
+    #expect(carrierSource(carrier: "/e/main.js", override: "", embedded: "/e/main.js") == .embedded)
+    #expect(carrierSource(carrier: homebrewCarrier, override: "", embedded: nil) == .homebrew)
+    #expect(carrierSource(carrier: homebrewCarrier, override: "", embedded: "/e/main.js") == .homebrew)
+    #expect(carrierSource(carrier: "/e/main.js", override: "/e/main.js", embedded: "/e/main.js") == .own)
+    #expect(carrierSource(carrier: "/x/carrier", override: " /x/carrier ", embedded: nil) == .own)
+    #expect(carrierSource(carrier: nil, override: "", embedded: nil) == nil)
+}
+
 @Test func aBlankOverrideCountsAsNotSet() {
     #expect(carrierPath(override: "  \n\t ", isExecutable: { _ in true }) == "/opt/homebrew/bin/carrier")
     #expect(carrierPath(override: "   ", isExecutable: { _ in false }) == nil)

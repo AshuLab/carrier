@@ -173,3 +173,12 @@ private let homebrew = "/opt/homebrew/bin/carrier"
     #expect(toolNotFoundText("agent-forge", bundle: spanish.bundle, locale: spanish.locale) == "agent-forge tampoco está en el PATH de tu shell, que se acaba de leer de nuevo. Instálalo, o añade su carpeta al PATH de tu shell, y vuelve a iniciar.")
     #expect(toolNotFoundText("gh", shellAnswered: false, bundle: spanish.bundle, locale: spanish.locale) == "No se encontró gh, y el shell no respondió cuando se le pidió de nuevo su PATH. Pulsa Detectar en Ajustes para intentarlo otra vez.")
 }
+
+@Test func theCommandsCarryTheNodeTheAppFoundSoALauncherCanRefuseAnOldOne() throws {
+    let engine = try #require(startCommand(settings: complete, carrier: "/opt/homebrew/bin/carrier", environment: [:], home: "/h"))
+    #expect(engine.node == "/n/bin/node")
+    let host = try #require(startSessionsHostCommand(settings: complete, carrier: "/opt/homebrew/bin/carrier", environment: [:], home: "/h"))
+    #expect(host.node == "/n/bin/node")
+    let none = try #require(startCommand(settings: SetupSettings(node: "", path: "/usr/bin"), carrier: "/opt/homebrew/bin/carrier", environment: [:], home: "/h"))
+    #expect(none.node == nil)
+}

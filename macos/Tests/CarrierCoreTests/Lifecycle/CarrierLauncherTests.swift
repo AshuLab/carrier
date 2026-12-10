@@ -10,10 +10,10 @@ private struct Scratch {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
     }
 
-    func command(path: String = "/usr/bin") -> StartCommand {
+    func command(path: String = "/usr/bin", node: String? = nil) -> StartCommand {
         StartCommand(
             program: "/opt/carrier", arguments: ["start"], environment: ["PATH": path], processDir: folder.appendingPathComponent("engine").path,
-            logPath: folder.appendingPathComponent("engine/logs/app-start.log").path, socketPath: folder.appendingPathComponent("control.sock").path)
+            logPath: folder.appendingPathComponent("engine/logs/app-start.log").path, socketPath: folder.appendingPathComponent("control.sock").path, node: node)
     }
 }
 
@@ -145,4 +145,28 @@ private func retry(_ kept: Kept, scratch: Scratch) -> StartRetry {
     let failure = try #require(await launcher(runner, FakeSocket(open: false)).launch(scratch.command(), name: "El servicio de sesiones", bundle: spanish.bundle, locale: spanish.locale))
     #expect(failure.reason == "El servicio de sesiones salió con el código 3 antes de abrir su socket de control.")
     #expect(failure.tail == "(el registro de arranque está vacío)")
+}
+
+@Test func aNodeOlderThanTheEngineRunsOnIsRefusedWithItsVersionAndNothingIsSpawned() async throws {
+    let scratch = try Scratch()
+    let runner = FakeProcessRunner(runs: [.success(ProcessResult(output: "v20.11.1\n", status: 0))], spawns: [.init(exitCode: nil)])
+    let failure = try #require(await launcher(runner, FakeSocket(open: true)).launch(scratch.command(node: "/n/bin/node"), bundle: english.bundle, locale: english.locale))
+    #expect(failure.reason == "Carrier needs Node.js 22 or newer, and the node the app found is 20.11.1 (/n/bin/node). Install a newer one, then press Detect on the Server page in Settings.")
+    #expect(failure.tail.isEmpty)
+    #expect(runner.spawned.isEmpty)
+    #expect(runner.ran.first?.program == "/n/bin/node" && runner.ran.first?.arguments == ["--version"])
+    let spanishFailure = try #require(await launcher(runner, FakeSocket(open: true)).launch(scratch.command(node: "/n/bin/node"), bundle: spanish.bundle, locale: spanish.locale))
+    #expect(spanishFailure.reason.hasPrefix("Carrier necesita Node.js 22 o posterior, y el node que encontró la app es el 20.11.1"))
+}
+
+@Test func aNodeThatIsNewEnoughOrThatDoesNotAnswerLeavesTheStartToGoOn() async throws {
+    let scratch = try Scratch()
+    let fine = FakeProcessRunner(runs: [.success(ProcessResult(output: "v22.0.0\n", status: 0))], spawns: [.init(exitCode: nil)])
+    #expect(await launcher(fine, FakeSocket(open: true)).launch(scratch.command(node: "/n/bin/node")) == nil)
+    #expect(fine.spawned.count == 1)
+    for answer in [ProcessResult(output: "", status: 1), ProcessResult(output: "garbage", status: 0), ProcessResult(output: "", status: 0, timedOut: true)] {
+        let runner = FakeProcessRunner(runs: [.success(answer)], spawns: [.init(exitCode: nil)])
+        #expect(await launcher(runner, FakeSocket(open: true)).launch(scratch.command(node: "/n/bin/node")) == nil)
+        #expect(runner.spawned.count == 1)
+    }
 }

@@ -52,14 +52,15 @@ public func upgradeCarrier(installed: String, app: String, brew: (BrewCommand) -
 }
 
 /// Where the engine's own update stands, for the Updates page: only a Homebrew `carrier` older than the app is upgraded, so anything else
-/// stays `unknown`. A failure carries the notice this page shows, and the page also lets a person try again.
+/// stays `unknown`, except the engine inside the app (`inApp`), whose version is the app's own and which updates with it. A failure carries the notice this page shows, and the page also lets a person try again.
 public enum EngineUpdateState: Equatable {
-    case unknown, running, upToDate, updated
+    case unknown, inApp, running, upToDate, updated
     case failed(SessionsHostNotice)
 
     public func line(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         switch self {
         case .unknown: Copy.lifecycleEngineUpdateUnknown(bundle: bundle, locale: locale)
+        case .inApp: Copy.lifecycleEngineInApp(bundle: bundle, locale: locale)
         case .running: Copy.lifecycleEngineUpdateRunning(bundle: bundle, locale: locale)
         case .upToDate: Copy.lifecycleEngineUpToDate(bundle: bundle, locale: locale)
         case .updated: Copy.lifecycleEngineUpdated(bundle: bundle, locale: locale)

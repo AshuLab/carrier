@@ -22,13 +22,13 @@ Where to look: the panel in the terminal shows each epic's stage, its history, r
 
 ### macOS will not open the app
 
-The cask clears the quarantine attribute after it downloads the app, because the app is signed ad hoc and not notarized ([ADR 0017](adr/release/0017-carrier-is-installed-with-a-homebrew-tap-and-the-app-is-not-signed-with-a-developer-id.md)). If macOS still says it cannot open or verify `Carrier.app` (for example you copied the app from somewhere else, or the step did not run), clear the attribute by hand and open it again:
+An app dragged out of the downloaded disk image keeps the quarantine attribute, and the cask clears it after it downloads the app, because the app is signed ad hoc and not notarized ([ADR 0017](adr/release/0017-carrier-is-installed-with-a-homebrew-tap-and-the-app-is-not-signed-with-a-developer-id.md)). If macOS still says it cannot open or verify `Carrier.app` (for example you copied the app from somewhere else, or the step did not run), clear the attribute by hand and open it again:
 
 ```bash
 xattr -dr com.apple.quarantine /Applications/Carrier.app
 ```
 
-The app needs a Mac on macOS 26 or later, Apple Silicon or Intel; the cask refuses to install on an older macOS and picks the zip of the Mac's own architecture.
+The app needs a Mac on macOS 26 or later, Apple Silicon or Intel; the cask refuses to install on an older macOS and picks the disk image of the Mac's own architecture.
 
 ### Homebrew refuses the formula because the tap is not trusted
 
@@ -54,8 +54,8 @@ The app checks by itself (Sparkle, once a day, and in the background each time i
 - **The release is not out yet.** The feed is `https://github.com/AshuLab/carrier/releases/latest/download/appcast.xml` and it moves to a version only when its release is published, the last step of a release; a run that stopped in the middle leaves a draft and the feed on the previous version. `gh release list --repo AshuLab/carrier` shows a `Draft`, and `curl -sIL` on the feed shows which version it serves. Finishing the run publishes it ([releasing](releasing.md#what-a-run-that-stops-leaves-and-how-to-finish-it)). For about ten seconds after a release is published the feed may answer 404.
 - **The app does not check.** The two choices (check by itself, install by itself) are Sparkle's own preferences and Settings has no page for them yet. `defaults read dev.ashulab.carrier SUEnableAutomaticChecks` printing `0` means checking was turned off; `defaults delete dev.ashulab.carrier SUEnableAutomaticChecks` goes back to the default, on. A build with no feed (run with `swift run`, or under `--fixture`) never checks.
 - **The app is older than the first release with Sparkle,** which cannot update itself: run `brew upgrade --cask carrier` once, and from then on it moves by itself.
-- **The update was refused.** `log show --last 1h --predicate 'subsystem == "org.sparkle-project.Sparkle"'` says why. "The update is improperly signed" means the zip was not signed with the key inside the installed app (see "The update key was lost" below). The line "Code signature of the new version doesn't match the old version" appears at the Error level on every update of an ad hoc app and is not a failure.
-- **This Mac is not supported by the release:** the app needs macOS 26 or later. An Intel Mac gets its own build (`Carrier-X.Y.Z-intel.zip`, updated from `appcast-intel.xml`), and cannot run macOS 27.
+- **The update was refused.** `log show --last 1h --predicate 'subsystem == "org.sparkle-project.Sparkle"'` says why. "The update is improperly signed" means the disk image was not signed with the key inside the installed app (see "The update key was lost" below). The line "Code signature of the new version doesn't match the old version" appears at the Error level on every update of an ad hoc app and is not a failure.
+- **This Mac is not supported by the release:** the app needs macOS 26 or later. An Intel Mac gets its own build (`Carrier-X.Y.Z-intel.dmg`, updated from `appcast-intel.xml`), and cannot run macOS 27.
 
 ### Carrier could not be updated after the app updated
 

@@ -1,6 +1,6 @@
 # 0017 - Carrier is installed with a Homebrew tap, and the app is not signed with a Developer ID
 
-- Status: accepted
+- Status: accepted; amended by [0086](../app/0086-the-app-ships-as-a-dmg-with-the-engine-inside-and-without-node.md) (the app carries its own engine and ships as a dmg, so Homebrew is no longer the only way to the engine)
 - Date: 2026-10-30
 
 ## Context

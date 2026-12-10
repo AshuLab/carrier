@@ -57,13 +57,14 @@ public struct OnboardingProgress: Equatable, Sendable {
     }
 }
 
-/// What Carrier cannot start a session without: git, and at least one agent.
-public enum OnboardingMissing: Sendable { case git, agent }
+/// What Carrier cannot start a session without: Node.js (the engine runs under the person's own), git, and at least one agent.
+public enum OnboardingMissing: Sendable { case node, git, agent }
 
-/// What is missing for a session to start, git first, from whether git is ready and whether at least one agent is.
+/// What is missing for a session to start, in the order the step lists it (Node.js, git, an agent), from whether each is ready.
 /// Empty means all set; the GitHub CLI is optional and is not asked.
-public func onboardingMissing(gitReady: Bool, agentReady: Bool) -> [OnboardingMissing] {
+public func onboardingMissing(nodeReady: Bool, gitReady: Bool, agentReady: Bool) -> [OnboardingMissing] {
     var missing: [OnboardingMissing] = []
+    if nodeReady == false { missing.append(.node) }
     if gitReady == false { missing.append(.git) }
     if agentReady == false { missing.append(.agent) }
     return missing
@@ -76,11 +77,16 @@ public func onboardingDoneTitle(missing: [OnboardingMissing], bundle: Bundle? = 
         : Copy.onboardingAlmostTitle(bundle: bundle, locale: locale)
 }
 
-/// The line under that title: how it fits together, or what to install.
+/// The line under that title: how it fits together, or what to install, named in the language's own list ("git and an agent").
 public func onboardingDoneLead(missing: [OnboardingMissing], bundle: Bundle? = nil, locale: Locale = .current) -> String {
-    let both = missing.contains(.git) && missing.contains(.agent)
-    if both { return Copy.onboardingAlmostLead(missing: .gitAndAgent, bundle: bundle, locale: locale) }
-    if missing.contains(.git) { return Copy.onboardingAlmostLead(missing: .git, bundle: bundle, locale: locale) }
-    if missing.contains(.agent) { return Copy.onboardingAlmostLead(missing: .agent, bundle: bundle, locale: locale) }
-    return Copy.onboardingDoneLead(bundle: bundle, locale: locale)
+    guard missing.isEmpty == false else { return Copy.onboardingDoneLead(bundle: bundle, locale: locale) }
+    let names = missing.map { item in
+        let which: Copy.OnboardingMissingName = switch item {
+        case .node: .node
+        case .git: .git
+        case .agent: .agent
+        }
+        return Copy.onboardingMissingName(which: which, minimum: nodeMinimumMajor, bundle: bundle, locale: locale)
+    }
+    return Copy.onboardingAlmostLead(names: names.formatted(.list(type: .and).locale(locale)), bundle: bundle, locale: locale)
 }

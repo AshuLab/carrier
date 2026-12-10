@@ -6,6 +6,8 @@ public protocol OnboardingToolProbes {
     func startServer() async -> Bool
     /// The accounts and harnesses of This Mac's server (the Providers page's request).
     func providers() async throws -> HostProviders
+    /// `node --version` through the node the app found; `.tooOld` below `nodeMinimumMajor`.
+    func node() async -> OnboardingProgramAnswer
     func git() async -> OnboardingProgramAnswer
     func gh() async -> OnboardingProgramAnswer
 }

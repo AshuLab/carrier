@@ -9,6 +9,8 @@ final class SetupController: ObservableObject {
     private let store: SetupStore
     /// asks the shell; replaced in tests
     private let detector: () -> Detection?
+    /// the engine inside the app, when it has one; replaced in tests
+    private let embedded: () -> String?
     /// nothing saved yet: the first launch
     private let isFirstLaunch: Bool
     /// how many times this process started the shell; the self-test shows it stays 0 when values were saved
@@ -22,20 +24,29 @@ final class SetupController: ObservableObject {
 
     private convenience init() { self.init(store: SetupStore(), detector: ShellDetector.run) }
 
-    init(store: SetupStore, detector: @escaping () -> Detection?) {
+    init(store: SetupStore, detector: @escaping () -> Detection?, embedded: @escaping () -> String? = SetupController.bundledCarrier) {
         self.store = store
         self.detector = detector
+        self.embedded = embedded
         let saved = store.load()
         isFirstLaunch = saved == nil
         settings = saved ?? SetupSettings()
         carrierOverride = store.carrierOverride
     }
 
-    /// Where `carrier` is, asked of the disk each time: the override, else the Homebrew one when it is executable.
-    var carrier: String? { carrierPath(override: carrierOverride, isExecutable: FileManager.default.isExecutableFile(atPath:)) }
+    /// The entry point of the engine inside this app (`Contents/Resources/engine`), nil in a dev build that was made without it.
+    static func bundledCarrier() -> String? {
+        embeddedCarrierPath(resources: Bundle.main.resourceURL?.path, fileExists: FileManager.default.fileExists(atPath:))
+    }
 
-    /// The person chose their own `carrier`, so it is not the Homebrew one.
-    var carrierIsOwn: Bool { carrierOverride.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false }
+    /// The engine inside this app, asked of the disk each time.
+    var embeddedCarrier: String? { embedded() }
+
+    /// Where `carrier` is, asked of the disk each time: the override, else the engine inside the app, else the Homebrew one when it is executable.
+    var carrier: String? { carrierPath(override: carrierOverride, embedded: embeddedCarrier, isExecutable: FileManager.default.isExecutableFile(atPath:)) }
+
+    /// Which of the three the `carrier` found is.
+    var source: CarrierSource? { carrierSource(carrier: carrier, override: carrierOverride, embedded: embeddedCarrier) }
 
     /// Whether the `carrier` found runs: a script has to exist, anything else has to be executable. A typed path can be wrong.
     var carrierRuns: Bool {

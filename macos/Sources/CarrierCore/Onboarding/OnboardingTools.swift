@@ -1,19 +1,19 @@
 import Foundation
 
-// What step 3 of the first-run flow shows: the three agents (Claude Code, Codex, Antigravity) and the two programs (git, `gh`), each with a state, the
+// What step 3 of the first-run flow shows: the three agents (Claude Code, Codex, Antigravity) and the three programs (Node.js, git, `gh`), each with a state, the
 // detail to show next to it and the command that fixes it. Everything here is pure: the machine's facts come in (`OnboardingToolFacts`) and rows come out,
 // so what the step says is decided and tested here. No word of the person's language is in this file: the views say each state with `Copy`.
 
-/// The five rows, in the order the step lists them. The raw value is the harness name the sessions service uses (`claude`, `codex`, `agy`), or the program's.
+/// The six rows, in the order the step lists them. The raw value is the harness name the sessions service uses (`claude`, `codex`, `agy`), or the program's.
 public enum OnboardingToolID: String, CaseIterable, Sendable {
-    case claude, codex, agy, git, gh
+    case claude, codex, agy, node, git, gh
 
     public var isAgent: Bool { self == .claude || self == .codex || self == .agy }
 
     /// What the row's icon is: the bundled mark of a provider (`ProviderMark`), the icon of a file (`fileIcon`) or the program's own name in a monospaced font.
     public enum Icon: Equatable, Sendable {
         case provider(String)
-        /// The path to give `fileIcon`; git's is the one of its own files.
+        /// The path to give `fileIcon`; git's and Node.js's are the ones of their own files.
         case file(String)
         case text(String)
     }
@@ -23,6 +23,7 @@ public enum OnboardingToolID: String, CaseIterable, Sendable {
         case .claude: .provider("claude")
         case .codex: .provider("codex")
         case .agy: .provider("antigravity")
+        case .node: .file("package.json")
         case .git: .file(".gitignore")
         case .gh: .text("gh")
         }
@@ -38,6 +39,8 @@ public enum OnboardingToolStatus: Equatable, Sendable {
     case notSignedIn
     /// Not found on the machine.
     case missing
+    /// Found, and older than Carrier runs on (Node.js only); the version it printed.
+    case tooOld(version: String)
     /// An agent whose state is the This Mac server's to say and the server did not answer (it could not be started, or it refused). This is not "not installed".
     case serverUnavailable
 }
@@ -77,9 +80,21 @@ public func onboardingToolCommand(_ tool: OnboardingToolID, _ status: Onboarding
     case (.claude, .notSignedIn): "claude auth login"
     case (.codex, .missing): "npm install -g @openai/codex"
     case (.codex, .notSignedIn): "codex login"
+    case (.node, .missing), (.node, .tooOld): "brew install node"
     case (.git, .missing): "xcode-select --install"
     case (.gh, .missing): "brew install gh && gh auth login"
     case (.gh, .notSignedIn): "gh auth login"
+    default: nil
+    }
+}
+
+/// Where Node.js is downloaded: the primary way to install it, the command being the Homebrew one.
+public let nodeDownloadURL = URL(string: "https://nodejs.org")!
+
+/// The page that installs the tool of a row that needs one; nil for a tool that has none. Fixed, like the commands.
+public func onboardingToolLink(_ tool: OnboardingToolID, _ status: OnboardingToolStatus) -> URL? {
+    switch (tool, status) {
+    case (.node, .missing), (.node, .tooOld): nodeDownloadURL
     default: nil
     }
 }
@@ -89,6 +104,8 @@ public enum OnboardingProgramAnswer: Equatable, Sendable {
     case checking
     case missing
     case found(OnboardingToolDetail)
+    /// It is there and older than Carrier runs on (Node.js); its version.
+    case tooOld(version: String)
     /// It is there and its sign-in is known not to be (`gh auth status` failed).
     case notSignedIn
 }
@@ -104,21 +121,26 @@ public enum OnboardingAgentsAnswer: Equatable {
 /// Everything the rows come from.
 public struct OnboardingToolFacts: Equatable {
     public var agents: OnboardingAgentsAnswer
+    public var node: OnboardingProgramAnswer
     public var git: OnboardingProgramAnswer
     public var gh: OnboardingProgramAnswer
 
-    public init(agents: OnboardingAgentsAnswer = .checking, git: OnboardingProgramAnswer = .checking, gh: OnboardingProgramAnswer = .checking) {
+    public init(
+        agents: OnboardingAgentsAnswer = .checking, node: OnboardingProgramAnswer = .checking, git: OnboardingProgramAnswer = .checking, gh: OnboardingProgramAnswer = .checking
+    ) {
         self.agents = agents
+        self.node = node
         self.git = git
         self.gh = gh
     }
 }
 
-/// The five rows, in `OnboardingToolID.allCases` order.
+/// The six rows, in `OnboardingToolID.allCases` order.
 public func onboardingToolRows(_ facts: OnboardingToolFacts) -> [OnboardingToolRow] {
     OnboardingToolID.allCases.map { id in
         switch id {
         case .claude, .codex, .agy: OnboardingToolRow(id: id, status: agentStatus(id, facts.agents))
+        case .node: OnboardingToolRow(id: id, status: programStatus(facts.node))
         case .git: OnboardingToolRow(id: id, status: programStatus(facts.git))
         case .gh: OnboardingToolRow(id: id, status: programStatus(facts.gh))
         }
@@ -130,6 +152,7 @@ private func programStatus(_ answer: OnboardingProgramAnswer) -> OnboardingToolS
     case .checking: .checking
     case .missing: .missing
     case .notSignedIn: .notSignedIn
+    case .tooOld(let version): .tooOld(version: version)
     case .found(let detail): .ready(detail)
     }
 }
@@ -153,7 +176,7 @@ private func agentStatus(_ id: OnboardingToolID, _ answer: OnboardingAgentsAnswe
     }
 }
 
-/// A session can start with git and at least one agent ready; `gh` is optional.
+/// A session can start with Node.js (new enough), git and at least one agent ready; `gh` is optional.
 public func onboardingCanStartSession(_ rows: [OnboardingToolRow]) -> Bool {
-    rows.first { $0.id == .git }?.isReady == true && rows.contains { $0.id.isAgent && $0.isReady }
+    rows.first { $0.id == .node }?.isReady == true && rows.first { $0.id == .git }?.isReady == true && rows.contains { $0.id.isAgent && $0.isReady }
 }

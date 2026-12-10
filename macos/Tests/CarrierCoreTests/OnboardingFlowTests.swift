@@ -47,11 +47,13 @@ import Testing
     #expect(back.direction == .back)
 }
 
-@Test func whatIsMissingIsGitThenAnAgent() {
-    #expect(onboardingMissing(gitReady: true, agentReady: true).isEmpty)
-    #expect(onboardingMissing(gitReady: false, agentReady: true) == [.git])
-    #expect(onboardingMissing(gitReady: true, agentReady: false) == [.agent])
-    #expect(onboardingMissing(gitReady: false, agentReady: false) == [.git, .agent])
+@Test func whatIsMissingIsNodeThenGitThenAnAgent() {
+    #expect(onboardingMissing(nodeReady: true, gitReady: true, agentReady: true).isEmpty)
+    #expect(onboardingMissing(nodeReady: true, gitReady: false, agentReady: true) == [.git])
+    #expect(onboardingMissing(nodeReady: true, gitReady: true, agentReady: false) == [.agent])
+    #expect(onboardingMissing(nodeReady: true, gitReady: false, agentReady: false) == [.git, .agent])
+    #expect(onboardingMissing(nodeReady: false, gitReady: true, agentReady: true) == [.node])
+    #expect(onboardingMissing(nodeReady: false, gitReady: false, agentReady: false) == [.node, .git, .agent])
 }
 
 @Test func theLastStepSaysAllSetOrAlmostThere() {
@@ -67,10 +69,13 @@ import Testing
     #expect(lead([.git], english) == "Install git to start a session. Reopen this guide from the menu.")
     #expect(lead([.agent], english) == "Install an agent to start a session. Reopen this guide from the menu.")
     #expect(lead([.git, .agent], english) == "Install git and an agent to start a session. Reopen this guide from the menu.")
+    #expect(lead([.node], english) == "Install Node.js 22 or newer to start a session. Reopen this guide from the menu.")
+    #expect(lead([.node, .git, .agent], english) == "Install Node.js 22 or newer, git, and an agent to start a session. Reopen this guide from the menu.")
 
     #expect(title([], spanish) == "Todo listo")
     #expect(title([.agent], spanish) == "Casi listo")
     #expect(lead([.git, .agent], spanish) == "Instala git y un agente para iniciar una sesión. Vuelve a abrir esta guía desde el menú.")
+    #expect(lead([.node, .git, .agent], spanish) == "Instala Node.js 22 o posterior, git y un agente para iniciar una sesión. Vuelve a abrir esta guía desde el menú.")
 }
 
 @Test func theOnboardingPreferenceIsOffUntilTheFlowEnds() {

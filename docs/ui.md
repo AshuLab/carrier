@@ -852,8 +852,9 @@ The rest are small parts of its own layout (the heading, the 30 pt icon tile of 
   Reduce Motion makes it a crossfade, and the step the flow opens on is just there.
   A move that arrives while another is sliding does nothing.
 - **The column scrolls only when the window is too short for it**; the step is otherwise centered, so no step moves the window's content around.
-- **A state is a word in a `StatusChip`** (Ready green, Not signed in orange, Not installed grey, a spinner while it is being looked at), never the color alone.
+- **A state is a word in a `StatusChip`** (Ready green, Not signed in and Too old orange, Not installed grey, a spinner while it is being looked at), never the color alone.
 - **A command is a field with Copy and Open in Terminal**: the field is a 24 pt box with a quiet fill and monospaced text cut in the middle, with the whole command as its tip; the command is one of the fixed lines of `onboardingToolCommand`, never a value a probe returned.
+  A tool with a page to install from (Node.js) has a Download Node.js button with the `externalLink` icon before the field, which opens a fixed address (`onboardingToolLink`).
 
 ## Cards in the feed
 

@@ -92,7 +92,7 @@ struct AboutTabView: View {
                         case .running: ProgressView().controlSize(.mini).frame(width: 16, height: 16).accessibilityLabel(Copy.updatesUpdating())
                         case .upToDate, .updated: StatusMark(symbol: .check, color: .green, label: Copy.lifecycleEngineUpToDate())
                         case .failed: StatusMark(symbol: .close, color: .orange, label: Copy.aboutEngineFailed())
-                        case .unknown: EmptyView()
+                        case .unknown, .inApp: EmptyView()
                         }
                         if engine.canRetry {
                             Button { SessionsHostStarter.shared.retryUpgrade() } label: { Text(Copy.aboutTryAgain()) }

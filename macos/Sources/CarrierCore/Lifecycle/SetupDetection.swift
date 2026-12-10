@@ -58,12 +58,34 @@ public let homebrewPrefix = "/usr/local"
 public let homebrewBin = homebrewPrefix + "/bin"
 public let homebrewCarrier = homebrewBin + "/carrier"
 
-/// Where `carrier` is: the "use this carrier" value as the person typed it (trimmed; blank is not set), else the Homebrew one when
-/// it is executable, else nil. A saved value that does not run is not second-guessed here: the Engine page says so.
-public func carrierPath(override: String, isExecutable: (String) -> Bool) -> String? {
+/// Where the engine sits inside the app, from the app's `Contents/Resources`: the folder `build-app.sh` fills (`scripts/build-engine.sh`), with Node.js left out.
+public let embeddedCarrierRelativePath = "engine/dist/terminal/cli/main.js"
+
+/// The engine inside the app: the path of its entry point when `resources` (the app's `Contents/Resources`) has it, else nil. A dev build has none.
+/// It is a script, so it runs under the person's `node` (`carrierNeedsNode`).
+public func embeddedCarrierPath(resources: String?, fileExists: (String) -> Bool) -> String? {
+    guard let resources, resources.isEmpty == false else { return nil }
+    let path = (resources as NSString).appendingPathComponent(embeddedCarrierRelativePath)
+    return fileExists(path) ? path : nil
+}
+
+/// Which `carrier` runs: the one the person chose, the engine inside the app, or Homebrew's.
+public enum CarrierSource: Equatable, Sendable { case own, embedded, homebrew }
+
+/// Where `carrier` is, in this order: the "use this carrier" value as the person typed it (trimmed; blank is not set), the engine inside the app (`embedded`, which the
+/// caller already found on the disk), the Homebrew one when it is executable, else nil. A saved value that does not run is not second-guessed here: the Engine page says so.
+public func carrierPath(override: String, embedded: String? = nil, isExecutable: (String) -> Bool) -> String? {
     let saved = override.trimmingCharacters(in: .whitespacesAndNewlines)
     if saved.isEmpty == false { return (saved as NSString).expandingTildeInPath }
+    if let embedded { return embedded }
     return isExecutable(homebrewCarrier) ? homebrewCarrier : nil
+}
+
+/// Which of the three a `carrier` found by `carrierPath` is; nil when none was found.
+public func carrierSource(carrier: String?, override: String, embedded: String?) -> CarrierSource? {
+    guard let carrier else { return nil }
+    if override.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false { return .own }
+    return carrier == embedded ? .embedded : .homebrew
 }
 
 /// Whether `carrier` has to be run by `node`: it is JavaScript or TypeScript source, like the repo's `main.ts`.

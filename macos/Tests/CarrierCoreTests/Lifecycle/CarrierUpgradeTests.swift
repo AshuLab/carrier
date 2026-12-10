@@ -74,12 +74,13 @@ private final class FakeBrew {
 @Test func onlyAFailedEngineUpdateCanBeTriedAgainAndItCarriesItsNotice() {
     let notice = SessionsHostNotice(title: "Carrier could not be updated", line: "`brew update` failed")
     #expect(EngineUpdateState.failed(notice).canRetry && EngineUpdateState.failed(notice).notice == notice)
-    for state in [EngineUpdateState.unknown, .running, .upToDate, .updated] { #expect(state.canRetry == false && state.notice == nil) }
+    for state in [EngineUpdateState.unknown, .inApp, .running, .upToDate, .updated] { #expect(state.canRetry == false && state.notice == nil) }
 }
 
 @Test func eachStateOfTheEngineUpdateHasItsOwnLine() {
-    let lines = [EngineUpdateState.unknown, .running, .upToDate, .updated, .failed(SessionsHostNotice(title: "t", line: "l"))].map { $0.line(bundle: english.bundle, locale: english.locale) }
-    #expect(Set(lines).count == 5)
+    let lines = [EngineUpdateState.unknown, .inApp, .running, .upToDate, .updated, .failed(SessionsHostNotice(title: "t", line: "l"))].map { $0.line(bundle: english.bundle, locale: english.locale) }
+    #expect(Set(lines).count == 6)
+    #expect(EngineUpdateState.inApp.line(bundle: english.bundle, locale: english.locale) == "Comes with this app and updates with it")
     #expect(EngineUpdateState.running.line(bundle: english.bundle, locale: english.locale) == "Updating Carrier…")
 }
 
@@ -93,6 +94,6 @@ private final class FakeBrew {
         Issue.record("expected a notice"); return
     }
     #expect(missing.line == "No se encontró Homebrew en \(brewPath). La app conservó el Carrier que tiene.")
-    let lines = [EngineUpdateState.unknown, .running, .upToDate, .updated, .failed(notice)].map { $0.line(bundle: spanish.bundle, locale: spanish.locale) }
-    #expect(lines == ["Se revisa al abrir la app, para un Carrier instalado con Homebrew", "Actualizando Carrier…", "Al día", "Actualizado", "No se pudo actualizar"])
+    let lines = [EngineUpdateState.unknown, .inApp, .running, .upToDate, .updated, .failed(notice)].map { $0.line(bundle: spanish.bundle, locale: spanish.locale) }
+    #expect(lines == ["La app lo actualiza solo cuando Carrier viene de Homebrew", "Viene con esta app y se actualiza con ella", "Actualizando Carrier…", "Al día", "Actualizado", "No se pudo actualizar"])
 }

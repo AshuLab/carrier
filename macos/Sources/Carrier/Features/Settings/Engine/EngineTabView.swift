@@ -41,7 +41,7 @@ struct EngineTabView: View {
             }
         }
         let programs = EnginePrograms(
-            carrier: setup.carrier, carrierIsOwn: setup.carrierIsOwn, carrierVersion: versions?.carrier, setup: setup.settings, nodeVersion: versions?.node,
+            carrier: setup.carrier, carrierSource: setup.source, hasEmbedded: setup.embeddedCarrier != nil, carrierVersion: versions?.carrier, setup: setup.settings, nodeVersion: versions?.node,
             carrierRuns: setup.carrierRuns, versionsRead: versions != nil
         )
         let folder = carrierFolder(environment: ProcessInfo.processInfo.environment, home: NSHomeDirectory())
@@ -60,7 +60,7 @@ struct EngineTabView: View {
                         case .serverStartOnOpen: Toggle(row.title, isOn: $serverStartOnOpen).labelsHidden().toggleStyle(.switch)
                         case .startOnOpen: Toggle(row.title, isOn: $startOnOpen).labelsHidden().toggleStyle(.switch).disabled(notConfigured != nil)
                         case .confirmStop: Toggle(row.title, isOn: $confirmStop).labelsHidden().toggleStyle(.switch)
-                        case .carrier: CarrierChoice(setup: setup, offersHomebrew: row.offersHomebrew)
+                        case .carrier: CarrierChoice(setup: setup, offersDefault: row.offersDefault)
                         case .node, .path: EmptyView()
                         case .lookAgain:
                             HStack(spacing: Tokens.Space.s8) {

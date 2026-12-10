@@ -31,8 +31,8 @@ public struct EngineRow: Equatable {
     public var detail: String
     /// The quiet monospaced line under the detail: a path, or "Not found" in its place.
     public var note: String?
-    /// The `carrier` row only: the person set their own, so the row offers "Use the Homebrew one".
-    public var offersHomebrew = false
+    /// The `carrier` row only: the person set their own, so the row offers to go back to the one the app finds by itself, the engine inside the app (`.embedded`) or the Homebrew one.
+    public var offersDefault: CarrierSource?
     /// What is wrong with the value, shown in orange in the place of the detail
     public var problem: String?
     public var file: EngineFile?
@@ -41,8 +41,10 @@ public struct EngineRow: Equatable {
 /// What the Programs group says about, all of it read by the caller: the paths and versions are inputs so the model is tested without a window.
 public struct EnginePrograms: Equatable {
     public var carrier: String?
-    /// The person's own `carrier` is set ("Use another…" on the `carrier` row).
-    public var carrierIsOwn: Bool
+    /// Which `carrier` it is: the person's own ("Use another…" on the `carrier` row), the engine inside the app, or Homebrew's.
+    public var carrierSource: CarrierSource?
+    /// This app has an engine inside, so that is the default the row goes back to.
+    public var hasEmbedded: Bool
     public var carrierVersion: String?
     public var setup: SetupSettings
     public var nodeVersion: String?
@@ -52,11 +54,12 @@ public struct EnginePrograms: Equatable {
     public var versionsRead: Bool
 
     public init(
-        carrier: String?, carrierIsOwn: Bool, carrierVersion: String?, setup: SetupSettings, nodeVersion: String?, carrierRuns: Bool = true,
+        carrier: String?, carrierSource: CarrierSource?, hasEmbedded: Bool = false, carrierVersion: String?, setup: SetupSettings, nodeVersion: String?, carrierRuns: Bool = true,
         versionsRead: Bool = true
     ) {
         self.carrier = carrier
-        self.carrierIsOwn = carrierIsOwn
+        self.carrierSource = carrierSource
+        self.hasEmbedded = hasEmbedded
         self.carrierVersion = carrierVersion
         self.setup = setup
         self.nodeVersion = nodeVersion
@@ -133,19 +136,28 @@ private let carrierProgram = "carrier", nodeProgram = "node", pathVariable = "PA
 private func programRows(_ programs: EnginePrograms, bundle: Bundle?, locale: Locale) -> [EngineRow] {
     let setup = programs.setup
     let nodeFound = setup.node.isEmpty == false
-    var carrierRow = EngineRow(id: .carrier, title: carrierProgram, detail: "", note: programs.carrier ?? Copy.engineNotFound(bundle: bundle, locale: locale), offersHomebrew: programs.carrierIsOwn)
+    let offered: CarrierSource? = programs.carrierSource == .own ? (programs.hasEmbedded ? .embedded : .homebrew) : nil
+    var carrierRow = EngineRow(id: .carrier, title: carrierProgram, detail: "", note: programs.carrier ?? Copy.engineNotFound(bundle: bundle, locale: locale), offersDefault: offered)
     if let carrier = programs.carrier {
         // a script with no node is not run for its version: the node row already says what is missing
         let version = carrierNeedsNode(carrier) && nodeFound == false
             ? (detail: nil, problem: nil) : versionLine(programs.carrierVersion, read: programs.versionsRead, program: carrierProgram, bundle: bundle, locale: locale)
-        carrierRow.detail = [programs.carrierIsOwn ? Copy.engineOwnCarrier(bundle: bundle, locale: locale) : nil, version.detail].compactMap { $0 }.joined(separator: " · ")
+        let which: String? = switch programs.carrierSource {
+        case .own: Copy.engineOwnCarrier(bundle: bundle, locale: locale)
+        case .embedded: Copy.engineEmbeddedCarrier(bundle: bundle, locale: locale)
+        case .homebrew: Copy.engineHomebrewCarrier(bundle: bundle, locale: locale)
+        case nil: nil
+        }
+        carrierRow.detail = [which, version.detail].compactMap { $0 }.joined(separator: " · ")
         carrierRow.problem = programs.carrierRuns ? version.problem : Copy.engineNothingRuns(bundle: bundle, locale: locale)
     }
     var nodeRow = EngineRow(id: .node, title: nodeProgram, detail: "", note: nodeFound ? setup.node : Copy.engineNotFound(bundle: bundle, locale: locale))
     if nodeFound {
         let version = versionLine(programs.nodeVersion, read: programs.versionsRead, program: nodeProgram, bundle: bundle, locale: locale)
         nodeRow.detail = version.detail ?? ""
-        nodeRow.problem = version.problem
+        // the engine crashes on a node older than it runs on: the row says so before the person finds it in a log
+        let tooOld = programs.nodeVersion.flatMap(parseNodeVersion).flatMap { $0.isSupported ? nil : Copy.engineNodeTooOld(minimum: nodeMinimumMajor, bundle: bundle, locale: locale) }
+        nodeRow.problem = tooOld ?? version.problem
     }
     return [
         carrierRow,

@@ -15,7 +15,7 @@ public func startSessionsHostCommand(settings: SetupSettings, carrier: String?, 
     let run = carrierProgram(carrier: carrier, node: settings.node, arguments: ["sessions-host"])
     return StartCommand(
         program: run.program, arguments: run.arguments, environment: environment,
-        processDir: places.sessions, logPath: places.sessionsStartLog, socketPath: places.sessionsSocket
+        processDir: places.sessions, logPath: places.sessionsStartLog, socketPath: places.sessionsSocket, node: settings.node.isEmpty ? nil : settings.node
     )
 }
 
@@ -48,6 +48,6 @@ public func sessionsHostNotice(missing: [String], bundle: Bundle? = nil, locale:
     let names = missing.formatted(.list(type: .and).locale(locale))
     let line = missing.contains("carrier")
         ? Copy.lifecycleSessionsServiceMissingCarrier(names: names, command: carrierInstallCommand.joined(separator: " "), bundle: bundle, locale: locale)
-        : Copy.lifecycleSessionsServiceMissingNode(names: names, bundle: bundle, locale: locale)
+        : Copy.lifecycleSessionsServiceMissingNode(names: names, minimum: nodeMinimumMajor, bundle: bundle, locale: locale)
     return SessionsHostNotice(title: Copy.lifecycleSessionsServiceCannotStart(bundle: bundle, locale: locale), line: line)
 }

@@ -1,8 +1,8 @@
 name: macOS bundle
 
-# build-app.sh and what the updater needs from the bundle (macos/scripts/check-app.sh), once per architecture the release ships (ADR 0051): a cold release build, ~10 min each, so it runs only for a change that can affect the packaging.
+# build-app.sh and what the updater needs from the bundle (macos/scripts/check-app.sh), once per architecture the release ships (ADR 0051), and the disk image the release makes of it (macos/make-dmg.sh, on the Apple Silicon one): a cold release build, ~10 min each, so it runs only for a change that can affect the packaging.
 # The two jobs run in parallel, and Intel is cross-compiled on the same Apple Silicon runner. They are two jobs and not a matrix: a skipped matrix job shows its name as the unresolved `${{ matrix.arch }}`.
-# The paths are what build-app.sh and check-app.sh read or write: the scripts, the package, the resources, the key, the fixtures, the notices and the workflows that run it. release.yml builds and checks the bundle again before anything reaches the tap or the update feed.
+# The paths are what build-app.sh, check-app.sh and make-dmg.sh read or write: the scripts, the engine's build, the package, the resources, the key, the fixtures, the notices and the workflows that run it. release.yml builds and checks the bundle again before anything reaches the tap or the update feed.
 # Only a pull request into main that is not a draft, or by hand on a branch; a push to main does not run it.
 on:
   pull_request:
@@ -10,6 +10,8 @@ on:
     types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - 'macos/build-app.sh'
+      - 'macos/make-dmg.sh'
+      - 'scripts/build-engine.sh'
       - 'macos/update-key.pub'
       - 'macos/Package.swift'
       - 'macos/Package.resolved'
@@ -37,8 +39,20 @@ jobs:
     if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     runs-on: macos-26
     timeout-minutes: 30
+    env:
+      CARRIER_REUSE_DIST: "1"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: pnpm
+      # The app carries the engine (ADR 0086): build-engine.sh builds it from the repo's own dependencies and this compiled dist.
+      - name: Compile the engine
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build
       # libghostty-vt is not in git: fetch-vt.sh downloads it (sha256 checked); build-app.sh runs it too, and this step shows a failed download as its own.
       - name: Fetch libghostty-vt
         working-directory: macos/terminal
@@ -47,6 +61,9 @@ jobs:
         working-directory: macos
         # no CARRIER_ARCH: this runner's own architecture
         run: scripts/check-app.sh
+      # The disk image of a release, from the dev bundle the check leaves in macos/Carrier.app: Finder is scripted on a runner here, so a layout that breaks shows before a release does.
+      - name: Disk image
+        run: ./macos/make-dmg.sh macos/Carrier.app "$RUNNER_TEMP/Carrier.dmg"
 
   x86_64:
     name: Bundle (x86_64)
@@ -55,8 +72,19 @@ jobs:
     timeout-minutes: 30
     env:
       CARRIER_ARCH: x86_64
+      CARRIER_REUSE_DIST: "1"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: pnpm
+      # The app carries the engine (ADR 0086): build-engine.sh builds it from the repo's own dependencies and this compiled dist.
+      - name: Compile the engine
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build
       # libghostty-vt is not in git: fetch-vt.sh downloads it (sha256 checked); build-app.sh runs it too, and this step shows a failed download as its own.
       - name: Fetch libghostty-vt
         working-directory: macos/terminal

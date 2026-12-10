@@ -38,7 +38,8 @@ A test that scans the sources reads every subfolder and fails when it scans fewe
 
 `build-app.sh` with no version makes the dev build, with a version the release build ([CONTRIBUTING](../CONTRIBUTING.md#developing-against-a-throwaway-folder)).
 `CarrierChannel` in the plist is `dev` or `release`; `isDevBuild` (`Carrier/App/AppDelegate.swift`) reads it, and a dev build has no `SUFeedURL`, so `AppUpdater.start` does not start the updater.
-`scripts/check-app.sh` asserts id, channel and missing feed for both; a new difference goes into `build-app.sh` and that script.
+A release embeds the engine (`Contents/Resources/engine`, no Node.js), a dev build only with `CARRIER_EMBED_ENGINE=1`; `carrierPath` finds it before Homebrew's ([lifecycle](../docs/macos/lifecycle.md#which-carrier-runs-and-under-which-node)).
+`scripts/check-app.sh` asserts id, channel, feed and engine for both; a new difference goes into `build-app.sh` and that script.
 
 ## Icons
 

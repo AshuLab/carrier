@@ -8,6 +8,7 @@ import Testing
 private struct QuietProbes: OnboardingToolProbes {
     func startServer() async -> Bool { false }
     func providers() async throws -> HostProviders { throw ControlError.closed }
+    func node() async -> OnboardingProgramAnswer { .missing }
     func git() async -> OnboardingProgramAnswer { .missing }
     func gh() async -> OnboardingProgramAnswer { .missing }
 }

@@ -8,18 +8,19 @@ import Testing
 @Test func theNoticeNamesWhatIsMissingAndWhereToFixIt() throws {
     let one = try #require(sessionsHostNotice(missing: ["carrier"], bundle: english.bundle, locale: english.locale))
     #expect(one.title == "The sessions service cannot start")
-    #expect(one.line == "The app did not find carrier. Run brew install ashulab/tap/carrier in Terminal.")
+    #expect(one.line == "The app did not find carrier. This app has no engine inside and Homebrew has none either: run brew install ashulab/tap/carrier in Terminal.")
     let both = try #require(sessionsHostNotice(missing: ["node", "carrier"], bundle: english.bundle, locale: english.locale))
     #expect(both.line.contains("node and carrier") && both.line.contains("brew install ashulab/tap/carrier"))
-    #expect(try #require(sessionsHostNotice(missing: ["node"], bundle: english.bundle, locale: english.locale)).line.contains("brew") == false)
+    let node = try #require(sessionsHostNotice(missing: ["node"], bundle: english.bundle, locale: english.locale)).line
+    #expect(node == "The app did not find node. Install Node.js 22 or newer from nodejs.org, then press Detect on the Server page in Settings.")
 }
 
 @Test func theNoticeIsSaidInSpanish() throws {
     let one = try #require(sessionsHostNotice(missing: ["carrier"], bundle: spanish.bundle, locale: spanish.locale))
     #expect(one.title == "El servicio de sesiones no puede iniciarse")
-    #expect(one.line == "La app no encontró carrier. Ejecuta brew install ashulab/tap/carrier en Terminal.")
+    #expect(one.line == "La app no encontró carrier. Esta app no trae el motor y Homebrew tampoco lo tiene: ejecuta brew install ashulab/tap/carrier en Terminal.")
     #expect(try #require(sessionsHostNotice(missing: ["node", "carrier"], bundle: spanish.bundle, locale: spanish.locale)).line.hasPrefix("La app no encontró node y carrier."))
-    #expect(try #require(sessionsHostNotice(missing: ["node"], bundle: spanish.bundle, locale: spanish.locale)).line == "La app no encontró node. Instálalo.")
+    #expect(try #require(sessionsHostNotice(missing: ["node"], bundle: spanish.bundle, locale: spanish.locale)).line == "La app no encontró node. Instala Node.js 22 o posterior desde nodejs.org y pulsa Detectar en la página Servidor de Ajustes.")
 }
 
 @Test func theOlderHostNoticeIsSaidInBothLanguages() {

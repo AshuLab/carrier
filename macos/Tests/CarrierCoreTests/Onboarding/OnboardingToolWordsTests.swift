@@ -35,6 +35,14 @@ import Testing
         #expect(detail(.claude, .serverUnavailable) == "")
     }
 
+    @Test func nodeSaysWhatItNeedsAndWhichVersionIsTooOld() {
+        #expect(detail(.node, .missing) == "Runs Carrier. Version 22 or newer. With nvm: nvm install 22.")
+        #expect(detail(.node, .tooOld(version: "20.11.0")) == "Version 20.11.0 is too old: 22 or newer is needed. With nvm: nvm install 22.")
+        #expect(detail(.node, .ready(OnboardingToolDetail(path: "/opt/homebrew/bin/node", version: "26.1.0"))) == "/opt/homebrew/bin/node · 26.1.0")
+        #expect(detail(.node, .tooOld(version: "20.11.0"), in: spanish) == "La versión 20.11.0 es demasiado antigua: hace falta la 22 o posterior. Con nvm: nvm install 22.")
+        #expect(detail(.node, .missing, in: spanish) == "Ejecuta Carrier. Versión 22 o posterior. Con nvm: nvm install 22.")
+    }
+
     @Test func theStateIsAWordInBothLanguages() {
         func word(_ status: OnboardingToolStatus, _ language: (bundle: Bundle, locale: Locale)) -> String? {
             onboardingToolStateWord(status, bundle: language.bundle, locale: language.locale)
@@ -42,6 +50,8 @@ import Testing
         #expect(word(.ready(OnboardingToolDetail()), english) == "Ready")
         #expect(word(.notSignedIn, english) == "Not signed in")
         #expect(word(.missing, english) == "Not installed")
+        #expect(word(.tooOld(version: "20.1.0"), english) == "Too old")
+        #expect(word(.tooOld(version: "20.1.0"), spanish) == "Demasiado antiguo")
         #expect(word(.serverUnavailable, english) == "Server not answering")
         #expect(word(.checking, english) == nil)
         #expect(word(.ready(OnboardingToolDetail()), spanish) == "Listo")
@@ -52,7 +62,7 @@ import Testing
 
     @Test func everyToolHasAName() {
         let names = OnboardingToolID.allCases.map { onboardingToolTitle($0, bundle: english.bundle, locale: english.locale) }
-        #expect(names == ["Claude Code", "Codex", "Antigravity", "git", "GitHub CLI"])
+        #expect(names == ["Claude Code", "Codex", "Antigravity", "Node.js", "git", "GitHub CLI"])
     }
 
     @Test func spanishDetailsAreTranslated() {

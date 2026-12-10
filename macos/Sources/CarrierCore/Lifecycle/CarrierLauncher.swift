@@ -55,6 +55,7 @@ public struct CarrierLauncher {
     /// One spawn and its wait; `exited` is whether the process ended, as against not opening its socket in time.
     private func attempt(_ command: StartCommand, name: String, bundle: Bundle?, locale: Locale) async -> (failure: LaunchFailure, exited: Bool)? {
         let log = URL(fileURLWithPath: command.logPath)
+        if let tooOld = await nodeTooOld(command, bundle: bundle, locale: locale) { return (LaunchFailure(reason: tooOld, tail: ""), false) }
         do {
             try prepareLogFolder(command)
             let process = try runner.spawnDetached(
@@ -73,6 +74,15 @@ public struct CarrierLauncher {
             FileHandle.standardError.write(Data("carrier: \(name) start failed: \(error)\n".utf8))
             return (LaunchFailure(reason: Copy.lifecycleStartFailedSpawn(name: name, reason: error.localizedDescription, bundle: bundle, locale: locale), tail: tail(of: log, bundle: bundle, locale: locale)), false)
         }
+    }
+
+    /// The engine needs Node.js `nodeMinimumMajor` or newer and the app brings none, so a `node` that says it is older is refused here, with its version, before the engine crashes on it
+    /// in a log line the person has to read. A `node` that does not answer or prints something else is left to the start, which says what went wrong.
+    private func nodeTooOld(_ command: StartCommand, bundle: Bundle?, locale: Locale) async -> String? {
+        guard let node = command.node else { return nil }
+        guard let run = try? await runner.run(ProcessCommand(program: node, arguments: ["--version"], environment: command.environment)), run.status == 0,
+              let version = parseNodeVersion(run.output), version.isSupported == false else { return nil }
+        return Copy.lifecycleNodeTooOld(minimum: nodeMinimumMajor, version: version.text, path: node, bundle: bundle, locale: locale)
     }
 
     /// The orchestrator folder is for the user only, as the engine makes it; the logs folder is inside it.

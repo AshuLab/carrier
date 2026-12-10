@@ -39,18 +39,23 @@ This is how the app is developed; it is not how it is installed.
 cd macos
 ./build-app.sh          # dev build wrapped in Carrier.app: "Carrier Dev", bundle id dev.ashulab.carrier.dev (its own settings), no updater, a DEV badge on the Dock icon and the sidebar's logo in pink with a "DEV MODE" badge; signed ad hoc
 ./build-app.sh --open   # same, then opens it
+CARRIER_EMBED_ENGINE=1 ./build-app.sh   # the dev build with the engine inside (Contents/Resources/engine), to try the app the way it is installed
 ./build-app.sh 1.2.3    # a release build: "Carrier", bundle id dev.ashulab.carrier, the updater, 1.2.3 as the version in the plist (0.1.0 for a dev build); the release workflow does this with the tag's version
 open Carrier.app
 ```
 
 `build-app.sh` also embeds Sparkle (`Contents/Frameworks/Sparkle.framework`, with an rpath so the app finds it) and, for a release build only, writes `SUFeedURL`, `SUPublicEDKey` (the content of `update-key.pub`) and `SUEnableAutomaticChecks` into the plist. A dev build gets `CarrierChannel=dev` instead (`isDevBuild` in the app).
 `CFBundleVersion`, the number Sparkle compares, is `X*10000 + Y*100 + Z` for the version given (1 when none is given); a minor or patch of 100 or more is refused.
+A release build always puts the engine inside the app, in `Contents/Resources/engine`, with no Node.js: the person's own, 22 or newer, runs it (`node <main.js>`, [lifecycle](../docs/macos/lifecycle.md#which-carrier-runs-and-under-which-node)).
+It calls `../scripts/build-engine.sh --platform darwin --arch arm64|x64` for the app's architecture (`CARRIER_ARCH`) before the compile, so a broken engine build fails in seconds, and copies the folder in before the signature, which seals it with the rest (`codesign --verify --deep --strict` passes).
+A dev build leaves it out and finds `carrier` in Homebrew, so the build of every day stays fast; `CARRIER_EMBED_ENGINE=1` puts it in a dev build too (the first run builds the engine, a few minutes with a cold pnpm store), and `CARRIER_ENGINE_DIR=<folder>` bundles a folder `build-engine.sh` already made instead of building one (`check-app.sh` and the release build many bundles from one engine); `CARRIER_REUSE_DIST=1` is passed on to `build-engine.sh` and skips its `pnpm build`.
+The app finds it first, before Homebrew's, and runs it under the `node` it detects; `CARRIER_REUSE_BUILD` only skips `swift build`, as before.
 The app starts Sparkle's updater and asks for a background check when it opens from a bundle that has `SUFeedURL`, never under `--fixture` or `--selftest`.
 It also writes `NSMicrophoneUsageDescription` (dictation's microphone prompt) and fails when it is missing or empty, as it does for a missing icon.
 FluidAudio and WhisperKit are linked by the `Carrier` target only, pinned with `exact:`, and so is `CarrierTerminal`, the repository's own terminal package (`terminal/`, built on libghostty-vt).
 libghostty-vt is not in git: `build-app.sh` and `scripts/test-ci.sh` run `terminal/fetch-vt.sh`, which downloads it with its sha256 checked, and it is linked statically, so the bundle has no extra resource bundle for it (the terminal sets `TERM=xterm-256color`).
 The libghostty-vt licence ships in `Contents/Resources/Licenses/libghostty-vt`.
-`scripts/check-app.sh` builds the app and asserts all of this (CI runs it on a pull request that touches the packaging, and the release workflow runs it before anything reaches the tap or the update feed).
+`scripts/check-app.sh` builds the app and asserts all of this, including that a release has the engine (its `main.js`, `VERSION`, the one native addon of the app's architecture), has no `claude-agent-sdk-*` platform package, no `node` binary and no symlink inside it, and that a dev build has it only with `CARRIER_EMBED_ENGINE=1` (CI runs it on a pull request that touches the packaging, and the release workflow runs it before anything reaches the tap or the update feed).
 `update-key.pub` holds the update key's public half (the private half is the repository secret `SPARKLE_PRIVATE_KEY`, see [releasing](../docs/releasing.md#4-the-update-key)); change it only to start a new key pair.
 The build number is that `CFBundleVersion`: the same version always gives the same number, and a build with no version is `1`, so a local build is older than any release.
 

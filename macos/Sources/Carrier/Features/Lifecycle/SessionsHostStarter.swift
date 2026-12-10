@@ -48,7 +48,9 @@ import Observation
         // the socket asked here and the one the start waits on are the same: the Carrier folder decides both
         let socket = command?.socketPath ?? sessionsSocketPath()
         let fixture = CommandLine.arguments.contains("--fixture")
+        // only the Homebrew `carrier` is upgraded by the app; the engine inside the app is the app's own version and comes with it
         let homebrews = carrier == homebrewCarrier
+        if SetupController.shared.source == .embedded { engineUpdate = .inApp } else if engineUpdate == .inApp { engineUpdate = .unknown }
         DispatchQueue.global().async {
             let answers = ControlClient.connect(path: socket) != nil
             DispatchQueue.main.async {

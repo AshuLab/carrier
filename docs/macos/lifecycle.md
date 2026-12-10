@@ -3,6 +3,23 @@
 How the app starts the engine and the sessions service, and replaces them when `carrier` is newer.
 How the app finds `carrier`, `node` and the `PATH` is on the [Server page](settings-server.md#what-the-app-chooses).
 
+## Which `carrier` runs, and under which `node`
+
+`carrierPath` looks in this order and takes the first that is there: the "use this carrier" value the person chose, **the engine inside the app**, then Homebrew's.
+The engine inside the app is `Contents/Resources/engine/dist/terminal/cli/main.js` (`embeddedCarrierPath`, given `Bundle.main.resourceURL` by `SetupController.bundledCarrier`, and nil when the file is not there, so a dev build made without it falls through to Homebrew's).
+`build-app.sh` puts it there for every release build, and for a dev build only with `CARRIER_EMBED_ENGINE=1`; the folder is made by `scripts/build-engine.sh` and has no Node.js.
+It is a `.js` file, so every start runs it as `node <main.js> …` with the `node` the app found (`carrierNeedsNode`, `carrierProgram`): the engine, the sessions service, `carrier config` and `carrier server` all do.
+`CarrierSource` says which of the three it is (`carrierSource`, `SetupController.source`): `own`, `embedded` or `homebrew`.
+
+The engine inside the app is the app's own version, so it is never upgraded by itself:
+- the `brew upgrade` of an older Homebrew `carrier` (`replaceIfOlder`, `homebrews`) runs only when Homebrew's is the one in use; with the engine inside the app the About page's Engine row says it comes with the app and updates with it (`EngineUpdateState.inApp`);
+- the comparison of the host's and the engine's version with the one `carrier --version` prints stays for all three, which is what restarts a host or an engine that is still the old app's after the app updated (below).
+
+Node.js has to be 22 or newer (`nodeMinimumMajor`, the engine's `engines`).
+Before it spawns, `CarrierLauncher` runs `node --version` of the node the app found (`StartCommand.node`) and, when it is older, does not start the engine or the sessions service: the alert says "Carrier needs Node.js 22 or newer, and the node the app found is 20.11.1 (/path/to/node)", and the log has the same line.
+A `node` that does not answer or prints something else is left to the start, which says what went wrong.
+The [first-run flow](onboarding.md#3-agents-and-programs) shows the same check as the Node.js row, and the Engine settings' `node` row says "Carrier needs Node.js 22 or newer" under a version that is older.
+
 ## Start Carrier
 
 ### The engine
@@ -27,18 +44,18 @@ That start at open is the preference "Start this Mac's server when the app opens
 It is not "Start Carrier when the app opens" (`engine.startOnOpen`, the engine, off by default): they are two switches about two programs.
 The [first-run flow](onboarding.md#3-agents-and-programs) makes the same check when it opens (`checkWithoutAlerts`, so the same switch and no alert at all, whether a tool is missing or the start fails) to ask the server which agents are installed, and reads the server as unavailable when it does not answer.
 `<folder>` is the Carrier folder: `CARRIER_HOME` from the app's own environment, else `~/.carrier`.
-The host needs `carrier`, found as above (and `node` only when it is a script), and nothing else: no config path, no engine config.
+The host needs `carrier`, found as above (and a `node` of 22 or newer whenever it is a script, which the engine inside the app is), and nothing else: no config path, no engine config.
 It runs `carrier sessions-host` (`node <carrier> sessions-host` for a script) with the same `PATH` and `CARRIER_HOME=<folder>`, in its own session, stdin from `/dev/null`, output in `<folder>/sessions/logs/app-start.log` (the `sessions/` folder with mode 0700), waits 15 seconds for the socket and shows an alert with the end of the log when the process exits first or the socket does not come; a `sessions.json` the host refuses (see [configuration](../configuration.md#sessions-configuration)) is shown that way, with the host's message naming the key.
 A second request while it starts does nothing, and under `--fixture` it never starts (the fake host answers).
 Because the folder comes from the app's environment, a build run from a terminal with `CARRIER_HOME=/tmp/scratch` starts its host in the scratch folder and never touches the real sessions in `~/.carrier` (the guide is in the [README](../../CONTRIBUTING.md#developing-against-a-throwaway-folder)).
 
-When `carrier` is missing (or `node`, when the carrier chosen with "Use another…" is a script) the app opens with no alert.
-The Sessions section of the sidebar and the Sessions home say what is missing ("The sessions service cannot start", "The app did not find carrier. Run brew install ashulab/tap/carrier in Terminal.") until the app finds it; coming back from Terminal (the app becoming active) looks for `carrier` on the disk again and starts the host, with no restart.
+When `carrier` is missing (an app with no engine inside, as a dev build is, and no Homebrew one), or `node` is (the engine inside the app and a chosen script need it), the app opens with no alert.
+The Sessions section of the sidebar and the Sessions home say what is missing ("The sessions service cannot start", "The app did not find carrier. This app has no engine inside and Homebrew has none either: run brew install ashulab/tap/carrier in Terminal." or "The app did not find node. Install Node.js 22 or newer from nodejs.org, then press Detect on the Server page in Settings.") until the app finds it; coming back from Terminal (the app becoming active) looks for `carrier` on the disk again and starts the host, with no restart.
 Creating a session while it is missing keeps the alert, which says the same as the notice, because there the person asked for something that cannot happen.
 
 ### Version checks and replacement
 
-When a host answers, the app asks the installed `carrier` for its version (`carrier --version`) once per launch, and not again while the Homebrew `carrier` file is the same one (`programStamp`: its path through the links, modification date and size, kept in the app's defaults with the version it printed), and compares it with the version in the host's hello (`CarrierCore/Lifecycle/HostReplacement.swift`, `hostReplacement`).
+When a host answers, the app asks the `carrier` in use for its version (`carrier --version`) once per launch, and not again while the Homebrew `carrier` file is the same one (`programStamp`: its path through the links, modification date and size, kept in the app's defaults with the version it printed), and compares it with the version in the host's hello (`CarrierCore/Lifecycle/HostReplacement.swift`, `hostReplacement`).
 If the host is older, no session is working or waiting for an approval and the sessions could be listed, the app stops it, waits up to 15 seconds for its socket to go and starts the installed one.
 If a session is working or waiting, it leaves the host running and the Sessions section, the Sessions home and every page of Settings say "The sessions service is older than Carrier", to restart it when the session finishes, because stopping a host closes its agents' processes and the work in them.
 A version that cannot be read on either side leaves the host alone and writes why to the app's stderr.
@@ -52,5 +69,6 @@ Known edges: an execution that starts between the last read and the stop is clos
 
 ## Where it lives in the code
 
+Where `carrier` is, which one it is and the engine inside the app are `CarrierCore/Lifecycle/SetupDetection.swift` (`carrierPath`, `embeddedCarrierPath`, `carrierSource`; `SetupDetectionTests`, pure, the embedded path is given), and the Node.js version is `NodeVersion.swift` (`parseNodeVersion`, `NodeVersionTests`: `v22.0.0`, `v21.9.0`, `v26.12.0` and what is not a version); the refusal of an old node is `CarrierLauncher` (`CarrierLauncherTests`).
 The decision and command line are in `CarrierCore/Lifecycle/StartCarrier.swift`; the sessions service's, with its notice, in `StartSessionsHost.swift`. The start itself (one at a time, the `configExists` the caller gives it, the wait for the socket or the exit, the retry when a tool is not found, the log's tail) is `CarrierStart` and `CarrierLauncher` (`CarrierLauncherTests`, fake `ProcessRunner` and `HostSocket`); `Carrier/Platform/SystemProcessRunner.swift` does the spawn, and the alert stays in `StartController`. `Carrier/Features/Lifecycle/SessionsHostStarter.swift` reuses the launcher and shows its alert. Tested on a real socket with a scripted engine (`EngineReplacementTests`).
 `CarrierCore/Connection/EngineLink.swift` reads the engine ([how](app-shell.md#how-the-app-reads-the-engine); `EngineLinkTests`).

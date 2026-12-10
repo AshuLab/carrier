@@ -3,8 +3,8 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// One tool of step 3: its icon, its name and what is known of it, and its state at the right. A tool that is missing or not signed in has under its words the command that fixes it
-/// in a field, with Copy and Open in Terminal.
+/// One tool of step 3: its icon, its name and what is known of it, and its state at the right. A tool that is missing, too old or not signed in has under its words the command that fixes it
+/// in a field, with Copy and Open in Terminal; Node.js has also its download page first.
 struct OnboardingToolRowView: View {
     let row: OnboardingToolRow
     let first: Bool
@@ -53,7 +53,7 @@ struct OnboardingToolRowView: View {
     private var tint: Color {
         switch row.status {
         case .ready: .green
-        case .notSignedIn, .serverUnavailable: .orange
+        case .notSignedIn, .tooOld, .serverUnavailable: .orange
         case .missing, .checking: .secondary
         }
     }
@@ -71,6 +71,10 @@ private struct OnboardingCommandLine: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Tokens.Space.s4) {
             HStack(spacing: Tokens.Space.s6) {
+                if let link = onboardingToolLink(row.id, row.status) {
+                    Button { NSWorkspace.shared.open(link) } label: { Label(Copy.onboardingNodeDownload(), icon: .externalLink) }
+                        .accessibilityLabel("\(Copy.onboardingNodeDownload()), \(name)")
+                }
                 Text(command).scaledFont(11.5, design: .monospaced).lineLimit(1).truncationMode(.middle).textSelection(.enabled)
                     .padding(.horizontal, Tokens.Space.s8).frame(height: SecondaryCapsuleButtonStyle.height)
                     .frame(maxWidth: .infinity, alignment: .leading)

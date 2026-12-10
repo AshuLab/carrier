@@ -55,15 +55,24 @@ The token is full control of the machine and so is an own device: keep `server.t
 
 ## A server with no screen
 
-On a Mac that nobody uses at the keyboard (a build machine), install Carrier with Homebrew (the command line is enough, [install](install.md)), then:
+On a Mac or a Linux box that nobody uses at the keyboard (a build machine), you need [Node.js](https://nodejs.org) 22 or newer and one file: `carrier-server-<version>-<platform>-<arch>.tar.gz` from [the release](https://github.com/AshuLab/carrier/releases/latest), with `<platform>` `darwin` or `linux` and `<arch>` `arm64` or `x64`.
+It holds the engine and a launcher, `bin/carrier`, and no Claude, Codex or Antigravity: install the ones the server will use on that machine and sign in to them.
+The launcher refuses with one line when `node` is missing or older than 22.
+Unpack it where it can stay (it runs from there), link `bin/carrier` onto your `PATH`, then:
 
 ```
-carrier server install --listen tailscale   # starts now, at every login and after a crash
+tar -xzf carrier-server-<version>-darwin-arm64.tar.gz
+ln -s "$PWD"/carrier-server-<version>/bin/carrier /usr/local/bin/carrier
+carrier server install --listen tailscale   # starts now, at every login and after a crash (macOS)
 carrier server status                       # the address and the token file
 carrier server logs -f                      # what it is doing
 ```
 
-and add its address from another Mac, with the token if that Mac is not on the same Tailscale account.
+On a Mac you can instead install Carrier with Homebrew (the command line is enough, [install](install.md)) and skip the tarball.
+To update a server from the tarball, unpack the new one beside the old, point the link at it and run `carrier server install` again.
+The tarball is made by `scripts/pack-server.sh` from the same engine folder that `Carrier.app` carries (`scripts/build-engine.sh`), and `scripts/check-engine.sh` runs it with a bare `PATH`.
+
+Then add its address from another Mac, with the token if that Mac is not on the same Tailscale account.
 Mind that a Mac starts the job at *login*, not at boot: with no one logged in (after a reboot with no automatic login) nothing runs.
 On Linux and Windows `install` and `uninstall` refuse (they are launchd's) and `start`, `stop`, `status` and `logs` are not tied to launchd (not tried there yet), so run `carrier server --listen …` from your own service manager; a unit or service of Carrier's own is not built.
 A server that is its own device of the tailnet, with tags and ACLs, is not built either (it needs an embedded Tailscale node).

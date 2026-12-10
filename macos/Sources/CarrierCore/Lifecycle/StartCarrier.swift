@@ -15,6 +15,8 @@ public struct StartCommand: Equatable, Sendable {
     public let processDir: String
     public let logPath: String
     public let socketPath: String
+    /// The `node` the app found, which runs it or is first on its `PATH`; nil when none was found. The launcher refuses to start under one that is too old (`nodeVersion`).
+    public var node: String? = nil
 
     public var logsDir: String { (logPath as NSString).deletingLastPathComponent }
 }
@@ -38,7 +40,7 @@ public func startCommand(settings: SetupSettings, carrier: String?, environment:
     let run = carrierProgram(carrier: carrier, node: settings.node, arguments: [])
     return StartCommand(
         program: run.program, arguments: run.arguments, environment: environment,
-        processDir: places.engine, logPath: places.engineStartLog, socketPath: places.controlSocket
+        processDir: places.engine, logPath: places.engineStartLog, socketPath: places.controlSocket, node: settings.node.isEmpty ? nil : settings.node
     )
 }
 

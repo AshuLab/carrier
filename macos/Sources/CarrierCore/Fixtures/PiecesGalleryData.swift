@@ -51,6 +51,8 @@ public enum PiecesGalleryData {
           C -- stuck --> F[needs-human]
         """
 
+    public static let brokenDiagram = "flowchart TD\n  A[Epic ready --> B[Engine"
+
     /// Longer than a block shows before it folds.
     public static let longCode = (1...40).map { "let value\($0) = \($0)" }.joined(separator: "\n")
 

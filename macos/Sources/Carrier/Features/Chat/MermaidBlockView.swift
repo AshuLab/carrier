@@ -11,9 +11,12 @@ struct MermaidBlockView: View {
 
     var body: some View {
         let image = mermaidImage(source, dark: scheme == .dark, accent: NSColor(theme.accent))
-        CodeBlockView(language: "Mermaid", code: source, drawing: image, problem: image == nil ? Copy.chatDiagramFailed() : nil, expand: {
-            viewer?.shown = image.map(DiagramViewer.Diagram.init)
-        })
+        let diagram: CodeBlockView.Diagram = if let image {
+            .image(image) { viewer?.shown = DiagramViewer.Diagram(image: image) }
+        } else {
+            .failed(Copy.chatDiagramFailed())
+        }
+        CodeBlockView(language: "Mermaid", code: source, diagram: diagram)
     }
 }
 
@@ -43,28 +46,46 @@ extension View {
     func viewsDiagrams() -> some View { modifier(ViewsDiagrams()) }
 }
 
-/// The diagram large: it opens fitted, the slider or a pinch zooms it and it scrolls.
+/// The diagram large: it opens fitted, the slider, shortcuts or a pinch zooms it and it scrolls.
 private struct DiagramSheet: View {
-    @Environment(\.windowSize) private var window
     @Environment(\.dismiss) private var dismiss
     let image: NSImage
     /// What the person chose; nil while it is as it opened.
     @State private var zoom: CGFloat?
+    @State private var viewport = CGSize.zero
     @GestureState private var pinch: CGFloat = 1
 
     var body: some View {
-        let size = sheetSize(windowWidth: window.width, windowHeight: window.height, maxWidth: 900)
-        let limits = diagramZoom(of: image.size, in: CGSize(width: size.width - 48, height: size.height - 96))
+        let padding = Tokens.Space.s24 * 2
+        let room = CGSize(width: max(0, viewport.width - padding), height: max(0, viewport.height - padding))
+        let limits = diagramZoom(of: image.size, in: room)
         let clamped = { (value: CGFloat) in min(max(value, limits.range.lowerBound), limits.range.upperBound) }
         let chosen = zoom ?? limits.fitted
         let shown = clamped(chosen * pinch)
+        let percent = "\(Int((shown * 100).rounded()))%"
         VStack(spacing: Tokens.Space.none) {
-            HStack {
-                Slider(value: Binding(get: { clamped(chosen) }, set: { zoom = $0 }), in: limits.range) { Text(Copy.chatDiagramZoom()) }.labelsHidden().frame(width: 180)
-                Spacer()
+            HStack(spacing: Tokens.Space.s8) {
+                IconButton(icon: .minus, name: Copy.chatDiagramZoomOut()) { zoom = clamped(chosen / 1.25) }
+                    .keyboardShortcut("-", modifiers: .command)
+                ValueSlider(
+                    value: Binding(get: { Double(clamped(chosen)) }, set: { zoom = CGFloat($0) }),
+                    range: Double(limits.range.lowerBound)...Double(limits.range.upperBound),
+                    shown: percent,
+                    name: Copy.chatDiagramZoom(),
+                    spoken: percent
+                )
+                .frame(width: 240)
+                IconButton(icon: .plus, name: Copy.chatDiagramZoomIn()) { zoom = clamped(chosen * 1.25) }
+                    .keyboardShortcut("=", modifiers: .command)
+                Button(Copy.chatDiagramFit()) { zoom = nil }
+                    .buttonStyle(SecondaryCapsuleButtonStyle()).controlSize(.small)
+                    .disabled(zoom == nil)
+                    .keyboardShortcut("0", modifiers: .command)
+                Spacer(minLength: 0)
                 IconButton(icon: .close, name: Copy.chatClose()) { dismiss() }.keyboardShortcut(.cancelAction)
             }
-            .padding(Tokens.Space.s12)
+            .padding(.horizontal, Tokens.Space.s16).padding(.vertical, Tokens.Space.s10)
+            Divider()
             ScrollView([.horizontal, .vertical]) {
                 Image(nsImage: image).resizable()
                     .frame(width: image.size.width * shown, height: image.size.height * shown)
@@ -72,12 +93,13 @@ private struct DiagramSheet: View {
                     .accessibilityLabel(image.accessibilityDescription ?? "")
             }
             .defaultScrollAnchor(.center)
+            .onGeometryChange(for: CGSize.self) { $0.size } action: { viewport = $0 }
             .gesture(
                 MagnifyGesture()
                     .updating($pinch) { value, state, _ in state = value.magnification }
                     .onEnded { zoom = clamped(chosen * $0.magnification) }
             )
         }
-        .frame(width: size.width, height: size.height)
+        .windowSheetSize(maxWidth: 900)
     }
 }

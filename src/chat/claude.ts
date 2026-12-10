@@ -1,5 +1,5 @@
 import { execFile, spawn } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { readFile, stat } from 'node:fs/promises';
 import { resolve as resolvePath } from 'node:path';
 import { query as sdkQuery, USAGE_LIMIT_ERROR_PREFIXES, type ModelInfo, type PermissionResult, type PermissionUpdate, type Query, type SDKMessage, type SDKUserMessage, type SlashCommand } from '@anthropic-ai/claude-agent-sdk';
 import { createScopedLogger } from '@ashulab/universal-logger';
@@ -26,6 +26,24 @@ const MCP_TOKEN_ENV = 'CARRIER_MCP_TOKEN';
 
 // What the model goes on working on while it runs (Carrier's rule, ADR 0056); any other `task_type` is a background process.
 const AGENT_WORK = new Set(['local_agent', 'local_workflow', 'in_process_teammate', 'remote_agent']);
+
+/** Limit on `--append-system-prompt-file` so a huge or non-regular file cannot stall the chat host. */
+const MAX_APPEND_PROMPT_BYTES = 256 * 1024;
+
+async function readAppendedPromptFile(folder: string, file: string): Promise<string | undefined> {
+  const target = resolvePath(folder, file);
+  try {
+    const info = await stat(target);
+    if (!info.isFile() || info.size > MAX_APPEND_PROMPT_BYTES) {
+      log.warn('claude --append-system-prompt-file skipped', { file, size: info.size, isFile: info.isFile() });
+      return undefined;
+    }
+    return await readFile(target, 'utf8');
+  } catch (error) {
+    log.warn('claude could not read --append-system-prompt-file', { file, error: String(error) });
+    return undefined;
+  }
+}
 
 /** The statuses of an MCP server that cannot be used (`pending` is still connecting, and is not a failure). */
 const MCP_DOWN = ['failed', 'needs-auth', 'disabled', 'disconnected'];
@@ -166,9 +184,9 @@ class ClaudeConversation implements ChatConversation {
       this.command = o.command;
       return child;
     });
-    // Claude Code drops its own `--append-system-prompt` flags when the SDK sends an `append`, so what the account appends travels in that value
+    // Claude Code drops its own `--append-system-prompt` flags when the SDK sends an `append`, so what the account appends goes first in that value, before Carrier's instructions (and any handoff).
     const { 'append-system-prompt': appended, 'append-system-prompt-file': appendedFile, ...otherArgs } = extraArgs;
-    const append = instructions === undefined ? undefined : [instructions, appendedFile && readFileSync(resolvePath(folder, appendedFile), 'utf8'), appended].filter(Boolean).join('\n\n');
+    const append = instructions === undefined ? undefined : [appendedFile ? await readAppendedPromptFile(folder, appendedFile) : undefined, appended, instructions].filter(Boolean).join('\n\n');
     this.query = deps.query({
       prompt: this.input.iterable,
       options: {

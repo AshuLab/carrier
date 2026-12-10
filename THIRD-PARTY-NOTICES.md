@@ -169,9 +169,9 @@ The texts of FluidAudio and of what it carries ship inside the app, in `Contents
 
 ## MermaidKit
 
-The Carrier app (`macos/Package.swift`, the `Carrier` target only) links the Swift package
-[MermaidKit](https://github.com/2389-research/MermaidKit), pinned to 2.12.1, to draw the Mermaid diagrams of a
-conversation. Copyright (c) 2026 Clint Ecker, under the MIT licence. Carrier does not modify it.
+The Carrier app (`macos/Package.swift`, the `Carrier` target only) links the Swift package [MermaidKit](https://github.com/2389-research/MermaidKit), pinned to 2.12.1, to draw the Mermaid diagrams of a conversation.
+Copyright (c) 2026 Clint Ecker, under the MIT licence.
+Carrier does not modify it.
 Its text ships inside the app, in `Contents/Resources/Licenses/MermaidKit`.
 
 ## WhisperKit

@@ -3278,6 +3278,18 @@ public enum Copy {
         String(localized: "chatDiagramZoom", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func chatDiagramZoomIn(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatDiagramZoomIn", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatDiagramZoomOut(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatDiagramZoomOut", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatDiagramFit(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatDiagramFit", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func chatAlertNote(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "chatAlertNote", bundle: bundle ?? carrierResources, locale: locale)
     }

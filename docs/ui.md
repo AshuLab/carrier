@@ -292,7 +292,7 @@ Use for: the facts of a card that opens on a row: a path or branch cut in the mi
 
 ### CodeBlockView
 Kind: Cards · File: `macos/Sources/CarrierUI/Cards/CodeBlockView.swift` · Web: `<CodeBlockView>`
-Takes: `name`, `file`, `code`, `copyText`, `isDiff`, `runs`, `diffLines`, `monospace`, `foldAfter`, `spare`, `drawing` (the image the code draws), `problem` (why there is none, in the header), `expand` (show the drawing large).
+Takes: `name`, `file`, `code`, `copyText`, `isDiff`, `runs`, `diffLines`, `monospace`, `foldAfter`, `spare`, `diagram` (`.image(NSImage, expand: () -> Void)` when drawn, or `.failed(String)` when not).
 States: normal; a diff; folded (a long block under Show more lines); with a drawing (Diagram or Code, and Expand; the drawing shrinks to fit, 360 pt tall at most); a drawing that failed (the code, and why); hover (Copy shows, live).
 Use for: a fenced block of an agent's message, coloured by what each piece of code is, and the raw text of a tool or of a failed turn. Not for: a line of output (that is `MonoLines`).
 

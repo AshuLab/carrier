@@ -857,7 +857,7 @@ private struct ScratchEngine {
     }
 }
 
-// `harnessModels` (docs/adr/server/0079): the fixture host lists the golden models for an Antigravity account in its home and refuses with the code the service throws when it has none.
+// `harnessModels` (docs/adr/server/0079 and 0084): the fixture host lists the golden models for an Antigravity account in its home and refuses with the code the service throws when it has none.
 @Test func theFixtureHostListsTheGoldenAgyModelsOnlyWithAnAgyAccount() throws {
     let server = try FixtureServer(fixtures: fixtures)
     defer { server.stop() }

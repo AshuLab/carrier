@@ -1479,7 +1479,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
   const modelsKept = new Map<HarnessModelsHarness, { at: number; rev: string; models: Promise<HarnessModelsReply> }>();
 
   /**
-   * The models of a harness as a role names them (`harnessModels`, [ADR 0079](../../docs/adr/server/0079-a-host-says-its-own-models-and-accounts.md)), from its own CLI run here with the binary of the first account of that harness whose binary is found and the
+   * The models of a harness as a role names them (`harnessModels`, [ADR 0079](../../docs/adr/server/0079-a-host-says-its-own-models-and-accounts.md) and [ADR 0084](../../docs/adr/server/0084-the-models-of-antigravity-that-a-role-names-come-from-the-host-even-now-that-the-chat-serves-antigravity.md)), from its own CLI run here with the binary of the first account of that harness whose binary is found and the
    * environment the host runs chats with. Answers from what it kept for this revision; refuses with a code when no account can run, the CLI fails or does not answer in time, or it lists no model.
    */
   const harnessModels = async ({ harness }: { harness: HarnessModelsHarness }): Promise<HarnessModelsReply> => {

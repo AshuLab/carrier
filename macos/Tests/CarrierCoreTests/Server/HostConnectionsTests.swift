@@ -496,7 +496,7 @@ private func accountsJSON(_ name: String, label: String, icon: String, color: St
     #expect(await until { host.offers?.identity(of: "claude").label == "Hand" })
 }
 
-// The models of Antigravity: the host runs its own CLI and says them (docs/adr/server/0079, `harnessModels`); the app runs nothing and keeps them by host.
+// The models of Antigravity: the host runs its own CLI and says them (docs/adr/server/0079 and 0084, `harnessModels`); the app runs nothing and keeps them by host.
 
 private func modelsJSON(_ ids: [String]) -> String { "[" + ids.map { #"{"id":"\#($0)","label":"Label of \#($0)"}"# }.joined(separator: ",") + "]" }
 private func accountsWithAgy(label: String, agyFound: Bool = true) -> String {

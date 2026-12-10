@@ -37543,6 +37543,74 @@
         }
       }
     },
+    "notificationSessionChildNeedsAttentionBody": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A session it started waits for an approval"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una sesión que inició espera una aprobación"
+          }
+        }
+      }
+    },
+    "notificationSessionFailedPreparationBody": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It could not start"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No pudo empezar"
+          }
+        }
+      }
+    },
+    "notificationSessionFailedTitle %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ failed"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ falló"
+          }
+        }
+      }
+    },
+    "notificationSessionFailedTurnBody": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Its turn ended in an error"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Su turno terminó con un error"
+          }
+        }
+      }
+    },
     "notificationSessionNeedsAttentionBody": {
       "extractionState": "manual",
       "localizations": {
@@ -37747,19 +37815,70 @@
         }
       }
     },
+    "notificationsChatFailed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Failed"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Falló"
+          }
+        }
+      }
+    },
+    "notificationsChatFailedDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A session could not start, or its turn ended in an error"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una sesión no pudo empezar, o su turno terminó con un error"
+          }
+        }
+      }
+    },
+    "notificationsChatFailedLabel": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chat failed"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chat falló"
+          }
+        }
+      }
+    },
     "notificationsChatNeedsAttentionDetail": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A session waits for an approval"
+            "value": "A session, or one it started, waits for an approval or an answer"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Una sesión espera una aprobación"
+            "value": "Una sesión, o una que inició, espera una aprobación o una respuesta"
           }
         }
       }
@@ -37906,13 +38025,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The Dock icon counts the epics that need a person and the sessions that wait for an approval"
+            "value": "The Dock icon counts what waits for you: epics that need a person or are ready for test, and sessions that wait for an approval"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El icono del Dock cuenta los epics que necesitan a una persona y las sesiones que esperan una aprobación"
+            "value": "El icono del Dock cuenta lo que te espera: epics que necesitan a una persona o están listos para probar, y sesiones que esperan una aprobación"
           }
         }
       }
@@ -60199,13 +60318,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The Dock icon counts what needs a person"
+            "value": "The Dock icon counts what waits for you"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El icono del Dock cuenta lo que necesita a una persona"
+            "value": "El icono del Dock cuenta lo que te espera"
           }
         }
       }

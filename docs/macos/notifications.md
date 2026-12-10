@@ -22,16 +22,19 @@ Two feeds reach it (`Carrier/App/AppDelegate.swift`): the engine's states (`reac
 | An epic needs a person | `needsYou` | an epic becomes `needs_human` | the epic |
 | An epic is ready for test | `readyForTest` | an epic enters the ready-for-test list | the epic |
 | A problem | `problem` | the snapshot's `problem` text appears or changes; GitHub starts refusing a watched repo; Carrier stops and the app did not ask for it | the window |
-| A session needs attention | `chatNeedsAttention` | a live session goes from working to waiting for an approval or an answer | the session |
-| A session is done | `chatDone` | a live session goes from working to idle | the session |
+| A session needs attention | `chatNeedsAttention` | a live session goes from working to waiting for an approval or an answer; or a session it started (a delegation) begins to wait | the session |
+| A session failed | `chatFailed` | an idle session that did not have one now has a failure: the host could not prepare it, or its last turn ended in an error (`lastOutcome` of the host's list) | the session |
+| A session is done | `chatDone` | a live session goes from working to idle with no failure | the session |
 | Keep awake ended | none | Keep awake stops by itself (battery, timer) | nothing |
 
 An archived session, one the list did not have before and any other change of state say nothing.
+A turn the person interrupts is not a failure.
 
 ## What the Dock shows
 
-The badge (`notify.dockBadge`) is the count of what waits for a person now: epics that need one plus live sessions waiting for an approval (`dockBadgeCount`).
+The badge (`notify.dockBadge`) is the count of what waits for a person now (`dockBadgeCount`): the epics that need one, the epics ready for test, the live sessions waiting for an approval or an answer and the sessions they started that wait.
 It follows the state, not the notifications, so it drops as soon as the person answers.
+A session that failed is told but not counted: it stays failed until the person writes to it again, and one that is left alone would hold the number up for good.
 
 ## How they are delivered
 

@@ -14,7 +14,8 @@ extension AppPreferences {
             readyForTest: value(Preference.notifyReadyForTest),
             problem: value(Preference.notifyProblem),
             chatNeedsAttention: value(Preference.notifyChatNeedsAttention),
-            chatDone: value(Preference.notifyChatDone)
+            chatDone: value(Preference.notifyChatDone),
+            chatFailed: value(Preference.notifyChatFailed)
         )
     }
 

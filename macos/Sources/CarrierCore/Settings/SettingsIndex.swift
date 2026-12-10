@@ -142,7 +142,7 @@ struct IndexBuilder {
             return page(.notifications, "carrier", "notificationsGroupCarrier", [
                 ("needs-attention", "notificationsNeedsAttention", "notificationsNeedsAttentionDetail"), ("ready-for-test", "notificationsReady", "notificationsReadyDetail"),
                 ("a-problem", "notificationsProblem", "notificationsProblemDetail"),
-            ]) + page(.notifications, "chat", "notificationsGroupChat", [("needs-attention", "notificationsNeedsAttention", "notificationsChatNeedsAttentionDetail"), ("done", "notificationsChatDone", "notificationsChatDoneDetail")])
+            ]) + page(.notifications, "chat", "notificationsGroupChat", [("needs-attention", "notificationsNeedsAttention", "notificationsChatNeedsAttentionDetail"), ("done", "notificationsChatDone", "notificationsChatDoneDetail"), ("failed", "notificationsChatFailed", "notificationsChatFailedDetail")])
                 + page(.notifications, "delivery", "notificationsGroupDelivery", [
                     ("only-when-carrier-is-not-in-front", "notificationsOnlyAway", "notificationsOnlyAwayDetail"),
                     ("dock-badge", "notificationsDock", "settingsIndexNotificationsDockBadgeDetail"), ("play-a-sound", "notificationsSound", "notificationsSoundDetail"),

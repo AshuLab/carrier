@@ -13,6 +13,8 @@ public struct NotificationsPage: Equatable, Sendable {
     public let chatNeedsAttentionLabel: String
     public let chatDone: PageRowText
     public let chatDoneLabel: String
+    public let chatFailed: PageRowText
+    public let chatFailedLabel: String
     public let onlyAway: PageRowText
     public let dock: PageRowText
     public let sound: PageRowText
@@ -35,7 +37,8 @@ public func notificationsPage(bundle: Bundle? = nil, locale: Locale = .current) 
     // the chat's "Needs attention" is worded as the Carrier one: the title is the same, the line under it is its own
     let chat = (
         row(Copy.notificationsNeedsAttention(bundle: bundle, locale: locale), Copy.notificationsChatNeedsAttentionDetail(bundle: bundle, locale: locale)),
-        row(Copy.notificationsChatDone(bundle: bundle, locale: locale), Copy.notificationsChatDoneDetail(bundle: bundle, locale: locale)))
+        row(Copy.notificationsChatDone(bundle: bundle, locale: locale), Copy.notificationsChatDoneDetail(bundle: bundle, locale: locale)),
+        row(Copy.notificationsChatFailed(bundle: bundle, locale: locale), Copy.notificationsChatFailedDetail(bundle: bundle, locale: locale)))
     let delivery = (
         row(Copy.notificationsOnlyAway(bundle: bundle, locale: locale), Copy.notificationsOnlyAwayDetail(bundle: bundle, locale: locale)),
         row(Copy.notificationsDock(bundle: bundle, locale: locale), Copy.notificationsDockDetail(bundle: bundle, locale: locale)),
@@ -50,6 +53,7 @@ public func notificationsPage(bundle: Bundle? = nil, locale: Locale = .current) 
         needsAttention: carrier.0, ready: carrier.1, problem: carrier.2,
         chatNeedsAttention: chat.0, chatNeedsAttentionLabel: Copy.notificationsChatNeedsAttentionLabel(bundle: bundle, locale: locale),
         chatDone: chat.1, chatDoneLabel: Copy.notificationsChatDoneLabel(bundle: bundle, locale: locale),
+        chatFailed: chat.2, chatFailedLabel: Copy.notificationsChatFailedLabel(bundle: bundle, locale: locale),
         onlyAway: delivery.0, dock: delivery.1, sound: delivery.2, remind: delivery.3, quiet: delivery.4, from: delivery.5, until: delivery.6,
         checking: Copy.notificationsChecking(bundle: bundle, locale: locale),
         openSystemSettings: Copy.notificationsOpenSystemSettings(bundle: bundle, locale: locale), allow: Copy.notificationsAllow(bundle: bundle, locale: locale),

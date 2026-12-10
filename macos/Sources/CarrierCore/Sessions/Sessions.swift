@@ -7,6 +7,11 @@ public enum SessionState: Hashable {
     case working, waiting, idle, done
 }
 
+/// Why an idle session stopped on a failure and waits for the person: the host could not prepare it, or its last turn ended in an error.
+public enum SessionStop: Hashable {
+    case preparation, turn
+}
+
 /// What a session is for the person, in the groups of "By state" and in the filter: the five ways of being in their hands or out of them.
 /// A session that asks for a permission or an answer is blocked (`needsYou`); one that answered and has not been opened since is `unread`;
 /// one that was seen and is open in the host is `idle`; one whose agent the host closed (nobody asked about it for ten minutes, or the host
@@ -153,6 +158,10 @@ public struct SessionRow: Equatable {
     public var pullRequest: SessionPullRequest?
     /// What the agent waits for after its turn ended: the session is working while some of it is agent work, and a process does not hold it.
     public var background: [BackgroundTask]
+    /// Why it stopped on a failure, nil for one that did not; only an idle session has one.
+    public var failure: SessionStop?
+    /// How many of the sessions it started wait for an approval or an answer.
+    public var childrenWaiting: Int
     /// Where the lists place it while it works: the time its turn began, held still (`WorkingOrder`), and nil otherwise, when its last activity does.
     public var orderedAt: Date?
 
@@ -206,7 +215,8 @@ public struct SessionRow: Equatable {
         id: String, title: String, workspace: String, agent: String, state: SessionState, updatedAt: Date, archived: Bool = false, snoozedUntil: Date? = nil, branch: String? = nil, branchFrom: String? = nil,
         folder: String = "", base: String? = nil, providers: [String] = [], titled: Bool = true, kept: Bool = false, deleteAt: Date? = nil,
         lastMessage: String? = nil, turns: Int = 0, model: String? = nil, reportsActivity: Bool = false, asleep: Bool = false, unread: Bool = false,
-        diff: SessionDiff? = nil, pullRequest: SessionPullRequest? = nil, background: [BackgroundTask] = [], orderedAt: Date? = nil
+        diff: SessionDiff? = nil, pullRequest: SessionPullRequest? = nil, background: [BackgroundTask] = [], orderedAt: Date? = nil,
+        failure: SessionStop? = nil, childrenWaiting: Int = 0
     ) {
         self.id = id
         self.title = title
@@ -228,6 +238,7 @@ public struct SessionRow: Equatable {
         (self.asleep, self.unread) = (asleep, unread)
         (self.diff, self.pullRequest, self.background) = (diff, pullRequest, background)
         self.orderedAt = orderedAt
+        (self.failure, self.childrenWaiting) = (failure, childrenWaiting)
     }
 }
 

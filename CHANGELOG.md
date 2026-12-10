@@ -6,9 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- A notification when a chat session fails: it could not start, or its turn ended in an error (switch: Failed, in Settings › Notifications). Before, such a session was told as done, or not at all. A session started by another session that begins to wait for an approval is told too.
+
 ### Changed
 
 - Every kind of notification is on by default, including A problem and a session that is Done; each still has its own switch in Settings › Notifications. The map of what the app notifies is in `docs/macos/notifications.md`.
+- The Dock badge counts everything that waits for you: epics that need a person, epics ready for test, sessions that wait for an approval and the sessions they started that wait.
 - A Claude or Antigravity session is titled with the title its provider gives it in the first turn, instead of the first line of your message, with no text generator to set up. The order is now your Rename, the provider's title, the text generator's and, last, the first line. Codex gives none, so its sessions keep using the generator. Regenerate title still writes over it.
 
 ### Fixed

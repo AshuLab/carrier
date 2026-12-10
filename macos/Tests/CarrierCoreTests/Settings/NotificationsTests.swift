@@ -382,8 +382,8 @@ private let banners = NotificationDelivery(style: .banners, soundOn: true)
 
 // the chat sessions
 
-private func session(_ id: String, _ state: SessionState, archived: Bool = false) -> SessionRow {
-    SessionRow(id: id, title: "Session \(id)", workspace: "w", agent: "a", state: state, updatedAt: Date(timeIntervalSince1970: 0), archived: archived)
+private func session(_ id: String, _ state: SessionState, archived: Bool = false, failure: SessionStop? = nil, childrenWaiting: Int = 0) -> SessionRow {
+    SessionRow(id: id, title: "Session \(id)", workspace: "w", agent: "a", state: state, updatedAt: Date(timeIntervalSince1970: 0), archived: archived, failure: failure, childrenWaiting: childrenWaiting)
 }
 
 private let chatDoneOn = NotificationKinds(chatDone: true)
@@ -397,6 +397,37 @@ private let chatDoneOn = NotificationKinds(chatDone: true)
     #expect(englishChatNotifications(from: [session("1", .working)], to: [session("1", .idle)], kinds: NotificationKinds(chatDone: false)).isEmpty)
     #expect(englishChatNotifications(from: [session("1", .working)], to: [session("1", .idle)], kinds: chatDoneOn).map(\.title) == ["Session 1 is done"])
     #expect(englishChatNotifications(from: [session("1", .working)], to: [session("1", .idle)], kinds: chatDoneOn).map(\.body) == ["The agent finished its turn"])
+}
+
+@Test func aSessionThatStopsOnAFailureSaysSoOnceAndIsNotDone() {
+    let turn = englishChatNotifications(from: [session("1", .working)], to: [session("1", .idle, failure: .turn)])
+    #expect(turn == [EpicNotification(title: "Session 1 failed", body: "Its turn ended in an error", session: "1")])
+    let start = englishChatNotifications(from: [session("1", .working)], to: [session("1", .idle, failure: .preparation)])
+    #expect(start == [EpicNotification(title: "Session 1 failed", body: "It could not start", session: "1")])
+    // the same failure again says nothing, and a new failure after a turn that ran is a new notification
+    #expect(englishChatNotifications(from: [session("1", .idle, failure: .turn)], to: [session("1", .idle, failure: .turn)]).isEmpty)
+    #expect(englishChatNotifications(from: [session("1", .idle, failure: .turn)], to: [session("1", .working)]).isEmpty)
+    #expect(englishChatNotifications(from: [session("1", .working)], to: [session("1", .idle, failure: .turn)]).count == 1)
+    // each of its two switches silences what it owns: Done does not tell a failure, Failed does not tell a finish
+    let failedOff = NotificationKinds(chatFailed: false)
+    #expect(englishChatNotifications(from: [session("1", .working)], to: [session("1", .idle, failure: .turn)], kinds: failedOff).isEmpty)
+    #expect(englishChatNotifications(from: [session("1", .working)], to: [session("1", .idle)], kinds: failedOff).map(\.title) == ["Session 1 is done"])
+    #expect(englishChatNotifications(from: [session("1", .working)], to: [session("1", .idle, failure: .turn)], kinds: NotificationKinds(chatDone: false)).map(\.title) == ["Session 1 failed"])
+    // an archived one and one seen for the first time say nothing
+    #expect(englishChatNotifications(from: [session("1", .working)], to: [session("1", .idle, archived: true, failure: .turn)]).isEmpty)
+    #expect(englishChatNotifications(from: [], to: [session("2", .idle, failure: .turn)]).isEmpty)
+}
+
+@Test func aSessionWhoseChildStartsToWaitNeedsAttentionWhileItsOwnStateDoesNotChange() {
+    let due = englishChatNotifications(from: [session("1", .working)], to: [session("1", .working, childrenWaiting: 1)])
+    #expect(due == [EpicNotification(title: "Session 1 needs attention", body: "A session it started waits for an approval", session: "1")])
+    // another child waiting adds one; the same count, or fewer, says nothing
+    #expect(englishChatNotifications(from: [session("1", .working, childrenWaiting: 1)], to: [session("1", .working, childrenWaiting: 2)]).count == 1)
+    #expect(englishChatNotifications(from: [session("1", .working, childrenWaiting: 1)], to: [session("1", .working, childrenWaiting: 1)]).isEmpty)
+    #expect(englishChatNotifications(from: [session("1", .working, childrenWaiting: 2)], to: [session("1", .working, childrenWaiting: 1)]).isEmpty)
+    // the session itself waiting is one notification, not two
+    #expect(englishChatNotifications(from: [session("1", .working)], to: [session("1", .waiting, childrenWaiting: 1)]).count == 1)
+    #expect(englishChatNotifications(from: [session("1", .working)], to: [session("1", .working, childrenWaiting: 1)], kinds: NotificationKinds(chatNeedsAttention: false)).isEmpty)
 }
 
 @Test func anyOtherChangeOfASessionSaysNothing() {
@@ -446,6 +477,26 @@ private let chatDoneOn = NotificationKinds(chatDone: true)
     watcher.react(toSessions: [session("1", .waiting)])
     #expect(centre.posted.count == 2)
     #expect(centre.sounds == [true, false])
+}
+
+@Test func theDockBadgeAlsoCountsWhatIsReadyForTestAndTheChildrenThatWait() {
+    let epics = snapshot([epic(1, .needsHuman), epic(2)], done: [ready(3), ready(4)])
+    let sessions = [session("1", .waiting, childrenWaiting: 1), session("2", .working, childrenWaiting: 2), session("3", .idle, archived: true, childrenWaiting: 5), session("4", .idle, failure: .turn)]
+    // one epic that needs a person, two ready for test, one session that waits and three children that wait; an archived session and a failure are not counted
+    #expect(dockBadgeCount(snapshot: epics, sessions: sessions) == 1 + 2 + 1 + 3)
+    #expect(dockBadgeCount(snapshot: snapshot(done: [ready(3)]), sessions: []) == 1)
+}
+
+@Test func aWatcherRemindsOfAChildThatStillWaitsAsItDoesOfASession() {
+    let centre = FakeCentre()
+    var time = Date(timeIntervalSince1970: 1_000)
+    let watcher = NotificationWatcher(centre: centre, reminder: { .quarterHour }, now: { time }, bundle: english.bundle, locale: english.locale)
+    watcher.react(toSessions: [session("1", .working)])
+    watcher.react(toSessions: [session("1", .working, childrenWaiting: 1)])
+    #expect(centre.posted == [["Session 1 needs attention"]])
+    time = time.addingTimeInterval(901)
+    watcher.remind()
+    #expect(centre.posted == [["Session 1 needs attention"], ["Session 1 needs attention"]])
 }
 
 @Test func theDockBadgeCountsEpicsThatNeedAPersonPlusSessionsWaitingForAnApproval() {

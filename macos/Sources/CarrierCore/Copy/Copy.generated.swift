@@ -14220,6 +14220,18 @@ public enum Copy {
         String(localized: "notificationsChatDoneLabel", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func notificationsChatFailedLabel(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "notificationsChatFailedLabel", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func notificationsChatFailed(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "notificationsChatFailed", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func notificationsChatFailedDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "notificationsChatFailedDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func notificationsOnlyAway(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "notificationsOnlyAway", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -15371,6 +15383,22 @@ public enum Copy {
 
     public static func notificationChatDoneBody(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "notificationChatDoneBody", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func notificationSessionChildNeedsAttentionBody(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "notificationSessionChildNeedsAttentionBody", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func notificationSessionFailedTurnBody(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "notificationSessionFailedTurnBody", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func notificationSessionFailedPreparationBody(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "notificationSessionFailedPreparationBody", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func notificationSessionFailedTitle(title: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "notificationSessionFailedTitle \(title)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func notificationReadyTitle(repo: String, issue: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {

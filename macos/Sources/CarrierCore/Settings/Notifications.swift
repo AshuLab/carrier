@@ -39,13 +39,16 @@ public struct NotificationKinds: Equatable {
     public var chatNeedsAttention: Bool
     /// A chat session finished its turn; on until turned off.
     public var chatDone: Bool
+    /// A chat session could not start, or its turn ended in an error; on until turned off.
+    public var chatFailed: Bool
 
-    public init(needsYou: Bool = true, readyForTest: Bool = true, problem: Bool = true, chatNeedsAttention: Bool = true, chatDone: Bool = true) {
+    public init(needsYou: Bool = true, readyForTest: Bool = true, problem: Bool = true, chatNeedsAttention: Bool = true, chatDone: Bool = true, chatFailed: Bool = true) {
         self.needsYou = needsYou
         self.readyForTest = readyForTest
         self.problem = problem
         self.chatNeedsAttention = chatNeedsAttention
         self.chatDone = chatDone
+        self.chatFailed = chatFailed
     }
 }
 
@@ -58,6 +61,19 @@ private func needsAttention(_ epic: PanelEpic, bundle: Bundle?, locale: Locale) 
 private func needsAttention(_ row: SessionRow, bundle: Bundle?, locale: Locale) -> EpicNotification {
     let title = Copy.notificationSessionNeedsAttentionTitle(title: row.title, bundle: bundle, locale: locale)
     return EpicNotification(title: title, body: Copy.notificationSessionNeedsAttentionBody(bundle: bundle, locale: locale), session: row.id)
+}
+
+private func childNeedsAttention(_ row: SessionRow, bundle: Bundle?, locale: Locale) -> EpicNotification {
+    let title = Copy.notificationSessionNeedsAttentionTitle(title: row.title, bundle: bundle, locale: locale)
+    return EpicNotification(title: title, body: Copy.notificationSessionChildNeedsAttentionBody(bundle: bundle, locale: locale), session: row.id)
+}
+
+private func failedNotification(_ row: SessionRow, _ failure: SessionStop, bundle: Bundle?, locale: Locale) -> EpicNotification {
+    let body = switch failure {
+    case .preparation: Copy.notificationSessionFailedPreparationBody(bundle: bundle, locale: locale)
+    case .turn: Copy.notificationSessionFailedTurnBody(bundle: bundle, locale: locale)
+    }
+    return EpicNotification(title: Copy.notificationSessionFailedTitle(title: row.title, bundle: bundle, locale: locale), body: body, session: row.id)
 }
 
 /// The one Settings sends from "Send a test": it shows even while the window is in front.
@@ -114,28 +130,37 @@ public func remindersDue(needing: Set<String>, lastNotified: [String: Date], eve
     return needing.filter { key in lastNotified[key].map { now.timeIntervalSince($0) >= TimeInterval(every.rawValue) } ?? false }.sorted()
 }
 
-/// The notifications that `new` earns against `previous`, the chat sessions listed before and now: a live session that was working
-/// and now waits for an approval (Needs attention) or is idle (Done). A session `previous` did not list, an archived one and any
-/// other change say nothing; with no `previous` it only seeds. A kind whose switch is off in `kinds` is not notified.
+/// The notifications that `new` earns against `previous`, the chat sessions listed before and now, for a person to act on:
+/// - a live session that was working and now waits for an approval or an answer, or one that started another session which now waits (Needs attention);
+/// - one that stopped on a failure it did not have before: its preparation failed or its turn ended in an error (Failed);
+/// - one that was working and is idle without a failure (Done).
+/// A session `previous` did not list, an archived one and any other change say nothing; with no `previous` it only seeds. A kind whose
+/// switch is off in `kinds` is not notified.
 public func chatNotifications(
     from previous: [SessionRow]?, to new: [SessionRow], kinds: NotificationKinds = NotificationKinds(), bundle: Bundle? = nil, locale: Locale = .current
 ) -> [EpicNotification] {
     guard let previous else { return [] }
-    let before = Dictionary(previous.map { ($0.id, $0.state) }, uniquingKeysWith: { first, _ in first })
+    let before = Dictionary(previous.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
     return new.compactMap { row in
-        guard row.archived == false, before[row.id] == .working else { return nil }
+        guard row.archived == false, let was = before[row.id] else { return nil }
+        if let failure = row.failure {
+            return was.failure == nil && kinds.chatFailed ? failedNotification(row, failure, bundle: bundle, locale: locale) : nil
+        }
         switch row.state {
-        case .waiting where kinds.chatNeedsAttention: return needsAttention(row, bundle: bundle, locale: locale)
-        case .idle where kinds.chatDone: return doneNotification(row, bundle: bundle, locale: locale)
-        default: return nil
+        case .waiting where was.state == .working && kinds.chatNeedsAttention: return needsAttention(row, bundle: bundle, locale: locale)
+        case .idle where was.state == .working && kinds.chatDone: return doneNotification(row, bundle: bundle, locale: locale)
+        default:
+            return row.childrenWaiting > was.childrenWaiting && kinds.chatNeedsAttention ? childNeedsAttention(row, bundle: bundle, locale: locale) : nil
         }
     }
 }
 
-/// What the Dock icon counts: the epics that need a person plus the live chat sessions waiting for an approval. No snapshot (Carrier
-/// not running) counts no epics.
+/// What the Dock icon counts: what waits for a person now. The epics that need one and the ones ready for test, the live chat sessions waiting
+/// for an approval and the sessions they started that wait. No snapshot (Carrier not running) counts no epics.
 public func dockBadgeCount(snapshot: PanelSnapshot?, sessions: [SessionRow]) -> Int {
-    (snapshot?.epics.filter { $0.status == .needsHuman }.count ?? 0) + sessions.filter { $0.state == .waiting && $0.archived == false }.count
+    let epics = (snapshot?.epics.filter { $0.status == .needsHuman }.count ?? 0) + (snapshot?.done.count ?? 0)
+    let live = sessions.filter { $0.archived == false }
+    return epics + live.filter { $0.state == .waiting }.count + live.reduce(0) { $0 + $1.childrenWaiting }
 }
 
 /// The notifications that `new` earns against `previous`: an epic that needs a person now and did not in `previous`, and one
@@ -249,7 +274,10 @@ public final class NotificationWatcher {
             for epic in previous?.epics ?? [] where epic.status == .needsHuman { found["epic \(epic.repo)#\(epic.issue)"] = needsAttention(epic, bundle: bundle, locale: locale) }
         }
         if kinds.chatNeedsAttention {
-            for row in previousSessions ?? [] where row.state == .waiting && row.archived == false { found["session \(row.id)"] = needsAttention(row, bundle: bundle, locale: locale) }
+            for row in previousSessions ?? [] where row.archived == false {
+                if row.state == .waiting { found["session \(row.id)"] = needsAttention(row, bundle: bundle, locale: locale) }
+                else if row.childrenWaiting > 0 { found["children \(row.id)"] = childNeedsAttention(row, bundle: bundle, locale: locale) }
+            }
         }
         return found
     }

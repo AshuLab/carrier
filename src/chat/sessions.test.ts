@@ -295,7 +295,17 @@ test('a conversation over several turns: events come in order after the cursor, 
   expect(conversation.sent).toEqual(['first line\nsecond line', 'again']);
   expect(sessions.list({}).sessions[0]!.title).toBe('first line'); // the title is the first message's
   // the list says how it went: the last words of the agent on one line, the finished turns and the model of the last
-  expect(sessions.list({}).sessions[0]).toMatchObject({ lastMessage: 'Hello there', turns: 1, model: 'haiku' });
+  expect(sessions.list({}).sessions[0]).toMatchObject({ lastMessage: 'Hello there', turns: 1, model: 'haiku', lastOutcome: 'ok' });
+});
+
+test('the list says how the last turn ended, so a client can tell an idle session that failed from one that finished', async () => {
+  const { sessions, conversation, id } = await openOne();
+  sessions.send({ sessionId: id, text: 'hi' });
+  conversation.emit({ kind: 'error', text: 'The account ran out' }, { kind: 'turn_end', outcome: 'error' });
+  expect(sessions.list({}).sessions[0]).toMatchObject({ state: 'idle', lastOutcome: 'error' });
+  sessions.send({ sessionId: id, text: 'again' });
+  conversation.emit({ kind: 'assistant', text: 'Done' }, { kind: 'turn_end', outcome: 'ok' });
+  expect(sessions.list({}).sessions[0]).toMatchObject({ lastOutcome: 'ok' });
 });
 
 test('what a subagent said is not the last words of the agent, and its calls are not the turn\'s', async () => {
@@ -316,7 +326,7 @@ test('what a subagent said is not the last words of the agent, and its calls are
 
 test('the list has the words of the agent on one line, cut, and nothing for a session it has not answered', async () => {
   const { sessions, conversation, id } = await openOne();
-  expect(sessions.list({}).sessions[0]).toMatchObject({ lastMessage: null, turns: 0, model: null });
+  expect(sessions.list({}).sessions[0]).toMatchObject({ lastMessage: null, turns: 0, model: null, lastOutcome: null });
   sessions.send({ sessionId: id, text: 'hi' });
   conversation.emit({ kind: 'assistant', text: `first\n\n  second ${'x'.repeat(400)}` }, { kind: 'turn_end', outcome: 'ok' });
   const { lastMessage } = sessions.list({}).sessions[0]!;

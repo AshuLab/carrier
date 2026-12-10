@@ -80,8 +80,9 @@ private let l = spanish.locale
     #expect([page.groupCarrier, page.groupChat, page.groupDelivery] == ["Carrier", "Chat", "Entrega"])
     #expect(page.needsAttention == PageRowText(title: "Requiere atención", detail: "Un epic se detuvo y espera a una persona"))
     // the chat's switch has its own line and its own spoken label under the same title
-    #expect(page.chatNeedsAttention == PageRowText(title: "Requiere atención", detail: "Una sesión espera una aprobación") && page.chatNeedsAttentionLabel == "El chat requiere atención")
+    #expect(page.chatNeedsAttention == PageRowText(title: "Requiere atención", detail: "Una sesión, o una que inició, espera una aprobación o una respuesta") && page.chatNeedsAttentionLabel == "El chat requiere atención")
     #expect(page.chatDone.title == "Terminado" && page.chatDoneLabel == "Chat terminado")
+    #expect(page.chatFailed == PageRowText(title: "Falló", detail: "Una sesión no pudo empezar, o su turno terminó con un error") && page.chatFailedLabel == "Chat falló")
     #expect(page.remind.detail == "Mientras un epic o una sesión sigue necesitando atención. Listo para probar y Terminado nunca recuerdan")
     #expect(page.quiet.title == "Horas de silencio" && page.from.title == "Desde" && page.until.title == "Hasta")
     #expect([page.checking, page.openSystemSettings, page.allow, page.sendTest] == ["Comprobando…", "Abrir Ajustes del Sistema", "Permitir", "Enviar una prueba"])
@@ -90,8 +91,9 @@ private let l = spanish.locale
 @Test func theNotificationsPageSaysTheSameEnglishAsBefore() {
     let page = notificationsPage(bundle: english.bundle, locale: english.locale)
     #expect(page.needsAttention == PageRowText(title: "Needs attention", detail: "An epic stopped and waits for a person"))
-    #expect(page.chatNeedsAttention == PageRowText(title: "Needs attention", detail: "A session waits for an approval") && page.chatNeedsAttentionLabel == "Chat needs attention")
-    #expect(page.dock.detail == "The Dock icon counts the epics that need a person and the sessions that wait for an approval")
+    #expect(page.chatNeedsAttention == PageRowText(title: "Needs attention", detail: "A session, or one it started, waits for an approval or an answer") && page.chatNeedsAttentionLabel == "Chat needs attention")
+    #expect(page.chatFailed == PageRowText(title: "Failed", detail: "A session could not start, or its turn ended in an error") && page.chatFailedLabel == "Chat failed")
+    #expect(page.dock.detail == "The Dock icon counts what waits for you: epics that need a person or are ready for test, and sessions that wait for an approval")
     #expect(page.quiet.detail == "No banner and no sound: notifications wait in the Notification Center")
     #expect(page.checking == "Checking…" && page.openSystemSettings == "Open System Settings")
 }

@@ -9,6 +9,7 @@
   "appearance.textSize": { "type": "int", "default": 100, "page": "appearance" },
   "appearance.iconWeight": { "type": "double", "default": 1.5, "page": "appearance" },
   "appearance.iconSet": { "values": ["tabler", "lucide", "sfSymbols"], "swift": "IconSet", "default": "tabler", "page": "appearance" },
+  "appearance.fileIconSet": { "values": ["material", "catppuccin", "symbols", "charmed"], "swift": "FileIconSet", "default": "material", "page": "appearance" },
   "appearance.density": { "values": ["compact", "comfortable"], "swift": "Density", "default": "comfortable", "page": "appearance" },
   "appearance.theme": { "values": ["carrier", "graphite", "ocean", "forest", "sunset", "paper", "rose", "lavender", "midnight", "solarized", "nord", "gruvbox", "dracula", "tokyoNight", "catppuccin", "oneDark", "monokai", "rosePine", "everforest", "ayu", "kanagawa", "flexoki", "vitesse", "synthwave", "cobalt2", "zenburn", "vesper", "crimson", "obsidian", "matrix", "cyberpunk", "shadesOfPurple"], "swift": "Theme", "default": "carrier", "page": "appearance" },
   "appearance.accent": { "type": "string", "optional": true, "page": "appearance" },

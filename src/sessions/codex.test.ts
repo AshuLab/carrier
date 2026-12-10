@@ -32,6 +32,8 @@ function replay(lines: Line[]) {
   let cursor = 0;
   const ids = new Map<number, number>(); // the recording's request id -> the adapter's
   const seen = { written: [] as Line[], unexpected: [] as string[] };
+  /** What the server answers to a request the recording has no line for, by method: the result it gives. */
+  const answers: Record<string, (params: any) => unknown> = { 'thread/read': () => ({ thread: { agentNickname: null } }) };
   let listener: (line: string) => void = () => {};
   let exited: () => void = () => {};
   const play = (message: Line) => listener(JSON.stringify(message));
@@ -79,6 +81,9 @@ function replay(lines: Line[]) {
       } else if (message.method === 'thread/resume' && message.params.threadId === 'unknown') {
         play({ id: message.id, error: { code: -32600, message: 'no rollout found' } });
         return;
+      } else if (message.method !== undefined && answers[message.method] !== undefined) {
+        play({ id: message.id, result: answers[message.method]!(message.params) });
+        return;
       } else {
         seen.unexpected.push(text);
         return;
@@ -87,17 +92,17 @@ function replay(lines: Line[]) {
     },
   };
   advance();
-  return { transport, seen };
+  return { transport, seen, answers };
 }
 
 const deps = (transport: CodexTransport, over: Partial<CodexChatDeps> = {}): CodexChatDeps => ({ resolve: (command) => command ?? '/bin/codex', loggedIn: async () => true, spawn: () => transport, mcpWaitMs: 0, ...over });
 const mcp = { serverName: 'carrier-sessions', url: 'http://127.0.0.1:1/mcp', token: 'secret-token' };
 const openWith = async (lines: Line[], args: { resume?: string; options?: Record<string, string>; mcp?: typeof mcp & { tools?: string[] }; instructions?: string; child?: boolean } = {}) => {
-  const { transport, seen } = replay(lines);
+  const { transport, seen, answers } = replay(lines);
   const conversation = await codexChatRunner(deps(transport)).open({ folder: '/work', env: { A: 'b' }, ...args });
   const events: ChatEvent[] = [];
   conversation.onEvent((event) => events.push(event));
-  return { conversation, events, seen, transport };
+  return { conversation, events, seen, transport, answers };
 };
 /** Sends a message and resolves with the events of that turn. */
 async function turn(conversation: ChatConversation, events: ChatEvent[], text: string) {
@@ -370,6 +375,410 @@ test('the notifications of another thread (a subagent) neither end the turn nor 
   expect(events.slice(from)).toMatchObject([{ kind: 'delta', text: 'main text' }, { kind: 'turn_end', outcome: 'ok', usage: {} }]);
 });
 
+// Subagents and background terminals, as Codex 0.175.0 sends them (recorded by hand from a real run: a `subAgentActivity` item for a spawn, the child's own thread
+// beside the main one, `thread/backgroundTerminals/list` after a turn that left a command running).
+const child = 'child-thread';
+const call = 'call-spawn';
+const spawned = (kind = 'started', over: Line = {}) => ({ method: 'item/started', params: { threadId, item: { type: 'subAgentActivity', id: call, kind, agentThreadId: child, agentPath: '/root/list_directory', ...over } } });
+const said = (events: ChatEvent[], from: number) => events.slice(from);
+
+test('the handshake asks for the experimental API: the background terminals are its', async () => {
+  const { seen } = await openWith(main);
+  expect(seen.written.find((m) => m.method === 'initialize')!.params.capabilities).toEqual({ experimentalApi: true });
+});
+
+test('a subagent: the spawn is a call that returns and a task that runs; its thread\'s items carry the call, and its turn ends the task with what it last said', async () => {
+  const { events, transport } = await openWith(main);
+  const from = events.length;
+  transport.play(spawned());
+  transport.play(spawned()); // the same activity comes again as `item/completed`
+  expect(said(events, from)).toEqual([
+    { kind: 'tool_start', callId: call, tool: 'Agent', arg: '{"description":"list directory"}' },
+    { kind: 'tool_end', callId: call, tool: 'Agent', status: 'ok' },
+    { kind: 'task', callId: call, taskId: child, state: 'started', text: 'list directory', background: true },
+    { kind: 'background', tasks: [{ id: child, kind: 'subagent', description: 'list directory', agentWork: true }] },
+  ]);
+  const mark = events.length;
+  transport.play({ method: 'turn/started', params: { threadId: child, turn: { id: 'child-turn' } } });
+  transport.play({ method: 'item/started', params: { threadId: child, item: { type: 'commandExecution', id: 'c1', command: 'ls', status: 'inProgress', processId: null } } });
+  transport.play({ method: 'item/agentMessage/delta', params: { threadId: child, itemId: 'm', delta: 'not shown' } });
+  transport.play({ method: 'item/completed', params: { threadId: child, item: { type: 'commandExecution', id: 'c1', command: 'ls', status: 'completed', exitCode: 0, aggregatedOutput: 'a\nb' } } });
+  transport.play({ method: 'item/completed', params: { threadId: child, item: { type: 'agentMessage', id: 'm', text: 'two files' } } });
+  transport.play({ method: 'thread/tokenUsage/updated', params: { threadId: child, tokenUsage: { last: { totalTokens: 50, inputTokens: 40 } } } });
+  transport.play({ method: 'turn/completed', params: { threadId: child, turn: { id: 'child-turn', status: 'completed' } } });
+  expect(said(events, mark)).toMatchObject([
+    { kind: 'tool_start', callId: 'c1', tool: 'command', arg: 'ls', parentCallId: call },
+    { kind: 'task', callId: call, taskId: child, state: 'progress', lastTool: 'command', tools: 1 },
+    { kind: 'tool_end', callId: 'c1', status: 'ok', output: ['a', 'b'], parentCallId: call },
+    { kind: 'assistant', text: 'two files', parentCallId: call },
+    { kind: 'task', callId: call, taskId: child, state: 'completed', tools: 1, tokens: 50, summary: 'two files' },
+    { kind: 'background', tasks: [] },
+  ]);
+  // a late `completed` of the same child says nothing more
+  const after = events.length;
+  transport.play({ method: 'item/started', params: { threadId, item: { type: 'subAgentActivity', id: 'subagent-completed-x', kind: 'completed', agentThreadId: child, agentPath: '/root/list_directory' } } });
+  expect(said(events, after)).toEqual([]);
+});
+
+test('a subagent\'s turn ending does not end the main turn, and its tokens are not the main turn\'s', async () => {
+  const { events, transport } = await openWith(main);
+  transport.play(spawned());
+  transport.play({ method: 'thread/tokenUsage/updated', params: { threadId: child, tokenUsage: { last: { totalTokens: 50, inputTokens: 40 } } } });
+  transport.play({ method: 'turn/completed', params: { threadId: child, turn: { id: 'child-turn', status: 'completed' } } });
+  expect(events.some((e) => e.kind === 'turn_end')).toBe(false);
+  transport.play({ method: 'turn/completed', params: { threadId, turn: { id: 't', status: 'completed' } } });
+  expect(events.at(-1)).toMatchObject({ kind: 'turn_end', usage: {} });
+  expect(events.at(-1)).not.toHaveProperty('usage.inputTokens');
+});
+
+test('what a thread says before the call that spawned it is held and told once the spawn names it; a thread that no spawn names says nothing', async () => {
+  const { events, transport } = await openWith(main);
+  const from = events.length;
+  transport.play({ method: 'item/completed', params: { threadId: child, item: { type: 'agentMessage', id: 'm', text: 'early words' } } });
+  transport.play({ method: 'item/completed', params: { threadId: 'stranger', item: { type: 'agentMessage', id: 'x', text: 'not ours' } } });
+  expect(said(events, from)).toEqual([]);
+  transport.play(spawned());
+  expect(said(events, from).map((e) => e.kind)).toEqual(['tool_start', 'tool_end', 'task', 'assistant', 'background']);
+  expect(said(events, from).find((e) => e.kind === 'assistant')).toMatchObject({ text: 'early words', parentCallId: call });
+});
+
+test('a subagent that a collab call names (older servers) is a subagent too, with its prompt as the brief, and `agentsStates` ends it', async () => {
+  const { events, transport } = await openWith(main);
+  const from = events.length;
+  const collab = (type: 'item/started' | 'item/completed', tool: string, over: Line = {}) => ({ method: type, params: { threadId, item: { type: 'collabAgentToolCall', id: 'spawn-1', tool, status: type === 'item/started' ? 'inProgress' : 'completed', senderThreadId: threadId, receiverThreadIds: [], prompt: 'Read the logs\nand summarise', agentsStates: {}, ...over } } });
+  transport.play(collab('item/started', 'spawnAgent'));
+  transport.play(collab('item/completed', 'spawnAgent', { receiverThreadIds: [child], agentsStates: { [child]: { status: 'running' } } }));
+  expect(said(events, from)).toMatchObject([
+    { kind: 'tool_start', callId: 'spawn-1', tool: 'Agent', arg: '{"prompt":"Read the logs\\nand summarise"}' },
+    { kind: 'task', callId: 'spawn-1', taskId: child, state: 'started', text: 'Read the logs' },
+    { kind: 'tool_end', callId: 'spawn-1', tool: 'Agent', status: 'ok' },
+    { kind: 'background', tasks: [{ id: child, agentWork: true }] },
+  ]);
+  const mark = events.length;
+  transport.play(collab('item/completed', 'wait', { id: 'wait-1', agentsStates: { [child]: { status: 'errored', message: 'it broke' } } }));
+  expect(said(events, mark)).toMatchObject([{ kind: 'tool_end', callId: 'wait-1', tool: 'wait' }, { kind: 'task', taskId: child, state: 'failed', summary: 'it broke' }, { kind: 'background', tasks: [] }]);
+});
+
+test('a subagent that takes a new turn after it ended runs again', async () => {
+  const { events, transport } = await openWith(main);
+  transport.play(spawned());
+  transport.play({ method: 'turn/completed', params: { threadId: child, turn: { id: 'one', status: 'completed' } } });
+  const from = events.length;
+  transport.play({ method: 'turn/started', params: { threadId: child, turn: { id: 'two' } } });
+  expect(said(events, from)).toMatchObject([{ kind: 'task', taskId: child, state: 'started' }, { kind: 'background', tasks: [{ id: child }] }]);
+});
+
+test('stopTask interrupts the subagent\'s own turn; its end is the `stopped` of its task', async () => {
+  const { conversation, events, seen, transport, answers } = await openWith(main);
+  answers['turn/interrupt'] = () => ({});
+  transport.play(spawned());
+  transport.play({ method: 'turn/started', params: { threadId: child, turn: { id: 'child-turn' } } });
+  await conversation.stopTask!(child);
+  expect(seen.written.find((m) => m.method === 'turn/interrupt' && m.params.threadId === child)!.params).toEqual({ threadId: child, turnId: 'child-turn' });
+  transport.play({ method: 'turn/completed', params: { threadId: child, turn: { id: 'child-turn', status: 'interrupted' } } });
+  expect(events.find((e) => e.kind === 'task' && e.state === 'stopped')).toMatchObject({ taskId: child });
+});
+
+const running = (id: string, over: Line = {}) => ({ type: 'commandExecution', id, command: 'sleep 300', status: 'inProgress', processId: '4242', ...over });
+
+test('a command still running when the turn ends is a background terminal, as `thread/backgroundTerminals/list` says; the list is asked once the turn has ended', async () => {
+  const { events, seen, transport, answers } = await openWith(main);
+  answers['thread/backgroundTerminals/list'] = () => ({ data: [{ itemId: 'cmd', processId: '4242', command: 'sleep 300', cwd: '/work' }], nextCursor: null });
+  transport.play({ method: 'item/started', params: { threadId, item: running('cmd') } });
+  const from = events.length;
+  transport.play({ method: 'turn/completed', params: { threadId, turn: { id: 't', status: 'completed' } } });
+  expect(events.at(-1)).toMatchObject({ kind: 'turn_end' }); // the end does not wait for the list
+  await vi.waitFor(() => expect(events.at(-1)).toMatchObject({ kind: 'background' }));
+  expect(seen.written.find((m) => m.method === 'thread/backgroundTerminals/list')!.params).toEqual({ threadId });
+  expect(events.at(-1)).toEqual({ kind: 'background', tasks: [{ id: '4242', kind: 'unified_exec', description: 'sleep 300', agentWork: false }] });
+  expect(said(events, from).filter((e) => e.kind === 'process')).toEqual([]);
+});
+
+test('a turn with no command left running asks for no list', async () => {
+  const { events, seen, transport } = await openWith(main);
+  transport.play({ method: 'item/started', params: { threadId, item: running('cmd') } });
+  transport.play({ method: 'item/completed', params: { threadId, item: running('cmd', { status: 'completed', exitCode: 0 }) } });
+  transport.play({ method: 'turn/completed', params: { threadId, turn: { id: 't', status: 'completed' } } });
+  expect(seen.written.map((m) => m.method)).not.toContain('thread/backgroundTerminals/list');
+  expect(events.some((e) => e.kind === 'background')).toBe(false);
+});
+
+test('a background terminal that ends on its own is a `process` record, and leaves the background', async () => {
+  const { events, transport, answers } = await openWith(main);
+  answers['thread/backgroundTerminals/list'] = () => ({ data: [{ itemId: 'cmd', processId: '4242', command: 'sleep 300', cwd: '/work' }] });
+  transport.play({ method: 'item/started', params: { threadId, item: running('cmd') } });
+  transport.play({ method: 'turn/completed', params: { threadId, turn: { id: 't', status: 'completed' } } });
+  await vi.waitFor(() => expect(events.at(-1)).toMatchObject({ kind: 'background' }));
+  const from = events.length;
+  transport.play({ method: 'item/completed', params: { threadId, item: running('cmd', { status: 'completed', exitCode: 0, durationMs: 1500 }) } });
+  expect(said(events, from)).toMatchObject([{ kind: 'tool_end', callId: 'cmd', status: 'ok' }, { kind: 'process', taskId: '4242', state: 'completed', taskType: 'unified_exec', text: 'sleep 300', ms: 1500 }, { kind: 'background', tasks: [] }]);
+  const failed = events.length;
+  transport.play({ method: 'item/started', params: { threadId, item: running('cmd2', { processId: '77' }) } });
+  answers['thread/backgroundTerminals/list'] = () => ({ data: [{ itemId: 'cmd2', processId: '77', command: 'sleep 300', cwd: '/work' }] });
+  transport.play({ method: 'turn/completed', params: { threadId, turn: { id: 't2', status: 'completed' } } });
+  await vi.waitFor(() => expect(events.at(-1)).toMatchObject({ kind: 'background', tasks: [{ id: '77' }] }));
+  transport.play({ method: 'item/completed', params: { threadId, item: running('cmd2', { processId: '77', status: 'failed', exitCode: 1 }) } });
+  expect(said(events, failed).find((e) => e.kind === 'process')).toMatchObject({ taskId: '77', state: 'failed' });
+});
+
+test('a command the list no longer names ended with no `item/completed`: it is not a background terminal, and one that was is a stopped record', async () => {
+  const { events, transport, answers } = await openWith(main);
+  answers['thread/backgroundTerminals/list'] = () => ({ data: [{ itemId: 'a', processId: '1', command: 'one', cwd: '/' }] });
+  transport.play({ method: 'item/started', params: { threadId, item: running('a', { processId: '1', command: 'one' }) } });
+  transport.play({ method: 'item/started', params: { threadId, item: running('b', { processId: '2', command: 'two' }) } });
+  transport.play({ method: 'turn/completed', params: { threadId, turn: { id: 't', status: 'completed' } } });
+  await vi.waitFor(() => expect(events.at(-1)).toMatchObject({ kind: 'background', tasks: [{ id: '1' }] }));
+  expect((events.at(-1) as { tasks: unknown[] }).tasks).toHaveLength(1);
+  // the next turn: nothing is listed any more
+  answers['thread/backgroundTerminals/list'] = () => ({ data: [] });
+  transport.play({ method: 'turn/completed', params: { threadId, turn: { id: 't2', status: 'completed' } } });
+  await vi.waitFor(() => expect(events.at(-1)).toEqual({ kind: 'background', tasks: [] }));
+  expect(events.find((e) => e.kind === 'process')).toMatchObject({ taskId: '1', state: 'stopped' });
+});
+
+test('stopTask terminates a terminal with its thread and process id, and its record is `stopped`', async () => {
+  const { conversation, events, seen, transport, answers } = await openWith(main);
+  answers['thread/backgroundTerminals/list'] = () => ({ data: [{ itemId: 'cmd', processId: '4242', command: 'sleep 300', cwd: '/work' }] });
+  answers['thread/backgroundTerminals/terminate'] = () => ({ terminated: true });
+  transport.play({ method: 'item/started', params: { threadId, item: running('cmd') } });
+  transport.play({ method: 'turn/completed', params: { threadId, turn: { id: 't', status: 'completed' } } });
+  await vi.waitFor(() => expect(events.at(-1)).toMatchObject({ kind: 'background' }));
+  await conversation.stopTask!('4242');
+  expect(seen.written.find((m) => m.method === 'thread/backgroundTerminals/terminate')!.params).toEqual({ threadId, processId: '4242' });
+  expect(events.slice(-2)).toMatchObject([{ kind: 'process', taskId: '4242', state: 'stopped' }, { kind: 'background', tasks: [] }]);
+  // the item Codex then completes says nothing more of it
+  const from = events.length;
+  transport.play({ method: 'item/completed', params: { threadId, item: running('cmd', { status: 'failed', exitCode: 143 }) } });
+  expect(said(events, from).map((e) => e.kind)).toEqual(['tool_end']);
+});
+
+test('a terminal started by a subagent names the subagent as the task that launched it; unloading a thread ends its terminals', async () => {
+  const { events, transport, answers } = await openWith(main);
+  answers['thread/backgroundTerminals/list'] = () => ({ data: [{ itemId: 'cmd', processId: '4242', command: 'sleep 300', cwd: '/work' }] });
+  transport.play(spawned());
+  transport.play({ method: 'item/started', params: { threadId: child, item: running('cmd') } });
+  transport.play({ method: 'turn/completed', params: { threadId: child, turn: { id: 'child-turn', status: 'completed' } } });
+  await vi.waitFor(() => expect(events.at(-1)).toMatchObject({ kind: 'background', tasks: [{ id: '4242' }] })); // the subagent's own end comes first, with none
+  expect(events.at(-1)).toEqual({ kind: 'background', tasks: [{ id: '4242', kind: 'unified_exec', description: 'sleep 300', agentWork: false, parentTaskId: child }] });
+  const from = events.length;
+  transport.play({ method: 'thread/closed', params: { threadId: child } });
+  expect(said(events, from)).toMatchObject([{ kind: 'process', taskId: '4242', state: 'stopped', parentTaskId: child }, { kind: 'background', tasks: [] }]);
+});
+
+
+const call1 = { threadId, turnId: 't' };
+const edit = (over: Line = {}) => ({ type: 'fileChange', id: 'patch-1', status: 'inProgress', changes: [{ path: '/work/a.txt', kind: { type: 'add' }, diff: 'one\ntwo\n' }], ...over });
+
+test('a file change is an `apply_patch` call for each file: its start names the file, its end has the diff the app reads, an added or deleted file as all plus or minus lines', async () => {
+  const { events, transport } = await openWith(main);
+  const from = events.length;
+  transport.play({ method: 'item/started', params: { threadId, item: edit() } });
+  transport.play({ method: 'item/completed', params: { threadId, item: edit({ status: 'completed' }) } });
+  const changes = [
+    { path: '/work/a.txt', kind: { type: 'update', move_path: null }, diff: '@@ -1,2 +1,2 @@\n-one\n+uno\n two\n' },
+    { path: '/work/b.txt', kind: { type: 'delete' }, diff: 'bye\n' },
+    { path: '/work/c.txt', kind: { type: 'update', move_path: '/work/d.txt' }, diff: '' },
+  ];
+  transport.play({ method: 'item/started', params: { threadId, item: edit({ id: 'patch-2', changes }) } });
+  transport.play({ method: 'item/completed', params: { threadId, item: edit({ id: 'patch-2', status: 'completed', changes }) } });
+  expect(said(events, from)).toEqual([
+    { kind: 'tool_start', callId: 'patch-1', tool: 'apply_patch', arg: '/work/a.txt' },
+    { kind: 'tool_end', callId: 'patch-1', tool: 'apply_patch', output: ['+one', '+two'], status: 'ok' },
+    { kind: 'tool_start', callId: 'patch-2:0', tool: 'apply_patch', arg: '/work/a.txt' },
+    { kind: 'tool_start', callId: 'patch-2:1', tool: 'apply_patch', arg: '/work/b.txt' },
+    { kind: 'tool_start', callId: 'patch-2:2', tool: 'apply_patch', arg: '/work/c.txt → /work/d.txt' },
+    { kind: 'tool_end', callId: 'patch-2:0', tool: 'apply_patch', output: ['@@ -1,2 +1,2 @@', '-one', '+uno', ' two'], status: 'ok' },
+    { kind: 'tool_end', callId: 'patch-2:1', tool: 'apply_patch', output: ['-bye'], status: 'ok' },
+    { kind: 'tool_end', callId: 'patch-2:2', tool: 'apply_patch', output: [], status: 'ok' },
+  ]);
+  // declined: the call failed; one whose start had no changes starts with its end
+  const mark = events.length;
+  transport.play({ method: 'item/started', params: { threadId, item: edit({ id: 'patch-3', changes: [] }) } });
+  transport.play({ method: 'item/completed', params: { threadId, item: edit({ id: 'patch-3', status: 'declined' }) } });
+  expect(said(events, mark)).toMatchObject([{ kind: 'tool_start', callId: 'patch-3' }, { kind: 'tool_end', callId: 'patch-3', status: 'err' }]);
+});
+
+test('a file change approval offers Allow, Deny, the session and the end of the turn, names the file, and answers with Codex\'s decisions; a child is not offered the session', async () => {
+  const { conversation, events, seen, transport } = await openWith(main);
+  transport.play({ method: 'item/started', params: { threadId, item: edit() } });
+  transport.play({ id: 31, method: 'item/fileChange/requestApproval', params: { ...call1, itemId: 'patch-1', reason: null, grantRoot: null } });
+  expect(events.at(-1)).toMatchObject({ kind: 'approval', approvalId: '31', tool: 'apply_patch', arg: '/work/a.txt', choices: [{ id: 'accept', allow: true }, { id: 'decline', allow: false }, { id: 'session', allow: true }, { id: 'cancel', allow: false }] });
+  conversation.answer('31', 'session');
+  expect(seen.written.at(-1)).toEqual({ id: 31, result: { decision: 'acceptForSession' } });
+  transport.play({ id: 32, method: 'item/fileChange/requestApproval', params: { ...call1, itemId: 'x', reason: 'write outside the folder' } });
+  expect(events.at(-1)).toMatchObject({ arg: 'write outside the folder' });
+  conversation.answer('32', 'decline');
+  expect(seen.written.at(-1)).toEqual({ id: 32, result: { decision: 'decline' } });
+  const kid = await openWith(main, { child: true });
+  kid.transport.play({ id: 33, method: 'item/fileChange/requestApproval', params: { ...call1, itemId: 'x' } });
+  expect((kid.events.at(-1) as { choices: { id: string }[] }).choices.map((c) => c.id)).toEqual(['accept', 'decline', 'cancel']);
+});
+
+test('a command approval that reaches for the network says where', async () => {
+  const { events, transport } = await openWith(main);
+  transport.play({ id: 34, method: 'item/commandExecution/requestApproval', params: { ...call1, command: 'curl x', networkApprovalContext: { host: 'example.com', protocol: 'https' } } });
+  expect(events.at(-1)).toMatchObject({ kind: 'approval', arg: 'curl x (network: https example.com)' });
+});
+
+test('a permissions request grants what it names for the turn or the session, and nothing when denied', async () => {
+  const { conversation, events, seen, transport } = await openWith(main);
+  const permissions = { fileSystem: { write: ['/data'], read: null }, network: { enabled: true } };
+  const ask = (id: number) => transport.play({ id, method: 'item/permissions/requestApproval', params: { ...call1, itemId: 'i', reason: 'sync', permissions } });
+  ask(41);
+  expect(events.at(-1)).toMatchObject({ kind: 'approval', tool: 'permissions', arg: 'sync: network access; write /data', choices: [{ id: 'allow' }, { id: 'deny' }, { id: 'session' }] });
+  conversation.answer('41', 'allow');
+  expect(seen.written.at(-1)).toEqual({ id: 41, result: { permissions: { fileSystem: { write: ['/data'], read: null }, network: { enabled: true } }, scope: 'turn' } });
+  ask(42);
+  conversation.answer('42', 'session');
+  expect(seen.written.at(-1)).toMatchObject({ id: 42, result: { scope: 'session', permissions: { network: { enabled: true } } } });
+  ask(43);
+  conversation.answer('43', 'deny');
+  expect(seen.written.at(-1)).toEqual({ id: 43, result: { permissions: {}, scope: 'turn' } });
+});
+
+test('the questions Codex asks are questions: the answers go back under the ids Codex gave, and skipping answers none', async () => {
+  const { conversation, events, seen, transport } = await openWith(main);
+  const questions = [
+    { id: 'q-db', header: 'Database', question: 'Which database?', options: [{ label: 'Postgres', description: 'the default' }, { label: 'SQLite', description: 'a file' }] },
+    { id: 'q-name', header: 'Name', question: 'What do we call it?', options: null, isOther: true },
+  ];
+  transport.play({ id: 51, method: 'item/tool/requestUserInput', params: { ...call1, itemId: 'i', isBlocking: true, questions } });
+  expect(events.at(-1)).toMatchObject({ kind: 'approval', approvalId: '51', tool: 'AskUserQuestion', choices: [{ id: 'allow' }, { id: 'deny' }], questions: [{ question: 'Which database?', header: 'Database', options: [{ label: 'Postgres', description: 'the default' }, { label: 'SQLite' }], multiSelect: false }, { question: 'What do we call it?', options: [] }] });
+  expect(() => conversation.answer('51', 'allow')).toThrow(expect.objectContaining({ code: 'agent.approval.answersNeeded' }));
+  conversation.answer('51', 'allow', { 'Which database?': 'SQLite', 'What do we call it?': 'Orbit' });
+  expect(seen.written.at(-1)).toEqual({ id: 51, result: { answers: { 'q-db': { answers: ['SQLite'] }, 'q-name': { answers: ['Orbit'] } } } });
+  expect(events.at(-1)).toMatchObject({ kind: 'approval_answered', choiceId: 'allow', answers: { 'Which database?': 'SQLite' } });
+  transport.play({ id: 52, method: 'item/tool/requestUserInput', params: { ...call1, itemId: 'i', isBlocking: true, questions } });
+  conversation.answer('52', 'deny');
+  expect(seen.written.at(-1)).toEqual({ id: 52, result: { answers: {} } });
+});
+
+test('an MCP server\'s elicitation is an approval when it can be answered here: a form is filled with the option that allows once, and one it cannot fill is cancelled, not declined', async () => {
+  const { conversation, events, seen, transport } = await openWith(main, { mcp });
+  const form = { type: 'object', required: ['decision'], properties: { decision: { type: 'string', enum: ['Allow for this session', 'Allow once', 'Deny'] }, remember: { type: 'boolean', title: 'Always allow' } } };
+  transport.play({ id: 61, method: 'mcpServer/elicitation/request', params: { ...call1, serverName: 'linear', mode: 'form', message: 'Allow Linear to create an issue?', requestedSchema: form, _meta: { persist: ['session', 'always'] } } });
+  expect(events.at(-1)).toMatchObject({ kind: 'approval', tool: 'mcp__linear', arg: 'Allow Linear to create an issue?', choices: [{ id: 'allow' }, { id: 'deny' }, { id: 'session' }] });
+  conversation.answer('61', 'allow');
+  expect(seen.written.at(-1)).toEqual({ id: 61, result: { action: 'accept', content: { decision: 'Allow once', remember: false } } });
+  transport.play({ id: 62, method: 'mcpServer/elicitation/request', params: { ...call1, serverName: 'linear', mode: 'form', message: 'm', requestedSchema: form } });
+  conversation.answer('62', 'deny');
+  expect(seen.written.at(-1)).toEqual({ id: 62, result: { action: 'decline' } });
+  const before = events.length;
+  transport.play({ id: 63, method: 'mcpServer/elicitation/request', params: { ...call1, serverName: 'linear', mode: 'url', message: 'Sign in', url: 'https://x' } });
+  transport.play({ id: 64, method: 'mcpServer/elicitation/request', params: { ...call1, serverName: 'linear', mode: 'form', message: 'm', requestedSchema: { type: 'object', required: ['email'], properties: { email: { type: 'string' } } } } });
+  expect(said(events, before)).toEqual([]);
+  expect(seen.written.slice(-2)).toEqual([{ id: 63, result: { action: 'cancel' } }, { id: 64, result: { action: 'cancel' } }]);
+});
+
+test('a web search, an image, a plan and a compaction are shown: the search with what it found, the plan as the agent\'s answer, the compaction with how long it took', async () => {
+  const { events, transport } = await openWith(main);
+  const from = events.length;
+  const play = (method: string, item: Line) => transport.play({ method, params: { threadId, item } });
+  play('item/started', { type: 'webSearch', id: 'w', query: '', action: null, results: [] });
+  play('item/completed', { type: 'webSearch', id: 'w', query: 'node lts', results: [{ title: 'Node.js', domain: 'nodejs.org' }, { title: 'No domain' }, { domain: 'x.org' }] });
+  play('item/started', { type: 'imageView', id: 'v', path: '/work/a.png' });
+  play('item/completed', { type: 'imageView', id: 'v', path: '/work/a.png' });
+  play('item/started', { type: 'imageGeneration', id: 'g', revisedPrompt: 'a red fox', status: 'inProgress' });
+  play('item/completed', { type: 'imageGeneration', id: 'g', status: 'completed', savedPath: '/work/fox.png' });
+  play('item/completed', { type: 'imageGeneration', id: 'g2', status: 'failed', failure: 'blocked' });
+  play('item/started', { type: 'dynamicToolCall', id: 'd', namespace: 'ns', tool: 'lookup', arguments: { q: 1 } });
+  play('item/completed', { type: 'dynamicToolCall', id: 'd', namespace: 'ns', tool: 'lookup', success: true, contentItems: [{ type: 'inputText', text: 'found it' }] });
+  play('item/completed', { type: 'plan', id: 'p', text: '1. Do it\n2. Test it' });
+  play('item/started', { type: 'contextCompaction', id: 'c' });
+  play('item/completed', { type: 'contextCompaction', id: 'c' });
+  expect(said(events, from)).toMatchObject([
+    { kind: 'tool_start', callId: 'w', tool: 'WebSearch' },
+    { kind: 'tool_end', callId: 'w', tool: 'WebSearch', output: ['Node.js (nodejs.org)', 'No domain'], status: 'ok' },
+    { kind: 'tool_start', callId: 'v', tool: 'ImageView', arg: '/work/a.png' },
+    { kind: 'tool_end', callId: 'v', tool: 'ImageView', status: 'ok' },
+    { kind: 'tool_start', callId: 'g', tool: 'ImageGeneration', arg: 'a red fox' },
+    { kind: 'tool_end', callId: 'g', tool: 'ImageGeneration', output: ['/work/fox.png'], status: 'ok' },
+    { kind: 'tool_end', callId: 'g2', status: 'err', output: ['blocked'] },
+    { kind: 'tool_start', callId: 'd', tool: 'ns__lookup', arg: '{"q":1}' },
+    { kind: 'tool_end', callId: 'd', tool: 'ns__lookup', output: ['found it'], status: 'ok' },
+    { kind: 'assistant', text: '1. Do it\n2. Test it' },
+    { kind: 'compact', ms: expect.any(Number) },
+  ]);
+  expect(events.filter((e) => e.kind === 'compact')).toHaveLength(1);
+});
+
+test('a subagent\'s name, which only `thread/read` of its thread tells, is its type once the read answers', async () => {
+  const { events, transport, answers } = await openWith(main);
+  answers['thread/read'] = (params) => ({ thread: { id: params.threadId, agentNickname: 'Popper', agentRole: null } });
+  transport.play(spawned());
+  await vi.waitFor(() => expect(events.at(-1)).toMatchObject({ kind: 'task', taskId: child, state: 'progress', agentType: 'Popper' }));
+});
+
+
+/** A conversation whose server starts the turns it is asked for; `wakes` are the turns the adapter opened itself. */
+const wakeable = async () => {
+  const opened = await openWith(main);
+  opened.answers['turn/start'] = () => ({ turn: { id: 'wake-turn' } });
+  const wakes = () => opened.seen.written.filter((m) => m.method === 'turn/start' && /^(Subagent|Background)/.test(String(m.params.input?.[0]?.text)));
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 5));
+  return { ...opened, wakes, settle };
+};
+
+test('a subagent that ends after the turn did wakes the agent: a turn of its own that is told what the subagent returned', async () => {
+  const { events, transport, wakes, settle } = await wakeable();
+  transport.play(spawned());
+  transport.play({ method: 'item/completed', params: { threadId: child, item: { type: 'agentMessage', id: 'm', text: 'BANANA' } } });
+  transport.play({ method: 'turn/completed', params: { threadId: child, turn: { id: 'child-turn', status: 'completed' } } });
+  await settle();
+  expect(wakes().map((m) => m.params.input)).toEqual([[{ type: 'text', text: 'Subagent "list directory" completed.\n\nResult:\nBANANA', text_elements: [] }]]);
+  const kinds = events.map((e) => e.kind);
+  expect(kinds.lastIndexOf('turn_start')).toBeGreaterThan(kinds.lastIndexOf('task')); // the end of the task is told first
+});
+
+test('a subagent that ends while a turn runs, one the person stopped and a subagent of a subagent wake nobody', async () => {
+  const running = await wakeable();
+  running.conversation.send('go');
+  running.transport.play(spawned());
+  running.transport.play({ method: 'turn/completed', params: { threadId: child, turn: { id: 'c', status: 'completed' } } });
+  await running.settle();
+  expect(running.wakes()).toEqual([]);
+  const stopped = await wakeable();
+  stopped.transport.play(spawned());
+  stopped.transport.play({ method: 'turn/completed', params: { threadId: child, turn: { id: 'c', status: 'interrupted' } } });
+  await stopped.settle();
+  expect(stopped.wakes()).toEqual([]);
+  const nested = await wakeable();
+  nested.transport.play(spawned());
+  nested.transport.play({ method: 'item/started', params: { threadId: child, item: { type: 'subAgentActivity', id: 'call-nested', kind: 'started', agentThreadId: 'grandchild', agentPath: '/root/a/b' } } });
+  nested.transport.play({ method: 'turn/completed', params: { threadId: 'grandchild', turn: { id: 'g', status: 'completed' } } });
+  await nested.settle();
+  expect(nested.wakes()).toEqual([]);
+});
+
+/** A conversation with `cmd` running in the background after its turn. */
+const withTerminal = async (command: string) => {
+  const opened = await wakeable();
+  opened.answers['thread/backgroundTerminals/list'] = () => ({ data: [{ itemId: 'cmd', processId: '4242', command, cwd: '/work' }] });
+  opened.answers['thread/backgroundTerminals/terminate'] = () => ({ terminated: true });
+  opened.transport.play({ method: 'item/started', params: { threadId, item: running('cmd', { command }) } });
+  opened.transport.play({ method: 'turn/completed', params: { threadId, turn: { id: 't', status: 'completed' } } });
+  await vi.waitFor(() => expect(opened.events.at(-1)).toMatchObject({ kind: 'background' }));
+  return opened;
+};
+
+test('a background command that ends after the turn did wakes the agent with its exit and the end of its output', async () => {
+  const { events, transport, wakes, settle } = await withTerminal('make build');
+  transport.play({ method: 'item/completed', params: { threadId, item: running('cmd', { command: 'make build', status: 'failed', exitCode: 2, aggregatedOutput: 'error: x\n' }) } });
+  await settle();
+  expect(wakes().map((m) => m.params.input[0].text)).toEqual(['Background command failed (exit code 2): make build\n\nOutput:\nerror: x']);
+  expect(events.at(-1)).not.toMatchObject({ kind: 'turn_end' });
+  expect(events.map((e) => e.kind)).toContain('turn_start');
+});
+
+test('a background command the person stopped wakes nobody', async () => {
+  const { conversation, events, transport, wakes, settle } = await withTerminal('sleep 9');
+  await conversation.stopTask!('4242');
+  transport.play({ method: 'item/completed', params: { threadId, item: running('cmd', { command: 'sleep 9', status: 'failed', exitCode: 143 }) } });
+  await settle();
+  expect(wakes()).toEqual([]);
+  expect(events.some((e) => e.kind === 'turn_start')).toBe(false);
+});
+
 test('a turn ends with the turn\'s id: the one `turn/completed` names, else the one it started with, also when interrupted; one with none says none', async () => {
   const { events, transport } = await openWith(main);
   const end = (turn: Line) => (transport.play({ method: 'turn/completed', params: { threadId, turn } }), events.at(-1));
@@ -386,10 +795,10 @@ test('a line it does not know is ignored and never throws; a server request it d
   for (const line of ['not json', '[]', 'null', '{"method":7}', '{"id":99,"result":1}', '{"method":"brand/new","params":5}', '{"method":"item/completed","params":{"item":7}}', '{"method":"item/started","params":{"item":{"type":"commandExecution"}}}', '{"method":"thread/tokenUsage/updated","params":{"tokenUsage":"x"}}', '{"method":"turn/completed"}'])
     transport.raw(line); // the last one is a turn that ends with no status: the only line here that gives events
   expect(events).toEqual([{ kind: 'error', text: 'The turn failed' }, { kind: 'turn_end', outcome: 'error', model: 'gpt-5.6-luna', usage: {} }]);
-  transport.play({ id: 77, method: 'item/fileChange/requestApproval', params: {} });
+  transport.play({ id: 77, method: 'item/tool/call', params: {} });
   transport.play({ id: 78, method: 'mcpServer/elicitation/request', params: null });
   expect(seen.written.slice(before)).toEqual([
-    { id: 77, error: { code: -32601, message: expect.stringContaining('item/fileChange/requestApproval') } },
+    { id: 77, error: { code: -32601, message: expect.stringContaining('item/tool/call') } },
     { id: 78, error: { code: -32601, message: expect.any(String) } },
   ]);
   expect(conversation.options.length).toBeGreaterThan(0);

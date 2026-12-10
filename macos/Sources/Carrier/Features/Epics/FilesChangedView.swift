@@ -166,27 +166,21 @@ private struct OpeningFileRow: View {
     }
 }
 
-/// The file's icon: a bundled SVG, or the category's symbol. The images are read once.
+/// The file's icon in the set the person chose: a bundled SVG, or the category's symbol.
 struct FileIconView: View {
-    let icon: FileIcon
-    @MainActor private static var images: [URL: NSImage] = [:]
+    @Environment(\.pieceTheme) private var theme
+    let path: String
+    var size: CGFloat = 18
 
     var body: some View {
-        switch icon {
+        switch fileIcon(path, in: theme.fileIconSet) {
         case .bundled(_, let url):
-            if let image = Self.image(url) {
-                Image(nsImage: image).resizable().scaledToFit().frame(width: 18, height: 18)
+            if let image = FileIconImages.image(url) {
+                Image(nsImage: image).resizable().scaledToFit().frame(width: size, height: size)
             }
         case .symbol(let name):
-            Glyph(name, size: 15).foregroundStyle(.secondary)
+            Glyph(name, size: size - 3).foregroundStyle(.secondary)
         }
-    }
-
-    @MainActor private static func image(_ url: URL) -> NSImage? {
-        if let known = images[url] { return known }
-        guard let image = NSImage(contentsOf: url) else { return nil }
-        images[url] = image
-        return image
     }
 }
 
@@ -196,7 +190,7 @@ struct FileRowView: View {
 
     var body: some View {
         HStack(spacing: Tokens.Space.s10) {
-            FileIconView(icon: row.icon).frame(width: 20)
+            FileIconView(path: row.path).frame(width: 20)
             VStack(alignment: .leading, spacing: Tokens.Space.s3) {
                 Text(row.name).fontWeight(.medium).lineLimit(1)
                 if row.directory.isEmpty == false || row.alsoIn.isEmpty == false { subtitle }

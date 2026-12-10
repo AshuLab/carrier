@@ -1,0 +1,10 @@
+Symbols, https://github.com/miguelsolorio/vscode-symbols
+Licence: MIT (see LICENSE, the upstream text unchanged).
+Pinned commit: a405d32cca082d838ad7739b6d0044dea9dbbb79. The repository, not the Open VSX package, which lags behind it.
+Archive: https://github.com/miguelsolorio/vscode-symbols/archive/a405d32cca082d838ad7739b6d0044dea9dbbb79.tar.gz
+SHA-256: 6456ec7fa9c65c19cb0f4b2cd6eba74c6f2df7814f5ec6e4ee4c4d85a14f85f4
+Files: every icon the table names, copied unchanged. The set has one flavour for light and dark.
+icons.json is the files and folders of src/symbol-icon-theme.json, keys in lower case.
+To refresh: download the archive of the new commit, unpack it into an empty folder, run
+`node scripts/update-file-icons.mjs symbols <folder>/vscode-symbols-<commit>` from macos/, and update this file and
+THIRD-PARTY-NOTICES.md.

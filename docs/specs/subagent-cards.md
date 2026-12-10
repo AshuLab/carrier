@@ -58,4 +58,4 @@ Testing seams, by story:
 
 ## Out of scope
 
-The timeline of lanes. A separate treatment for review subagents: a ship session has builders only. Grouping by lane. The Slices tab and the Files changed tab. A change to the engine or to what it stores. Subagents of Codex and Antigravity (they have none in this repo). Resuming a single subagent. Notifications about a subagent ending. The prototype's `invented` marks, which exist only so the running and failed states could be drawn when the real epic had neither.
+The timeline of lanes. A separate treatment for review subagents: a ship session has builders only. Grouping by lane. The Slices tab and the Files changed tab. A change to the engine or to what it stores. Subagents of Antigravity (it has none in this repo). Codex's feed the same cards ([Codex](../research/codex-subagents-and-terminals.md)). Resuming a single subagent. Notifications about a subagent ending. The prototype's `invented` marks, which exist only so the running and failed states could be drawn when the real epic had neither.

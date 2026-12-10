@@ -782,6 +782,7 @@ private let todaysKeys: [KeyRow] = [
     row(Preference.appearanceTextSize, "appearance.textSize", 100, .appearance),
     row(Preference.appearanceIconWeight, "appearance.iconWeight", 1.5, .appearance),
     row(Preference.appearanceIconSet, "appearance.iconSet", IconSet(rawValue: "tabler")!, .appearance),
+    row(Preference.appearanceFileIconSet, "appearance.fileIconSet", FileIconSet(rawValue: "material")!, .appearance),
     row(Preference.appearanceDensity, "appearance.density", Density(rawValue: "comfortable")!, .appearance),
     row(Preference.appearanceTheme, "appearance.theme", Theme(rawValue: "carrier")!, .appearance),
     optionalRow(Preference.appearanceAccent, "appearance.accent", .appearance, sample: "sample"),

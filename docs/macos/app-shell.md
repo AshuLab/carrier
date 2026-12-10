@@ -105,5 +105,7 @@ The clock at the right is the time the epic started on the first step and how lo
 
 ## File icons
 
-`fileIcon(path)` (`CarrierCore/Theme/FileIcons.swift`) is the one place that picks a file's icon: a bundled SVG from Material Icon Theme (MIT) for the languages in `bundledIconName`, else the category's SF Symbol.
+`fileIcon(path, in:)` (`CarrierCore/Theme/FileIcons.swift`) is the one place that picks a file's icon: a bundled SVG of the set chosen in Appearance › File icons, Material Icon Theme (the default), Catppuccin, Symbols or Charmed (all MIT), for every file name and extension that set knows, else the category's symbol.
+A path that ends in `/` is a folder and wears the set's icon for its name, or its plain folder; a conversation draws it before a folder written as code.
+An icon the set draws differently for light backgrounds does so in a light appearance (`FileIconImages`).
 The Files changed tab draws it beside each file, and the text of a conversation before a file it names ([chat](chat.md)).

@@ -1517,6 +1517,40 @@
         }
       }
     },
+    "appearanceFileIconSet": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "File icons"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Iconos de archivos"
+          }
+        }
+      }
+    },
+    "appearanceFileIconSetDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The icons of files and folders: in the changes, the conversation and the terminal"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los iconos de archivos y carpetas: en los cambios, la conversación y la terminal"
+          }
+        }
+      }
+    },
     "appearanceFont": {
       "extractionState": "manual",
       "localizations": {
@@ -1591,13 +1625,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Icon set"
+            "value": "Interface icons"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Conjunto de iconos"
+            "value": "Iconos de la interfaz"
           }
         }
       }
@@ -11917,6 +11951,74 @@
           "stringUnit": {
             "state": "translated",
             "value": "Unificado"
+          }
+        }
+      }
+    },
+    "choiceFileIconSetCatppuccin": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Catppuccin"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Catppuccin"
+          }
+        }
+      }
+    },
+    "choiceFileIconSetCharmed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Charmed"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Charmed"
+          }
+        }
+      }
+    },
+    "choiceFileIconSetMaterial": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Material"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Material"
+          }
+        }
+      }
+    },
+    "choiceFileIconSetSymbols": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Symbols"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Symbols"
           }
         }
       }
@@ -62942,6 +63044,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Espera este tiempo tras una versión antes de ofrecerla"
+          }
+        }
+      }
+    },
+    "settingsIndexAppearanceFileIconSetDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Material, Catppuccin, Symbols or Charmed for the icons of files and folders"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Material, Catppuccin, Symbols o Charmed para los iconos de archivos y carpetas"
           }
         }
       }

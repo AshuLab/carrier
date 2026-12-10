@@ -118,8 +118,10 @@ The adapter treats a `system/init` that arrives while it is not in a turn as the
 The host opens the turn for it, so its `turn_end` is recorded in `chat_turns` with its usage, and keeps the session `working` until that `turn_end`.
 When the last task ends the host waits `FOLLOW_UP_MS` for that `turn_start` before it goes idle, because a subagent stopped after the turn may open no turn at all.
 
+**Codex** feeds the same events from its own protocol, thread by thread (a subagent is a thread of its own, joined to its spawn by the thread id): [codex-subagents-and-terminals](../research/codex-subagents-and-terminals.md). Codex sends no `turn_start` when a subagent ends after the turn did, so its adapter opens the turn with the result.
+
 **Stop is a new request.**
-`ChatConversation` gains `stopTask(taskId)`, implemented by the Claude adapter with `Query.stopTask` and absent from the Codex adapter; the sessions service's protocol gains a request for it behind its own capability, so an older host is told apart (`capabilities` in `src/sessions/server.ts`).
+`ChatConversation` gains `stopTask(taskId)`, implemented by the Claude adapter with `Query.stopTask` and by the Codex adapter with `turn/interrupt` of the subagent's thread (a background terminal is `thread/backgroundTerminals/terminate`); the sessions service's protocol gains a request for it, like any other (`src/sessions/server.ts`).
 The message box's Stop sends it for each running subagent after the interrupt.
 A `task_notification` with status `stopped` is what ends the row.
 
@@ -148,7 +150,6 @@ The only route is indirect: the main agent's `SendMessage` tool reaches a subage
 That is a second version, as a message box in the subagent's view that sends to the main agent with the context, labelled as such.
 
 The right panel, tabs, subagents in the sidebar and the hover peek.
-The Codex adapter, which emits no subagent events today.
 Shell and Monitor tasks, which also arrive as `task_*` events and are not subagents (the host stores one `process` event when each ends, [chat host](chat-host.md)).
 Cost or token screens beyond what the row and the view's header show.
 A web UI.

@@ -56,7 +56,7 @@ private struct MarkdownBlocksView: View {
 
     private var style: MarkdownStyle {
         let points = ChatText.clamped(CGFloat(size))
-        return MarkdownStyle(size: points, lineSpacing: spacing.extra(forSize: points), accent: NSColor(theme.accent), dark: scheme == .dark, dim: dim)
+        return MarkdownStyle(size: points, lineSpacing: spacing.extra(forSize: points), accent: NSColor(theme.accent), dark: scheme == .dark, dim: dim, fileIcons: theme.fileIconSet)
     }
 
     var body: some View {

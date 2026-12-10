@@ -104,7 +104,6 @@ The UI guide (`docs/ui.md`), `docs/macos/sessions.md` and `docs/macos/chat.md` s
 
 ## Out of scope
 
-Codex: the host reads no background task from it and its terminals reach it as items, so there is nothing to separate there.
 Antigravity: it does not run in the chat.
 Telling a monitor from a shell: `kind` does not travel in `background_tasks_changed`, and both are processes.
 Changing how a subagent or any agent work is shown, in the conversation, in the sidebar or in its own view: another epic is on it, and until it lands the live look stays for agent work.

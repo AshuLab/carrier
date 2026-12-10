@@ -14466,6 +14466,14 @@ public enum Copy {
         String(localized: "appearanceIconSet", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func appearanceFileIconSet(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "appearanceFileIconSet", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func appearanceFileIconSetDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "appearanceFileIconSetDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func appearanceIconSetDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "appearanceIconSetDetail", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -15179,6 +15187,10 @@ public enum Copy {
 
     public static func settingsIndexAppearanceTextSizeDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "settingsIndexAppearanceTextSizeDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func settingsIndexAppearanceFileIconSetDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "settingsIndexAppearanceFileIconSetDetail", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func settingsIndexAppearanceIconSetDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -16490,6 +16502,22 @@ public enum Copy {
 
     public static func choiceIconSetSfSymbols(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "choiceIconSetSfSymbols", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func choiceFileIconSetMaterial(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "choiceFileIconSetMaterial", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func choiceFileIconSetCatppuccin(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "choiceFileIconSetCatppuccin", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func choiceFileIconSetSymbols(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "choiceFileIconSetSymbols", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func choiceFileIconSetCharmed(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "choiceFileIconSetCharmed", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func choiceThemeCarrier(bundle: Bundle? = nil, locale: Locale = .current) -> String {

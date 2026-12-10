@@ -25,6 +25,23 @@ struct PiecesGalleryIcons: View {
                     }
                 }
             }
+            GalleryEntry("FileIconImages") {
+                GalleryState(.sets) {
+                    // folders and files in each set: Material's pnpm and toml have a light variant, every Catppuccin and Charmed icon does and no Symbols one
+                    VStack(alignment: .leading, spacing: Tokens.Space.s10) {
+                        ForEach(FileIconSet.allCases, id: \.self) { set in
+                            HStack(spacing: Tokens.Space.s10) {
+                                ForEach(["src/", "docs/", "other/", "a.ts", "a.swift", "package.json", "pnpm-lock.yaml", "README.md", "Dockerfile", "a.toml"], id: \.self) { name in
+                                    if case .bundled(_, let url) = fileIcon(name, in: set), let image = FileIconImages.image(url) {
+                                        Image(nsImage: image).resizable().scaledToFit().frame(width: 22, height: 22)
+                                    }
+                                }
+                                Text(set.title()).scaledFont(10).foregroundStyle(.tertiary)
+                            }
+                        }
+                    }
+                }
+            }
             GalleryEntry("AccountMark") {
                 GalleryState(.symbol) { AccountMark(symbol: PiecesGalleryData.symbol, tint: .purple, size: 22) }
                 GalleryState(.initials) { AccountMark(initials: PiecesGalleryData.initials, tint: .blue, size: 22) }

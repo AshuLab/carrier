@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- New session keeps what you chose (repository or folder, branch, worktree) when you go to another page, such as Usage, a terminal or a notification, and come back. Pressing New session while the draft is open, or opening it from a project's +, still starts that part over.
+
 ## [0.30.0] - 2026-12-10
 
 A chat session can run on Antigravity, next to Claude and Codex. Codex sessions can edit files with Carrier's default permissions and show their subagents and background processes. Files wear many more icons, with four sets to choose from, and ⌘W in a terminal closes the terminal instead of the window.

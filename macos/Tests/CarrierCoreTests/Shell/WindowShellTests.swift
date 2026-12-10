@@ -120,13 +120,24 @@ import Testing
     #expect(shell.open == .carrier && shell.selection == .home)
 }
 
-@Test func askingForNewSessionWhileItsDraftIsOpenCountsAsOpeningIt() {
+@Test func askingForNewSessionWhileItsDraftIsOpenRestartsIt() {
     let shell = WindowShell()
     shell.selection = .newSession
+    #expect(shell.newSessionRestarted == 0)
     shell.selection = .newSession
-    #expect(shell.newSessionOpened == 2)
+    #expect(shell.newSessionRestarted == 1)
     shell.selection = .home
-    #expect(shell.newSessionOpened == 2)
+    #expect(shell.newSessionRestarted == 1)
+}
+
+@Test func comingBackToTheNewSessionDraftFromAnotherPageDoesNotRestartIt() {
+    let shell = WindowShell()
+    shell.selection = .newSession
+    shell.selection = .usage
+    shell.selection = .newSession
+    shell.selection = .session(id: "s1")
+    shell.selection = .newSession
+    #expect(shell.newSessionRestarted == 0)
 }
 
 @Test func aSessionRemovedWhileItIsOnScreenGivesWayToANewSession() {
@@ -135,7 +146,7 @@ import Testing
     shell.sessionRemoved("b")
     #expect(shell.selection == .session(id: "a"))
     shell.sessionRemoved("a")
-    #expect(shell.selection == .newSession && shell.open == .sessions && shell.newSessionOpened == 1)
+    #expect(shell.selection == .newSession && shell.open == .sessions && shell.newSessionRestarted == 0)
     // what is on screen and is not that session stays
     shell.selection = .usage
     shell.sessionRemoved("a")
@@ -398,16 +409,15 @@ private let fakeSessions = [
 @Test func goingBackToTheNewSessionDraftDoesNotOpenItAgain() {
     let shell = WindowShell()
     shell.selection = .newSession
-    #expect(shell.newSessionOpened == 1)
     shell.selection = .session(id: "s1")
     shell.goBack()
-    #expect(shell.selection == .newSession && shell.newSessionOpened == 1)
+    #expect(shell.selection == .newSession && shell.newSessionRestarted == 0)
     shell.goForward()
     shell.goBack()
-    #expect(shell.newSessionOpened == 1)
-    // opening it from the sidebar or the menu is still a fresh start
+    #expect(shell.newSessionRestarted == 0)
+    // the + while it is open is a fresh start
     shell.selection = .newSession
-    #expect(shell.newSessionOpened == 2)
+    #expect(shell.newSessionRestarted == 1)
 }
 
 @Test func aClosedTerminalLeavesTheHistory() {

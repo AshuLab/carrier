@@ -98,7 +98,7 @@ public struct ArchiveRequest: Equatable {
     public var selection: Selection = .home {
         didSet {
             history.visit(selection)
-            if selection == .newSession, navigating == false { newSessionOpened += 1 }
+            if selection == .newSession, oldValue == .newSession, navigating == false { newSessionRestarted += 1 }
             subagents = []
             subagentHeader = nil
             // what the open conversation pushed to the header stays when the same session is chosen again: the conversation is not made anew, so it would not push it again
@@ -157,8 +157,9 @@ public struct ArchiveRequest: Equatable {
     public var subagentsList: SubagentsList = .empty
     /// The open session's background processes, set by the conversation, for the header's Processes button; nil with none and on any other page.
     public var processes: ProcessesCard?
-    /// Counts the times New session was asked for, the + while its draft is already open included: the draft starts blank each time.
-    public private(set) var newSessionOpened = 0
+    /// Counts the times New session was asked for while its draft was already open (the + or ⌘N on it): the draft starts over each time. Coming
+    /// back to it from another page does not count: the draft is as the person left it.
+    public private(set) var newSessionRestarted = 0
     /// The unfolded section; nil when all are folded.
     public var open: OpenSection?
     public var sidebarShown = true

@@ -2797,7 +2797,7 @@
   "dictationDayToday": "Hoy",
   "dictationDayYesterday": "Ayer",
   "dictationGroupSounds": "Sonidos",
-  "dictationSoundsFooter": "Tink, Pop o Glass. El botón de reproducir siempre suena, al volumen fijado; los cuadros de mensaje se quedan en silencio.",
+  "dictationSoundsFooter": "Tink, Pop o Glass. Los botones de reproducir siempre suenan, al volumen fijado, y al mover el volumen suena el sonido de inicio; los cuadros de mensaje se quedan en silencio.",
   "dictationStartSound": "Sonido de inicio",
   "dictationStartSoundDetail": "Suena cuando empieza a escuchar",
   "dictationEndSound": "Sonido de fin",

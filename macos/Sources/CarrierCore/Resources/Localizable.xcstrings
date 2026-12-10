@@ -19676,13 +19676,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tink, Pop or Glass. The play button always plays, at the volume set; the message boxes stay silent."
+            "value": "Tink, Pop or Glass. The play buttons always play, at the volume set, and moving the volume plays the Start sound; the message boxes stay silent."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tink, Pop o Glass. El botón de reproducir siempre suena, al volumen fijado; los cuadros de mensaje se quedan en silencio."
+            "value": "Tink, Pop o Glass. Los botones de reproducir siempre suenan, al volumen fijado, y al mover el volumen suena el sonido de inicio; los cuadros de mensaje se quedan en silencio."
           }
         }
       }

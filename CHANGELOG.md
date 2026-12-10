@@ -14,6 +14,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- In Settings › Dictation › Sounds, each row reads sound, play button, switch, with the play button next to the sound it plays. Moving the Volume plays the Start sound at the new level, so it can be heard as it changes.
 - The Home page, which had nothing in it, is gone: no row in the sidebar, no Home in the View menu or the command palette, and ⌘1 is free. The window opens on a new session, and so does anywhere it did not know where to go.
 - The conversation timeline's ticks sit a little further from the edge (4 pt), better balanced with the card that opens beside them.
 - The words of the notifications are clearer and speak to you: "needs your attention", what is waiting for you and what to do next (for example "Open Carrier to start it again"). Same ones in Spanish.

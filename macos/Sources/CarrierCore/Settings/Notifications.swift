@@ -30,17 +30,17 @@ public struct EpicNotification: Equatable {
     }
 }
 
-/// The kinds of notification, each with its switch in Settings (Notifications tab). A problem is off until the person asks.
+/// The kinds of notification, each with its switch in Settings (Notifications tab). All are on until the person turns one off.
 public struct NotificationKinds: Equatable {
     public var needsYou: Bool
     public var readyForTest: Bool
     public var problem: Bool
-    /// A chat session waits for an approval; on until turned off.
+    /// A chat session waits for an approval or a question; on until turned off.
     public var chatNeedsAttention: Bool
-    /// A chat session finished its turn; off until turned on.
+    /// A chat session finished its turn; on until turned off.
     public var chatDone: Bool
 
-    public init(needsYou: Bool = true, readyForTest: Bool = true, problem: Bool = false, chatNeedsAttention: Bool = true, chatDone: Bool = false) {
+    public init(needsYou: Bool = true, readyForTest: Bool = true, problem: Bool = true, chatNeedsAttention: Bool = true, chatDone: Bool = true) {
         self.needsYou = needsYou
         self.readyForTest = readyForTest
         self.problem = problem

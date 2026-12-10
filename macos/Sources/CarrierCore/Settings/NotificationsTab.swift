@@ -6,7 +6,7 @@ import Foundation
 // notification centre is read through a protocol.
 
 extension AppPreferences {
-    /// The switches: needs attention and ready for test are on until the person turns them off, a problem is off until turned on; in Chat, needs attention is on and done is off. The
+    /// The switches: every kind is on until the person turns it off. The
     /// defaults are not registered here: an unset key reads as its default.
     public var notificationKinds: NotificationKinds {
         NotificationKinds(

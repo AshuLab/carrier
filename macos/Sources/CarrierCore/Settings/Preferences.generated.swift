@@ -117,9 +117,9 @@ public enum Preference {
     public static let chatNewSessionWorkIn = PreferenceKey<WorkIn>("chat.newSession.workIn", default: WorkIn(rawValue: "baseFolder")!)
     public static let notifyNeedsYou = PreferenceKey<Bool>("notify.needsYou", default: true)
     public static let notifyReadyForTest = PreferenceKey<Bool>("notify.readyForTest", default: true)
-    public static let notifyProblem = PreferenceKey<Bool>("notify.problem", default: false)
+    public static let notifyProblem = PreferenceKey<Bool>("notify.problem", default: true)
     public static let notifyChatNeedsAttention = PreferenceKey<Bool>("notify.chatNeedsAttention", default: true)
-    public static let notifyChatDone = PreferenceKey<Bool>("notify.chatDone", default: false)
+    public static let notifyChatDone = PreferenceKey<Bool>("notify.chatDone", default: true)
     public static let notifyOnlyWhenAway = PreferenceKey<Bool>("notify.onlyWhenAway", default: true)
     public static let notifyDockBadge = PreferenceKey<Bool>("notify.dockBadge", default: true)
     public static let notifySound = PreferenceKey<Bool>("notify.sound", default: true)
@@ -393,9 +393,9 @@ public enum Preference {
         "chat.newSession.workIn": "baseFolder",
         "notify.needsYou": true,
         "notify.readyForTest": true,
-        "notify.problem": false,
+        "notify.problem": true,
         "notify.chatNeedsAttention": true,
-        "notify.chatDone": false,
+        "notify.chatDone": true,
         "notify.onlyWhenAway": true,
         "notify.dockBadge": true,
         "notify.sound": true,

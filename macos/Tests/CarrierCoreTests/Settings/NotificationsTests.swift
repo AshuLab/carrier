@@ -112,7 +112,8 @@ private func running(_ snapshot: PanelSnapshot) -> ConnectionState { .running(sn
 
 @Test func theFirstSnapshotAfterCarrierWasStoppedAndStartedAgainSeedsToo() {
     let centre = FakeCentre()
-    let watcher = NotificationWatcher(centre: centre, bundle: english.bundle, locale: english.locale)
+    // the problem switch is off here: a stop would be told, and this is about what the epics say
+    let watcher = NotificationWatcher(centre: centre, kinds: { NotificationKinds(problem: false) }, bundle: english.bundle, locale: english.locale)
     watcher.react(to: running(snapshot()))
     watcher.react(to: .stopped)
     watcher.react(to: running(snapshot([epic(1, .needsHuman)], done: [ready(3)])))
@@ -233,12 +234,12 @@ private let both = snapshot([epic(7, .needsHuman, reason: "x")], done: [ready(9,
     #expect(AppPreferences(defaults: defaults).notificationKinds == NotificationKinds(needsYou: false, readyForTest: false))
 }
 
-@Test func aProblemIsOffUntilTurnedOnAndNotInFrontIsOnUntilTurnedOff() {
+@Test func aProblemAndNotInFrontAreOnUntilTurnedOff() {
     let defaults = UserDefaults(suiteName: "carrier-test-\(UUID().uuidString)")!
-    #expect(AppPreferences(defaults: defaults).notificationKinds.problem == false && AppPreferences(defaults: defaults).notifiesOnlyWhenAway)
-    defaults.set(true, forKey: Preference.notifyProblem.name)
+    #expect(AppPreferences(defaults: defaults).notificationKinds.problem && AppPreferences(defaults: defaults).notifiesOnlyWhenAway)
+    defaults.set(false, forKey: Preference.notifyProblem.name)
     defaults.set(false, forKey: Preference.notifyOnlyWhenAway.name)
-    #expect(AppPreferences(defaults: defaults).notificationKinds.problem && AppPreferences(defaults: defaults).notifiesOnlyWhenAway == false)
+    #expect(AppPreferences(defaults: defaults).notificationKinds.problem == false && AppPreferences(defaults: defaults).notifiesOnlyWhenAway == false)
 }
 
 @Test func aBannerIsHeldBackOnlyWhenAskedAndTheAppIsInFront_AndTheTestAlwaysShows() {
@@ -254,11 +255,12 @@ private let both = snapshot([epic(7, .needsHuman, reason: "x")], done: [ready(9,
 // problems
 
 private let withProblems = NotificationKinds(problem: true)
+private let withoutProblems = NotificationKinds(problem: false)
 
 @Test func aProblemNotifiesOnceForEachTextAndOnlyWhenTheSwitchIsOn() {
     let none = snapshot()
     let stalled = snapshot(problem: "GitHub is stalled")
-    #expect(englishNotifications(from: none, to: stalled).isEmpty)
+    #expect(englishNotifications(from: none, to: stalled, kinds: withoutProblems).isEmpty)
     #expect(englishNotifications(from: none, to: stalled, kinds: withProblems) == [EpicNotification(title: "Carrier has a problem", body: "GitHub is stalled")])
     #expect(englishNotifications(from: stalled, to: stalled, kinds: withProblems).isEmpty)
     #expect(englishNotifications(from: stalled, to: snapshot(problem: "A profile was rejected"), kinds: withProblems).map(\.body) == ["A profile was rejected"])
@@ -275,7 +277,7 @@ private let withProblems = NotificationKinds(problem: true)
     #expect(englishNotifications(from: refused, to: refused, kinds: withProblems).isEmpty)
     #expect(englishNotifications(from: refused, to: fine, kinds: withProblems).isEmpty)
     #expect(englishNotifications(from: fine, to: refused, kinds: withProblems).count == 1)
-    #expect(englishNotifications(from: fine, to: refused).isEmpty)
+    #expect(englishNotifications(from: fine, to: refused, kinds: withoutProblems).isEmpty)
 }
 
 private func clock(_ time: Date) -> (() -> Date, set: (Date) -> Void) {
@@ -314,7 +316,7 @@ private func clock(_ time: Date) -> (() -> Date, set: (Date) -> Void) {
 
 @Test func withoutTheProblemSwitchAStopIsSilent_AndNeverStartedIsNotAStop() {
     let centre = FakeCentre()
-    let off = NotificationWatcher(centre: centre, bundle: english.bundle, locale: english.locale)
+    let off = NotificationWatcher(centre: centre, kinds: { withoutProblems }, bundle: english.bundle, locale: english.locale)
     off.react(to: running(snapshot()))
     off.react(to: .stopped)
     let fresh = NotificationWatcher(centre: centre, kinds: { withProblems }, bundle: english.bundle, locale: english.locale)
@@ -392,7 +394,7 @@ private let chatDoneOn = NotificationKinds(chatDone: true)
 }
 
 @Test func aSessionThatGoesFromWorkingToIdleIsDoneOnlyWithTheSwitchOn() {
-    #expect(englishChatNotifications(from: [session("1", .working)], to: [session("1", .idle)]).isEmpty)
+    #expect(englishChatNotifications(from: [session("1", .working)], to: [session("1", .idle)], kinds: NotificationKinds(chatDone: false)).isEmpty)
     #expect(englishChatNotifications(from: [session("1", .working)], to: [session("1", .idle)], kinds: chatDoneOn).map(\.title) == ["Session 1 is done"])
     #expect(englishChatNotifications(from: [session("1", .working)], to: [session("1", .idle)], kinds: chatDoneOn).map(\.body) == ["The agent finished its turn"])
 }
@@ -421,13 +423,13 @@ private let chatDoneOn = NotificationKinds(chatDone: true)
     #expect(englishChatNotifications(from: before, to: after, kinds: NotificationKinds(chatNeedsAttention: false, chatDone: false)).isEmpty)
 }
 
-@Test func theChatSwitchesStartWithNeedsAttentionOnAndDoneOff() {
+@Test func everyChatSwitchStartsOnAndTurnsOffAlone() {
     let defaults = UserDefaults(suiteName: "carrier-test-\(UUID().uuidString)")!
-    #expect(AppPreferences(defaults: defaults).notificationKinds.chatNeedsAttention)
-    #expect(AppPreferences(defaults: defaults).notificationKinds.chatDone == false)
-    defaults.set(true, forKey: Preference.notifyChatDone.name)
+    #expect(AppPreferences(defaults: defaults).notificationKinds == NotificationKinds())
+    defaults.set(false, forKey: Preference.notifyChatDone.name)
+    #expect(AppPreferences(defaults: defaults).notificationKinds == NotificationKinds(chatDone: false))
     defaults.set(false, forKey: Preference.notifyChatNeedsAttention.name)
-    #expect(AppPreferences(defaults: defaults).notificationKinds == NotificationKinds(chatNeedsAttention: false, chatDone: true))
+    #expect(AppPreferences(defaults: defaults).notificationKinds == NotificationKinds(chatNeedsAttention: false, chatDone: false))
 }
 
 @Test func theWatcherSeedsOnTheFirstListAndPostsTheChangesAfterWithTheSound() {

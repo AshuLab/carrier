@@ -62,4 +62,5 @@ They are the system's own: they go when the app quits or dies, with no child pro
   It is started on the shared instance only, and not under a self-test or a smoke run.
 - `KeepAwakeControllerTests` give the controller a fake `KeepAwakeAssertion` and `GlobalShortcut`, a clock, a battery and a notification of their own; `SystemKeepAwakeAssertionTests` ask the system itself (`IOPMCopyAssertionsByProcess`) what the process holds, so an assertion never let go is seen.
   Their fake shortcut refuses the same keys twice, as the system does.
+- The controller is `KeepAwakeController.shared` (`KeepAwakeController+App.swift`), and `GlobalDictationController.shared` is built the same way.
 - Untested: the status menu (`KeepAwakeMenu.swift`), the page (`KeepAwakeTab.swift`), the cup of `IconController`, and how `AppDelegate` reads the epics and the sessions.

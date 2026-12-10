@@ -11,9 +11,9 @@ pnpm only (never npm or yarn). Node 26 runs the TypeScript directly.
 - `pnpm typecheck` and `pnpm test` (unit, fakes and a temp SQLite: no network, no real agents). Run both before a PR.
 - `pnpm test:integration`: real tools, each file skips itself unless its `CARRIER_IT_*` / `CARRIER_TEST_*` variables are set (the header of each file lists them).
 - `pnpm build`: compiles to `dist/` (what is published as `@ashulab/carrier`).
-- `pnpm design` writes what `design/generate.ts` generates from `design/` (the copy, in English and Spanish, and the tokens: the 32 themes, the accent presets and the semantic colours, and the app's preferences: key, type, default and Settings page); `pnpm design:check` fails when a committed generated file differs, and CI runs it.
+- `pnpm design` writes what `design/generate.ts` generates from `design/` (the copy in English and Spanish, the tokens and the app's preferences); `pnpm design:check` fails when a committed generated file differs, and CI runs it.
 - `pnpm db:generate`: new Drizzle migration after changing the schema in `src/storage`.
-- `pnpm replay:events <stdout.log>`: prints the events a Claude log yields as JSON lines (`--db <file> --execution <id>` stores them for an execution that predates events).
+- `pnpm replay:events <stdout.log>`: prints the events a Claude log yields as JSON lines (`--db <file> --execution <id>` stores them).
 - Run from source: `node src/terminal/cli/main.ts <init|doctor|schema|start|status|watch|stop|pause|resume|check|reload|restart|chat|sessions-host|usage>`; `--config file` points the engine at another config, the chat takes only `CARRIER_HOME`.
 
 ## Do not hurt the Carrier you are running on
@@ -36,14 +36,14 @@ Each folder has one job (the folder tree is in [CONTRIBUTING.md](CONTRIBUTING.md
 - `status`: what the panel shows (`types.ts`) and how it is read from SQLite (`snapshot.ts`), for any front-end.
 - `control`: the engine's control socket, for the macOS app and the CLI ([detail](src/control/AGENTS.md), with the checklist for a new request).
 - `config`: the engine's `engine.json`, the accounts' `providers.json`, the projects' `projects.json` and every path of the Carrier folder (`places.ts`) ([detail](src/config/AGENTS.md), with the checklist for a new field).
-- `protocol`: what a service says to a front-end, whatever carries it: the hello, the reply, the refusal and the version ([detail](src/protocol/AGENTS.md)).
-- `connection`: how a front-end reaches a server, on the server's side: the Unix listener the engine and the sessions service share, the WebSocket of `carrier server` and who may use it ([detail](src/connection/AGENTS.md)).
+- `protocol`: what a service says to a front-end, whatever carries it ([detail](src/protocol/AGENTS.md)).
+- `connection`: how a front-end reaches a server, on the server's side: the Unix listener and the WebSocket of `carrier server` ([detail](src/connection/AGENTS.md)).
 - `sessions`: the sessions service, its own process with its own socket and database ([detail](src/sessions/AGENTS.md)).
 - `usage`: the quotas and the history of what was used, inside the sessions service ([detail](src/usage/AGENTS.md)).
 - `doctor`: the checks, their remedies and the one detector of harnesses and accounts ([detail](src/doctor/AGENTS.md)).
 - `prompts`: what the agents are told ([detail](src/prompts/AGENTS.md)).
-- `orchestration` (the engine, behind the `GitHub` port), `execution` (the `AgentRunner`/`Workspaces` ports, result import), `harnesses` (Claude/Codex/Antigravity runners), `integrations`, `storage`, `logging`: as their names say.
-- `macos`: the native app, a client of the socket; it has its own README, build and tests, and its code map is [`macos/AGENTS.md`](macos/AGENTS.md) (what it does, area by area, is in `docs/macos/`).
+- `orchestration` (the engine, behind the `GitHub` port), `execution` (the `AgentRunner`/`Workspaces` ports), `harnesses` (the runners), `integrations`, `storage`, `logging`: as their names say.
+- `macos`: the native app, a client of the socket; its code map is [`macos/AGENTS.md`](macos/AGENTS.md).
 - `macos/terminal`: Carrier's own terminal, a Swift package inside the app's folder with its own build and tests ([detail](macos/terminal/AGENTS.md)).
 
 ## Conventions

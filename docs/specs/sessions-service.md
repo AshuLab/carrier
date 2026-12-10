@@ -172,7 +172,7 @@ A hand edit says nothing: the client's safety read finds it.
 
 #### Models of a harness for a role
 
-A role names an Antigravity model by its full id, with the level in it (`gemini-4-argon-low`), while `agentOptions` lists the family and the level apart; the host runs its own CLI and says the full ids ([ADR 0079](../adr/server/0079-a-host-says-its-own-models-and-accounts.md#models-of-a-harness-for-a-role)).
+A role names an Antigravity model by its full id, with the level in it (`gemini-4-argon-low`), while `agentOptions` lists the family and the level apart; the host runs its own CLI and says the full ids ([ADR 0079](../adr/server/0079-a-host-says-its-own-models-and-accounts.md), amended by [ADR 0084](../adr/server/0084-the-models-of-antigravity-that-a-role-names-come-from-the-host-even-now-that-the-chat-serves-antigravity.md)).
 
 ```ts
 { cmd: 'harnessModels'; harness: 'agy' }      // any other harness is `request.invalid`: a chat lists its models through `agentOptions`
@@ -247,6 +247,54 @@ A client that holds two hosts with the same `serverId` knows they are one server
 `listProjects` answers `{ projects }`: each entry of `projects.json` as the file has it (hidden ones too, a file that does not match is `config.problem`), plus `status` (`ok`, or `notFound` when the folder is not there), `isGit` (the folder has a `.git`) and `repo`, the `owner/name` of a GitHub `origin` (`resolveOrigin`, so an ssh alias of GitHub counts, as in `workspace`; null for no origin or another host), all read at each request and never stored.
 `listDirectory { path }` (1 to 4096 characters, absolute or `~`) answers `{ path, parent, entries, truncated }`: `path` resolved, `parent` null at the root, and the folders in it, sorted by name without regard to case, symlinks to folders followed, each as `{ name, path, git, hidden }` (`git`: it has a `.git`; `hidden`: its name starts with a dot), at most 2000 (`truncated`).
 It is refused with `folder.notAbsolute`, `folder.missing`, `folder.notDirectory` or `folder.unreadable`.
+
+### The code behind the requests
+
+What `src/sessions/AGENTS.md` leaves out: how the requests in `sessions.ts` and `projects.ts` behave where the code is not obvious from its names.
+
+#### Preparation and actions
+
+`openPlan` turns a plan (a folder, a repository to clone or a new project, with a branch or a worktree) into a `preparing` session.
+Its steps (`clone`, `fetch`, `worktree`, `checkout`, `action`) run in the background and are stored as `step` events ([0018](../adr/sessions/0018-a-new-session-is-a-plan-and-the-host-prepares-it-when-the-first-message-is-sent.md); `startFrom`, `worktreeStart` and the fetch before the cut: [session worktrees](session-worktrees.md)).
+A project's actions are read from `projects.json` at each preparation: `afterClone` after the `clone` step, `newWorktree` after `worktree` or `checkout` and before the agent ([projects](projects.md)).
+`restore` (`folderOf`) runs the `newWorktree` actions when a cleaned folder comes back, one restore per session (`restoring`: cleanup, delete and archive refuse it, and `summary` says `running`).
+A stop or `cancelPreparation` aborts the running action; a restore keeps its folder and the next open goes on from that action.
+`retryPreparation` repeats a failed preparation from where it stopped, and `cancelPreparation` deletes the session and answers the plan.
+`regenerateTitle` rewrites one title with the text generator, `regenerateTitles` queues the ones that still have a first line, and `autoTitle` titles a session after its first ok reply ([0038](../adr/agents/0038-a-text-generator-is-declared-in-providers-json-and-the-chat-host-writes-session-titles-with-it.md)).
+
+#### Children and switching
+
+A child session (`parentSessionId`, `startChild` of `delegate_start`, [0033](../adr/sessions/0033-an-agent-delegates-to-another-agent-through-child-sessions-and-every-delegation-asks-the-person.md)) is a session of its own agent in its parent's folder, with its options lowered to the parent's level.
+Its row is inserted first, with no `await` before, so it holds one of the parent's four slots and its `delegationRequestId` (never in a summary) while it opens, and the row goes if the open fails.
+The list leaves children out, and a parent's summary has `children`.
+`refuseChild` refuses `send`, `resume`, `archive`, `delete`, `rename`, `regenerateTitle`, `setOption`, `fork` and a switch on a child; `interrupt`, `close`, `answer` and `events` work as usual.
+A child opens with `child: true` (its approvals offer Allow and Deny only) and its MCP token never gets `act`.
+`switchAgent` ([0032](../adr/sessions/0032-a-session-changes-agent-by-starting-a-new-conversation-and-the-new-agent-reads-the-old-one-through-the-chat-mcp.md)) moves an idle session to another agent: the new conversation opens with the handoff as its `instructions` and the old one closes after that, so a refusal leaves the session as it was.
+The session is in `switching` meanwhile, which every request and a second switch check, and the old conversation is detached.
+The notice has `switched: { from, to }`, and later opens and resumes pass the handoff again.
+
+#### Adapters and the MCP
+
+Codex's `usageLimitExceeded` is not retried: it is an `error` with `reason: 'usage_limit'` before `turn_end`, and `resetsAt` is from `account/rateLimits/read`, else `resetText`.
+The sessions MCP ([0024](../adr/sessions/0024-the-chat-mcp-lives-in-the-chat-host-and-is-injected-per-session.md), [spec](sessions-mcp-engine.md)) keeps a hashed bearer token per live conversation in `McpSessionRegistry`, revoked by `invocationId` when the conversation ends.
+Every tool is handed to the adapters by name (`tools` of `ChatRunner.open`) and runs unasked (Claude: `allowedTools`, and `canUseTool` in `plan`).
+`delegate_wait` uses `waitChildren`, and `history` also reads `related` sessions.
+
+#### Projects requests
+
+`projects.ts` brings projects onto the Mac with the person's `gh` login ([0015](../adr/projects/0015-the-chat-brings-projects-onto-the-mac-with-the-persons-own-github-login.md)), under the projects folder.
+`cloneRepo` shares one clone between its waiters, stops it when nobody waits and passes progress lines on, one a second; the clone step of a plan runs it and it is no request of its own.
+The other reads are `githubRepos` and `repoBranches`.
+A preparation that succeeded registers its folder in `projects.json` if a project can be there (`register`, `checkProjectFolder`, else a notice); `bring` fetches a repository that is a project already, and the origin is `created`, `cloned` or `added` ([0063](../adr/projects/0063-every-folder-a-person-uses-is-a-project-and-a-repository-is-one-project.md)).
+`cloneProject` clones in the background into `<parent or projects folder>/<owner>/<name>`, answers at once and registers it; for a repository that is a project already (`projectOfRepository`) it answers `alreadyProject` with its folder.
+`newProject` makes `<parent or projects folder>/local/<name>` with `git init -b main` and origin `created`.
+Both refuse a taken name, a parent inside Carrier's folders and a mismatched `projects.json`.
+`listProjectClones` lists the clones running and failed (kept until `dismissClone`); a running clone holds the idle exit and a stop aborts it.
+`listProjectWorktrees { folders }` takes up to 100 folders at once and answers one `{ folder, worktrees }` or `{ folder, error }` each, joining `sessions.db`.
+It gives a project's main clone and worktrees with branch, session, age, `activity`, `integration` and `pullRequest` behind `worktreeIntegration` ([worktree state](worktree-state-in-projects.md)), and the main clone keeps a `state` for the Trash.
+It, `previewProjectCleanup` and `cleanProjectWorktrees` first refresh the open pull requests (`data.refresh`).
+`removeProjectWorktree` takes one folder (`clearWorktree`, the branch stays) and is refused while its session is open or the folder has uncommitted changes.
+`previewProjectCleanup { folder }` lists the worktrees that are Merged or In main, have a session and have nothing open, and `cleanProjectWorktrees { folder }` then removes them.
 
 ### What was cut
 

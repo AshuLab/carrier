@@ -20,6 +20,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- The time under a message reads "2m ago" with the relative Time format, so it is not mistaken for how long the turn took.
 - New session keeps what you chose (repository or folder, branch, worktree) when you go to another page, such as Usage, a terminal or a notification, and come back. Pressing New session while the draft is open, or opening it from a project's +, still starts that part over.
 
 ## [0.30.0] - 2026-12-10

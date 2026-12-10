@@ -216,7 +216,7 @@ extension FeedRowView {
     }
 }
 
-/// The time a message was written, in the General format. On hover it keeps its place and only fades in, so the rows do not jump.
+/// The time a message was written, in the General format; a relative one reads "2m ago", since it sits beside how long the turn took. On hover it keeps its place and only fades in, so the rows do not jump.
 struct MessageTimeLabel: View {
     let ms: Int
     let mode: MessageTimes
@@ -227,7 +227,7 @@ struct MessageTimeLabel: View {
         if mode != .never {
             // a relative time ages while the row stays on screen
             TimelineView(.everyMinute) { context in
-                Text(timeText(Date(ms: ms), now: context.date, format: timeChanges.format)).scaledFont(12).monospacedDigit().foregroundStyle(.secondary)
+                Text(timeTextWithAgo(Date(ms: ms), now: context.date, format: timeChanges.format)).scaledFont(12).monospacedDigit().foregroundStyle(.secondary)
                     .opacity(mode.shows(hovering: hovering) ? 1 : 0)
             }
         }

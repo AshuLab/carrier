@@ -331,14 +331,14 @@ struct IndexBuilder {
 }
 
 /// The places that match `query`, best first: every word of it has to be in the title, the group, the page, the description or the keywords (case
-/// and accents ignored); a match in the title goes before one in the group or the page, and that before one in the description. The same rank keeps
-/// the order of the sidebar and of the page. The page's name is read in the language of `bundle` and `locale`, the one the entries were built in.
+/// and accents ignored); a match in the title goes before one in the group, the page or the sidebar's group of the page (Work, Automation, Workspace, System), and that before one in the description. The same rank keeps
+/// the order of the sidebar and of the page. The page's name and its sidebar group's are read in the language of `bundle` and `locale`, the one the entries were built in.
 public func settingsResults(_ query: String, in entries: [SettingsEntry] = settingsIndex, bundle: Bundle? = nil, locale: Locale = .current) -> [SettingsEntry] {
     func fold(_ text: String) -> String { text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil) }
     let words = fold(query).split(whereSeparator: \.isWhitespace).map(String.init)
     guard words.isEmpty == false else { return [] }
     func rank(_ entry: SettingsEntry) -> Int? {
-        let title = fold(entry.title), place = fold(entry.group + " " + entry.page.title(bundle: bundle, locale: locale)), detail = fold(entry.detail + " " + entry.keywords)
+        let title = fold(entry.title), place = fold(entry.group + " " + entry.page.title(bundle: bundle, locale: locale) + " " + (entry.page.group.heading(bundle: bundle, locale: locale) ?? "")), detail = fold(entry.detail + " " + entry.keywords)
         guard words.allSatisfy({ title.contains($0) || place.contains($0) || detail.contains($0) }) else { return nil }
         if words.allSatisfy({ title.contains($0) }) { return 0 }
         if words.allSatisfy({ title.contains($0) || place.contains($0) }) { return 1 }

@@ -1,13 +1,13 @@
 # Settings: the Health page
 
-This Mac's server group of [Settings](settings.md) ends with the Health tab.
+The Health tab of [Settings](settings.md) is alone with no heading, last above the sidebar's divider.
 
 The Health tab is This Mac's only (Settings has no host choice, [ADR 0080](../adr/server/0080-settings-configure-the-server-of-this-mac-and-the-app-has-no-server-in-use.md)).
 The health of a remote host is in its View sheet in [Remote Hosts](settings-servers.md): a read-only Health section that asks that host's doctor when you press Check health and draws the same cards (`HealthSectionBody`, `setupSection`), with the fix as text.
 
 ## Health tab
 
-Settings has a Health tab (last of This Mac's server group) that answers "is everything Carrier needs ready?".
+Settings has a Health tab (alone with no heading, last above the sidebar's divider) that answers "is everything Carrier needs ready?".
 It has three layers, each row with a mark and a line saying what is wrong and what to do.
 
 - **This Mac**: `git` and `gh` (and whether it is signed in to GitHub).

@@ -329,6 +329,20 @@ private func found(_ query: String, _ language: (bundle: Bundle, locale: Locale)
     }
 }
 
+@Test func theNameOfThePagesSidebarGroupIsPartOfItsSearchWords() {
+    func pages(_ query: String, _ language: (bundle: Bundle, locale: Locale) = english) -> Set<SettingsPage> { Set(found(query, language).map(\.page)) }
+    for page in [SettingsPage.watching, .roles, .identities, .behavior, .engine] { #expect(pages("automation").contains(page), Comment(rawValue: page.rawValue)) }
+    for page in [SettingsPage.providers, .sessions, .projects] { #expect(pages("work").contains(page), Comment(rawValue: page.rawValue)) }
+    for page in [SettingsPage.chat, .sidebar, .terminal] { #expect(pages("workspace").contains(page), Comment(rawValue: page.rawValue)) }
+    for page in [SettingsPage.permissions, .about] { #expect(pages("system").contains(page), Comment(rawValue: page.rawValue)) }
+    #expect(pages("automatización", spanish).isSuperset(of: [.watching, .roles, .identities, .behavior, .engine]))
+    #expect(pages("trabajo", spanish).isSuperset(of: [.providers, .sessions, .projects]))
+    // the page of a group is found whatever its row: the pages themselves are entries too
+    #expect(found("automation").contains { $0.page == .engine && $0.isPage })
+    // a page with no heading adds no word: nothing of General matches "automation" by its place
+    #expect(found("automation").contains { $0.page == .general && $0.isPage } == false)
+}
+
 @Test func theRowsThatAreTheAppsAreOnTheAppsPagesAndTheServersStayOnTheServers() {
     // ask before deleting a session is the app's: Chat has it and Sessions does not
     #expect(englishIndex.contains { $0.page == .chat && $0.group == "Sessions" && $0.title == "Ask before deleting a session" && $0.rowID == "ask-before-deleting-a-session" })

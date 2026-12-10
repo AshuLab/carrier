@@ -5,7 +5,8 @@ import SwiftUI
 
 // The sidebar of the Settings window: its pages in groups, and what the search found when there is a query.
 
-/// The pages in groups, as the sidebar of System Settings lists its own: a colored tile with the page's symbol before its name.
+/// The pages in groups, as the sidebar of System Settings lists its own: a colored tile with the page's symbol before its name. A divider separates the
+/// server's side (the Server tile, Remote Hosts, Work, Automation and Health) from this app's (ADR 0080).
 struct SettingsSidebar: View {
     let navigator: SettingsNavigator
     @Binding var query: String
@@ -104,7 +105,11 @@ struct SettingsSidebar: View {
         return out
     }
 
-    private func rows(_ group: SettingsPage.Group) -> some View {
+    @ViewBuilder private func rows(_ group: SettingsPage.Group) -> some View {
+        // the divider is the first row of the first group of the app's side: not a page, so it is not selectable and the arrow keys pass over it
+        if group == SettingsPage.Group.allCases.first(where: { !$0.isServerSide }) {
+            Divider().padding(.horizontal, Tokens.Space.s2).selectionDisabled().listRowSeparator(.hidden).accessibilityHidden(true)
+        }
         ForEach(SettingsPage.pages(in: group), id: \.self) { page in
             if page == .server {
                 serverRow

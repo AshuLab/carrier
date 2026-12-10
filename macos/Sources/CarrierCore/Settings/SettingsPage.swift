@@ -3,10 +3,13 @@ import Foundation
 /// A page of Settings: its raw value is its identifier (what an anchor and the remembered page are made of, never shown), and it carries its
 /// title, its group and its row of the sidebar. The sidebar is built from these, in the order of the cases.
 public enum SettingsPage: String, CaseIterable, Sendable {
-    case server
-    case providers, sessions, projects, roles, identities, watching, behavior, engine, health
+    case server, servers
+    case providers, sessions, projects
+    case watching, roles, identities, behavior, engine
+    case health
     case general, appearance, notifications, keybindings, dictation, keepAwake = "keep-awake"
-    case chat, sidebar, terminal, servers, permissions, about
+    case chat, sidebar, terminal
+    case permissions, about
 
     /// The page for what was stored as the last page: its identifier, or the English title an earlier build stored; General for anything else.
     public init(stored value: String) {
@@ -42,16 +45,27 @@ public enum SettingsPage: String, CaseIterable, Sendable {
         }
     }
 
-    /// A group of the sidebar, by who owns what its pages set: the Server one has no heading and is the server's row alone, first, bigger than the
-    /// rest, since nothing else in the app works without it; the pages of This Mac's server follow, then the pages of this app (ADR 0080).
+    /// A group of the sidebar, in its order. The first five are the server's side: the Server tile alone, bigger than the rest since nothing else in the app
+    /// works without it; Remote Hosts under it, the app's own list of the server's other hosts; Work and Automation, the pages of This Mac's server; and Health.
+    /// A divider follows, and the rest are this app's side (ADR 0080). A group with no heading is the page or pages alone.
     public enum Group: CaseIterable, Sendable {
-        case server, macServer, app
+        case server, hosts, work, automation, health, app, workspace, system
 
         public func heading(bundle: Bundle? = nil, locale: Locale = .current) -> String? {
             switch self {
-            case .server: nil
-            case .macServer: Copy.settingsGroupMacServer(bundle: bundle, locale: locale)
-            case .app: Copy.settingsGroupApp(bundle: bundle, locale: locale)
+            case .server, .hosts, .health, .app: nil
+            case .work: Copy.settingsGroupWork(bundle: bundle, locale: locale)
+            case .automation: Copy.settingsGroupAutomation(bundle: bundle, locale: locale)
+            case .workspace: Copy.settingsGroupWorkspace(bundle: bundle, locale: locale)
+            case .system: Copy.settingsGroupSystem(bundle: bundle, locale: locale)
+            }
+        }
+
+        /// The group is above the sidebar's divider: the server's side, This Mac's server and the hosts, and not this app's.
+        public var isServerSide: Bool {
+            switch self {
+            case .server, .hosts, .work, .automation, .health: true
+            case .app, .workspace, .system: false
             }
         }
     }
@@ -59,8 +73,13 @@ public enum SettingsPage: String, CaseIterable, Sendable {
     public var group: Group {
         switch self {
         case .server: .server
-        case .providers, .sessions, .projects, .roles, .identities, .watching, .behavior, .engine, .health: .macServer
-        case .general, .appearance, .notifications, .keybindings, .dictation, .keepAwake, .chat, .sidebar, .terminal, .servers, .permissions, .about: .app
+        case .servers: .hosts
+        case .providers, .sessions, .projects: .work
+        case .watching, .roles, .identities, .behavior, .engine: .automation
+        case .health: .health
+        case .general, .appearance, .notifications, .keybindings, .dictation, .keepAwake: .app
+        case .chat, .sidebar, .terminal: .workspace
+        case .permissions, .about: .system
         }
     }
 

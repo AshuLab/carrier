@@ -62980,36 +62980,70 @@
         }
       }
     },
-    "settingsGroupApp": {
+    "settingsGroupAutomation": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This app"
+            "value": "Automation"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Esta app"
+            "value": "Automatización"
           }
         }
       }
     },
-    "settingsGroupMacServer": {
+    "settingsGroupSystem": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This Mac's server"
+            "value": "System"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El servidor de esta Mac"
+            "value": "Sistema"
+          }
+        }
+      }
+    },
+    "settingsGroupWork": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Work"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trabajo"
+          }
+        }
+      }
+    },
+    "settingsGroupWorkspace": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Workspace"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Espacio de trabajo"
           }
         }
       }

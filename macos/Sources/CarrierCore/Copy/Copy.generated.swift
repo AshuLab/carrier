@@ -13590,12 +13590,20 @@ public enum Copy {
         String(localized: "settingsCopy", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func settingsGroupMacServer(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "settingsGroupMacServer", bundle: bundle ?? carrierResources, locale: locale)
+    public static func settingsGroupWork(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "settingsGroupWork", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func settingsGroupApp(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "settingsGroupApp", bundle: bundle ?? carrierResources, locale: locale)
+    public static func settingsGroupAutomation(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "settingsGroupAutomation", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func settingsGroupWorkspace(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "settingsGroupWorkspace", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func settingsGroupSystem(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "settingsGroupSystem", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func settingsPageGeneral(bundle: Bundle? = nil, locale: Locale = .current) -> String {

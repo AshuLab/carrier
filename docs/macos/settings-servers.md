@@ -1,6 +1,6 @@
 # Settings: the Remote Hosts page
 
-This app's group of [Settings](settings.md) has a Remote Hosts page (it was called Servers), before Permissions, where a person adds the server of another Mac, sees whether it answers, and views, edits or removes it ([ADR 0069](../adr/server/0069-the-app-reaches-a-server-through-an-async-transport-and-a-connection-that-does-not-know-which-one.md)).
+[Settings](settings.md) has a Remote Hosts page (it was called Servers), alone with no heading right under the Server tile, where a person adds the server of another Mac, sees whether it answers, and views, edits or removes it ([ADR 0069](../adr/server/0069-the-app-reaches-a-server-through-an-async-transport-and-a-connection-that-does-not-know-which-one.md)).
 A server is a `carrier server` running on another Mac. The page is only the connection flow: This Mac is not in it (it is the [Server page](settings-server.md)'s), and nothing on it chooses a host for the app, which has no server in use ([ADR 0080](../adr/server/0080-settings-configure-the-server-of-this-mac-and-the-app-has-no-server-in-use.md)): every host that was added is connected and its sessions are in the sidebar ([sessions](sessions.md#the-host-connections)). The list has no mark of a host being used, and editing or removing a host touches only its own connection. New session takes the host of what is selected or the last one used and can be pointed at any connected host in its sheet ([new session](new-session.md#the-host-of-the-draft)), while Add project is This Mac's only.
 
 ## What the page does
@@ -56,6 +56,7 @@ The registry is `ServerRegistry.shared`, which the app points at `servers.json` 
 
 What a person chooses about a host here and in the sidebar is the app's own, not the host's, and none of it is sent to the host (ADR 0080):
 its mute (the View sheet's "Notify me about this host" and the host header's ⋯ menu, `notify.mutedHosts`), whether it is hidden (the host header's ⋯ menu, `sidebar.hiddenHosts`) and its color and icon (Change Icon & Color… in the host header, and the icon in the Add and View sheets).
-That is why they stay on this page and in the sidebar, with the rest of This app's group, and not on a page of the server.
+That is why they stay on this page and in the sidebar, and not on a page of the server.
+The page is the app's own list, placed under the Server tile because it is where the server's other hosts are: it is above the sidebar's divider, with the server's side.
 
 The sessions of every host are in the sidebar, grouped by host ([sessions](sessions.md), [ADR 0078](../adr/server/0078-the-sidebar-shows-the-sessions-of-every-host.md)); a host's icon here is the one its header shows, and its color is chosen there. What is left (a host picker in New session, Settings per host) is in [the hand-off](../specs/server-front-door.md).

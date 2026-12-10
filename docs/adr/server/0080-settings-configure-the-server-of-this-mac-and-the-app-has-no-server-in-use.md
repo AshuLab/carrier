@@ -82,10 +82,12 @@ The button is per host now (see [What changed after step 4](#what-changed-after-
 ### What step 3 did
 
 **The sidebar is by owner.**
-The Server tile stays first and alone.
-Under it, a group "This Mac's server" has the pages whose settings the server of This Mac reads: Providers, Sessions, Projects, Roles, Identities, Watching, Behavior, Engine and Health.
-Then a group "This app" has the pages only the app uses: General, Appearance, Notifications, Keybindings, Dictation, Keep awake, Chat, Sidebar, Terminal, Remote Hosts, Permissions and About, last.
-The groups Workspace, Carrier and System are gone.
+A divider splits the sidebar: the server's side is above it and this app's is below.
+Above the divider, top to bottom: the Server tile, first and alone; Remote Hosts, alone with no heading, right under it; Work (Providers, Sessions, Projects); Automation (Watching, Roles, Identities, Behavior, Engine); and Health, alone with no heading.
+Work, Automation and Health are the pages whose settings the server of This Mac reads.
+Remote Hosts is the app's own list of hosts, not the server's; it is under the Server tile because it is where the server's other hosts are.
+Below the divider, with no heading: General, Appearance, Notifications, Keybindings, Dictation and Keep awake; then Workspace (Chat, Sidebar, Terminal); then System (Permissions, About, last).
+A search finds a page's rows by the name of its heading too.
 
 **The app's choices about starting This Mac's server are on the Server page,** in two groups after Version: Starting and stopping ("Start Carrier when the app opens", "Ask before stopping Carrier") and Programs (`carrier`, `node`, the `PATH` and "Look for the tools again").
 They left the Engine page, which keeps the GitHub identity and the files of the engine.

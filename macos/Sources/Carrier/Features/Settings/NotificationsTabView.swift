@@ -14,6 +14,7 @@ struct NotificationsTabView: View {
     @AppStorage(Preference.notifyChatNeedsAttention) private var chatNeedsAttention
     @AppStorage(Preference.notifyChatDone) private var chatDone
     @AppStorage(Preference.notifyChatFailed) private var chatFailed
+    @AppStorage(Preference.notifyTerminal) private var terminal
     @AppStorage(Preference.notifyOnlyWhenAway) private var onlyWhenAway
     @AppStorage(Preference.notifyDockBadge) private var dockBadge
     @AppStorage(Preference.notifySound) private var sound
@@ -51,6 +52,11 @@ struct NotificationsTabView: View {
                 }
                 SettingsTabRow(id: "failed", title: page.chatFailed.title, detail: page.chatFailed.detail) {
                     Toggle(page.chatFailedLabel, isOn: $chatFailed).labelsHidden().toggleStyle(.switch)
+                }
+            }
+            SettingsGroup(id: "terminal", title: page.groupTerminal) {
+                SettingsTabRow(id: "from-programs", title: page.terminal.title, detail: page.terminal.detail, first: true) {
+                    Toggle(page.terminalLabel, isOn: $terminal).labelsHidden().toggleStyle(.switch)
                 }
             }
             SettingsGroup(id: "delivery", title: page.groupDelivery) {

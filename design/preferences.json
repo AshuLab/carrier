@@ -59,6 +59,7 @@
   "notify.chatNeedsAttention": { "type": "bool", "default": true, "page": "notifications" },
   "notify.chatDone": { "type": "bool", "default": true, "page": "notifications" },
   "notify.chatFailed": { "type": "bool", "default": true, "page": "notifications" },
+  "notify.terminal": { "type": "bool", "default": true, "page": "notifications" },
   "notify.onlyWhenAway": { "type": "bool", "default": true, "page": "notifications" },
   "notify.dockBadge": { "type": "bool", "default": true, "page": "notifications" },
   "notify.sound": { "type": "bool", "default": true, "page": "notifications" },

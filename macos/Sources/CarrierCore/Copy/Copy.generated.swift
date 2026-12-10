@@ -14232,6 +14232,26 @@ public enum Copy {
         String(localized: "notificationsChatFailedDetail", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func notificationsGroupTerminal(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "notificationsGroupTerminal", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func notificationsTerminalLabel(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "notificationsTerminalLabel", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func notificationsTerminal(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "notificationsTerminal", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func notificationsTerminalDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "notificationsTerminalDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func notificationTerminalFallbackTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "notificationTerminalFallbackTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func notificationsOnlyAway(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "notificationsOnlyAway", bundle: bundle ?? carrierResources, locale: locale)
     }

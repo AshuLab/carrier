@@ -8,6 +8,8 @@ public enum NotificationSubject: Equatable {
     case none
     case epic(EpicRef)
     case session(String)
+    /// A pane of a terminal, of a session or of an epic.
+    case terminal(owner: TerminalOwner, pane: UUID)
 }
 
 /// The kinds of notification. A kind is the one place that says what is special about it: its switch in Settings, whether a reminder repeats it,
@@ -16,6 +18,7 @@ public enum NotificationSubject: Equatable {
 public enum NotificationKind: String, CaseIterable, Sendable {
     case epicNeedsYou, epicReady, problem
     case chatNeedsAttention, chatDone, chatFailed
+    case terminalNotice
     case keepAwakeEnded
     /// The one Settings sends from "Send a test".
     case test
@@ -29,6 +32,7 @@ public enum NotificationKind: String, CaseIterable, Sendable {
         case .chatNeedsAttention: Preference.notifyChatNeedsAttention
         case .chatDone: Preference.notifyChatDone
         case .chatFailed: Preference.notifyChatFailed
+        case .terminalNotice: Preference.notifyTerminal
         case .keepAwakeEnded, .test: nil
         }
     }
@@ -37,7 +41,7 @@ public enum NotificationKind: String, CaseIterable, Sendable {
     public var reminds: Bool {
         switch self {
         case .epicNeedsYou, .chatNeedsAttention: true
-        case .epicReady, .problem, .chatDone, .chatFailed, .keepAwakeEnded, .test: false
+        case .epicReady, .problem, .chatDone, .chatFailed, .terminalNotice, .keepAwakeEnded, .test: false
         }
     }
 
@@ -45,7 +49,7 @@ public enum NotificationKind: String, CaseIterable, Sendable {
     public var showsInFront: Bool {
         switch self {
         case .keepAwakeEnded, .test: true
-        case .epicNeedsYou, .epicReady, .problem, .chatNeedsAttention, .chatDone, .chatFailed: false
+        case .epicNeedsYou, .epicReady, .problem, .chatNeedsAttention, .chatDone, .chatFailed, .terminalNotice: false
         }
     }
 
@@ -76,6 +80,7 @@ public struct AppNotification: Equatable {
     public var always: Bool { kind.showsInFront }
     public var epic: EpicRef? { if case .epic(let epic) = subject { epic } else { nil } }
     public var session: String? { if case .session(let id) = subject { id } else { nil } }
+    public var terminal: (owner: TerminalOwner, pane: UUID)? { if case .terminal(let owner, let pane) = subject { (owner, pane) } else { nil } }
 }
 
 /// The one Settings sends from "Send a test": it shows even while the window is in front.

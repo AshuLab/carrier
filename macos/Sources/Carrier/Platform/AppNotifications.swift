@@ -13,7 +13,10 @@ enum AppNotifications {
     static let engine = EngineNotificationSource()
     /// The chat host's session list.
     static let chat = ChatNotificationSource()
+    /// What the programs in the terminals ask to tell (OSC 9 and OSC 777).
+    static let terminal = TerminalNotificationSource()
 
     static func react(to state: ConnectionState) { hub.feed(engine, state) }
     static func react(toSessions rows: [SessionRow]) { hub.feed(chat, rows) }
+    static func react(toTerminal notice: TerminalNoticeInput) { hub.feed(terminal, notice) }
 }

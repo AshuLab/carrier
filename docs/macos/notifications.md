@@ -21,13 +21,13 @@ any part of the app ── hub.post(...) ───────┘   policy · wa
 | Layer | File | Job |
 | --- | --- | --- |
 | Model | `AppNotification.swift` | `AppNotification` and its `NotificationKind`: the one table that says a kind's switch, whether it reminds, shows in front and plays a sound |
-| Source | `NotificationSource.swift`, `EngineNotificationSource.swift`, `ChatNotificationSource.swift` | watches a stream of states, compares the last with the new and answers with a `Reading`: what just happened (`events`, told once) and what waits now (`waiting`, for the badge and the reminders). The first input only seeds. Knows nothing of switches or delivery |
+| Source | `NotificationSource.swift`, `EngineNotificationSource.swift`, `ChatNotificationSource.swift`, `TerminalNotificationSource.swift` | watches a stream of states, compares the last with the new and answers with a `Reading`: what just happened (`events`, told once) and what waits now (`waiting`, for the badge and the reminders). The first input only seeds. Knows nothing of switches or delivery |
 | Policy | `NotificationPolicy.swift` | what the person decided, read each time: which kinds are on, sound, quiet hours, badge, reminder interval |
 | Hub | `NotificationHub.swift` | the one door: applies the policy, stamps sound and quiet hours, keeps what waits (Dock badge, reminders) and hands the rest to the `NotificationCentre` |
 | Delivery | `Carrier/Platform/SystemNotificationCentre.swift` | shows them in the system's centre; a click opens the window on the epic or the session |
 
 The hub lives as long as the app does, with the window closed too.
-Two feeds reach it (`Carrier/App/AppDelegate.swift`): the engine's states (`AppNotifications.react(to:)`, `EngineLink.states()`) and the chat host's session list (`AppNotifications.react(toSessions:)`, `watchChatSessions`, read every 5 seconds, 10 in Low Power Mode).
+Three feeds reach it (`Carrier/App/AppDelegate.swift`): the engine's states (`AppNotifications.react(to:)`, `EngineLink.states()`) and the chat host's session list (`AppNotifications.react(toSessions:)`, `watchChatSessions`, read every 5 seconds, 10 in Low Power Mode) and the terminals (`CarrierTerminalStore.onNotice`, set in `TerminalHost`, which gets what a pane's session says of an OSC 9 or OSC 777; `AppNotifications.react(toTerminal:)`).
 
 ### Adding one
 
@@ -45,8 +45,11 @@ Two feeds reach it (`Carrier/App/AppDelegate.swift`): the engine's states (`AppN
 | A session needs attention | `chatNeedsAttention` | a live session goes from working to waiting for an approval or an answer; or a session it started (a delegation) begins to wait | the session |
 | A session failed | `chatFailed` | an idle session that did not have one now has a failure: the host could not prepare it, or its last turn ended in an error (`lastOutcome` of the host's list) | the session |
 | A session is done | `chatDone` | a live session goes from working to idle with no failure | the session |
+| A program in a terminal asks | `terminal` | a program in any pane (a terminal's, a session's or an epic's) writes OSC 9 or OSC 777: a finished build, a tool that waits for you | the pane |
 | Keep awake ended | none | Keep awake stops by itself (battery, timer) | nothing |
 
+A program's text is cleaned (one line, no control characters, 80 characters of title and 300 of body) and a pane that asks again within a second is told once.
+The bell alone is not told: it is too common. It still rings and flashes as the terminal settings say.
 An archived session, one the list did not have before and any other change of state say nothing.
 A turn the person interrupts is not a failure.
 

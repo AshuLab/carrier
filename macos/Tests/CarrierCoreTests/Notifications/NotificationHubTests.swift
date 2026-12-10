@@ -92,6 +92,17 @@ private func session(_ id: String, _ state: SessionState, archived: Bool = false
     #expect(off.centre.posted.isEmpty)
 }
 
+@Test func aTerminalNoticeFollowsItsOwnSwitchAndPlaysTheSound() {
+    let terminal = TerminalNotificationSource(now: { Note.start })
+    let notice = TerminalNoticeInput(owner: .terminal(UUID()), pane: UUID(), name: "zsh", notice: TerminalNotice(title: "Build", body: "done", at: Note.start))
+    let on = Rig()
+    on.hub.feed(terminal, notice)
+    #expect(on.centre.titles == [["Build"]] && on.centre.sounds == [true])
+    let off = Rig(policy: NotificationPolicy(isEnabled: { $0 != .terminalNotice }))
+    off.hub.feed(TerminalNotificationSource(now: { Note.start }), notice)
+    #expect(off.centre.posted.isEmpty)
+}
+
 // the sound and the quiet hours
 
 @Test func aBannerPlaysASoundOnlyWhileTheSoundSwitchIsOn() {

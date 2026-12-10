@@ -37679,6 +37679,23 @@
         }
       }
     },
+    "notificationTerminalFallbackTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terminal"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terminal"
+          }
+        }
+      }
+    },
     "notificationTestBody": {
       "extractionState": "manual",
       "localizations": {
@@ -38121,6 +38138,23 @@
         }
       }
     },
+    "notificationsGroupTerminal": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terminal"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terminal"
+          }
+        }
+      }
+    },
     "notificationsNeedsAttention": {
       "extractionState": "manual",
       "localizations": {
@@ -38474,6 +38508,57 @@
           "stringUnit": {
             "state": "translated",
             "value": "Un aviso reproduce el sonido de notificación"
+          }
+        }
+      }
+    },
+    "notificationsTerminal": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "From programs"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De programas"
+          }
+        }
+      }
+    },
+    "notificationsTerminalDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A program in a terminal asks for a notification, such as a finished build or a tool that waits for you"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un programa en una terminal pide una notificación, como una compilación terminada o una herramienta que te espera"
+          }
+        }
+      }
+    },
+    "notificationsTerminalLabel": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terminal notifications"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notificaciones de la terminal"
           }
         }
       }

@@ -24,6 +24,8 @@ const BUILTIN_COMMANDS = new Set(['goal', 'compact', 'schedule', 'browser', 'pla
 const CANCEL_SETTLE_MS = 15_000;
 /** How long agy has to start and open or resume a conversation: it answers in a second or two, and a hung one would hold `open` (and the options probe, which keeps its promise) for ever. */
 const START_LIMIT_MS = 45_000;
+/** How long a close waits for agy to cancel and close its session before the process is ended. It answers in well under a second. */
+const RELEASE_LIMIT_MS = 3_000;
 
 /** The lines of one `agy acp` process. Absent from tests, where a script plays the server. */
 export type AgyTransport = {
@@ -154,7 +156,8 @@ class AgyConversation implements ChatConversation {
   private thought = '';
   private usage: ChatUsage = {};
   private context: { used?: number; size?: number } = {};
-  private opened = new Set<string>();
+  /** The calls started and not ended, by id, with the tool each is. */
+  private opened = new Map<string, string>();
   /** Set once the process has ended, on its own or by `close`: nothing is asked of it after that. */
   private gone = false;
   private probe: boolean;
@@ -318,11 +321,23 @@ class AgyConversation implements ChatConversation {
   async close() {
     if (this.closing) return;
     this.closing = true;
-    this.gone = true;
     this.denyPending();
     this.rejectWaiting();
+    // what agy started in the background (a dev server) lives in a process group of its own and outlives the process that started it: agy ends its own commands when it is told to cancel, and this is the only way to reach them
+    if (this.spoke && !this.gone && this.nativeId !== undefined) await this.release();
+    this.gone = true;
     if (this.transport?.pid !== undefined) await endGroup(this.transport.pid);
     if (!this.spoke) await this.forget?.();
+  }
+
+  /** Tells agy to cancel and close its session, and waits for the answer a few seconds at most; never rejects. */
+  private async release() {
+    try {
+      this.notify('session/cancel', { sessionId: this.nativeId });
+      await this.within(RELEASE_LIMIT_MS, this.request('session/close', { sessionId: this.nativeId }));
+    } catch (error) {
+      log.warn('agy did not close its session in time', { error: String(error) });
+    }
   }
 
   onEvent(listener: (event: ChatEvent) => void) {
@@ -461,9 +476,10 @@ class AgyConversation implements ChatConversation {
         return [];
       case 'tool_call': {
         const callId = String(update.toolCallId);
-        this.opened.add(callId);
+        const tool = toolName(text(update.name) ?? text(update.title) ?? 'tool');
+        this.opened.set(callId, tool);
         this.flush();
-        return [{ kind: 'tool_start', callId, tool: toolName(text(update.name) ?? text(update.title) ?? 'tool'), ...(argOf(update.rawInput) !== undefined && { arg: argOf(update.rawInput) }) }];
+        return [{ kind: 'tool_start', callId, tool, ...(argOf(update.rawInput) !== undefined && { arg: argOf(update.rawInput) }) }];
       }
       case 'tool_call_update': {
         const callId = String(update.toolCallId);
@@ -496,6 +512,8 @@ class AgyConversation implements ChatConversation {
   /** The reply of `session/prompt`: the end of the turn. */
   private finish(result: Wire) {
     this.flush();
+    // a call with no end at the end of the turn is a command agy left running (a server it started with IsDaemon), which never says it ended: it ends here, as running on, so it does not stay a call in progress for ever
+    const left = [...this.opened].map(([callId, tool]): ChatEvent => ({ kind: 'tool_end', callId, tool, status: result?.stopReason === 'cancelled' ? 'err' : 'ok', output: [result?.stopReason === 'cancelled' ? 'Stopped' : 'Left running in the background'] }));
     this.opened.clear();
     const reason = text(result?.stopReason);
     const usage: ChatUsage = {};
@@ -513,6 +531,6 @@ class AgyConversation implements ChatConversation {
     else if (reason !== 'end_turn' && reason !== 'cancelled') events.push({ kind: 'error', text: `The turn ended with "${reason ?? 'no reason'}"` });
     const outcome = reason === 'end_turn' ? 'ok' : reason === 'cancelled' ? 'interrupted' : 'error';
     this.turning = false;
-    this.emit(...events, { kind: 'turn_end', outcome, model: this.model, usage });
+    this.emit(...left, ...events, { kind: 'turn_end', outcome, model: this.model, usage });
   }
 }

@@ -354,3 +354,47 @@ test('an agy that does not answer the first option is given up on too', async ()
   script.transport.write = (line) => (JSON.parse(line).method === 'session/set_config_option' ? undefined : write(line));
   await expect(open(script, { options: { model: 'claude-sonnet-5-5' } }, { startLimitMs: 30 })).rejects.toMatchObject({ code: 'agent.startFailed' });
 });
+
+test('a call agy left running when the turn ended (a server it started) ends there, as left running', async () => {
+  const script = server({
+    after: {
+      'session/prompt': (_p, say) => {
+        update(say, { sessionUpdate: 'tool_call', toolCallId: 'd1', name: 'run_command', rawInput: { CommandLine: 'python3 -m http.server', IsDaemon: true } });
+        say({ id: script.written.find((m) => m.method === 'session/prompt')!.id, result: { stopReason: 'end_turn' } });
+      },
+    },
+  });
+  const conversation = await open(script);
+  const events = collect(conversation);
+  conversation.send('serve');
+  await until(() => events.some((e) => e.kind === 'turn_end'));
+  expect(events.filter((e) => e.kind !== 'delta').map((e) => e.kind)).toEqual(['tool_start', 'tool_end', 'turn_end']);
+  expect(events[1]).toEqual({ kind: 'tool_end', callId: 'd1', tool: 'run_command', status: 'ok', output: ['Left running in the background'] });
+});
+
+test('closing a conversation that spoke tells agy to cancel and close first, so what it started in the background ends; one that never spoke is just ended', async () => {
+  const script = server({ after: { 'session/prompt': (_p, say) => say({ id: script.written.find((m) => m.method === 'session/prompt')!.id, result: { stopReason: 'end_turn' } }) } });
+  const spoke = await open(script);
+  spoke.send('hi');
+  await until(() => script.written.some((m) => m.method === 'session/prompt'));
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  await spoke.close();
+  expect(script.written.slice(-2).map((m) => m.method)).toEqual(['session/cancel', 'session/close']);
+  expect(script.written.at(-1)!.params).toEqual({ sessionId: 's-1' });
+
+  const quiet = server();
+  await (await open(quiet)).close();
+  expect(quiet.written.some((m) => m.method === 'session/cancel' || m.method === 'session/close')).toBe(false);
+});
+
+test('a close does not wait for an agy that does not answer session/close for ever', async () => {
+  const script = server({ after: { 'session/prompt': (_p, say) => say({ id: script.written.find((m) => m.method === 'session/prompt')!.id, result: { stopReason: 'end_turn' } }) } });
+  const write = script.transport.write;
+  script.transport.write = (line) => (JSON.parse(line).method === 'session/close' ? undefined : write(line));
+  const conversation = await open(script);
+  conversation.send('hi');
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  const began = Date.now();
+  await conversation.close();
+  expect(Date.now() - began).toBeLessThan(5000); // the limit is three seconds
+});

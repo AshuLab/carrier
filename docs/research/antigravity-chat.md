@@ -49,6 +49,19 @@ The `mode` option (`default`, `accept-edits`, `auto`, `plan`) is agy's own scale
 - `refusal` is read by T3 Code as a quota that ran out; it was not seen here, so the adapter tells it as a refusal with no limit claimed.
 - `agy -p /usage`, the doctor's login probe, takes 3.1 to 3.5 s, inside the five seconds of the chat's health limit but not by much.
 
+## Background work and subagents
+
+- A command that outlives its turn: `run_command` carries `IsDaemon: true` in `rawInput` for a server, and the turn ends normally while the server runs; the call gets no completed update.
+  A command that is not a daemon holds the turn open until it ends, and agy wakes itself to tell it (a `sleep 12` ended the turn at 17.9 s).
+  The adapter ends a call still open at the end of a turn as `ok` with the output "Left running in the background", as T3 Code does (`terminalizeOpenForegroundTools`), so it does not stay a call in progress for ever.
+- agy starts such a command in a process group of its own, so killing agy's group left the server running (PID 1, still listening).
+  `session/cancel`, sent even after the turn ended, makes agy end its running commands (the server was gone within three seconds); `session/close` answers `{}` and does not.
+  T3 Code sends `session/close` and, on Linux only, reaps a systemd scope; on macOS it leaves such a daemon.
+  `close()` therefore sends `session/cancel` and then `session/close` (three seconds at most) to a conversation that spoke, before it ends the process: measured with agy 1.5.27, the close takes 0.2 s and nothing is left.
+- Subagents: `invoke_subagent` asks for approval like any call, the subagent reports with `send_message` (also asked), and the main agent answers.
+  They show as ordinary calls; ACP gives them no session id, and T3 Code reads `brain/<id>/` to draw them.
+  Showing subagents and background commands in the window header, as Claude and Codex do, is not done.
+
 ## What T3 Code does that this adapter does not
 
 - It sends `authenticate` before the session and runs `agy acp --login` itself, pasting the code back: this adapter uses the login the person already has, as the other two do.

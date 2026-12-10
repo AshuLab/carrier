@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.30.0] - 2026-12-10
+
+A chat session can run on Antigravity, next to Claude and Codex. Codex sessions can edit files with Carrier's default permissions and show their subagents and background processes. Files wear many more icons, with four sets to choose from, and ⌘W in a terminal closes the terminal instead of the window.
+
 ### Added
 
 - Antigravity is a provider of the chat: a session can run on an `agy` account, choosing its model (each family with its levels of reasoning), its permission mode and its commands and skills from the message box, with approvals, Stop, resume, usage and the chat MCP, as Claude and Codex do. The host speaks to `agy acp` (the Agent Client Protocol); the session uses your own Antigravity login, and what it asks for follows your `toolPermission` setting. Its subagents show as rows with the calls they make and what they reported (starting one and its report to the main agent run without asking), and a command it leaves running in the background is listed as a process until it ends or you stop it (which ends all of them: agy has no way to end one). It cannot fork a conversation or delegate yet.

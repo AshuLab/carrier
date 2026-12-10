@@ -294,18 +294,18 @@ private func launcher(_ runner: FakeRunner) -> CarrierConfigLauncher { CarrierCo
     #expect(sent.removeValue(forKey: "id") != nil && sent as NSDictionary == request as NSDictionary)
 }
 
-@Test func aChangePendingAtQuitGoesThroughCarrierConfigOnlyWhenNoHostAnswers() throws {
+@Test func aChangePendingAtQuitGoesThroughCarrierConfigOnlyWhenNoHostAnswers() async throws {
     let change = goldenRepos
     let none = { ServiceAddress.unix(path: "/tmp/cc-none-\(UUID().uuidString.prefix(8)).sock") }
     let runner = FakeRunner(.success(ProcessResult(output: "", status: 0)))
     // no host answers: the change is left to `carrier config`, with the request on its input
-    let command = try #require(EngineConfigSender(hostAddress: none, launcher: launcher(runner)).commandBeforeQuit(change))
+    let command = try #require(await offThePool { EngineConfigSender(hostAddress: none, launcher: launcher(runner)).commandBeforeQuit(change) })
     #expect(command.program == launched.program && command.input == change.request)
 
     // a host answers: nothing is written through `carrier config` beside it
     let running = TestServer { $0.send(hello()) }
     defer { running.stop() }
-    #expect(EngineConfigSender(hostAddress: { .unix(path: running.path) }, launcher: launcher(runner)).commandBeforeQuit(change) == nil)
+    #expect(await offThePool { EngineConfigSender(hostAddress: { .unix(path: running.path) }, launcher: launcher(runner)).commandBeforeQuit(change) } == nil)
     #expect(runner.ran.isEmpty)
 }
 
@@ -323,9 +323,9 @@ private let silentRemote = { ServiceAddress.webSocket(url: URL(string: "ws://127
     #expect(Refusal.hostNotAnswering.shown(bundle: english.bundle, locale: english.locale) == "The sessions service is not answering")
 }
 
-@Test func aChangePendingAtQuitIsNotLeftToCarrierConfigWhenTheHostIsRemoteAndDoesNotAnswer() {
+@Test func aChangePendingAtQuitIsNotLeftToCarrierConfigWhenTheHostIsRemoteAndDoesNotAnswer() async {
     let runner = FakeRunner(.success(ProcessResult(output: "", status: 0)))
-    #expect(EngineConfigSender(hostAddress: silentRemote, launcher: launcher(runner)).commandBeforeQuit(goldenRepos) == nil)
+    #expect(await offThePool { EngineConfigSender(hostAddress: silentRemote, launcher: launcher(runner)).commandBeforeQuit(goldenRepos) } == nil)
     #expect(runner.ran.isEmpty)
 }
 

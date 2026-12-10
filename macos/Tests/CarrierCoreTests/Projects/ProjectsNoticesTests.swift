@@ -93,7 +93,8 @@ import Testing
     let sessions = Task { for await _ in await link.sessions() {} }
     let following = Task { await model.follow(every: .milliseconds(10)) }
     defer { sessions.cancel(); following.cancel() }
-    #expect(await until { model.rows.map(\.path) == ["/a"] && host.projectSubscribes == 1 })
+    // the model has to hold the subscription too (`isListening`): a connection that drops before it has the answer is a host that could not be asked, which the model reads at its pace
+    #expect(await until { model.rows.map(\.path) == ["/a"] && host.projectSubscribes == 1 && model.isListening })
     #expect(host.asks("listProjects") == 1)
 
     // the connection drops and nothing changed: it is subscribed again, and the revision it answers is the one held
@@ -108,6 +109,18 @@ import Testing
     #expect(await until { model.rows.map(\.path) == ["/a", "/while-away"] })
     try await Task.sleep(for: .milliseconds(300))
     #expect(host.projectSubscribes == 3 && host.asks("listProjects") == 2)
+}
+
+@MainActor @Test func aNoticeThatComesRightBehindTheAnswerOfTheSubscribeIsNotLostToTheRevisionTheAnswerHad() async throws {
+    let host = LiveHost()
+    defer { host.stop() }
+    host.set(projects: ["/a"])
+    // a long pace and safety, so that only the notice can show the change
+    let (model, _) = projectsOf(host)
+    host.change(projectsAfterTheNextSubscribe: ["/a", "/b"])
+    let following = Task { await model.follow(every: .seconds(30), safety: .seconds(60)) }
+    defer { following.cancel() }
+    #expect(await until { model.rows.map(\.path) == ["/a", "/b"] })
 }
 
 @MainActor @Test func aHostThatCannotBeAskedIsReadAtAPaceUntilItCanAndThenOnItsNotices() async throws {

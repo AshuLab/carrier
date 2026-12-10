@@ -474,14 +474,20 @@ func theAnnouncementsOfADictation(notice: DictationNotice, says: String) {
     // the samples of the test are a pattern no other test writes: a file of the temporary folder or the working one that holds it is the audio on disk
     let pattern: Float = 0.123456
     let bytes = withUnsafeBytes(of: [Float](repeating: pattern, count: 64)) { Data($0) }
-    func filesWithTheAudio() -> [String] {
-        [NSTemporaryDirectory(), FileManager.default.currentDirectoryPath].flatMap { folder -> [String] in
-            let names = (try? FileManager.default.contentsOfDirectory(atPath: folder)) ?? []
-            return names.map { folder + "/" + $0 }.filter { path in
-                guard let data = try? Data(contentsOf: URL(fileURLWithPath: path), options: .mappedIfSafe), data.count < 20_000_000 else { return false }
-                return data.range(of: bytes) != nil
+    // only files written since the test began can hold audio it fed, and the scan runs off the main actor: a temporary folder that other tests fill with thousands of entries would otherwise hold the main actor for seconds and starve every other test waiting on it
+    let began = Date().addingTimeInterval(-1)
+    func filesWithTheAudio() async -> [String] {
+        await Task.detached {
+            [NSTemporaryDirectory(), FileManager.default.currentDirectoryPath].flatMap { folder -> [String] in
+                let names = (try? FileManager.default.contentsOfDirectory(atPath: folder)) ?? []
+                return names.map { folder + "/" + $0 }.filter { path in
+                    let url = URL(fileURLWithPath: path)
+                    guard let values = try? url.resourceValues(forKeys: [.isRegularFileKey, .contentModificationDateKey]), values.isRegularFile == true, (values.contentModificationDate ?? .distantPast) >= began else { return false }
+                    guard let data = try? Data(contentsOf: url, options: .mappedIfSafe), data.count < 20_000_000 else { return false }
+                    return data.range(of: bytes) != nil
+                }
             }
-        }
+        }.value
     }
     let rig = Rig()
     let recognizer = ScriptedRecognizer(atAudioEnd: [.final("hola")])
@@ -490,7 +496,7 @@ func theAnnouncementsOfADictation(notice: DictationNotice, says: String) {
     for _ in 0..<5 { rig.capture.feed(AudioBuffer(samples: Array(repeating: pattern, count: 1600), sampleRate: 16000)) }
     rig.session.stop()
     await rig.reaches(.idle)
-    #expect(filesWithTheAudio().isEmpty)
+    #expect(await filesWithTheAudio().isEmpty)
     #expect(rig.capture.isRunning == false && rig.capture.stopCount >= 1)
 }
 

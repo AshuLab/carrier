@@ -33,7 +33,7 @@ private final class Centre: NotificationCentre {
     func sendTest() {}
 }
 
-/// One live remote host named "Studio", and the app's chain from it to the banners and the badge.
+/// One live remote host named "Studio", and the app's chain from it to the banners and the badge. The chain holds the rig (it does not hold it `unowned`): its task is only cancelled when a test ends, and may still hear one more change after the rig would be gone, which is a crash and not a failure.
 @MainActor private final class Rig {
     let host: RemoteHostServer
     let registry: ServerRegistry
@@ -54,9 +54,9 @@ private final class Centre: NotificationCentre {
         connections = HostConnections(registry: registry, links: { readers.link(for: $0) })
         record = try registry.add(name: "Studio", address: host.url, token: "")
         all = AllSessions(connections: connections)
-        let watcher = NotificationWatcher(centre: centre, setBadge: { [unowned self] in badge = $0 }, bundle: english.bundle, locale: english.locale)
+        let watcher = NotificationWatcher(centre: centre, setBadge: { [self] in badge = $0 }, bundle: english.bundle, locale: english.locale)
         let pipeline = SessionsPipeline(
-            snapshot: { [unowned self] in SessionsPipeline.Snapshot(rows: all.active, labels: all.labels) }, menu: { _, _ in }, keepAwake: { _ in },
+            snapshot: { [self] in SessionsPipeline.Snapshot(rows: all.active, labels: all.labels) }, menu: { _, _ in }, keepAwake: { _ in },
             attention: { watcher.react(toSessions: $0, hosts: $1) })
         let changes = all.updates()
         running = Task { @MainActor in await pipeline.run(changes) }

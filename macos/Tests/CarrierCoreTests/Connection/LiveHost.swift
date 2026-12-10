@@ -20,7 +20,10 @@ final class LiveHost: @unchecked Sendable {
     private var projectsDelay: TimeInterval = 0
     private var projectListeners: Set<Int32> = []
     private var projectSets = 0
+    private var changeAfterSubscribe: [String]?
     private var open: [ServerConnection] = []
+    /// Set by `stop` before the open connections are shut down: one that is taken after is not served, so a stopped host is not found alive by a client that was already on its way.
+    private var stopped = false
     private var delay: TimeInterval = 0
     private var before: String?
     private(set) var server: TestServer!
@@ -28,7 +31,7 @@ final class LiveHost: @unchecked Sendable {
     init(path: String? = nil) {
         let hello = "{\"event\":\"hello\",\"protocol\":1,\"pid\":42,\"startedAt\":1000,\"version\":\"x\"}\n"
         server = TestServer(path: path) { [self] connection in
-            locked { connected += 1; open.append(connection) }
+            guard locked({ if stopped == false { connected += 1; open.append(connection) }; return stopped == false }) else { return }
             defer { locked { open.removeAll { $0.fd == connection.fd }; subscriptions[connection.fd] = nil; projectListeners.remove(connection.fd) } }
             say(connection, hello)
             while let line = connection.readLine() {
@@ -62,7 +65,16 @@ final class LiveHost: @unchecked Sendable {
                     var answer: [String: Any] = ["rev": rev, "cursors": known]
                     if projects { answer["projectsRev"] = "r\(held)" }
                     let body = try? JSONSerialization.data(withJSONObject: answer, options: .sortedKeys)
-                    say(connection, "{\"id\":\(id),\"ok\":true,\"data\":\(String(decoding: body ?? Data(), as: UTF8.self))}\n")
+                    // a change at the moment of the subscribe: its notice follows the answer in the same write, so the connection has both before the one that asked has gone on
+                    let change = projects ? locked({ () -> (rev: Int, paths: [String])? in
+                        guard let paths = changeAfterSubscribe else { return nil }
+                        changeAfterSubscribe = nil
+                        projectPaths = paths
+                        projectsRevision += 1
+                        return (projectsRevision, paths)
+                    }) : nil
+                    let notice = change.map { "{\"event\":\"changed\",\"topic\":\"projects\",\"rev\":\"r\($0.rev)\"}\n" } ?? ""
+                    say(connection, "{\"id\":\(id),\"ok\":true,\"data\":\(String(decoding: body ?? Data(), as: UTF8.self))}\n" + notice)
                 case "events":
                     let session = request?["sessionId"] as? String ?? ""
                     let after = request?["after"] as? Int ?? 0
@@ -99,6 +111,8 @@ final class LiveHost: @unchecked Sendable {
 
     /// The projects the host lists from now on, with another revision; nobody is told (`notifyProjects`).
     func set(projects paths: [String]) { locked { projectPaths = paths; projectsRevision += 1 } }
+    /// The projects change as the next subscribe to them is answered: the answer says the revision before, and the notice of the change comes right behind it.
+    func change(projectsAfterTheNextSubscribe paths: [String]) { locked { changeAfterSubscribe = paths } }
     func hold(projects seconds: TimeInterval) { locked { projectsDelay = seconds } }
     /// How many `subscribe` asked for the projects, and how many connections are subscribed to them now.
     var projectSubscribes: Int { locked { projectSets } }
@@ -142,6 +156,7 @@ final class LiveHost: @unchecked Sendable {
 
     /// The host goes away: it closes what is connected and no longer takes a connection.
     func stop() {
+        locked { stopped = true }
         server.stop()
         locked { open.forEach { _ = Darwin.shutdown($0.fd, SHUT_RDWR) } }
     }

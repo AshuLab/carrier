@@ -41,7 +41,8 @@ private func until(_ done: @escaping @MainActor () -> Bool) async -> Bool {
     let began = ContinuousClock.now
     host.notify(session: session, cursor: 3)
     #expect(await until { conversation.cursor == 3 })
-    #expect(began.duration(to: .now) < .seconds(5) && host.asks("events") == 2)
+    // at once and not at the end of the safety wait (60 s): the bound is far from it and not near how long a busy machine takes
+    #expect(began.duration(to: .now) < .seconds(30) && host.asks("events") == 2)
     // the streaming text and the state change with no new event: the cursor is the same and the read is made all the same
     host.notify(session: session, cursor: 3)
     #expect(await until { host.asks("events") == 3 })

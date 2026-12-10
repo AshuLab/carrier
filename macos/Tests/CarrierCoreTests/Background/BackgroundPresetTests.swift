@@ -36,7 +36,10 @@ import Testing
             #expect(store.fileURL(for: name) != nil, "\(preset.id) was not kept")
         }
     }
+}
 
+// `BackgroundPicture.load` keeps one picture for the whole process: the tests that load pictures are one serialized suite (`BackgroundPictureTests`), or another test's load would replace the one the other expects to find kept.
+extension BackgroundPictureTests {
     @Test func theVeilFloorOfEveryPresetIsFiniteAndLeavesRoomForTheSlider() async throws {
         let folder = URL(fileURLWithPath: NSTemporaryDirectory() + "carrier-presets-\(UUID().uuidString)", isDirectory: true)
         defer { try? FileManager.default.removeItem(at: folder) }

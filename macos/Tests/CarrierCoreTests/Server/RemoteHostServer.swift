@@ -17,6 +17,8 @@ final class RemoteHostServer: @unchecked Sendable {
     private let queue = DispatchQueue(label: "remote-host-test-server")
     private let lock = NSLock()
     private var connections: [NWConnection] = []
+    /// Set by `stop` before anything is closed: a connection that comes after it is closed at once, so a host that stopped is not served again by the reconnect of the one that was just closed.
+    private var stopped = false
     private var activeIds: [String] = []
     /// The state each listed session is in on the wire (`working`, `waiting_approval`), `idle` for one with none; and whether `list` is refused, as a host that fails when asked.
     private var states: [String: String] = [:]
@@ -56,7 +58,7 @@ final class RemoteHostServer: @unchecked Sendable {
         parameters.requiredInterfaceType = .loopback
         listener = try NWListener(using: parameters, on: .any)
         listener.newConnectionHandler = { [self] connection in
-            lock.withLock { connections.append(connection) }
+            guard lock.withLock({ if stopped == false { connections.append(connection) }; return stopped == false }) else { return connection.cancel() }
             connection.start(queue: queue)
             switch answer {
             case .serving(let version):
@@ -137,8 +139,12 @@ final class RemoteHostServer: @unchecked Sendable {
     var connectionsAsking: Int { lock.withLock { askers.count } }
 
     func stop() {
+        let open = lock.withLock { () -> [NWConnection] in
+            stopped = true
+            return connections
+        }
         listener.cancel()
-        lock.withLock { connections.forEach { $0.cancel() } }
+        open.forEach { $0.cancel() }
     }
 
     private func say(_ connection: NWConnection, _ text: String) {

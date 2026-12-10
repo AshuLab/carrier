@@ -220,8 +220,13 @@ public actor SessionsLink {
             // a host that pushes is waited for, and a read that failed backs off as before: its connection is gone, and the next read opens one and subscribes again
             var waitsForNotices = false
             if failures == 0 { waitsForNotices = await isLive(sessions: true) }
-            let wait = waitsForNotices ? safety(looking()) : sessionsPollWait(pace: pace(), failures: failures, looking: looking())
             board.setIdleLive(waitsForNotices)
+            // the connection can end between the look and the flag, and its end then wakes nobody: it is looked at again once the flag is up, so that an end from now on wakes the wait and an end before it is seen here
+            if waitsForNotices, await isLive(sessions: true) == false {
+                waitsForNotices = false
+                board.setIdleLive(false)
+            }
+            let wait = waitsForNotices ? safety(looking()) : sessionsPollWait(pace: pace(), failures: failures, looking: looking())
             if let sleep { await sleep(wait) } else { await nap.sleep(seconds: wait) }
             board.setIdleLive(false)
         }
@@ -304,13 +309,15 @@ public actor SessionsLink {
         if sent == nil {
             await connection.observe(notice: { [board] in board.route($0) }, ended: { [board] in board.connectionEnded() })
         }
+        let noticed = board.projectNotices
         do {
             let reply: SubscribeReply = try await sessionsExchange(connection, "subscribe", fields: wanted.fields)
             live = (connection, wanted)
             // for a session that was not subscribed on this connection before, the answer closes the gap between its conversation's last read and now (the rev of the list is not used: it restarts with the service)
             board.deliver(reply.cursors.filter { sent?.ids.contains($0.key) != true })
             // the same for the projects: what the host holds now closes the gap since the watcher's last read, and is nothing to read when it is the revision the watcher holds
-            if wanted.projects, sent?.projects != true, let rev = reply.projectsRev { board.deliver(projects: rev) }
+            // unless a notice came after the host answered (it is read before this runs, and its revision is newer than the answer's, which would take its place in the watcher's buffer)
+            if wanted.projects, sent?.projects != true, let rev = reply.projectsRev, board.projectNotices == noticed { board.deliver(projects: rev) }
         } catch ControlError.remote(let reason) {
             log("the sessions service refused to push changes: \(reason)")
             refused = connection

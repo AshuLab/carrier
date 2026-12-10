@@ -11,6 +11,8 @@ final class NoticeBoard: Sendable {
         var offerWatchers: [Int: AsyncStream<String>.Continuation] = [:]
         /// Who is told the revision of the host's projects each time a notice says it changed, and when a new connection is subscribed to them.
         var projectWatchers: [Int: AsyncStream<String>.Continuation] = [:]
+        /// How many `projects` notices came: the answer to a `subscribe` is older than any notice that came after it was sent.
+        var projectNotices = 0
         /// The sessions loop sleeps in the long wait of a host that pushes notices: only then does the end of the connection cut it short (a read that fails by itself backs off).
         var idleLive = false
     }
@@ -30,6 +32,7 @@ final class NoticeBoard: Sendable {
         case .offers(let rev):
             for watcher in state.withLock({ Array($0.offerWatchers.values) }) { watcher.yield(rev) }
         case .projects(let rev):
+            state.withLock { $0.projectNotices += 1 }
             deliver(projects: rev)
         }
     }
@@ -79,6 +82,9 @@ final class NoticeBoard: Sendable {
     }
 
     func unwatchProjects(_ token: Int) { state.withLock { $0.projectWatchers[token] = nil } }
+
+    /// How many `projects` notices this board was told.
+    var projectNotices: Int { state.withLock { $0.projectNotices } }
 
     /// Whether anyone wants the host's projects pushed.
     var watchesProjects: Bool { state.withLock { $0.projectWatchers.isEmpty == false } }

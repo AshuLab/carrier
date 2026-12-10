@@ -15,7 +15,8 @@ private func session(_ id: String, folder: String, base: String? = nil, at: Int,
     return try! JSONDecoder().decode(SessionRecord.self, from: Data(json.utf8))
 }
 
-private final class FakeChat: SessionsHost, @unchecked Sendable {
+/// On the main actor, like the tests that drive it: the model's background fetch calls it from a task, and a dictionary or an array that the test changes meanwhile is a crash in the run and not a failed test.
+@MainActor private final class FakeChat: SessionsHost {
     var agents: [ChatAgent] = [ChatAgent(name: "codex", harness: "codex", found: false), ChatAgent(name: "claude", harness: "claude", found: true)]
     var active: [SessionRecord] = []
     var archived: [SessionRecord] = []
@@ -1784,7 +1785,8 @@ private let freshInfo = WorkspaceInfo(
 // A project's defaults for a new session (docs/specs/projects.md, Scope 11): they fill the draft when the project is chosen and win over Settings > Sessions.
 
 /// A draft whose projects file holds `defaults` for `/work/web`; Settings > Sessions says `settings`.
-@MainActor private func draft(defaults: String?, settings: WorkIn = .baseFolder, host: FakeChat = FakeChat(), health: HealthStore? = nil, loaded: Bool = true) async throws -> NewSessionModel {
+@MainActor private func draft(defaults: String?, settings: WorkIn = .baseFolder, host given: FakeChat? = nil, health: HealthStore? = nil, loaded: Bool = true) async throws -> NewSessionModel {
+    let host = given ?? FakeChat()
     let carrier = NSTemporaryDirectory() + "carrier-" + UUID().uuidString
     try FileManager.default.createDirectory(atPath: carrier, withIntermediateDirectories: true)
     let extra = defaults.map { #","defaults":\#($0)"# } ?? ""

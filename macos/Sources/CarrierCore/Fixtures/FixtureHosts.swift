@@ -67,6 +67,8 @@ private final class FixtureHostServer: @unchecked Sendable {
     private let queue = DispatchQueue(label: "fixture-host")
     private let lock = NSLock()
     private var connections: [NWConnection] = []
+    /// Set by `stop` before anything is closed: the reconnect of a connection that was just closed finds nobody, instead of being served by a listener that is still closing.
+    private var stopped = false
     private let sessions: [[String: Any]]
     /// What the host says of its agents and accounts (`hosts.json`'s `offers`), with the revision it works out.
     private let offers: [String: Any]
@@ -103,7 +105,7 @@ private final class FixtureHostServer: @unchecked Sendable {
         parameters.requiredInterfaceType = .loopback
         listener = try NWListener(using: parameters, on: .any)
         listener.newConnectionHandler = { [self] connection in
-            lock.withLock { connections.append(connection) }
+            guard lock.withLock({ if stopped == false { connections.append(connection) }; return stopped == false }) else { return connection.cancel() }
             connection.start(queue: queue)
             queue.asyncAfter(deadline: .now() + helloDelay) { [self] in
                 say(connection, #"{"event":"hello","protocol":1,"version":"fixture"}"#)
@@ -117,8 +119,12 @@ private final class FixtureHostServer: @unchecked Sendable {
     }
 
     func stop() {
+        let open = lock.withLock { () -> [NWConnection] in
+            stopped = true
+            return connections
+        }
         listener.cancel()
-        lock.withLock { connections.forEach { $0.cancel() } }
+        open.forEach { $0.cancel() }
     }
 
     private func say(_ connection: NWConnection, _ text: String) {

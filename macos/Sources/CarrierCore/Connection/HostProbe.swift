@@ -1,6 +1,6 @@
 import Foundation
 
-/// What the app reads off the machine for the Health tab: the installed `carrier`'s version and the sessions service's socket and version.
+/// What the app reads off the machine for the Server page: the installed `carrier`'s version and the sessions service's socket and version.
 public struct HostFacts: Equatable {
     public var installedVersion: String?
     public var hostRunning = false
@@ -33,7 +33,7 @@ public struct HostProbe {
     /// What `carrier --version` prints; nil, with the reason in the log, when the command fails or prints something else.
     /// With `remembered` (the Homebrew `carrier`, whose upgrade changes the file it links to) the version is kept with the stamp of what ran
     /// (`rememberedVersion`), and the command, which starts a whole `node`, is not run again while the stamp is the same. A run from source is
-    /// always asked: it reads `package.json`, which the stamp does not cover. So is the Health tab, which wants a fresh read.
+    /// always asked: it reads `package.json`, which the stamp does not cover.
     public func installedVersion(_ command: StartCommand, remembered: Bool = false) async -> String? {
         // the sessions service's own arguments end with its subcommand; what comes before it (the script, for a `node` start) stays
         let asked = ProcessCommand(program: command.program, arguments: Array(command.arguments.dropLast()) + ["--version"], environment: command.environment)

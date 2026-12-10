@@ -3,10 +3,10 @@ import CarrierCore
 
 /// What the Settings pages of This Mac's server hold. Every client here is This Mac's host connection's (docs/adr/server/0080): with a remote host in view they
 /// still ask and write This Mac, and with This Mac not answering a write is refused in words, never sent to another host.
-enum AppHealth {
-    /// This Mac's health (the Health page's git, `gh` and agents), asked when the app opens, when it comes forward and on Check again.
+enum ThisMacStores {
+    /// This Mac's health (git, `gh` and the agents' CLIs), asked when the app opens and when it comes forward; what a New session draft on This Mac reads.
     @MainActor static let store = HealthStore(host: HostConnections.shared.thisMac.client)
-    /// The health a New session draft reads for the host it starts on: This Mac's is the Health page's, another host's is its own, made when a draft first starts there.
+    /// The health a New session draft reads for the host it starts on: This Mac's is the store above, another host's is its own, made when a draft first starts there.
     @MainActor private static var remoteDrafts: [String: HealthStore] = [:]
     @MainActor static func draftHealth(of host: String) -> HealthStore? {
         if host == ServerChoice.thisMacID { return store }
@@ -25,8 +25,6 @@ enum AppHealth {
     }
     /// The Providers page's state: asked when the app opens too, to write `providers.json` the first time.
     @MainActor static let providers = ProvidersStore(host: HostConnections.shared.thisMac.client.launching(config: .app))
-    /// The engine's setup, the checks This Mac's server's doctor makes (`listDoctorChecks`): asked only when the Health tab opens and on Check again.
-    @MainActor static let doctor = DoctorStore(host: HostConnections.shared.thisMac.client)
     /// The skills each role's account has, as its harness lists them: asked when Roles opens and when the person asks again.
     @MainActor static let skillLists = SkillLists(fetch: SkillLists.hostFetch(host: settingsHost))
     /// This Mac's `engine.json` as its server's engine loads it, asked again: a page that opens, the app coming forward, and each save the app sends (`EngineConfigSender`).

@@ -1,8 +1,8 @@
 import CryptoKit
 import Foundation
 
-// The reads the Settings pages make of This Mac's server, as the real sessions service answers them (src/sessions/engine-requests.ts, providers.ts, doctor-requests.ts), from the files of the scratch Carrier folder: `getEngineConfig`
-// (the engine's defaults under `engine.json`, `orchestratorProfile` filled in), `listForgeAgents` (the registry the fixture home holds), `listDoctorChecks` (the golden `doctor.json` the home holds) and, in `providersReply`, the fields
+// The reads the Settings pages make of This Mac's server, as the real sessions service answers them (src/sessions/engine-requests.ts, providers.ts), from the files of the scratch Carrier folder: `getEngineConfig`
+// (the engine's defaults under `engine.json`, `orchestratorProfile` filled in), `listForgeAgents` (the registry the fixture home holds) and, in `providersReply`, the fields
 // and `uses` of each account. The fixture is the only Swift code that reads these files: the app asks.
 
 extension FixtureServer {
@@ -66,15 +66,6 @@ extension FixtureServer {
             return kept
         }
         return Self.answer(id, ["agents": agents, "registry": "found"])
-    }
-
-    /// The golden doctor output of the fixture home; with no `engine.json` the host refuses as it does.
-    func listDoctorChecks(_ id: Int) -> Data {
-        guard FileManager.default.fileExists(atPath: CarrierPlaces(folder: home).engineConfig) else {
-            return Self.refused(id, "doctor.notSetUp", "Carrier is not set up on this host, so there is nothing to check")
-        }
-        guard let data = try? Data(contentsOf: URL(fileURLWithPath: home + "/doctor.json")), let checks = try? JSONSerialization.jsonObject(with: data) else { return Self.answer(id, ["checks": [Any]()]) }
-        return Self.answer(id, ["checks": checks])
     }
 
     /// Who names each account of the scratch files, in the words of `removeAccount` (`accountUses` of src/config/providers-edit.ts).

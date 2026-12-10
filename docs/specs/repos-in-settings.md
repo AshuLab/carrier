@@ -2,6 +2,8 @@
 
 Status: implemented (v0.2.0)
 
+Note (2026-12): the repo screen's "Ready for Carrier" group (the four checks, story 6) and its Check again button were removed with the Settings Health page and the doctor in the app; the rest stands.
+
 Source: AshuLab/carrier#765
 
 ## Problem

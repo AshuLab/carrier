@@ -96,7 +96,7 @@ macos/Sources/
     Modifiers/    MiddleClickModifier, the anchored and preference keys of Settings, WindowSheetSize, RowState
     Icons/        Glyph, IconImages, StateGlyph, Disc, StateMark, StatusMark, AccountMark, ProviderMark, BrandLogo, ProjectIcon, CardChevron
   Carrier/
-    App/          main, AppDelegate, WindowController, MainMenu, MenuControls, StatusMenuGroups, StatusHeaderView, StatusHeaderState, SessionMenu, EpicMenuSection, KeepAwakeMenu, LaunchPhases, EngineIdentityStore, AppHealth, TimeFormatChanges
+    App/          main, AppDelegate, WindowController, MainMenu, MenuControls, StatusMenuGroups, StatusHeaderView, StatusHeaderState, SessionMenu, EpicMenuSection, KeepAwakeMenu, LaunchPhases, EngineIdentityStore, ThisMacStores, TimeFormatChanges
     Features/
       Lifecycle/  StartController, StartingView, RunningView, StoppedView, ChatHostStarter
       Sessions/   SidebarView, SidebarTab, SessionRowView, SessionSectionsView, SessionsHomeView, NewSessionView, WhereItWorksSheet, ArchiveView, ...
@@ -131,7 +131,7 @@ Two rules decide where a file goes when its name does not:
 Lines in brackets; the order within a folder is by size.
 Under `CarrierUI`, the files hold whole pieces today; the pieces hidden in screens are in the next section.
 
-- `Carrier/App` [13 files, 2,314 lines]: WindowController (652), AppDelegate (440), MainMenu (366), StatusMenuGroups (195), SessionMenu (173), MenuControls (144), EpicMenuSection (84), KeepAwakeMenu (78), AppHealth (55), StatusHeaderView (55), LaunchPhases (38), EngineIdentityStore (24), main (10).
+- `Carrier/App` [13 files, 2,314 lines]: WindowController (652), AppDelegate (440), MainMenu (366), StatusMenuGroups (195), SessionMenu (173), MenuControls (144), EpicMenuSection (84), KeepAwakeMenu (78), ThisMacStores (55), StatusHeaderView (55), LaunchPhases (38), EngineIdentityStore (24), main (10).
 - `Carrier/Features/Lifecycle` [5]: StartController (214), ChatHostStarter (203), RunningView (96), StoppedView (66), StartingView (50).
 - `Carrier/Features/Sessions` [12]: SidebarView (617), SessionRowView (542), SessionSectionsView (386), SessionsHomeView (323), NewSessionView (268), SessionsTab (207), ArchiveView (196), SessionsSidebarView (184), ArchiveSection (122), SessionPullRequestChip (102), WhereItWorksSheet (71), SessionPlacePill (43).
 - `Carrier/Features/Chat` [20]: ConversationView (721), TranscriptView (661), ChatToolGroupView (653), MessageBox (416), ModelPicker (366), ComposerMenuButton (347), ChatQuestionView (199), AttachmentChip (145), JSONMessageView (123), ChatApprovalView (97), ConversationTimeline (88), SubagentRowView (85), AudioPlayerView (82), SessionPeekView (81), SubagentView (80), AttachmentPreview (66), SubagentHeaderView (66), AgentSwitchDivider (48), ContextCutDivider (41), ChatSurface (33).

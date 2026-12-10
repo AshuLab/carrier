@@ -3,8 +3,8 @@ import Testing
 @testable import CarrierCore
 
 // Settings configure the server of This Mac and the app has no server in use there (docs/adr/server/0080). With a REMOTE host chosen as the server in use, what the Settings pages write and read (Providers,
-// Roles, Watching, Behavior, the Engine page's GitHub identity, the Sessions ages, Health) goes to This Mac's sessions service and to nothing else; with This Mac not answering it is refused in words, and
-// still nothing is sent to the remote host. The objects here are built the way the app builds them (`AppHealth`, `EngineConfigSender.app`, `SessionsTab`): from `HostConnections`' This Mac.
+// Roles, Watching, Behavior, the Engine page's GitHub identity, the Sessions ages) goes to This Mac's sessions service and to nothing else; with This Mac not answering it is refused in words, and
+// still nothing is sent to the remote host. The objects here are built the way the app builds them (`ThisMacStores`, `EngineConfigSender.app`, `SessionsTab`): from `HostConnections`' This Mac.
 
 private final class Readers: @unchecked Sendable {
     private let lock = NSLock()
@@ -147,12 +147,12 @@ private final class FakeRunner: ProcessRunner, @unchecked Sendable {
     #expect(rig.remoteWasLeftAlone)
 }
 
-@MainActor @Test func withARemoteHostInUseTheHealthPageReadsThisMacsHealth() async throws {
+@MainActor @Test func aHealthStoreOfThisMacAsksThisMacWhateverHostIsOnScreen() async throws {
     let rig = try Rig(thisMacAnswers: true)
     defer { rig.stop() }
     #expect(rig.remoteIsRegistered)
     let health = HealthStore(host: rig.thisMacClient, log: { _ in })
-    await health.check(.refresh)
+    await health.check(.active)
     #expect(health.latest?.git == .ready && health.latest?.gh == .signedOut)
     #expect(try #require(rig.thisMac).commands == ["health"])
     #expect(rig.remoteWasLeftAlone)
@@ -175,7 +175,7 @@ private final class FakeRunner: ProcessRunner, @unchecked Sendable {
     await #expect(throws: ControlError.closed) { _ = try await rig.thisMacClient.launching(config: nil).editSessionsSettings(.ages(SessionAges())) }
 
     let health = HealthStore(host: rig.thisMacClient, log: { _ in })
-    await health.check(.refresh)
+    await health.check(.active)
     #expect(health.latest == nil)
     #expect(rig.remoteWasLeftAlone)
 }

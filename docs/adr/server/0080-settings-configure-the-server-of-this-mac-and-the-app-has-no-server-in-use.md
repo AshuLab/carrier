@@ -20,7 +20,7 @@ A standalone `carrier server` on a machine with no app has no client to configur
 ## Decision
 
 **Settings configure the server of This Mac and no other.**
-The pages of a host (Providers, Sessions, Projects, Watching, Roles, Identities, Behavior, Engine and Health) are pages of This Mac's server: they read and write through This Mac's host connection (`HostConnections.shared.thisMac`), whichever host the app is looking at.
+The pages of a host (Providers, Sessions, Projects, Watching, Roles, Identities, Behavior and Engine) are pages of This Mac's server: they read and write through This Mac's host connection (`HostConnections.shared.thisMac`), whichever host the app is looking at.
 When This Mac's server does not answer, a write is refused in words (or, as before, handed to `carrier config` on This Mac when the app has a `carrier` to run); it is never sent to a remote host and no client writes the configuration of another host.
 Each host owns its own: its accounts, roles, behavior, projects and the settings of its sessions; the person edits a remote host's on that host (with `carrier config` or the app that runs there).
 
@@ -83,15 +83,16 @@ The button is per host now (see [What changed after step 4](#what-changed-after-
 
 **The sidebar is by owner.**
 A divider splits the sidebar: the server's side is above it and this app's is below.
-Above the divider, top to bottom: the Server tile, first and alone; Remote Hosts, alone with no heading, right under it; Work (Providers, Sessions, Projects); Automation (Watching, Roles, Identities, Behavior, Engine); and Health, alone with no heading.
-Work, Automation and Health are the pages whose settings the server of This Mac reads.
+Above the divider, top to bottom: the Server tile, first and alone; Remote Hosts, alone with no heading, right under it; Work (Providers, Sessions, Projects); Automation (Watching, Roles, Identities, Behavior, Engine).
+Work and Automation are the pages whose settings the server of This Mac reads.
+The Health page was removed (2026-12); a future Onboarding view checks the CLIs and permissions.
 Remote Hosts is the app's own list of hosts, not the server's; it is under the Server tile because it is where the server's other hosts are.
 Below the divider, with no heading: General, Appearance, Notifications, Keybindings, Dictation and Keep awake; then Workspace (Chat, Sidebar, Terminal); then System (Permissions, About, last).
 A search finds a page's rows by the name of its heading too.
 
 **The app's choices about starting This Mac's server are on the Server page,** in two groups after Version: Starting and stopping ("Start Carrier when the app opens", "Ask before stopping Carrier") and Programs (`carrier`, `node`, the `PATH` and "Look for the tools again").
 They left the Engine page, which keeps the GitHub identity and the files of the engine.
-The readiness banner and the badge that say what Carrier is missing moved with them (Server and Health), and the stopped-Carrier view's Open Settings asks for Server.
+The readiness banner and the badge that say what Carrier is missing moved with them (to the Server page), and the stopped-Carrier view's Open Settings asks for Server.
 `stop.confirm` is read only by the menu's Stop Carrier; the Server page's Stop Server… always asks.
 
 **"Ask before deleting a session" (`chat.confirmDelete`) is on the Chat page,** in a Sessions group, since the question is the app's; the Reset of Chat puts it back and the Reset of Sessions no longer does.
@@ -141,15 +142,14 @@ Deleted because nothing reaches it any more: the folder browser of Locate on a r
 The sessions service keeps its `deleteProjectFolder` and the other writes: `carrier config` and any other client of a host still use them.
 
 **The host answers the reads that the Settings pages did on disk, and the app asks them.**
-The sessions service has four reads where the Behavior, Watching, Roles, Identities, Providers and Health pages read This Mac's files: `getEngineConfig` (`engine.json` as the engine loads it, with its defaults and a revision), `providers` with the editor's fields and who uses each account, `listForgeAgents` (the Agent Forge bots by name, label and app id) and `listDoctorChecks` (the checks of `carrier doctor`, run on the host).
+The sessions service has three reads where the Behavior, Watching, Roles, Identities and Providers pages read This Mac's files: `getEngineConfig` (`engine.json` as the engine loads it, with its defaults and a revision), `providers` with the editor's fields and who uses each account, and `listForgeAgents` (the Agent Forge bots by name, label and app id).
 They are named as ADR 0074 names reads and no capability announces them.
 The shapes are in [the spec](../../specs/server-front-door.md#what-is-done) (24), and the app's use of them is item 25 there.
-The pages ask: one store for each read (`EngineConfigStore`, `ForgeAgentsStore`, `DoctorStore`, and the providers store that already was), kept for each host, and the Settings pages draw from This Mac's.
+The pages ask: one store for each read (`EngineConfigStore`, `ForgeAgentsStore`, and the providers store that already was), kept for each host, and the Settings pages draw from This Mac's.
 A store asks when a page opens, when the app comes forward and after every save the app sends, and nothing polls the disk; a change made by hand on the host shows at the next of those.
 A page built on a read never shows a value of an earlier one: a host that does not answer is "The sessions service is not answering" (with Start Server when it is This Mac's), and a file the engine would not load is its own `config.problem` words.
 Whether Carrier is set up is `exists` of `getEngineConfig`, so `StartController` has no `engine.json` path.
 The app deleted its readers of the files: `currentConfig()`, `currentSessionsConfig()`, `ProvidersFile`, `forgeRegistryPath`, `EngineConfig(json:)` and the `carrier doctor` process with its 90 second wait.
-The doctor's wait is now above the host's 120 seconds (135), so what the person reads is the host's own `doctor.timedOut`.
 `getEngineConfig` is refused for a file the engine would not load, as a write is, and does not give a wrong value its default as `getSessionsSettings` does: the engine's schema has no fallback, and showing a default the engine does not run on would be wrong.
 Nothing with a credential is returned: `engine.json` and `providers.json` hold none, the forge registry is read through an allowlist, and the server's token file is not read over the wire, since it is the way into the server and of This Mac by nature, so the Server page keeps reading it from disk.
 The Server page's `carrier server status --json` and `launchctl`, and the sign-in that opens Terminal, stay local for the same reason: they are about This Mac's process and not about a configuration file.
@@ -181,7 +181,7 @@ It also does not help the standalone server, which has no app to pick from.
 Settings for any host (every page reads and writes whichever host is chosen).
 The requests to read `engine.json`, the `sessions.json` settings and the forge bots do not exist, and a configuration written from a laptop to a server that other clients and the server's own engine read is a second writer for a file that has one.
 It would need the whole configuration over the protocol first, and then the person still would not need it: the host has its own CLI and, when it has one, its own app.
-What a person can still see of another host is read only: its doctor's checks, in that host's View sheet in Remote Hosts (a button that asks it, nothing written, nothing kept), which is not a Settings page.
+What a person can still see of another host is its state, in that host's View sheet in Remote Hosts (read only, nothing written), which is not a Settings page.
 
 Keeping the server in use only for New session.
 That is the default nobody chose that 0075 set out to remove, and with several hosts at once it is the wrong default for most people.

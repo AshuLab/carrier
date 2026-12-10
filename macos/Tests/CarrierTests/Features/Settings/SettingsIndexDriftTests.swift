@@ -43,12 +43,12 @@ import Testing
     }
 
     /// The identifiers the views carry: the one a row or a group is given (`id: "..."`) or anchored with, and the ones the models that a page is
-    /// drawn from give (a shortcut's, a behavior row's, a role's and its stages', an engine row's, a dictation screen's, a health row's).
+    /// drawn from give (a shortcut's, a behavior row's, a role's and its stages', an engine row's, a dictation screen's).
     private static func drawnIdentifiers() throws -> Set<String> {
         let views = try viewsText()
         let core = try text(of: "CarrierCore")
         // a view (or the helper of a page that draws rows) given the identifier as its first argument, and the model groups and rows that carry one
-        let carriers = "\(rowViews)|soundRow|row|HealthRow|HealthSection|BehaviorGroup|EngineGroup|toggleRow|sliderRow|colorRow|TerminalSliderRow|TerminalColorPickRow|TerminalVariablesRow"
+        let carriers = "\(rowViews)|soundRow|row|BehaviorGroup|EngineGroup|toggleRow|sliderRow|colorRow|TerminalSliderRow|TerminalColorPickRow|TerminalVariablesRow"
         let literal = try matches(#"\b(?:\#(carriers))\(\s*id:\s*"([^"]+)""#, in: views + core) + matches(#"settingsAnchored\("([^"]+)""#, in: views)
         let models = ShortcutCommand.allCases.map(\.rawValue) + behaviorGroups().flatMap { $0.rows.map(\.key) } + AgentRole.allCases.flatMap { [$0.rawValue] + $0.stages().map(\.id) }
             + EngineRowID.allCases.map(\.rawValue) + DictationScreen.allCases.map(\.rawValue)

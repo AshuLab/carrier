@@ -8,8 +8,6 @@ import SwiftUI
 struct NewSessionView: View {
     @Environment(\.pieceTheme) private var theme
     @Bindable var model: NewSessionModel
-    /// Opens the Health tab of Settings.
-    let openHealth: () -> Void
     /// The session that was started, named by the host the start went to.
     let opened: (SessionKey) -> Void
     /// The last shortcut that asked something of the box (focus it, dictate into it), as the conversation's.
@@ -100,7 +98,7 @@ struct NewSessionView: View {
                     )
                 }
                 .buttonStyle(SelectButtonStyle()).accessibilityLabel(Copy.newSessionWorkspace())
-                .sheet(isPresented: $foldersOpen) { AddProjectSheet(mode: .newSession, newSession: model, openHealth: openHealth).themed() }
+                .sheet(isPresented: $foldersOpen) { AddProjectSheet(mode: .newSession, newSession: model).themed() }
                 // GitHub's branches are being read, or the fetch that choosing a project starts is bringing its own up to date
                 if model.loadingBranches || model.fetching { ProgressView().controlSize(.small).accessibilityLabel(model.fetching ? Copy.newSessionFetchingBranches() : Copy.newSessionReadingBranches()) }
                 if model.folder != nil {

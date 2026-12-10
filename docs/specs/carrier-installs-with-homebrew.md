@@ -34,7 +34,7 @@ What we measured, so the spec does not have to guess: the formula installs from 
 2. The same command installs the app in `/Applications`; it opens with a double click, with no Gatekeeper dialog and no command typed by the person.
 3. The app finds the Homebrew `carrier` and starts the sessions service and the engine with it, without any field filled in Settings.
 4. Settings no longer ask for `node`, `carrier` or the `PATH`; an advanced "use this carrier" lets the author point at the repo's `main.ts`, and then the app still finds `node` and the `PATH` by itself.
-5. With no `carrier` found, the Sessions notice and the Health tab say so and the Health tab offers `brew install ashulab/tap/carrier` in Terminal; coming back from Terminal re-checks.
+5. With no `carrier` found, the Sessions notice and the Health tab say so and the Health tab offers `brew install ashulab/tap/carrier` in Terminal; coming back from Terminal re-checks. (The Health tab was removed 2026-12; the Sessions notice stays and names the command.)
 6. When `carrier` and the app speak different protocols, the app says which one to update with which command, and does not connect to that host or engine.
 7. Pushing a tag `vX.Y.Z` publishes the npm package, the GitHub Release with the app's zip and checksum, and the updated formula and cask in the tap, all at `X.Y.Z`; running the workflow by hand with the dry-run input builds and tests everything and publishes nothing.
 8. `brew upgrade` moves a person to the new release, `brew uninstall` leaves `~/.carrier`, and `--zap` removes only the app's preferences.

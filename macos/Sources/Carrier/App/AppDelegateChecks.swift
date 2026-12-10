@@ -119,20 +119,6 @@ extension AppDelegate {
             ("activation policy accessory", { "\(NSApp.activationPolicy() == .accessory)" }),
             ("setup", { SetupController.shared.summary }),
             ("open settings", { WindowController.shared.showSettings(); return WindowController.shared.settingsStatus }),
-            // the doctor that opening the window asked for has answered a second later: its failed checks are the Health row's mark
-            ("settings health mark", { MainActor.assumeIsolated {
-                let state = AppHealth.doctor.state
-                // the fixture's doctor says acme/api is not a project, with the fixture's engine as stopped as any: the doctor is a process of its own, and the row is marked
-                if CommandLine.arguments.contains("--fixture") {
-                    let marked = state.healthBadge(missing: 0) > 0, found: Bool
-                    if case .checks(let checks) = state { found = checks.contains { $0.name == "acme/api is a project" && $0.status == .fail } } else { found = false }
-                    if marked == false || found == false {
-                        FileHandle.standardError.write(Data("carrier: selftest: the Health row is not marked for acme/api, which is not a project (\(state))\n".utf8))
-                        exit(1)
-                    }
-                }
-                return "failed=\(state.failedCount) badge=\(state.healthBadge(missing: 0))"
-            } }),
             ("close settings", { WindowController.shared.closeSettings(); return WindowController.shared.settingsStatus }),
             ("app windows open", { "\(NSApp.windows.filter { $0.isVisible && $0.level != .statusBar }.count)" }),
             ("quit enabled", {

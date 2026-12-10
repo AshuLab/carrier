@@ -139,12 +139,6 @@ public struct SessionsClient: SessionsHost {
 
     public func forgeAgents() async throws -> ForgeAgentsRead { try await link.read("listForgeAgents") }
 
-    /// The host runs its doctor (GitHub calls, tokens) for up to 120 seconds, so the wait is longer than that.
-    public func doctorChecks() async throws -> [DoctorCheck] {
-        let reply: DoctorChecksRead = try await link.read("listDoctorChecks", timeout: doctorWait)
-        return reply.checks
-    }
-
     /// To the socket when the host answers; with none running, `carrier config` takes it and writes the file with the same code.
     public func editSessionsSettings(_ changes: SessionsSettingChanges) async throws -> SessionsSettingsSaved {
         let fields = ",\"changes\":\(changes.json)"

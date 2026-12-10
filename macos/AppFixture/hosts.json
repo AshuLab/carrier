@@ -119,62 +119,6 @@
  "hosts": [
   {
    "name": "Mac Studio",
-   "doctor": {
-    "checks": [
-     {
-      "name": "git installed",
-      "status": "ok"
-     },
-     {
-      "name": "gh installed",
-      "status": "ok"
-     },
-     {
-      "name": "claude installed",
-      "status": "ok"
-     },
-     {
-      "name": "agent-forge installed",
-      "status": "ok"
-     },
-     {
-      "name": "claude provider studio-work is logged in",
-      "status": "ok"
-     },
-     {
-      "name": "agy provider agy is logged in",
-      "status": "warn",
-      "detail": "could not run agy to check the login",
-      "detailCode": "doctor.agyNotRunnable",
-      "detailParams": {},
-      "fix": "install Antigravity and run agy once to sign in",
-      "fixCode": "doctor.fix.install",
-      "fixParams": {
-       "tool": "agy"
-      }
-     },
-     {
-      "name": "AshuLab/carrier is a project",
-      "status": "ok"
-     },
-     {
-      "name": "your gh login can read AshuLab/carrier",
-      "status": "ok",
-      "repo": "AshuLab/carrier",
-      "profiles": [
-       "reviewer-bot"
-      ]
-     },
-     {
-      "name": "AshuLab/carrier has the Solve labels",
-      "status": "ok",
-      "repo": "AshuLab/carrier",
-      "profiles": [
-       "reviewer-bot"
-      ]
-     }
-    ]
-   },
    "icon": "desktop",
    "color": "purple",
    "offers": {
@@ -317,46 +261,6 @@
   },
   {
    "name": "build-box",
-   "doctor": {
-    "checks": [
-     {
-      "name": "git installed",
-      "status": "ok"
-     },
-     {
-      "name": "gh installed",
-      "status": "fail",
-      "detail": "not found on PATH",
-      "detailCode": "doctor.notOnPath",
-      "detailParams": {},
-      "fix": "install the GitHub CLI (https://cli.github.com) and run: gh auth login",
-      "fixCode": "doctor.fix.install",
-      "fixParams": {
-       "tool": "gh"
-      }
-     },
-     {
-      "name": "claude installed",
-      "status": "ok"
-     },
-     {
-      "name": "claude provider claude is logged in",
-      "status": "fail",
-      "detail": "not logged in in the environment Carrier runs in",
-      "detailCode": "doctor.loginMissingInEnvironment",
-      "detailParams": {},
-      "fix": "log in with: claude /login",
-      "fixCode": "doctor.fix.login",
-      "fixParams": {
-       "harness": "claude"
-      }
-     },
-     {
-      "name": "AshuLab/carrier is a project",
-      "status": "ok"
-     }
-    ]
-   },
    "icon": "server",
    "offers": {
     "agents": [

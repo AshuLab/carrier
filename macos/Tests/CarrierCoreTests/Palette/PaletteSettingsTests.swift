@@ -17,11 +17,11 @@ private func listed(_ query: String, _ language: Language = english, projects: [
     return paletteRows(query, input: input, sources: [settingsSource])
 }
 
-@Test func theTwentyTwoPagesAreListedByTheTitlesOfTheSettingsIndexInEachLanguage() {
+@Test func theTwentyOnePagesAreListedByTheTitlesOfTheSettingsIndexInEachLanguage() {
     for language in [english, spanish] {
         let titles = buildSettingsIndex(bundle: language.bundle, locale: language.locale).filter(\.isPage).map(\.title)
         let rows = listed("", language, projects: [])
-        #expect(titles.count == 22)
+        #expect(titles.count == 21)
         #expect(rows.map(\.title) == titles)
         // each page is found by typing its title
         for title in titles { #expect(listed(title, language, projects: []).contains { $0.title == title }) }

@@ -35,7 +35,7 @@ A launchd service for the engine ([0010](../orchestration/0010-carrier-runs-in-t
 
 ## Consequences
 
-A person needs Homebrew, an Apple Silicon Mac on macOS 26 or later for the app (the formula, being JavaScript, installs on Intel too), and their own provider CLI and logins; Carrier does not install them. What is missing is the Health tab's business.
+A person needs Homebrew, an Apple Silicon Mac on macOS 26 or later for the app (the formula, being JavaScript, installs on Intel too), and their own provider CLI and logins; Carrier does not install them. What is missing shows in the New session box; a future Onboarding view will check it.
 
 The tap is code that Homebrew runs with the person's privileges, so Homebrew 7 refuses to load a formula of a non-official tap until it is trusted. Installing by the full name (`ashulab/tap/carrier`) trusts only that item, which is the command the documentation gives; the short name needs `brew trust --formula`.
 

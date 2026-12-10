@@ -66,7 +66,7 @@ Leaving the draft before that drops it.
 ### The Identities page
 
 Identities lists every profile a role can sign as: the bots of the Agent Forge registry, each with the picture it has today (`ForgeAvatarStore`), and the person's `gh` login, each with its kind and a chip for each role that signs as it ("No role" when none does).
-An identity that cannot mint a token in a watched repo says so, from the doctor's `can mint a token` check that Watching already reads.
+An identity that cannot mint a token in a watched repo says so, from the doctor's `can mint a token` check that Watching already reads (removed 2026-12, with the doctor in the app).
 Create a bot… is here, unchanged from today.
 An identity's screen shows its picture, kind and GitHub App id; Signs as, the roles that sign as it, globally and as a repo's own role, each a link to that role's screen; Can sign in, each watched repo with whether it can mint a token; and Open on GitHub for a bot.
 The page writes nothing: a role picks its identity on its own screen, and picking a bot adds its profile as today.

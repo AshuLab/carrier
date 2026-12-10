@@ -119,10 +119,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 WindowController.shared.sessionsHostChecked()
                 // what each provider offers is read and kept by each host's own connection when the host connects (HostConnection.offers), so the first draft lists it at once
                 Task { @MainActor in
-                    await AppHealth.check(.open)
-                    await AppHealth.providers.createFileIfMissing()
+                    await ThisMacStores.check(.open)
+                    await ThisMacStores.providers.createFileIfMissing()
                     // with a file there it did not ask: ask now, so the Providers page opens with its tools already listed
-                    if case .unasked = AppHealth.providers.outcome { await AppHealth.providers.load() }
+                    if case .unasked = ThisMacStores.providers.outcome { await ThisMacStores.providers.load() }
                 }
             }
         }
@@ -266,9 +266,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidBecomeActive(_ notification: Notification) {
         Task { @MainActor in await StartController.shared.refreshConfig() }
         if SessionsHostStarter.shared.missing.isEmpty {
-            Task { @MainActor in await AppHealth.check(.active) }
+            Task { @MainActor in await ThisMacStores.check(.active) }
         } else {
-            SessionsHostStarter.shared.checkAtOpen { _ in Task { @MainActor in await AppHealth.check(.active) } }
+            SessionsHostStarter.shared.checkAtOpen { _ in Task { @MainActor in await ThisMacStores.check(.active) } }
         }
     }
 

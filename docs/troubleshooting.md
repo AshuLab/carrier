@@ -2,19 +2,19 @@
 
 First step for almost everything: `carrier doctor` (it reads `~/.carrier/engine.json`; pass `--config <file>` for another).
 
-## Start with the Health tab
+## When a session cannot start
 
-In the macOS app, open Settings and the Health tab first when **a session fails**, **your repositories do not load** or **the engine does not start**. It checks `git`, `gh` and the `claude` and `codex` CLIs and their logins, the `carrier` command, the sessions service and the engine, and shows the checks of `carrier doctor` once the engine has a config. See [the Health tab](macos/settings-health.md#health-tab) for what each state means.
+In the macOS app, the New session box says why a session cannot start and offers the fix.
+It checks `git`, `gh` and the `claude` and `codex` CLIs and their logins.
 
 | Symptom | Look at | Usual cause and what to do |
 |---------|---------|----------------------------|
-| A session fails right after the first message | This Mac, the provider's row | `Signed out`: press its button (`claude auth login` or `codex login` in Terminal). `Not installed`: install the CLI from the link in the row. |
-| My GitHub repositories do not load, or cloning is off | This Mac, `gh` | `Signed out`: press `gh auth login`. `Not installed`: install `gh` from the link. |
-| New worktree is off | This Mac, `git` | `Not installed`: press `xcode-select --install`. |
-| The engine does not start | Carrier, then Engine setup | `carrier` not found: press its fix in Health (`brew install ashulab/tap/carrier` in Terminal), or choose one with “Use another…” under Programs in Settings > Server. Engine not configured: the setup wizard makes `engine.json`. Otherwise read the failing doctor checks and their fix text. |
-| A row says `Could not check` | The row | The probe timed out or could not be read; press Check again. It never blocks anything. |
+| A session fails right after the first message | The agent chip in the New session box | `signed out`: press its button (`claude auth login` or `codex login` in Terminal). `not installed`: install the CLI from its installation page. |
+| My GitHub repositories do not load, or cloning is off | The workspace sheet, where the repositories would be | `gh` signed out: press `gh auth login`. Not installed: install `gh` from its page. |
+| New worktree is off | The sentence under the box says `git is missing` | Press `xcode-select --install`. |
+| The engine does not start | Settings > Server | `carrier` not found: run `brew install ashulab/tap/carrier` in a terminal, or choose one with “Use another…” under Programs. Engine not configured: the setup wizard makes `engine.json`. Otherwise run `carrier doctor` and read the failing checks and their fix text. |
 
-Without the app, `carrier doctor` is the same engine-setup check in a terminal; `carrier doctor --json` prints its checks as one JSON array (`{ name, status, detail?, fix?, repo?, profiles?, role?, skill? }`, `status` being `ok`, `warn` or `fail`; the checks about one repo, the token each identity can mint, the read and the Solve labels, also carry `repo` and `profiles`, the names under `config.profiles` they stand for, and the check of a skill a role invokes also carries `role` and `skill`) and exits 1 when any fails, as the app reads it.
+`carrier doctor` checks the engine's setup in a terminal; `carrier doctor --json` prints its checks as one JSON array (`{ name, status, detail?, fix?, repo?, profiles?, role?, skill? }`, `status` being `ok`, `warn` or `fail`; the checks about one repo, the token each identity can mint, the read and the Solve labels, also carry `repo` and `profiles`, the names under `config.profiles` they stand for, and the check of a skill a role invokes also carries `role` and `skill`) and exits 1 when any fails.
 
 Where to look: the panel in the terminal shows each epic's stage, its history, round and reason (for a Carrier started with `carrier start`, `carrier status` prints it once and `carrier watch` follows it). `<folder>/engine/logs/orchestrator.log` has the process log and `<folder>/engine/logs/executions/<id>/` the full output of each agent run (`<folder>` is the Carrier folder: `~/.carrier`, or `CARRIER_HOME`). A detached Carrier writes what it prints to `<folder>/engine/logs/start.log`, replaced at each start (the macOS app's start uses `app-start.log`). None contains tokens. In the panel, select an epic with `↑`/`↓` and press `l` to read what its agent is doing, without leaving it; `?` lists the keys.
 
@@ -180,7 +180,7 @@ If the app says the epic did not restart, the label is on and the next check tak
 Choosing a folder, a repository or a project in New session changes nothing on your Mac. The session is prepared when you send the first message: the conversation shows the steps it needs (clone or fetch, project, worktree, checkout, agent, message), each running, done or failed, until the agent answers. A step that fails stops there and the session stays in the sidebar with the reason in words and your message kept. Press **Try again** to repeat the steps that did not finish (a clone, fetch, project folder or worktree already made is reused). **Cancel** while it runs stops the step, deletes the session and its worktree, and puts what you chose and typed back in the draft. A clone that already finished stays in the projects folder.
 
 - **The checkout step fails with `The folder has N uncommitted files, so its branch was not changed to <branch>`.** You picked a branch for a folder that already existed and has uncommitted changes, and Carrier never takes the branch from under unsaved work. Commit, stash or discard the changes in that folder (or use a worktree instead, which never touches it), then press Try again.
-- **The clone or fetch step fails.** The reason says whether the repository was not found or not visible to your `gh` login, `gh` is missing or signed out, there is no network, or it took longer than ten minutes. Fix that (the Health tab's `gh` row, above) and press Try again.
+- **The clone or fetch step fails.** The reason says whether the repository was not found or not visible to your `gh` login, `gh` is missing or signed out, there is no network, or it took longer than ten minutes. Fix that (`gh auth login` in a terminal) and press Try again.
 - **The app says the host is older and to restart it.** The sessions service that is running does not know how to prepare a plan, and the app sends nothing to it. The app replaces an old host on its own when no session is working; otherwise wait for the session to finish, or stop the host with `carrier chat --stop` (the app starts a new one when you open New session).
 - **The session says a step failed as interrupted (`Carrier stopped while this step was running`).** The sessions service stopped in the middle of the step. Press Try again.
 

@@ -14,8 +14,6 @@ struct AddProjectSheet: View {
     let mode: ProjectSheetMode
     var openProject: (String) -> Void = { _ in }
     var newSession: NewSessionModel?
-    /// Opens the Health tab of Settings, for the reason `gh` gives when it blocks the repositories.
-    var openHealth: () -> Void = {}
 
     @Environment(\.dismiss) var dismiss
     @State var query = ""
@@ -134,13 +132,8 @@ struct AddProjectSheet: View {
                     if let gh = newSession?.ghState, gh.blocks {
                         if model.hostIsHere {
                             HealthFixButton(tool: .gh, state: gh)
-                            Button(Copy.projectsOpenHealth()) {
-                                dismiss()
-                                openHealth()
-                            }
-                            .buttonStyle(.link).scaledFont(12)
                         } else {
-                            // the command and Health are of this Mac: another server's gh is signed in on that server
+                            // the command is of this Mac: another server's gh is signed in on that server
                             Text(Copy.projectsGhOnHost(host: actingHostName)).scaledFont(12).foregroundStyle(.secondary)
                         }
                     }

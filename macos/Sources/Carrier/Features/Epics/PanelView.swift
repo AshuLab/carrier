@@ -194,7 +194,7 @@ struct PanelView: View {
                         } else if shell.selection == .usage {
                             UsageView(store: HostConnections.shared.thisMac.usage)
                         } else if shell.selection == .newSession {
-                            NewSessionView(model: model.newSession, openHealth: { WindowController.shared.showSettings(.health) }, opened: { shell.selection = .session($0) }, request: shell.conversationRequest)
+                            NewSessionView(model: model.newSession, opened: { shell.selection = .session($0) }, request: shell.conversationRequest)
                         } else if let emptyPage {
                             EmptyStateView(state: emptyPage)
                         } else if case .session(let key) = shell.selection {

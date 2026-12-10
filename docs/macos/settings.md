@@ -3,14 +3,14 @@
 Settings in its own window, its sidebar, its search and where each page is described.
 
 Settings is a window of its own (`Carrier/Features/Settings/SettingsWindow.swift`: an `NSWindow` hosting a `NavigationSplitView`; the main window's columns are its own layout, see [the app shell](app-shell.md#sidebar-and-window-shortcuts)), not a sheet: it does not stop the main window being used, it keeps its place, size and last page (`CarrierSettingsWindow` autosave, `SettingsNavigator`), and ⌘W closes it.
-The sidebar lists twenty-two pages in groups, each page a colored tile with its symbol (`SettingsPage`, `SettingsSidebar`), and a divider splits it in two: the server's side above it and this app's below ([ADR 0080](../adr/server/0080-settings-configure-the-server-of-this-mac-and-the-app-has-no-server-in-use.md)).
-Above the divider, top to bottom: the Server (alone, a bigger tile with the Carrier mark and its state under the name: [settings-server](settings-server.md)); Remote Hosts (alone, with no heading, right under the Server tile: the list of the other hosts the app can use is the app's own, but it is where the server's other hosts are, [settings-servers](settings-servers.md)); Work (Providers, Sessions, Projects); Automation (Watching, Roles, Identities, Behavior, Engine); and Health (alone, with no heading).
-Work, Automation and Health are the pages of This Mac's server: what its sessions service and its engine read from their files, whichever host the app is looking at.
+The sidebar lists twenty-one pages in groups, each page a colored tile with its symbol (`SettingsPage`, `SettingsSidebar`), and a divider splits it in two: the server's side above it and this app's below ([ADR 0080](../adr/server/0080-settings-configure-the-server-of-this-mac-and-the-app-has-no-server-in-use.md)).
+Above the divider, top to bottom: the Server (alone, a bigger tile with the Carrier mark and its state under the name: [settings-server](settings-server.md)); Remote Hosts (alone, with no heading, right under the Server tile: the list of the other hosts the app can use is the app's own, but it is where the server's other hosts are, [settings-servers](settings-servers.md)); Work (Providers, Sessions, Projects); and Automation (Watching, Roles, Identities, Behavior, Engine).
+Work and Automation are the pages of This Mac's server: what its sessions service and its engine read from their files, whichever host the app is looking at.
 Below the divider, this app's own: with no heading General, Appearance, Notifications, Keybindings, Dictation and Keep awake; Workspace (Chat, Sidebar, Terminal); and System (Permissions, About, last).
-A page's group is `SettingsPage.Group` (`server`, `hosts`, `work`, `automation`, `health`, `app`, `workspace`, `system`; `isServerSide` is whether it is above the divider), the order of the pages is the order of the cases of `SettingsPage`, and the four headings are `settingsGroupWork`, `settingsGroupAutomation`, `settingsGroupWorkspace` and `settingsGroupSystem`; a group with no heading has none drawn.
+A page's group is `SettingsPage.Group` (`server`, `hosts`, `work`, `automation`, `app`, `workspace`, `system`; `isServerSide` is whether it is above the divider), the order of the pages is the order of the cases of `SettingsPage`, and the four headings are `settingsGroupWork`, `settingsGroupAutomation`, `settingsGroupWorkspace` and `settingsGroupSystem`; a group with no heading has none drawn.
 The divider is a `Divider` row at the start of the first group of the app's side, which the selection and the arrow keys skip; a search also finds a page's rows by the name of its heading ("automation" finds Watching, Roles, Identities, Behavior and Engine).
 The chosen page is on the right under the window's toolbar: the page's name as its title and its line as its subtitle, ‹ › (in the same capsule as the main window's, `HeaderNavigation`) to go back and forward through the pages visited (⌘[ and ⌘], `SettingsHistory`), the page's note (why Behavior cannot save, with Ask Carrier again) and, on a page that has a Reset, a ⋯ menu with "Reset “<page>” to defaults…" (on a page with screens, Terminal's, also the Reset of the open screen, named for it), each asking first with the same name.
-The menu's Settings…, ⌘, and the sidebar's Settings icon button open it on the page it was left on (`WindowController.showSettings`; it opens the main window too when it was closed, since the pages read what Carrier answers to it), or on the page a caller asks for (the Open Settings button of the stopped-Carrier view asks for Server, and a reason that points to Health opens Health).
+The menu's Settings…, ⌘, and the sidebar's Settings icon button open it on the page it was left on (`WindowController.showSettings`; it opens the main window too when it was closed, since the pages read what Carrier answers to it), or on the page a caller asks for (the Open Settings button of the stopped-Carrier view asks for Server).
 
 ## Search
 
@@ -22,15 +22,13 @@ The words of an entry are copy keys, the same a page reads for the row (a row's 
 ## Reset
 
 A page with many controls gives its Reset to the window (`SettingsPageBody(reset:)`), and the ⋯ menu of the toolbar asks "Reset <page>?" before it runs (an alert: Cancel, or Reset in red).
-The ⋯ menu is only there on a page that has a Reset: Providers, Roles, Identities, Watching, Health, Engine and About have nothing to reset and show no menu.
+The ⋯ menu is only there on a page that has a Reset: Providers, Roles, Identities, Watching, Engine and About have nothing to reset and show no menu.
 The Dictation page has its Reset on its first screen only ([dictation](dictation.md#the-dictation-page)); on its screens the ⋯ menu is not drawn.
 Behavior and Sessions keep what a Reset did before (the engine's eight values back to `EngineConfig()`, the preferences and the two ages of `sessions.json`), now from the same menu; the Reset of Chat also puts back "Ask before deleting a session" and the Reset of Sessions does not.
 
 ## Where something that needs fixing shows
 
-What Carrier is missing (`carrier` or `node` not found, or being looked for) shows as a banner on the Server and Health pages only (Programs, where it is fixed, is on the Server page), and as a badge on the Server tile and the Health row in the sidebar; it no longer sits over every page.
-The Health row also shows a count of the doctor's failed checks, from the one ask of `listDoctorChecks` that opening the Settings window makes (`SettingsWindowController.show`, only when the window was closed; changing page, asking for another page of an open window and saving run nothing); a doctor that could not answer, refused the config or found only warnings leaves no count, and a failure never opens a dialog and never blocks a page.
-Its tooltip says how many checks failed ("3 checks failed", `healthSidebarFailedChecks`, also in Spanish), and a repo of `engine.json` that is not a project of `projects.json` is one of those checks, with the engine stopped or running.
+What Carrier is missing (`carrier` or `node` not found, or being looked for) shows as a banner on the Server page only (Programs, where it is fixed, is on that page), and as a badge on the Server tile in the sidebar; it no longer sits over every page.
 
 A sessions service older than the app that a working session keeps alive (`SessionsHostStarter.restartAdvised`, [lifecycle](lifecycle.md#version-checks-and-replacement)) is said at the top of every page of Settings, in the same orange notice the Sessions section shows (`sessionsHostRestartNotice`: "The sessions service is older than Carrier", and to restart it when the session finishes); it is there while `restartAdvised` holds and not otherwise (`settingsRestartNotice`, `SessionsHostNoticeTests`), and a host that is idle is replaced as before.
 ## What the pages read
@@ -42,7 +40,6 @@ Each read is one request, kept by one store, and the page draws from the store:
   Its `config` is typed (`EngineSettings`): the pages are built from it and never from the file's text.
 - Roles, Watching and Identities ask `listForgeAgents` for the Agent Forge bots, kept by `ForgeAgentsStore`.
 - Providers, and the account pickers of Roles and Watching, ask `providers`, which also says each account's fields (for the editor) and who uses it, and whether the host has a `providers.json` at all (`fileExists`).
-- Health, Identities and Watching ask `listDoctorChecks`, kept by `DoctorStore`.
 - Start Carrier, the menu and the Engine page know whether Carrier is set up from `exists` of `getEngineConfig`.
 
 A page asks when it opens, when the app comes forward and after every save the app sends (`EngineConfigSender.afterSave`, the read-back of what the host now has).
@@ -57,7 +54,7 @@ What stays on disk on purpose: the server's token (`ServerShareModel`), `carrier
 The Engine page's Carrier folder, Logs and Start log rows are paths of this Mac and stay local.
 
 A save asks the host and nothing else: no request is checked against a list the host announces, and `carrier config` writes in its place only when no host answers and the host is This Mac's. A host that refuses a save says why in its own words, shown where the save's answer is shown; the page stays as it is.
-Settings are This Mac's server's and the app has no server in use ([ADR 0080](../adr/server/0080-settings-configure-the-server-of-this-mac-and-the-app-has-no-server-in-use.md)): Providers, Roles, Watching, Behavior, the Engine page's GitHub identity, the Sessions ages and Health read and write through This Mac's host connection (`EngineConfigSender.app` is `HostConnections.thisMacConfigSender`, `AppHealth` is built on `thisMac.client`), whichever host the app is looking at, and nothing a page sends goes to a remote host (`ThisMacSettingsTests`). When This Mac's sessions service does not answer, the save goes to `carrier config` on This Mac when the app has a `carrier` to run and is refused in words when it has none; a sender for a remote address that does not answer is refused in "The sessions service is not answering" (`app.sessionsService.notAnswering`, also in Spanish) and never writes This Mac's `engine.json` (`EngineConfigRequestsTests`).
+Settings are This Mac's server's and the app has no server in use ([ADR 0080](../adr/server/0080-settings-configure-the-server-of-this-mac-and-the-app-has-no-server-in-use.md)): Providers, Roles, Watching, Behavior, the Engine page's GitHub identity and the Sessions ages read and write through This Mac's host connection (`EngineConfigSender.app` is `HostConnections.thisMacConfigSender`, `ThisMacStores` is built on `thisMac.client`), whichever host the app is looking at, and nothing a page sends goes to a remote host (`ThisMacSettingsTests`). When This Mac's sessions service does not answer, the save goes to `carrier config` on This Mac when the app has a `carrier` to run and is refused in words when it has none; a sender for a remote address that does not answer is refused in "The sessions service is not answering" (`app.sessionsService.notAnswering`, also in Spanish) and never writes This Mac's `engine.json` (`EngineConfigRequestsTests`).
 A Behavior change still waiting when the app quits follows the same rule: it is sent to the host that answers, and `carrier config` runs for it only when no host answers and the host is This Mac's; a remote host that does not answer leaves it unsaved, with a line in the log (`EngineConfigSender.commandBeforeQuit`).
 
 ## The pages
@@ -66,7 +63,6 @@ A Behavior change still waiting when the app quits follows the same rule: it is 
 - Remote Hosts: [settings-servers](settings-servers.md), alone under the Server tile.
 - Work: [settings-app](settings-app.md#providers) (Providers, first, since both the engine and the sessions service read its accounts), [Sessions](#sessions-page) below (the area is [sessions](sessions.md)), [Projects](projects.md#projects-page).
 - Automation: [settings-carrier](settings-carrier.md) (Watching, Roles, Identities, Behavior, Engine).
-- Health: [settings-health](settings-health.md), alone, last above the divider.
 - Below the divider, with no heading: [settings-app](settings-app.md) (General, Appearance, Notifications, Keybindings), [dictation](dictation.md#the-dictation-page) (Dictation, after Keybindings: it is global, not of the chat) and [keep-awake](keep-awake.md) (Keep awake).
 - Workspace: [Chat](#chat-text) below (the area is [chat](chat.md)), Sidebar and [Terminal](settings-app.md#terminal) (the area is [terminal](terminal.md)).
 - System: [Permissions](#permissions-page) below and About, last.
@@ -152,14 +148,14 @@ What the person sees: [settings-carrier](settings-carrier.md#roles).
 ### Identities
 
 What the person sees: [settings-carrier](settings-carrier.md#identities).
-`identitiesPage` (`CarrierCore/Settings/Identities/IdentitiesPage.swift`; `IdentitiesPageTests`, over the golden checks of `listDoctorChecks`), the checks it shares with Watching (`checkRow`, `isMintCheck`, `doctorNote` in `Watching/RepoChecks.swift`; `RepoChecksTests`); views untested.
+`identitiesPage` (`CarrierCore/Settings/Identities/IdentitiesPage.swift`; `IdentitiesPageTests`); views untested.
 
 ### Sessions
 
 What the person sees: [settings](settings.md#sessions-page).
 Tested: `SessionAgesTests`, `IdleCloseTests`; the view not.
 
-### Health
+### Server
 
-What the person sees: [settings-health](settings-health.md#health-tab).
-The rows are `healthSections(host:facts:)` (`HealthRows.swift`, `HealthRowsTests`); the socket and the installed version are read by `HostProbe` (`HostProbeTests`); view untested. Decoding and outcomes: `DoctorChecksTests`.
+What the person sees: [settings-server](settings-server.md).
+The socket and the installed version are read by `HostProbe` (`HostProbeTests`); view untested.

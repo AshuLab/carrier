@@ -59,6 +59,8 @@ There is no degraded Settings: an older host either is replaced, or the person i
 
 ### The doctor runs where the person already is
 
+Removed (2026-12): the app no longer runs the doctor and the Health page is gone (story 8 does not hold); `carrier doctor` stays a terminal command.
+
 The doctor stays `carrier doctor --json` run by `DoctorStore`.
 It also runs when Settings opens, not only Watching and Health, never in the background and never after each save, and the Health row of the Settings sidebar is marked when a check failed.
 It never opens a dialog and never blocks a page.

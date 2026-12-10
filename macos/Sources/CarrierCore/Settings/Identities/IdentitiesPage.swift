@@ -1,8 +1,8 @@
 import Foundation
 
 // The Identities page of Settings (docs/macos/settings-carrier.md#identities): every GitHub profile a role can sign as (the bots of the Agent Forge
-// registry and the person's own gh login), the roles that sign as each one (the extra reviewers too), globally and as a repo's own role, and the repos where it can mint a token,
-// from the doctor's checks as Watching reads them. This only reads; the page writes nothing, a role picks its identity on its own screen.
+// registry and the person's own gh login) and the roles that sign as each one (the extra reviewers too), globally and as a repo's own role.
+// This only reads; the page writes nothing, a role picks its identity on its own screen.
 
 extension RoleIdentity {
     /// What the window's history knows the identity by (the path of its screen): `bot:<name>` for a bot of the registry, `gh` for the person's own login.
@@ -45,27 +45,6 @@ public struct IdentityRoleLink: Equatable, Identifiable, Sendable {
     }
 }
 
-/// One watched repo on an identity's screen: the doctor's check of whether it can mint a token there.
-public struct IdentityRepo: Equatable, Identifiable {
-    /// `title` is the repo's name
-    public var check: RepoCheckRow
-    /// no role signs as the identity in this repo, so the doctor made no check
-    public var unused: Bool
-    public var id: String { check.title }
-}
-
-/// What a row says of where the identity can sign.
-public enum IdentityStanding: Equatable {
-    /// nothing to say: the doctor has not run, or no role signs as it in a watched repo
-    case unchecked
-    case checking
-    /// the doctor could not answer, or refused the config
-    case unanswered
-    case canSign
-    /// the watched repos where it cannot mint a token
-    case cannotSign([String])
-}
-
 public struct IdentityRow: Equatable, Identifiable {
     public var identity: RoleIdentity
     /// the bot's name; the person's own login has none the app knows
@@ -73,8 +52,6 @@ public struct IdentityRow: Equatable, Identifiable {
     /// the bot's GitHub App id, when the registry has a valid one
     public var appId: String?
     public var signsAs: [IdentityRoleLink]
-    public var repos: [IdentityRepo]
-    public var standing: IdentityStanding
     public var id: String { identity.key ?? "" }
 
     public func title(bundle: Bundle? = nil, locale: Locale = .current) -> String { bot ?? Copy.rolesIdentityGh(bundle: bundle, locale: locale) }
@@ -82,16 +59,6 @@ public struct IdentityRow: Equatable, Identifiable {
     /// What the identity is: a bot of Agent Forge or the person's own account.
     public func kind(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         bot == nil ? Copy.rolesOwnAccount(bundle: bundle, locale: locale) : Copy.rolesIdentityForge(bundle: bundle, locale: locale)
-    }
-
-    /// The line under the kind, when the doctor has something to say about where it signs.
-    public func standingLine(bundle: Bundle? = nil, locale: Locale = .current) -> String? {
-        switch standing {
-        case .unchecked, .canSign: nil
-        case .checking: Copy.watchingChecking(bundle: bundle, locale: locale)
-        case .unanswered: Copy.identitiesCouldNotCheck(bundle: bundle, locale: locale)
-        case .cannotSign(let repos): Copy.identitiesCannotSign(repos: repos.joined(separator: ", "), bundle: bundle, locale: locale)
-        }
     }
 
     /// `GitHub App 1000001` for a bot that has an id.
@@ -110,13 +77,11 @@ public struct IdentitiesPage: Equatable {
     public var rows: [IdentityRow]
     /// said when the list of bots is empty because the registry is not there or does not read
     public var registryNote: String?
-    /// said while the doctor runs or when it could not answer
-    public var doctorNote: String?
 }
 
 /// The page for `config`, what the server runs on. Each role is looked up in the global `agents` and in the
 /// `agents` of every watched repo; a profile that is not in the registry belongs to no identity (its role says so on its own screen).
-public func identitiesPage(config file: EngineSettings, bots: ForgeBots, doctor: DoctorState, bundle: Bundle? = nil, locale: Locale = .current) -> IdentitiesPage {
+public func identitiesPage(config file: EngineSettings, bots: ForgeBots, bundle: Bundle? = nil, locale: Locale = .current) -> IdentitiesPage {
     let profiles = file.profiles
     let global = file.agents
     let repos = file.repos
@@ -141,9 +106,7 @@ public func identitiesPage(config file: EngineSettings, bots: ForgeBots, doctor:
     let identities: [(identity: RoleIdentity, bot: String?)] = bots.names.map { (.forge($0), $0) } + [(.gh, nil)]
     let rows = identities.map { entry -> IdentityRow in
         let identityKey = entry.identity.key
-        let names = Set(profiles.keys.filter { key(of: $0) == identityKey })
         var links: [IdentityRoleLink] = []
-        var used: Set<String> = []
         for role in roles where key(of: roleFields(global.role(role)).profile) == identityKey { links.append(IdentityRoleLink(slot: RoleSlot(role))) }
         for extra in globalExtras where key(of: extra.profile) == identityKey { links.append(IdentityRoleLink(slot: .extra(key: extra.key), name: extra.name)) }
         for repo in repos {
@@ -152,36 +115,15 @@ public func identitiesPage(config file: EngineSettings, bots: ForgeBots, doctor:
             for role in roles {
                 let profile = roleFields(own.role(role)).profile ?? roleFields(global.role(role)).profile
                 guard key(of: profile) == identityKey else { continue }
-                used.insert(name)
                 if roleFields(own.role(role)).profile != nil { links.append(IdentityRoleLink(slot: RoleSlot(role), repo: name)) }
             }
             // a repo's own map replaces the global one whole, an empty one included
             let ownMap = own.extraReviewers
             for extra in ownMap.map(extras) ?? globalExtras where key(of: extra.profile) == identityKey {
-                used.insert(name)
                 if ownMap != nil { links.append(IdentityRoleLink(slot: .extra(key: extra.key), name: extra.name, repo: name)) }
             }
         }
-        var checks: [DoctorCheck] = []
-        if case .checks(let all) = doctor { checks = all }
-        let rows = repos.map(\.name).map { repo -> IdentityRepo in
-            guard used.contains(repo) else {
-                return IdentityRepo(check: RepoCheckRow(title: repo, status: .waiting, detail: Copy.identitiesNoRoleHere(bundle: bundle, locale: locale)), unused: true)
-            }
-            let found = checks.first { isMintCheck($0, repo: repo) && $0.profiles?.contains { names.contains($0) } == true }
-            var row = checkRow(repo, found, missing: Copy.watchingNotCheckedYet(bundle: bundle, locale: locale), bundle: bundle, locale: locale)
-            if row.status == .ok { row.detail = row.detail ?? Copy.identitiesCanMint(bundle: bundle, locale: locale) }
-            return IdentityRepo(check: row, unused: false)
-        }
-        let failing = rows.filter { $0.check.status == .fail }.map(\.id)
-        let standing: IdentityStanding
-        switch doctor {
-        case .idle: standing = .unchecked
-        case .running: standing = .checking
-        case .unknown, .refused: standing = .unanswered
-        case .checks: standing = failing.isEmpty == false ? .cannotSign(failing) : rows.contains { $0.check.status == .ok } ? .canSign : .unchecked
-        }
-        return IdentityRow(identity: entry.identity, bot: entry.bot, appId: entry.bot.flatMap { bots.appIds[$0] }, signsAs: links, repos: rows, standing: standing)
+        return IdentityRow(identity: entry.identity, bot: entry.bot, appId: entry.bot.flatMap { bots.appIds[$0] }, signsAs: links)
     }
-    return IdentitiesPage(rows: rows, registryNote: bots.note, doctorNote: doctorNote(doctor, bundle: bundle, locale: locale))
+    return IdentitiesPage(rows: rows, registryNote: bots.note)
 }

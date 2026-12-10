@@ -53,7 +53,7 @@ The documentation changes with it: the configuration guide (`providers` moves, `
 15. The Providers page lists the tools with state, version and path, and each tool's accounts with who uses them.
 16. A person can add, edit and remove an account in the page; removing one that a role or a chat names is refused and says which.
 17. Sign in and Update open Terminal on the right command, and the sign-in carries the account's folder.
-18. The Health page no longer lists the agents, and the Providers page does.
+18. The Health page no longer lists the agents, and the Providers page does (the Health page was removed 2026-12).
 19. The configuration guide, the README, `AGENTS.md` and the ADRs that say what the chat reads agree with all of the above.
 
 ## Decisions

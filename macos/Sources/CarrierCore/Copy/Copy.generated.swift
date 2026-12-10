@@ -412,148 +412,8 @@ public enum Copy {
         String(localized: "lifecycleOpenSettings", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func healthReady(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "healthReady", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func healthNotInstalled(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "healthNotInstalled", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func healthSignedOut(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "healthSignedOut", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func healthCouldNotCheck(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "healthCouldNotCheck", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func healthThisMac(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "healthThisMac", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func healthEngineSetup(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "healthEngineSetup", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func healthHostNotRunning(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "healthHostNotRunning", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func healthMacNotChecked(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "healthMacNotChecked", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func healthCarrierFound(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "healthCarrierFound", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func healthCarrierFoundVersion(version: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "healthCarrierFoundVersion \(version)", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func healthCarrierNotFound(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "healthCarrierNotFound", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func healthSessionsService(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "healthSessionsService", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func healthEngine(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "healthEngine", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func healthHostStopped(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "healthHostStopped", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func healthHostOlder(running: String, installed: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "healthHostOlder \(running) \(installed)", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func healthRunning(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "healthRunning", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func healthRunningVersion(version: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "healthRunningVersion \(version)", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func healthConfiguredStopped(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "healthConfiguredStopped", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func healthSetupNeedsConfig(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "healthSetupNeedsConfig", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func healthSetupNotChecked(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "healthSetupNotChecked", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func healthSetupRunning(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "healthSetupRunning", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func healthSidebarFailedChecks(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "healthSidebarFailedChecks \(count)", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func healthDoctorCouldNotCheck(reason: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "healthDoctorCouldNotCheck \(reason)", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func healthDoctorRefused(reason: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "healthDoctorRefused \(reason)", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func healthToolsInstalled(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "healthToolsInstalled", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func healthProviderLogins(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "healthProviderLogins", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func healthRepositoryAccess(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "healthRepositoryAccess", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func healthAccessCovers(repos: Int, identities: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "healthAccessCovers \(repos) \(identities)", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func healthNotOk(bad: Int, total: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "healthNotOk \(bad) \(total)", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func healthDoctorNoChecks(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "healthDoctorNoChecks", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func healthCheckAgain(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "healthCheckAgain", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func healthQuestion(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "healthQuestion", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func healthFix(fix: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "healthFix \(fix)", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func healthMarkWarning(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "healthMarkWarning", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func healthMarkProblem(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "healthMarkProblem", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func healthMarkUnknown(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "healthMarkUnknown", bundle: bundle ?? carrierResources, locale: locale)
+    public static func checkAgain(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "checkAgain", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func healthFixHelp(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -568,8 +428,8 @@ public enum Copy {
         String(localized: "healthTerminalFailed", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func healthShellNoAnswer(seconds: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "healthShellNoAnswer \(seconds)", bundle: bundle ?? carrierResources, locale: locale)
+    public static func setupShellNoAnswer(seconds: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "setupShellNoAnswer \(seconds)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func awakeLengthForever(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -6348,10 +6208,6 @@ public enum Copy {
         String(localized: "projectsDropUseDetail", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func projectsOpenHealth(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "projectsOpenHealth", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func projectsOpenFolder(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "projectsOpenFolder", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -11863,20 +11719,8 @@ public enum Copy {
         String(localized: "identitiesRoleIn \(role) \(repo)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func identitiesCannotSign(repos: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "identitiesCannotSign \(repos)", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func identitiesCouldNotCheck(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "identitiesCouldNotCheck", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func identitiesGroupSignsAs(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "identitiesGroupSignsAs", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func identitiesGroupCanSign(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "identitiesGroupCanSign", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func identitiesNoRoleSigns(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -11889,14 +11733,6 @@ public enum Copy {
 
     public static func identitiesRepoSetting(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "identitiesRepoSetting", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func identitiesNoRoleHere(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "identitiesNoRoleHere", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func identitiesCanMint(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "identitiesCanMint", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func identitiesOpenOnGitHub(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -12576,30 +12412,6 @@ public enum Copy {
         String(localized: "watchingCheckedAgo \(ago)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func watchingDoctorRunning(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "watchingDoctorRunning", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func watchingDoctorUnknown(reason: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "watchingDoctorUnknown \(reason)", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func watchingDoctorRefused(reason: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "watchingDoctorRefused \(reason)", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func watchingCheckSign(role: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "watchingCheckSign \(role)", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func watchingCheckRead(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "watchingCheckRead", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func watchingCheckSolve(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "watchingCheckSolve", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func watchingRefusalTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "watchingRefusalTitle", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -12706,10 +12518,6 @@ public enum Copy {
 
     public static func watchingLastCheck(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "watchingLastCheck", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func watchingGroupReady(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "watchingGroupReady", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func watchingGroupWho(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -12857,33 +12665,6 @@ public enum Copy {
         String(localized: "watchingNone", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func watchingFix(fix: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "watchingFix \(fix)", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func watchingChecking(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "watchingChecking", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func watchingWaiting(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "watchingWaiting", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func watchingUseAnotherIdentity(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "watchingUseAnotherIdentity", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public enum WatchingMark: Sendable { case checking; case ok; case warn; case fail; case waiting }
-    public static func watchingMark(which: WatchingMark, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        switch which {
-        case .checking: return String(localized: "watchingMark.checking", bundle: bundle ?? carrierResources, locale: locale)
-        case .ok: return String(localized: "watchingMark.ok", bundle: bundle ?? carrierResources, locale: locale)
-        case .warn: return String(localized: "watchingMark.warn", bundle: bundle ?? carrierResources, locale: locale)
-        case .fail: return String(localized: "watchingMark.fail", bundle: bundle ?? carrierResources, locale: locale)
-        case .waiting: return String(localized: "watchingMark.waiting", bundle: bundle ?? carrierResources, locale: locale)
-        }
-    }
-
     public static func watchingRoleWhoFooter(role: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "watchingRoleWhoFooter \(role)", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -12926,14 +12707,6 @@ public enum Copy {
 
     public static func watchingOpenOnGitHub(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "watchingOpenOnGitHub", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func watchingCheckAgain(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "watchingCheckAgain", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func watchingCheckAgainHelp(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "watchingCheckAgainHelp", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func watchingCheckNow(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -14298,14 +14071,6 @@ public enum Copy {
         String(localized: "settingsPageEngineDetail", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func settingsPageHealth(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "settingsPageHealth", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func settingsPageHealthDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "settingsPageHealthDetail", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func settingsPagePermissions(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "settingsPagePermissions", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -15453,10 +15218,6 @@ public enum Copy {
         String(localized: "settingsIndexIdentitiesSignsAsDetail", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func settingsIndexIdentitiesCanSignInDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "settingsIndexIdentitiesCanSignInDetail", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func settingsIndexRolesUseALeadReviewerDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "settingsIndexRolesUseALeadReviewerDetail", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -15475,10 +15236,6 @@ public enum Copy {
 
     public static func settingsIndexWatchingLastCheckDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "settingsIndexWatchingLastCheckDetail", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func settingsIndexWatchingReadyForCarrierDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "settingsIndexWatchingReadyForCarrierDetail", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func settingsIndexWatchingWhoWorksHereDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -15535,22 +15292,6 @@ public enum Copy {
 
     public static func settingsIndexEngineOrchestratorProfileDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "settingsIndexEngineOrchestratorProfileDetail", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func settingsIndexHealthThisMacDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "settingsIndexHealthThisMacDetail", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func settingsIndexHealthSessionsServiceDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "settingsIndexHealthSessionsServiceDetail", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func settingsIndexHealthEngineDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "settingsIndexHealthEngineDetail", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func settingsIndexHealthEngineSetupDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "settingsIndexHealthEngineSetupDetail", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func settingsIndexAboutUpdateDelayDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -16966,26 +16707,6 @@ public enum Copy {
 
     public static func serversCheckAgain(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "serversCheckAgain", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func serversHealth(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "serversHealth", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func serversHealthCheck(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "serversHealthCheck", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func serversHealthDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "serversHealthDetail", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func healthWarnedChecks(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "healthWarnedChecks \(count)", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func healthAllPassed(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "healthAllPassed \(count)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func serversSave(bundle: Bundle? = nil, locale: Locale = .current) -> String {

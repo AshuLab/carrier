@@ -40,9 +40,9 @@ struct RolesTabView: View {
     /// the icon of each account by the harness it runs
     @State var icons: [String: String] = [:]
     let catalog = ModelCatalog.thisMac
-    let providers = AppHealth.providers
+    let providers = ThisMacStores.providers
     /// the skills each role's account has, as its harness lists them: asked when the page opens, when a role's provider changes and when the person asks again
-    let skillLists = AppHealth.skillLists
+    let skillLists = ThisMacStores.skillLists
 
     private var role: RoleSlot? { place.path.first.flatMap(RoleSlot.init(name:)) }
 
@@ -138,8 +138,8 @@ struct RolesTabView: View {
                     first(page)
                 }
                 ReloadNote(ReloadStatus.shared)
-            } else if AppHealth.engineConfig.note() != nil {
-                ServerReadNotice(read: AppHealth.engineConfig) { refresh() }
+            } else if ThisMacStores.engineConfig.note() != nil {
+                ServerReadNotice(read: ThisMacStores.engineConfig) { refresh() }
             } else if loaded {
                 Label(Copy.lifecycleEngineNotConfigured(), icon: .warningFilled)
                     .scaledFont(12).foregroundStyle(.orange)
@@ -168,8 +168,8 @@ struct RolesTabView: View {
     /// Asks the server for the file, the registry and the accounts, then shows what it says.
     private func refresh() {
         Task {
-            await AppHealth.readEngineConfig()
-            await AppHealth.readForgeAgents()
+            await ThisMacStores.readEngineConfig()
+            await ThisMacStores.readForgeAgents()
             await providers.load()
             load()
         }
@@ -180,7 +180,7 @@ struct RolesTabView: View {
         let reply: HostProviders? = if case .reply(let reply) = providers.outcome { reply } else { nil }
         problems = [:]
         icons = accountIcons(reply)
-        page = EngineConfigStore.shared.file(host: HostConnections.shared.thisMac.id).map { rolesPage(config: $0, accounts: declaredAccounts(reply), bots: AppHealth.forgeBots) }
+        page = EngineConfigStore.shared.file(host: HostConnections.shared.thisMac.id).map { rolesPage(config: $0, accounts: declaredAccounts(reply), bots: ThisMacStores.forgeBots) }
         loaded = true
         askSkillLists()
         publish()

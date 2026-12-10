@@ -29,7 +29,7 @@ struct BehaviorTabView: View {
     private let engine = ReloadStatus.shared
 
     /// What the server said of its `engine.json`; the page has values only while it has a file the engine loads.
-    private var read: ServerRead<EngineConfigRead> { AppHealth.engineConfig }
+    private var read: ServerRead<EngineConfigRead> { ThisMacStores.engineConfig }
     private var file: EngineSettings? { EngineConfigStore.shared.file(host: HostConnections.shared.thisMac.id) }
     /// Nothing to edit: the server did not answer, the file has a problem, or there is none.
     private var unreadable: Bool { file == nil }
@@ -149,7 +149,7 @@ struct BehaviorTabView: View {
     /// Asks the server for the file and shows what it says.
     private func load() {
         Task {
-            await AppHealth.readEngineConfig()
+            await ThisMacStores.readEngineConfig()
             guard let file else {
                 hasLead = true
                 failure = nil

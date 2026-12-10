@@ -33,7 +33,6 @@ Specs and research are history (each says whether it was built); the area docs s
 - [settings](macos/settings.md): Settings: the window, its sidebar, its search and Sessions, Chat and About.
 - [settings-app](macos/settings-app.md): Settings: General, Providers, Appearance, Notifications, Keybindings and Terminal.
 - [settings-carrier](macos/settings-carrier.md): Settings: Watching, Roles, Identities, Behavior and Engine.
-- [settings-health](macos/settings-health.md): Health: the Health page.
 - [ui](ui.md): how every area looks: the rules of the look, the catalog of the pieces and what only macOS does.
 
 ## Working on Carrier
@@ -116,7 +115,7 @@ Images used by the README: [assets](assets/) (`carrier-logo.png`, `app-overview.
 
 ### macOS app: settings
 
-- [health-check-in-the-app](specs/health-check-in-the-app.md): the Health tab checks that Carrier has what it needs. Implemented (v0.1.0).
+- [health-check-in-the-app](specs/health-check-in-the-app.md): the app checks that Carrier has what it needs. Implemented (v0.1.0); the Settings Health page was removed (2026-12), the New session fix buttons remain.
 - [settings-app-group](specs/settings-app-group.md): Settings gets groups, with an App group and a Legacy group. Implemented (v0.1.3).
 - [providers-in-settings](specs/providers-in-settings.md): the Providers page and `providers.json`. Implemented (v0.2.0).
 - [repos-in-settings](specs/repos-in-settings.md): the Repos page. Implemented (v0.2.0).

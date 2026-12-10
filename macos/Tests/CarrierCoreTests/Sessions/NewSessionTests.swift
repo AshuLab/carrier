@@ -1171,7 +1171,7 @@ private func agentHealth(_ states: [String: ToolState]) -> HostHealth {
     let store = HealthStore(host: host)
     await store.check(.open)
     await store.check(.active)
-    await store.check(.refresh)
+    await store.check(.active)
     #expect(host.healthAsks == [false, true, true])
     #expect(store.latest == host.healthReply)
 }
@@ -1183,7 +1183,7 @@ private func agentHealth(_ states: [String: ToolState]) -> HostHealth {
     await store.check(.open)
     let answered = store.latest
     host.refuse["health"] = ControlError.remote(.words("boom"))
-    await store.check(.refresh)
+    await store.check(.active)
     #expect(lines == ["health: boom"] && store.latest == answered && answered != nil)
 }
 
@@ -1209,7 +1209,7 @@ private func gitHealth(_ git: ToolState) -> HostHealth { HostHealth(git: git, gh
 @MainActor @Test func withGitMissingTheDraftOffersNoWorktreeAndSaysWhyInsteadOfTheBranch() async {
     let model = await draftWithGit(.missing, folder: "/w/api")
     #expect(model.gitMissing && model.offersWorktree == false && model.warning == nil)
-    #expect(model.sentence == "Work in api in the folder (git is missing: no worktree, no branch. See Health in Settings)")
+    #expect(model.sentence == "Work in api in the folder (git is missing: no worktree, no branch)")
     await model.useWorktree(true)
     #expect(model.worktree == false)
 }
@@ -1238,7 +1238,7 @@ private func gitHealth(_ git: ToolState) -> HostHealth { HostHealth(git: git, gh
     model.choose(newProject: "my-idea")
     #expect(model.newProject == "my-idea")
     host.healthReply = HostHealth(git: .ready, gh: .unknown, agents: [])
-    await store.check(.refresh)
+    await store.check(.active)
     #expect(model.ghState == .unknown)
 }
 

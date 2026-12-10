@@ -20,8 +20,6 @@ struct HostSheet: View {
     /// Whether the host's sessions notify (the opposite of a mute): kept with Save, like the rest of the sheet.
     @State private var notifies: Bool
     @State private var problem: String?
-    /// The doctor of this host, made with the sheet and gone with it: what it found is not kept anywhere else.
-    @State private var doctor: DoctorStore?
     @State private var confirming = false
     private static let appVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
 
@@ -32,7 +30,6 @@ struct HostSheet: View {
         _address = State(initialValue: record.url.absoluteString)
         _name = State(initialValue: record.name)
         _icon = State(initialValue: record.icon)
-        _doctor = State(initialValue: HostConnections.shared.doctor(for: record.id.uuidString))
         _notifies = State(initialValue: AppPreferences().isMuted(record.id.uuidString, among: AllSessions.shared.labels) == false)
     }
 
@@ -50,7 +47,6 @@ struct HostSheet: View {
                         .padding(.horizontal, Tokens.Space.s4)
                 }
                 connection(row)
-                if let doctor { health(doctor) }
                 details(row)
                 if let problem { ProblemLine(text: problem, size: 11).padding(.horizontal, Tokens.Space.s4) }
             }
@@ -94,22 +90,6 @@ struct HostSheet: View {
                     Text(hosts.serverIds[record.id].map { String($0.prefix(8)) + "…" } ?? "—").foregroundStyle(.secondary).textSelection(.enabled)
                 }
             }
-        }
-    }
-
-    /// What this host's doctor finds, read only: asked only when the person presses the button (it makes GitHub calls and can take two minutes), drawn as the Health page draws it, and with no fix to press, because a fix runs a command on This Mac.
-    private func health(_ doctor: DoctorStore) -> some View {
-        let section = setupSection(doctor.state, configExists: true)
-        return VStack(alignment: .leading, spacing: Tokens.Space.s6) {
-            Text(Copy.serversHealth()).sectionLabel().padding(.horizontal, Tokens.Space.s4)
-            SettingsTabCard {
-                SettingsTabRow(title: doctor.state.summary() ?? Copy.serversHealthCheck(), detail: Copy.serversHealthDetail(), first: true, wrapsDetail: true) {
-                    CheckAgainButton(title: Copy.serversHealthCheck(), checking: doctor.state == .running, failed: doctor.state.failedToAnswer) {
-                        Task { await doctor.check(configExists: true) }
-                    }
-                }
-            }
-            if doctor.state != .idle { HealthSectionBody(section: section) }
         }
     }
 

@@ -29,8 +29,8 @@ private func info(
     #expect(sentence(info(branch: nil, branches: [])) == "Trabaja en api en la carpeta (proyecto nuevo, aún sin commits: sin worktree)")
     #expect(sentence(info(), worktree: ("brave-marine", "origin/main")) == "Trabaja en api en un worktree nuevo carrier/brave-marine desde origin/main")
     #expect(sentence(info(), worktree: ("brave-marine", nil)) == "Trabaja en api en un worktree nuevo carrier/brave-marine desde …")
-    #expect(sentence(info(), gitMissing: true) == "Trabaja en api en la carpeta (Falta git: sin worktree y sin rama. Mira Salud en Ajustes)")
-    #expect(gitMissingReason(bundle: b, locale: l) == "Falta git: sin worktree y sin rama. Mira Salud en Ajustes")
+    #expect(sentence(info(), gitMissing: true) == "Trabaja en api en la carpeta (Falta git: sin worktree y sin rama)")
+    #expect(gitMissingReason(bundle: b, locale: l) == "Falta git: sin worktree y sin rama")
 }
 
 @Test func theUncommittedFilesAreCountedInSpanishWithTheirPlural() {

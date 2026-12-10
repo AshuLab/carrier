@@ -56,29 +56,6 @@ private func running() throws -> PanelSnapshot { try decodeSnapshot(Data(content
     #expect(repoRows(draft: ["a/b"], saved: ["a/b"], snapshot: nil, bundle: b, locale: l)[0].line == "Carrier está detenido")
 }
 
-// MARK: ready for Carrier
-
-private let config = settings(#"""
-{"repos":[{"name":"o/r"}],
- "profiles":{"me":{"kind":"gh"},"bot-a":{"kind":"forge"},"bot-c":{"kind":"forge"}},
- "agents":{"author":{"profile":"bot-a"},"reviewer":{"profile":"bot-c"}}}
-"""#)
-
-private func roles() -> [RepoRoleRow] { repoRoles(config: config, repo: "o/r").rows }
-
-@Test func theFourChecksOfARepoAreNamedInSpanishAndWaitingSaysItHasNotBeenChecked() {
-    let waiting = repoChecks(repo: "o/r", roles: roles(), doctor: .checks([]), bundle: b, locale: l)
-    #expect(waiting.rows.map(\.title) == ["Carrier puede leerlo", "Autor puede firmar aquí", "Revisor puede firmar aquí", "Solve está configurado"])
-    #expect(waiting.rows.allSatisfy { $0.status == .waiting && $0.detail == "Aún sin comprobar" })
-}
-
-@Test func theDoctorsStateIsSaidAboveTheRowsInSpanish() {
-    #expect(repoChecks(repo: "o/r", roles: [], doctor: .running, bundle: b, locale: l).note == "Ejecutando carrier doctor…")
-    #expect(repoChecks(repo: "o/r", roles: [], doctor: .unknown("boom"), bundle: b, locale: l).note == "No se pudo comprobar: boom")
-    #expect(repoChecks(repo: "o/r", roles: [], doctor: .refused("nope"), bundle: b, locale: l).note == "Carrier rechaza la configuración: nope")
-    #expect(repoChecks(repo: "o/r", roles: [], doctor: .idle, bundle: b, locale: l).note == nil)
-}
-
 // MARK: projects to watch
 
 private func project(_ name: String, repo: String?) -> ProjectRow { ProjectRow(path: "/p/\(name)", name: name, repo: repo, clone: nil) }

@@ -8,7 +8,6 @@ import { WebSocket } from 'ws';
 import { sessionsConfigPathOf, sessionsPlacesOf, engineConfigPathOf, projectsPathOf, providersPathOf } from '../config/places.ts';
 import { validEngineFile, validEngineRepos, addProjects } from '../config/testing.ts';
 import { editSessionsSettings, getSessionsSettings } from './config.ts';
-import { doctorRequests } from './doctor-requests.ts';
 import { engineRequests } from './engine-requests.ts';
 import { skillRequests } from './skill-requests.ts';
 import { createSkills } from '../harnesses/skills.ts';
@@ -147,7 +146,6 @@ const controls = (): ChatControls => ({
   editSessionsSettings: ({ changes }) => editSessionsSettings(changes, home()),
   ...providersRequests(home()),
   ...engineRequests(home()),
-  ...doctorRequests(home()),
   ...skillRequests(home(), harness(), userHome()),
   addProject: (args) => projectEdits.addProject(args, home()),
   removeProject: (args) => projectEdits.removeProject(args, home()),
@@ -834,13 +832,12 @@ test('getSessionsSettings answers the settings the host reads, defaults in, and 
   expect(await c.ask('{"id":3,"cmd":"getSessionsSettings"}')).toMatchObject({ ok: false, code: 'config.problem' });
 });
 
-test('the reads of the host\'s config files take no field, answer over the wire and refuse in words with a code: getEngineConfig, listForgeAgents and listDoctorChecks', async () => {
+test('the reads of the host\'s config files take no field, answer over the wire and refuse in words with a code: getEngineConfig and listForgeAgents', async () => {
   await open();
   const c = await client();
-  for (const cmd of ['getEngineConfig', 'listForgeAgents', 'listDoctorChecks']) expect(await c.ask(JSON.stringify({ id: 1, cmd, extra: 1 }))).toMatchObject({ ok: false, code: 'request.invalid' });
-  // no engine.json: its defaults, not an error; and the doctor has nothing to check
+  for (const cmd of ['getEngineConfig', 'listForgeAgents']) expect(await c.ask(JSON.stringify({ id: 1, cmd, extra: 1 }))).toMatchObject({ ok: false, code: 'request.invalid' });
+  // no engine.json: its defaults, not an error
   expect(await c.ask('{"id":2,"cmd":"getEngineConfig"}')).toMatchObject({ ok: true, data: { exists: false, config: { repos: [] } } });
-  expect(await c.ask('{"id":3,"cmd":"listDoctorChecks"}')).toMatchObject({ ok: false, code: 'doctor.notSetUp' });
   mkdirSync(home(), { recursive: true });
   writeFileSync(join(home(), 'engine.json'), '[1]');
   expect(await c.ask('{"id":4,"cmd":"getEngineConfig"}')).toMatchObject({ ok: false, code: 'config.problem', params: { path: '(file)', problem: 'notAnObject' } });

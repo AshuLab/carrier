@@ -161,7 +161,7 @@ public func workSentence(
     return Copy.newSessionWorkBaseBranch(name: name, branch: workspace.branch ?? Copy.newSessionDetachedHead(bundle: bundle, locale: locale), bundle: bundle, locale: locale)
 }
 
-/// Why there is no New worktree and no branch to show while `git` is missing; the reason points to the Health tab.
+/// Why there is no New worktree and no branch to show while `git` is missing.
 public func gitMissingReason(bundle: Bundle? = nil, locale: Locale = .current) -> String { Copy.newSessionGitMissing(bundle: bundle, locale: locale) }
 
 /// The line under the sentence when the base folder has uncommitted changes: how many, and that a worktree keeps them out of the agent's way.

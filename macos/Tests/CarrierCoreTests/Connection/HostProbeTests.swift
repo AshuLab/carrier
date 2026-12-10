@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import CarrierCore
 
-// What the Health tab reads off the machine: the sessions service's socket and hello, and the installed `carrier`'s version.
+// What the Server page reads off the machine: the sessions service's socket and hello, and the installed `carrier`'s version.
 
 private struct FakeSocket: HostSocket {
     let hello: HostHello

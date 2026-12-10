@@ -59,7 +59,7 @@ public let homebrewBin = homebrewPrefix + "/bin"
 public let homebrewCarrier = homebrewBin + "/carrier"
 
 /// Where `carrier` is: the "use this carrier" value as the person typed it (trimmed; blank is not set), else the Homebrew one when
-/// it is executable, else nil. A saved value that does not run is not second-guessed here: the Health tab says so.
+/// it is executable, else nil. A saved value that does not run is not second-guessed here: the Engine page says so.
 public func carrierPath(override: String, isExecutable: (String) -> Bool) -> String? {
     let saved = override.trimmingCharacters(in: .whitespacesAndNewlines)
     if saved.isEmpty == false { return (saved as NSString).expandingTildeInPath }

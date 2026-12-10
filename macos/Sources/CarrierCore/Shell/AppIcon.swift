@@ -134,7 +134,6 @@ public enum AppIcon: String, CaseIterable, Sendable {
     case stack
     case star
     case starFilled
-    case stethoscope
     case stopCircle
     case stopFilled
     case sum

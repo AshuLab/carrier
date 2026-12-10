@@ -2,7 +2,7 @@ import Foundation
 import Observation
 
 // What the sessions service says of the machine (docs/specs/health-check-in-the-app.md): the state of `git`, `gh` and each chat agent's CLI,
-// asked when the app opens, when it becomes active again and on an explicit refresh, and only of a host that lists `health`.
+// asked when the app opens and when it becomes active again, and only of a host that lists `health`.
 
 /// What one check comes to, in the host's words. `unknown`, the probe could not answer, never blocks.
 public enum ToolState: String, Decodable, Equatable {
@@ -44,10 +44,9 @@ public struct HostHealth: Decodable, Equatable {
 
 /// The moments the app asks for the health.
 public enum HealthMoment: CaseIterable {
-    case open, active, refresh
+    case open, active
 
-    /// The host keeps its answer for thirty seconds; coming back from Terminal (where the person may have just logged in) and pressing
-    /// Check again want a fresh one.
+    /// The host keeps its answer for thirty seconds; coming back from Terminal (where the person may have just logged in) wants a fresh one.
     public var refreshes: Bool { self != .open }
 }
 

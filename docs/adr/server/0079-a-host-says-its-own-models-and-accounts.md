@@ -58,7 +58,7 @@ The app keeps the models by host and harness in the same `AgentOfferStore` as th
 A host's connection asks once when its offers show an account of that harness found and nothing is kept (`warm`, after the agents); one that fails is not asked again by the warm-up under the same revision, and the picker asks again when a person opens it, showing what is kept meanwhile.
 The picker lists those of the host it is for: the server in use for Roles and the other pickers of Settings, which is the only place an Antigravity model is chosen (since 0080, This Mac's host for the pickers of Settings, the draft's host for the draft's, the project's host for a project's).
 
-`macos/Sources/CarrierCore/Chat/AgyModels.swift` and the path through `AppHealth.providers` are gone.
+`macos/Sources/CarrierCore/Chat/AgyModels.swift` and the path through `ThisMacStores.providers` are gone.
 The same step stops `carrier config` from standing in for a remote host: it writes this Mac's files, so it applies to the service of This Mac alone.
 
 ## Alternatives considered

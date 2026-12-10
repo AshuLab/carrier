@@ -9,7 +9,7 @@ import SwiftUI
 
     var identity: EngineIdentity? { EngineConfigStore.shared.file(host: HostConnections.shared.thisMac.id).map(EngineIdentity.init(config:)) }
 
-    func load() { Task { await AppHealth.readEngineConfig() } }
+    func load() { Task { await ThisMacStores.readEngineConfig() } }
 
     /// nil is the default, which takes the key out of the file. What the engine answers to running on it is `ReloadNote`'s.
     func choose(_ name: String?) {

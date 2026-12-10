@@ -46,7 +46,7 @@ let appRefusals: [Refusal] = [
 @Test func everyCodeTheAppDecidesByOrTheFixtureHostAnswersIsInTheGoldenList() throws {
     let golden = try goldenCodes()
     // the codes of Node written in the sources of the app: the ones it decides by and the ones the fixture host answers
-    // a literal that starts as one of the golden codes does (`github.`, `doctor.`) is one, unless it is a host name or an icon
+    // a literal that starts as one of the golden codes does (`github.`) is one, unless it is a host name or an icon
     let families = Set(golden.map { String($0.split(separator: ".")[0]) })
     let notCodes: Set = ["github.com", "folder.badge.plus", "folder.badge.gearshape"]
     for (file, codes) in try literals(in: "") {

@@ -5,7 +5,7 @@ import SwiftUI
 
 /// The Watching page: the repos Carrier takes epics from (the `repos` of This Mac's server's `engine.json`, as `getEngineConfig` says them; their order and summary are
 /// `CarrierCore/WatchingList.swift`), each with how its last check went. A row opens the repo's own screen, a place of the window's history: its status,
-/// whether Carrier can work in it, who works there and Stop watching. Watch a project picks one of the Projects that have a GitHub origin;
+/// who works there and Stop watching. Watch a project picks one of the Projects that have a GitHub origin;
 /// Add project… there opens the sheet that chooses where to work. Saved like the Behavior tab: every change
 /// is sent to the engine as it is made (`setWatchedRepos`, which writes `engine.json` and makes the engine run on it), and nothing restarts Carrier.
 struct WatchingTabView: View {
@@ -25,7 +25,7 @@ struct WatchingTabView: View {
     /// what the server runs on, for the roles on a repo's page
     private var configData: EngineSettings? { EngineConfigStore.shared.file(host: HostConnections.shared.thisMac.id) }
     /// the host's accounts (`providers`), for the account menus of the roles
-    private var providers: HostProviders? { if case .reply(let reply) = AppHealth.providers.outcome { reply } else { nil } }
+    private var providers: HostProviders? { if case .reply(let reply) = ThisMacStores.providers.outcome { reply } else { nil } }
     private var accounts: [String] { declaredAccounts(providers) }
     private var icons: [String: String] { accountIcons(providers) }
     @State private var failure: String?
@@ -42,10 +42,9 @@ struct WatchingTabView: View {
     /// the sheet that chooses where to work, opened by the popover's Add project…
     @State private var adding = false
     /// the registry of Agent Forge on the server, for the pictures of the roles
-    private var bots: ForgeBots { AppHealth.forgeBots }
+    private var bots: ForgeBots { ThisMacStores.forgeBots }
     @Environment(\.settingsHeaderButtons) private var headerButtons
     @State private var owner = UUID()
-    private let doctor = AppHealth.doctor
 
     private var snapshot: PanelSnapshot? {
         if case .running(let snapshot) = state { return snapshot }
@@ -101,12 +100,10 @@ struct WatchingTabView: View {
         .onChange(of: headerButtonsNow(rows: rows, repo: chosen, role: roleRow).map(\.button)) { publishHeader(rows: rows, repo: chosen, role: roleRow) }
         .onChange(of: place) { publishHeader(rows: rows, repo: chosen, role: roleRow) }
         .onDisappear { headerButtons?.clear(owner) }
-        // the doctor runs when the page opens and on Check again, never in the background
-        .task { runDoctor() }
         .onChange(of: start.configExists) { load() }
         // a file that is there but unreadable may be fixed in another app: look again when Carrier is back in front (only then, so no edit is lost)
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
-            Task { await AppHealth.providers.load() }
+            Task { await ThisMacStores.providers.load() }
             if unreadable { load() }
         }
         .onChange(of: draft) {
@@ -136,15 +133,11 @@ struct WatchingTabView: View {
         return SettingsTitle(text: repo.name, subtitle: subtitle(repo))
     }
 
-    /// The pills of the toolbar: the list has Check now and Watch a project…; a repo's screen has Open on GitHub and Check again; a role's has none.
+    /// The pills of the toolbar: the list has Check now and Watch a project…; a repo's screen has Open on GitHub; a role's has none.
     private func headerButtonsNow(rows: [RepoRow], repo: RepoRow?, role: RoleRow?) -> [(button: SettingsHeaderButton, run: () -> Void)] {
         if role != nil { return [] }
         if let repo {
-            let checking = doctor.state == .running
-            return [
-                (SettingsHeaderButton(title: Copy.watchingOpenOnGitHub(), icon: .externalLink), { if let url = repo.gitHubURL { NSWorkspace.shared.open(url) } }),
-                (SettingsHeaderButton(title: Copy.watchingCheckAgain(), icon: .refresh, enabled: checking == false, spinning: checking, help: Copy.watchingCheckAgainHelp()), runDoctor),
-            ]
+            return [(SettingsHeaderButton(title: Copy.watchingOpenOnGitHub(), icon: .externalLink), { if let url = repo.gitHubURL { NSWorkspace.shared.open(url) } })]
         }
         return (rows.isEmpty ? [] : [(SettingsHeaderButton(title: Copy.watchingCheckNow(), icon: .refresh, enabled: snapshot != nil, help: Copy.watchingCheckNowHelp()), { MenuControls.shared.checkNow() })])
             + [(SettingsHeaderButton(title: Copy.watchingWatchProject(), icon: .plus), { picking = true })]
@@ -157,9 +150,9 @@ struct WatchingTabView: View {
     /// What is wrong with the engine before anything else: it is not configured, or it refused the saved file and kept the settings it had, so what was saved
     /// is not in use. Any other answer is the note every page ends with.
     @ViewBuilder private var notices: some View {
-        if AppHealth.engineConfig.note() != nil {
-            ServerReadNotice(read: AppHealth.engineConfig) { load() }
-        } else if unreadable, case .value = AppHealth.engineConfig {
+        if ThisMacStores.engineConfig.note() != nil {
+            ServerReadNotice(read: ThisMacStores.engineConfig) { load() }
+        } else if unreadable, case .value = ThisMacStores.engineConfig {
             SettingsGroup(title: "") {
                 Label(Copy.lifecycleEngineNotConfigured(), icon: .warningFilled)
                     .scaledFont(12).foregroundStyle(.orange)
@@ -198,9 +191,6 @@ struct WatchingTabView: View {
 
     // MARK: a repo's screen
 
-    /// Not awaited: the card says it is running.
-    private func runDoctor() { runSettingsDoctor() }
-
     /// A repo's roles as the repo has them: the global ones with its own over them. nil when the file does not read.
     private func rolesPage(of repo: RepoRow) -> RolesPage? {
         guard let configData else { return nil }
@@ -222,7 +212,7 @@ struct WatchingTabView: View {
         )
     }
 
-    /// The chosen repo's screen. Open on GitHub and Check again are the toolbar's.
+    /// The chosen repo's screen. Open on GitHub is the toolbar's.
     private func repoScreen(_ row: RepoRow, page: RolesPage?) -> some View {
         let owner = project(of: row)
         // `projects.json` may hold `~/…`: the folder is looked at and revealed as the absolute one
@@ -231,11 +221,10 @@ struct WatchingTabView: View {
         let roles = configData.map { repoRoles(config: $0, repo: row.name) }
         return RepoScreen(
             row: row, status: status, project: owner?.name,
-            checks: repoChecks(repo: row.name, roles: roles?.rows ?? [], doctor: doctor.state), checking: doctor.state == .running,
             roles: page.flatMap { page in
                 roles.map { (page: page, own: Set($0.rows.filter(\.isOwn).map { RoleSlot($0.role) }), extras: $0.extras, reviewers: reviewers(of: row)) }
             },
-            icons: icons, editor: extrasEditor(of: row, profiles: roles?.profiles ?? []), refusal: refusal,
+            icons: icons, editor: extrasEditor(of: row, profiles: roles?.profiles ?? []),
             openProject: { owner.map { go(SettingsPlace(.projects, path: [$0.path])) } ?? go(SettingsPlace(.projects)) },
             openRole: { openRole($0, in: row, page: page) }, stop: { removing = row.name }
         )
@@ -258,34 +247,27 @@ struct WatchingTabView: View {
         }
     }
 
-    private var refusal: String? {
-        if case .refused(let reason) = doctor.state { return Copy.watchingDoctorRefused(reason: reason) }
-        return nil
-    }
-
-    /// Sends the role (`editRepoRole`), then shows what the server says the file holds now and asks the doctor, whose reason is shown when the engine refuses what was written.
+    /// Sends the role (`editRepoRole`), then shows what the server says the file holds now.
     private func saveRole(_ fields: RoleFields?, role: AgentRole, repo: String) async -> RoleSave {
         let result = await saveToEngine(.repoRole(repo: repo, role: role, fields: fields))
         if result == .saved {
             failure = nil
             adopt()
-            runDoctor()
         }
         return result
     }
 
-    /// Sends the repo's list (`setRepoExtraReviewers`), then shows what the server says the file holds now and asks the doctor, whose reason is shown when the engine refuses what was written.
+    /// Sends the repo's list (`setRepoExtraReviewers`), then shows what the server says the file holds now.
     private func saveExtras(_ change: EngineConfigChange) async -> RoleSave {
         let result = await saveToEngine(change)
         adopt()
         if result == .saved {
             failure = nil
-            runDoctor()
         }
         return result
     }
 
-    /// Sends the repo's list as `change` makes it from the file as it is when the request's turn comes (`EngineConfigQueue`), then reads the file back and asks the doctor like `saveExtras`.
+    /// Sends the repo's list as `change` makes it from the file as it is when the request's turn comes (`EngineConfigQueue`), then reads the file back like `saveExtras`.
     private func editExtras(repo: String, _ change: @escaping @MainActor (RepoOwnList) -> RepoOwnList?) async -> RoleSave? {
         let result = await saveToEngine(building: {
             // the server's answer after the saves before this one: the sender asks `getEngineConfig` before each save answers
@@ -296,7 +278,6 @@ struct WatchingTabView: View {
         adopt()
         if result == .saved {
             failure = nil
-            runDoctor()
         }
         return result
     }
@@ -304,9 +285,9 @@ struct WatchingTabView: View {
     /// Asks the server for the file, the registry and the accounts, and shows what it says.
     private func load() {
         Task {
-            await AppHealth.readEngineConfig()
-            await AppHealth.readForgeAgents()
-            await AppHealth.providers.load()
+            await ThisMacStores.readEngineConfig()
+            await ThisMacStores.readForgeAgents()
+            await ThisMacStores.providers.load()
             adopt()
         }
     }

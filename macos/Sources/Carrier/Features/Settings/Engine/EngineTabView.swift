@@ -32,7 +32,7 @@ struct EngineTabView: View {
 
     @ViewBuilder private func engine(notConfigured: String?) -> some View {
         // the server's `engine.json` is its answer: with no answer or a file with a problem that is what the page says, and "not configured" only when it answered that there is no file
-        let read = AppHealth.engineConfig
+        let read = ThisMacStores.engineConfig
         if theApps == false {
             if read.note() != nil {
                 ServerReadNotice(read: read) { github.load() }

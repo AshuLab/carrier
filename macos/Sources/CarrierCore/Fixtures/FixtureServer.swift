@@ -60,9 +60,6 @@ public let fixtureForgeRegistry = """
 {"agents": [{"name": "acme-author", "appId": "1000001"}, {"name": "acme-reviewer", "appId": "1000002"}, {"name": "acme-lead"}, {"name": "acme-seguridad-api", "appId": "1000003"}, {"name": "acme-spare", "label": "A bot no role uses"}]}
 """
 
-/// The golden doctor output the fixture home holds, for the app to answer its doctor run with in `--fixture` mode.
-public func doctorFixtureOutput(home: String) -> String? { try? String(contentsOfFile: home + "/doctor.json", encoding: .utf8) }
-
 public final class FixtureServer {
     public let home: String
     /// A listed session with `fixtureRefuseSend` (a sentence) refuses its sends with it, so the refusal's banner can be looked at.
@@ -252,8 +249,6 @@ public final class FixtureServer {
             try FileManager.default.createDirectory(atPath: places.engineState, withIntermediateDirectories: true)
             try Data(fixtureConfig.utf8).write(to: URL(fileURLWithPath: places.engineConfig))
             try Data(fixtureForgeRegistry.utf8).write(to: URL(fileURLWithPath: home + "/agent-forge.json"))
-            // what the app's doctor run answers in `--fixture` mode (`doctorFixtureOutput`)
-            try Data(contentsOf: URL(fileURLWithPath: fixtures + "/doctor.json")).write(to: URL(fileURLWithPath: home + "/doctor.json"))
             try FileManager.default.createDirectory(atPath: places.sessionsState, withIntermediateDirectories: true)
             let sessionsConfig = #"{"agents":{"claude":{"account":"claude"},"codex":{"account":"codex"},"work":{"account":"claude-work"}}}"#
             try Data(sessionsConfig.utf8).write(to: URL(fileURLWithPath: places.sessionsConfig))

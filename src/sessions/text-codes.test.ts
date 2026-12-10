@@ -8,7 +8,7 @@ import { ChatRefused, textCode } from './runner.ts';
 // every code with an example of its parameters, read by the app's tests. UPDATE_FIXTURES=1 rewrites it from the sources.
 // A code is found where `new ChatRefused('<code>'` (or `ResumeRefused`, `RecoverRefused`, `ReloadRefused`, `ConfigRefused`) or `refused(id, '<code>'` (the reply of a fixed error) passes it,
 // or where a helper's reason has `code: '<code>'` (`refusedFor` throws it; `config/problems.ts` gives a config problem its parameters),
-// which is also how a doctor check, a notice, a preparation step, a clone's error, a cleanup's reason, a provider's problem, a usage message and the reason an epic needs a human carry theirs.
+// which is also how a notice, a preparation step, a clone's error, a cleanup's reason, a provider's problem, a usage message and the reason an epic needs a human carry theirs.
 const root = fileURLToPath(new URL('../', import.meta.url));
 const file = fileURLToPath(new URL('../../macos/Tests/Fixtures/text-codes.json', import.meta.url));
 
@@ -102,7 +102,7 @@ function found(): Found[] {
       if (codes.length === 0) expect(`${at}: ${code}`, 'a refusal takes its code as a string literal').toMatch(/: (reason|error|problem)\.code$/);
       for (const value of codes) out.push({ code: value, keys: params === undefined ? [] : keysOf(params), at });
     }
-    if (['sessions/', 'usage/', 'doctor/', 'orchestration/'].every((folder) => at.startsWith(folder) === false) && at !== 'config/problems.ts') continue;
+    if (['sessions/', 'usage/', 'orchestration/'].every((folder) => at.startsWith(folder) === false) && at !== 'config/problems.ts') continue;
     for (const reason of text.matchAll(/\b(code|messageCode): '([^']+)'/g)) {
       // the object literal that holds it, to read its `params` (a usage message's are `messageParams`)
       let open = reason.index;

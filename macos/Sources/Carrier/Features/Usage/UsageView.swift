@@ -56,7 +56,7 @@ struct UsageView: View {
     /// Opens Terminal on the account's login, as the Providers page does (the same script, the same opener; nothing is opened under `--fixture`).
     private func signIn(_ account: String, provider: String) {
         var command: String?, folder: String?
-        if case .reply(let reply) = AppHealth.providers.outcome, let own = reply.accounts.first(where: { $0.name == account }) {
+        if case .reply(let reply) = ThisMacStores.providers.outcome, let own = reply.accounts.first(where: { $0.name == account }) {
             command = own.command
             folder = own.configDir
         }

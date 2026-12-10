@@ -11,12 +11,9 @@ private let es = (bundle: Copy.bundle("es"), locale: Locale(identifier: "es_AR")
 
 // MARK: Copy.text
 
-@Test func aRefusalADoctorDetailAndANoticeAreSaidInBothLanguages() {
+@Test func aRefusalAndANoticeAreSaidInBothLanguages() {
     #expect(Copy.text("session.switching", bundle: en.bundle, locale: en.locale) == "This session is switching to another agent; try again in a moment")
     #expect(Copy.text("session.switching", bundle: es.bundle, locale: es.locale) == "Esta sesión está cambiando a otro agente; inténtalo de nuevo en un momento")
-    let server: [String: TextParam] = ["server": "LM Studio", "url": "http://localhost:1234"]
-    #expect(Copy.text("doctor.serverNotAnswering", server, bundle: en.bundle, locale: en.locale) == "LM Studio is not answering at http://localhost:1234; start its server")
-    #expect(Copy.text("doctor.serverNotAnswering", server, bundle: es.bundle, locale: es.locale) == "LM Studio no responde en http://localhost:1234; arranca su servidor")
     #expect(Copy.text("session.notice.conversationLost", bundle: es.bundle, locale: es.locale)?.hasPrefix("El agente no encontró esta conversación") == true)
     #expect(Copy.text("session.notice.conversationLost", bundle: en.bundle, locale: en.locale)?.hasPrefix("The agent could not find this conversation") == true)
 }
@@ -73,27 +70,6 @@ private let es = (bundle: Copy.bundle("es"), locale: Locale(identifier: "es_AR")
     for refusal in appRefusals {
         #expect(Copy.text(refusal.code ?? "", refusal.params, bundle: en.bundle, locale: en.locale) != nil, "\(refusal.code ?? "no code")")
     }
-}
-
-@Test func aDoctorDetailAndFixShowTheCopyOfTheirCodeAndTheWordsOtherwise() {
-    let known = DoctorCheck(
-        name: "server", status: .fail, detail: "words", fix: "more words",
-        detailCode: "doctor.serverNotAnswering", detailParams: ["server": "Ollama", "url": "http://localhost:11434"], fixCode: "doctor.fix.ghLogin", fixParams: [:]
-    )
-    #expect(known.shownDetail(bundle: es.bundle, locale: es.locale) == "Ollama no responde en http://localhost:11434; arranca su servidor")
-    #expect(known.shownFix(bundle: es.bundle, locale: es.locale) == "ejecuta: gh auth login")
-    let unknown = DoctorCheck(name: "x", status: .fail, detail: "words", fix: "more words", detailCode: "doctor.noSuchCode", fixCode: "doctor.fix.noSuchCode")
-    #expect(unknown.shownDetail(bundle: es.bundle, locale: es.locale) == "words" && unknown.shownFix(bundle: es.bundle, locale: es.locale) == "more words")
-    let none = DoctorCheck(name: "x", status: .ok, detail: "stored words")
-    #expect(none.shownDetail(bundle: es.bundle, locale: es.locale) == "stored words" && none.shownFix(bundle: es.bundle, locale: es.locale) == nil)
-}
-
-@Test func theHealthRowsShowTheDetailAndFixOfACheckThroughItsCode() {
-    let check = DoctorCheck(name: "gh", status: .fail, detail: "words", fix: "more words", detailCode: "doctor.noSuchCode", fixCode: "doctor.fix.ghLogin", fixParams: [:])
-    let fix = Copy.text("doctor.fix.ghLogin")
-    let facts = CarrierFacts(carrierFound: true, installedVersion: "1.4.0", hostRunning: true, hostVersion: "1.4.0", configExists: true, engineRunning: true)
-    let rows = healthSections(host: nil, facts: facts, doctor: .checks([check])).flatMap(\.rows)
-    #expect(rows.contains { $0.detail == "words" && $0.fix == fix })
 }
 
 @Test func aChatNoticeAndAPreparationStepShowTheCopyOfTheirCodeAndTheWordsOtherwise() {

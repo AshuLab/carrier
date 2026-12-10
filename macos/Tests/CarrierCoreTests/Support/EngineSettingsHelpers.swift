@@ -58,11 +58,6 @@ struct ProvidersFile {
     func read() throws -> Data? { exists ? try Data(contentsOf: url) : nil }
 }
 
-/// The state of a Health page whose host answered these checks (the `checks` of `listDoctorChecks`, as JSON).
-func doctorChecksState(_ json: String) -> DoctorState {
-    do { return .checks(try JSONDecoder().decode([DoctorCheck].self, from: Data(json.utf8))) } catch { fatalError("not the checks of a doctor: \(error)") }
-}
-
 /// What `providers` answers for the text of a `providers.json`: its accounts, or the three default ones (`fileExists` false) of a host with no file.
 func hostProviders(fileJSON: String?) -> HostProviders {
     let wire: [[String: Any]]

@@ -161,8 +161,6 @@ export const sessionsRequest = z.union([
   z.strictObject({ id, cmd: z.literal('repoBranches'), repo: z.string().regex(repoNamePattern) }),
   z.strictObject({ id, cmd: z.literal('health'), refresh: z.boolean().optional() }),
   z.strictObject({ id, cmd: z.literal('providers') }),
-  // the `listDoctorChecks` request: the checks of `carrier doctor`, run on the host (ADR 0080, missing protocol requests)
-  z.strictObject({ id, cmd: z.literal('listDoctorChecks') }),
   // the `hostInfo`, `listProjects` and `listDirectory` requests: what the app's folder chooser reads from the host's disk
   z.strictObject({ id, cmd: z.literal('hostInfo') }),
   z.strictObject({ id, cmd: z.literal('listProjects') }),
@@ -282,8 +280,6 @@ export type ChatControls = {
   health(args: Args<'health'>): Promise<unknown>;
   /** The accounts of `providers.json` with their state, the harnesses found with no account and the local servers; a file that does not match answers `problem`. */
   providers(): Promise<unknown>;
-  /** `{ checks }`: what `carrier doctor --json` prints, run on the host in at most two minutes; refused with `doctor.notSetUp`, `doctor.configInvalid` or `doctor.timedOut`. */
-  listDoctorChecks(): Promise<unknown>;
   /** `{ home, projectsFolder, carrierFolder, hostname }`: the host's user home, where clones and new projects go by default, its Carrier folder and its name. */
   hostInfo(): unknown;
   /** `{ projects }`: each entry of `projects.json` as the file has it, plus `status` (`ok` or `notFound`), `isGit` and `repo` (`owner/name` of a GitHub `origin`, else null); hidden ones too. */
@@ -431,8 +427,6 @@ async function run(request: Exclude<Request, { cmd: 'stop' | 'subscribe' }>, con
       return controls.health({ refresh: request.refresh });
     case 'providers':
       return controls.providers();
-    case 'listDoctorChecks':
-      return controls.listDoctorChecks();
     case 'hostInfo':
       return controls.hostInfo();
     case 'listProjects':

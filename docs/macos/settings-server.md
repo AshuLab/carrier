@@ -55,7 +55,7 @@ The app finds `carrier` by itself (`carrierPath`): the one chosen with "Use anot
 On the first launch (nothing saved in user defaults) the app asks the user's shell once, `zsh -ilc` with markers around what it prints and a 10 second limit, for `node` and the `PATH`, without asking the person; Detect repeats the run.
 With saved values the shell is started again only when the person presses Detect, or when a start of the engine or the sessions service ends with `spawn <tool> ENOENT` in its log (a folder added to the PATH after the app asked, such as pnpm's): the start is then tried once more with what the shell says now, and the alert says the tool is not on the PATH of the shell either when that was not it.
 The `PATH` the engine will get is the detected one (the system's when the shell gave none) with node's directory first and Homebrew's `bin` (`/opt/homebrew/bin`, or `/usr/local/bin` in the Intel app) at the end when it is not in it.
-A banner at the top of this page and of Health says what Start Carrier lacks, or that it is looking for it, and is not shown when all is found; when something is missing it says to use "Use another…" and then Detect under Programs on this page, and its own button is Detect; the banner's model is `CarrierCore/Settings/Engine/EngineTab.swift`.
+A banner at the top of this page says what Start Carrier lacks, or that it is looking for it, and is not shown when all is found; when something is missing it says to use "Use another…" and then Detect under Programs on this page, and its own button is Detect; the banner's model is `CarrierCore/Settings/Engine/EngineTab.swift`.
 
 ## Not yet
 

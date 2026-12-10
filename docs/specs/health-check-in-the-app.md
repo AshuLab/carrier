@@ -2,6 +2,8 @@
 
 Status: implemented (v0.1.0)
 
+Note (2026-12): the Settings Health page and its doctor part (the engine's checks drawn in the app, `listDoctorChecks`) were removed. Only the sessions service's `health` request and the fix buttons of the New session draft remain. The rest of this spec is kept as written.
+
 ## Problem
 
 A person who installs Carrier and opens the app can fail in ways the app does not explain. A provider CLI without a login makes a session fail after the first message is sent, with the provider's own error. `gh` without a login breaks the list of the person's repositories and cloning. A broken `git` breaks worktrees. An engine that has a config but a wrong identity, a repo without its labels or an unreachable socket is explained only by `carrier doctor`, in a terminal, and only to someone who knows it exists. The author has diagnosed all of these by hand for himself; nobody else can.

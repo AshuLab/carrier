@@ -152,8 +152,6 @@ public protocol SessionsHost {
     func engineConfig() async throws -> EngineConfigRead
     /// The bots of the host's Agent Forge registry, by name, never a key.
     func forgeAgents() async throws -> ForgeAgentsRead
-    /// The checks of the host's doctor: the setup of the engine, GitHub and the agents on that host. Waits longer than the host's own limit (`doctorWait`); refused with `doctor.notSetUp`, `doctor.configInvalid` or `doctor.timedOut`.
-    func doctorChecks() async throws -> [DoctorCheck]
     /// Changes keys of `sessions.json` and answers the keys as the file now has them; refused with a code and the key path and kind for a value the file's schema
     /// refuses, the file left as it was. Over the socket, through `carrier config` when This Mac's host does not answer.
     func editSessionsSettings(_ changes: SessionsSettingChanges) async throws -> SessionsSettingsSaved

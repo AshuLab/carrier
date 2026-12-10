@@ -814,7 +814,6 @@ describe('the words of the text codes', () => {
   // Each one is here on purpose: a param that is missing from a key and not named here fails.
   const unused: Record<string, string[]> = {
     'account.harnessTakesOne': ['harness'],
-    'doctor.labelsMissing': ['count'],
     'epic.stop.usageLimitWakeRefused': ['ranOut', 'role'],
     'session.notice.actionWentOn': ['reasonCode'],
     'session.notice.projectNotAdded': ['reasonCode'],

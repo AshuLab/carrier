@@ -9,7 +9,6 @@ final class ServerReadsHost: SessionsHost, @unchecked Sendable {
 
     var engine: Result<EngineConfigRead, Error> = .failure(ControlError.closed)
     var forge: Result<ForgeAgentsRead, Error> = .failure(ControlError.closed)
-    var doctor: Result<[DoctorCheck], Error> = .failure(ControlError.closed)
     var accounts: Result<HostProviders, Error> = .failure(ControlError.closed)
     /// How long the reads take, in milliseconds.
     var delay = 0
@@ -24,7 +23,6 @@ final class ServerReadsHost: SessionsHost, @unchecked Sendable {
 
     func engineConfig() async throws -> EngineConfigRead { try await answer("getEngineConfig", engine) }
     func forgeAgents() async throws -> ForgeAgentsRead { try await answer("listForgeAgents", forge) }
-    func doctorChecks() async throws -> [DoctorCheck] { try await answer("listDoctorChecks", doctor) }
     func providers() async throws -> HostProviders { try await answer("providers", accounts) }
 
     func agents() async throws -> [ChatAgent] { [] }

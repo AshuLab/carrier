@@ -22,10 +22,3 @@ import Testing
     #expect(CheckPhase.checking.accepts == false)
     #expect(CheckPhase.done.accepts == false)
 }
-
-@Test func theDoctorThatDidNotAnswerIsAFailedCheck() {
-    #expect(DoctorState.unknown("no").failedToAnswer)
-    #expect(DoctorState.refused("no").failedToAnswer)
-    #expect(DoctorState.checks([]).failedToAnswer == false)
-    #expect(DoctorState.running.failedToAnswer == false)
-}

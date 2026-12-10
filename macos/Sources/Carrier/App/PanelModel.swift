@@ -199,14 +199,14 @@ import SwiftUI
             lastUsed: { AppPreferences().lastNewSessionHost },
             remember: { AppPreferences().lastNewSessionHost = $0 })
         return NewSessionModel(
-            host: thisMac.client, hostId: thisMac.id, hosts: hosts, health: AppHealth.store, offers: .shared, ensureHost: { await ensureHostRuns(thisMac.id) },
+            host: thisMac.client, hostId: thisMac.id, hosts: hosts, health: ThisMacStores.store, offers: .shared, ensureHost: { await ensureHostRuns(thisMac.id) },
             defaults: .shared, projects: .thisMac)
     }
 
     /// What a draft needs of the host `id`; nil when the app no longer holds it.
     @MainActor private static func draftHost(of id: String) -> DraftHost? {
         guard let connection = HostConnections.shared.connection(for: id) else { return nil }
-        return DraftHost(id: id, name: connection.name, client: connection.client, projects: ProjectsHostsModel.shared.model(for: connection.choice), health: AppHealth.draftHealth(of: id), ensure: { await ensureHostRuns(id) })
+        return DraftHost(id: id, name: connection.name, client: connection.client, projects: ProjectsHostsModel.shared.model(for: connection.choice), health: ThisMacStores.draftHealth(of: id), ensure: { await ensureHostRuns(id) })
     }
 
     /// This Mac's service is started (with an alert in words when `carrier` or `node` is missing); any other host is only asked whether it answers.

@@ -6,7 +6,6 @@ public enum SettingsPage: String, CaseIterable, Sendable {
     case server, servers
     case providers, sessions, projects
     case watching, roles, identities, behavior, engine
-    case health
     case general, appearance, notifications, keybindings, dictation, keepAwake = "keep-awake"
     case chat, sidebar, terminal
     case permissions, about
@@ -39,21 +38,20 @@ public enum SettingsPage: String, CaseIterable, Sendable {
         case .behavior: Copy.settingsPageBehavior(bundle: bundle, locale: locale)
         case .servers: Copy.settingsPageServers(bundle: bundle, locale: locale)
         case .engine: Copy.settingsPageEngine(bundle: bundle, locale: locale)
-        case .health: Copy.settingsPageHealth(bundle: bundle, locale: locale)
         case .permissions: Copy.settingsPagePermissions(bundle: bundle, locale: locale)
         case .about: Copy.settingsPageAbout(bundle: bundle, locale: locale)
         }
     }
 
-    /// A group of the sidebar, in its order. The first five are the server's side: the Server tile alone, bigger than the rest since nothing else in the app
-    /// works without it; Remote Hosts under it, the app's own list of the server's other hosts; Work and Automation, the pages of This Mac's server; and Health.
+    /// A group of the sidebar, in its order. The first four are the server's side: the Server tile alone, bigger than the rest since nothing else in the app
+    /// works without it; Remote Hosts under it, the app's own list of the server's other hosts; and Work and Automation, the pages of This Mac's server.
     /// A divider follows, and the rest are this app's side (ADR 0080). A group with no heading is the page or pages alone.
     public enum Group: CaseIterable, Sendable {
-        case server, hosts, work, automation, health, app, workspace, system
+        case server, hosts, work, automation, app, workspace, system
 
         public func heading(bundle: Bundle? = nil, locale: Locale = .current) -> String? {
             switch self {
-            case .server, .hosts, .health, .app: nil
+            case .server, .hosts, .app: nil
             case .work: Copy.settingsGroupWork(bundle: bundle, locale: locale)
             case .automation: Copy.settingsGroupAutomation(bundle: bundle, locale: locale)
             case .workspace: Copy.settingsGroupWorkspace(bundle: bundle, locale: locale)
@@ -64,7 +62,7 @@ public enum SettingsPage: String, CaseIterable, Sendable {
         /// The group is above the sidebar's divider: the server's side, This Mac's server and the hosts, and not this app's.
         public var isServerSide: Bool {
             switch self {
-            case .server, .hosts, .work, .automation, .health: true
+            case .server, .hosts, .work, .automation: true
             case .app, .workspace, .system: false
             }
         }
@@ -76,28 +74,18 @@ public enum SettingsPage: String, CaseIterable, Sendable {
         case .servers: .hosts
         case .providers, .sessions, .projects: .work
         case .watching, .roles, .identities, .behavior, .engine: .automation
-        case .health: .health
         case .general, .appearance, .notifications, .keybindings, .dictation, .keepAwake: .app
         case .chat, .sidebar, .terminal: .workspace
         case .permissions, .about: .system
         }
     }
 
-    /// The page is a native `Form` of grouped sections. The others (the projects and the checks) are lists of their own, which a form
+    /// The page is a native `Form` of grouped sections. The other (the projects) is a list of its own, which a form
     /// would not hold.
     public var usesForm: Bool {
         switch self {
         case .server, .providers, .sessions, .roles, .identities, .watching, .behavior, .engine, .general, .appearance, .notifications, .keybindings, .dictation, .keepAwake, .chat, .sidebar, .terminal, .servers, .permissions, .about: true
-        case .projects, .health: false
-        }
-    }
-
-    /// The page is a column of the same width as the others (a readable line, centered). The checks take the whole width of the window instead; the list of
-    /// projects is a column too, so its rows are as wide as every other page's.
-    public var isColumn: Bool {
-        switch self {
-        case .health: false
-        default: true
+        case .projects: false
         }
     }
 
@@ -124,7 +112,6 @@ public enum SettingsPage: String, CaseIterable, Sendable {
         case .identities: .user
         case .sessions: .history
         case .projects: .folder
-        case .health: .stethoscope
         case .permissions: .lock
         }
     }
@@ -151,7 +138,6 @@ public enum SettingsPage: String, CaseIterable, Sendable {
         case .behavior: Copy.settingsPageBehaviorDetail(bundle: bundle, locale: locale)
         case .servers: Copy.settingsPageServersDetail(bundle: bundle, locale: locale)
         case .engine: Copy.settingsPageEngineDetail(bundle: bundle, locale: locale)
-        case .health: Copy.settingsPageHealthDetail(bundle: bundle, locale: locale)
         case .permissions: Copy.settingsPagePermissionsDetail(bundle: bundle, locale: locale)
         case .about: Copy.settingsPageAboutDetail(bundle: bundle, locale: locale)
         }

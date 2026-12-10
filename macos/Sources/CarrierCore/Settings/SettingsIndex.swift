@@ -272,12 +272,10 @@ struct IndexBuilder {
         case .identities:
             return page(.identities, "who-signs", "identitiesGroupWho", [("who-signs", "identitiesGroupWho", "settingsPageIdentitiesDetail"), ("create-a-bot", "identitiesCreateBotTitle", "settingsIndexIdentitiesCreateABotDetail")])
                 + page(.identities, "signs-as", "identitiesGroupSignsAs", [("signs-as", "identitiesGroupSignsAs", "settingsIndexIdentitiesSignsAsDetail")])
-                + page(.identities, "can-sign-in", "identitiesGroupCanSign", [("can-sign-in", "identitiesGroupCanSign", "settingsIndexIdentitiesCanSignInDetail")])
                 + page(.identities, "open-on-github", "", [("open-on-github", "identitiesOpenOnGitHub", "identitiesOpenOnGitHubDetail")])
         case .watching:
             return page(.watching, "repositories", "watchingGroupRepositories", [("repositories", "watchingGroupRepositories", "settingsPageWatchingDetail")])
                 + page(.watching, "status", "watchingGroupStatus", [("epics", "watchingEpics", "settingsIndexWatchingEpicsDetail"), ("last-check", "watchingLastCheck", "settingsIndexWatchingLastCheckDetail")])
-                + page(.watching, "ready-for-carrier", "watchingGroupReady", [("ready-for-carrier", "watchingGroupReady", "settingsIndexWatchingReadyForCarrierDetail")])
                 + page(.watching, "who-works-here", "watchingGroupWho", [("who-works-here", "watchingGroupWho", "settingsIndexWatchingWhoWorksHereDetail")])
                 + page(.watching, "more-reviewers-here", "watchingGroupMore", [("more-reviewers-here", "watchingGroupMore", "settingsIndexWatchingMoreReviewersDetail")])
                 + page(.watching, "repository", "watchingGroupRepository", [
@@ -311,10 +309,6 @@ struct IndexBuilder {
                     ("carrierFolder", "engineFolderTitle", "engineFolderDetail"), ("logs", "engineLogsTitle", "engineLogsDetail"),
                     ("startLog", "engineStartLogTitle", "engineStartLogDetail"),
                 ])
-        case .health:
-            return page(.health, "this-mac", "healthThisMac", [("this-mac", "healthThisMac", "settingsIndexHealthThisMacDetail")])
-                + page(.health, "carrier", "appName", [("sessions-host", "healthSessionsService", "settingsIndexHealthSessionsServiceDetail"), ("engine", "healthEngine", "settingsIndexHealthEngineDetail")])
-                + page(.health, "engine-setup", "healthEngineSetup", [("engine-setup", "healthEngineSetup", "settingsIndexHealthEngineSetupDetail")])
         case .permissions:
             return page(.permissions, "macos-permissions", "permissionsGroup", [
                 ("microphone", "dictationItemMicrophone", "permissionsMicrophoneDetail"), ("accessibility", "dictationItemAccessibility", "permissionsAccessibilityDetail"),

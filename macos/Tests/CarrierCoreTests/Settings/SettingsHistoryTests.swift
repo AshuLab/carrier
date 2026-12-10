@@ -44,11 +44,3 @@ import Testing
     history.visit(.providers)
     #expect(history.places.count == 4)
 }
-
-@Test func theProjectsListAndAProjectsOwnScreenAreColumnsAndOnlyTheChecksTakeTheWidth() {
-    #expect(SettingsPlace(.projects).isColumn)
-    #expect(SettingsPlace(.health).isColumn == false)
-    #expect(SettingsPlace(.projects, path: ["/Users/ana/notes"]).isColumn)
-    #expect(SettingsPlace(.projects, path: ["/Users/ana/notes", "actions"]).isColumn)
-    #expect(SettingsPlace(.watching).isColumn && SettingsPlace(.sessions).isColumn)
-}

@@ -6,7 +6,7 @@ import SwiftUI
 // The sidebar of the Settings window: its pages in groups, and what the search found when there is a query.
 
 /// The pages in groups, as the sidebar of System Settings lists its own: a colored tile with the page's symbol before its name. A divider separates the
-/// server's side (the Server tile, Remote Hosts, Work, Automation and Health) from this app's (ADR 0080).
+/// server's side (the Server tile, Remote Hosts, Work and Automation) from this app's (ADR 0080).
 struct SettingsSidebar: View {
     let navigator: SettingsNavigator
     @Binding var query: String
@@ -41,7 +41,7 @@ struct SettingsSidebar: View {
 
     /// The providers, accounts and servers of this Mac, which the static index cannot know: the Providers page's own answer, when it has one.
     private var providersEntries: [SettingsEntry] {
-        guard case .reply(let reply) = AppHealth.providers.outcome, reply.problem == nil else { return [] }
+        guard case .reply(let reply) = ThisMacStores.providers.outcome, reply.problem == nil else { return [] }
         return providersSearchEntries(providersPage(reply))
     }
 
@@ -133,10 +133,9 @@ struct SettingsSidebar: View {
     }
 
     private func row(_ page: SettingsPage) -> some View {
-        Label { Text(page.title()) } icon: { SettingsTile(page: page) }.tag(page).help(page == .health ? AppHealth.doctor.state.healthRowHelp(detail: page.detail()) : page.detail())
-            // what Carrier is missing is fixed on the Server page and on Health: the sidebar says so, and the banner is on them alone; Health also counts the doctor's failed checks,
-            // as it ran when the window opened; Permissions counts what macOS has not allowed
-            .badge(page == .health ? AppHealth.doctor.state.healthBadge(missing: missing) : page == .permissions ? permissions.attention.count : 0)
+        Label { Text(page.title()) } icon: { SettingsTile(page: page) }.tag(page).help(page.detail())
+            // Permissions counts what macOS has not allowed
+            .badge(page == .permissions ? permissions.attention.count : 0)
     }
 
     private var missing: Int { readinessBanner(missing: setup.missing, detecting: setup.detecting).state == .missing ? 1 : 0 }
@@ -180,7 +179,7 @@ extension SettingsPage {
         case .terminal: Color(Tokens.Tile.terminal)
         case .roles: .orange
         case .identities: .indigo
-        case .watching, .health: .green
+        case .watching: .green
         case .behavior: Color.brown.mix(with: .orange, by: 0.35)
         case .permissions: .orange
         }

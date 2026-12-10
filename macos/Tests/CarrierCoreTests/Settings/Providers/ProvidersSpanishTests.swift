@@ -55,7 +55,7 @@ private func page(_ json: String? = nil) throws -> ProvidersPage { providersPage
 
 @Test func withoutAReplyThePageSaysWhyInSpanish() throws {
     #expect(ProvidersOutcome.unasked.note(bundle: b, locale: l) == "Mirando este Mac…")
-    #expect(ProvidersOutcome.noHost.note(bundle: b, locale: l) == "El servicio de sesiones no está en marcha, así que no se miró este Mac. Abre Salud para ver por qué.")
+    #expect(ProvidersOutcome.noHost.note(bundle: b, locale: l) == "El servicio de sesiones no está en marcha, así que no se miró este Mac. Arráncalo en Ajustes > Servidor.")
     #expect(ProvidersOutcome.failed("no responde").note(bundle: b, locale: l) == "El servicio de sesiones no pudo listar las herramientas de IA: no responde")
     let problem = try reply(#"{"accounts":[],"unadded":[],"servers":[],"problem":{"path":"providers.claude.harness","message":"Invalid option","code":"providers.invalid","params":{}}}"#)
     #expect(ProvidersOutcome.reply(problem).note(bundle: b, locale: l)?.hasPrefix("providers.json no es válido, así que no se muestra ninguna cuenta.") == true)

@@ -62,20 +62,6 @@ private let refusedFile = Refusal(code: "config.problem", params: ["path": .stri
     #expect(row.usedBy(bundle: english.bundle, locale: english.locale) == "Used by Extra reviewer ux, Author in acme/web, Chat agent work")
 }
 
-@Test func theGoldenOfListDoctorChecksDecodesIntoTheChecksOfTheHealthPage() async throws {
-    let read: DoctorChecksRead = try decoded("chat-doctor-checks.json")
-    #expect(read.checks.contains { $0.status == .fail } && read.checks.contains { $0.status == .ok })
-    let failing = try #require(read.checks.first { $0.status == .fail })
-    #expect(failing.detailCode == "doctor.notAProject" && failing.fixCode == "doctor.fix.addProject")
-    let repoChecks = read.checks.filter { $0.repo != nil }
-    #expect(repoChecks.isEmpty == false && repoChecks.allSatisfy { $0.profiles != nil })
-    let host = ServerReadsHost()
-    host.doctor = .success(read.checks)
-    let store = await DoctorStore(host: host)
-    await store.check(configExists: true)
-    #expect(await store.state == .checks(read.checks))
-}
-
 // MARK: the stores
 
 @MainActor @Test func aHostThatDoesNotAnswerIsAStateInWordsAndANewAnswerReplacesIt() async {
@@ -183,14 +169,11 @@ private let refusedFile = Refusal(code: "config.problem", params: ["path": .stri
     let engine = try await host.engineConfig()
     #expect(engine.exists && engine.config.repoNames.contains("acme/web") && engine.config.orchestratorProfile != nil)
     #expect(try await host.forgeAgents().agents.map(\.name).contains("acme-author"))
-    let checks = try await host.doctorChecks()
-    #expect(checks.contains { $0.status == .fail } && checks.contains { $0.status == .ok })
     #expect(try await host.providers().fileExists)
-    // without an engine.json the file is not there and the doctor has nothing to check
+    // without an engine.json the file is not there
     try FileManager.default.removeItem(atPath: CarrierPlaces(folder: server.home).engineConfig)
     let none = try await host.engineConfig()
     #expect(none.exists == false && none.config.repoNames.isEmpty)
-    do { _ = try await host.doctorChecks(); Issue.record("the doctor ran with no config") } catch ControlError.remote(let refusal) { #expect(refusal.has("doctor.notSetUp")) }
     // a file that is not an object is the engine's refusal
     try Data("[1]".utf8).write(to: URL(fileURLWithPath: CarrierPlaces(folder: server.home).engineConfig))
     do { _ = try await host.engineConfig(); Issue.record("a list was read as a config") } catch ControlError.remote(let refusal) { #expect(refusal.has("config.problem")) }

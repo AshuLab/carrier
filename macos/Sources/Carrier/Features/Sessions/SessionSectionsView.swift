@@ -67,7 +67,7 @@ struct SessionSectionsView: View {
         .environment(\.epicRepo, epic.repo)
         .task {
             // the names of the bots come from This Mac's server (`getEngineConfig`): asked when the section first appears, then kept by the store
-            if case .unasked = AppHealth.engineConfig { await AppHealth.readEngineConfig() }
+            if case .unasked = ThisMacStores.engineConfig { await ThisMacStores.readEngineConfig() }
             roles = RoleIdentities(config: EngineConfigStore.shared.file(host: HostConnections.shared.thisMac.id))
         }
     }

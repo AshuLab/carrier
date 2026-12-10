@@ -188,7 +188,6 @@ private func iconNames(_ icon: AppIcon) -> (tabler: String, lucide: String, symb
     case .stack: ("outline/stack-2", "layers", "square.stack.3d.up")
     case .star: ("outline/star", "star", "star")
     case .starFilled: ("filled/star", "star+fill", "star.fill")
-    case .stethoscope: ("outline/stethoscope", "stethoscope", "stethoscope")
     case .stopCircle: ("outline/player-stop", "circle-stop", "stop.circle")
     case .stopFilled: ("filled/player-stop", "square+fill", "stop.fill")
     case .sum: ("outline/sum", "sigma", "sum")

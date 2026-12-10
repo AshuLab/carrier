@@ -164,7 +164,7 @@ extension RolesTabView {
         return NewSkillSheet(
             stage: guide.stage, stageTitle: guide.title, icon: row.fields.provider.flatMap { icons[$0] }, listed: names, name: typed,
             actions: NewSkillSheet.Actions(
-                create: NewSkillSheet.hostCreate(host: AppHealth.settingsHost),
+                create: NewSkillSheet.hostCreate(host: ThisMacStores.settingsHost),
                 list: {
                     await skillLists.askAgain(role)
                     return skillLists.state(for: role)

@@ -8,7 +8,7 @@ import { ChatRefused } from './runner.ts';
 
 const movedToAccount = (key: string) => z.never({ error: `${key} is declared by the account in providers.json now; name it with "account"` }).optional();
 
-/** An agent a chat can start with: an account of `providers.json` (ADR 0020), which sets its harness, login and binary. An Antigravity account is refused when a session opens. */
+/** An agent a chat can start with: an account of `providers.json` (ADR 0020), which sets its harness, login and binary. An Antigravity account runs on `agy acp` (`src/chat/agy.ts`). */
 export const chatAgent = z.strictObject({
   account: z.string().min(1),
   harness: movedToAccount('harness'),

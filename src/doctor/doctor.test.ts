@@ -7,7 +7,7 @@ import { afterEach, expect, test, vi } from 'vitest';
 import { loadWithProviders } from '../config/testing.ts';
 import type { Config } from '../config/schema.ts';
 import { doctorCommand } from '../terminal/cli/commands/doctor.ts';
-import { cliLoggedIn, runDoctor, type Check, type DoctorDeps } from './doctor.ts';
+import { agyLogin, cliLoggedIn, runDoctor, type Check, type DoctorDeps } from './doctor.ts';
 import { defaultLabels } from '../orchestration/github.ts';
 import { FakeSkills } from '../harnesses/fake-skills.ts';
 
@@ -736,4 +736,26 @@ test.each([
 ])('fix code: %s', async (_, run, code, params) => {
   const check = await run();
   expect([check?.fixCode, check?.fixParams]).toEqual([code, params]);
+});
+
+test('the Antigravity login is asked of the account\'s own agy, and a probe that is too slow is unknown and ends the process', async () => {
+  const asked: (string | undefined)[] = [];
+  const started = { kill: vi.fn() };
+  const slow = () => {
+    const process = fakeAgy({});
+    process.kill = vi.fn(() => { process.emit('close'); });
+    started.kill = process.kill;
+    return process;
+  };
+  expect(await agyLogin({ startAgy: (command) => (asked.push(command), fakeAgy({ stderr: 'Authentication required\n' })) }, { command: '/opt/agy' })).toBe('out');
+  expect(asked).toEqual(['/opt/agy']);
+  expect(await agyLogin({ startAgy: slow }, { timeoutMs: 20 })).toBe('unknown');
+  expect(started.kill).toHaveBeenCalled();
+});
+
+test('the doctor asks the Antigravity login of the account\'s own agy', async () => {
+  const asked: (string | undefined)[] = [];
+  const withCommand = { ...onlyAgy, providers: { agy: { harness: 'agy', command: '/opt/agy' } } };
+  await doctor(config(withCommand), deps({ commandRuns: async () => true, startAgy: (command) => (asked.push(command), fakeAgy({ stderr: 'Authentication required\n' })) }));
+  expect(asked).toEqual(['/opt/agy']);
 });

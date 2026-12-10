@@ -617,12 +617,6 @@
       "agent": "example"
     }
   },
-  "providers.accountNotOffered": {
-    "params": {
-      "account": "example",
-      "agent": "example"
-    }
-  },
   "providers.engineNoAnswer": {
     "params": {}
   },
@@ -795,6 +789,12 @@
   },
   "session.delegation.refused": {
     "params": {}
+  },
+  "session.delegation.targetOffScale": {
+    "params": {
+      "agent": "example",
+      "harness": "example"
+    }
   },
   "session.deleting": {
     "params": {}

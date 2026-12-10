@@ -1,6 +1,6 @@
 import { execFile } from 'node:child_process';
 import { createScopedLogger } from '@ashulab/universal-logger';
-import { cliLoggedIn } from '../doctor/doctor.ts';
+import { agyLogin, cliLoggedIn, startAgy } from '../doctor/doctor.ts';
 import { resolveBinary } from '../harnesses/common.ts';
 import type { Clock } from '../orchestration/clock.ts';
 import { type ChatAgents, chatAccount, readAccounts } from './account.ts';
@@ -19,7 +19,7 @@ const SYSTEM_GIT = '/usr/bin/git';
 /** The probes the health check runs. Each rejects when it cannot tell; only verdicts leave them, never the output. */
 export interface HealthProbes {
   /** Whether the account's CLI is logged in (the doctor's `cliLoggedIn`), with the account's own folder and binary. */
-  loggedIn(harness: 'claude' | 'codex', account: { configDir?: string; command?: string }, timeoutMs: number): Promise<boolean>;
+  loggedIn(harness: 'claude' | 'codex' | 'agy', account: { configDir?: string; command?: string }, timeoutMs: number): Promise<boolean>;
   /** The exit code of `command args`, run without a shell. */
   exitCode(command: string, args: string[], timeoutMs: number): Promise<number>;
   /** The `git` the host's PATH finds; throws when there is none. */
@@ -27,7 +27,13 @@ export interface HealthProbes {
 }
 
 export const realProbes: HealthProbes = {
-  loggedIn: (harness, { configDir, command }, timeoutMs) => cliLoggedIn(harness, configDir, timeoutMs, command),
+  loggedIn: async (harness, { configDir, command }, timeoutMs) => {
+    if (harness !== 'agy') return cliLoggedIn(harness, configDir, timeoutMs, command);
+    // `agy` has no status command: the doctor asks it for /usage, which is a model-free call but takes three seconds or so; it ends the probe at the limit
+    const login = await agyLogin({ startAgy }, { command, timeoutMs });
+    if (login === 'unknown') throw new Error('could not tell whether agy is logged in');
+    return login === 'in';
+  },
   exitCode: (command, args, timeoutMs) =>
     new Promise((resolve, reject) =>
       execFile(command, args, { timeout: timeoutMs }, (error) => {

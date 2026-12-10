@@ -16,7 +16,7 @@ import { checkFolder, checkProjectFolder } from './folder.ts';
 import { buildHandoff } from './handoff.ts';
 import { realMachine, type Machine } from '../doctor/detect.ts';
 import { createHealth, realProbes, type HealthProbes } from './health.ts';
-import { childOptions, delegationRefusal, isScaleHarness, type Level, levelOf } from './levels.ts';
+import { childOptions, delegationRefusal, harnessLabel, isScaleHarness, type Level, levelOf } from './levels.ts';
 import type { ChildReport, McpSessionRegistry } from './mcp.ts';
 import { createProviders } from './providers.ts';
 import type { Git } from './git.ts';
@@ -803,7 +803,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     }
   }
 
-  /** How an agent starts, from its account as `providers.json` has it now: refuses, naming the account, one that is missing or Antigravity's. */
+  /** How an agent starts, from its account as `providers.json` has it now: refuses, naming the account, one that is missing. */
   const launchOf = (chosen: ChatAgent) => {
     const { harness, command, launch, env: accountEnv } = chatAccount(readAccounts(), chosen, env);
     const runner = runners[harness];
@@ -821,7 +821,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
   };
   const revoke = (invocationId: string) => mcp?.registry.revokeByInvocation(invocationId);
 
-  async function openConversation({ chosen, runner, command, launch, env }: Launch, args: { folder: string; options: Record<string, string>; resume?: string; fork?: { nativeId: string; turnId: string }; child?: boolean; mcp?: { serverName: string; url: string; token: string; tools?: string[] }; instructions?: string }) {
+  async function openConversation({ chosen, runner, command, launch, env }: Launch, args: { folder: string; options: Record<string, string>; resume?: string; fork?: { nativeId: string; turnId: string }; child?: boolean; probe?: boolean; mcp?: { serverName: string; url: string; token: string; tools?: string[] }; instructions?: string }) {
     try {
       return await runner.open({ ...args, command, launch, env });
     } catch (error) {
@@ -1288,7 +1288,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     const known = offered.get(agent);
     if (known !== undefined && clock.now() - known.at < 10 * 60_000) return await known.offer;
     const offer = (async () => {
-      const conversation = await openConversation(launch, { folder: tmpdir(), options: { ...(chosen.model && { model: chosen.model }), ...chosen.options } });
+      const conversation = await openConversation(launch, { folder: tmpdir(), probe: true, options: { ...(chosen.model && { model: chosen.model }), ...chosen.options } });
       try {
         return { options: [...conversation.options], commands: [...conversation.commands] };
       } finally {
@@ -1319,7 +1319,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     }
   };
 
-  /** Each agent with its account's harness and whether that account's binary is found; one whose account is missing or Antigravity's is not found, and `unknown` for its harness when it has none. */
+  /** Each agent with its account's harness and whether that account's binary is found; one whose account is missing is not found, and `unknown` for its harness when it has none. */
   const listAgents = () => {
     const providers = readAccounts();
     return listed().map((chosen) => {
@@ -1381,6 +1381,8 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     if (chosen === undefined) throw new ChatRefused('agent.unknown', `There is no chat agent named "${agent}"`, { agent });
     if (listAgents().find((candidate) => candidate.name === agent)?.found !== true) throw new ChatRefused('agent.notFound', `The agent "${agent}" is not found on this machine`, { agent });
     const launch = launchOf(chosen);
+    // the child's level is its harness's own scale: said before anything is spent on starting or probing it
+    if (!isScaleHarness(launch.harness)) throw new ChatRefused('session.delegation.targetOffScale', `The agent "${agent}" runs on ${harnessLabel(launch.harness)}, which has no permission levels, so a session cannot delegate to it`, { agent, harness: harnessLabel(launch.harness) });
     const folder = await folderOf(parent);
     const verdict = (await health({})).agents.find((candidate) => candidate.name === agent)?.state;
     if (verdict === 'signedOut') throw new ChatRefused('agent.signedOut', `The agent "${agent}" is signed out`, { agent });

@@ -1,6 +1,6 @@
 import Foundation
 
-/// Antigravity's models, read from its own CLI: the chat host has no adapter for it, so `agy models` is asked.
+/// Antigravity's models for a role, read from its own CLI (`agy models`): a role names the full id, with the level in it.
 public struct AgyModels {
     let runner: any ProcessRunner
 

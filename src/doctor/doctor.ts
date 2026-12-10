@@ -59,8 +59,8 @@ export interface DoctorDeps {
   loggedIn: (harness: 'claude' | 'codex', configDir: string | undefined, command?: string) => Promise<boolean>;
   /** Whether an account's `command` runs (`--version` ends well); false when it does not exist or fails. */
   commandRuns: (command: string) => Promise<boolean>;
-  /** Starts `agy -p /usage` for the Antigravity login check; throws when it cannot start. */
-  startAgy: () => AgyProcess;
+  /** Starts `agy -p /usage` for the Antigravity login check, with the account's own `command` when it has one; throws when it cannot start. */
+  startAgy: (command?: string) => AgyProcess;
   /** Whether the harness of a role lists a skill, for its account. */
   skills: Skills;
   /** Which repos are projects of the Carrier folder's `projects.json` and the folder of each one's clone, read only; `error` says why the file could not be read. */
@@ -73,17 +73,17 @@ const AGY_TIMEOUT_MS = 30_000; // logged in answers in about five seconds
 const AGY_LOGGED_OUT = 'Authentication required';
 
 // Antigravity has no status command, so ask for /usage: it costs nothing. The stderr is never kept past the first line (it holds the login URL).
-export function startAgy(): AgyProcess {
+export function startAgy(command: string = 'agy'): AgyProcess {
   const cwd = mkdtempSync(join(tmpdir(), 'carrier-agy-'));
-  const child = spawn('agy', ['-p', '/usage', '--output-format', 'json'], { cwd, env: { ...process.env, BROWSER: 'true' }, stdio: ['ignore', 'pipe', 'pipe'] });
+  const child = spawn(command, ['-p', '/usage', '--output-format', 'json'], { cwd, env: { ...process.env, BROWSER: 'true' }, stdio: ['ignore', 'pipe', 'pipe'] });
   child.once('close', () => rmSync(cwd, { recursive: true, force: true }));
   return child;
 }
 
 /** 'in' on status SUCCESS, 'out' at the first stderr line asking for login (the process is killed then, not awaited), 'unknown' otherwise. */
-export function agyLogin(deps: Pick<DoctorDeps, 'startAgy'>): Promise<'in' | 'out' | 'unknown'> {
+export function agyLogin(deps: Pick<DoctorDeps, 'startAgy'>, { command, timeoutMs = AGY_TIMEOUT_MS }: { command?: string; timeoutMs?: number } = {}): Promise<'in' | 'out' | 'unknown'> {
   return new Promise((resolve, reject) => {
-    const child = deps.startAgy();
+    const child = deps.startAgy(command);
     let out = '';
     let err = '';
     let settled = false;
@@ -94,7 +94,7 @@ export function agyLogin(deps: Pick<DoctorDeps, 'startAgy'>): Promise<'in' | 'ou
       resolve(verdict);
       child.kill();
     };
-    const timer = setTimeout(() => settle('unknown'), AGY_TIMEOUT_MS);
+    const timer = setTimeout(() => settle('unknown'), timeoutMs);
     child.once('error', (error) => {
       clearTimeout(timer);
       reject(error);
@@ -259,7 +259,7 @@ export async function runDoctor(config: Config, folder: string, overrides: Parti
       const name = `agy provider ${provider} is logged in`;
       onStart(name);
       try {
-        const login = await agyLogin(deps);
+        const login = await agyLogin(deps, { command });
         if (login === 'in') report({ name, status: 'ok' });
         else if (login === 'out') report({ name, status: roleProviders.has(provider) ? 'fail' : 'warn', ...said({ code: 'doctor.loginMissing', text: 'not logged in', params: {} }), ...remedy(fixes.login('agy', undefined)) });
         else report({ name, status: 'warn', ...said({ code: 'doctor.agyLoginUnknown', text: 'could not tell whether agy is logged in (it neither answered nor asked for a login in time)', params: {} }) });

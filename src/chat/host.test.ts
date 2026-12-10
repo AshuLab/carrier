@@ -284,6 +284,7 @@ test('a client opens a conversation, sends, reads the events by cursor and close
   expect(await client.request('agents')).toEqual([
     { name: 'claude', harness: 'claude', account: 'claude', found: true },
     { name: 'codex', harness: 'codex', account: 'codex', found: true },
+    { name: 'agy', harness: 'agy', account: 'agy', found: true },
   ]);
   await expect(client.request('open', { agent: 'claude', folder: join(root, 'chat') })).resolves.toBeDefined(); // the chat folder is the host's own, not a forbidden one
   await expect(client.request('open', { agent: 'claude', folder: join(root, 'engine') })).rejects.toThrow('does not exist');

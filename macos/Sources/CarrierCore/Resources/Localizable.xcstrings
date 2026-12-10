@@ -79381,23 +79381,6 @@
         }
       }
     },
-    "text.providers.accountNotOffered %@ %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The chat agent \"%1$@\" names the account \"%2$@\", which is Antigravity's: a chat does not offer it"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El agente de chat \"%1$@\" nombra la cuenta \"%2$@\", que es de Antigravity: un chat no la ofrece"
-          }
-        }
-      }
-    },
     "text.providers.engineNoAnswer": {
       "extractionState": "manual",
       "localizations": {
@@ -80722,6 +80705,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "La sesión no puede delegar con esos permisos"
+          }
+        }
+      }
+    },
+    "text.session.delegation.targetOffScale %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The agent \"%1$@\" runs on %2$@, which has no permission levels, so a session cannot delegate to it"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El agente \"%1$@\" corre en %2$@, que no tiene niveles de permiso, así que una sesión no puede delegarle"
           }
         }
       }

@@ -8,6 +8,10 @@ func eachProviderWeNameHasItsBundledMark(agent: String) throws {
     #expect(FileManager.default.fileExists(atPath: url.path), "\(agent): \(url.path)")
 }
 
+@Test func theHarnessOfAntigravityHasItsMarkToo() {
+    #expect(providerIconURL("agy") == providerIconURL("Antigravity"))
+}
+
 @Test func aProviderWithoutAMarkGetsNone() {
     #expect(providerIconURL("Someone else") == nil)
 }

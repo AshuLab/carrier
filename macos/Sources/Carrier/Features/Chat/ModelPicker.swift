@@ -10,7 +10,7 @@ import SwiftUI
     private(set) var agents: [ChatAgent] = []
     private(set) var offers: [String: [ModelOption]] = [:]
     private(set) var loading = false
-    /// The models of a harness the chat host does not serve, read from its own CLI (Antigravity's `agy models`).
+    /// The models of a role for a harness, read from its own CLI where the role needs the full id (Antigravity's `agy models`, the level in the id).
     private(set) var cliModels: [String: [ModelOption]] = [:]
 
     /// What the provider with this harness offers; nil while nothing says (no host, or none asked yet).
@@ -44,7 +44,7 @@ extension ModelCatalog {
     /// Antigravity's families with their levels, for the slider.
     var agyFamilyList: [AgyFamily] { agyFamilies(cliModels["agy"] ?? []) }
 
-    /// Antigravity's models: the chat host has no adapter for it, so its own CLI is asked, once, with the binary the Providers page found.
+    /// Antigravity's models for a role: its own CLI is asked, once, with the binary the Providers page found, because a role names the full id with the level in it.
     fileprivate func loadAgyModels() async {
         guard cliModels["agy"] == nil else { return }
         if case .reply = AppHealth.providers.outcome {} else { await AppHealth.providers.load() }

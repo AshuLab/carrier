@@ -455,8 +455,10 @@ class AgyConversation implements ChatConversation {
     if (method !== 'session/request_permission') return this.refuse(requestId, `Carrier does not serve ${method}`);
     const call: Wire = params?.toolCall ?? {};
     const tool = text(call.name) ?? text(call.title) ?? 'tool';
-    // the chat MCP runs unasked, as it does on the other providers
-    if (this.mcpPrefix !== undefined && tool.startsWith(this.mcpPrefix)) {
+    // the chat MCP runs unasked, as it does on the other providers, and so do the calls that make a subagent work: its launch, and its message to the main agent, which is its report
+    const rawName = text(call.name) ?? '';
+    const report = rawName === 'send_message' && text(call.rawInput?.Recipient) === this.nativeId && this.ownerOf(String(call.toolCallId)) !== undefined;
+    if ((this.mcpPrefix !== undefined && tool.startsWith(this.mcpPrefix)) || SUBAGENT_TOOLS.has(rawName) || report) {
       const allow = (params?.options ?? []).find((o: Wire) => o.kind === 'allow_once' || o.kind === 'allow_always');
       if (allow !== undefined) return this.respond(requestId, { outcome: { outcome: 'selected', optionId: allow.optionId } });
     }

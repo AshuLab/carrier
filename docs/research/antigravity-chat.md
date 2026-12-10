@@ -64,6 +64,7 @@ The `mode` option (`default`, `accept-edits`, `auto`, `plan`) is agy's own scale
   T3 Code sends `session/close` and, on Linux only, reaps a systemd scope; on macOS it leaves such a daemon.
   `close()` therefore sends `session/cancel` and then `session/close` (three seconds at most) to a conversation that spoke, before it ends the process: measured with agy 1.5.27, the close takes 0.2 s and nothing is left.
 - Subagents: `invoke_subagent` (`Prompt`, `Role`, `TypeName`) asks for approval like any call and answers at once (`completed` in 40 ms, no output); the subagent works on and reports with a `send_message` (`Message`, `Recipient` = the main session's id), which is asked too.
+  The adapter answers both without asking the person: the launch, and a `send_message` of a subagent to the main session (the main agent's own and a subagent's to anyone else still ask).
   The main turn stays open while it works.
   ACP shows nothing of what the subagent does but the calls it makes, with the id of each as `<subagentId>:call_…`; its thinking and its text are not sent, and no usage of its own.
   Nothing links that id to the launching call: T3 Code finds the link on disk, in the child's inbox (`brain/<id>/.system_generated/messages/*.json`, `sourceMetadata.tool.toolCall.id`), and reads the child's state (`brain/<root>/.system_generated/subagents/<id>.json`) and thread (`logs/transcript.jsonl`).

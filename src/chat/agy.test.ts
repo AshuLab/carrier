@@ -568,3 +568,30 @@ test('a cancelled turn ends the commands left running from earlier turns too', a
   expect(events.filter((e) => e.kind === 'process').map((e) => e.kind === 'process' && [e.taskId, e.state])).toEqual([['d1', 'stopped']]);
   expect(events.at(-1)).toMatchObject({ kind: 'turn_end', outcome: 'interrupted' });
 });
+
+test('the launch of a subagent and its report to the main agent run without asking; any other message, or a call of the main agent that is not a launch, still asks', async () => {
+  const ask = (id: string, name: string, toolCallId: string, rawInput: Wire) => ({ id, method: 'session/request_permission', params: { sessionId: 's-1', toolCall: { toolCallId, name, rawInput }, options: [{ optionId: 'allow', name: 'Allow', kind: 'allow_once' }, { optionId: 'always', name: 'Always', kind: 'allow_always' }, { optionId: 'deny', name: 'Deny', kind: 'reject_once' }] } });
+  const script = server({
+    after: {
+      'session/prompt': (_p, say) => {
+        update(say, { sessionUpdate: 'tool_call', toolCallId: 'call_1', name: 'invoke_subagent', rawInput: launched });
+        say(ask('launch', 'invoke_subagent', 'call_1', launched));
+        update(say, { sessionUpdate: 'tool_call', toolCallId: `${child}:call_2`, name: 'send_message', rawInput: { Message: 'done', Recipient: 's-1' } });
+        say(ask('report', 'send_message', `${child}:call_2`, { Message: 'done', Recipient: 's-1' }));
+        update(say, { sessionUpdate: 'tool_call', toolCallId: `${child}:call_3`, name: 'send_message', rawInput: { Message: 'psst', Recipient: 'someone-else' } });
+        say(ask('other', 'send_message', `${child}:call_3`, { Message: 'psst', Recipient: 'someone-else' }));
+        update(say, { sessionUpdate: 'tool_call', toolCallId: 'call_4', name: 'send_message', rawInput: { Message: 'hello', Recipient: 's-1' } });
+        say(ask('main', 'send_message', 'call_4', { Message: 'hello', Recipient: 's-1' }));
+      },
+    },
+  });
+  const conversation = await open(script);
+  const events = collect(conversation);
+  conversation.send('go');
+  await until(() => events.filter((e) => e.kind === 'approval').length === 2);
+  const reply = (id: string) => script.written.find((m) => m.id === id);
+  expect(reply('launch')).toEqual({ jsonrpc: '2.0', id: 'launch', result: { outcome: { outcome: 'selected', optionId: 'allow' } } });
+  expect(reply('report')).toEqual({ jsonrpc: '2.0', id: 'report', result: { outcome: { outcome: 'selected', optionId: 'allow' } } });
+  expect(events.filter((e) => e.kind === 'approval').map((e) => e.kind === 'approval' && e.approvalId)).toEqual(['other', 'main']);
+  expect(reply('other')).toBeUndefined();
+});

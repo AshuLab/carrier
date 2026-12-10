@@ -11,7 +11,6 @@ import { FakeChatRunner, FakeGit, FakeShell, FakeTextGenerator, fakeProjects, ty
 import { ChatRefused, textCode, type ChatEvent } from './runner.ts';
 import { chatCaps } from './transcript.ts';
 import { chatEvents, chatTurns, sessions as schemaSessions } from './schema.ts';
-import type { HealthProbes } from './health.ts';
 import { capabilities } from './mcp/capabilities.ts';
 import { McpSessionRegistry } from './mcp.ts';
 import { titleSystemMessage } from './title-prompt.ts';
@@ -120,15 +119,6 @@ test('a chat agent on an account that is not in providers.json, is refused namin
   writeProviders({ claude: { harness: 'claude', colour: 'red' } });
   await expect(sessions.open({ agent: 'ghost', folder: work })).rejects.toThrow(/providers\.claude/);
   expect(() => sessions.agents()).toThrow(/providers\.claude/);
-});
-
-test('health judges each agent by its own account: its login folder and binary go to the probe', async () => {
-  writeProviders({ 'claude-work': { harness: 'claude', configDir: '/logins/work', command: '/opt/claude-work' } });
-  const asked: unknown[] = [];
-  const probes = probesOf({ loggedIn: async (harness, account) => (asked.push([harness, account]), true) });
-  const { sessions } = setup({ agents: { work: { account: 'claude-work' }, ghost: { account: 'ghost' } } }, { probes, ...allFound });
-  expect(await sessions.health({})).toMatchObject({ agents: [{ name: 'work', harness: 'claude', state: 'ready' }, { name: 'ghost', harness: 'unknown', state: 'unknown' }] });
-  expect(asked).toEqual([['claude', { configDir: '/logins/work', command: '/opt/claude-work' }]]);
 });
 
 const offering = (...options: [id: string, values: string[], current: string][]) => (conversation: FakeConversation) => {
@@ -2522,103 +2512,6 @@ test('archive, unarchive and delete refuse an unknown session in words', async (
   }
 });
 
-// The health request: the probes are replaced, the states come from the verdicts alone.
-const probesOf = (over: Partial<HealthProbes> = {}): HealthProbes & { calls: string[] } => {
-  const calls: string[] = [];
-  return {
-    calls,
-    loggedIn: async (harness) => (calls.push(harness), true),
-    exitCode: async (command, args) => (calls.push([command, ...args].join(' ')), 0),
-    gitPath: () => '/opt/homebrew/bin/git',
-    ...over,
-  };
-};
-const allFound = { binaryFound: () => true };
-
-test('health judges two logins of one harness apart: claude-work signedOut while claude is ready, each probe given its own folder', async () => {
-  writeProviders({ claude: { harness: 'claude' }, 'claude-work': { harness: 'claude', configDir: '/logins/work' } });
-  const asked: unknown[] = [];
-  const probes = probesOf({ loggedIn: async (harness, account) => (asked.push([harness, account.configDir]), account.configDir === undefined) });
-  const { sessions } = setup({ agents: { claude: { account: 'claude' }, work: { account: 'claude-work' } } }, { probes, ...allFound });
-  expect(await sessions.health({})).toMatchObject({ agents: [{ name: 'claude', state: 'ready' }, { name: 'work', state: 'signedOut' }] });
-  expect(asked).toEqual([['claude', undefined], ['claude', '/logins/work']]);
-});
-
-test('health says ready for everything that works, and missing for a binary that is not found, an agent by its account\'s command', async () => {
-  writeProviders({ claude: { harness: 'claude' }, mine: { harness: 'codex', command: '/opt/codex' } });
-  const probes = probesOf();
-  const { sessions } = setup({ agents: { claude: { account: 'claude' }, mine: { account: 'mine' } } }, { probes, binaryFound: (command) => command !== 'gh' && command !== '/opt/codex' });
-  expect(await sessions.health({})).toEqual({ git: 'ready', gh: 'missing', agents: [{ name: 'claude', harness: 'claude', state: 'ready' }, { name: 'mine', harness: 'codex', state: 'missing' }] });
-  expect(probes.calls).not.toContain('codex');
-  const none = setup(undefined, { probes: probesOf(), binaryFound: () => false });
-  expect(await none.sessions.health({})).toMatchObject({ git: 'missing', gh: 'missing' });
-});
-
-test('health says signedOut for a claude, codex or gh whose login is not there, and never for git', async () => {
-  const probes = probesOf({ loggedIn: async () => false, exitCode: async (command) => (command === 'gh' ? 1 : 0) });
-  const { sessions } = setup(undefined, { probes, ...allFound });
-  expect(await sessions.health({})).toEqual({ git: 'ready', gh: 'signedOut', agents: [{ name: 'claude', harness: 'claude', state: 'signedOut' }, { name: 'codex', harness: 'codex', state: 'signedOut' }] });
-  expect(probes.calls).toEqual([]);
-});
-
-test('health reads gh with auth status for github.com', async () => {
-  const probes = probesOf();
-  await setup(undefined, { probes, ...allFound }).sessions.health({});
-  expect(probes.calls).toContain('gh auth status --hostname github.com');
-});
-
-test('a probe that cannot start or answer, or takes over five seconds, is unknown and the others still answer', async () => {
-  const never = new Promise<never>(() => {});
-  const probes = probesOf({ loggedIn: async (harness) => (harness === 'claude' ? Promise.reject(new Error('cannot read')) : never), exitCode: async (command) => (command === 'gh' ? never : 0) });
-  const { sessions, clock } = setup(undefined, { probes, ...allFound });
-  const answer = sessions.health({});
-  await clock.advance(4_999);
-  let early = false;
-  void answer.then(() => (early = true));
-  await Promise.resolve();
-  expect(early).toBe(false);
-  await clock.advance(1);
-  expect(await answer).toEqual({ git: 'ready', gh: 'unknown', agents: [{ name: 'claude', harness: 'claude', state: 'unknown' }, { name: 'codex', harness: 'codex', state: 'unknown' }] });
-});
-
-test('the probes of a request run in parallel: all delayed one second, the answer takes one second', async () => {
-  let clockOf: ReturnType<typeof setup>['clock'];
-  const slow = <T>(value: T) => new Promise<T>((resolve) => clockOf.after(1_000, async () => resolve(value)));
-  const probes = probesOf({ loggedIn: () => slow(true), exitCode: () => slow(0) });
-  const s = setup(undefined, { probes, ...allFound });
-  clockOf = s.clock;
-  let done = false;
-  const answer = s.sessions.health({}).then((health) => ((done = true), health));
-  await s.clock.advance(1_000);
-  await Promise.resolve();
-  expect(await answer).toMatchObject({ git: 'ready', gh: 'ready' });
-  expect(done).toBe(true);
-});
-
-test('a second health request within thirty seconds is answered from the kept result, and refresh asks again', async () => {
-  const probes = probesOf();
-  const { sessions, clock } = setup(undefined, { probes, ...allFound });
-  const first = await sessions.health({});
-  const ran = probes.calls.length;
-  expect(ran).toBeGreaterThan(0);
-  clock.time = 29_999;
-  expect(await sessions.health({})).toBe(first);
-  expect(probes.calls).toHaveLength(ran);
-  await sessions.health({ refresh: true });
-  expect(probes.calls).toHaveLength(ran * 2);
-  clock.time += 30_000;
-  await sessions.health({});
-  expect(probes.calls).toHaveLength(ran * 3);
-});
-
-test('the health reply carries only the states, whatever the probes could say', async () => {
-  const leak = new Error('me@example.com acme-org ghp_secret');
-  const probes = probesOf({ loggedIn: async (harness) => (harness === 'claude' ? true : Promise.reject(leak)), exitCode: async () => Promise.reject(leak) });
-  const reply = await setup(undefined, { probes, ...allFound }).sessions.health({});
-  expect(JSON.stringify(reply)).not.toMatch(/example|acme|ghp_/);
-  expect(Object.keys(reply).sort()).toEqual(['agents', 'gh', 'git']);
-});
-
 // A plan for a folder, prepared: the session exists at once and the steps are recorded as events.
 const planFor = (extra: object = {}) => ({ workspace: { kind: 'folder' as const, folder: work }, agent: 'claude', text: 'build it', ...extra });
 const stepsOf = (s: ReturnType<typeof setup>, id: string) =>
@@ -3870,10 +3763,9 @@ test('without an MCP endpoint, or when the harness could not use it, the session
   await vi.waitFor(() => expect(noticesOf(planned, preparing.id)).toHaveLength(1));
 });
 
-test('capabilities answers the session, the agents and the verdicts, with no local path and without starting any agent', async () => {
+test('capabilities answers the session and the agents, with no local path and without starting any agent', async () => {
   writeProviders({ claude: { harness: 'claude', configDir: '/logins/secret-dir', command: '/opt/secret/bin/claude' }, codex: { harness: 'codex', configDir: '/logins/codex-dir' } });
-  const probes = probesOf({ loggedIn: async (harness) => harness === 'claude', exitCode: async (command) => (command === 'gh' ? 1 : 0) });
-  const s = setup(undefined, { probes, binaryFound: () => true });
+  const s = setup(undefined, { binaryFound: () => true });
   s.claude.setup = offering(['model', ['haiku', 'sonnet'], 'sonnet'], ['mode', ['plan', 'default'], 'default']);
   const { session } = await s.sessions.open({ agent: 'claude', folder: work });
   const asked = s.claude.opened.length;
@@ -3881,10 +3773,9 @@ test('capabilities answers the session, the agents and the verdicts, with no loc
   expect(answer).toEqual({
     session: { id: session.id, agent: 'claude', harness: 'claude', folder: realpathSync(work), model: 'sonnet', options: { model: 'sonnet', mode: 'default' } },
     agents: [
-      { name: 'claude', harness: 'claude', account: 'claude', found: true, state: 'ready' },
-      { name: 'codex', harness: 'codex', account: 'codex', found: true, state: 'signedOut' },
+      { name: 'claude', harness: 'claude', account: 'claude', found: true },
+      { name: 'codex', harness: 'codex', account: 'codex', found: true },
     ],
-    environment: { git: 'ready', gh: 'signedOut' },
   });
   expect(JSON.stringify(answer)).not.toMatch(/secret|logins|\/opt/);
   expect(s.claude.opened).toHaveLength(asked);
@@ -3934,7 +3825,7 @@ function delegation(extra: Partial<Parameters<typeof createSessions>[0]> = {}) {
     anti: { account: 'agy' },
   };
   const mcp = withMcp();
-  const s = setup({ agents }, { runners: { claude, codex, agy }, probes: probesOf(), binaryFound: () => true, ...mcp.extra, ...extra });
+  const s = setup({ agents }, { runners: { claude, codex, agy }, binaryFound: () => true, ...mcp.extra, ...extra });
   const parent = async (agent = 'main', folder = work) => (await s.sessions.open({ agent, folder })).session;
   const start = (parentId: string, agent: string, task = 'do the thing', more: { model?: string; requestId?: string } = {}) => s.sessions.mcpView.startChild(parentId, { agent, task, ...more });
   const children = () => s.db.select().from(schemaSessions).all().filter((found) => found.parentSessionId !== null);
@@ -4251,20 +4142,15 @@ test('each refusal of delegate_start answers with words and leaves nothing behin
 
 });
 
-test('delegate_start refuses an agent that is not found on this machine, one that is signed out and a probe that cannot list the models', async () => {
+test('delegate_start refuses an agent that is not found on this machine and a probe that cannot list the models', async () => {
   let missing = false;
-  let signedOut = false;
-  const s = delegation({ binaryFound: (command) => !(missing && command === 'codex'), probes: probesOf({ loggedIn: async (harness) => !(signedOut && harness === 'codex') }) });
+  const s = delegation({ binaryFound: (command) => !(missing && command === 'codex') });
   const parent = await s.parent();
   missing = true;
   await expect(s.start(parent.id, 'cx')).rejects.toThrow('The agent "cx" is not found on this machine');
-  missing = false;
-  signedOut = true;
-  await expect(s.start(parent.id, 'cx')).rejects.toThrow('The agent "cx" is signed out');
   expect(s.children()).toEqual([]);
   expect(s.codex.opened).toEqual([]);
-  signedOut = false;
-  s.clock.time += 31_000; // the verdicts are kept thirty seconds
+  missing = false;
   expect((await s.start(parent.id, 'cx')).childId).toBeDefined();
 
   s.claude.refuseWith = 'claude is not logged in';
@@ -4505,7 +4391,7 @@ function switching(extra: Partial<Parameters<typeof createSessions>[0]> = {}) {
     unlisted: { account: 'codex', model: 'gpt-9' },
   };
   const mcp = withMcp();
-  const s = setup({ agents }, { runners: { claude, codex }, probes: probesOf(), binaryFound: () => true, ...mcp.extra, ...extra });
+  const s = setup({ agents }, { runners: { claude, codex }, binaryFound: () => true, ...mcp.extra, ...extra });
   /** A session of `a` that has said one thing and has been answered, idle. */
   const talked = async () => {
     const { session } = await s.sessions.open({ agent: 'a', folder: work });
@@ -4680,14 +4566,11 @@ test('a switch is refused for a session that is preparing, one whose preparation
   expect(s.sessionRow(id)).toMatchObject({ agent: 'a', harness: 'claude' });
 });
 
-test('a switch is refused for the agent the session has, one not configured, one not found and one signed out', async () => {
-  const signedOut = { value: false };
-  const s = switching({ probes: probesOf({ loggedIn: async (harness) => !(signedOut.value && harness === 'codex') }), binaryFound: (command) => command !== 'gone' });
+test('a switch is refused for the agent the session has and one not configured', async () => {
+  const s = switching({ binaryFound: (command) => command !== 'gone' });
   const { id, old } = await s.talked();
   await refusedSwitch(s, id, old, 'a', /already has the agent "a"/);
   await refusedSwitch(s, id, old, 'nobody', /no chat agent named "nobody"/);
-  signedOut.value = true;
-  await refusedSwitch(s, id, old, 'b', /"b" is signed out/);
   expect(s.codex.opened).toEqual([]);
 });
 

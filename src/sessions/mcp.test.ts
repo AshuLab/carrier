@@ -74,7 +74,7 @@ beforeEach(async () => {
   liveOnes = new Set(['s1']);
   seen = [];
   started = [];
-  server = await startMcpServer({ registry, tools, sessions: { exists: (id) => existing.has(id), live: (id) => liveOnes.has(id), snapshot: () => { throw new Error('not used'); }, agents: () => [], agentOptions: () => ({}), offer: async () => [], health: async () => ({ git: 'ready', gh: 'ready', agents: [] }), storedEvents: () => [], storedEvent: () => undefined, toolStatuses: () => ({}), delegationRefusal: () => undefined, startChild: async (parentId, args) => (started.push({ parentId, args }), { childId: 'child-1' }), related: () => false, waitChildren: async () => [] } });
+  server = await startMcpServer({ registry, tools, sessions: { exists: (id) => existing.has(id), live: (id) => liveOnes.has(id), snapshot: () => { throw new Error('not used'); }, agents: () => [], agentOptions: () => ({}), offer: async () => [], storedEvents: () => [], storedEvent: () => undefined, toolStatuses: () => ({}), delegationRefusal: () => undefined, startChild: async (parentId, args) => (started.push({ parentId, args }), { childId: 'child-1' }), related: () => false, waitChildren: async () => [] } });
 });
 afterEach(() => server.close());
 
@@ -275,7 +275,7 @@ test('capabilities is a readsAsSession tool that takes no arguments and answers 
   const own = await startMcpServer({
     registry,
     tools: [capabilities],
-    sessions: { exists: () => true, live: () => true, snapshot: (id) => ({ ...view, id }), agents: () => [{ name: 'a', harness: 'claude', account: 'claude', found: true }], agentOptions: () => ({}), offer: async () => [], health: async () => ({ git: 'ready', gh: 'missing', agents: [{ name: 'a', harness: 'claude', state: 'ready' }] }), storedEvents: () => [], storedEvent: () => undefined, toolStatuses: () => ({}), delegationRefusal: () => undefined, startChild: async () => { throw new Error('not used'); }, related: () => false, waitChildren: async () => [] },
+    sessions: { exists: () => true, live: () => true, snapshot: (id) => ({ ...view, id }), agents: () => [{ name: 'a', harness: 'claude', account: 'claude', found: true }], agentOptions: () => ({}), offer: async () => [], storedEvents: () => [], storedEvent: () => undefined, toolStatuses: () => ({}), delegationRefusal: () => undefined, startChild: async () => { throw new Error('not used'); }, related: () => false, waitChildren: async () => [] },
   });
   try {
     const token = issue();
@@ -283,7 +283,7 @@ test('capabilities is a readsAsSession tool that takes no arguments and answers 
     for (const args of [undefined, {}]) {
       const result = await ask(args);
       expect(result.isError).toBe(false);
-      expect(JSON.parse(result.content[0].text)).toEqual({ session: view, agents: [{ name: 'a', harness: 'claude', account: 'claude', found: true, state: 'ready' }], environment: { git: 'ready', gh: 'missing' } });
+      expect(JSON.parse(result.content[0].text)).toEqual({ session: view, agents: [{ name: 'a', harness: 'claude', account: 'claude', found: true }] });
     }
     expect((await ask({ extra: 1 })).isError).toBe(true);
     expect((await ask([])).isError).toBe(true);
@@ -315,7 +315,6 @@ const store: McpSessions = {
   agents: () => [],
   agentOptions: () => ({}),
   offer: async () => [],
-  health: async () => ({ git: 'ready', gh: 'ready', agents: [] }),
   storedEvents: (id, { after, kinds, limit }) => stored.filter((e) => e.sessionId === id && e.position > after && kinds.includes(e.kind)).slice(0, limit),
   storedEvent: (id, position, kinds) => stored.find((e) => e.sessionId === id && e.position === position && kinds.includes(e.kind)),
   delegationRefusal: () => undefined,
@@ -468,7 +467,6 @@ const askAgents = async (caller: { harness: string; options: Record<string, stri
         if (name === 'codex') throw new Error('the probe said secret things');
         return offers[name] ?? [];
       },
-      health: async () => ({ git: 'ready', gh: 'ready', agents: [{ name: 'claude-edit', harness: 'claude', state: 'ready' }, { name: 'codex', harness: 'codex', state: 'signedOut' }] }),
     },
   });
   try {
@@ -483,22 +481,22 @@ test('agents says an Antigravity agent cannot be delegated to, and gives it no c
   const listed = [...roster.slice(0, 1), { name: 'anti', harness: 'agy', account: 'agy', found: true }];
   const { text } = await askAgents({ harness: 'claude', options: { permissionMode: 'default' } }, undefined, listed);
   expect(JSON.parse(text).agents).toEqual([
-    { name: 'claude-edit', harness: 'claude', found: true, state: 'ready', childLevel: 1 },
-    { name: 'anti', harness: 'agy', found: true, state: 'unknown', notOffered: 'Sessions on Antigravity cannot delegate' },
+    { name: 'claude-edit', harness: 'claude', found: true, childLevel: 1 },
+    { name: 'anti', harness: 'agy', found: true, notOffered: 'Sessions on Antigravity cannot delegate' },
   ]);
 });
 
-test('agents lists each configured agent with its state and the level it would have as a child of the caller, with no models unless asked', async () => {
+test('agents lists each configured agent with the level it would have as a child of the caller, with no models unless asked', async () => {
   expect(agents).toMatchObject({ name: 'agents', access: 'readsAsSession' });
   const level1 = await askAgents({ harness: 'claude', options: { permissionMode: 'default' } });
   expect(level1.isError).toBe(false);
   expect(JSON.parse(level1.text)).toEqual({
     agents: [
-      { name: 'claude-edit', harness: 'claude', found: true, state: 'ready', childLevel: 1 }, // lowered from 2 by the caller
-      { name: 'claude-read', harness: 'claude', found: true, state: 'unknown', childLevel: 0 },
-      { name: 'codex', harness: 'codex', found: true, state: 'signedOut', childLevel: 1 }, // no options: the caller's level, which is 1
-      { name: 'gone', harness: 'claude', found: false, state: 'unknown', childLevel: 1 },
-      { name: 'claude-auto', harness: 'claude', found: true, state: 'unknown', childLevel: 1 }, // lowered from 3 by the caller
+      { name: 'claude-edit', harness: 'claude', found: true, childLevel: 1 }, // lowered from 2 by the caller
+      { name: 'claude-read', harness: 'claude', found: true, childLevel: 0 },
+      { name: 'codex', harness: 'codex', found: true, childLevel: 1 }, // no options: the caller's level, which is 1
+      { name: 'gone', harness: 'claude', found: false, childLevel: 1 },
+      { name: 'claude-auto', harness: 'claude', found: true, childLevel: 1 }, // lowered from 3 by the caller
     ],
   });
   expect(probed).toEqual([]);

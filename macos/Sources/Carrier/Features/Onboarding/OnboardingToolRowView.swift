@@ -106,7 +106,7 @@ private struct OnboardingCommandLine: View {
             failure = nil
         } catch {
             NSLog("Carrier: onboarding command in Terminal failed: %@", String(describing: error))
-            failure = Copy.healthTerminalFailed()
+            failure = Copy.onboardingTerminalFailed()
         }
     }
 }

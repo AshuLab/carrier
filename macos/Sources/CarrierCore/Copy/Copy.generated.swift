@@ -416,16 +416,8 @@ public enum Copy {
         String(localized: "checkAgain", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func healthFixHelp(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "healthFixHelp", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func healthInstallPage(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "healthInstallPage", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func healthTerminalFailed(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "healthTerminalFailed", bundle: bundle ?? carrierResources, locale: locale)
+    public static func onboardingTerminalFailed(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "onboardingTerminalFailed", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func setupShellNoAnswer(seconds: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -5400,10 +5392,6 @@ public enum Copy {
         String(localized: "newSessionWorkNoFolder", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func newSessionWorkGitMissing(name: String, reason: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "newSessionWorkGitMissing \(name) \(reason)", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func newSessionWorkBase(name: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "newSessionWorkBase \(name)", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -5430,10 +5418,6 @@ public enum Copy {
 
     public static func newSessionDetachedHead(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "newSessionDetachedHead", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func newSessionGitMissing(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "newSessionGitMissing", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func newSessionUncommittedWarning(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -5626,14 +5610,6 @@ public enum Copy {
 
     public static func newSessionAgentMissing(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "newSessionAgentMissing", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func newSessionAgentSignedOut(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "newSessionAgentSignedOut", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func newSessionAgentUnavailable(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "newSessionAgentUnavailable", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func newSessionAgentIs(name: String, note: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -6134,10 +6110,6 @@ public enum Copy {
 
     public static func projectsNewOn(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "projectsNewOn", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func projectsGhOnHost(host: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "projectsGhOnHost \(host)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func projectsNewCreateIn(bundle: Bundle? = nil, locale: Locale = .current) -> String {

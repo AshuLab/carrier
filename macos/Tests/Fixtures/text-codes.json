@@ -100,11 +100,6 @@
       "agent": "example"
     }
   },
-  "agent.signedOut": {
-    "params": {
-      "agent": "example"
-    }
-  },
   "agent.startFailed": {
     "params": {
       "agent": "example"

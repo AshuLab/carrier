@@ -31,7 +31,6 @@ import { McpSessionRegistry, startMcpServer, type McpServer } from './mcp.ts';
 import { startSessionsServer } from './server.ts';
 import { realTextGenerator, type TextGenerator } from './text-generator.ts';
 import { realMachine, type Machine } from '../doctor/detect.ts';
-import { realProbes, type HealthProbes } from './health.ts';
 import { binaryFound, createSessions, IDLE_CLOSE_MS, type LiveSessionsDeps, type LiveSettings } from './sessions.ts';
 import { realProcesses, sweepDeadHost, type Processes } from './sweep.ts';
 import { createUsage, type UsageDeps } from '../usage/service.ts';
@@ -69,7 +68,6 @@ export interface SessionsHostDeps {
   /** The pull requests of the sessions, read with the same login; a test that says nothing has none. */
   pulls?: PullRequests;
   binaryFound: LiveSessionsDeps['binaryFound'];
-  probes: HealthProbes;
   machine: Machine;
   /** The process table and the kill the start-up sweep uses. */
   processes: Processes;
@@ -87,7 +85,7 @@ const realGithub = ({ githubCallTimeoutSeconds }: SessionsSettings): GithubRepos
   branches: (repo) => ghBranches(repo, githubCallTimeoutSeconds * 1000),
 });
 
-const realDeps = (settings: SessionsSettings): SessionsHostDeps => ({ installLogging: installFileLogging, clock: realClock, exit: process.exit, signals: true, runners: { claude: claudeChatRunner(), codex: codexChatRunner(), agy: agyChatRunner() }, env: process.env, git: retryingOnLock(realGit), shell: realShell, measure: measureWithDu, token: ghToken, github: realGithub(settings), pulls: ghPullRequests(settings.githubCallTimeoutSeconds * 1000), binaryFound, probes: realProbes, machine: realMachine, processes: realProcesses, startMcp: startMcpServer, usage: { ports: realUsagePorts, history: realHistoryPorts }, textGenerator: realTextGenerator() });
+const realDeps = (settings: SessionsSettings): SessionsHostDeps => ({ installLogging: installFileLogging, clock: realClock, exit: process.exit, signals: true, runners: { claude: claudeChatRunner(), codex: codexChatRunner(), agy: agyChatRunner() }, env: process.env, git: retryingOnLock(realGit), shell: realShell, measure: measureWithDu, token: ghToken, github: realGithub(settings), pulls: ghPullRequests(settings.githubCallTimeoutSeconds * 1000), binaryFound, machine: realMachine, processes: realProcesses, startMcp: startMcpServer, usage: { ports: realUsagePorts, history: realHistoryPorts }, textGenerator: realTextGenerator() });
 
 /**
  * Runs the sessions service from the Carrier folder alone (`CARRIER_HOME`, else `~/.carrier`): its own lock, database and socket under
@@ -126,7 +124,7 @@ export async function startSessionsHost(overrides: Partial<SessionsHostDeps> = {
   const projects = createProjects({ git: deps.git, token: deps.token, github: deps.github, clock: deps.clock, onCloneChange: () => idle?.recheck(), onProjectsChange: () => sessions.changes.projectsChanged() });
   // the last value read, not the file: a conversation names its session several times a second (`list` and the clock pass read the file)
   const idleCloseMs = () => (ages.idleCloseMinutes === undefined ? IDLE_CLOSE_MS : ages.idleCloseMinutes * 60_000);
-  const sessions = createSessions({ db, agents: () => chatAgentsOf(settings.agents), idleCloseMs, clock: deps.clock, runners: deps.runners, env: deps.env, git: deps.git, shell: deps.shell, projects, binaryFound: deps.binaryFound, probes: deps.probes, machine: deps.machine, ages: currentAges, pulls: deps.pulls, textGenerator: deps.textGenerator, onLiveChange: () => idle?.recheck(), mcp: { registry: mcpRegistry, url: () => mcpServer?.url, tools: mcpTools.map((tool) => tool.name) } });
+  const sessions = createSessions({ db, agents: () => chatAgentsOf(settings.agents), idleCloseMs, clock: deps.clock, runners: deps.runners, env: deps.env, git: deps.git, shell: deps.shell, projects, binaryFound: deps.binaryFound, machine: deps.machine, ages: currentAges, pulls: deps.pulls, textGenerator: deps.textGenerator, onLiveChange: () => idle?.recheck(), mcp: { registry: mcpRegistry, url: () => mcpServer?.url, tools: mcpTools.map((tool) => tool.name) } });
   // Each change of `projects.json` made through the host says so to the connections that subscribed to the projects once it is written (ADR 0081); a refused one wrote nothing, and one that changes nothing the app reads says nothing.
   const notifyingEdits = Object.fromEntries(
     Object.entries(projectEdits).map(([name, edit]) => [

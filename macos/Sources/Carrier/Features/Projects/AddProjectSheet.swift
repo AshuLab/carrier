@@ -129,14 +129,6 @@ struct AddProjectSheet: View {
                     } else if let notice = current.notice {
                         ProblemLine(text: notice, announces: false)
                     }
-                    if let gh = newSession?.ghState, gh.blocks {
-                        if model.hostIsHere {
-                            HealthFixButton(tool: .gh, state: gh)
-                        } else {
-                            // the command is of this Mac: another server's gh is signed in on that server
-                            Text(Copy.projectsGhOnHost(host: actingHostName)).scaledFont(12).foregroundStyle(.secondary)
-                        }
-                    }
                 }
                 .padding(.horizontal, Tokens.Space.s24)
                 .padding(.top, Tokens.Space.s22)

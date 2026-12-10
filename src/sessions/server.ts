@@ -159,7 +159,6 @@ export const sessionsRequest = z.union([
   z.strictObject({ id, cmd: z.literal('newProject'), name: z.string().regex(projectNamePattern), parent: z.string().min(1).max(4096).optional() }),
   z.strictObject({ id, cmd: z.literal('githubRepos'), page: z.int().min(1).max(100) }),
   z.strictObject({ id, cmd: z.literal('repoBranches'), repo: z.string().regex(repoNamePattern) }),
-  z.strictObject({ id, cmd: z.literal('health'), refresh: z.boolean().optional() }),
   z.strictObject({ id, cmd: z.literal('providers') }),
   // the `hostInfo`, `listProjects` and `listDirectory` requests: what the app's folder chooser reads from the host's disk
   z.strictObject({ id, cmd: z.literal('hostInfo') }),
@@ -277,7 +276,6 @@ export type ChatControls = {
   githubRepos(args: Args<'githubRepos'>): Promise<unknown>;
   /** The default branch and the branches of a repository that need not be on disk; read-only. */
   repoBranches(args: Args<'repoBranches'>): Promise<unknown>;
-  health(args: Args<'health'>): Promise<unknown>;
   /** The accounts of `providers.json` with their state, the harnesses found with no account and the local servers; a file that does not match answers `problem`. */
   providers(): Promise<unknown>;
   /** `{ home, projectsFolder, carrierFolder, hostname }`: the host's user home, where clones and new projects go by default, its Carrier folder and its name. */
@@ -423,8 +421,6 @@ async function run(request: Exclude<Request, { cmd: 'stop' | 'subscribe' }>, con
       return controls.githubRepos({ page: request.page });
     case 'repoBranches':
       return controls.repoBranches({ repo: request.repo });
-    case 'health':
-      return controls.health({ refresh: request.refresh });
     case 'providers':
       return controls.providers();
     case 'hostInfo':

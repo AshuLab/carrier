@@ -224,13 +224,6 @@ public struct SessionsClient: SessionsHost {
         return (try await sessionsRequest(target, "newProject", fields: fields) as NewProjectReply).folder
     }
 
-    /// The probes of a request run in parallel with five seconds each, so the wait is longer than the 5 seconds of the other requests.
-    public func health(refresh: Bool) async throws -> HostHealth {
-        let fields = refresh ? ",\"refresh\":true" : ""
-        let target = address()
-        return try await sessionsRequest(target, "health", fields: fields, timeout: 15)
-    }
-
     /// Each account's probe has its own seconds (Claude's takes about five), run in parallel, and the logs are read after them.
     public func usage(_ query: UsageQuery) async throws -> UsageSnapshot {
         let fields = query.wire

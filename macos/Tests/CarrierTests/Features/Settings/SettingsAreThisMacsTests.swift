@@ -28,12 +28,10 @@ private let inUseMarkers = ["inUse", "inUseId", "ServerRegistry.shared.active", 
 @Test func theStoresAndSendersOfTheSettingsPagesAreBuiltFromThisMacsConnection() throws {
     let stores = try code("App/ThisMacStores.swift")
     #expect(stores.contains("ProvidersStore(host: HostConnections.shared.thisMac.client.launching(config: .app))"))
-    #expect(stores.contains("HealthStore(host: HostConnections.shared.thisMac.client)"))
     #expect(stores.contains("func settingsHost() -> SessionsClient { HostConnections.shared.thisMac.client }"))
     #expect(stores.contains("hostIsThisMac") == false)
-    // no client is built with a default address: the draft's health is the draft's own host's (`draftHealth(of:)`), This Mac's store for This Mac
+    // no client is built with a default address
     #expect(stores.contains("SessionsClient()") == false && stores.contains("static let draft") == false)
-    #expect(stores.contains("static func draftHealth(of host: String) -> HealthStore?"))
     #expect(try code("Platform/EngineConfigSender+App.swift").contains("HostConnections.shared.thisMacConfigSender(launcher: .app)"))
     #expect(try code("Features/Sessions/SessionsTab.swift").contains("HostConnections.shared.thisMac.client.launching(config: .app)"))
     #expect(try code("Features/Projects/ProjectsHostsModel.swift").contains("static let thisMac = ProjectsModel("))

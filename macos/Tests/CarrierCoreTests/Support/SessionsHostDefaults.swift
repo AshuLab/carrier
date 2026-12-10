@@ -49,7 +49,6 @@ extension SessionsHost {
     func unwatchProject(_ repo: String) async throws -> WatchedReposSaved { throw NotFaked(request: "unwatchProject") }
     func dismissClone(_ repo: String) async throws -> [ProjectClone] { throw NotFaked(request: "dismissClone") }
     func newProject(_ name: String, into parent: String?) async throws -> String { throw NotFaked(request: "newProject") }
-    func health(refresh: Bool) async throws -> HostHealth { throw NotFaked(request: "health") }
     func hostInfo() async throws -> HostInfo { throw NotFaked(request: "hostInfo") }
     func listProjects() async throws -> [HostProject] { throw NotFaked(request: "listProjects") }
     func listDirectory(_ path: String) async throws -> DirectoryListing { throw NotFaked(request: "listDirectory") }

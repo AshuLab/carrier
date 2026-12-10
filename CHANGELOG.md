@@ -83,7 +83,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Removed
 
-- The Health page of Settings and everything behind it: its sidebar row and badge, and the "Ready for Carrier" checks of a watched repo and the "Can sign in" checks of an identity (they came from the same doctor run). `carrier doctor` in the terminal stays.
+- Health, all of it ([ADR 0085](docs/adr/app/0085-carrier-no-longer-checks-the-health-of-the-machine-after-the-first-run.md)): the Settings page of 0.30.0 with its sidebar row and badge and the "Ready for Carrier" and "Can sign in" checks, the fix buttons of New session and its "signed out" and "missing" notes on agents, the `health` request of the sessions service (an older host still answers it; the app does not ask) and the `state` the MCP tools `agents` and `capabilities` gave each agent. The first-run onboarding is the one place that checks git, `gh` and the agents, and an agent that cannot start fails with its own error. `carrier doctor` in the terminal stays.
 - The app preferences `chat.newSession.agent`, `model`, `effort`, `access` and `workIn`: Settings › Sessions "Starts with" and "Work in" are now the server's own (`newSession` in its `sessions.json`), so a new session on another host starts with that host's, not This Mac's. The old values are not carried over: choose them again.
 - The app's "server in use": New session, Add project, the sidebar's + and the pickers name their own host, and `ServerRegistry.active`, `HostConnections.inUse` and the default address of `SessionsClient` are gone.
 - The `cloneRepo` and `createProject` requests of the sessions service and their capabilities: a clone is `cloneProject` and a new project is `newProject`.

@@ -23,7 +23,6 @@ agent.notLoggedIn|agent|Claude=|Codex=|other=
 agent.option.unknown||=option:s
 agent.option.valueUnknown||=value:s option:s
 agent.resumeFailed||=agent:s
-agent.signedOut||=agent:s
 agent.startFailed||=agent:s
 agent.unknown||=agent:s
 app.config.carrierNotFound||=

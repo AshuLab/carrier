@@ -114,12 +114,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let underSelfTest = CommandLine.arguments.contains("--selftest")
         SetupController.shared.detectIfFirstLaunch {
             guard underSelfTest == false else { return }
-            // once the host answers (or was just started), ask how the machine is
             SessionsHostStarter.shared.checkAtOpen { answers in
                 WindowController.shared.sessionsHostChecked()
                 // what each provider offers is read and kept by each host's own connection when the host connects (HostConnection.offers), so the first draft lists it at once
                 Task { @MainActor in
-                    await ThisMacStores.check(.open)
                     await ThisMacStores.providers.createFileIfMissing()
                     // with a file there it did not ask: ask now, so the Providers page opens with its tools already listed
                     if case .unasked = ThisMacStores.providers.outcome { await ThisMacStores.providers.load() }
@@ -261,15 +259,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    /// Coming back from Terminal, where the person may have just logged in or installed `carrier`, asks again. `carrier` is looked for on
+    /// Coming back from Terminal, where the person may have just installed `carrier`, asks again. `carrier` is looked for on
     /// the disk each time, so a host that could not start for lack of it starts now, without a restart.
     func applicationDidBecomeActive(_ notification: Notification) {
         Task { @MainActor in await StartController.shared.refreshConfig() }
-        if SessionsHostStarter.shared.missing.isEmpty {
-            Task { @MainActor in await ThisMacStores.check(.active) }
-        } else {
-            SessionsHostStarter.shared.checkAtOpen { _ in Task { @MainActor in await ThisMacStores.check(.active) } }
-        }
+        if SessionsHostStarter.shared.missing.isEmpty == false { SessionsHostStarter.shared.checkAtOpen() }
     }
 
     // A menu bar app keeps running with no windows.

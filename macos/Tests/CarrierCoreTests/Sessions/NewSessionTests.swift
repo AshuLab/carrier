@@ -44,9 +44,6 @@ private func session(_ id: String, folder: String, base: String? = nil, at: Int,
     var optionAsks: [String] = []
     /// What `agentOptions` lists to invoke.
     var commandsOffered: [String: [ChatCommand]] = [:]
-    /// What `health` answers, and the `refresh` flags it was asked with.
-    var healthReply = HostHealth(git: .ready, gh: .ready, agents: [])
-    var healthAsks: [Bool] = []
     /// What `githubRepos` answers by page (one not listed is an empty last page) and the pages it was asked for.
     var repoPages: [Int: GithubReposPage] = [:]
     var repoCalls: [Int] = []
@@ -150,11 +147,6 @@ private func session(_ id: String, folder: String, base: String? = nil, at: Int,
         throw ControlError.remote(.words("a draft never makes a project"))
     }
     func deletePreview(_ ids: [String]) async throws -> [SessionDeletePreview] { [] }
-    func health(refresh: Bool) async throws -> HostHealth {
-        healthAsks.append(refresh)
-        if let error = refuse["health"] { throw error }
-        return healthReply
-    }
 }
 
 private func cleanRepo(_ folder: String) -> WorkspaceInfo {
@@ -174,7 +166,7 @@ private func cleanRepo(_ folder: String) -> WorkspaceInfo {
 
 @MainActor @Test func anAgentWithNoBinaryIsListedDisabledAndNotInstalledAndTheFirstFoundOneIsChosen() async {
     let model = await draft(FakeChat())
-    #expect(model.agents == [AgentChoice(name: "codex", harness: "codex", state: .missing), AgentChoice(name: "claude", harness: "claude", state: .ready)])
+    #expect(model.agents == [AgentChoice(name: "codex", harness: "codex", available: false), AgentChoice(name: "claude", harness: "claude", available: true)])
     #expect(model.agents.map { $0.note(bundle: english.bundle, locale: english.locale) } == ["not installed", nil])
     #expect(model.agent == "claude")
 }
@@ -1084,162 +1076,34 @@ private let claudeOptions = [
 }
 
 
-// The health: what `agentChoices` and the draft's provider make of it, and the store that asks the host.
+// Which provider the draft offers: the ones the host found.
 
-private func agentHealth(_ states: [String: ToolState]) -> HostHealth {
-    HostHealth(git: .ready, gh: .ready, agents: states.sorted { $0.key < $1.key }.map { .init(name: $0.key, harness: $0.key, state: $0.value) })
-}
-
-@Test func aBlockedProviderGhAndGitOfferTheirFixFromTheList() {
-    let agents = [ChatAgent(name: "work", harness: "claude", found: true), ChatAgent(name: "codex", harness: "codex", found: true), ChatAgent(name: "x'; id", harness: "agy", found: true)]
-    let choices = agentChoices(agents, health: agentHealth(["work": .signedOut, "codex": .missing, "x'; id": .signedOut]))
-    // the harness picks the fix, never the name the person gave the agent
-    #expect(choices.map(\.fix) == [.command(["claude", "auth", "login"]), healthFix(.agent(harness: "codex"), .missing), nil])
-    #expect(agentChoices(agents, health: agentHealth(["work": .ready, "codex": .unknown])).prefix(2).map(\.fix) == [nil, nil])
-}
-
-@MainActor @Test func theModelSaysWhatGhIs() async {
-    let host = FakeChat()
-    host.healthReply = HostHealth(git: .ready, gh: .signedOut, agents: [])
-    let store = HealthStore(host: host)
-    let model = NewSessionModel(host: host, hostId: ServerChoice.thisMacID, health: store, log: { _ in }, sleep: { _ in }, bundle: english.bundle, locale: english.locale)
-    #expect(model.ghState == nil)
-    await store.check(.open)
-    #expect(model.ghState == .signedOut)
-}
-
-@Test func aProviderThatIsMissingOrSignedOutIsListedDisabledWithWhyAndReadyOrUnknownCanBeChosen() {
-    let agents = [ChatAgent(name: "a", harness: "claude", found: true), ChatAgent(name: "b", harness: "codex", found: true), ChatAgent(name: "c", harness: "codex", found: true), ChatAgent(name: "d", harness: "codex", found: true)]
-    let choices = agentChoices(agents, health: agentHealth(["a": .ready, "b": .signedOut, "c": .missing, "d": .unknown]))
-    #expect(choices.map(\.available) == [true, false, false, true])
-    #expect(choices.map { $0.note(bundle: english.bundle, locale: english.locale) } == [nil, "signed out", "not installed", nil])
-}
-
-@Test func withoutAHealthAnAgentIsReadyWhenItsBinaryWasFoundAndMissingWhenItWasNot() {
+@Test func anAgentIsChoosableWhenTheHostFoundItsBinaryAndNotInstalledWhenItDidNot() {
     let agents = [ChatAgent(name: "claude", harness: "claude", found: true), ChatAgent(name: "codex", harness: "codex", found: false)]
-    #expect(agentChoices(agents).map(\.state) == [.ready, .missing])
-    // an agent the health does not list is read the same way
-    #expect(agentChoices(agents, health: agentHealth(["claude": .signedOut])).map(\.state) == [.signedOut, .missing])
+    let choices = agentChoices(agents)
+    #expect(choices.map(\.available) == [true, false])
+    #expect(choices.map { $0.note(bundle: english.bundle, locale: english.locale) } == [nil, "not installed"])
 }
 
-@MainActor @Test func theDraftTakesTheFirstProviderThatIsAvailableAndNeverASignedOutOne() async {
+@MainActor @Test func theDraftTakesTheFirstProviderTheHostFound() async {
     let host = FakeChat()
-    host.agents = [ChatAgent(name: "claude", harness: "claude", found: true), ChatAgent(name: "codex", harness: "codex", found: true)]
-    host.healthReply = agentHealth(["claude": .signedOut, "codex": .ready])
-    let store = HealthStore(host: host)
-    await store.check(.open)
-    let model = NewSessionModel(host: host, hostId: ServerChoice.thisMacID, health: store, log: { _ in }, sleep: { _ in }, bundle: english.bundle, locale: english.locale)
+    host.agents = [ChatAgent(name: "claude", harness: "claude", found: false), ChatAgent(name: "codex", harness: "codex", found: true)]
+    let model = NewSessionModel(host: host, hostId: ServerChoice.thisMacID, log: { _ in }, sleep: { _ in }, bundle: english.bundle, locale: english.locale)
     await model.load()
-    #expect(model.agents.map { $0.note(bundle: english.bundle, locale: english.locale) } == ["signed out", nil])
     #expect(model.agent == "codex")
     #expect(model.noAgentReason == nil)
 }
 
-@MainActor @Test func aProviderThatLosesItsLoginAfterTheDraftOpenedIsLeftForAnAvailableOne() async {
+@MainActor @Test func withNoProviderFoundTheBoxSaysWhyAndSendIsOff() async {
     let host = FakeChat()
-    host.agents = [ChatAgent(name: "claude", harness: "claude", found: true), ChatAgent(name: "codex", harness: "codex", found: true)]
-    let store = HealthStore(host: host)
-    let model = NewSessionModel(host: host, hostId: ServerChoice.thisMacID, health: store, log: { _ in }, sleep: { _ in }, bundle: english.bundle, locale: english.locale)
-    await model.load()
-    await model.choose(folder: "/w/api")
-    model.text = "hello"
-    #expect(model.agent == "claude" && model.canSend)
-    host.healthReply = agentHealth(["claude": .signedOut, "codex": .unknown])
-    await store.check(.active)
-    #expect(model.canSend == false)
-    model.pickAvailableAgent()
-    #expect(model.agent == "codex" && model.canSend)
-}
-
-@MainActor @Test func withNoProviderAvailableTheBoxSaysWhyAndSendIsOff() async {
-    let host = FakeChat()
-    host.agents = [ChatAgent(name: "claude", harness: "claude", found: true), ChatAgent(name: "codex", harness: "codex", found: false)]
-    host.healthReply = agentHealth(["claude": .signedOut, "codex": .missing])
-    let store = HealthStore(host: host)
-    await store.check(.open)
-    let model = NewSessionModel(host: host, hostId: ServerChoice.thisMacID, health: store, log: { _ in }, sleep: { _ in }, bundle: english.bundle, locale: english.locale)
+    host.agents = [ChatAgent(name: "claude", harness: "claude", found: false), ChatAgent(name: "codex", harness: "codex", found: false)]
+    let model = NewSessionModel(host: host, hostId: ServerChoice.thisMacID, log: { _ in }, sleep: { _ in }, bundle: english.bundle, locale: english.locale)
     await model.load()
     await model.choose(folder: "/w/api")
     model.text = "hello"
     #expect(model.agent == nil && model.canSend == false)
-    #expect(model.noAgentReason == "No provider can start a session: claude is signed out, codex is not installed.")
+    #expect(model.noAgentReason == "No provider can start a session: claude is not installed, codex is not installed.")
     #expect(await model.send() == nil && host.calls.isEmpty)
-}
-
-@MainActor @Test func theStoreAsksAfreshWhenTheAppBecomesActiveOrIsAskedToCheckAgainButNotAtOpen() async {
-    let host = FakeChat()
-    let store = HealthStore(host: host)
-    await store.check(.open)
-    await store.check(.active)
-    await store.check(.active)
-    #expect(host.healthAsks == [false, true, true])
-    #expect(store.latest == host.healthReply)
-}
-
-@MainActor @Test func aHostThatRefusesTheHealthIsLoggedAndTheLastAnswerStands() async {
-    let host = FakeChat()
-    var lines: [String] = []
-    let store = HealthStore(host: host, log: { lines.append($0) })
-    await store.check(.open)
-    let answered = store.latest
-    host.refuse["health"] = ControlError.remote(.words("boom"))
-    await store.check(.active)
-    #expect(lines == ["health: boom"] && store.latest == answered && answered != nil)
-}
-
-// Without git: the draft turns off New worktree and says why where the branch would be.
-
-private func gitHealth(_ git: ToolState) -> HostHealth { HostHealth(git: git, gh: .ready, agents: []) }
-
-@MainActor private func draftWithGit(_ git: ToolState?, folder: String) async -> NewSessionModel {
-    let host = FakeChat()
-    host.workspaces[folder] = WorkspaceInfo(folder: folder, branch: "main", defaultBranch: "main", dirty: 2, branches: [.init(name: "main", remote: false)])
-    var store: HealthStore?
-    if let git {
-        host.healthReply = gitHealth(git)
-        store = HealthStore(host: host)
-        await store?.check(.open)
-    }
-    let model = NewSessionModel(host: host, hostId: ServerChoice.thisMacID, health: store, log: { _ in }, sleep: { _ in }, bundle: english.bundle, locale: english.locale)
-    await model.load()
-    await model.choose(folder: folder)
-    return model
-}
-
-@MainActor @Test func withGitMissingTheDraftOffersNoWorktreeAndSaysWhyInsteadOfTheBranch() async {
-    let model = await draftWithGit(.missing, folder: "/w/api")
-    #expect(model.gitMissing && model.offersWorktree == false && model.warning == nil)
-    #expect(model.sentence == "Work in api in the folder (git is missing: no worktree, no branch)")
-    await model.useWorktree(true)
-    #expect(model.worktree == false)
-}
-
-@MainActor @Test func withGitReadyOrUnknownOrNoHealthTheDraftIsAsBefore() async {
-    for git in [ToolState.ready, .unknown, nil] {
-        let model = await draftWithGit(git, folder: "/w/api")
-        #expect(model.gitMissing == false && model.offersWorktree)
-        #expect(model.sentence == "Work in api on the base folder (main)" && model.warning != nil)
-        await model.useWorktree(true)
-        #expect(model.worktree)
-    }
-}
-
-@MainActor @Test func withGhSignedOutTheSheetKeepsTheFolderAndTheNewProjectOpen() async {
-    let host = FakeChat()
-    host.healthReply = HostHealth(git: .ready, gh: .signedOut, agents: [])
-    let store = HealthStore(host: host)
-    await store.check(.open)
-    let model = NewSessionModel(host: host, hostId: ServerChoice.thisMacID, health: store, log: { _ in }, sleep: { _ in }, bundle: english.bundle, locale: english.locale)
-    await model.load()
-    #expect(model.ghState == .signedOut)
-    // a folder and a new project never depend on gh
-    await model.choose(folder: "/w/api")
-    #expect(model.folder == "/w/api" && model.workspaceProblem == nil)
-    model.choose(newProject: "my-idea")
-    #expect(model.newProject == "my-idea")
-    host.healthReply = HostHealth(git: .ready, gh: .unknown, agents: [])
-    await store.check(.active)
-    #expect(model.ghState == .unknown)
 }
 
 // MARK: the plan of a cancelled preparation comes back
@@ -1785,13 +1649,13 @@ private let freshInfo = WorkspaceInfo(
 // A project's defaults for a new session (docs/specs/projects.md, Scope 11): they fill the draft when the project is chosen and win over Settings > Sessions.
 
 /// A draft whose projects file holds `defaults` for `/work/web`; Settings > Sessions says `settings`.
-@MainActor private func draft(defaults: String?, settings: WorkIn = .baseFolder, host given: FakeChat? = nil, health: HealthStore? = nil, loaded: Bool = true) async throws -> NewSessionModel {
+@MainActor private func draft(defaults: String?, settings: WorkIn = .baseFolder, host given: FakeChat? = nil, found: Bool = true, loaded: Bool = true) async throws -> NewSessionModel {
     let host = given ?? FakeChat()
     let carrier = NSTemporaryDirectory() + "carrier-" + UUID().uuidString
     try FileManager.default.createDirectory(atPath: carrier, withIntermediateDirectories: true)
     let extra = defaults.map { #","defaults":\#($0)"# } ?? ""
     try Data(#"{"projects":[{"path":"/work/web","origin":"added"\#(extra)}]}"#.utf8).write(to: URL(fileURLWithPath: carrier + "/projects.json"))
-    host.agents = [ChatAgent(name: "codex", harness: "codex", found: true), ChatAgent(name: "claude", harness: "claude", found: true)]
+    host.agents = [ChatAgent(name: "codex", harness: "codex", found: found), ChatAgent(name: "claude", harness: "claude", found: found)]
     host.workspaces["/work/web"] = WorkspaceInfo(
         folder: "/work/web", branch: "main", defaultBranch: "main",
         branches: [.init(name: "main", remote: false), .init(name: "develop", remote: false), .init(name: "origin/release", remote: true)]
@@ -1799,7 +1663,7 @@ private let freshInfo = WorkspaceInfo(
     host.settings.defaults.workIn = settings
     let projects = projectsModel(CloneHost(writing: carrier), repo: { _ in nil })
     await projects.refresh()
-    let model = NewSessionModel(host: host, hostId: ServerChoice.thisMacID, health: health, ensureHost: { true }, log: { _ in }, sleep: { _ in }, projects: projects, bundle: english.bundle, locale: english.locale)
+    let model = NewSessionModel(host: host, hostId: ServerChoice.thisMacID, ensureHost: { true }, log: { _ in }, sleep: { _ in }, projects: projects, bundle: english.bundle, locale: english.locale)
     if loaded { await model.load() }
     return model
 }
@@ -1867,14 +1731,6 @@ private let freshInfo = WorkspaceInfo(
 
 private let paletteDefaults = #"{"agent":"claude","model":"haiku","workIn":"worktree","baseBranch":"develop","access":{"permissionMode":"acceptEdits"}}"#
 
-/// What the host last said: `git` and each agent's state, so the models built on it see the same health.
-@MainActor private func health(_ host: FakeChat, git: ToolState = .ready, agents: [String: ToolState] = [:]) async -> HealthStore {
-    host.healthReply = HostHealth(git: git, gh: .ready, agents: agents.sorted { $0.key < $1.key }.map { .init(name: $0.key, harness: $0.key, state: $0.value) })
-    let store = HealthStore(host: host)
-    await store.check(.open)
-    return store
-}
-
 @MainActor private func paletteHost() -> FakeChat {
     let host = FakeChat()
     host.offered["claude"] = accessOptions
@@ -1905,25 +1761,14 @@ private let paletteDefaults = #"{"agent":"claude","model":"haiku","workIn":"work
 }
 
 @MainActor @Test func theCommandPaletteRefusesWithTheReasonTheDraftShowsAndSendsNothing() async throws {
-    // no agent can work: signed out
+    // no agent can work: none was found
     let host = paletteHost()
-    let signedOut = try await draft(defaults: paletteDefaults, host: host, health: await health(host, agents: ["claude": .signedOut, "codex": .missing]), loaded: false)
-    let said = await signedOut.startSession(in: "/work/web", host: ServerChoice.thisMacID, text: "hello")
-    #expect(said == .refused(try #require(signedOut.noAgentReason)) && signedOut.noAgentReason?.contains("signed out") == true)
-    // git is missing and the project works in a worktree
-    let gitHost = paletteHost()
-    let noGit = try await draft(defaults: paletteDefaults, host: gitHost, health: await health(gitHost, git: .missing), loaded: false)
-    #expect(await noGit.startSession(in: "/work/web", host: ServerChoice.thisMacID, text: "hello") == .refused(Copy.newSessionGitMissing(bundle: english.bundle, locale: english.locale)))
-    for refused in [host, gitHost] { #expect(refused.plans.isEmpty && refused.calls.contains { $0.hasPrefix("open") } == false) }
+    let none = try await draft(defaults: paletteDefaults, host: host, found: false, loaded: false)
+    let said = await none.startSession(in: "/work/web", host: ServerChoice.thisMacID, text: "hello")
+    #expect(said == .refused(try #require(none.noAgentReason)) && none.noAgentReason?.contains("not installed") == true)
+    #expect(host.plans.isEmpty && host.calls.contains { $0.hasPrefix("open") } == false)
     // the text stays, for the draft
-    #expect(signedOut.text == "hello" && noGit.text == "hello")
-}
-
-@MainActor @Test func theCommandPaletteWithGitMissingStartsAProjectThatWorksInTheBaseFolder() async throws {
-    let host = paletteHost()
-    let model = try await draft(defaults: #"{"agent":"claude","workIn":"baseFolder"}"#, host: host, health: await health(host, git: .missing), loaded: false)
-    #expect(await model.startSession(in: "/work/web", host: ServerChoice.thisMacID, text: "hello") == .started(SessionKey(thisMac: opened)))
-    #expect(host.plans.first?.worktree == nil)
+    #expect(none.text == "hello")
 }
 
 @MainActor @Test func aRefusedOpenIsTheDraftsRefusalInTheCommandPalette() async throws {
@@ -1958,10 +1803,10 @@ private let paletteDefaults = #"{"agent":"claude","model":"haiku","workIn":"work
 // MARK: in Spanish (design/copy/es.json)
 
 /// The same draft as `draft`, saying its words in Spanish.
-@MainActor private func spanishDraft(_ host: FakeChat, health: HealthStore? = nil, projects: String = "/nowhere") async -> NewSessionModel {
+@MainActor private func spanishDraft(_ host: FakeChat, projects: String = "/nowhere") async -> NewSessionModel {
     host.projectsFolder = projects
     let model = NewSessionModel(
-        host: host, hostId: ServerChoice.thisMacID, health: health, ensureHost: { true }, log: { _ in }, sleep: { _ in },
+        host: host, hostId: ServerChoice.thisMacID, ensureHost: { true }, log: { _ in }, sleep: { _ in },
         bundle: spanish.bundle, locale: spanish.locale)
     await model.load()
     await model.openPicker()
@@ -1997,13 +1842,10 @@ private let paletteDefaults = #"{"agent":"claude","model":"haiku","workIn":"work
     #expect(model.sentence.hasSuffix("en la carpeta (proyecto nuevo, aún sin commits: sin worktree)"))
 
     let down = FakeChat()
-    down.agents = [ChatAgent(name: "claude", harness: "claude", found: true), ChatAgent(name: "codex", harness: "codex", found: false), ChatAgent(name: "pi", harness: "pi", found: true)]
-    down.healthReply = agentHealth(["claude": .signedOut, "codex": .missing, "pi": .signedOut])
-    let store = HealthStore(host: down)
-    await store.check(.open)
-    let none = await spanishDraft(down, health: store)
-    #expect(none.agents.map { $0.note(bundle: spanish.bundle, locale: spanish.locale) } == ["sin sesión iniciada", "no instalado", "sin sesión iniciada"])
-    #expect(none.noAgentReason == "Ningún proveedor puede iniciar una sesión: claude está sin sesión iniciada, codex está no instalado, pi está sin sesión iniciada.")
+    down.agents = [ChatAgent(name: "claude", harness: "claude", found: false), ChatAgent(name: "codex", harness: "codex", found: false)]
+    let none = await spanishDraft(down)
+    #expect(none.agents.map { $0.note(bundle: spanish.bundle, locale: spanish.locale) } == ["no instalado", "no instalado"])
+    #expect(none.noAgentReason == "Ningún proveedor puede iniciar una sesión: claude está no instalado, codex está no instalado.")
 }
 
 @MainActor @Test func theSendStepsOfARepositoryAndAWorktreeAreSpanish() async {

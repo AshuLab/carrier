@@ -9,11 +9,9 @@ public enum PaletteStart: Equatable {
 
 extension NewSessionModel {
     /// Why this draft would not start a session now, in the words the draft shows under its Send button and in its notices; nil when nothing stops it.
-    /// A project that works in a worktree stops when `git` is missing: the draft would fall back to the base folder, the palette will not choose that for the person.
     public var startBlocker: String? {
         if noHostAnswers { return noHostNotice }
         if let reason = noAgentReason { return reason }
-        if gitMissing, workspace?.offersWorktree == true, (projectDefaults.workIn ?? workIn) == .newWorktree { return gitMissingReason(bundle: bundle, locale: locale) }
         return canSend ? nil : Copy.newSessionSendHelp(bundle: bundle, locale: locale)
     }
 

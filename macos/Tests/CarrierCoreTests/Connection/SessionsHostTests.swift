@@ -214,17 +214,6 @@ private func hello(protocol version: Int = 1) -> String {
     await #expect(throws: ControlError.remote(Refusal(code: "github.noAnswer", text: "GitHub did not answer; check \"gh auth status\""))) { try await host.githubRepos(page: 3) }
 }
 
-@Test func theHealthReplyIsDecodedAndAStateItDoesNotKnowReadsAsUnknown() async throws {
-    let server = TestServer { connection in
-        connection.send(hello())
-        guard let id = connection.readRequestId() else { return }
-        connection.send("{\"id\":\(id),\"ok\":true,\"data\":{\"git\":\"ready\",\"gh\":\"signedOut\",\"agents\":[{\"name\":\"claude\",\"harness\":\"claude\",\"state\":\"missing\"},{\"name\":\"codex\",\"harness\":\"codex\",\"state\":\"asleep\"}]}}\n")
-    }
-    defer { server.stop() }
-    let host = SessionsClient(socketPath: { server.path })
-    #expect(try await host.health(refresh: true) == HostHealth(git: .ready, gh: .signedOut, agents: [.init(name: "claude", harness: "claude", state: .missing), .init(name: "codex", harness: "codex", state: .unknown)]))
-}
-
 @Test @MainActor func theProvidersStoreHoldsTheReplyOfAHostAndSaysWhyOtherwise() async throws {
     let fixtures = testPaths().fixtures.path
     let fixture = try FixtureServer(fixtures: fixtures)

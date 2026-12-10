@@ -62,9 +62,6 @@ struct NewSessionView: View {
             default: break
             }
         }
-        // the health arrives after the draft opened, or changes when the app comes back active: the provider follows what can be chosen
-        // `git` goes missing while a worktree is chosen: back to the current folder
-        .onChange(of: model.gitMissing) { Task { await model.useWorktree(false) } }
         // a host that connects, or stops answering, changes where a draft whose host was not picked starts
         .onChange(of: answeringHosts) { model.hostsChanged() }
         .onChange(of: model.agents) {
@@ -73,10 +70,9 @@ struct NewSessionView: View {
         }
     }
 
-    /// What the draft says is wrong before anything is sent: no host answering, the provider, `git`.
+    /// What the draft says is wrong before anything is sent: no host answering.
     @ViewBuilder private var notices: some View {
         if model.noHostAnswers { ProblemNotice(sentences: model.noHostNotice) }
-        if model.gitMissing { HealthFixButton(tool: .git, state: .missing) }
     }
 
     /// The hosts that answer now, in the registry's order: what the draft's host rule reads.

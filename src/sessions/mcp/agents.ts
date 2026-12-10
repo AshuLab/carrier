@@ -5,11 +5,11 @@ import { createScopedLogger } from '@ashulab/universal-logger';
 
 const log = createScopedLogger('sessions');
 
-/** The configured agents with their state, the level each would have as a child of the calling session and, when asked, what each one's harness lists as models and reasoning efforts. */
+/** The configured agents, the level each would have as a child of the calling session and, when asked, what each one's harness lists as models and reasoning efforts. */
 export const agents = defineTool({
   name: 'agents',
   description:
-    'Lists the configured chat agents: each one\'s name, harness, whether it is found, its state, and childLevel, the permission level (0 reads only, 1 changes and asks before each change, 2 edits without asking, 3 acts with no check, the auto mode of Claude only) it would run at as a child of this session. ' +
+    'Lists the configured chat agents: each one\'s name, harness, whether it is found, and childLevel, the permission level (0 reads only, 1 changes and asks before each change, 2 edits without asking, 3 acts with no check, the auto mode of Claude only) it would run at as a child of this session. ' +
     'When this session may not delegate (its options are off the permission scale, or its harness is too old), or an agent runs on a harness with no permission levels (Antigravity), notOffered says why and there is no childLevel. ' +
     'Pass models: true to also get each agent\'s models and reasoning efforts; it starts each agent briefly, so it is slower.',
   access: 'readsAsSession',
@@ -18,13 +18,12 @@ export const agents = defineTool({
     const caller = sessions.snapshot(sessionId);
     const notOffered = sessions.delegationRefusal(sessionId);
     const callerLevel = notOffered === undefined && isScaleHarness(caller.harness) ? levelOf(caller.harness, caller.options) : undefined;
-    const health = await sessions.health();
     return {
       agents: await Promise.all(
         sessions.agents().map(async ({ name, harness, found }) => {
           const level = callerLevel !== undefined && isScaleHarness(harness) ? childOptions(harness, sessions.agentOptions(name), callerLevel).level : undefined;
           const offered = models ? await listModels(sessions.offer, name, found) : {};
-          return { name, harness, found, state: health.agents.find((verdict) => verdict.name === name)?.state ?? 'unknown', ...(level !== undefined && { childLevel: level }), ...(notOffered !== undefined && { notOffered }), ...(notOffered === undefined && !isScaleHarness(harness) && { notOffered: `Sessions on ${harnessLabel(harness)} cannot delegate` }), ...offered };
+          return { name, harness, found, ...(level !== undefined && { childLevel: level }), ...(notOffered !== undefined && { notOffered }), ...(notOffered === undefined && !isScaleHarness(harness) && { notOffered: `Sessions on ${harnessLabel(harness)} cannot delegate` }), ...offered };
         }),
       ),
     };

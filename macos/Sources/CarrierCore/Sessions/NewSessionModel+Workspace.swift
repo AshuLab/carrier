@@ -119,7 +119,7 @@ extension NewSessionModel {
 
     public var sentence: String {
         return workSentence(
-            folder: folder, workspace: workspace, worktree: worktree ? (worktreeName, startPoint?.ref) : nil, gitMissing: gitMissing, bundle: bundle, locale: locale)
+            folder: folder, workspace: workspace, worktree: worktree ? (worktreeName, startPoint?.ref) : nil, bundle: bundle, locale: locale)
     }
 
     /// What `sentence` says after "Work in <workspace>": the words the view puts after the chips it draws for those.
@@ -133,26 +133,20 @@ extension NewSessionModel {
     /// The branch the folder will be switched to when the message is sent: the person picked one other than the checked-out one and
     /// asked for no worktree (a worktree is cut from the pick and changes no folder). Nil when the folder keeps its branch.
     public var branchChange: (from: String, to: String)? {
-        guard worktree == false, gitMissing == false, let workspace, workspace.git, workspace.bare == false, let to = picked, to != workspace.branch else { return nil }
+        guard worktree == false, let workspace, workspace.git, workspace.bare == false, let to = picked, to != workspace.branch else { return nil }
         return (workspace.branch ?? Copy.newSessionDetachedHead(bundle: bundle, locale: locale), to)
     }
 
     /// The line under the sentence: the uncommitted files of the base folder, which a worktree would keep out of the agent's way; when the
     /// branch is to change, that this step will fail (sending is still allowed).
     public var warning: String? {
-        guard worktree == false, gitMissing == false, let workspace else { return nil }
+        guard worktree == false, let workspace else { return nil }
         guard branchChange != nil else { return uncommittedWarning(workspace, bundle: bundle, locale: locale) }
         guard workspace.dirty > 0 else { return nil }
         return Copy.newSessionBranchChangeWarning(count: workspace.dirty, bundle: bundle, locale: locale)
     }
 
-    /// What the host last said of `gh`; nil while it has not said (an older host, or none yet).
-    public var ghState: ToolState? { health?.latest?.gh }
-
-    /// The health says `git` is missing (`unknown`, or no health at all, switches nothing off).
-    public var gitMissing: Bool { health?.latest?.git == .missing }
-
-    public var offersWorktree: Bool { workspace?.offersWorktree == true && gitMissing == false }
+    public var offersWorktree: Bool { workspace?.offersWorktree == true }
 
     /// The picker's lists for the chosen folder.
     public func picker(query: String, now: Date = Date()) -> BranchPicker? { workspace.map { branchPicker($0, query: query, now: now, unreachable: unreachable, bundle: bundle, locale: locale) } }

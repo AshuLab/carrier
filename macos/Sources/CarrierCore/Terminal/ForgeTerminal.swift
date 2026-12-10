@@ -17,9 +17,14 @@ public func forgeCommand(_ verb: String) throws -> [String] {
     }
 }
 
-/// Opens Terminal on `agent-forge add`, through the same one-use script as a health fix.
+/// The one-use script of the Forge command: it removes itself, then runs the command in an interactive login shell (the user's PATH), each word quoted.
+public func forgeScript(_ command: [String], path: String) -> String {
+    "#!/bin/zsh -il\nrm -f -- \(shellQuote(path))\n\(command.map(shellQuote).joined(separator: " "))\n"
+}
+
+/// Opens Terminal on `agent-forge add`, through `forgeScript`.
 @discardableResult
 public func createBotInTerminal(opener: TerminalOpener, directory: String = NSTemporaryDirectory()) throws -> URL {
     let command = try forgeCommand("add")
-    return try openScript({ fixScript(command, path: $0) }, opener: opener, directory: directory)
+    return try openScript({ forgeScript(command, path: $0) }, opener: opener, directory: directory)
 }

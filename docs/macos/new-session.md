@@ -37,7 +37,7 @@ If no host answers, the view says so in words and cannot send.
 That is one pure function, `newSessionHost(selected:lastUsed:hosts:)` (`CarrierCore/Sessions/NewSessionHost.swift`), applied by `NewSessionModel.opened(from:)` (hooked through `WindowShell.newSessionOpening`) and again by `hostsChanged()` when a host starts or stops answering.
 The host select of the "Choose where to work" sheet changes the host of that draft and no other (`NewSessionModel.choose(host:)`); the draft resets its workspace, agents and options for the new host and sends the files already attached to it again.
 The host is remembered as the last one only when a session is actually started there.
-Each draft owns its host (`DraftHost`: its client, projects, health and the check that the host is ready), and the command palette's draft is a separate one.
+Each draft owns its host (`DraftHost`: its client, projects and the check that the host is ready), and the command palette's draft is a separate one.
 A start on a host that does not answer is refused in words; for This Mac the app makes sure the local service runs first (`SessionsHostStarter.ensureRunning(host:)`), and for any other host it only checks that the connection answers (`checkRemote`).
 The session key after a start is built from the host the start used.
 
@@ -59,15 +59,12 @@ Deleting the session does not undo the clone, and the repository is not made wat
 
 The form for a new project, a folder chosen for a session and a project's defaults are in [projects](projects.md#a-new-project).
 
-## When a tool is missing or signed out
+## Which provider can be chosen
 
-With the host's `gh` `missing` or `signedOut` the sheet lists the projects and Open a folder… and New project… as ever, and where the repositories would be it shows the fix button, since the host cannot list or read them; `ready` and `unknown` leave the sheet as it was (`NewSessionTests`; the sheet's view has no automated test).
-The agent chip lists the configured agents; one that is missing is disabled with "not installed" and one that is signed out with "signed out", while `ready` and `unknown` can be chosen.
-The states are the sessions service's `health` reply (`HostHealth`: `git`, `gh` and each agent as `ToolState` `ready`, `missing`, `signedOut` or `unknown`), which the app asks for (`HealthStore`, one for the app) when it opens once the host answers, when it becomes active again and on an explicit refresh (`HealthMoment`; opening takes the host's answer kept for thirty seconds, the other two ask for a fresh one); until the host has answered (or when it could not) an agent whose binary was found is `ready` and one that was not is `missing` (`agentChoices`).
-The draft takes the first available provider and never preselects a blocked one (`pickAvailableAgent`, run again when the states change); when none is available the box says why (`noAgentReason`) and Send is off.
-With `git` `missing` (`NewSessionModel.gitMissing`; `ready`, `unknown` or no health change nothing) the draft offers no New worktree and, where the folder's branch would be, the sentence says "in the folder (git is missing: no worktree, no branch)" (`workSentence(gitMissing:)`), with no uncommitted-files line; a worktree already chosen goes back to the current folder.
-Each reason that Carrier can fix offers its fix (`CarrierCore/Health/HealthFix.swift`): the fixed list `healthFix` is data keyed by what failed (a provider's harness and state, `gh`, `git`), with `claude auth login`, `codex login` and `gh auth login` for a signed-out `claude`, `codex` and `gh`, `xcode-select --install` for a missing `git`, and, for a missing `claude`, `codex` or `gh`, no command but its installation page; the button (`Carrier/Features/Health/HealthFixButton.swift`) names the command and `fixInTerminal` opens Terminal on it with the app's one-use script (`openScript`) and opener (`TerminalOpener`), each word quoted; what a probe or the host returned (a name, a harness) is never part of a command, and a harness the list does not name has no fix.
-The button shows in the draft under the box (a provider that is blocked, and `git` missing) and in the workspace sheet where the repositories would be (`gh`); coming back from Terminal re-checks the health (`HealthMoment.active`) and the reason goes when the state is `ready`.
+The agent chip lists the configured agents; one the host did not find is disabled with "not installed", and the others can be chosen (`agentChoices`, from `found` in the host's `agents` reply).
+Nothing checks whether a provider is signed in or whether `git` or `gh` are there: a signed-out agent starts and fails with its own error, and the draft offers New worktree whenever the host says the folder can have one.
+The draft takes the first available provider (`pickAvailableAgent`); when none is available the box says why (`noAgentReason`) and Send is off.
+The workspace sheet lists the projects, Open a folder… and New project… as ever; when the host cannot list repositories (`gh` missing or signed out there) it says so in the host's own words, with no button to fix it.
 
 ## The folder, the branch and the worktree
 

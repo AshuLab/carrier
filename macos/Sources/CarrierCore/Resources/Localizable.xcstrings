@@ -30476,57 +30476,6 @@
         }
       }
     },
-    "healthFixHelp": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Opens Terminal and runs this command"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Abre Terminal y ejecuta este comando"
-          }
-        }
-      }
-    },
-    "healthInstallPage": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Installation page"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Página de instalación"
-          }
-        }
-      }
-    },
-    "healthTerminalFailed": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Could not open Terminal."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No se pudo abrir Terminal."
-          }
-        }
-      }
-    },
     "hostAttention": {
       "extractionState": "manual",
       "localizations": {
@@ -33909,40 +33858,6 @@
         }
       }
     },
-    "newSessionAgentSignedOut": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "signed out"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "sin sesión iniciada"
-          }
-        }
-      }
-    },
-    "newSessionAgentUnavailable": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "unavailable"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "no disponible"
-          }
-        }
-      }
-    },
     "newSessionBadgeCheckedOut": {
       "extractionState": "manual",
       "localizations": {
@@ -34642,23 +34557,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "desde"
-          }
-        }
-      }
-    },
-    "newSessionGitMissing": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "git is missing: no worktree, no branch"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Falta git: sin worktree y sin rama"
           }
         }
       }
@@ -35976,23 +35874,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Trabaja en %1$@ en la carpeta base (%2$@)"
-          }
-        }
-      }
-    },
-    "newSessionWorkGitMissing %@ %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Work in %1$@ in the folder (%2$@)"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Trabaja en %1$@ en la carpeta (%2$@)"
           }
         }
       }
@@ -38900,6 +38781,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Paso %1$lld de %2$lld"
+          }
+        }
+      }
+    },
+    "onboardingTerminalFailed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not open Terminal."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo abrir Terminal."
           }
         }
       }
@@ -44361,23 +44259,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sigue Ajustes > Sesiones."
-          }
-        }
-      }
-    },
-    "projectsGhOnHost %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The sign-in is on %1$@, not on this Mac: run it there."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El inicio de sesión es de %1$@, no de esta Mac: ejecútalo allí."
           }
         }
       }
@@ -80377,23 +80258,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@ no pudo reanudar esa conversación"
-          }
-        }
-      }
-    },
-    "text.agent.signedOut %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The agent \"%1$@\" is signed out"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El agente \"%1$@\" ha cerrado sesión"
           }
         }
       }

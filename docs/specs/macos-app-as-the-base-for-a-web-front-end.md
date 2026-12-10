@@ -169,7 +169,7 @@ The reply keeps today's shape and adds two keys, so an app that predates the cod
 **The other texts.**
 Each field that carries a person's text keeps its words and gains a sibling `code` and `params`: a doctor check's `detail` and `fix` (`src/doctor/doctor.ts`, `fixes.ts`, about 25 details), a chat notice (9 in `sessions.ts`), a preparation step's `detail` (29 `stepEvent` and `failStep`), the reason an epic needs a human (15 `toNeedsHuman`; its kind is already a code), a provider's `problem` (`src/sessions/providers.ts`) and a usage `message` (`src/usage`).
 What is stored before it is shown stores its code too: a failed preparation step, a clone's `error`, a notice and a cleanup's `skipped.reason` in the chat's events, so a text read back later is still translatable; an event stored before this change has no code and shows its words.
-The chat's `health` request already answers codes (`ToolState`) and stays.
+The chat's `health` request answered codes (`ToolState`); it was removed in 2026-12 ([ADR 0085](../adr/app/0085-carrier-no-longer-checks-the-health-of-the-machine-after-the-first-run.md)).
 
 **Who reads a text to decide.**
 Code that branches on what a text says branches on its code: in the app `Resume.swift` (`ResumeRefusal`'s raw values are the engine's words), `isRepoNotVisible` (`ProjectSheet`), `signInLine` (`ChatConversation`), `WatchingList.refusalBanner`, the doctor checks named by text (`RepoChecks`, `HealthRows`) and the usage messages matched by text (`UsagePage`); in Node `control/epic.ts` (`startsWith('review limit')`) and `orchestration/engine.ts`; in the CLI `status`, `recover` and `restart`.

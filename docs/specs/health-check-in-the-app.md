@@ -1,8 +1,11 @@
 # The app checks that Carrier has what it needs
 
-Status: implemented (v0.1.0)
+Status: implemented (v0.1.0); removed by [ADR 0085](../adr/app/0085-carrier-no-longer-checks-the-health-of-the-machine-after-the-first-run.md) (the Settings Health page earlier, in 0.30.0, and the rest now)
 
-Note (2026-12): the Settings Health page and its doctor part (the engine's checks drawn in the app, `listDoctorChecks`) were removed. Only the sessions service's `health` request and the fix buttons of the New session draft remain. The rest of this spec is kept as written.
+Note (2026-12): the Settings Health page and its doctor part (the engine's checks drawn in the app, `listDoctorChecks`) were removed first.
+Then [ADR 0085](../adr/app/0085-carrier-no-longer-checks-the-health-of-the-machine-after-the-first-run.md) removed the rest: the sessions service's `health` request, the fix buttons of the New session draft and the `state` of the MCP tools' agents.
+The first-run onboarding ([ADR 0083](../adr/app/0083-the-first-run-is-a-full-window-onboarding-that-marks-itself-done-on-skip.md)) is where Carrier checks git, `gh` and the agents now.
+Nothing below holds today; it is kept as history.
 
 ## Problem
 

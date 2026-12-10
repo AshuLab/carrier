@@ -8,9 +8,6 @@ A setting lives in one level and no process runs on another's, except the accoun
 The sessions service starts with none of its files and with an `engine.json` that does not pass its schema; the engine needs its own `engine.json`.
 _Avoid_: settings file (there are two files and the preferences), global config.
 
-**Health check** - The app's answer to "does this host have what a session needs?": the sessions service's `health` request says, for `git`, `gh` and the CLI of each agent, whether it is ready, missing, signed out or unknown, and the New session draft switches off what a failure breaks, with its reason and a fix button.
-_Avoid_: doctor (that is the command that validates an engine's config), diagnostics, setup (that is the wizard that creates the config).
-
 **Config owner** - The process that reads and writes a config file at the top of the Carrier folder, answers the requests about it (the list of skills, creating one) and applies a change to it at once: the sessions service, for all four files (`engine.json`, `sessions.json`, `projects.json` and `providers.json`), with the engine stopped or running.
 After a write to `engine.json` it asks the engine to `reload` if one answers; the engine only reads the file and never needs the host.
 A front-end sends the change to the host; when none runs, `carrier config` writes it with the same Node code ([0053](../adr/config/0053-a-carrier-config-file-has-one-owner-process-and-a-front-end-writes-it-through-that-process.md), [0067](../adr/config/0067-the-chat-host-owns-every-config-file-and-the-engine-only-reads-engine-json.md)).

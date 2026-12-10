@@ -70,7 +70,7 @@ Specs of one area that build on each other are listed oldest first.
 
 ## macOS app: settings
 
-- [health-check-in-the-app](health-check-in-the-app.md): the app checks that Carrier has what it needs. Implemented (v0.1.0); the Settings Health page was removed (2026-12).
+- [health-check-in-the-app](health-check-in-the-app.md): the app checks that Carrier has what it needs. Implemented (v0.1.0); the Settings Health page was removed (2026-12) and the rest by [ADR 0085](../adr/app/0085-carrier-no-longer-checks-the-health-of-the-machine-after-the-first-run.md).
 - [settings-app-group](settings-app-group.md): Settings gets groups, with an App group and a Legacy group. Implemented (v0.1.3).
 - [providers-in-settings](providers-in-settings.md): the Providers page and `providers.json`. Implemented (v0.2.0).
 - [repos-in-settings](repos-in-settings.md): the Repos page. Implemented (v0.2.0).

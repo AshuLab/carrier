@@ -45,7 +45,8 @@ Everything is named in English and Spanish, as the rest of the app.
 - *App*: Keep the Mac awake for one hour, Dictate now, Switch light and dark theme.
 
 **What it must not skip.**
-A new session started from the palette must stop for the same reasons the draft does: an agent that is missing or signed out, an older host, `git` missing for a worktree.
+A new session started from the palette must stop for the same reasons the draft does: an older host, and the draft's own blockers (no agent offered by the host).
+It does not look at whether an agent is signed in or `git` is there: that is the first-run onboarding's, and an agent that cannot start fails with its own error ([ADR 0085](../adr/app/0085-carrier-no-longer-checks-the-health-of-the-machine-after-the-first-run.md)).
 It shows the reason in the palette, as the draft shows it under its Send button, and sends nothing.
 
 **Where it lives.**
@@ -77,7 +78,7 @@ What lost:
 11. → on Sessions or Terminal lists them inside the palette, grouped as the sidebar groups them, filterable by typing.
 12. New session lists the projects, last used first, and then asks for the first message.
 13. A first message with text and Return starts the session with the project's defaults; an empty one, or ⌘↵, opens the draft with the project chosen.
-14. When the agent is missing or signed out, the host is older, or `git` is missing for a worktree, the first message step shows that reason and starts nothing; a draft being written stays as it was.
+14. When the host is older or the draft has a blocker of its own (no agent offered), the first message step shows that reason and starts nothing; a draft being written stays as it was.
 15. ⌘↵ on a project row goes to the first message step of that project.
 16. New terminal opens a standalone terminal, and asks standalone or which group only when groups exist.
 17. The actions on the open session and on the open terminal are listed only while one is open, and each does what its menu item or key does today.
@@ -105,9 +106,9 @@ Both jumps already exist and need no new plumbing: `WindowController.showSetting
 Going to a row inside a page (its anchor scroll) lives in the Settings window's navigator and is not reachable from outside, so the palette goes to pages only.
 
 **The first message.**
-The palette builds its own `NewSessionModel`, constructed the way the app's one draft is, with the same host and health, and sends through it: `choose(folder:)` applies the project's defaults through the path the draft uses, the text is set, and `send()` builds the `SessionPlan` and returns the session id for the caller to select.
+The palette builds its own `NewSessionModel`, constructed the way the app's one draft is, with the same host, and sends through it: `choose(folder:)` applies the project's defaults through the path the draft uses, the text is set, and `send()` builds the `SessionPlan` and returns the session id for the caller to select.
 It does not drive the app's draft instance, because `send()` blanks the draft and `reopen()` clears its workspace, which would wipe a message he is writing.
-There is no function that returns a blocker, so the palette composes the reason from the same properties the sheet does (`canSend`, then `olderHostNotice`, then `noAgentReason`; with `git` missing the model offers no worktree and forces it off), so the two cannot say different things.
+There is no function that returns a blocker, so the palette composes the reason from the same properties the sheet does (`canSend`, then `olderHostNotice`, then `noAgentReason`), so the two cannot say different things.
 An empty message or ⌘↵ does not send: it calls `PanelModel.startNewSession(in:)`, which opens the draft with the folder chosen, as ⌘N plus a project does today.
 
 **Copy and docs.**
@@ -118,7 +119,7 @@ Every title, group, step and message is a copy key in English and Spanish (`desi
 
 - Stories 3 to 13, 15 to 18: the pure palette model, tested in `Tests/CarrierCoreTests/Palette/` the way `SettingsIndexTests` tests the index, with fixture sessions, terminals and projects, in both languages, asserting the rows, their order and keys, the steps, and which actions are offered for each open view.
   Story 10's test asserts the place a project row opens, `SettingsPlace(.projects, [path])`.
-- Stories 12 to 14: `NewSessionTests`, with its `FakeChat`: a palette-owned model sends the plan with the project's defaults (`host.plans`), refuses with each blocker's reason (`canSend`, `noAgentReason`, `olderHostNotice`, `gitMissing`), and a second model standing for the draft is left as it was.
+- Stories 12 to 14: `NewSessionTests`, with its `FakeChat`: a palette-owned model sends the plan with the project's defaults (`host.plans`), refuses with each blocker's reason (`canSend`, `noAgentReason`, `olderHostNotice`), and a second model standing for the draft is left as it was.
 - Stories 1, 19 and 20: `ShortcutsTests` (the default list, no default taken twice, reserved keys), `ShellTitlesTests` (the title in both languages), `WindowShellTests` (`shortcutAction` for ⌘P, and the request `perform` raises), `MainMenuShortcutsTests` for the terminal actions' keys, and `CarrierTerminalStoreTests` with a case that the store does not take ⌘P (`handleKeyDownEvent` returns the event).
 - Story 2 and the overlay itself: no automated test.
   The repo has no view tests, and the focus passing between the window monitor, the terminal and SwiftUI cannot be observed from a unit test; they are checked in the real app, following `macos-ui-change` and the `--smoke-window` report.

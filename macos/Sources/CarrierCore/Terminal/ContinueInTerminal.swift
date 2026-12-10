@@ -2,7 +2,7 @@ import Foundation
 
 // Continue in Terminal (docs/adr/0007, docs/research/interactive-resume.md): the engine's descriptor is validated against
 // allowlists and every value is single-quoted. Epic Continue in Terminal runs `cd '<folder>' && <harness> ...` inside Carrier's
-// embedded terminal drawer with failing closed on directory or exit errors; Health/Forge flows still open one-use 0700 scripts.
+// embedded terminal drawer with failing closed on directory or exit errors; the onboarding and Forge flows still open one-use 0700 scripts.
 
 public enum ResumeRejection: Error, Equatable {
     case unknownHarness
@@ -109,7 +109,7 @@ public enum ContinueError: Error, Equatable {
 }
 
 /// Writes `script(path)` as a one-use file (mode 0700, unpredictable name, created exclusively) in `directory` and asks `opener` to open
-/// it; the file is deleted again if it cannot be opened. Shared by Health fixes (`fixInTerminal`) and Forge login (`ForgeTerminal`).
+/// it; the file is deleted again if it cannot be opened. Shared by the onboarding commands (`onboardingInTerminal`) and Forge login (`ForgeTerminal`).
 func openScript(_ script: (String) -> String, opener: TerminalOpener, directory: String) throws -> URL {
     let path = (directory as NSString).appendingPathComponent("carrier-\(UUID().uuidString).command")
     let descriptorNumber = open(path, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW, 0o700)

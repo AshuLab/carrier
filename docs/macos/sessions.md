@@ -159,7 +159,7 @@ The conversation of a session, changing its agent and the context and limits bes
 ## How the app reads the sessions service
 
 `SessionsLink` (`CarrierCore/Connection/SessionsLink.swift`) is the one reader of a sessions service, one per address (`SessionsLink.link(for:)`; the address is its Unix socket for the local connection or its WebSocket for the remote one, [ADR 0069](../adr/server/0069-the-app-reaches-a-server-through-an-async-transport-and-a-connection-that-does-not-know-which-one.md)), and `SessionsClient` goes through it for what the app asks again and again: `list`, a conversation's `events`, the hello (`hello()`) and the sessions' updates (`sessionUpdates()`).
-Everything else (`send`, `resume`, `usage`, a clone, `health`...) is an action and keeps one connection per request, as before.
+Everything else (`send`, `resume`, `usage`, a clone...) is an action and keeps one connection per request, as before.
 The host answers a connection one request at a time, so only requests that return at once go over the kept connection.
 Two costs are known and accepted.
 A host that is wedged (it takes the connection and does not answer) holds the requests queued behind the first one: each pays up to its own 5 s timeout in turn, which drops the connection, so with N open conversations the last poll of a round waits about 5N s.

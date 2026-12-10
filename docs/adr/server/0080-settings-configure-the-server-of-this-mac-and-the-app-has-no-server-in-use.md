@@ -1,6 +1,6 @@
 # 0080 - Settings configure the server of This Mac, and the app has no server in use
 
-- Status: accepted
+- Status: accepted; the health a draft asked of its host is removed by [0085](../app/0085-carrier-no-longer-checks-the-health-of-the-machine-after-the-first-run.md)
 - Date: 2026-12-08
 
 ## Context

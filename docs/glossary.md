@@ -9,7 +9,7 @@ Read this index, then open only the topic that holds the term.
 
 **agents** ([glossary/agents.md](glossary/agents.md)): Caller agent, Harness, Model provider, Account, GitHub profile, Orchestrator's profile, Author, Reviewer, Subagent, Separate identities, Shared identity, Persona, Signature, Agent option, Failover, Failover step, Role, Text generator
 
-**config** ([glossary/config.md](glossary/config.md)): Carrier folder, Config level, Health check, Config owner
+**config** ([glossary/config.md](glossary/config.md)): Carrier folder, Config level, Config owner
 
 **sessions** ([glossary/sessions.md](glossary/sessions.md)): Session, Sessions service, Chat runner, Chat event, User session, New session draft, Preparation, Session lifecycle, Sessions MCP, Toolkit, Tool access level, MCP token, Agent switch, Handoff, Child session, Delegation, Permission level, Turn, Background task, Agent work, Background process, Fork, Turn snapshot
 

@@ -89,8 +89,6 @@ public protocol SessionsHost {
     /// folder. Refused in words for a name that is not a plain folder name, a folder that is already there or a parent inside Carrier's own folders, and nothing is
     /// written then.
     func newProject(_ name: String, into parent: String?) async throws -> String
-    /// The state of `git`, `gh` and each chat agent on the host's machine; `refresh` skips the answer the host kept for thirty seconds.
-    func health(refresh: Bool) async throws -> HostHealth
     /// The accounts of `providers.json` with their state, the harnesses found with no account and the local servers with their models; a file
     /// that does not match answers `problem`.
     func providers() async throws -> HostProviders

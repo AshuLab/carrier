@@ -145,14 +145,12 @@ public func defaultStartBranch(_ info: WorkspaceInfo) -> String? {
 
 /// What the sentence says: "Work in web on the base folder (main)", or in a new worktree, or why it cannot be one. `workspace` is nil
 /// while the host has not said what the folder is; `worktree` is the chosen name and branch ("…" while the branch is not chosen).
-/// `gitMissing` (the health says so) says why there is no branch and no worktree, whatever the host could read of the folder.
 public func workSentence(
-    folder: String?, workspace: WorkspaceInfo? = nil, worktree: (name: String, from: String?)? = nil, gitMissing: Bool = false,
+    folder: String?, workspace: WorkspaceInfo? = nil, worktree: (name: String, from: String?)? = nil,
     bundle: Bundle? = nil, locale: Locale = .current
 ) -> String {
     guard let folder else { return Copy.newSessionWorkNoFolder(bundle: bundle, locale: locale) }
     let name = URL(fileURLWithPath: folder).lastPathComponent
-    guard gitMissing == false else { return Copy.newSessionWorkGitMissing(name: name, reason: gitMissingReason(bundle: bundle, locale: locale), bundle: bundle, locale: locale) }
     guard let workspace else { return Copy.newSessionWorkBase(name: name, bundle: bundle, locale: locale) }
     guard workspace.git else { return Copy.newSessionWorkNotGit(name: name, bundle: bundle, locale: locale) }
     guard workspace.bare == false else { return Copy.newSessionWorkBare(name: name, bundle: bundle, locale: locale) }
@@ -160,9 +158,6 @@ public func workSentence(
     if let worktree { return Copy.newSessionWorkWorktree(name: name, branch: worktreeBranchPrefix + worktree.name, from: worktree.from ?? "…", bundle: bundle, locale: locale) }
     return Copy.newSessionWorkBaseBranch(name: name, branch: workspace.branch ?? Copy.newSessionDetachedHead(bundle: bundle, locale: locale), bundle: bundle, locale: locale)
 }
-
-/// Why there is no New worktree and no branch to show while `git` is missing.
-public func gitMissingReason(bundle: Bundle? = nil, locale: Locale = .current) -> String { Copy.newSessionGitMissing(bundle: bundle, locale: locale) }
 
 /// The line under the sentence when the base folder has uncommitted changes: how many, and that a worktree keeps them out of the agent's way.
 public func uncommittedWarning(_ workspace: WorkspaceInfo, bundle: Bundle? = nil, locale: Locale = .current) -> String? {

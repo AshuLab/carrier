@@ -6,36 +6,26 @@ import Observation
 // until that message is sent. What the sentence says about the branch, uncommitted changes, non-git folders and the new worktree
 // is in WorktreeChoice.swift; the model asks the host what the folder is and drives the worktree's name and branch.
 
-/// An entry of the agent chip's menu: one that is missing or signed out is listed, disabled, with why ("not installed", "signed out").
+/// An entry of the agent chip's menu: one the host did not find is listed, disabled, with why ("not installed").
 public struct AgentChoice: Equatable {
     public let name: String
     public let harness: String
-    public let state: ToolState
-    public var available: Bool { state.blocks == false }
-    /// What to do about it: the fixed list's command or installation page for this provider in this state.
-    public var fix: HealthFix? { healthFix(.agent(harness: harness), state) }
+    /// The host found the agent's binary.
+    public let available: Bool
     public func note(bundle: Bundle? = nil, locale: Locale = .current) -> String? {
-        switch state {
-        case .missing: Copy.newSessionAgentMissing(bundle: bundle, locale: locale)
-        case .signedOut: Copy.newSessionAgentSignedOut(bundle: bundle, locale: locale)
-        case .ready, .unknown: nil
-        }
+        available ? nil : Copy.newSessionAgentMissing(bundle: bundle, locale: locale)
     }
 }
 
-/// The host's agents with the state each is in: the health's when the host said one, else as before this check existed (the binary found
-/// is `ready`, not found is `missing`).
-public func agentChoices(_ agents: [ChatAgent], health: HostHealth? = nil) -> [AgentChoice] {
-    agents.map { agent in
-        let state = health?.agents.first { $0.name == agent.name }?.state ?? (agent.found ? .ready : .missing)
-        return AgentChoice(name: agent.name, harness: agent.harness, state: state)
-    }
+/// The host's agents, each choosable when the host found its binary.
+public func agentChoices(_ agents: [ChatAgent]) -> [AgentChoice] {
+    agents.map { AgentChoice(name: $0.name, harness: $0.harness, available: $0.found) }
 }
 
 /// The draft: loads what it offers, and `send()` opens the session with one request that carries the plan and the first message.
 @MainActor @Observable public final class NewSessionModel {
-    /// The host's agents, with the health the app last had for them.
-    public var agents: [AgentChoice] { agentChoices(listed, health: health?.latest) }
+    /// The host's agents, each choosable when the host found it.
+    public var agents: [AgentChoice] { agentChoices(listed) }
     /// The language the draft says its sentences in: the app's, unless a test says another.
     @ObservationIgnored let bundle: Bundle?
     @ObservationIgnored let locale: Locale
@@ -117,7 +107,6 @@ public func agentChoices(_ agents: [ChatAgent], health: HostHealth? = nil) -> [A
     public var hostId: String { draftHost.id }
     /// The projects of the draft's host, which a chosen folder is matched against; nil in a draft with none.
     @ObservationIgnored public var projects: ProjectsModel? { draftHost.projects }
-    @ObservationIgnored var health: HealthStore? { draftHost.health }
     @ObservationIgnored var ensureHost: @MainActor () async -> Bool { draftHost.ensure }
     /// How the draft chooses and changes its host; nil in a draft that has the one it was made with.
     @ObservationIgnored let hosts: DraftHosts?
@@ -157,7 +146,7 @@ public func agentChoices(_ agents: [ChatAgent], health: HostHealth? = nil) -> [A
     /// `ensureHost` starts This Mac's sessions service when it is not running (#503) and says whether the host answers now.
     /// `bundle` and `locale` say the language of the draft's sentences. `sleep` is the wait before a typed name is checked. `defaults` keeps what each host says a new session opens with.
     public init(
-        host: SessionsHost, hostId: String, hosts: DraftHosts? = nil, health: HealthStore? = nil, offers: AgentOfferStore? = nil, ensureHost: @escaping @MainActor () async -> Bool = { true },
+        host: SessionsHost, hostId: String, hosts: DraftHosts? = nil, offers: AgentOfferStore? = nil, ensureHost: @escaping @MainActor () async -> Bool = { true },
         log: @escaping (String) -> Void = { FileHandle.standardError.write(Data("carrier: \($0)\n".utf8)) },
         sleep: @escaping (Duration) async throws -> Void = { try await Task.sleep(for: $0) },
         defaults: SessionsDefaultsStore? = nil,
@@ -168,7 +157,7 @@ public func agentChoices(_ agents: [ChatAgent], health: HostHealth? = nil) -> [A
         self.bundle = bundle
         self.locale = locale
         defaultsStore = defaults ?? SessionsDefaultsStore()
-        draftHost = DraftHost(id: hostId, client: host, projects: projects, health: health, ensure: ensureHost)
+        draftHost = DraftHost(id: hostId, client: host, projects: projects, ensure: ensureHost)
         self.hosts = hosts
         self.offers = offers ?? AgentOfferStore()
         self.log = log

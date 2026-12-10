@@ -4,6 +4,16 @@ import Observation
 // The Providers page of Settings (docs/specs/providers-in-settings.md): what the sessions service says of the AI tools on this Mac (`providers`), with who uses each account
 // (`uses`: the host reads `engine.json` and `sessions.json` for it). The page reads; it asks Carrier's own code to change `providers.json` for the Add of a harness found with no account and for an account's Add, edit and Remove (`ProvidersStore`, `ProvidersRequest`).
 
+/// What one account or tool is in, in the host's words. `unknown`, the probe could not answer, never blocks.
+public enum ToolState: String, Decodable, Equatable {
+    case ready, missing, signedOut, unknown
+
+    /// A state this app does not know (a newer host) reads as `unknown`.
+    public init(from decoder: Decoder) throws {
+        self = ToolState(rawValue: try decoder.singleValueContainer().decode(String.self)) ?? .unknown
+    }
+}
+
 /// The reply of `providers`: the accounts of `providers.json` with their state, the harnesses found that no account has, and the local servers.
 public struct HostProviders: Decodable, Equatable {
     public struct Account: Decodable, Equatable {

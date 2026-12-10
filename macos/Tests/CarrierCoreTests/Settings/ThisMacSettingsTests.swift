@@ -30,7 +30,6 @@ private final class ThisMacService: @unchecked Sendable {
         "setAccounts": #"{"engine":"notRunning"}"#,
         "providers": #"{"fileExists":true,"accounts":[],"unadded":[],"servers":[]}"#,
         "editSessionsSettings": #"{"saved":{"archiveAfterDays":7}}"#,
-        "health": #"{"git":"ready","gh":"signedOut","agents":[]}"#,
     ]
 
     init(path: String) {
@@ -147,17 +146,6 @@ private final class FakeRunner: ProcessRunner, @unchecked Sendable {
     #expect(rig.remoteWasLeftAlone)
 }
 
-@MainActor @Test func aHealthStoreOfThisMacAsksThisMacWhateverHostIsOnScreen() async throws {
-    let rig = try Rig(thisMacAnswers: true)
-    defer { rig.stop() }
-    #expect(rig.remoteIsRegistered)
-    let health = HealthStore(host: rig.thisMacClient, log: { _ in })
-    await health.check(.active)
-    #expect(health.latest?.git == .ready && health.latest?.gh == .signedOut)
-    #expect(try #require(rig.thisMac).commands == ["health"])
-    #expect(rig.remoteWasLeftAlone)
-}
-
 @MainActor @Test func withThisMacNotAnsweringAWriteIsRefusedInWordsAndNothingIsSentToTheRemoteHost() async throws {
     let rig = try Rig(thisMacAnswers: false)
     defer { rig.stop() }
@@ -174,9 +162,6 @@ private final class FakeRunner: ProcessRunner, @unchecked Sendable {
     }
     await #expect(throws: ControlError.closed) { _ = try await rig.thisMacClient.launching(config: nil).editSessionsSettings(.ages(SessionAges())) }
 
-    let health = HealthStore(host: rig.thisMacClient, log: { _ in })
-    await health.check(.active)
-    #expect(health.latest == nil)
     #expect(rig.remoteWasLeftAlone)
 }
 

@@ -17,7 +17,6 @@ import type { SessionsDb } from './db.ts';
 import { checkFolder, checkProjectFolder } from './folder.ts';
 import { buildHandoff } from './handoff.ts';
 import { realMachine, type Machine } from '../doctor/detect.ts';
-import { createHealth, realProbes, type HealthProbes } from './health.ts';
 import { childOptions, delegationRefusal, harnessLabel, isScaleHarness, type Level, levelOf } from './levels.ts';
 import type { ChildReport, McpSessionRegistry } from './mcp.ts';
 import { createProviders } from './providers.ts';
@@ -171,8 +170,6 @@ export type LiveSessionsDeps = {
   projects: Pick<ReturnType<typeof createProjects>, 'cloneRepo' | 'repoFolder' | 'stepOf'>;
   /** Whether an agent's binary is there. */
   binaryFound: (command: string) => boolean;
-  /** What the `health` request runs; the machine's own tools unless a test replaces it. */
-  probes?: HealthProbes;
   /** What the `providers` request asks of the machine; the real one unless a test replaces it. */
   machine?: Machine;
   /** How long a CLI that lists models (`harnessModels`) has before it is ended and the request refused. */
@@ -218,10 +215,9 @@ export function binaryFound(command: string): boolean {
 }
 
 /** The sessions of the sessions service: what the socket's requests do, over `sessions.db` and the runners. */
-export function createSessions({ db, agents, clock, runners, env, git, shell = realShell, projects, binaryFound, probes = realProbes, machine = realMachine, ages, idleCloseMs = () => IDLE_CLOSE_MS, onLiveChange, mcp, pulls = noPullRequests, textGenerator = noTextGenerator, modelsTimeoutMs = MODELS_LIMIT_MS }: LiveSessionsDeps) {
+export function createSessions({ db, agents, clock, runners, env, git, shell = realShell, projects, binaryFound, machine = realMachine, ages, idleCloseMs = () => IDLE_CLOSE_MS, onLiveChange, mcp, pulls = noPullRequests, textGenerator = noTextGenerator, modelsTimeoutMs = MODELS_LIMIT_MS }: LiveSessionsDeps) {
   const data = createSessionData({ db, git, pulls, clock, changed: (sessionId) => rowChanged(sessionId) });
   const listed = () => (typeof agents === 'function' ? agents() : agents);
-  const health = createHealth({ agents, clock, binaryFound, probes });
   const providers = createProviders({ clock, machine, binaryFound });
   const lives = new Map<string, Live>();
   /** Set by closeAll, the host's shutdown: a clock pass in flight leaves the sessions it has not reached alone. */
@@ -1565,9 +1561,6 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     // the child's level is its harness's own scale: said before anything is spent on starting or probing it
     if (!isScaleHarness(launch.harness)) throw new ChatRefused('session.delegation.targetOffScale', `The agent "${agent}" runs on ${harnessLabel(launch.harness)}, which has no permission levels, so a session cannot delegate to it`, { agent, harness: harnessLabel(launch.harness) });
     const folder = await folderOf(parent);
-    const verdict = (await health({})).agents.find((candidate) => candidate.name === agent)?.state;
-    if (verdict === 'signedOut') throw new ChatRefused('agent.signedOut', `The agent "${agent}" is signed out`, { agent });
-    if (verdict === 'missing') throw new ChatRefused('agent.notFound', `The agent "${agent}" is not found on this machine`, { agent });
     if (model !== undefined) await checkModel(agent, model);
 
     // no await from here to the insert
@@ -1706,9 +1699,6 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     switching.add(sessionId);
     lives.get(sessionId)?.cancelIdle?.(); // the new agent is being opened: the old one may not close under it, and a refused switch leaves the session as it was
     try {
-      const verdict = (await health({})).agents.find((candidate) => candidate.name === agent)?.state;
-      if (verdict === 'signedOut') throw new ChatRefused('agent.signedOut', `The agent "${agent}" is signed out`, { agent });
-      if (verdict === 'missing') throw new ChatRefused('agent.notFound', `The agent "${agent}" is not found on this machine`, { agent });
       const folder = await folderOf(current);
       const options = { ...(chosen.model && { model: chosen.model }), ...chosen.options };
       if (options.model !== undefined) await checkModel(agent, options.model);
@@ -1764,7 +1754,6 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     offers,
     harnessModels,
 
-    health,
     providers,
 
     /** What the sessions MCP asks of the host. */
@@ -1787,7 +1776,6 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
         return { ...chosen.options };
       },
       offer: async (name: string) => (await offerOf({ agent: name })).options,
-      health: () => health({}),
       storedEvents: (sessionId: string, { after, kinds, limit }: { after: number; kinds: string[]; limit: number }) =>
         db.select().from(chatEvents).where(and(eq(chatEvents.sessionId, sessionId), gt(chatEvents.id, after), ofKinds(kinds))).orderBy(asc(chatEvents.id)).limit(limit).all().map(asMessage),
       storedEvent: (sessionId: string, position: number, kinds: string[]) => {

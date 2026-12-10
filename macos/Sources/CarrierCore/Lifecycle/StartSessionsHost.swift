@@ -38,6 +38,9 @@ public struct SessionsHostNotice: Equatable {
     public var line: String
 }
 
+/// How `carrier` is installed (docs/adr/0017); the Sessions notice names it.
+public let carrierInstallCommand = ["brew", "install", "ashulab/tap/carrier"]
+
 /// nil when nothing is missing.
 public func sessionsHostNotice(missing: [String], bundle: Bundle? = nil, locale: Locale = .current) -> SessionsHostNotice? {
     guard missing.isEmpty == false else { return nil }

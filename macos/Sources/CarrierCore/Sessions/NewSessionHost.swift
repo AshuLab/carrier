@@ -27,7 +27,7 @@ public func selectedHost(_ selection: Selection?) -> String? {
     return nil
 }
 
-/// What a draft needs of the host it starts on: the client its requests go through, the projects it matches a folder against, the health of its tools and how to make sure it runs (This Mac's service is
+/// What a draft needs of the host it starts on: the client its requests go through, the projects it matches a folder against and how to make sure it runs (This Mac's service is
 /// started, with an alert in words when `carrier` or `node` is missing; a remote host is only asked whether it answers).
 public struct DraftHost {
     public let id: String
@@ -35,11 +35,10 @@ public struct DraftHost {
     public let name: String
     public let client: SessionsHost
     public let projects: ProjectsModel?
-    public let health: HealthStore?
     public let ensure: @MainActor () async -> Bool
 
-    public init(id: String, name: String = "", client: SessionsHost, projects: ProjectsModel? = nil, health: HealthStore? = nil, ensure: @escaping @MainActor () async -> Bool = { true }) {
-        (self.id, self.name, self.client, self.projects, self.health, self.ensure) = (id, name.isEmpty ? id : name, client, projects, health, ensure)
+    public init(id: String, name: String = "", client: SessionsHost, projects: ProjectsModel? = nil, ensure: @escaping @MainActor () async -> Bool = { true }) {
+        (self.id, self.name, self.client, self.projects, self.ensure) = (id, name.isEmpty ? id : name, client, projects, ensure)
     }
 }
 

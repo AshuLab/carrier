@@ -127,7 +127,6 @@ const controls = (): ChatControls => ({
   },
   githubRepos: async ({ page }) => ({ page }),
   repoBranches: async ({ repo }) => ({ repo }),
-  health: async ({ refresh }) => ({ refresh }),
   providers: async () => ({ accounts: [] }),
   hostInfo: () => ({ home: '/home/me', projectsFolder: '/home/me/projects', carrierFolder: '/home/me/.carrier', hostname: 'box' }),
   listProjects: async () => ({ projects: [{ path: '/work/app', origin: 'added', status: 'ok', isGit: true, repo: null }] }),
@@ -223,8 +222,6 @@ test.each([
   ['a limit over 200', `{"id":5,"cmd":"events","sessionId":"${uuid}","limit":201}`, 5],
   ['an empty message', `{"id":6,"cmd":"send","sessionId":"${uuid}","text":""}`, 6],
   ['an answer with no choice', `{"id":7,"cmd":"answer","sessionId":"${uuid}","approvalId":"a"}`, 7],
-  ['a health refresh that is not a boolean', '{"id":8,"cmd":"health","refresh":"yes"}', 8],
-  ['a health with an extra field', '{"id":10,"cmd":"health","agent":"claude"}', 10],
   ['providers with a field', '{"id":12,"cmd":"providers","refresh":true}', 12],
   ['events with a lists that is not a string', `{"id":50,"cmd":"events","sessionId":"${uuid}","limit":10,"lists":7}`, 50],
   ['events with an empty lists', `{"id":51,"cmd":"events","sessionId":"${uuid}","limit":10,"lists":""}`, 51],
@@ -303,13 +300,6 @@ test('events takes an optional reasoning and passes it on', async () => {
   const c = await client();
   expect(await c.ask(`{"id":1,"cmd":"events","sessionId":"${uuid}","limit":10}`)).toEqual({ id: 1, ok: true, data: { after: 0 } });
   expect(await c.ask(`{"id":2,"cmd":"events","sessionId":"${uuid}","limit":10,"reasoning":true}`)).toEqual({ id: 2, ok: true, data: { after: 0, reasoning: true } });
-});
-
-test('health takes an optional refresh and passes it on', async () => {
-  await open();
-  const c = await client();
-  expect(await c.ask('{"id":1,"cmd":"health"}')).toEqual({ id: 1, ok: true, data: {} });
-  expect(await c.ask('{"id":2,"cmd":"health","refresh":true}')).toEqual({ id: 2, ok: true, data: { refresh: true } });
 });
 
 test('usage passes its filters on, and an override reaches the controls with the words of a refusal', async () => {

@@ -8,7 +8,11 @@ import { localKinds, type LocalProvider } from '../harnesses/local.ts';
 import type { Clock } from '../orchestration/clock.ts';
 import type { TextParams } from '../orchestration/text-params.ts';
 import { ChatRefused } from './runner.ts';
-import { PROBE_LIMIT_MS, type ToolState } from './health.ts';
+
+/** What one account comes to. `unknown`: the check timed out, could not start or could not be read. */
+type ToolState = 'ready' | 'missing' | 'signedOut' | 'unknown';
+
+const PROBE_LIMIT_MS = 5_000;
 
 export type ProvidersReply = {
   /**

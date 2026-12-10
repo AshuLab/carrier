@@ -4,25 +4,6 @@ import CarrierCore
 /// What the Settings pages of This Mac's server hold. Every client here is This Mac's host connection's (docs/adr/server/0080): with a remote host in view they
 /// still ask and write This Mac, and with This Mac not answering a write is refused in words, never sent to another host.
 enum ThisMacStores {
-    /// This Mac's health (git, `gh` and the agents' CLIs), asked when the app opens and when it comes forward; what a New session draft on This Mac reads.
-    @MainActor static let store = HealthStore(host: HostConnections.shared.thisMac.client)
-    /// The health a New session draft reads for the host it starts on: This Mac's is the store above, another host's is its own, made when a draft first starts there.
-    @MainActor private static var remoteDrafts: [String: HealthStore] = [:]
-    @MainActor static func draftHealth(of host: String) -> HealthStore? {
-        if host == ServerChoice.thisMacID { return store }
-        if let known = remoteDrafts[host] { return known }
-        guard let client = HostConnections.shared.host(for: host) else { return nil }
-        let made = HealthStore(host: client)
-        remoteDrafts[host] = made
-        // its first answer: the draft shows what is missing on that host as soon as it starts there
-        Task { await made.check(.open) }
-        return made
-    }
-    /// Asks the health the app holds: This Mac's and each remote host a draft has started on.
-    @MainActor static func check(_ moment: HealthMoment) async {
-        await store.check(moment)
-        for draft in remoteDrafts.values { await draft.check(moment) }
-    }
     /// The Providers page's state: asked when the app opens too, to write `providers.json` the first time.
     @MainActor static let providers = ProvidersStore(host: HostConnections.shared.thisMac.client.launching(config: .app))
     /// The skills each role's account has, as its harness lists them: asked when Roles opens and when the person asks again.

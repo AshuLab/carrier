@@ -20,7 +20,7 @@ private func scratch() throws -> String {
 
 @Test func theListHasAgentForgeAddAndNothingElse() throws {
     #expect(try forgeCommand("add") == ["agent-forge", "add"])
-    #expect(fixScript(try forgeCommand("add"), path: "/tmp/carrier-X.command") == "#!/bin/zsh -il\nrm -f -- '/tmp/carrier-X.command'\n'agent-forge' 'add'\n")
+    #expect(forgeScript(try forgeCommand("add"), path: "/tmp/carrier-X.command") == "#!/bin/zsh -il\nrm -f -- '/tmp/carrier-X.command'\n'agent-forge' 'add'\n")
 }
 
 /// Anything outside the list, as a registry, the config or the host could hand back, is refused and nothing is written or opened.
@@ -39,7 +39,7 @@ func aVerbOutsideTheListIsRefused(verb: String) {
     let url = try createBotInTerminal(opener: opener, directory: directory)
     #expect(opener.opened == [url])
     #expect(url.deletingLastPathComponent().path == directory && url.pathExtension == "command" && url.lastPathComponent.hasPrefix("carrier-"))
-    #expect(opener.texts == [fixScript(["agent-forge", "add"], path: url.path)])
+    #expect(opener.texts == [forgeScript(["agent-forge", "add"], path: url.path)])
     #expect((try FileManager.default.attributesOfItem(atPath: url.path)[.posixPermissions] as? Int) == 0o700)
 }
 

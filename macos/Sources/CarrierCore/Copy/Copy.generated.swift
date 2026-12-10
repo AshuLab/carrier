@@ -3270,6 +3270,26 @@ public enum Copy {
         String(localized: "chatDetails", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func chatDiagramFailed(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatDiagramFailed", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatDiagramZoom(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatDiagramZoom", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatDiagramZoomIn(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatDiagramZoomIn", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatDiagramZoomOut(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatDiagramZoomOut", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatDiagramFit(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatDiagramFit", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func chatAlertNote(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "chatAlertNote", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -15271,6 +15291,18 @@ public enum Copy {
 
     public static func pieceCopyCode(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "pieceCopyCode", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func pieceDrawingShow(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "pieceDrawingShow", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func pieceDrawingCode(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "pieceDrawingCode", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func pieceDrawingExpand(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "pieceDrawingExpand", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func pieceFoldShowLess(bundle: Bundle? = nil, locale: Locale = .current) -> String {

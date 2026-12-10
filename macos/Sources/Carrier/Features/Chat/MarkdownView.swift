@@ -76,6 +76,8 @@ private struct MarkdownBlocksView: View {
         switch block {
         case .code(let language, let file, let code, let level):
             CodeBlockView(language: language, file: file, code: code).padding(.leading, CGFloat(level) * style.step)
+        case .mermaid(let source, let level):
+            MermaidBlockView(source: source).padding(.leading, CGFloat(level) * style.step)
         case .table(let table):
             MarkdownTableView(table: table, style: style)
         case .quote(let inside):

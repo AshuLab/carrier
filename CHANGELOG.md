@@ -6,8 +6,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Mermaid diagrams are drawn in the conversation, natively: switch between the diagram and its code, or expand it to zoom. One that cannot be drawn stays as code.
+- The agents of the chat are told that it draws Mermaid and what Carrier's own tools are for, so in a new conversation they draw a diagram without being asked.
+
 ### Changed
 
+- Text drawings (boxes, file trees) in a code block no longer wrap their lines; they scroll sideways.
+- Claude sessions of the chat run on Claude Code's own system prompt, as in the terminal; until now only a session that had switched agents did.
 - The panel that chooses a model is much smaller: one line per model, and the reasoning and the access are buttons you click instead of sliders. It is the same in the message box, Settings > Sessions, Settings > Roles, and a repo's and a project's settings. The model search shows only for long lists; where you could type a model's name, "Other model…" opens it.
 
 ## [0.30.0] - 2026-12-10

@@ -53,6 +53,12 @@ public func resolvedCodeLanguage(_ info: String?, code: String) -> String? {
     return nil
 }
 
+/// A block with no language that draws something with characters (boxes, a file tree): wrapping one of its lines would break the drawing.
+public func isTextDrawing(language: String?, code: String) -> Bool {
+    ["", "text", "txt", "ascii", "plaintext"].contains(language?.lowercased() ?? "")
+        && (code.unicodeScalars.contains { (0x2500...0x257F).contains($0.value) } || code.contains("+--"))
+}
+
 /// What the header says of a language: "JavaScript" for js, the fence's own word when it is not known, "Code" when there is none.
 public func codeLanguageName(_ info: String?, resolved: String?, bundle: Bundle? = nil, locale: Locale = .current) -> String {
     if let resolved, let name = names[resolved] { return name }

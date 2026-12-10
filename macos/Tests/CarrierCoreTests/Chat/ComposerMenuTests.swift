@@ -27,11 +27,10 @@ private func claude(model: String = "default", effort: String? = "medium", mode:
     #expect(composerMenu(claude(mode: "plan"), bundle: english.bundle, locale: english.locale).accessFlag == nil)
 }
 
-@Test func anOptionWithTwoValuesIsASwitchWhoseOnIsTheFreerOne() {
+@Test func anOptionWithTwoValuesGoesFromTheCarefulToTheFree() {
     let menu = composerMenu([ChatOption(id: "sandbox", label: "Sandbox", values: [.init(id: "workspace-write", label: "Write in the folder"), .init(id: "read-only", label: "Read only")], current: "read-only")], bundle: english.bundle, locale: english.locale)
-    #expect(menu.access[0].isSwitch && menu.access[0].steps.map(\.id) == ["read-only", "workspace-write"] && menu.access[0].index == 0)
+    #expect(menu.access[0].steps.map(\.id) == ["read-only", "workspace-write"] && menu.access[0].index == 0)
     #expect(menu.access[0].current?.detail == "It can read the folder; it changes nothing." && menu.accessFlag == nil)
-    #expect(composerMenu(claude(), bundle: english.bundle, locale: english.locale).access[0].isSwitch == false)
 }
 
 @Test func codexListsTwoScalesAndAnUnknownValueGoesLast() {
@@ -41,11 +40,17 @@ private func claude(model: String = "default", effort: String? = "medium", mode:
     ], bundle: english.bundle, locale: english.locale)
     #expect(menu.access.map(\.title) == ["Approval policy", "Sandbox"])
     #expect(menu.access[0].steps.map(\.id) == ["untrusted", "never", "surprise"] && menu.access[1].steps.map(\.id) == ["read-only", "workspace-write"])
-    #expect(menu.access.map(\.isSwitch) == [false, true])
     #expect(menu.accessFlag == nil && menu.models.isEmpty)
 }
 
 @Test func nothingListedGivesAnEmptyMenu() {
     let menu = composerMenu([], bundle: english.bundle, locale: english.locale)
     #expect(menu.models.isEmpty && menu.reasoning == nil && menu.access.isEmpty && menu.pillModel == nil && menu.accessFlag == nil)
+}
+
+@Test func aSegmentSaysAKnownValueShortAndKeepsTheLabelOfAnUnknownOne() {
+    let short = { (option: String, value: String, label: String) in shortChoiceLabel(option: option, value: value, label: label, bundle: english.bundle, locale: english.locale) }
+    #expect(short("effort", "xhigh", "Extra high") == "XHigh" && short("effort", "high", "High") == "High")
+    #expect(short("permissionMode", "default", "Ask before each change") == "Ask" && short("approvalPolicy", "on-request", "The agent decides when to ask") == "Agent decides")
+    #expect(short("permissionMode", "surprise", "Surprise") == "Surprise")
 }

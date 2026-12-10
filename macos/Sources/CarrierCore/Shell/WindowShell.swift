@@ -6,7 +6,6 @@ import Observation
 
 /// What the sidebar can select.
 public enum Selection: Hashable {
-    case home
     case sessions
     case session(id: String)
     /// The draft of a session that does not exist yet.
@@ -95,7 +94,7 @@ public struct ArchiveRequest: Equatable {
 @Observable public final class WindowShell {
     /// Choosing the Sessions home or a session opens Sessions, an epic or the Carrier home opens the card, Archive opens its list; the
     /// rest leave it. `chooseArchived` puts Archive back after choosing a session from its list.
-    public var selection: Selection = .home {
+    public var selection: Selection = .newSession {
         didSet {
             history.visit(selection)
             if selection == .newSession, oldValue == .newSession, navigating == false { newSessionRestarted += 1 }
@@ -111,7 +110,7 @@ public struct ArchiveRequest: Equatable {
             case .terminals, .terminal: open = .terminal
             case .carrier, .epic: open = .carrier
             case .archive: open = .archive
-            case .home, .usage: break
+            case .usage: break
             }
         }
     }
@@ -254,7 +253,7 @@ public struct ArchiveRequest: Equatable {
 
     /// Back to how a freshly opened window starts.
     public func reset(open: OpenSection? = .sessions) {
-        selection = .home
+        selection = .newSession
         history = SelectionHistory()
         self.open = open
         sidebarShown = true

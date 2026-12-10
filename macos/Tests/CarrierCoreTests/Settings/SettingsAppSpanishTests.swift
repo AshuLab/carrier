@@ -121,8 +121,8 @@ private let l = spanish.locale
     let waiting = shortcutRowText(command: .newSession, combo: nil, clash: nil, refused: nil, recording: true, bundle: b, locale: l)
     #expect(waiting.keys == "Presiona las teclas…" && waiting.value == "Ninguno")
     #expect(shortcutRowText(command: .newSession, combo: nil, clash: nil, refused: nil, recording: false, bundle: b, locale: l).keys == "Ninguno")
-    #expect(shortcutRowText(command: .home, combo: combo, clash: .search, refused: nil, recording: false, bundle: b, locale: l).warning == "También Buscar")
-    #expect(shortcutRowText(command: .home, combo: combo, clash: .search, refused: combo, recording: false, bundle: b, locale: l).warning == "⌘K es del sistema")
+    #expect(shortcutRowText(command: .sessions, combo: combo, clash: .search, refused: nil, recording: false, bundle: b, locale: l).warning == "También Buscar")
+    #expect(shortcutRowText(command: .sessions, combo: combo, clash: .search, refused: combo, recording: false, bundle: b, locale: l).warning == "⌘K es del sistema")
 }
 
 @Test func aShortcutRowSaysTheSameEnglishAsBefore() {
@@ -132,7 +132,7 @@ private let l = spanish.locale
     #expect(row.detail == "Default: \(ShortcutCommand.newSession.defaultCombo!.text)" && row.label == "Shortcut for New session" && row.backToDefault == "Back to the default for New session")
     #expect(shortcutRowText(command: .newSession, combo: nil, clash: nil, refused: nil, recording: true, bundle: english.bundle, locale: english.locale).keys == "Press the keys…")
     #expect(shortcutRowText(command: .newSession, combo: nil, clash: nil, refused: nil, recording: false, bundle: english.bundle, locale: english.locale).value == "None")
-    #expect(shortcutRowText(command: .home, combo: combo, clash: nil, refused: combo, recording: false, bundle: english.bundle, locale: english.locale).warning == "⌘K is the system's")
+    #expect(shortcutRowText(command: .sessions, combo: combo, clash: nil, refused: combo, recording: false, bundle: english.bundle, locale: english.locale).warning == "⌘K is the system's")
 }
 
 @Test func theWordsTheChoicesOfThePreferencesGiveAreSpanish() {

@@ -21787,40 +21787,6 @@
         }
       }
     },
-    "emptyWelcomeLine": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pick Sessions or Carrier in the sidebar."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Elige Sesiones o Carrier en la barra lateral."
-          }
-        }
-      }
-    },
-    "emptyWelcomeTitle": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Welcome"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Te damos la bienvenida"
-          }
-        }
-      }
-    },
     "engineAskAgain": {
       "extractionState": "manual",
       "localizations": {
@@ -33751,23 +33717,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ocultar la terminal"
-          }
-        }
-      }
-    },
-    "menuItem.home": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Home"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Inicio"
           }
         }
       }
@@ -62284,23 +62233,6 @@
         }
       }
     },
-    "shortcutHome": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Home"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Inicio"
-          }
-        }
-      }
-    },
     "shortcutLatestMessage": {
       "extractionState": "manual",
       "localizations": {
@@ -62722,40 +62654,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "A continuación"
-          }
-        }
-      }
-    },
-    "sidebarHome": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Home"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Inicio"
-          }
-        }
-      }
-    },
-    "sidebarHomeHelp": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Home (⌘1)"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Inicio (⌘1)"
           }
         }
       }

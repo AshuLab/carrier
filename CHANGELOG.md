@@ -13,6 +13,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- The Home page, which had nothing in it, is gone: no row in the sidebar, no Home in the View menu or the command palette, and ⌘1 is free. The window opens on a new session, and so does anywhere it did not know where to go.
 - The conversation timeline's ticks sit a little further from the edge (4 pt), better balanced with the card that opens beside them.
 - The words of the notifications are clearer and speak to you: "needs your attention", what is waiting for you and what to do next (for example "Open Carrier to start it again"). Same ones in Spanish.
 - Every kind of notification is on by default, including A problem and a session that is Done; each still has its own switch in Settings › Notifications. The map of what the app notifies is in `docs/macos/notifications.md`.

@@ -26,39 +26,39 @@ private func source(_ order: Int, _ titles: [String]) -> PaletteSource {
     PaletteSource(order: order) { _ in titles.map { PaletteRow(id: "fixture.\($0)", icon: .bolt, title: $0, run: { _ in }) } }
 }
 
-@Test func theBoxEmptyListsTheSevenViewsInOrderWithTheKeysTheyHaveToday() {
+@Test func theBoxEmptyListsTheSixViewsInOrderWithTheKeysTheyHaveToday() {
     let rows = listed("")
-    #expect(rows.map(\.title) == ["Home", "Sessions", "Terminal", "Carrier", "Archive", "Usage", "Settings"])
-    #expect(rows.map(\.key) == ["⌘1", "⌘2", "⌘3", "⌘4", "⌘5", nil, "⌘,"])
-    #expect(rows.map(\.id) == ["view.home", "view.sessions", "view.terminal", "view.carrier", "view.archive", "view.usage", "view.settings"])
+    #expect(rows.map(\.title) == ["Sessions", "Terminal", "Carrier", "Archive", "Usage", "Settings"])
+    #expect(rows.map(\.key) == ["⌘2", "⌘3", "⌘4", "⌘5", nil, "⌘,"])
+    #expect(rows.map(\.id) == ["view.sessions", "view.terminal", "view.carrier", "view.archive", "view.usage", "view.settings"])
     // spaces alone are an empty box too
-    #expect(listed("   ").count == 7)
+    #expect(listed("   ").count == 6)
 }
 
 @Test func theViewsAreNamedInSpanishAndKeepTheirIdsAndKeys() {
     let rows = listed("", spanish)
-    #expect(rows.map(\.title) == ["Inicio", "Sesiones", "Terminal", "Carrier", "Archivadas", "Uso", "Ajustes"])
+    #expect(rows.map(\.title) == ["Sesiones", "Terminal", "Carrier", "Archivadas", "Uso", "Ajustes"])
     #expect(rows.map(\.id) == listed("").map(\.id))
     #expect(rows.map(\.key) == listed("").map(\.key))
 }
 
 @Test func aKeyThePersonMovedIsTheOneTheRowShowsAndAClearedOneShowsNone() {
     let table = freshTable()
-    table.set(KeyCombo(key: "h", modifiers: [.command, .option]), for: .home)
+    table.set(KeyCombo(key: "h", modifiers: [.command, .option]), for: .terminal)
     table.set(nil, for: .archive)
     let rows = listed("", table: table)
-    #expect(rows.first { $0.id == "view.home" }?.key == "⌥⌘H")
+    #expect(rows.first { $0.id == "view.terminal" }?.key == "⌥⌘H")
     #expect(rows.first { $0.id == "view.archive" }?.key == nil)
     #expect(rows.first { $0.id == "view.sessions" }?.key == "⌘2")
 }
 
 @Test func typingNarrowsTheListInEachLanguage() {
-    #expect(listed("home").map(\.title) == ["Home"])
+    #expect(listed("sessions").map(\.title) == ["Sessions"])
     #expect(listed("TERM").map(\.title) == ["Terminal"])
     #expect(listed("zzz").isEmpty)
-    #expect(listed("inicio", spanish).map(\.title) == ["Inicio"])
+    #expect(listed("sesiones", spanish).map(\.title) == ["Sesiones"])
     // accents and case do not matter, and a word that is the other language's finds nothing
-    #expect(listed("ÍNI", spanish).map(\.title) == ["Inicio"])
+    #expect(listed("SÉSI", spanish).map(\.title) == ["Sesiones"])
     #expect(listed("ajus", spanish).map(\.title) == ["Ajustes"])
     #expect(listed("settings", spanish).isEmpty)
     // every word has to match
@@ -106,21 +106,21 @@ private func source(_ order: Int, _ titles: [String]) -> PaletteSource {
     #expect(paletteRows("", input: input(english), sources: []).isEmpty)
     // the views are one of them, so another group is added without touching it
     let both = paletteRows("", input: input(english), sources: [viewsSource, source(20, ["Other"])]).map(\.title)
-    #expect(both == ["Home", "Sessions", "Terminal", "Carrier", "Archive", "Usage", "Settings", "Other"])
+    #expect(both == ["Sessions", "Terminal", "Carrier", "Archive", "Usage", "Settings", "Other"])
 }
 
 @Test func pickingAViewSelectsItAndSettingsOpensTheWindow() {
     let shell = WindowShell()
     var settings: [(SettingsPage?, SettingsPlace?)] = []
     let context = PaletteContext(shell: shell, showSettings: { settings.append(($0, $1)) })
-    for (id, selection) in [("view.sessions", Selection.sessions), ("view.terminal", .terminals), ("view.carrier", .carrier), ("view.archive", .archive), ("view.usage", .usage), ("view.home", .home)] {
+    for (id, selection) in [("view.sessions", Selection.sessions), ("view.terminal", .terminals), ("view.carrier", .carrier), ("view.archive", .archive), ("view.usage", .usage)] {
         listed("").first { $0.id == id }?.run(context)
         #expect(shell.selection == selection)
     }
     #expect(settings.isEmpty)
     listed("").first { $0.id == "view.settings" }?.run(context)
     #expect(settings.count == 1 && settings[0].0 == nil && settings[0].1 == nil)
-    #expect(shell.selection == .home)
+    #expect(shell.selection == .usage)
 }
 
 // MARK: the open sessions and terminals

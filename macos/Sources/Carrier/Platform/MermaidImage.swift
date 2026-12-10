@@ -1,10 +1,12 @@
 import AppKit
+import CarrierCore
 import MermaidRender
 
-/// Mermaid source as an image in the colours of the chat, with its description for VoiceOver; nil when it is not a diagram MermaidKit reads.
-/// The library caches what it drew and refuses a source too big to lay out quickly.
-/// ponytail: drawn on the main thread (some 25 ms for a dense one); `MermaidRenderer.renderImage` is the async way if a transcript hitches.
+/// Mermaid source as an image in the colours of the chat, with its description for VoiceOver; nil when it is not a diagram MermaidKit reads, or too big
+/// to lay out at once (`isDrawableDiagram`). The library caches most of what it drew.
+/// ponytail: drawn on the main thread, and a failure or a very large image is not cached; `MermaidRenderer.renderImage` is the async way if a transcript hitches.
 func mermaidImage(_ source: String, dark: Bool, accent: NSColor) -> NSImage? {
+    guard isDrawableDiagram(source) else { return nil }
     // the library's own light or dark, with the app's accent
     let base = DiagramTheme(prefersDark: dark)
     let theme = DiagramTheme(

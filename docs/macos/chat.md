@@ -85,7 +85,10 @@ The conversation's header is the window's: the title (`conversationTitle`, "New 
 
 Markdown: `markdownBlocks` (`CarrierCore/Sessions/MarkdownBlocks.swift`, the reader the epics' Agent output uses too; `MarkdownBlocksTests`) reads the blocks: headings of three sizes, lists (`-`, `*`, `+`, numbered, with boxes, with what goes on under an item), quotes and GitHub's alerts (read again as blocks), fenced code (``` or ~~~, an open fence runs to the end, as in a message being written) and indented code, tables with or without the outer pipes, rules, `<details>` (closed until opened), formulas on lines of their own and footnotes.
 Inside a line, SwiftUI's `AttributedString` reads bold, italics, struck, code and links, and `MarkdownInline` adds reference links, footnote marks, `<br>`, `<kbd>`, emoji by name and `$…$` formulas; other HTML stays as written.
-A `mermaid` fence is drawn once it closes (`MermaidBlockView`, drawn natively by MermaidKit through `Carrier/Platform/MermaidImage.swift`): a click or Expand opens it large with zoom, Code shows its source, and one that cannot be drawn is its code with "Couldn't draw it". While the message is being written it is code.
+A `mermaid` fence is drawn once it closes (`MermaidBlockView`, drawn natively by MermaidKit through `Carrier/Platform/MermaidImage.swift`): a click or Expand opens it large with zoom, Code shows its source, and one that cannot be drawn is its code with "Couldn't draw it".
+While the message is being written it is code.
+One of more than 200 lines or 8,000 bytes is not drawn either (`isDrawableDiagram`): laying it out would hold the window.
+The large view is a sheet of the window (`viewsDiagrams`), so it stays while the conversation scrolls on under it.
 A block with no language that draws with characters (boxes, a file tree) never wraps its lines.
 `CodeBlockView` draws fenced code with its language and a Copy button (`CopyButton`, the one of the console blocks).
 A formula on lines of its own sits on a blackboard (the glass of the code blocks, tinted dark in either scheme); a formula is written with Unicode signs, not typeset, and only what has a command, a power or a braced index is taken for one, so a price or `$HOME` stays as written.

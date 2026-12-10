@@ -150,7 +150,7 @@ extension FixtureServer {
         case "providers":
             return Self.answer(id, providersReply())
         case "usage":
-            return Self.answer(id, chatUsage)
+            return Self.answer(id, request?["days"] as? Int == 1 ? Self.hourly(chatUsage) : chatUsage)
         case "usageOverride":
             guard let model = request?["model"] as? String, let action = request?["action"] as? String else { break }
             return Self.answer(id, ["model": model, "action": action])
@@ -336,5 +336,34 @@ extension FixtureServer {
         default: break
         }
         return Self.line("{\"id\":\(id),\"ok\":false,\"error\":\"unknown request\"}")
+    }
+}
+
+extension FixtureServer {
+    /// The sample for the last 24 hours: the sample's last day spread over the hours of a working day, with quiet ones, the bars keyed `YYYY-MM-DDTHH`
+    /// as the host keys an hour.
+    static func hourly(_ sample: [String: Any]) -> [String: Any] {
+        guard let days = sample["daily"] as? [[String: Any]], let last = days.last, let date = last["date"] as? String else { return sample }
+        let weights: [Double] = [0, 0, 0, 0, 0, 0, 0, 1, 3, 4, 2, 0, 0, 3, 5, 4, 2, 1, 0, 2, 3, 1, 0, 0]
+        let total = weights.reduce(0, +)
+        func scaled(_ value: Any?, by share: Double) -> Any {
+            // a count is whole, a cost keeps its cents
+            if let number = value as? Int { return Int((Double(number) * share).rounded()) }
+            if let number = value as? Double { return (number * share * 100).rounded() / 100 }
+            return 0
+        }
+        func row(_ source: [String: Any], by share: Double) -> [String: Any] {
+            let tokens = (source["tokens"] as? [String: Any] ?? [:]).mapValues { scaled($0, by: share) }
+            return ["tokens": tokens, "costUsd": scaled(source["costUsd"], by: share), "turns": scaled(source["turns"], by: share)]
+        }
+        let hours: [[String: Any]] = weights.enumerated().map { hour, weight in
+            let share = weight / total
+            guard weight > 0 else { return row(["tokens": [:] as [String: Any]], by: 0).merging(["date": "\(date)T\(String(format: "%02d", hour))", "providers": [:] as [String: Any]]) { $1 } }
+            let providers = (last["providers"] as? [String: [String: Any]] ?? [:]).mapValues { row($0, by: share) }
+            return row(last, by: share).merging(["date": "\(date)T\(String(format: "%02d", hour))", "providers": providers]) { $1 }
+        }
+        var made = sample
+        made["daily"] = hours
+        return made
     }
 }

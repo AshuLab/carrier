@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- Usage has a 24-hour range beside 7d, 14d, 30d and 90d: the chart shows the last 24 hours one bar an hour.
 - A notification when a program in a terminal asks for one (OSC 9 or OSC 777: a finished build, a tool that waits for you), in any terminal, session or epic pane. A click opens that pane. Switch: From programs, in Settings › Notifications. The bell alone is not told.
 - A notification when a chat session fails: it could not start, or its turn ended in an error (switch: Failed, in Settings › Notifications). Before, such a session was told as done, or not at all. A session started by another session that begins to wait for an approval is told too.
 

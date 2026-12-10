@@ -83,7 +83,7 @@ export const usageRequest = z.strictObject({
   id,
   cmd: z.literal('usage'),
   refresh: z.boolean().optional(),
-  days: z.union([z.literal(7), z.literal(14), z.literal(30), z.literal(90)]).optional(),
+  days: z.union([z.literal(1), z.literal(7), z.literal(14), z.literal(30), z.literal(90)]).optional(),
   provider: z.enum(['all', 'claude', 'codex', 'agy', 'local']).optional(),
   source: z.enum(['all', 'epic', 'chat', 'external']).optional(),
   search: z.string().trim().min(1).max(200).optional(),

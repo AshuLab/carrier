@@ -84508,6 +84508,23 @@
         }
       }
     },
+    "usageChartHour": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hour"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hora"
+          }
+        }
+      }
+    },
     "usageChartLabel.cost": {
       "extractionState": "manual",
       "localizations": {
@@ -84538,6 +84555,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tokens por día y proveedor"
+          }
+        }
+      }
+    },
+    "usageChartLabelHourly.cost": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hourly cost by provider"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Costo por hora y proveedor"
+          }
+        }
+      }
+    },
+    "usageChartLabelHourly.tokens": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hourly tokens by provider"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tokens por hora y proveedor"
           }
         }
       }
@@ -84606,6 +84657,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tokens por día"
+          }
+        }
+      }
+    },
+    "usageChartTitleHourly.cost": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hourly estimated API cost"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Costo estimado de API por hora"
+          }
+        }
+      }
+    },
+    "usageChartTitleHourly.tokens": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hourly tokens"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tokens por hora"
           }
         }
       }
@@ -86041,6 +86126,23 @@
         }
       }
     },
+    "usageNoMatchLineHours": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear them to see all of the last 24 hours."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quítalos para ver todas las últimas 24 horas."
+          }
+        }
+      }
+    },
     "usageNoMatchTitle": {
       "extractionState": "manual",
       "localizations": {
@@ -86122,6 +86224,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sin uso en los últimos %1$lld días"
+          }
+        }
+      }
+    },
+    "usageNoUsageTitleHours": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No usage in the last 24 hours"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin uso en las últimas 24 horas"
           }
         }
       }
@@ -86258,6 +86377,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$lld d"
+          }
+        }
+      }
+    },
+    "usageRangeHours %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lldh"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld h"
           }
         }
       }

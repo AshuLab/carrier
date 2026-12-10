@@ -10795,6 +10795,38 @@ public enum Copy {
         String(localized: "usageRangeDays \(days)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func usageRangeHours(hours: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "usageRangeHours \(hours)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public enum UsageChartTitleHourly: Sendable { case cost; case tokens }
+    public static func usageChartTitleHourly(metric: UsageChartTitleHourly, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        switch metric {
+        case .cost: return String(localized: "usageChartTitleHourly.cost", bundle: bundle ?? carrierResources, locale: locale)
+        case .tokens: return String(localized: "usageChartTitleHourly.tokens", bundle: bundle ?? carrierResources, locale: locale)
+        }
+    }
+
+    public enum UsageChartLabelHourly: Sendable { case cost; case tokens }
+    public static func usageChartLabelHourly(metric: UsageChartLabelHourly, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        switch metric {
+        case .cost: return String(localized: "usageChartLabelHourly.cost", bundle: bundle ?? carrierResources, locale: locale)
+        case .tokens: return String(localized: "usageChartLabelHourly.tokens", bundle: bundle ?? carrierResources, locale: locale)
+        }
+    }
+
+    public static func usageChartHour(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "usageChartHour", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func usageNoMatchLineHours(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "usageNoMatchLineHours", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func usageNoUsageTitleHours(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "usageNoUsageTitleHours", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func usageFilterProvider(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "usageFilterProvider", bundle: bundle ?? carrierResources, locale: locale)
     }

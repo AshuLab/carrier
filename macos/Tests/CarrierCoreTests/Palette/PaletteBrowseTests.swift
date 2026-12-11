@@ -63,9 +63,9 @@ private func drawn(_ rows: [PaletteRow]) -> [String] {
 @Test func browsingSessionsListsThemInTheSidebarsGroupsNewestFirstAndLeavesArchivedOnesOut() {
     #expect(
         drawn(rows("view.sessions")) == [
-            "# Needs you", "Ask for a review", "Write docs", "# Working", "Refactor router", "# Unread", "Check the build", "# Idle", "Fix login",
+            "# Needs you", "Ask for a review", "Write docs", "# Unread", "Check the build", "# Idle", "Fix login", "# Working", "Refactor router",
         ])
-    #expect(rows("view.sessions").map(\.id) == ["session.f", "session.b", "session.d", "session.e", "session.a"])
+    #expect(rows("view.sessions").map(\.id) == ["session.f", "session.b", "session.e", "session.a", "session.d"])
 }
 
 @Test func aGroupWithNoSessionIsLeftOut() {
@@ -95,7 +95,7 @@ private func drawn(_ rows: [PaletteRow]) -> [String] {
     #expect(drawn(rows("view.sessions", "ro")) == ["# Working", "Refactor router"])
     // a word of the title, and the project of the session
     #expect(rows("view.sessions", "carrier").map(\.id) == ["session.f", "session.b", "session.a"])
-    #expect(drawn(rows("view.sessions", "o")) == ["# Needs you", "Ask for a review", "Write docs", "# Working", "Refactor router", "# Idle", "Fix login"])
+    #expect(drawn(rows("view.sessions", "o")) == ["# Needs you", "Ask for a review", "Write docs", "# Idle", "Fix login", "# Working", "Refactor router"])
     #expect(rows("view.sessions", "zzz").isEmpty)
     #expect(rows("view.terminal", "logs").map(\.title) == ["logs"])
     #expect(rows("view.terminal", "scratch").map(\.title) == ["scratch"])
@@ -132,7 +132,7 @@ private func drawn(_ rows: [PaletteRow]) -> [String] {
 }
 
 @Test func theGroupTitlesAreInSpanishToo() {
-    #expect(drawn(rows("view.sessions", "", input(spanish))).filter { $0.hasPrefix("#") } == ["# Te necesita", "# Trabajando", "# Sin leer", "# Inactiva"])
+    #expect(drawn(rows("view.sessions", "", input(spanish))).filter { $0.hasPrefix("#") } == ["# Te necesita", "# Sin leer", "# Inactiva", "# Trabajando"])
     #expect(drawn(rows("view.terminal", "", input(spanish))).contains("# Independiente"))
 }
 

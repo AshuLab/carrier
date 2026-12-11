@@ -17,7 +17,7 @@ public enum SessionStop: Hashable {
 /// one that was seen and is open in the host is `idle`; one whose agent the host closed (nobody asked about it for ten minutes, or the host
 /// restarted) is `asleep` and wakes where it left off when a message is sent.
 public enum SessionStatus: CaseIterable, Hashable {
-    case needsYou, working, unread, idle, asleep
+    case needsYou, unread, idle, asleep, working
 
     public func title(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         switch self {
@@ -299,8 +299,8 @@ public struct Sessions: Equatable {
 public enum SessionSort: String, CaseIterable { case workspace, age, status }
 
 /// The sessions in the order `by` gives. By workspace: one group per workspace ordered by name ignoring case. By age: Today,
-/// Yesterday, Last 7 days and Older, counted from the start of today in `calendar`. By state: Needs attention, Working, Active and
-/// Done. Empty groups are left out, the rows of a group are newest first and no archived or snoozed row is listed, searching included. A
+/// Yesterday, Last 7 days and Older, counted from the start of today in `calendar`. By state: Needs you, Unread, Idle, Asleep and
+/// Working. Empty groups are left out, the rows of a group are newest first and no archived or snoozed row is listed, searching included. A
 /// non-empty `query` keeps the groups of that order, filtered to the rows whose title, workspace or agent contain it ignoring case.
 /// The `pinned` rows leave their groups for a "Pinned" one first.
 public func sessionGroups(

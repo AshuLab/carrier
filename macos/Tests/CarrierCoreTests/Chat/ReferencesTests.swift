@@ -8,6 +8,10 @@ private func session(_ id: String, _ title: String, folder: String = "/p/app", a
     return try JSONDecoder().decode(ChatSession.self, from: Data(json.utf8))
 }
 
+@Test func aTokenIsCutToWhatTheHostTakes() {
+    #expect(referenceToken(name: String(repeating: "a", count: 1000), target: "id", among: []).count == 251)
+}
+
 @Test func aWordThatStartsWithTheSymbolAsksForItsList() {
     #expect(referenceWord(in: "like @fix", cursor: 9) == ReferenceWord(range: NSRange(location: 5, length: 4), query: "fix"))
     #expect(referenceWord(in: "@", cursor: 1) == ReferenceWord(range: NSRange(location: 0, length: 1), query: ""))

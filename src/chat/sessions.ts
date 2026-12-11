@@ -17,7 +17,7 @@ import { buildHandoff } from './handoff.ts';
 import { chatInstructions } from './instructions.ts';
 import { realMachine, type Machine } from '../doctor/detect.ts';
 import { createHealth, realProbes, type HealthProbes } from './health.ts';
-import { childOptions, delegationRefusal, harnessLabel, isScaleHarness, type Level, levelOf } from './levels.ts';
+import { childOptions, delegationRefusal, harnessLabel, isScaleHarness, type Level, levelOf, type ScaleHarness } from './levels.ts';
 import type { ChildReport, McpSessionRegistry } from './mcp.ts';
 import { createProviders } from './providers.ts';
 import type { Git } from './git.ts';
@@ -1645,10 +1645,11 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
   }
 
   const reopening = new Set<string>();
+  const sending = new Set<string>();
   /** Closes a session's conversation and opens it again with other options. A reopen, not a change of the live one: what the person allowed for the session would outlive it. */
   async function reopenWith(sessionId: string, options: Record<string, string>, ownOptions: Record<string, string> | null): Promise<void> {
     // a second reopen would close the conversation the first just opened
-    if (reopening.has(sessionId)) throw new ChatRefused('session.send.busy', 'That session is working or waiting for an approval; wait for it, or stop it if the person asks');
+    if (reopening.has(sessionId)) throw new ChatRefused('session.answering', 'The agent is still answering');
     reopening.add(sessionId);
     try {
       await close({ sessionId });
@@ -1662,16 +1663,26 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
   /** Sends the caller's message to a session it reaches, which runs it at the lower of the two levels (ADR 0071). */
   async function sendToSession(callerId: string, targetId: string, { message, requestId }: { message: string; requestId?: string }): Promise<{ sent: true }> {
     const level = actingLevel(callerId);
-    let target = reachable(callerId, targetId);
+    const target = reachable(callerId, targetId);
     const sent = requestId !== undefined && db.select({ id: chatEvents.id }).from(chatEvents).where(and(eq(chatEvents.sessionId, targetId), eq(chatEvents.kind, 'user'), sql`json_extract(${chatEvents.data}, '$.requestId') = ${requestId}`, sql`json_extract(${chatEvents.data}, '$.from.sessionId') = ${callerId}`)).get() !== undefined;
     if (sent) return { sent: true };
     const harness = driveable(target.harness, target.agent);
     if (target.archived) throw new ChatRefused('session.send.archived', 'That session is archived; the person has to restore it first');
     const busy = () => new ChatRefused('session.send.busy', 'That session is working or waiting for an approval; wait for it, or stop it if the person asks');
-    if (target.plan !== null || (lives.get(targetId)?.state ?? target.state) !== 'idle') throw busy();
+    if (target.plan !== null || (lives.get(targetId)?.state ?? target.state) !== 'idle' || reopening.has(targetId) || sending.has(targetId)) throw busy();
+    // one message at a time: a second one could resume the session on its stored options while the first lowers them, and run above the sender's level
+    sending.add(targetId);
+    try {
+      return await deliverLowered(callerId, targetId, level, harness, message, requestId, busy);
+    } finally {
+      sending.delete(targetId);
+    }
+  }
+
+  async function deliverLowered(callerId: string, targetId: string, level: Level, harness: ScaleHarness, message: string, requestId: string | undefined, busy: () => ChatRefused): Promise<{ sent: true }> {
     if (!lives.has(targetId)) await api.resume({ sessionId: targetId });
 
-    target = row(targetId);
+    const target = row(targetId);
     const current = optionsOf(targetId, target.options);
     const own = target.ownOptions ?? current;
     const ownLevel = levelOf(harness, own);

@@ -86,7 +86,8 @@ public func agentChoices(_ agents: [ChatAgent], query: String) -> [ChatAgent] {
 
 /// The token a picked target gets: `@` and its name, and the start of its id when another target already has that token.
 public func referenceToken(name: String, target: String, among picked: [MessageReference]) -> String {
-    let token = "@" + name.replacingOccurrences(of: "\n", with: " ")
+    // the host takes a token of at most 300 characters, and a title can be longer
+    let token = "@" + String(name.replacingOccurrences(of: "\n", with: " ").prefix(250))
     return picked.contains { $0.token == token && $0.target != target } ? "\(token) (\(target.prefix(4)))" : token
 }
 

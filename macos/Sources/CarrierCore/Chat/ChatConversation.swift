@@ -65,6 +65,8 @@ public func rowMentions(_ events: [ChatEvent]) -> [String: RowMention] {
     public var picked: [MessageReference] = [] { didSet { if picked != oldValue { keepUnsent() } } }
     /// What the messages and notices name, by the id of their row.
     public internal(set) var mentions: [String: RowMention] = [:]
+    /// The tags of the message sent last, which its row shows until the host's event brings them (the row of a switch's message is renamed meanwhile).
+    public internal(set) var sentTags: [MessageReference] = []
     /// Whether the host can switch the session to another agent (its hello lists `switchAgent`), the agents it could switch to, and whether a switch is
     /// under way. The panel of the message box lists the agents and changes one with `switchAgent`.
     public internal(set) var canSwitchAgent = false

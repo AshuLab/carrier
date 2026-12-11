@@ -5782,15 +5782,19 @@ describe('reaching other sessions', () => {
 
   test('two messages at once reopen the other session once: the second is refused and does not close the first one\'s conversation', async () => {
     const { s, other, me } = await lowerable();
+    const open = s.claude.open.bind(s.claude);
+    s.claude.open = async (args) => { await new Promise((resolve) => setTimeout(resolve, 5)); return open(args); }; // a real agent takes time to start
     const results = await Promise.allSettled([
       s.sessions.mcpView.sendToSession(me.id, other.id, { message: 'one' }),
       s.sessions.mcpView.sendToSession(me.id, other.id, { message: 'two' }),
     ]);
     expect(results.map((result) => result.status).sort()).toEqual(['fulfilled', 'rejected']);
     // the person's own session stays open; of the other one's conversations exactly one is open, and it has the message
-    const open = s.claude.conversations.filter((conversation) => conversation.closed === false);
-    expect(open).toHaveLength(2);
-    expect(open.some((conversation) => conversation.sent[0]?.includes('not typed by the person'))).toBe(true);
+    const live = s.claude.conversations.filter((conversation) => conversation.closed === false);
+    expect(live).toHaveLength(2);
+    expect(live.some((conversation) => conversation.sent[0]?.includes('not typed by the person'))).toBe(true);
+    // and none of the target's conversations ran above the sender's level
+    expect(s.claude.opened.slice(2).map((args) => args.options?.permissionMode)).toEqual(['default']);
   });
 
   test('the lowering is stored in the row of the session, with its own options kept for the next message of the person', async () => {

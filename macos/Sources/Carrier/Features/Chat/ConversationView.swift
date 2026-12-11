@@ -152,7 +152,7 @@ struct ConversationView: View {
                             row: row, time: model.times[row.id], summary: closing[row.id], pinned: row.id == pinnedAnswer, flipped: $flipped, agent: agents[row.id] ?? model.agent, commands: model.shownCommands, offersWayOut: row.id == open && model.refusedText == nil,
                             work: WorkState(live: row.id == working, waiting: waiting, since: began), forkAt: forks[row.id],
                             // the message just sent has its tags before the host's event comes with them
-                            mention: model.mentions[row.id] ?? (row.id == "outgoing" || row.id == "first-message" ? RowMention(references: model.picked) : nil)
+                            mention: model.mentions[row.id] ?? (row.id == "outgoing" || row.id == "first-message" ? RowMention(references: model.sentTags) : nil)
                         )
                         .equatable()
                         .transition(Self.transition(of: row))

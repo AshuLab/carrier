@@ -31,6 +31,7 @@ Typing `@` at the start of a word lists, in this order: the agents that can take
 A session row has a session icon with its state in the corner, the title, the repository, the short id and how long ago it was active; an agent row has the account's icon and color, its name and its harness.
 Typing after the `@` filters all of them: agents by name, sessions by title or by the start of the id.
 Up and Down move, Enter or Tab picks, Escape closes.
+While the list is open Enter picks the marked row and Escape closes it, as with `/`.
 With no match there is no list, so an email address, an `@` inside a word or a name that nothing has stays as text; `#` is no symbol of the box, so an issue number such as `#1129` is text too.
 
 ### A session
@@ -190,6 +191,8 @@ Each story is tested through the seam the repo already has for it.
 - Deleting, renaming or archiving sessions from the chat MCP.
 - A queue of messages for a session that is working.
 - Searching inside the text of all conversations: a session is found by title or id.
+- Naming an archived session, or a child one: the `@` list leaves them out, so the agent cannot read or drive them.
+- Changing an agent tag's model and reasoning from the keyboard: the panel opens with a click. Accessibility, for a later change.
 - Driving sessions on Antigravity, which has no permission levels: they can be read.
 - Anything new for child sessions: they still reach their parent only and never delegate.
 - `@` in `carrier chat`, the terminal client.

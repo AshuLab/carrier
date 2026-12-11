@@ -75,9 +75,7 @@ struct FeedRowView: View, Equatable {
                             actions.open(id)
                             return .handled
                         })
-                        .task(id: mention?.references) {
-                            if mention?.references.contains(where: { $0.sessionId.map { ReferenceCatalog.shared.title(of: $0) == nil } == true }) == true { await ReferenceCatalog.shared.load() }
-                        }
+                        .task(id: mention?.references) { await ReferenceCatalog.shared.fill(mention?.references ?? []) }
                         .padding(.horizontal, Tokens.Space.s14).padding(.vertical, Tokens.Space.s8)
                         .glassSurface(.regular.tint(theme.accent.opacity(0.1)), flat: theme.accent.opacity(0.16), in: RoundedRectangle(cornerRadius: Tokens.Radius.panel))
                 }

@@ -125,11 +125,7 @@ struct MessageBox<Selects: View>: View {
             if word != nil { await catalog.load() }
         }
         // a draft that comes back with tags needs their titles and defaults
-        .task(id: references.map(\.token)) {
-            guard references.isEmpty == false else { return }
-            if catalog.sessions.isEmpty { await catalog.load() }
-            for agent in references.compactMap(\.agent) where catalog.offers[agent] == nil { await catalog.loadOffer(agent) }
-        }
+        .task(id: references.map(\.token)) { await catalog.fill(references) }
     }
 
     var body: some View {

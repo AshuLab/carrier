@@ -121,7 +121,7 @@ public final class FixtureServer {
     /// Sessions already titled by `regenerateTitle` or `regenerateTitles`, so a second bulk ask sees 0 left.
     var regeneratedSessionIds: Set<String> = []
     /// What the chat host's hello lists; `skills`, `skillList` and `skillCreate` follow `announcesSkills` and `announcesSkillList`, and `engineConfig` and `extraReviewers` follow `announcesConfig`.
-    static let chatCapabilities = "agents list open resume send events answer setOption archive delete deletePreview workspace fetch suggestName checkName cloneRepo createProject githubRepos repoBranches providers plan usage usageOverride accountIdentity accountPalette switchAgent interrupt stopTask worktreeStart fetchIfStale projects worktreeIntegration textGenerators regenerateTitle regenerateTitles config engineConfig extraReviewers fork".split(separator: " ").map(String.init)
+    static let chatCapabilities = "agents list open resume send events answer setOption archive delete deletePreview workspace fetch suggestName checkName cloneRepo createProject githubRepos repoBranches providers plan usage usageOverride accountIdentity accountPalette switchAgent interrupt stopTask worktreeStart fetchIfStale projects worktreeIntegration textGenerators regenerateTitle regenerateTitles config engineConfig extraReviewers fork agentOptions accountDefaults references".split(separator: " ").map(String.init)
     let chatHello: Data
     let data: [String: Data]
     let hello: Data

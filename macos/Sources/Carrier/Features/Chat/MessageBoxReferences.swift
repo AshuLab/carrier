@@ -73,7 +73,7 @@ extension MessageBox {
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: Tokens.Space.s3) {
                         Text(session.title).scaledFont(13, weight: .medium).lineLimit(1)
-                        Text("\(session.repository) · \(session.shortId) · \(Date(timeIntervalSince1970: Double(session.lastActiveAt) / 1000).formatted(.relative(presentation: .named)))")
+                        Text("\(session.repository) · \(session.shortId) · \(agoText(session.lastActiveAt, now: Int(Date().timeIntervalSince1970 * 1000)))")
                             .scaledFont(12).foregroundStyle(.secondary).lineLimit(1)
                     }
                 case .agent(let agent):

@@ -188,10 +188,10 @@ struct CommandTextView: NSViewRepresentable {
         let ns = text as NSString
         let out = NSMutableAttributedString()
         var plainFrom = 0
-        var spans: [(range: NSRange, attachment: () -> PillAttachment)] = commandSpans(in: text, among: commands).map { span in (span.range, { PillAttachment(span.command) }) }
+        var spans: [(range: NSRange, attachment: @MainActor () -> PillAttachment)] = commandSpans(in: text, among: commands).map { span in (span.range, { PillAttachment(span.command) }) }
         for span in referenceSpans(in: text, among: pills.map(\.reference)) {
             guard let pill = pills.last(where: { $0.reference.token == span.reference.token }) else { continue }
-            spans.append((span.range, { MainActor.assumeIsolated { PillAttachment(pill) } }))
+            spans.append((span.range, { PillAttachment(pill) }))
         }
         for span in spans.sorted(by: { $0.range.location < $1.range.location }) where span.range.location >= plainFrom {
             out.append(NSAttributedString(string: ns.substring(with: NSRange(location: plainFrom, length: span.range.location - plainFrom))))

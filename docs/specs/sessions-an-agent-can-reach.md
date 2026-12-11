@@ -90,7 +90,7 @@ Only the person answers an approval, in any session.
 
 ### What the transcript shows
 
-Each action is a line that names the session with its reference: "Read", with how many messages, which opens to show them; "Session created", which opens to show repository, agent and task; "Message sent to", with the text; "Stopped".
+Each action is a line that names the session with its reference: "Read", with how many messages, which opens to show them (both only when the answer was kept whole); "Session created", which opens to show the task; "Message sent to", with the text; "Stopped".
 A delegation shows "Delegated to" the account, with the model, the effort and whether it is still working.
 Asking how the sessions are going shows a card with one row per session that is not idle, its state, and a click that opens it; one that waits for an approval says so.
 

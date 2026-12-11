@@ -46,9 +46,7 @@ final class PillAttachment: NSTextAttachment {
         if let agent = pill.reference.agent {
             let look = accountMarkLook(of: agent, identity: ProviderIdentityStore.shared.identity(of: agent), icon: nil)
             tint = NSColor(look.color?.color ?? AppTheme.shared.accent)
-            let renderer = ImageRenderer(content: AccountMark(account: agent, size: 12).foregroundStyle(Color(nsColor: tint)))
-            renderer.scale = 2
-            icon = renderer.nsImage ?? IconImages.image(.message, bold: true).tinted(tint)
+            icon = mark(look, tint: tint)
         } else {
             tint = NSColor(AppTheme.shared.accent)
             icon = IconImages.image(.message, bold: true).tinted(tint)
@@ -56,6 +54,18 @@ final class PillAttachment: NSTextAttachment {
         let image = Self.pill(pill.label, font: NSFont.scaled(12, weight: .medium), tint: tint) { icon }
         image.accessibilityDescription = pill.label
         return image
+    }
+
+    /// What `AccountMark` draws, as an image: `ImageRenderer` turns a tool's mark into a solid square.
+    @MainActor private static func mark(_ look: AccountMarkLook, tint: NSColor) -> NSImage {
+        if let symbol = look.symbol, let image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil) { return image.tinted(tint) }
+        if look.initials.isEmpty, let image = ProviderMark.image(look.tool) { return image.tinted(tint) }
+        let text = look.initials.isEmpty ? String(look.tool.prefix(1)).uppercased() : look.initials
+        let letter = NSAttributedString(string: text, attributes: [.font: NSFont.scaled(10, weight: .bold), .foregroundColor: tint])
+        return NSImage(size: NSSize(width: 12, height: 12), flipped: false) { rect in
+            letter.draw(at: NSPoint(x: rect.midX - letter.size().width / 2, y: rect.midY - letter.size().height / 2))
+            return true
+        }
     }
 
     private static func pill(_ text: String, font: NSFont, tint: NSColor, symbol: @escaping () -> NSImage) -> NSImage {
@@ -120,7 +130,7 @@ func sessionOfLink(_ url: URL) -> String? {
                 var link = AttributedString(pill.label)
                 link.link = URL(string: "carrier-session:\(id)")
                 link.underlineStyle = .single
-                return Text("\(Text(Image(nsImage: IconImages.image(.message))).baselineOffset(-2)) \(Text(link))")
+                return Text("\(Text(Image(inline: .message, size: 12)).baselineOffset(-1)) \(Text(link))")
             }
         }))
     }

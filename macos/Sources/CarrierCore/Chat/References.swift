@@ -193,6 +193,12 @@ public struct AgentTuning: Equatable {
         if let fresh = try? await offerStore.refresh(agent, host: host) { offers[agent] = fresh }
     }
 
+    /// Reads what the tags of `references` still lack: a session's title, an agent's models.
+    public func fill(_ references: [MessageReference]) async {
+        if references.contains(where: { $0.sessionId.map { title(of: $0) == nil } == true }) { await load() }
+        for agent in references.compactMap(\.agent) where offers[agent] == nil { await loadOffer(agent) }
+    }
+
     /// The title the session has now; nil when it is not in the list.
     public func title(of sessionId: String) -> String? { sessions.first { $0.id == sessionId }?.title }
 }

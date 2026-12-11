@@ -12,7 +12,7 @@ public struct SessionReach: Equatable {
     public let agent: String?
     public let model: String?
     public let effort: String?
-    /// The task or the message; the host's reason when the call failed.
+    /// The task, the message or what was read (the person's with a `>` before it); the host's reason when the call failed.
     public internal(set) var detail: String?
     /// How many messages a read brought, when its answer came whole.
     public internal(set) var messages: Int?
@@ -56,7 +56,10 @@ public struct SessionReach: Equatable {
         if action == .created { sessionId = jsonField("sessionId", in: output) }
         if action == .delegated { childId = jsonField("childId", in: output) }
         if action == .read, let data = output.data(using: .utf8), let reply = try? JSONSerialization.jsonObject(with: data) as? [String: Any], let events = reply["events"] as? [[String: Any]] {
-            messages = events.filter { ["user", "assistant"].contains($0["kind"] as? String) }.count
+            let said = events.filter { ["user", "assistant"].contains($0["kind"] as? String) }
+            messages = said.count
+            let lines = said.compactMap { event in (event["text"] as? String).map { event["kind"] as? String == "user" ? "> \($0)" : $0 } }
+            if lines.isEmpty == false { detail = lines.joined(separator: "\n\n") }
         }
     }
 

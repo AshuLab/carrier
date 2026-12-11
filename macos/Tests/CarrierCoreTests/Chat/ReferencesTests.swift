@@ -77,3 +77,13 @@ private func session(_ id: String, _ title: String, folder: String = "/p/app", a
     #expect(reaches[1].sessionId == "bbbb2" && reaches[1].detail == "add a te" && reaches[1].status == .stopped)
     #expect(rows.contains { if case .tools = $0 { true } else { false } })
 }
+
+@Test func aReadOpensOnWhatWasSaidInTheOtherSession() {
+    let reply = #"{"events":[{"kind":"user","text":"fix it"},{"kind":"assistant","text":"Fixed."}],"nextPosition":null}"#
+    let rows = chatFeed([
+        ChatEvent(id: 1, at: 1, kind: "tool_start", callId: "a", tool: "mcp__carrier-chat__history", arg: #"{"sessionId":"aaaa1"}"#),
+        ChatEvent(id: 2, at: 2, kind: "tool_end", callId: "a", output: [reply], status: "ok"),
+    ])
+    let reaches = rows.compactMap { if case .reach(_, let reach) = $0 { reach } else { nil } }
+    #expect(reaches.first?.messages == 2 && reaches.first?.detail == "> fix it\n\nFixed.")
+}

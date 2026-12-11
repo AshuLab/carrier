@@ -48452,13 +48452,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "How hard the model thinks by default."
+            "value": "How hard the model thinks by default"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cuánto piensa el modelo por default."
+            "value": "Cuánto piensa el modelo por default"
           }
         }
       }
@@ -48486,13 +48486,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "What a chat or a delegation on this account uses when nothing else says."
+            "value": "What a chat or a delegation on this account uses when nothing else says"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lo que usa un chat o una delegación en esta cuenta cuando nada dice otra cosa."
+            "value": "Lo que usa un chat o una delegación en esta cuenta cuando nada dice otra cosa"
           }
         }
       }

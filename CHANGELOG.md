@@ -9,6 +9,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Added
 
 - Drafts: ⌘S in the message box puts what you wrote (with its pasted texts and files) aside and empties the box. With the box empty, the same button brings one back, in any session, even after reopening the app.
+
+## [0.31.0] - 2026-12-11
+
+Files the agent names are links, Mermaid diagrams are drawn in the conversation, and the message box takes blocks of code. Terminals and failed sessions can notify you, the notifications are clearer and all on by default, and the model panel is much smaller. The Home page is gone.
+
+### Added
+
 - A file or folder the agent names in its messages (in code or among the words, in tables too) is a link when it exists on this Mac: a click shows it in Finder and ⌘-click opens it. Apps and scripts are only shown, never opened.
 - Three backticks on a line open a block of code in the message box, on its own block with the name of its language and its file icon at the top (click it to pick another, with a search), a × to cancel it (the code stays as text), colours for what the code says, and Return for a new line while you are inside it. The three-backtick lines cannot be edited, so the block never breaks. Your sent message shows the block the way the agent's code is shown.
 - Usage has a 24-hour range beside 7d, 14d, 30d and 90d: the chart shows the last 24 hours one bar an hour.

@@ -1,3 +1,4 @@
+import type { Reference } from './references.ts';
 import type { Account } from '../config/providers.ts';
 import type { TextParams } from '../orchestration/text-params.ts';
 
@@ -37,7 +38,7 @@ export type ChatUsage = Record<string, number>;
 export type BackgroundTask = { id: string; kind: string; description: string; agentWork: boolean; parentTaskId?: string };
 
 export type ChatEvent =
-  | { kind: 'user'; text: string; /** The name of the command invoked, when the message invoked one. */ command?: string }
+  | { kind: 'user'; text: string; /** The name of the command invoked, when the message invoked one. */ command?: string; /** What the text names, for the app to draw (`references.ts`). */ references?: Reference[]; /** Set for a message another session sent: who, with the title it had. */ from?: { sessionId: string; title: string }; /** The `requestId` of the `session_send` that sent it. */ requestId?: string }
   // `parentCallId` is the call that launched the subagent the event was made in; absent for the main agent's own
   | { kind: 'assistant'; text: string; parentCallId?: string } // a finished message
   | { kind: 'reasoning'; text: string; parentCallId?: string } // one finished thinking block, before the answer of its turn; never streamed
@@ -86,7 +87,7 @@ export type ChatEvent =
   | { kind: 'compact'; trigger?: 'manual' | 'auto'; before?: number; after?: number; ms?: number; error?: string }
   | { kind: 'background'; /** Every task the agent has running in the background (a command, a monitor, a subagent) after the change; the whole set each time, never stored. */ tasks: BackgroundTask[] }
   | { kind: 'error'; text: string; /** Set when the provider says the account ran out, which a retried rate limit never is. */ reason?: 'usage_limit'; /** When it resets, in ms since the epoch, when the provider gives a timestamp. */ resetsAt?: number; /** When it resets, in the provider's own words, when it gives only those. Never set with `resetsAt`. */ resetText?: string }
-  | { kind: 'notice'; text: string; /** The code and parameters of `text`; a notice stored before they existed has neither. */ code?: string; params?: TextParams; /** The id the provider no longer had, kept so the cause can be looked for. */ lostNativeId?: string; /** Set when the notice is a switch of agent, naming the agents as the config does and the models they run: the old agent's last turn (else its option) and the new conversation's own. */ switched?: { from: string; to: string; fromModel?: string; toModel?: string } }; // said by the host, never by an adapter: a plain line, not a failure
+  | { kind: 'notice'; text: string; /** The code and parameters of `text`; a notice stored before they existed has neither. */ code?: string; params?: TextParams; /** The id the provider no longer had, kept so the cause can be looked for. */ lostNativeId?: string; /** Set when the notice is a switch of agent, naming the agents as the config does and the models they run: the old agent's last turn (else its option) and the new conversation's own. */ switched?: { from: string; to: string; fromModel?: string; toModel?: string }; /** The other session the notice is about. */ session?: string }; // said by the host, never by an adapter: a plain line, not a failure
 
 export interface ChatConversation {
   readonly options: ChatOption[];

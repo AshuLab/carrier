@@ -9,6 +9,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Added
 
 - An account in `providers.json` can set a default `effort`, and the chat now starts on the account's default `model` and `effort` when the chat agent names none.
+- An agent of the chat can list your other sessions, and read the ones you name in a message.
+- An agent can create a session for you, send a message to one you named and stop what it is doing; it never has more permission than the session that asked, and approving and deleting stay yours.
 - An agent that delegates can choose the reasoning effort of the agent it starts, list the ones it started and cut one off.
 - Mermaid diagrams are drawn in the conversation, natively: switch between the diagram and its code, or expand it to zoom. One that cannot be drawn stays as code.
 - The agents of the chat are told that it draws Mermaid and what Carrier's own tools are for, so in a new conversation they draw a diagram without being asked.

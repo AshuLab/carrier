@@ -81049,6 +81049,23 @@
         }
       }
     },
+    "text.session.createdLimit %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This session already has %1$lld sessions it created working or waiting; create another when one of them has finished"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta sesión ya tiene %1$lld sesiones creadas por ella trabajando o esperando; creá otra cuando una termine"
+          }
+        }
+      }
+    },
     "text.session.delegation.offScale": {
       "extractionState": "manual",
       "localizations": {
@@ -81130,6 +81147,74 @@
           "stringUnit": {
             "state": "translated",
             "value": "No se pudo entregar el mensaje al agente"
+          }
+        }
+      }
+    },
+    "text.session.drive.child": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A child session cannot create or drive sessions"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una sesión hija no puede crear ni manejar sesiones"
+          }
+        }
+      }
+    },
+    "text.session.drive.notThePersons": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only a turn that a message of the person started can create, write to or stop a session"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo un turno iniciado por un mensaje de la persona puede crear, escribir o frenar una sesión"
+          }
+        }
+      }
+    },
+    "text.session.drive.offScale": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This session's options are off the permission scale, so it cannot create or drive sessions"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las opciones de esta sesión están fuera de la escala de permisos, así que no puede crear ni manejar sesiones"
+          }
+        }
+      }
+    },
+    "text.session.drive.targetOffScale %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The agent \"%1$@\" runs on %2$@, which has no permission levels, so another session cannot drive it"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El agente \"%1$@\" corre en %2$@, que no tiene niveles de permiso, así que otra sesión no puede manejarlo"
           }
         }
       }
@@ -81270,6 +81355,23 @@
         }
       }
     },
+    "text.session.list.child": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A child session cannot list the other sessions"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una sesión hija no puede listar las otras sesiones"
+          }
+        }
+      }
+    },
     "text.session.message.tooLong %lld %lld": {
       "extractionState": "manual",
       "localizations": {
@@ -81373,6 +81475,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "El agente no encontró esta conversación, así que esta es una nueva en la misma carpeta: no recuerda lo que hay arriba."
+          }
+        }
+      }
+    },
+    "text.session.notice.createdFailed %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The session \"%1$@\", created here, stopped without finishing."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La sesión \"%1$@\", creada desde acá, se detuvo sin terminar."
+          }
+        }
+      }
+    },
+    "text.session.notice.createdFinished %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The session \"%1$@\", created here, finished."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La sesión \"%1$@\", creada desde acá, terminó."
           }
         }
       }
@@ -81603,6 +81739,23 @@
         }
       }
     },
+    "text.session.notice.stoppedBy %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stopped from the session \"%1$@\"."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frenada desde la sesión \"%1$@\"."
+          }
+        }
+      }
+    },
     "text.session.option.changeFailed %@": {
       "extractionState": "manual",
       "localizations": {
@@ -81820,6 +81973,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Esta sesión aún se está preparando, así que no hay nada que reintentar"
+          }
+        }
+      }
+    },
+    "text.session.send.archived": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That session is archived; the person has to restore it first"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esa sesión está archivada; la persona tiene que restaurarla primero"
+          }
+        }
+      }
+    },
+    "text.session.send.busy": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That session is working or waiting for an approval; wait for it, or stop it if the person asks"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esa sesión está trabajando o esperando una aprobación; esperala, o frenala si la persona lo pide"
           }
         }
       }

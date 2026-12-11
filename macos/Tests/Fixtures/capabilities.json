@@ -64,6 +64,7 @@
     "skillList",
     "skillCreate",
     "fork",
-    "accountDefaults"
+    "accountDefaults",
+    "references"
   ]
 }

@@ -14,11 +14,11 @@ const noItem = () => new ChatRefused('history.noItem', 'There is no such item');
 const textOf = (event: StoredEvent, status: Record<string, 'ok' | 'err'>) =>
   event.kind === 'tool_start' ? `${String(event.data.tool)}${typeof event.data.arg === 'string' && event.data.arg !== '' ? ` ${event.data.arg}` : ''} (${status[String(event.data.callId)] ?? 'running'})` : String(event.data.text ?? '');
 
-/** The stored events of the calling session, so an agent that took over from another can read what came before; a parent also reads its children and a child its parent, and nothing else. */
+/** The stored events of the calling session, so an agent that took over from another can read what came before; also those of its children or its parent, and of a session it reaches (ADR 0069), and nothing else. */
 export const history = defineTool({
   name: 'history',
   description:
-    "Reads the stored events of this session, or of one of its children or its parent when sessionId names it, oldest first. view 'messages' (default) lists what the person and the assistant said; 'activity' also lists each tool call as one line, with no output. Reasoning is never returned. " +
+    "Reads the stored events of this session, or of another when sessionId names it (one of its children, its parent, or a session the person named with # or this one created), oldest first. view 'messages' (default) lists what the person and the assistant said; 'activity' also lists each tool call as one line, with no output. Reasoning is never returned. " +
     `A list holds at most limit events (1 to 100, default 40) after afterPosition (-1, the default, starts at the beginning); each event has a position, its id, and its text cut to ${LIST_TEXT} characters. ` +
     `Call again with afterPosition set to nextPosition until it is null. To read one event whole, pass its id as itemId: it answers ${PART} characters at a time with nextTextOffset, which you pass back as textOffset until it is null.`,
   access: 'readsAsSession',

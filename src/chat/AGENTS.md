@@ -25,12 +25,18 @@ Adding a `chat.json` field: [`src/config/AGENTS.md`](../config/AGENTS.md#adding-
   `refuseChild` refuses `send`, `resume`, `archive`, `delete`, `rename`, `regenerateTitle`, `setOption`, `fork` and switch on a child; `interrupt`, `close`, `answer`, `events` still work.
   It opens with `child: true` (Allow and Deny only); its MCP token never gets `act`.
   `cancelChild` (`delegate_cancel`) closes the child's conversation, which frees its slot.
+  Other sessions ([spec](../../docs/specs/sessions-an-agent-can-reach.md)): `send` and a plan take `references` (`references.ts`), what the text names beside its words; the stored message keeps the text and them, the agent gets words.
+  A session named with `#` joins the sender's `reaches` column, which is what `related` (so `history`), `sendToSession` and `stopSession` check (ADR 0069); one not in it answers as unknown.
+  `createSession`, `sendToSession` and `stopSession` need a turn the person's message opened (`Turn.byPerson`), so a session driven by another drives none (ADR 0070).
+  A created session is a user session through `openPlan`, with `createdBySessionId`; `tellCreator` leaves a notice in the creator when its first turn ends or its preparation fails.
+  A message from a session with less permission reopens the receiver lowered and keeps its options in `ownOptions` (`reopenWith`: a live change would leave Codex's session allowances above the lower sandbox, [research](../../docs/research/allowances-after-lowering-a-session.md)); the person's next `send` reopens it with its own.
   `switchAgent` (ADR 0032) moves an idle session to another agent: the new conversation opens with the handoff as its `instructions`, then the old one closes, so a refusal leaves the session intact.
   The session enters `switching` (checked by every request and a second switch), detaches the old conversation, emits `switched: { from, to }`, and later opens/resumes pass the handoff again.
   `regenerateTitle` ([ADR 0038](../../docs/adr/agents/0038-a-text-generator-is-declared-in-providers-json-and-the-chat-host-writes-session-titles-with-it.md)) rewrites one title with the text generator, `regenerateTitles` queues first-line ones, `autoTitle` titles after the first ok reply.
 - `text-generator.ts`, `title-prompt.ts`: the text-generator port (`realTextGenerator`, `FakeTextGenerator` in `fake.ts`) and the title prompt.
 - `session-data.ts`, `pull-requests.ts`: the `diff` and `pr` of a `list` row, read in a background sweep ([spec](../../docs/specs/chat-host.md)).
 - `plan.ts`: the plan's request schema and step types.
+- `references.ts`: the `#` and `@` references of a message and the words the agent gets for them.
 - `shell.ts`: the port a project's actions run through (`realShell`: its own process group, SIGKILL after 3 s); `FakeShell` in `fake.ts`, and no test runs a real command.
 - `runner.ts`: the chat runner port, with `fake.ts` its test double; `claude.ts`, `codex.ts`, `agy.ts`: the Claude, Codex, Antigravity adapters.
   Codex's `usageLimitExceeded` (not retried) is an `error` with `reason: 'usage_limit'` before `turn_end`; `resetsAt` is from `account/rateLimits/read`, else `resetText`.
@@ -47,7 +53,7 @@ Adding a `chat.json` field: [`src/config/AGENTS.md`](../config/AGENTS.md#adding-
 - `mcp.ts`: the chat MCP (ADR 0024), a loopback HTTP server the host starts before `chat.sock`; toolkits under `mcp/`.
   `McpSessionRegistry`: a hashed bearer token per live conversation, revoked by `invocationId` at its end.
   `defineTool`: every tool declares its access level and is listed and callable only for a token with the capability it needs (`delegate_start` needs `act`); a `delegation` tool also needs `sessions.delegationRefusal` (`levels.ts`) to find none, checked again on the call.
-  Every tool is handed to the adapters by name (`tools` of `ChatRunner.open`) and runs unasked (Claude: `allowedTools`, `canUseTool` in `plan`). `delegate_wait` uses `waitChildren`; `history` also reads `related` sessions.
+  Every tool is handed to the adapters by name (`tools` of `ChatRunner.open`) and runs unasked (Claude: `allowedTools`, `canUseTool` in `plan`). `delegate_wait` uses `waitChildren`; `history` also reads `related` sessions; `mcp/sessions.ts` has `sessions`, `session_create`, `session_send` and `session_stop`.
 - `instructions.ts`: what every agent is told (`chatInstructions`: Carrier, Mermaid, MCP tools), sent on every non-probe open; a new MCP tool must be named here or its test fails.
   Claude always runs on the `claude_code` preset with this appended after any `--append-system-prompt[-file]` launch args; Codex appends it after `developer_instructions`.
 - `handoff.ts`: `buildHandoff`, a switched session's handoff (≤16,000 bytes), appended at the end of those instructions.

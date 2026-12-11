@@ -42,6 +42,10 @@ export const sessions = sqliteTable(
     forkedFromSessionId: text(), // set for a fork: its source, which may be deleted since
     forkedAtEventId: integer(), // the source's `turn_end` event it was cut at
     forkPending: text({ mode: 'json' }).$type<{ nativeId: string | null; turnId: string }>(), // what to fork from at each open, until the fork has a conversation of its own
+    reaches: text({ mode: 'json' }).$type<string[]>(), // the sessions this one may read and drive: the ones the person named in it and the ones it created (ADR 0069)
+    createdBySessionId: text(), // set for a session another one created, which may be deleted since
+    creatorRequestId: text(), // the `requestId` of the `session_create` that made it, so a retry returns it
+    ownOptions: text({ mode: 'json' }).$type<Record<string, string>>(), // the options to go back to, while a message from another session has them lowered (ADR 0070)
   },
   (table) => [uniqueIndex('sessions_delegation_request').on(table.parentSessionId, table.delegationRequestId)],
 );

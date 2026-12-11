@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- Model panel: the provider tabs have no box, a line marks the one chosen and every tab shows its name. The chosen Reasoning and Access words always read, whatever accent you pick (a light yellow or green no longer leaves white words on it).
+
 ### Added
 
 - Drafts: ⌘S in the message box puts what you wrote (with its pasted texts and files) aside and empties the box. With the box empty, the same button brings one back, in any session, even after reopening the app.
@@ -16,6 +20,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - An agent of the chat can list your other sessions, and read the ones you name in a message.
 - An agent can create a session for you, send a message to one you named and stop what it is doing; it never has more permission than the session that asked, and approving and deleting stay yours.
 - An agent that delegates can choose the reasoning effort of the agent it starts, list the ones it started and cut one off.
+
+### Changed
+
+- Sessions grouped by status now list what needs you first, then unread, idle and asleep, and Working last. The command palette and the status filter follow the same order.
 
 ## [0.31.0] - 2026-12-11
 

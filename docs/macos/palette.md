@@ -125,7 +125,7 @@ Opened with nothing typed it lists what was used last and a few suggested action
   On any other row → does nothing.
   → browses only while the field is empty or the caret is after the last letter with nothing selected; with the caret anywhere else in the text, or a selection, it moves the caret as in any field.
 - **The footer**: while the picked row is Sessions or Terminal it says "→ to browse · esc to close"; on any other row it says "esc to close".
-- **Sessions**: the field says "Filter sessions…" and the list is the sidebar's sessions grouped as its "By state" grouping does: Needs you, Working, Unread and Idle, then Asleep (a group with none is left out), the most recent first in each.
+- **Sessions**: the field says "Filter sessions…" and the list is the sidebar's sessions grouped as its "By state" grouping does: Needs you, Unread, Idle and Asleep, then Working (a group with none is left out), the most recent first in each.
   A row is the session's title with its project under it; archived and snoozed sessions are not listed.
 - **Terminals**: the field says "Filter terminals…" and the list follows the sidebar's Terminal list: the pinned ones under Pinned, the ones in no group under Standalone, then each group by its name.
   A row is the terminal's name with its folder under it; a terminal that is pinned and in a group is listed once, under Pinned.

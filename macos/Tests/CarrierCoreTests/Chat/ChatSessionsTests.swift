@@ -750,7 +750,7 @@ private let sample = [
 @Test func theSortsGroupByWorkspaceByAgeAndByStatus() {
     #expect(sessionsPage(sample, by: .workspace, now: now, bundle: english.bundle, locale: english.locale).groups.map(\.title) == ["api", "web"])
     #expect(sessionsPage(sample, by: .age, now: now, bundle: english.bundle, locale: english.locale).groups.map(\.title) == ["Today", "Last 7 days"])
-    #expect(sessionsPage(sample, by: .status, now: now, bundle: english.bundle, locale: english.locale).groups.map(\.title) == ["Needs you", "Working", "Idle"])
+    #expect(sessionsPage(sample, by: .status, now: now, bundle: english.bundle, locale: english.locale).groups.map(\.title) == ["Needs you", "Idle", "Working"])
 }
 
 @Test func withNoActiveSessionsThePageIsNoSessionsYetEvenWhenSomethingIsArchived() {

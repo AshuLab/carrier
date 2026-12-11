@@ -147,11 +147,14 @@ public struct Unsent: Equatable, Sendable {
     public var files: [AttachedFile] = []
     /// The message held while the agent answers, which goes when the turn ends.
     public var queued: String?
+    /// What was picked from the `#` and `@` lists, which the draft or the queued message names.
+    public var references: [MessageReference] = []
 
-    public init(pastes: [String] = [], files: [AttachedFile] = [], queued: String? = nil) {
+    public init(pastes: [String] = [], files: [AttachedFile] = [], queued: String? = nil, references: [MessageReference] = []) {
         self.pastes = pastes
         self.files = files
         self.queued = queued
+        self.references = references
     }
 }
 private let drafts = Drafts()

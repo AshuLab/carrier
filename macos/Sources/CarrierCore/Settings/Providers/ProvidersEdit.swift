@@ -29,6 +29,11 @@ public struct AccountDraft: Equatable {
     /// One argument per line.
     public var launchArgs = ""
     public var idle = IdleCompaction.useDefault
+    /// What a chat or a delegation on the account starts with; empty is the tool's own.
+    public var model = ""
+    public var effort = ""
+    /// Whether the host takes those two (`accountDefaults`): an older one refuses the whole edit with them in it, so they are left out.
+    public var writesDefaults = false
 
     public init() {}
 
@@ -41,6 +46,8 @@ public struct AccountDraft: Equatable {
         color = identity.color
         command = account["command"] as? String ?? ""
         configDir = account["configDir"] as? String ?? ""
+        model = account["model"] as? String ?? ""
+        effort = account["effort"] as? String ?? ""
         if let text = account["autoCompact"] as? String { autoCompact = text } else if let number = account["autoCompact"] as? Int { autoCompact = String(number) }
         launchArgs = (account["launchArgs"] as? [String] ?? []).joined(separator: "\n")
         if let idleCompaction = account["idleCompaction"] as? Bool { idle = idleCompaction ? .always : .never }

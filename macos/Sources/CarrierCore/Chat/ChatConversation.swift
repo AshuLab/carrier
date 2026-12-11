@@ -5,6 +5,27 @@ import Observation
 // The events of the host's `events` reply are `ChatEvent.swift` and `ChatEventsReply.swift`, the feed of rows they make (a pure function) `FeedRow.swift`
 // and `ChatFeed.swift`; the model's rounds, actions and sends are `ConversationModel+{Round,Actions,Delivery}.swift`.
 
+/// What a row names beside its words: the references of a message, who sent it when another session did, and the session a notice is about.
+public struct RowMention: Equatable, Sendable {
+    public var references: [MessageReference] = []
+    public var from: ChatEvent.SentFrom?
+    public var session: String?
+
+    public init(references: [MessageReference] = [], from: ChatEvent.SentFrom? = nil, session: String? = nil) {
+        self.references = references
+        self.from = from
+        self.session = session
+    }
+}
+
+/// The mentions of the events that have any, by the id of their row.
+public func rowMentions(_ events: [ChatEvent]) -> [String: RowMention] {
+    Dictionary(events.compactMap { event -> (String, RowMention)? in
+        guard event.references != nil || event.from != nil || event.session != nil else { return nil }
+        return ("e\(event.id)", RowMention(references: event.references ?? [], from: event.from, session: event.session))
+    }, uniquingKeysWith: { _, last in last })
+}
+
 /// The conversation of one open session: polls `events` by cursor while `run()` is running (the view runs it in a task that ends
 /// when the person leaves the session), in pages of at most `ConversationModel.page`, and keeps the feed.
 @MainActor @Observable public final class ConversationModel {
@@ -42,6 +63,9 @@ import Observation
     /// The long texts pasted into the box and the files dropped on it, which go with the next message; kept like the draft.
     public var pastes: [PastedEntry] = [] { didSet { if pastes != oldValue { keepUnsent() } } }
     public var files: [AttachedFile] = [] { didSet { if files != oldValue { keepUnsent() } } }
+    public var picked: [MessageReference] = [] { didSet { if picked != oldValue { keepUnsent() } } }
+    /// What the messages and notices name, by the id of their row.
+    public internal(set) var mentions: [String: RowMention] = [:]
     /// Whether the host can switch the session to another agent (its hello lists `switchAgent`), the agents it could switch to, and whether a switch is
     /// under way. The panel of the message box lists the agents and changes one with `switchAgent`.
     public internal(set) var canSwitchAgent = false
@@ -91,7 +115,7 @@ import Observation
     @ObservationIgnored var feedWork = 0
     @ObservationIgnored var closedSince: Date?
     @ObservationIgnored let folderExists: (String) -> Bool
-    @ObservationIgnored var baseFolder: String?
+    @ObservationIgnored public internal(set) var baseFolder: String?
     @ObservationIgnored var known = true
     @ObservationIgnored var preparingSession = false
     /// A worktree folder that comes back for a session that exists: the host reports the preparation as running while its actions run, though the session is not `preparing`.
@@ -215,10 +239,11 @@ import Observation
         let kept = memory.loadUnsent(sessionId)
         pastes = kept.pastes.map { PastedEntry(text: $0) }
         files = kept.files
+        picked = kept.references
         queued = kept.queued
     }
 
-    private func keepUnsent() { memory.saveUnsent(sessionId, Unsent(pastes: pastes.map(\.text), files: files, queued: queued)) }
+    private func keepUnsent() { memory.saveUnsent(sessionId, Unsent(pastes: pastes.map(\.text), files: files, queued: queued, references: picked)) }
 
     /// Polls until the task is cancelled or `sleep` throws, as often as who is looking and what the agent is doing call for.
     /// These `events` are what keeps the session awake in the host, which closes an idle one that no request names for ten minutes: the wait must stay well under half of that.

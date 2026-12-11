@@ -21,6 +21,20 @@ final class PillTextView: NSTextView {
         NSAttributedString(string: placeholder, attributes: attributes).draw(in: bounds)
     }
 
+    /// A click on a pill: true when it did something with it, so the caret stays where it was.
+    var onPillClick: ((ReferencePill, NSRect) -> Bool)?
+
+    override func mouseDown(with event: NSEvent) {
+        if let layout = layoutManager, let container = textContainer, let storage = textStorage, storage.length > 0 {
+            let point = convert(event.locationInWindow, from: nil)
+            let glyph = layout.glyphIndex(for: point, in: container)
+            let rect = layout.boundingRect(forGlyphRange: NSRange(location: glyph, length: 1), in: container)
+            if rect.contains(point), let attachment = storage.attribute(.attachment, at: layout.characterIndexForGlyph(at: glyph), effectiveRange: nil) as? PillAttachment,
+               let pill = attachment.reference, onPillClick?(pill, rect) == true { return }
+        }
+        super.mouseDown(with: event)
+    }
+
     /// A paste that is long goes to the box as a card; any other is typed in as plain text.
     var onLargePaste: ((String) -> Bool)?
 

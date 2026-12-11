@@ -14,6 +14,7 @@ private func texts(_ rows: [FeedRow]) -> [String] {
     rows.map {
         switch $0 {
         case .user(_, let text): "user: \(text)"
+        case .reach(_, let reach): "reach: \(reach.action) \(reach.sessionId ?? "")"
         case .agent(_, let text, let inProgress): "agent\(inProgress ? "…" : ""): \(text.prefix(24))"
         case .turnEnd(_, let summary): "end: \(summary.text(bundle: english.bundle, locale: english.locale))"
         case .tools(_, let group): "tools: \(group.title(bundle: english.bundle, locale: english.locale)) | \(group.summary(bundle: english.bundle, locale: english.locale))"

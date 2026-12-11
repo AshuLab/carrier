@@ -49,4 +49,7 @@ func projectsRequest<Reply: Decodable>(_ path: String, _ command: String, requir
     }
 }
 
+/// The references of a message as the host's requests take them: a nil field is left out, as the host's schema is strict.
+func referencesJSON(_ references: [MessageReference]) -> String { String(decoding: (try? JSONEncoder().encode(references)) ?? Data("[]".utf8), as: UTF8.self) }
+
 public let hostNotRunning = "The chat host is not running"

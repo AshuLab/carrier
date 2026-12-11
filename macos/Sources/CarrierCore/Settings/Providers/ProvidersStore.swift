@@ -17,6 +17,8 @@ import Observation
     public private(set) var identityEditable = false
     /// Whether the host also knows the later icons and colors (`accountPalette`); an `accountIdentity` host refuses a file with one.
     public private(set) var paletteEditable = false
+    /// Whether the host takes an account's default model and reasoning level.
+    public private(set) var defaultsEditable = false
     /// Whether the host knows `textGenerators` (its hello lists it). An older `carrier` refuses a `providers.json` with the keys, so none is written until it does.
     public private(set) var generatorEditable = false
     /// Whether the host can title earlier sessions in the background (`regenerateTitles` in its hello).
@@ -125,7 +127,9 @@ import Observation
 
     /// The editor's Save: the fields written to the account, an emptied one removing its key.
     @discardableResult public func save(name: String, draft: AccountDraft) async -> Bool {
-        await change("save \(name)", .editAccount(name: name, draft: draft))
+        var draft = draft
+        draft.writesDefaults = defaultsEditable
+        return await change("save \(name)", .editAccount(name: name, draft: draft))
     }
 
     /// Remove: refused, naming who, while a role, a repo override, a failover list or a chat agent names the account.
@@ -179,6 +183,7 @@ import Observation
         do { capabilities = try await host.capabilities() } catch {
             identityEditable = false
             paletteEditable = false
+            defaultsEditable = false
             generatorEditable = false
             canRegenerateTitles = false
             retitleOutcome = nil
@@ -187,6 +192,7 @@ import Observation
         }
         identityEditable = capabilities.contains(.accountIdentity)
         paletteEditable = capabilities.contains(.accountPalette)
+        defaultsEditable = capabilities.contains(.accountDefaults)
         generatorEditable = capabilities.contains(.textGenerators)
         canRegenerateTitles = capabilities.contains(.regenerateTitles)
         if canRegenerateTitles == false { retitleOutcome = nil }

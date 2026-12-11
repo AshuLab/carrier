@@ -25,6 +25,8 @@ struct FeedRowView: View, Equatable {
     let work: WorkState
     /// The `turn_end` this answer can be forked at, nil when it offers no Fork.
     let forkAt: Int?
+    /// What the row names beside its words: the tags of a message, who sent it, the session a notice is about.
+    let mention: RowMention?
     @Environment(\.feedActions) private var actions
     @AppStorage(Preference.chatMessageTimes) private var messageTimes
     @State private var hovering = false
@@ -32,8 +34,8 @@ struct FeedRowView: View, Equatable {
     @State private var overCopy = false
     @State private var overFork = false
 
-    init(row: FeedRow, time: Int?, summary: TurnSummary?, pinned: Bool, flipped: Binding<Set<String>>, agent: String, commands: [ChatCommand], offersWayOut: Bool, work: WorkState, forkAt: Int? = nil) {
-        (self.row, self.time, self.summary, self.pinned, self.agent, self.commands, self.offersWayOut, self.work, self.forkAt) = (row, time, summary, pinned, agent, commands, offersWayOut, work, forkAt)
+    init(row: FeedRow, time: Int?, summary: TurnSummary?, pinned: Bool, flipped: Binding<Set<String>>, agent: String, commands: [ChatCommand], offersWayOut: Bool, work: WorkState, forkAt: Int? = nil, mention: RowMention? = nil) {
+        (self.row, self.time, self.summary, self.pinned, self.agent, self.commands, self.offersWayOut, self.work, self.forkAt, self.mention) = (row, time, summary, pinned, agent, commands, offersWayOut, work, forkAt, mention)
         _flipped = flipped
         flippedHere = flippedKeys(of: row.id, in: flipped.wrappedValue)
     }
@@ -41,7 +43,7 @@ struct FeedRowView: View, Equatable {
     // everything the body draws from; `actions`, `messageTimes` and the other states and defaults of the row invalidate it by themselves
     static func == (a: Self, b: Self) -> Bool {
         a.row == b.row && a.time == b.time && a.summary == b.summary && a.pinned == b.pinned && a.flippedHere == b.flippedHere && a.agent == b.agent
-            && a.commands == b.commands && a.offersWayOut == b.offersWayOut && a.work == b.work && a.forkAt == b.forkAt
+            && a.commands == b.commands && a.offersWayOut == b.offersWayOut && a.work == b.work && a.forkAt == b.forkAt && a.mention == b.mention
     }
 
     var body: some View {
@@ -52,6 +54,12 @@ struct FeedRowView: View, Equatable {
             let split = splitPastes(attached.text)
             let sent = (paths: attached.paths, text: split.text, pastes: split.pastes)
             VStack(alignment: .trailing, spacing: Tokens.Space.s8) {
+                if let from = mention?.from {
+                    Button { actions.open(from.sessionId) } label: {
+                        Label(Copy.chatReferenceSentFrom(title: ReferenceCatalog.shared.title(of: from.sessionId) ?? from.title), icon: .message).labelStyle(.titleAndIcon).scaledFont(12).lineLimit(1)
+                    }
+                    .buttonStyle(.plain).foregroundStyle(.secondary).help(Copy.chatReferenceOpen())
+                }
                 if sent.paths.isEmpty == false { SentAttachments(paths: sent.paths).padding(.bottom, Tokens.Space.s3) }
                 if sent.pastes.isEmpty == false {
                     VStack(alignment: .trailing, spacing: Tokens.Space.s6) {
@@ -60,7 +68,16 @@ struct FeedRowView: View, Equatable {
                     .padding(.bottom, Tokens.Space.s3)
                 }
                 if sent.text.isEmpty == false {
-                    messageText(sent.text, commands: commands).chatText(bubble: true).textSelection(.enabled)
+                    messageText(sent.text, commands: commands, references: mention?.references ?? []).chatText(bubble: true).textSelection(.enabled)
+                        // a session's tag is a link that opens it
+                        .environment(\.openURL, OpenURLAction { url in
+                            guard let id = sessionOfLink(url) else { return .systemAction }
+                            actions.open(id)
+                            return .handled
+                        })
+                        .task(id: mention?.references) {
+                            if mention?.references.contains(where: { $0.sessionId.map { ReferenceCatalog.shared.title(of: $0) == nil } == true }) == true { await ReferenceCatalog.shared.load() }
+                        }
                         .padding(.horizontal, Tokens.Space.s14).padding(.vertical, Tokens.Space.s8)
                         .glassSurface(.regular.tint(theme.accent.opacity(0.1)), flat: theme.accent.opacity(0.16), in: RoundedRectangle(cornerRadius: Tokens.Radius.panel))
                 }
@@ -87,7 +104,14 @@ struct FeedRowView: View, Equatable {
         case .decided(_, let text, let allow):
             ApprovalDecidedView(text: text, allow: allow)
         case .line(_, let text):
-            Text(text).codeFont(12).foregroundStyle(.secondary).lineLimit(2).textSelection(.enabled)
+            HStack(spacing: Tokens.Space.s8) {
+                Text(text).codeFont(12).foregroundStyle(.secondary).lineLimit(2).textSelection(.enabled)
+                if let session = mention?.session {
+                    Button(Copy.chatReferenceOpen()) { actions.open(session) }.buttonStyle(.plain).foregroundStyle(.tint).scaledFont(12, weight: .semibold)
+                }
+            }
+        case .reach(_, let reach):
+            SessionReachRow(reach: reach)
         case .forked(_, let from, let turn, let filesRewound):
             ContextCutDivider(glyph: .gitBranch, title: Copy.chatForkedTitle(), notes: [from, Copy.chatForkedTurn(turn: turn)],
                               detail: filesRewound ? nil : Copy.chatForkedWithoutFiles(), tint: filesRewound ? nil : .orange, arrives: arrives)
@@ -246,7 +270,11 @@ struct WorkState: Equatable {
 /// reads it. Where a row is only shown (the Settings preview) there is no model and the actions do nothing.
 struct FeedActions: Equatable {
     let model: ConversationModel?
+    /// Opens another session of the list.
+    var opens: (String) -> Void = { _ in }
 
+    @MainActor var sessionId: String? { model?.sessionId }
+    func open(_ id: String) { opens(id) }
     func continueTurn() { if let model { Task { await model.continueTurn() } } }
     func retry() { if let model { Task { await model.retry() } } }
     func fork(at eventId: Int) { if let model { Task { await model.fork(at: eventId) } } }

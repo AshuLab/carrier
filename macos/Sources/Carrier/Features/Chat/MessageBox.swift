@@ -28,6 +28,12 @@ struct MessageBox<Selects: View>: View {
     var focus: Binding<Bool>
     /// What the person can invoke by typing a slash and its name (skills and the provider's own commands); empty when there is none to list.
     var commands: [ChatCommand] = []
+    /// What was picked from the `#` and `@` lists; nil for a box that takes none.
+    var picked: Binding<[MessageReference]>?
+    /// The session being written, which the `#` list leaves out, and its repository's folder, whose sessions it lists first.
+    var sessionId: String?
+    var folder: String?
+    var catalog = ReferenceCatalog.shared
     /// Which box this is to the dictation, so only the one that dictates draws its state: the new-session view or an open session.
     var dictationOwner = "message-box"
     var dictation = DictationController.shared
@@ -46,6 +52,9 @@ struct MessageBox<Selects: View>: View {
     @State var highlighted = 0
     /// The word for which the list was closed with Escape: it opens again as soon as the word is another.
     @State private var closedFor: CommandToken?
+    @State var closedWord: ReferenceWord?
+    /// The agent tag whose panel is open, and where the tag is in the text.
+    @State private var tuning: (token: String, at: CGRect)?
     /// Where the caret is in the text.
     @State var cursor = 0
     /// The attachment being looked at in the preview.
@@ -95,11 +104,43 @@ struct MessageBox<Selects: View>: View {
         return commandMatches(commands, query: token.query)
     }
 
+    /// The text, with the panel of an agent's tag over it.
+    private var textArea: some View {
+        let references = picked?.wrappedValue ?? []
+        let pills = referencePills(references, catalog: catalog)
+        let word = typedReference
+        let shownTuning = Binding(get: { tuning != nil }, set: { if $0 == false { tuning = nil } })
+        return CommandTextView(
+            text: $text, cursor: $cursor, tentative: tentative, dictated: walk.shown ?? dictated, focus: focus, placeholder: placeholder, minLines: minLines, commands: commands,
+            pills: pills, onPill: { pill, rect in tuning = (pill.reference.token, rect) },
+            onKey: handle, onTyped: { dictation.stop(ownedBy: dictationOwner) }, onFiles: attach, onFileDrag: { dropping = $0 }, onLargePaste: keep,
+            sendKey: sendKey, writingTools: writingTools, checksSpelling: checksSpelling, correctsSpelling: correctsSpelling,
+            textSize: textScale.percent
+        )
+        .popover(isPresented: shownTuning, attachmentAnchor: .rect(.rect(tuning?.at ?? .zero)), arrowEdge: .top) {
+            if let tuning { tuningPanel(token: tuning.token) }
+        }
+        // the lists are read when one is first asked for, and again each time: sessions come and go
+        .task(id: word?.kind) {
+            if word != nil { await catalog.load() }
+        }
+        // a draft that comes back with tags needs their titles and defaults
+        .task(id: references.map(\.token)) {
+            guard references.isEmpty == false else { return }
+            if catalog.sessions.isEmpty { await catalog.load() }
+            for agent in references.compactMap(\.agent) where catalog.offers[agent] == nil { await catalog.loadOffer(agent) }
+        }
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: Tokens.Space.s10) {
             VStack(alignment: .leading, spacing: Tokens.Space.s10) {
                 if matches.isEmpty == false {
                     commandList
+                    Divider()
+                }
+                if referenceRows.isEmpty == false {
+                    referenceList
                     Divider()
                 }
                 if pastes.isEmpty == false {
@@ -130,11 +171,7 @@ struct MessageBox<Selects: View>: View {
                     .animation(.smooth(duration: 0.2), value: attachments)
                     .attachmentPreview(of: attachments, showing: $previewing)
                 }
-                CommandTextView(
-                    text: $text, cursor: $cursor, tentative: tentative, dictated: walk.shown ?? dictated, focus: focus, placeholder: placeholder, minLines: minLines, commands: commands, onKey: handle, onTyped: { dictation.stop(ownedBy: dictationOwner) }, onFiles: attach, onFileDrag: { dropping = $0 }, onLargePaste: keep,
-                    sendKey: sendKey, writingTools: writingTools, checksSpelling: checksSpelling, correctsSpelling: correctsSpelling,
-                    textSize: textScale.percent
-                )
+                textArea
                 .onChange(of: text) { _, now in
                     highlighted = 0
                     walk.changed(to: now)
@@ -252,48 +289,41 @@ struct MessageBox<Selects: View>: View {
         .padding(Tokens.Space.s14).frame(width: 260, alignment: .leading)
     }
 
-    /// What the box says while files are over it.
-    private var dropVeil: some View {
-        VStack(spacing: Tokens.Space.s3) {
-            Text(Copy.chatDropToAttach()).scaledFont(14, weight: .semibold)
-            Text(Copy.chatDropDetail()).scaledFont(12).foregroundStyle(.secondary)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(RoundedRectangle(cornerRadius: Tokens.Radius.panel).fill(.tint.opacity(0.16)))
-        .glassSurface(material: .ultraThinMaterial, flat: .clear, in: RoundedRectangle(cornerRadius: Tokens.Radius.panel))
-        .overlay(RoundedRectangle(cornerRadius: Tokens.Radius.panel).strokeBorder(.tint, style: StrokeStyle(lineWidth: 1.5, dash: [6, 4])))
-        .allowsHitTesting(false)
-        .transition(.opacity)
-    }
-
     /// The keys of the text that mean something to the list while it is open; Enter takes the marked row, or sends.
     private func handle(_ key: CommandTextView.Key) -> Bool {
-        let marked = matches.isEmpty ? nil : matches[min(highlighted, matches.count - 1)]
+        // one list at a time: a word starts with `/`, `#` or `@`
+        let references = referenceRows
+        let count = matches.count + references.count
+        func takeMarked() {
+            let index = min(highlighted, count - 1)
+            if matches.isEmpty { take(references[index]) } else { take(matches[index]) }
+        }
         switch key {
         case .send:
             // Enter ends a dictation and does not send; the next one sends
-            if dictationPresentation?.sendEnabled == false { dictation.stop(ownedBy: dictationOwner) } else if let marked { take(marked) } else { fire() }
+            if dictationPresentation?.sendEnabled == false { dictation.stop(ownedBy: dictationOwner) } else if count > 0 { takeMarked() } else { fire() }
         case .tab:
-            guard let marked else { return false }
-            take(marked)
+            guard count > 0 else { return false }
+            takeMarked()
         case .up:
-            guard marked != nil else { return false }
+            guard count > 0 else { return false }
             highlighted = max(0, highlighted - 1)
         case .down:
-            guard marked != nil else { return false }
-            highlighted = min(matches.count - 1, highlighted + 1)
+            guard count > 0 else { return false }
+            highlighted = min(count - 1, highlighted + 1)
         case .older: return walkOlder()
         case .newer: return walkNewer()
         case .escape:
             // Escape first cancels a dictation, keeping the text that is there; with none, it closes the list of commands
             if dictation.cancel(ownedBy: dictationOwner) { return true }
-            if marked == nil {
+            if count == 0 {
                 // with no list to close, Escape ends a walk and puts back what was typed
                 guard let draft = walk.cancel() else { return false }
                 leaveWalk(with: draft)
                 return true
             }
             closedFor = token
+            closedWord = typedReference
         }
         return true
     }

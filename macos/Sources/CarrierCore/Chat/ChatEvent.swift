@@ -113,6 +113,22 @@ public struct ChatEvent: Codable, Equatable {
     public var providerTurnId: String?
     /// True on a `turn_end` a fork can be cut at; nil otherwise.
     public var forkable: Bool?
+    /// What a `user` message names beside its words (`#` and `@`).
+    public var references: [MessageReference]?
+    /// Set on a `user` message another session sent: who, with the title it had then.
+    public var from: SentFrom?
+    /// The other session a `notice` is about.
+    public var session: String?
+
+    public struct SentFrom: Codable, Equatable, Sendable {
+        public let sessionId: String
+        public let title: String
+
+        public init(sessionId: String, title: String) {
+            self.sessionId = sessionId
+            self.title = title
+        }
+    }
 
     /// The `text` of a notice or the `detail` of a step (`words`) in the person's language: the copy of the event's code, else the words, which is all an event stored before the codes has.
     public func shown(_ words: String?, bundle: Bundle? = nil, locale: Locale = .current) -> String? {
@@ -142,7 +158,7 @@ public struct ChatEvent: Codable, Equatable {
         answers: [String: String]? = nil, parentCallId: String? = nil, taskId: String? = nil, state: String? = nil, agentType: String? = nil,
         lastTool: String? = nil, tools: Int? = nil, tokens: Int? = nil, ms: Int? = nil, background: Bool? = nil, taskType: String? = nil, parentTaskId: String? = nil, switched: Switched? = nil, reason: String? = nil, resetsAt: Int? = nil, resetText: String? = nil,
         trigger: String? = nil, before: Double? = nil, after: Double? = nil, error: String? = nil,
-        code: String? = nil, params: [String: TextParam]? = nil, summary: String? = nil
+        code: String? = nil, params: [String: TextParam]? = nil, summary: String? = nil, references: [MessageReference]? = nil, from: SentFrom? = nil, session: String? = nil
     ) {
         self.id = id
         self.at = at
@@ -187,5 +203,8 @@ public struct ChatEvent: Codable, Equatable {
         self.code = code
         self.params = params
         self.summary = summary
+        self.references = references
+        self.from = from
+        self.session = session
     }
 }

@@ -60,9 +60,9 @@ extension ConversationModel {
             }
             // a message that starts with the name of a command the session lists invokes it; the host composes what the provider is told
             if let invoked = invokedCommand(in: text, among: shownCommands) {
-                try await host.send(sessionId, invoked.arguments, command: invoked.command.id)
+                try await host.send(sessionId, invoked.arguments, command: invoked.command.id, references: sentReferences(in: invoked.arguments, picked: picked))
             } else {
-                try await host.send(sessionId, text)
+                try await host.send(sessionId, text, command: nil, references: sentReferences(in: text, picked: picked))
             }
         } catch {
             refusal = report(error, "send the message")

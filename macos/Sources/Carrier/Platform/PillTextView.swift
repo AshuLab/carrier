@@ -139,17 +139,6 @@ final class PillTextView: NSTextView {
             rect.origin.y += max(0, CommandTextView.lineHeight - height)
             rect.size.height = height
         }
-        // on the empty line after a block the caret took the footer's height: it goes to the line there, where the text will be drawn
-        if string.hasSuffix("\n"), selectedRange().length == 0, selectedRange().location == (string as NSString).length,
-           let layout = layoutManager, layout.extraLineFragmentRect.height > 0 {
-            let font = CommandTextView.font
-            let height = ceil(font.ascender - font.descender)
-            let line = layout.extraLineFragmentRect.offsetBy(dx: textContainerOrigin.x, dy: textContainerOrigin.y)
-            if rect.height < height - 0.5 {
-                rect.origin.y = line.minY + max(0, line.height - height)
-                rect.size.height = height
-            }
-        }
         super.drawInsertionPoint(in: rect, color: color, turnedOn: flag)
     }
 

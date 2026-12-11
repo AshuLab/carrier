@@ -24,7 +24,9 @@ enum CodeBlockStyle {
     static let headerHeight: CGFloat = 30
     static let lineHeight: CGFloat = 20
     static let indent: CGFloat = 12
-    private static let footerHeight: CGFloat = 10
+    /// The closing line is a whole line tall, so that the caret of the line after a block has a line's height (it takes the height of the line before); the box covers its top `footerCovered`.
+    static let footerHeight: CGFloat = 22
+    static let footerCovered: CGFloat = 10
 
     private static func color(_ kind: CodeTokenKind) -> NSColor {
         switch kind {
@@ -88,7 +90,7 @@ enum CodeBlockStyle {
             }
             let closing = string.paragraphRange(for: block.closing)
             text.addAttribute(.foregroundColor, value: NSColor.clear, range: block.closing)
-            text.addAttribute(.paragraphStyle, value: style(height: footerHeight, indented: true, after: 6), range: closing)
+            text.addAttribute(.paragraphStyle, value: style(height: footerHeight, indented: true), range: closing)
             // the empty line a block at the end of the text leaves takes the look of the last character: the box's own, not the footer's
             if NSMaxRange(closing) == text.length, NSMaxRange(closing) > block.closing.location + block.closing.length {
                 text.addAttribute(.paragraphStyle, value: CommandTextView.attributes[.paragraphStyle] as Any, range: NSRange(location: text.length - 1, length: 1))

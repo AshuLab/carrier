@@ -185,7 +185,7 @@ final class ChipLayoutManager: NSLayoutManager {
             guard covered.length > 0 else { return }
             let first = lineFragmentRect(forGlyphAt: covered.location, effectiveRange: nil)
             let last = lineFragmentRect(forGlyphAt: NSMaxRange(covered) - 1, effectiveRange: nil)
-            let box = NSRect(x: 0, y: first.minY, width: container.size.width, height: last.maxY - first.minY).offsetBy(dx: origin.x, dy: origin.y)
+            let box = NSRect(x: 0, y: first.minY, width: container.size.width, height: min(last.maxY, last.minY + CodeBlockStyle.footerCovered) - first.minY).offsetBy(dx: origin.x, dy: origin.y)
             fill.setFill()
             NSBezierPath(roundedRect: box, xRadius: 8, yRadius: 8).fill()
         }

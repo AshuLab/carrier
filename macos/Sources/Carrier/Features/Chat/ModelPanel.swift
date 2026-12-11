@@ -46,48 +46,99 @@ struct ProviderTab: Identifiable {
     var id: String { name }
 }
 
-/// The accounts, each its mark; the one shown says its name too. A dot marks the one a role has now.
+/// The accounts, each its mark and its name; the one shown is in full ink with a line on the divider the row rests on, no box behind it. A dot marks the one a
+/// role has now. When the names do not fit, only the chosen one keeps its name (the marks of the others are what tells them apart); when even the marks do not
+/// fit the row slides sideways to the chosen one and fades at its end.
 struct AccountTabs: View {
+    @Environment(\.colorScheme) private var scheme
     @Environment(\.pieceTheme) private var theme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let tabs: [ProviderTab]
     let shown: String?
     var marked: String?
     /// The provider cannot change now: the other tabs are off.
     var locked = false
     let select: (String) -> Void
+    /// The tab under the pointer: a quiet line, the same as the chosen one's, slides to it as the pointer moves between tabs.
+    @State private var hovered: String?
+    @Namespace private var hoverLine
+
+    /// The accent for the line and the dot: the accent itself where it keeps 3:1 over the panel, else lifted or deepened until it does (`SoftPill.edge`).
+    private var line: Color { Color(SoftPill(tint: theme.accentRGBA(scheme == .dark ? .dark : .light), scheme: scheme == .dark ? .dark : .light).edge) }
 
     var body: some View {
         ViewThatFits(in: .horizontal) {
-            row
-            ScrollView(.horizontal, showsIndicators: false) { row }
+            row(fills: true, allNames: true)
+            row(fills: true, allNames: false)
+            ScrollViewReader { proxy in
+                ScrollView(.horizontal, showsIndicators: false) { row(fills: false, allNames: false) }
+                    .onAppear { if let shown { proxy.scrollTo(shown, anchor: .center) } }
+                    .onChange(of: shown) { _, now in if let now { proxy.scrollTo(now, anchor: .center) } }
+            }
+            .mask(LinearGradient(stops: [.init(color: .black, location: 0.94), .init(color: .clear, location: 1)], startPoint: .leading, endPoint: .trailing))
         }
-        .padding(Tokens.Space.s5)
+        .padding(.horizontal, Tokens.Space.s5)
         .overlay(alignment: .bottom) { Divider() }
+        // the line slides under the pointer, but not with Reduce Motion on: it is there at once
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.15), value: hovered)
         .keepsPanelWidth()
     }
 
-    private var row: some View {
-        HStack(spacing: Tokens.Space.s2) {
+    private func row(fills: Bool, allNames: Bool) -> some View {
+        HStack(spacing: Tokens.Space.none) {
             ForEach(tabs) { tab in
                 let on = tab.name == shown
                 let enabled = tab.available && (locked == false || on)
-                Button { select(tab.name) } label: {
-                    HStack(spacing: Tokens.Space.s5) {
-                        AccountMark(account: tab.name, icon: tab.icon, size: 16)
-                        if on { Text(ProviderIdentityStore.shared.shortName(of: tab.name)).scaledFont(11.5, weight: .semibold).lineLimit(1).fixedSize() }
-                    }
-                    .padding(.horizontal, Tokens.Space.s10).frame(maxWidth: .infinity, minHeight: 28)
-                    .background(RoundedRectangle(cornerRadius: Tokens.Radius.control).fill(on ? theme.accent.opacity(0.24) : .clear))
-                    .overlay(alignment: .topTrailing) {
-                        if tab.name == marked { Circle().fill(.tint).frame(width: 5, height: 5).padding(Tokens.Space.s3) }
-                    }
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain).disabled(enabled == false).opacity(enabled ? (tab.faint ? 0.4 : 1) : 0.3)
-                .help(tab.note.map { "\(tab.name) (\($0))" } ?? tab.name).accessibilityLabel(tab.name)
-                .accessibilityAddTraits(on ? .isSelected : [])
+                AccountTabButton(tab: tab, on: on, hovering: hovered == tab.name && enabled, marked: tab.name == marked, line: line, fills: fills, showsName: allNames || on, hoverLine: hoverLine, onHover: { hovered = $0 ? tab.name : (hovered == tab.name ? nil : hovered) }) { select(tab.name) }
+                    .id(tab.name).disabled(enabled == false).opacity(enabled ? (tab.faint ? 0.4 : 1) : 0.3)
             }
         }
+    }
+}
+
+private func tabLine(_ color: Color) -> some View {
+    UnevenRoundedRectangle(topLeadingRadius: Tokens.Radius.hair, topTrailingRadius: Tokens.Radius.hair).fill(color).frame(height: 2).padding(.horizontal, Tokens.Space.s5)
+}
+
+private struct AccountTabButton: View {
+    let tab: ProviderTab
+    let on: Bool
+    let hovering: Bool
+    let marked: Bool
+    let line: Color
+    let fills: Bool
+    let showsName: Bool
+    let hoverLine: Namespace.ID
+    let onHover: (Bool) -> Void
+    let action: () -> Void
+
+    private var shortName: String { ProviderIdentityStore.shared.shortName(of: tab.name) }
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: Tokens.Space.s5) {
+                AccountMark(account: tab.name, icon: tab.icon, size: 16)
+                if showsName { Text(shortName).scaledFont(11.5, weight: on ? .semibold : .regular).lineLimit(1).fixedSize() }
+            }
+            .foregroundStyle(on ? Color.primary : Color.secondary)
+            .padding(.horizontal, Tokens.Space.s10).frame(maxWidth: fills ? .infinity : nil, minHeight: 34)
+            .overlay(alignment: .bottom) {
+                if on {
+                    tabLine(line)
+                } else if hovering {
+                    tabLine(Color.primary.opacity(0.3)).matchedGeometryEffect(id: "hover", in: hoverLine)
+                }
+            }
+            .overlay(alignment: .topTrailing) {
+                if marked { Circle().fill(line).frame(width: 5, height: 5).padding(Tokens.Space.s5) }
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover(perform: onHover)
+        .help(tab.note.map { "\(tab.name) (\($0))" } ?? tab.name)// what VoiceOver and Voice Control say is what is drawn: the short name, which is the account's identity label when it has one
+        .accessibilityLabel(shortName)
+        .accessibilityAddTraits(on ? .isSelected : [])
     }
 }
 
@@ -123,19 +174,15 @@ struct PanelTitle: View {
     }
 }
 
-/// Green for the careful end of a scale, orange in the middle, red for the free end; of only two values the freer is orange.
-func riskColor(_ index: Int, _ count: Int) -> Color {
-    let t = Double(index) / Double(max(count - 1, 2))
-    return t < 0.34 ? .green : t < 0.67 ? .orange : .red
-}
-
 /// An option as a title and its values as segments. `describes` adds a line on the chosen value; `note` is said there instead. With no
 /// values (a model with nothing to choose) the note is all there is.
 struct ChoiceRow: View {
     let scale: OptionScale
     var note: String?
     var describes = false
-    let color: (Int, Int) -> Color
+    /// The colour of the value at an index of a count, in the scheme in force: green for the careful end of a scale, orange in the middle and red for the free end (`riskTint`).
+    let color: (Int, Int, ThemeScheme) -> RGBA
+    @Environment(\.colorScheme) private var scheme
     let commit: (Int) -> Void
     /// The step chosen, until the host says it: the host answers after a moment, and until then the piece would go back and then jump.
     @State private var pending: Int?
@@ -154,7 +201,7 @@ struct ChoiceRow: View {
                         pending = step
                         commit(step)
                     }),
-                    tint: color(shown, steps.count), fills: true
+                    tint: color(shown, steps.count, scheme == .dark ? .dark : .light), fills: true
                 )
                 .accessibilityLabel(scale.title)
             }

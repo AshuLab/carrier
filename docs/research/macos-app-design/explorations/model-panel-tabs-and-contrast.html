@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>Panel de modelo — pestañas y contraste de las píldoras</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{--page:#1b1a21;--pagetext:#f2f0f7;--pagedim:#a6a2b3;--pageline:rgba(255,255,255,.12)}
+body.light{--page:#e9e9f0;--pagetext:#1d1d1f;--pagedim:#5b5b66;--pageline:rgba(0,0,0,.12)}
+*{box-sizing:border-box}
+body{margin:0;padding:26px 28px 80px;background:var(--page);color:var(--pagetext);font:13px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif}
+h1{font-size:19px;margin:0 0 4px}h2{font-size:15px;margin:34px 0 2px}h3{font-size:13px;margin:0 0 2px}
+p{margin:0;color:var(--pagedim);font-size:12.5px;max-width:860px}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left}
+.bar{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin:16px 0 4px;padding:10px 14px;border:1px solid var(--pageline);border-radius:12px;position:sticky;top:8px;background:var(--page);z-index:9}
+.bar label{display:flex;gap:6px;align-items:center;color:var(--pagedim);font-size:12px}
+.sw{width:22px;height:22px;border-radius:50%;border:2px solid transparent;box-shadow:0 0 0 1px var(--pageline)}
+.sw.on{border-color:var(--pagetext)}
+.chip{border:1px solid var(--pageline);border-radius:99px;padding:4px 11px;font-size:12px}
+.chip.on{background:var(--pagetext);color:var(--page)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(430px,1fr));gap:18px;margin-top:14px}
+.card{border:1px solid var(--pageline);border-radius:14px;padding:14px}
+.stage{margin-top:10px;display:flex;flex-direction:column;gap:10px;align-items:flex-start}
+/* ---- the panel (popover) ---- */
+.pop{--pop:#2e2b38;--txt:#f5f5f7;--dim:rgba(235,235,245,.62);--line:rgba(255,255,255,.12);--track:rgba(255,255,255,.08);--hov:rgba(255,255,255,.07);
+  width:380px;background:var(--pop);color:var(--txt);border-radius:14px;box-shadow:0 14px 40px rgba(0,0,0,.45),0 0 0 .5px rgba(255,255,255,.16) inset;overflow:hidden}
+.pop.light{--pop:#f6f5fa;--txt:#1d1d1f;--dim:rgba(60,60,67,.68);--line:rgba(0,0,0,.12);--track:rgba(0,0,0,.07);--hov:rgba(0,0,0,.05);box-shadow:0 14px 40px rgba(30,30,60,.25),0 0 0 .5px rgba(0,0,0,.15)}
+/* tabs: today */
+.tabs{display:flex;gap:2px;padding:5px;border-bottom:.5px solid var(--line)}
+.tab{flex:1;display:flex;justify-content:center;align-items:center;gap:5px;min-height:28px;padding:0 8px;border-radius:8px;font-size:11.5px;position:relative;white-space:nowrap}
+.tab .mk{width:16px;height:16px;border-radius:5px;display:grid;place-items:center;font-size:10px;font-weight:700;color:#10101a;flex:none}
+.tabs.today .tab.on{background:var(--acc-soft);font-weight:600}
+.tabs.today .tab:not(.on) .nm{display:none}
+/* tabs: underline, names always */
+.tabs.line{padding:0 6px;gap:0;overflow-x:auto;scrollbar-width:none}
+.tabs.line .tab{flex:1 0 auto;border-radius:0;min-height:34px;color:var(--dim);padding:0 9px}
+.tabs.line .tab:hover{background:var(--hov);color:var(--txt)}
+.tabs.line .tab.on{color:var(--txt);font-weight:600}
+.tabs.line .tab.on::after{content:"";position:absolute;left:6px;right:6px;bottom:-.5px;height:2px;border-radius:2px 2px 0 0;background:var(--lineacc)}
+.tabs.line.fade{mask-image:linear-gradient(90deg,#000 88%,transparent)}
+.tab .dotm{position:absolute;top:5px;right:4px;width:5px;height:5px;border-radius:50%;background:var(--acc)}
+/* search + rows */
+.srch{margin:8px;border:1px solid var(--line);border-radius:9px;padding:5px 9px;color:var(--dim)}
+.rows{padding:4px}
+.row{display:flex;align-items:center;gap:8px;height:29px;padding:0 8px;border-radius:7px;white-space:nowrap}
+.row:hover{background:var(--hov)}.row.on{background:var(--acc-row)}
+.row .ck{width:12px;font-weight:700;color:var(--lineacc)}
+.row .h{margin-left:auto;font-size:11.5px;color:var(--dim)}
+.sec{padding:8px 12px;border-top:.5px solid var(--line)}
+.ttl{font-size:10.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--dim);margin-bottom:5px}
+.hint{font-size:11.5px;color:var(--dim);margin-top:5px}
+/* pills (segments) */
+.seg{display:flex;background:var(--track);border-radius:99px;padding:2px;position:relative}
+.seg button{flex:1;text-align:center;font-size:11.5px;font-weight:500;padding:4px 6px;border-radius:99px;color:var(--dim);white-space:nowrap}
+.seg button:hover:not(.on){color:var(--txt)}
+.seg button.on{background:var(--fill);color:var(--ink);font-weight:600;box-shadow:0 0 0 1px var(--edge)}
+.seg button.on.soft{background:var(--fill);color:var(--ink)}
+.ratio{font:10.5px ui-monospace,Menlo,monospace;color:var(--pagedim);margin-top:4px}
+.ok{color:#30d158}.bad{color:#ff6a5f;font-weight:700}
+/* table */
+table{border-collapse:collapse;margin-top:12px;font-size:12px;width:100%;max-width:1100px}
+th,td{padding:5px 8px;border-bottom:1px solid var(--pageline);text-align:left;white-space:nowrap}
+th{font-weight:600;color:var(--pagedim);font-size:11px}
+td .samp{display:inline-block;min-width:46px;text-align:center;padding:2px 9px;border-radius:99px;font-size:11.5px;font-weight:600;margin-right:6px}
+.verdict{font:11px ui-monospace,Menlo,monospace}
+.cols{display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start}
+</style></head>
+<body>
+<h1>Panel de modelo: pestañas con línea y contraste de las píldoras</h1>
+<p>Dos cosas. (1) Las pestañas de arriba sin fondo: una línea donde apoyan y los nombres siempre visibles. (2) Reasoning y Access: hoy la palabra elegida es <b>blanco fijo</b> sobre el color; con un acento claro (amarillo, verde, blanco) no se lee. Probá con cualquier color abajo: todo se recalcula y muestra el contraste (WCAG, mínimo 4.5 para texto, 3 para líneas y bordes).</p>
+
+<div class="bar" id="bar">
+  <label>Esquema <button class="chip" id="schemeD">Oscuro</button><button class="chip" id="schemeL">Claro</button></label>
+  <label>Acento <span id="swatches" style="display:flex;gap:6px"></span></label>
+  <label>Otro <input type="color" id="pick" value="#ffc600"> <input id="hex" size="8" value="#ffc600" style="font:12px ui-monospace,monospace"></label>
+  <label>Proveedores <button class="chip" id="n4">4</button><button class="chip" id="n7">7</button></label>
+</div>
+
+<h2>1 · Pestañas de proveedor</h2>
+<p>Hoy: caja con fondo de acento y solo el elegido dice su nombre. Propuesta: sin caja, el elegido con una línea de 2 pt sobre el divisor, y todos con su nombre. Si no entran (7 proveedores) se desliza de lado, con el borde derecho difuminado.</p>
+<div class="grid">
+  <section class="card"><h3>Hoy</h3><div class="stage" id="t0"></div></section>
+  <section class="card"><h3>Propuesta · línea + nombres</h3><div class="stage" id="t1"></div></section>
+</div>
+<p style="margin-top:10px">La línea es un borde de interfaz: tiene que llegar a <b>3:1</b> sobre el panel. Si el acento no llega (amarillo en claro, blanco…), la línea toma el color del texto en vez del acento. <span id="lineinfo" class="verdict"></span></p>
+
+<h2>2 · Píldoras de Reasoning y Access</h2>
+<p>El color elegido dice el valor (acento para Reasoning, verde → rojo para Access) y eso se queda. Lo que cambia es de qué color es la palabra encima.</p>
+<div class="grid" id="pillgrid"></div>
+
+<h2>3 · Prueba con muchos colores</h2>
+<p>Contraste de la palabra elegida contra la píldora, en el esquema actual. Rojo = no llega a 4.5. “Hoy” es el blanco fijo.</p>
+<div id="tbl"></div>
+
+<h2>4 · Panel completo (propuesta A + línea)</h2>
+<div class="cols"><div id="full"></div><div id="fulld"></div></div>
+
+<script>
+/* ---------- color math (WCAG 2.1) ---------- */
+const h2r=h=>{h=h.replace('#','');return[0,2,4].map(i=>parseInt(h.slice(i,i+2),16))};
+const r2h=c=>'#'+c.map(v=>Math.round(Math.min(255,Math.max(0,v))).toString(16).padStart(2,'0')).join('');
+const lin=v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)};
+const lum=c=>.2126*lin(c[0])+.7152*lin(c[1])+.0722*lin(c[2]);
+const cr=(a,b)=>{const x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
+const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
+const over=(fg,bg,al)=>mix(bg,fg,al); // fg at alpha al over opaque bg
+const W=[255,255,255],K=[0,0,0];
+
+/* ---------- state ---------- */
+const S={dark:true,acc:'#ffc600',n:4};
+const PRESETS=[['Azul','#0a84ff'],['Violeta','#bf5af2'],['Rosa','#ff375f'],['Rojo','#ff453a'],['Naranja','#ff9f0a'],['Verde','#30d158'],['Grafito','#8e8e93']];
+const PANEL=()=>S.dark?h2r('#2e2b38'):h2r('#f6f5fa');
+const TRACK=()=>over(S.dark?W:K,PANEL(),S.dark?.08:.07);
+const TXT=()=>S.dark?h2r('#f5f5f7'):h2r('#1d1d1f');
+
+/* the rule proposed: ink for a solid fill */
+const inkA=fill=>cr(W,fill)>=4.5?W:(cr(K,fill)>=cr(W,fill)?K:W); // white if it reaches 4.5, else the better of black/white
+/* soft fill (accent at 24 % over the track) with its text: the accent mixed toward white/black until 4.5 */
+function soft(acc){
+  const fill=over(acc,TRACK(),.28),toward=S.dark?W:K;let ink=acc;
+  for(let t=0;t<=1.001&&cr(ink,fill)<4.5;t+=.05)ink=mix(acc,toward,t);
+  return{fill,ink,edge:acc};
+}
+/* line / edge: the accent if it reaches 3:1 over the panel, else mixed toward the text colour */
+function lineColor(acc){
+  const toward=S.dark?W:K;let c=acc;
+  for(let t=0;t<=1.001&&cr(c,PANEL())<3;t+=.05)c=mix(acc,toward,t);
+  return c;
+}
+
+const ACCESS_DARK=['#30d158','#a4d442','#ff9f0a','#ff6a2a','#ff453a'];
+const ACCESS_LIGHT=['#28cd41','#7fc01e','#ff9500','#f56a1e','#ff3b30'];
+const EFF=['Low','Med','High','XHigh','Max'],ACS=['Plan','Ask','Edits','Auto',"Don't ask"];
+const ACSDESC='Decides by itself what is safe to do.';
+
+/* variants: return {fill,ink,edge} for a pill of colour c */
+const V={
+  hoy:c=>({fill:c,ink:W,edge:'transparent'}),
+  A:c=>{const f=c,i=inkA(f);const edge=cr(f,TRACK())<1.5?mix(f,i,0):f;return{fill:f,ink:i,edge:cr(f,PANEL())<3?r2h(i):'transparent'}},
+  B:c=>{const s=soft(c);return{fill:s.fill,ink:s.ink,edge:r2h(c)}}
+};
+const hex=c=>Array.isArray(c)?r2h(c):c;
+const css=o=>`--fill:${hex(o.fill)};--ink:${hex(o.ink)};--edge:${hex(o.edge)}`;
+
+function segHTML(items,sel,colors,variant,showRatio){
+  const o=V[variant](colors[sel]);
+  return `<div class="seg">${items.map((t,i)=>`<button class="${i===sel?'on':''}" ${i===sel?`style="${css(o)}"`:''}>${t}</button>`).join('')}</div>`;
+}
+function ratioOf(variant,c){const o=V[variant](c);const r=cr(h2r(hex(o.ink)),h2r(hex(o.fill)));return r}
+function ratioTxt(r){return `<span class="${r>=4.5?'ok':'bad'}">${r.toFixed(2)}:1 ${r>=4.5?'✓':'✗ no llega a 4.5'}</span>`}
+
+function pill(variant,title,desc){
+  const acc=h2r(S.acc);
+  const accCol=[acc,acc,acc,acc,acc];
+  const acs=(S.dark?ACCESS_DARK:ACCESS_LIGHT).map(h2r);
+  const cls=S.dark?'pop':'pop light';
+  let rEff=ratioOf(variant,acc);
+  // Reasoning selected = High (2); Access selected = Auto (3) and Plan (0) and Don't ask (4): worst one
+  const rAcs=[0,3,4].map(i=>ratioOf(variant,acs[i]));
+  return `<section class="card"><h3>${title}</h3><p>${desc}</p><div class="stage"><div class="${cls}" style="width:380px">
+    <div class="sec" style="border:0"><div class="ttl">Reasoning</div>${segHTML(EFF,2,accCol,variant)}</div>
+    <div class="sec"><div class="ttl">Access</div>${segHTML(ACS,3,acs,variant)}<div class="hint">${ACSDESC}</div></div>
+    <div class="sec" style="display:flex;gap:6px;flex-direction:column;border-top:.5px solid var(--line)">
+      ${[0,1,2,3,4].map(i=>'').join('')}
+      <div class="ttl" style="margin:0">Access en cada paso</div>
+      ${[0,1,2,3,4].map(i=>segHTML(ACS,i,acs,variant)).join('')}
+    </div>
+  </div>
+  <div class="ratio">Reasoning (acento): ${ratioTxt(rEff)}<br>Access Plan / Auto / Don't ask: ${rAcs.map(ratioTxt).join(' · ')}</div></div></section>`;
+}
+
+function tabsHTML(kind){
+  const names=[['Claude','#d97757','C'],['Teams','#6cc04a','T'],['Codex','#c8c8d0','X'],['Antigravity','#6a5acd','A'],['Gemini','#4c8bf5','G'],['Copilot','#9aa0a6','P'],['Cursor Agent','#e0e0e0','U']].slice(0,S.n);
+  const on=1,marked=0;
+  const acc=hex(S.acc),line=hex(lineColor(h2r(S.acc)));
+  const soft=hex(over(h2r(S.acc),PANEL(),.24));
+  const row=names.map((n,i)=>`<button class="tab ${i===on?'on':''}"><span class="mk" style="background:${n[1]}">${n[2]}</span><span class="nm">${n[0]}</span>${i===marked?'<i class="dotm"></i>':''}</button>`).join('');
+  return `<div class="${S.dark?'pop':'pop light'}" style="--acc:${acc};--acc-soft:${soft};--lineacc:${line};--acc-row:${hex(over(h2r(S.acc),PANEL(),.18))}">
+    <div class="tabs ${kind}${kind==='line'&&S.n>5?' fade':''}">${row}</div>
+    <div class="rows">${['Default (recommended)','Opus 5.5','Sonnet 5.5','Fable 5.2','Haiku 5.5'].map((m,i)=>`<div class="row ${i===2?'on':''}"><span class="ck">${i===2?'✓':''}</span>${m}<span class="h">${['Opus 5.5 · complex','Complex work','Efficient','Hardest','Fastest'][i]}</span></div>`).join('')}</div></div>`;
+}
+
+function full(dark){
+  const save=S.dark;S.dark=dark;
+  const acc=h2r(S.acc),acs=(dark?ACCESS_DARK:ACCESS_LIGHT).map(h2r);
+  const line=hex(lineColor(acc));
+  const out=`<div class="${dark?'pop':'pop light'}" style="width:380px;--acc:${hex(acc)};--lineacc:${line};--acc-row:${hex(over(acc,PANEL(),.18))}">
+    <div class="tabs line">${['Claude','Teams','Codex','Antigravity'].map((n,i)=>`<button class="tab ${i===1?'on':''}"><span class="mk" style="background:${['#d97757','#6cc04a','#c8c8d0','#6a5acd'][i]}">${n[0]}</span><span class="nm">${n}</span>${i===0?'<i class="dotm"></i>':''}</button>`).join('')}</div>
+    <div class="rows">${['Default (recommended)','Opus 5.5','Sonnet 5.5','Fable 5.2','Haiku 5.5'].map((m,i)=>`<div class="row ${i===2?'on':''}"><span class="ck">${i===2?'✓':''}</span>${m}<span class="h">${['Opus 5.5 · complex','Complex work','Efficient','Hardest','Fastest'][i]}</span></div>`).join('')}</div>
+    <div class="sec"><div class="ttl">Reasoning</div>${segHTML(EFF,2,[acc,acc,acc,acc,acc],'A')}</div>
+    <div class="sec"><div class="ttl">Access</div>${segHTML(ACS,3,acs,'A')}<div class="hint">${ACSDESC}</div></div></div>`;
+  S.dark=save;return out;
+}
+
+/* ---------- table of many colours ---------- */
+const MANY=[...PRESETS,['Amarillo ayu','#ffcc66'],['Amarillo cyberpunk','#fcee0a'],['Cobalt','#ffc600'],['Menta','#a7c080'],['Rosa pastel','#ebbcba'],['Blanco','#ffffff'],['Casi negro','#1a1a1a'],['Azul oscuro','#0a2a66'],['Lima','#a6e22e']];
+function table(){
+  const rows=MANY.map(([n,h])=>{
+    const c=h2r(h);
+    const cell=v=>{const o=V[v](c);const r=cr(h2r(hex(o.ink)),h2r(hex(o.fill)));
+      return `<td><span class="samp" style="background:${hex(o.fill)};color:${hex(o.ink)};box-shadow:0 0 0 1px ${hex(o.edge)}">High</span><span class="verdict ${r>=4.5?'ok':'bad'}">${r.toFixed(1)}</span></td>`};
+    const L=cr(c,PANEL());
+    const lc=lineColor(c);
+    return `<tr><td><span class="sw" style="display:inline-block;background:${h};vertical-align:middle;margin-right:6px;width:14px;height:14px"></span>${n} <span class="verdict" style="color:var(--pagedim)">${h}</span></td>${cell('hoy')}${cell('A')}${cell('B')}<td><span class="verdict">${cr(c,PANEL()).toFixed(1)} → línea ${cr(lc,PANEL()).toFixed(1)}</span></td></tr>`;
+  }).join('');
+  return `<table><tr><th>Color</th><th>Hoy · blanco fijo</th><th>A · tinta automática</th><th>B · fondo suave</th><th>Línea de pestaña (3:1) sobre panel</th></tr>${rows}</table>`;
+}
+
+function render(){
+  document.body.classList.toggle('light',!S.dark);
+  document.getElementById('t0').innerHTML=tabsHTML('today');
+  document.getElementById('t1').innerHTML=tabsHTML('line');
+  const lc=lineColor(h2r(S.acc));
+  document.getElementById('lineinfo').innerHTML=`Con ${S.acc}: acento sobre panel ${cr(h2r(S.acc),PANEL()).toFixed(2)}:1 → línea ${hex(lc)} (${cr(lc,PANEL()).toFixed(2)}:1).`;
+  document.getElementById('pillgrid').innerHTML=
+    pill('hoy','Hoy · blanco fijo','La palabra elegida es siempre blanca.')+
+    pill('A','A · tinta automática','El color se queda tal cual. La palabra es blanca si llega a 4.5:1; si no, negra. Si la píldora casi no se distingue del panel, un borde de la tinta.')+
+    pill('B','B · fondo suave','Fondo del color al 28 % y la palabra del mismo color, aclarado u oscurecido hasta llegar a 4.5:1, con borde del color. Más tranquilo, pero Access pierde fuerza.');
+  document.getElementById('tbl').innerHTML=table();
+  document.getElementById('full').innerHTML=full(true);
+  document.getElementById('fulld').innerHTML=full(false);
+  document.getElementById('schemeD').classList.toggle('on',S.dark);document.getElementById('schemeL').classList.toggle('on',!S.dark);
+  document.getElementById('n4').classList.toggle('on',S.n===4);document.getElementById('n7').classList.toggle('on',S.n===7);
+  document.querySelectorAll('#swatches .sw').forEach(s=>s.classList.toggle('on',s.dataset.h===S.acc));
+  document.getElementById('pick').value=S.acc;document.getElementById('hex').value=S.acc;
+}
+document.getElementById('swatches').innerHTML=PRESETS.map(([n,h])=>`<button class="sw" title="${n}" data-h="${h}" style="background:${h}"></button>`).join('');
+document.getElementById('swatches').onclick=e=>{const b=e.target.closest('.sw');if(b){S.acc=b.dataset.h;render()}};
+document.getElementById('pick').oninput=e=>{S.acc=e.target.value;render()};
+document.getElementById('hex').onchange=e=>{if(/^#[0-9a-f]{6}$/i.test(e.target.value)){S.acc=e.target.value.toLowerCase();render()}};
+document.getElementById('schemeD').onclick=()=>{S.dark=true;render()};document.getElementById('schemeL').onclick=()=>{S.dark=false;render()};
+document.getElementById('n4').onclick=()=>{S.n=4;render()};document.getElementById('n7').onclick=()=>{S.n=7;render()};
+render();
+</script>
+</body></html>

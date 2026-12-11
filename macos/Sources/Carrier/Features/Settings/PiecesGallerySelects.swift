@@ -13,7 +13,7 @@ struct PiecesGallerySelects: View {
             GalleryEntry("SegmentedChoice") {
                 GalleryState(.normal) { SegmentSample(icons: false) }
                 GalleryState(.withIcon) { SegmentSample(icons: true) }
-                GalleryState(.selected) { SegmentSample(icons: false, tint: .orange).frame(width: 276) }
+                GalleryState(.selected) { SegmentSample(icons: false, tint: RGBA(hex: 0xff9f0a)).frame(width: 276) }
             }
             GalleryEntry("ValueSlider") {
                 GalleryState(.normal) { SliderSample(values: 7, stepped: true) }
@@ -103,7 +103,7 @@ private struct MenuSample: View {
 
 private struct SegmentSample: View {
     let icons: Bool
-    var tint: Color?
+    var tint: RGBA?
     @State private var value = 0
 
     var body: some View {

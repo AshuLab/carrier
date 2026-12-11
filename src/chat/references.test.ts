@@ -13,3 +13,9 @@ test('each token becomes words that name it, in one pass, longest first', () => 
   );
   expect(wordsFor('@nothing named', [], () => '')).toBe('@nothing named');
 });
+
+test('a token inside a longer word, or after a letter, is text', () => {
+  const fix = [{ kind: 'session' as const, token: '@Fix', sessionId: 'a' }];
+  expect(wordsFor('see @Fixture and @Fix.', fix, () => 'T')).toBe('see @Fixture and the session "T" (id a).');
+  expect(wordsFor('mail me@diego.com', [{ kind: 'agent', token: '@diego', agent: 'diego' }], () => '')).toBe('mail me@diego.com');
+});

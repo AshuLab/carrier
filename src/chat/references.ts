@@ -24,7 +24,8 @@ const escaped = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 export function wordsFor(text: string, refs: Reference[], titleOf: (sessionId: string) => string): string {
   if (refs.length === 0) return text;
   const longest = [...refs].sort((a, b) => b.token.length - a.token.length);
-  return text.replace(new RegExp(longest.map((ref) => escaped(ref.token)).join('|'), 'g'), (found) => {
+  // where the app finds a tag: at the start of a word, and with no letter or digit right after it
+  return text.replace(new RegExp(`(?<!\\S)(?:${longest.map((ref) => escaped(ref.token)).join('|')})(?![\\p{L}\\p{N}])`, 'gu'), (found) => {
     const ref = longest.find((candidate) => candidate.token === found)!;
     if (ref.kind === 'session') return `the session "${titleOf(ref.sessionId)}" (id ${ref.sessionId})`;
     const chosen = [ref.model !== undefined && `model ${ref.model}`, ref.effort !== undefined && `effort ${ref.effort}`].filter((part) => part !== false);

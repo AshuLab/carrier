@@ -1,8 +1,8 @@
 import Foundation
 import Observation
 
-// Messages put aside from the box to use later (⌘S): one list for the whole app, kept between runs. The copy of an attached file moves from
-// `chat/pending`, which the host sweeps after a day, to `chat/drafts` while its draft waits, and moves back when the draft is taken.
+// Messages put aside from the box to use later (⌘S): one list for the whole app, kept between runs. A draft keeps its own copy of each of
+// Carrier's copies in `app/state/drafts`, because the host sweeps `chat/pending` after a day and deletes a session's files with it.
 
 /// What the message box holds: the typed text, the long pasted texts and the attached files.
 public struct BoxContent: Equatable, Sendable {
@@ -43,26 +43,45 @@ public struct PromptDraft: Codable, Equatable, Identifiable, Sendable {
 
 @MainActor @Observable public final class PromptDrafts {
     public static let key = "chat.promptDrafts"
+    /// Where a list that could not be read is put, so the next save does not write over it.
+    public static let unreadableKey = "chat.promptDrafts.unreadable"
     public static let standard = PromptDrafts(defaults: .standard, carrierFolder: carrierFolder(environment: ProcessInfo.processInfo.environment, home: NSHomeDirectory()))
 
     /// Newest first.
     public private(set) var all: [PromptDraft] = []
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let carrier: String
+    private var places: CarrierPlaces { CarrierPlaces(folder: carrier) }
 
     public init(defaults: UserDefaults, carrierFolder: String) {
         self.defaults = defaults
         carrier = URL(fileURLWithPath: carrierFolder).standardizedFileURL.path
         guard let data = defaults.data(forKey: Self.key) else { return }
-        do { all = try JSONDecoder().decode([PromptDraft].self, from: data) } catch { NSLog("Carrier: the saved drafts could not be read: %@", String(describing: error)) }
+        do {
+            all = try JSONDecoder().decode([PromptDraft].self, from: data)
+        } catch {
+            defaults.set(data, forKey: Self.unreadableKey)
+            NSLog("Carrier: the saved drafts could not be read: %@", String(describing: error))
+        }
     }
 
-    /// Puts `content` aside; false when there is nothing in it.
+    /// Puts `content` aside; false when there is nothing in it, or when a file could not be kept (the box then stays as it is).
     @discardableResult public func save(_ content: BoxContent, origin: String, now: Date = Date()) -> Bool {
         guard content.isEmpty == false else { return false }
-        let places = CarrierPlaces(folder: carrier)
-        let files = content.files.map { PromptDraft.File(path: moved($0.path, from: places.chatPending, to: places.chatDrafts), source: $0.source) }
-        all.insert(PromptDraft(text: content.text, pastes: content.pastes, files: files, origin: origin, saved: now), at: 0)
+        // a message that came back to the box (a refused send, a queued one taken back to edit) has its files as lines of the text: they are files again
+        let typed = extractAttachments(content.text) { FileManager.default.fileExists(atPath: $0) }
+        let inText = typed.paths.map { attachedFile(at: URL(fileURLWithPath: $0), carrierFolder: carrier) }
+        var files: [PromptDraft.File] = []
+        do {
+            for file in content.files + inText { files.append(try kept(file)) }
+        } catch {
+            NSLog("Carrier: a draft could not be saved: %@", String(describing: error))
+            files.forEach { removeCopy($0.path) }
+            return false
+        }
+        // every file is safe, so the box's own copies can go; one that a sent or queued message also names has no `source` and stays
+        for file in content.files { discardAttachment(file, carrierFolder: carrier) }
+        all.insert(PromptDraft(text: typed.text, pastes: content.pastes, files: files, origin: origin, saved: now), at: 0)
         write()
         return true
     }
@@ -72,42 +91,50 @@ public struct PromptDraft: Codable, Equatable, Identifiable, Sendable {
         guard let index = all.firstIndex(where: { $0.id == id }) else { return nil }
         let draft = all.remove(at: index)
         write()
-        let places = CarrierPlaces(folder: carrier)
-        let files = draft.files.map { kept in
-            let path = moved(kept.path, from: places.chatDrafts, to: places.chatPending)
-            var file = attachedFile(at: URL(fileURLWithPath: path), carrierFolder: carrier)
-            file.source = kept.source
-            return file
-        }
-        return BoxContent(text: draft.text, pastes: draft.pastes, files: refreshedCopies(files, carrierFolder: carrier))
+        return BoxContent(text: draft.text, pastes: draft.pastes, files: refreshedCopies(draft.files.map(restored), carrierFolder: carrier))
     }
 
     public func delete(_ id: UUID) {
         guard let index = all.firstIndex(where: { $0.id == id }) else { return }
-        let drafts = CarrierPlaces(folder: carrier).chatDrafts
-        for file in all.remove(at: index).files {
-            let folder = URL(fileURLWithPath: file.path).deletingLastPathComponent()
-            if folder.deletingLastPathComponent().path == drafts { try? FileManager.default.removeItem(at: folder) }
-        }
+        all.remove(at: index).files.forEach { removeCopy($0.path) }
         write()
     }
 
-    /// Moves the `<id>/` folder of a copy from one of Carrier's two folders to the other and says where the file is now. A file that is
-    /// anywhere else, or that cannot be moved, stays where it is. The date is set to now: the host sweeps `pending` by it.
-    private func moved(_ path: String, from: String, to: String) -> String {
-        let file = URL(fileURLWithPath: path)
-        let folder = file.deletingLastPathComponent()
-        guard folder.deletingLastPathComponent().standardizedFileURL.path == from else { return path }
-        let target = URL(fileURLWithPath: to).appendingPathComponent(folder.lastPathComponent)
-        do {
-            try FileManager.default.createDirectory(atPath: to, withIntermediateDirectories: true)
-            try FileManager.default.moveItem(at: folder, to: target)
-            try FileManager.default.setAttributes([.modificationDate: Date()], ofItemAtPath: target.path)
-        } catch {
-            NSLog("Carrier: a draft's file could not be moved: %@", String(describing: error))
+    /// A file as a draft keeps it: one of Carrier's copies (in `pending` or in a session's folder) is copied into the drafts' folder; any
+    /// other file, a folder among them, stays where it is.
+    private func kept(_ file: AttachedFile) throws -> PromptDraft.File {
+        let temporary = [places.chatPending, places.chatSessions].contains { file.path.hasPrefix($0 + "/") }
+        guard temporary, FileManager.default.fileExists(atPath: file.path) else { return PromptDraft.File(path: file.path, source: file.source) }
+        let folder = URL(fileURLWithPath: places.appDrafts).appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let copy = folder.appendingPathComponent(file.name)
+        try FileManager.default.copyItem(atPath: file.path, toPath: copy.path)
+        return PromptDraft.File(path: copy.path, source: file.source)
+    }
+
+    /// A draft's file back in the box. The drafts' own copy is copied into `pending` as a file just dropped is, and goes once that one is made.
+    private func restored(_ file: PromptDraft.File) -> AttachedFile {
+        let url = URL(fileURLWithPath: file.path)
+        guard isCopy(file.path) else {
+            var there = attachedFile(at: url, carrierFolder: carrier)
+            there.source = file.source
+            return there
         }
-        let now = target.appendingPathComponent(file.lastPathComponent).path
-        return FileManager.default.fileExists(atPath: now) ? now : path
+        // `attachedCopy` names the drafts' copy as the source, which makes the new one the box's own: taking its chip out removes it
+        var back = attachedCopy(of: url, carrierFolder: carrier)
+        if let original = file.source { back.source = original }
+        if back.path != file.path { removeCopy(file.path) }
+        return back
+    }
+
+    /// Whether `path` is `<drafts>/<id>/<name>`.
+    private func isCopy(_ path: String) -> Bool {
+        URL(fileURLWithPath: path).deletingLastPathComponent().deletingLastPathComponent().path == places.appDrafts
+    }
+
+    private func removeCopy(_ path: String) {
+        guard isCopy(path) else { return }
+        do { try FileManager.default.removeItem(at: URL(fileURLWithPath: path).deletingLastPathComponent()) } catch { NSLog("Carrier: a draft's file could not be removed: %@", String(describing: error)) }
     }
 
     private func write() {

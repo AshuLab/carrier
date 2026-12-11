@@ -30,12 +30,54 @@ import Testing
         #expect(draft.origin == "A session")
         #expect(draft.preview == "look at this")
         // out of the folder the host sweeps
-        #expect(draft.files.first?.path.hasPrefix(folder + "/chat/drafts/") == true)
+        let held = try #require(draft.files.first?.path)
+        #expect(held.hasPrefix(folder + "/app/state/drafts/"))
         #expect(FileManager.default.fileExists(atPath: file.path) == false)
 
-        #expect(later.take(draft.id) == content)
-        #expect(FileManager.default.fileExists(atPath: file.path))
+        let back = try #require(later.take(draft.id))
+        #expect(back.text == content.text)
+        #expect(back.pastes == content.pastes)
+        let returned = try #require(back.files.first)
+        #expect(returned.name == "\(file.name)")
+        #expect(returned.source == file.source)
+        #expect(returned.problem == nil)
+        #expect(returned.path.hasPrefix(folder + "/chat/pending/"))
+        #expect(FileManager.default.fileExists(atPath: returned.path))
+        #expect(FileManager.default.fileExists(atPath: held) == false)
         #expect(store().all.isEmpty)
+    }
+
+    @Test func filesThatAreLinesOfTheTextAreKeptToo() throws {
+        defer { clean() }
+        let file = try attached("shot.png")
+        // a queued message taken back to edit, with what was typed after it
+        let text = messageWithAttachments("retry this", files: [file]) + "\nand this"
+        let drafts = store()
+        #expect(drafts.save(BoxContent(text: text), origin: ""))
+
+        let draft = try #require(drafts.all.first)
+        #expect(draft.text == "retry this\nand this")
+        #expect(draft.files.count == 1)
+        #expect(draft.files.first?.path.hasPrefix(folder + "/app/state/drafts/") == true)
+    }
+
+    @Test func aBlockThatNamesAFileThatIsNotThereStaysAsText() {
+        defer { clean() }
+        let text = "like this:\n\nAttached files:\n- /nowhere/at/all.png"
+        let drafts = store()
+        drafts.save(BoxContent(text: text), origin: "")
+        #expect(drafts.all.first?.text == text)
+    }
+
+    @Test func aFileTheBoxDoesNotOwnStaysWhereItIs() throws {
+        defer { clean() }
+        // as a recalled message brings it: its path alone, which a queued or sent message also names
+        let recalled = attachedFile(at: URL(fileURLWithPath: try attached("a.txt").path), carrierFolder: folder)
+        let drafts = store()
+        drafts.save(BoxContent(files: [recalled]), origin: "")
+
+        #expect(FileManager.default.fileExists(atPath: recalled.path))
+        #expect(drafts.all.first?.files.first?.path.hasPrefix(folder + "/app/state/drafts/") == true)
     }
 
     @Test func nothingToSaveMakesNoDraft() {

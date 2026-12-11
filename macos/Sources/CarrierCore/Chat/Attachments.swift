@@ -153,6 +153,27 @@ public func messageWithAttachments(_ text: String, files: [AttachedFile]) -> Str
     return text + "\n\n" + attachmentsHeading + "\n" + lines.joined(separator: "\n")
 }
 
+/// `text` without its blocks of attached files, wherever they are, and the paths they listed: a message that came back to the box can have
+/// more text after its block. A block with a path that `isThere` refuses stays as text, so nothing of it is lost.
+public func extractAttachments(_ text: String, isThere: (String) -> Bool) -> (text: String, paths: [String]) {
+    let lines = text.split(separator: "\n", omittingEmptySubsequences: false)
+    var kept: [Substring] = []
+    var paths: [String] = []
+    var index = 0
+    while index < lines.count {
+        let block = lines[index] == attachmentsHeading ? lines[(index + 1)...].prefix { $0.hasPrefix("- /") }.map { String($0.dropFirst(2)) } : []
+        if block.isEmpty == false, block.allSatisfy(isThere) {
+            if kept.last?.isEmpty == true { kept.removeLast() }
+            paths += block
+            index += block.count + 1
+        } else {
+            kept.append(lines[index])
+            index += 1
+        }
+    }
+    return paths.isEmpty ? (text, []) : (kept.joined(separator: "\n"), paths)
+}
+
 /// The message as the person wrote it and the paths of the files that came with it; the text itself when it ends with no such block.
 public func splitAttachments(_ text: String) -> (text: String, paths: [String]) {
     let marker = "\n\n" + attachmentsHeading + "\n"

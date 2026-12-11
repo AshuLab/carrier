@@ -11,19 +11,27 @@ extension EnvironmentValues {
 extension MessageBox {
     var content: BoxContent { BoxContent(text: text, pastes: pastes.map(\.text), files: attachments) }
 
-    func saveDraft() {
+    /// A dictation that listens, or whose text is still to come, would write into the box after it was saved: as Enter does, the press only ends it.
+    private func endsDictation() -> Bool {
+        guard sendAllowed == false else { return false }
         dictation.stop(ownedBy: dictationOwner)
+        return true
+    }
+
+    func saveDraft() {
+        if endsDictation() { return }
         endWalk()
         guard PromptDrafts.standard.save(content, origin: draftOrigin) else { return }
         fill(BoxContent())
     }
 
     func useDraft(_ id: PromptDraft.ID) {
-        dictation.stop(ownedBy: dictationOwner)
+        if endsDictation() { return }
         endWalk()
         let current = content
+        // what the box holds is put aside first; when it cannot be, the draft stays in the list and the box as it is
+        if current.isEmpty == false, PromptDrafts.standard.save(current, origin: draftOrigin) == false { return }
         guard let taken = PromptDrafts.standard.take(id) else { return }
-        PromptDrafts.standard.save(current, origin: draftOrigin)
         fill(taken)
     }
 
@@ -112,8 +120,8 @@ private struct PromptDraftRow: View {
     }
 
     var body: some View {
-        HStack(spacing: Tokens.Space.s8) {
-            Button(action: use) {
+        HStack(spacing: Tokens.Space.s5) {
+            HoverRow(action: use) { _ in
                 VStack(alignment: .leading, spacing: Tokens.Space.s3) {
                     Text(draft.preview).scaledFont(13).lineLimit(1)
                     HStack(spacing: Tokens.Space.s5) {
@@ -121,14 +129,12 @@ private struct PromptDraftRow: View {
                         Text(detail).scaledFont(11).foregroundStyle(.secondary).lineLimit(1)
                     }
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .contentShape(Rectangle())
+                .padding(.horizontal, Tokens.Space.s8).padding(.vertical, Tokens.Space.s6)
             }
-            .buttonStyle(.plain)
+            // the bin is drawn on hover only: VoiceOver reaches it here
+            .accessibilityAction(named: Copy.chatDraftDelete(), delete)
             IconButton(icon: .trash, name: Copy.chatDraftDelete(), action: delete).opacity(hovering ? 1 : 0)
         }
-        .padding(.horizontal, Tokens.Space.s8).padding(.vertical, Tokens.Space.s6)
-        .background(RoundedRectangle(cornerRadius: Tokens.Radius.small).fill(Color.primary.opacity(hovering ? 0.07 : 0)))
         .onHover { hovering = $0 }
     }
 }

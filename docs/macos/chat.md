@@ -116,7 +116,9 @@ With a message in the box (text, pasted texts or files) it puts it aside as a dr
 With the box empty it opens the list of drafts, newest first: a click brings one back and takes it out of the list; the bin deletes one.
 A small badge on the button, in a faint accent, says how many drafts there are.
 It is one list for the whole app, the box of a new session included, and it is kept between runs (`PromptDrafts`, in the app's user defaults).
-The copy of an attached file moves from `chat/pending`, which the host sweeps after a day, to `chat/drafts` while its draft waits, and moves back when the draft is taken.
+A draft keeps its own copy of each attached file in `app/state/drafts`, because the host sweeps `chat/pending` after a day and deletes a session's files with the session; taking the draft copies it back into `chat/pending`.
+Files that are in the box as an `Attached files:` block of the text (a refused send, a queued message taken back to edit) become files of the draft.
+While a dictation is under way, the button and ⌘S only end it, as Enter does.
 
 ### The messages sent, with Up and Down
 

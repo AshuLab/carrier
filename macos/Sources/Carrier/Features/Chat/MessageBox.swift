@@ -84,7 +84,7 @@ struct MessageBox<Selects: View>: View {
     private var dictationPresentation: DictationPresentation? { dictation.presentation(for: dictationOwner) }
 
     /// Whether Send may send: not while a dictation listens.
-    private var sendAllowed: Bool { dictationPresentation?.sendEnabled ?? true }
+    var sendAllowed: Bool { dictationPresentation?.sendEnabled ?? true }
 
     /// The word under the caret, while it is a slash and what is typed of a name.
     /// None while a walk through the messages sent is under way: a message that ends in a slash word would open the list under the caret, and Up and Down would move its marker and not the walk.

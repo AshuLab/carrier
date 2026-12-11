@@ -109,6 +109,15 @@ What is in a session's box and not sent is still there when the person comes bac
 A message sent while only subagents run goes at once, and one held goes as soon as the turn ends (the subagents may still run), which the poll sees when the session is open again; a poll that ends after its view went away does not send it, so the next view's model is the only one that does.
 The held message carries its files as paths under `chat/pending`, which the host sweeps after a day: one held for longer than that goes with a path that no longer exists (the chips in the box are copied again before they are sent, the held text is not).
 
+### Drafts
+
+One button beside the microphone, or ⌘S, does both things (`PromptDraftButton`).
+With a message in the box (text, pasted texts or files) it puts it aside as a draft and empties the box.
+With the box empty it opens the list of drafts, newest first: a click brings one back and takes it out of the list; the bin deletes one.
+A small badge on the button, in a faint accent, says how many drafts there are.
+It is one list for the whole app, the box of a new session included, and it is kept between runs (`PromptDrafts`, in the app's user defaults).
+The copy of an attached file moves from `chat/pending`, which the host sweeps after a day, to `chat/drafts` while its draft waits, and moves back when the draft is taken.
+
 ### The messages sent, with Up and Down
 
 With the caret on the first line of the box as it is drawn (a line that wraps counts as more than one) and no list of commands open, Up brings the message the person sent before, the newest first, and Down brings the next one; past the newest, Down puts back what was in the box, and so does Escape (`MessageBox.handle` with `CommandTextView.Key.older` and `.newer`; the rules are `PromptRecall`, tested).

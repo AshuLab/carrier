@@ -11,6 +11,7 @@ struct MessageBox<Selects: View>: View {
     @Environment(\.colorScheme) private var scheme
     @Environment(\.textScale) private var textScale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.promptDraftOrigin) var draftOrigin
     @Binding var text: String
     /// The files dropped on the box, which go with the next message as paths under it, and the long texts pasted into it, which go in fenced
     /// blocks under what is typed: the session's, so they are still there when the person comes back to it.
@@ -161,6 +162,7 @@ struct MessageBox<Selects: View>: View {
                         }
                         .layoutPriority(-1)
                     }
+                    PromptDraftButton(holdsMessage: content.isEmpty == false, save: saveDraft, use: useDraft)
                     if let meter { meter }
                     if let presentation = dictationPresentation {
                         DictationButton(presentation: presentation, level: dictation.level, action: dictate)

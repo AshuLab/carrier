@@ -104,7 +104,7 @@ struct AttachmentChip: View {
     }
 
     /// An image as its own badge, cut small by ImageIO, which does not read all of a large picture to do it.
-    private static func thumbnail(of file: AttachedFile) async -> NSImage? {
+    static func thumbnail(of file: AttachedFile) async -> NSImage? {
         guard file.kind == .image, file.problem == nil else { return nil }
         return await Task.detached {
             guard let source = CGImageSourceCreateWithURL(URL(fileURLWithPath: file.path) as CFURL, nil) else { return nil }

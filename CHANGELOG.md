@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- Drafts: ⌘S in the message box puts what you wrote (with its pasted texts and files) aside and empties the box. With the box empty, the same button brings one back, in any session, even after reopening the app.
 - Mermaid diagrams are drawn in the conversation, natively: switch between the diagram and its code, or expand it to zoom. One that cannot be drawn stays as code.
 - The agents of the chat are told that it draws Mermaid and what Carrier's own tools are for, so in a new conversation they draw a diagram without being asked.
 

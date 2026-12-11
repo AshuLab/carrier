@@ -76535,6 +76535,40 @@
         }
       }
     },
+    "text.agent.effortUnknown %@ %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "\"%1$@\" is not a reasoning effort of the agent \"%2$@\"; it lists: %3$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "\"%1$@\" no es un nivel de razonamiento del agente \"%2$@\"; este lista: %3$@"
+          }
+        }
+      }
+    },
+    "text.agent.effortsUnlisted %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The reasoning efforts of the agent \"%1$@\" could not be listed, so \"%2$@\" cannot be checked"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudieron listar los niveles de razonamiento del agente \"%1$@\", así que no se puede comprobar \"%2$@\""
+          }
+        }
+      }
+    },
     "text.agent.forkFailed %@": {
       "extractionState": "manual",
       "localizations": {

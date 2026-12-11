@@ -129,7 +129,7 @@ describe.skipIf(!enabled)('the Claude chat adapter against the real Claude', () 
     const server = await startMcpServer({
       registry,
       tools: [capabilities],
-      sessions: { exists: () => true, live: () => true, snapshot: () => view, agents: () => [], agentOptions: () => ({}), offer: async () => [], health: async () => ({ git: 'ready', gh: 'ready', agents: [] }), storedEvents: () => [], storedEvent: () => undefined, toolStatuses: () => ({}), delegationRefusal: () => undefined, startChild: async () => { throw new Error('not used'); }, related: () => false, waitChildren: async () => [] },
+      sessions: { exists: () => true, live: () => true, snapshot: () => view, agents: () => [], agentOptions: () => ({}), offer: async () => [], health: async () => ({ git: 'ready', gh: 'ready', agents: [] }), storedEvents: () => [], storedEvent: () => undefined, toolStatuses: () => ({}), delegationRefusal: () => undefined, startChild: async () => { throw new Error('not used'); }, related: () => false, waitChildren: async () => [], listChildren: () => [], cancelChild: async () => { throw new Error('not used'); } },
     });
     const token = registry.issue({ sessionId: 's1', invocationId: 'i1' });
     const argvs: string[] = [];
@@ -162,7 +162,7 @@ describe.skipIf(!enabled)('the Claude chat adapter against the real Claude', () 
       const server = await startMcpServer({
         registry,
         tools: [capabilities, delegateStart],
-        sessions: { exists: () => true, live: () => true, snapshot: () => view, agents: () => [], agentOptions: () => ({}), offer: async () => [], health: async () => ({ git: 'ready', gh: 'ready', agents: [] }), storedEvents: () => [], storedEvent: () => undefined, toolStatuses: () => ({}), delegationRefusal: () => undefined, startChild: async (_id: string, args: unknown) => (started.push(args), { childId: `child-${started.length}` }), related: () => false, waitChildren: async () => [] },
+        sessions: { exists: () => true, live: () => true, snapshot: () => view, agents: () => [], agentOptions: () => ({}), offer: async () => [], health: async () => ({ git: 'ready', gh: 'ready', agents: [] }), storedEvents: () => [], storedEvent: () => undefined, toolStatuses: () => ({}), delegationRefusal: () => undefined, startChild: async (_id: string, args: unknown) => (started.push(args), { childId: `child-${started.length}` }), related: () => false, waitChildren: async () => [], listChildren: () => [], cancelChild: async () => { throw new Error('not used'); } },
       });
       const token = registry.issue({ sessionId: 's1', invocationId: 'i1', capabilities: ['read', 'act'] });
       const own = await claudeChatRunner().open({ folder, command: process.env.CARRIER_IT_CLAUDE_COMMAND, options: { model: 'haiku', permissionMode }, env: process.env, mcp: { serverName: 'carrier-chat', url: server.url, token, tools: ['capabilities', 'delegate_start'] } });

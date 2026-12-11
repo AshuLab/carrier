@@ -228,6 +228,8 @@
   "text.agent.effort.turning": "The reasoning effort can only change between turns",
   "text.agent.forkFailed": "{agent} could not fork that conversation",
   "text.agent.launchArg.notFlag": "launchArgs entry {entry} is not a --flag: a chat passes only long flags",
+  "text.agent.effortUnknown": "\"{effort}\" is not a reasoning effort of the agent \"{agent}\"; it lists: {offers}",
+  "text.agent.effortsUnlisted": "The reasoning efforts of the agent \"{agent}\" could not be listed, so \"{effort}\" cannot be checked",
   "text.agent.modelUnknown": "\"{model}\" is not a model of the agent \"{agent}\"; it lists: {offers}",
   "text.agent.modelsUnlisted": "The models of the agent \"{agent}\" could not be listed, so \"{model}\" cannot be checked",
   "text.agent.noRunner": "This host has no chat runner for {harness}",

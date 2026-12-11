@@ -24,6 +24,7 @@ Adding a `chat.json` field: [`src/config/AGENTS.md`](../config/AGENTS.md#adding-
   The list omits children; a parent's summary carries `children`.
   `refuseChild` refuses `send`, `resume`, `archive`, `delete`, `rename`, `regenerateTitle`, `setOption`, `fork` and switch on a child; `interrupt`, `close`, `answer`, `events` still work.
   It opens with `child: true` (Allow and Deny only); its MCP token never gets `act`.
+  `cancelChild` (`delegate_cancel`) closes the child's conversation, which frees its slot.
   `switchAgent` (ADR 0032) moves an idle session to another agent: the new conversation opens with the handoff as its `instructions`, then the old one closes, so a refusal leaves the session intact.
   The session enters `switching` (checked by every request and a second switch), detaches the old conversation, emits `switched: { from, to }`, and later opens/resumes pass the handoff again.
   `regenerateTitle` ([ADR 0038](../../docs/adr/agents/0038-a-text-generator-is-declared-in-providers-json-and-the-chat-host-writes-session-titles-with-it.md)) rewrites one title with the text generator, `regenerateTitles` queues first-line ones, `autoTitle` titles after the first ok reply.

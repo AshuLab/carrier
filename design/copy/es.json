@@ -228,6 +228,8 @@
   "text.agent.effort.turning": "El esfuerzo de razonamiento solo puede cambiar entre turnos",
   "text.agent.forkFailed": "{agent} no pudo hacer un fork de esa conversación",
   "text.agent.launchArg.notFlag": "La entrada {entry} de launchArgs no es un --flag: un chat solo pasa flags largos",
+  "text.agent.effortUnknown": "\"{effort}\" no es un nivel de razonamiento del agente \"{agent}\"; este lista: {offers}",
+  "text.agent.effortsUnlisted": "No se pudieron listar los niveles de razonamiento del agente \"{agent}\", así que no se puede comprobar \"{effort}\"",
   "text.agent.modelUnknown": "\"{model}\" no es un modelo del agente \"{agent}\"; este lista: {offers}",
   "text.agent.modelsUnlisted": "No se pudieron listar los modelos del agente \"{agent}\", así que no se puede comprobar \"{model}\"",
   "text.agent.noRunner": "Este host no tiene un ejecutor de chat para {harness}",

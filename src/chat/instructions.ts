@@ -14,10 +14,10 @@ const tools = (child: boolean) =>
   [
     '## Carrier tools',
     'The `carrier-chat` MCP server is Carrier\'s own. Ordinary coding tasks need none of it.',
-    '- `capabilities`: this session (agent, model, folder) and which agents are ready.',
+    '- `capabilities`: this session (agent, model, folder) and whether git and gh are ready.',
     '- `history`: the stored messages of this session, or of a session it delegated to or was delegated by.',
     // a delegated session delegates no further
-    ...(child ? [] : ['- `agents`, `delegate_start`, `delegate_wait`: hand a task to another agent and wait for its answer, when this session has them. Only when the person asks for other agents.']),
+    ...(child ? [] : ['- `agents`, `delegate_start`, `delegate_wait`: hand a task to another agent and wait for its answer, when this session has them. Only when the person asks for other agents.', '- `delegate_list`, `delegate_cancel`: the agents this session handed a task to, and cutting one off.']),
   ].join('\n');
 
 /** The instructions a conversation opens with. `handoff` is what a switched or forked session knows of the conversation before it, and goes last. */

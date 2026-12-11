@@ -38,6 +38,19 @@
   "agent.effort.turning": {
     "params": {}
   },
+  "agent.effortUnknown": {
+    "params": {
+      "agent": "example",
+      "effort": "example",
+      "offers": "example"
+    }
+  },
+  "agent.effortsUnlisted": {
+    "params": {
+      "agent": "example",
+      "effort": "example"
+    }
+  },
   "agent.forkFailed": {
     "params": {
       "agent": "example"

@@ -3668,7 +3668,7 @@ test('without an MCP endpoint, or when the harness could not use it, the session
   await vi.waitFor(() => expect(noticesOf(planned, preparing.id)).toHaveLength(1));
 });
 
-test('capabilities answers the session, the agents and the verdicts, with no local path and without starting any agent', async () => {
+test('capabilities answers the session and the verdicts on git and gh, with no local path and without starting any agent', async () => {
   writeProviders({ claude: { harness: 'claude', configDir: '/logins/secret-dir', command: '/opt/secret/bin/claude' }, codex: { harness: 'codex', configDir: '/logins/codex-dir' } });
   const probes = probesOf({ loggedIn: async (harness) => harness === 'claude', exitCode: async (command) => (command === 'gh' ? 1 : 0) });
   const s = setup(undefined, { probes, binaryFound: () => true });
@@ -3678,10 +3678,6 @@ test('capabilities answers the session, the agents and the verdicts, with no loc
   const answer = await capabilities.handler({}, { sessionId: session.id, invocationId: 'i', sessions: s.sessions.mcpView });
   expect(answer).toEqual({
     session: { id: session.id, agent: 'claude', harness: 'claude', folder: realpathSync(work), model: 'sonnet', options: { model: 'sonnet', mode: 'default' } },
-    agents: [
-      { name: 'claude', harness: 'claude', account: 'claude', found: true, state: 'ready' },
-      { name: 'codex', harness: 'codex', account: 'codex', found: true, state: 'signedOut' },
-    ],
     environment: { git: 'ready', gh: 'signedOut' },
   });
   expect(JSON.stringify(answer)).not.toMatch(/secret|logins|\/opt/);
@@ -3709,6 +3705,7 @@ const listing = (runner: FakeChatRunner) => (conversation: FakeConversation) => 
     : [
         { id: 'permissionMode', label: 'Permission mode', values: values('dontAsk', 'default', 'acceptEdits', 'plan', 'auto'), current: asked.permissionMode ?? 'default' },
         { id: 'model', label: 'Model', values: values('haiku', 'opus', 'sonnet'), current: asked.model ?? 'haiku' },
+        { id: 'effort', label: 'Effort', values: values('low', 'high'), current: asked.effort ?? 'low' },
       ];
 };
 const codexRunnerOf: { current?: FakeChatRunner } = {};
@@ -3734,7 +3731,7 @@ function delegation(extra: Partial<Parameters<typeof createSessions>[0]> = {}) {
   const mcp = withMcp();
   const s = setup({ agents }, { runners: { claude, codex, agy }, probes: probesOf(), binaryFound: () => true, ...mcp.extra, ...extra });
   const parent = async (agent = 'main', folder = work) => (await s.sessions.open({ agent, folder })).session;
-  const start = (parentId: string, agent: string, task = 'do the thing', more: { model?: string; requestId?: string } = {}) => s.sessions.mcpView.startChild(parentId, { agent, task, ...more });
+  const start = (parentId: string, agent: string, task = 'do the thing', more: { model?: string; effort?: string; requestId?: string } = {}) => s.sessions.mcpView.startChild(parentId, { agent, task, ...more });
   const children = () => s.db.select().from(schemaSessions).all().filter((found) => found.parentSessionId !== null);
   return { ...s, claude, codex, agy, registry: mcp.registry, parent, start, children };
 }
@@ -4079,6 +4076,29 @@ test('a child cannot start children of its own', async () => {
 });
 
 const approval = { kind: 'approval' as const, approvalId: 'a1', tool: 'Bash', choices: [{ id: 'allow', label: 'Allow', allow: true }, { id: 'deny', label: 'Deny', allow: false }] };
+
+test('delegate_start runs the child at the effort it names, and refuses one the agent does not list', async () => {
+  const s = delegation();
+  const parent = await s.parent();
+  await expect(s.start(parent.id, 'edit', 'x', { effort: 'extreme' })).rejects.toMatchObject({ code: 'agent.effortUnknown', message: '"extreme" is not a reasoning effort of the agent "edit"; it lists: low, high' });
+  expect(s.children()).toEqual([]);
+  await s.start(parent.id, 'edit', 'x', { effort: 'high' });
+  expect(s.children()[0]!.options).toMatchObject({ effort: 'high' });
+});
+
+test('a parent lists its children, and cancelling one cuts it off and frees its place among the four', async () => {
+  const s = delegation();
+  const [parent, other] = [await s.parent(), await s.parent()];
+  const ids = [];
+  for (let n = 0; n < 4; n++) ids.push((await s.start(parent.id, 'edit')).childId);
+  await expect(s.start(parent.id, 'edit')).rejects.toMatchObject({ code: 'session.childrenLimit' });
+  expect(s.sessions.mcpView.listChildren(parent.id)).toEqual(expect.arrayContaining(ids.map((childId) => ({ childId, agent: 'edit', state: 'working' }))));
+  expect(s.sessions.mcpView.listChildren(other.id)).toEqual([]);
+
+  await expect(s.sessions.mcpView.cancelChild(other.id, ids[0]!)).rejects.toThrow('There is no such session');
+  expect(await s.sessions.mcpView.cancelChild(parent.id, ids[0]!)).toMatchObject({ childId: ids[0], state: 'interrupted' });
+  expect((await s.start(parent.id, 'edit')).childId).toBeDefined();
+});
 
 test('waitChildren answers working when the time ends, and done with the last message cut to 4,000 characters once the turn ended, as soon as it does', async () => {
   const s = delegation();

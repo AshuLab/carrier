@@ -1307,18 +1307,30 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     }
   };
 
+  /** What the agent's harness lists for an option, from the option probe; `unlisted` is thrown when it cannot be asked. */
+  const valuesOf = async (agent: string, option: string, unlisted: () => ChatRefused) => {
+    const { options } = await offerOf({ agent }).catch((error) => {
+      log.error(`listing the options of the agent ${agent} failed`, error);
+      throw unlisted();
+    });
+    return options.find((candidate) => candidate.id === option)?.values.map((value) => value.id);
+  };
+
   /** Refuses in words a model that the agent's harness does not list: both harnesses accept an unknown one when they open and fail on the first turn, so the check is against the option probe's list. */
   const checkModel = async (agent: string, model: string) => {
-    const listedModels = await offerOf({ agent }).then(
-      ({ options }) => options.find((option) => option.id === 'model')?.values.map((value) => value.id),
-      (error) => {
-        log.error(`listing the models of the agent ${agent} failed`, error);
-        throw new ChatRefused('agent.modelsUnlisted', `The models of the agent "${agent}" could not be listed, so "${model}" cannot be checked`, { agent, model });
-      },
-    );
+    const listedModels = await valuesOf(agent, 'model', () => new ChatRefused('agent.modelsUnlisted', `The models of the agent "${agent}" could not be listed, so "${model}" cannot be checked`, { agent, model }));
     if (listedModels?.includes(model) !== true) {
       const offers = listedModels?.join(', ') || 'none';
       throw new ChatRefused('agent.modelUnknown', `"${model}" is not a model of the agent "${agent}"; it lists: ${offers}`, { agent, model, offers });
+    }
+  };
+
+  /** As `checkModel`, for a reasoning effort. */
+  const checkEffort = async (agent: string, effort: string) => {
+    const listedEfforts = await valuesOf(agent, 'effort', () => new ChatRefused('agent.effortsUnlisted', `The reasoning efforts of the agent "${agent}" could not be listed, so "${effort}" cannot be checked`, { agent, effort }));
+    if (listedEfforts?.includes(effort) !== true) {
+      const offers = listedEfforts?.join(', ') || 'none';
+      throw new ChatRefused('agent.effortUnknown', `"${effort}" is not a reasoning effort of the agent "${agent}"; it lists: ${offers}`, { agent, effort, offers });
     }
   };
 
@@ -1366,7 +1378,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
    * recorded as a plain folder, with the options of that agent lowered to the parent's level. Its row is inserted first, so it holds its slot and its request id
    * while the conversation opens, and goes if the open fails. Everything between the last check and that insert is synchronous, so two calls cannot both take the last slot.
    */
-  async function startChild(parentId: string, { agent, task, model, requestId }: { agent: string; task: string; model?: string; requestId?: string }) {
+  async function startChild(parentId: string, { agent, task, model, effort, requestId }: { agent: string; task: string; model?: string; effort?: string; requestId?: string }) {
     // a request id seen before is answered with its child, whatever else this call says, and before anything that could refuse it
     const earlier = () => (requestId === undefined ? undefined : db.select({ id: sessions.id }).from(sessions).where(and(eq(sessions.parentSessionId, parentId), eq(sessions.delegationRequestId, requestId))).get());
     // a child still opening is answered once it has opened, or fails the same way the call that opens it does
@@ -1391,6 +1403,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     if (verdict === 'signedOut') throw new ChatRefused('agent.signedOut', `The agent "${agent}" is signed out`, { agent });
     if (verdict === 'missing') throw new ChatRefused('agent.notFound', `The agent "${agent}" is not found on this machine`, { agent });
     if (model !== undefined) await checkModel(agent, model);
+    if (effort !== undefined) await checkEffort(agent, effort);
 
     // no await from here to the insert
     const again = earlier();
@@ -1405,7 +1418,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     }
     const running = db.select({ n: count() }).from(sessions).where(and(eq(sessions.parentSessionId, parentId), inArray(sessions.state, ['working', 'waiting_approval']))).get()?.n ?? 0;
     if (running >= MAX_RUNNING_CHILDREN) throw new ChatRefused('session.childrenLimit', `This session already has ${MAX_RUNNING_CHILDREN} children working or waiting for an approval; start another when one of them has finished`, { limit: MAX_RUNNING_CHILDREN });
-    const options = { ...plan.options, ...(model !== undefined && { model }) };
+    const options = { ...plan.options, ...(model !== undefined && { model }), ...(effort !== undefined && { effort }) };
     const now = clock.now();
     const childId = randomUUID();
     db.insert(sessions).values({ id: childId, agent: chosen.name, harness: launch.harness, folder: current.folder, options, title: titleOf(task), titleSource: 'first_line', state: 'working', createdAt: now, lastActiveAt: now, parentSessionId: parentId, delegationRequestId: requestId ?? null }).run();
@@ -1457,6 +1470,21 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     if (error !== undefined || end?.data.outcome === 'error') return { ...report, state: 'error' };
     const text = turn.findLast((event) => event.kind === 'assistant')?.data.text;
     return { ...report, state: 'done', ...(typeof text === 'string' && text !== '' && { message: text.slice(0, CHILD_MESSAGE) }) };
+  }
+
+  /** The children of `parentId`, oldest first, each as `childReport` says it stands, without what it waits for or answered. */
+  const listChildren = (parentId: string) =>
+    childrenOf(parentId).map(({ id }) => {
+      const { childId, agent, state } = childReport(parentId, id);
+      return { childId, agent, state };
+    });
+
+  /** Cuts off a child: its conversation closes, which frees its place among the four. One that already ended stays as it ended. */
+  async function cancelChild(parentId: string, childId: string) {
+    childReport(parentId, childId); // refuses an id that is not this parent's child
+    await opening.get(childId);
+    await close({ sessionId: childId });
+    return childReport(parentId, childId);
   }
 
   /** Answers when no child is working or the time is up, whichever comes first. */
@@ -1595,6 +1623,8 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       delegationRefusal: delegationRefusalOf,
       startChild,
       waitChildren,
+      listChildren,
+      cancelChild,
       related: (sessionId: string, otherId: string) => row(sessionId).parentSessionId === otherId || db.select({ id: sessions.id }).from(sessions).where(and(eq(sessions.id, otherId), eq(sessions.parentSessionId, sessionId))).get() !== undefined,
       agentOptions: (name: string) => {
         const chosen = listed().find((candidate) => candidate.name === name);

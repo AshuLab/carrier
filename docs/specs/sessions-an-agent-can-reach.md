@@ -27,7 +27,7 @@ It shows `#` for sessions, which was folded into `@` afterwards (see the product
 
 ### `@` lists agents and sessions
 
-Typing `@` at the start of a word lists, in this order: the agents that can take a delegation ("Delegate to"), the other sessions of the same repository ("In this repository"), then those of other repositories ("Other repositories").
+Typing `@` at the start of a word lists, in this order: the agents that can take a delegation ("Delegate to"), then the other sessions ("Other sessions"), those of the same repository first.
 A session row has a session icon with its state in the corner, the title, the repository, the short id and how long ago it was active; an agent row has the account's icon and color, its name and its harness.
 Typing after the `@` filters all of them: agents by name, sessions by title or by the start of the id.
 Up and Down move, Enter or Tab picks, Escape closes.

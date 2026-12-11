@@ -3218,12 +3218,8 @@ public enum Copy {
         String(localized: "chatReferenceUntitled", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func chatReferenceHere(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "chatReferenceHere", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func chatReferenceElsewhere(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "chatReferenceElsewhere", bundle: bundle ?? carrierResources, locale: locale)
+    public static func chatReferenceSessions(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatReferenceSessions", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func chatReferenceAgents(bundle: Bundle? = nil, locale: Locale = .current) -> String {

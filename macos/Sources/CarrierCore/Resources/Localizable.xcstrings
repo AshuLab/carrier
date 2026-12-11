@@ -9365,40 +9365,6 @@
         }
       }
     },
-    "chatReferenceElsewhere": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Other repositories"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Otros repositorios"
-          }
-        }
-      }
-    },
-    "chatReferenceHere": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "In this repository"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "En este repositorio"
-          }
-        }
-      }
-    },
     "chatReferenceNoEffort": {
       "extractionState": "manual",
       "localizations": {
@@ -9446,6 +9412,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Enviado desde %1$@"
+          }
+        }
+      }
+    },
+    "chatReferenceSessions": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Other sessions"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otras sesiones"
           }
         }
       }

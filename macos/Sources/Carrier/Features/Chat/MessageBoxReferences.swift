@@ -35,8 +35,7 @@ extension MessageBox {
         let rows = Array(referenceRows.enumerated())
         let sections: [(title: String, rows: [(offset: Int, element: ReferenceRow)])] = [
             (Copy.chatReferenceAgents(), rows.filter { if case .agent = $0.element { true } else { false } }),
-            (Copy.chatReferenceHere(), rows.filter { if case .session(let session) = $0.element { session.here } else { false } }),
-            (Copy.chatReferenceElsewhere(), rows.filter { if case .session(let session) = $0.element { session.here == false } else { false } }),
+            (Copy.chatReferenceSessions(), rows.filter { if case .session = $0.element { true } else { false } }),
         ].filter { $0.rows.isEmpty == false }
         return ScrollViewReader { proxy in
             ScrollView {

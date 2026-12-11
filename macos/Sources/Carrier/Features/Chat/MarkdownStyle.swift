@@ -12,6 +12,8 @@ import CarrierUI
     /// The whole text quieter: a quote, a note under a report.
     var dim = false
     var fileIcons = FileIconSet.defaultSet
+    /// The folder the session works from, where a relative file name the text gives is looked for; with none, only absolute and `~` names can be links.
+    var folder: String?
 
     private static let leaves = "\u{202F}\u{2197}\u{FE0E}"
     private var color: NSColor { dim ? .secondaryLabelColor : .labelColor }
@@ -60,17 +62,20 @@ import CarrierUI
             }
             guard attributes[.chipFill] != nil else {
                 var from = piece.startIndex
-                for mention in files && key == false ? fileMentions(in: piece) : [] {
+                for mention in key == false ? fileMentions(in: piece) : [] {
                     out.append(NSAttributedString(string: String(piece[from..<mention.range.lowerBound]), attributes: attributes))
-                    out.append(FileMark.string(mention.path, set: fileIcons, size: points, attributes: attributes))
-                    from = mention.range.lowerBound
+                    if files { out.append(FileMark.string(mention.path, set: fileIcons, size: points, attributes: attributes)) }
+                    out.append(NSAttributedString(string: String(piece[mention.range]), attributes: attributes.merging(fileLink(mention.path)) { $1 }))
+                    from = mention.range.upperBound
                 }
                 out.append(NSAttributedString(string: String(piece[from...]), attributes: attributes))
                 continue
             }
-            if files, run.link == nil, key == false, let named = fileMentions(in: piece, whole: true).first {
+            let named = run.link == nil && key == false ? fileMentions(in: piece, whole: true).first : nil
+            if files, let named {
                 out.append(FileMark.string(named.path, set: fileIcons, size: points, attributes: [.font: NSFont.chat(points)]))
             }
+            if let named { attributes.merge(fileLink(named.path)) { $1 } }
             // the air at both ends of a box, in the text's font: in the code's, where every character is as wide, it is a whole letter
             var pad = attributes
             pad[.font] = NSFont.chat(points * 0.8)
@@ -85,6 +90,14 @@ import CarrierUI
             out.append(air)
         }
         return out
+    }
+
+    /// A file the text names that is on this Mac is a link: a click shows it in Finder and ⌘-click opens it (`MarkdownTextView.clicked`). The link is the file's own URL,
+    /// which no web address is, so it never reaches a browser; a name with no file behind it is no link.
+    private func fileLink(_ path: String) -> [NSAttributedString.Key: Any] {
+        guard let url = resolvedFile(path, in: folder) else { return [:] }
+        let folder = (try? url.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true
+        return [.link: url, .toolTip: folder ? Copy.chatFileOpenFolder() : Copy.chatFileReveal()]
     }
 
     /// The blocks that are paragraphs of one text, so a drag selects across them.

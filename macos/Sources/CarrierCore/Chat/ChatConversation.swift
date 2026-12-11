@@ -91,6 +91,8 @@ import Observation
     @ObservationIgnored var closedSince: Date?
     @ObservationIgnored let folderExists: (String) -> Bool
     @ObservationIgnored var baseFolder: String?
+    /// The folder the session's agent runs in, where the files it names are (a worktree's own); nil until the host says.
+    public internal(set) var folder: String?
     @ObservationIgnored var known = true
     @ObservationIgnored var preparingSession = false
     /// A worktree folder that comes back for a session that exists: the host reports the preparation as running while its actions run, though the session is not `preparing`.

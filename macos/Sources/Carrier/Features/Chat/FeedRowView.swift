@@ -256,7 +256,15 @@ struct FeedActions: Equatable {
 
 private struct FeedActionsKey: EnvironmentKey { static let defaultValue = FeedActions(model: nil) }
 
+/// The folder the open session works from, so a file the agent names with a relative path can be found and be a link.
+private struct WorkingFolderKey: EnvironmentKey { static let defaultValue: String? = nil }
+
 extension EnvironmentValues {
+    var workingFolder: String? {
+        get { self[WorkingFolderKey.self] }
+        set { self[WorkingFolderKey.self] = newValue }
+    }
+
     var feedActions: FeedActions {
         get { self[FeedActionsKey.self] }
         set { self[FeedActionsKey.self] = newValue }

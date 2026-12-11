@@ -2306,6 +2306,14 @@ public enum Copy {
         String(localized: "sessionMenuRegenerateTitle", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func chatFileReveal(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatFileReveal", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatFileOpenFolder(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatFileOpenFolder", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func chatSessionUntitled(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "chatSessionUntitled", bundle: bundle ?? carrierResources, locale: locale)
     }

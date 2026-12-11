@@ -102,9 +102,17 @@ final class MarkdownTextView: NSTextView {
         type == .string || type.rawValue == "NSStringPboardType" ? pboard.setString(selectedWords, forType: type) : super.writeSelection(to: pboard, type: type)
     }
 
-    /// Only a web address opens: the agent wrote it.
+    /// A web address opens in the browser; a file of this Mac is shown in Finder.
     override func clicked(onLink link: Any, at charIndex: Int) {
-        if let url = browserURL((link as? URL)?.absoluteString ?? link as? String ?? "") { NSWorkspace.shared.open(url) }
+        if let url = link as? URL, url.isFileURL {
+            // a file the agent named: shown in Finder, or opened with ⌘ when it is a kind that cannot run (`fileClick`)
+            switch fileClick(url, command: NSEvent.modifierFlags.contains(.command)) {
+            case .reveal: NSWorkspace.shared.activateFileViewerSelecting([url])
+            case .open: NSWorkspace.shared.open(url)
+            }
+        } else if let url = browserURL((link as? URL)?.absoluteString ?? link as? String ?? "") {
+            NSWorkspace.shared.open(url)
+        }
     }
 
     override func updateTrackingAreas() {

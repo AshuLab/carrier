@@ -7169,6 +7169,40 @@
         }
       }
     },
+    "chatFileOpenFolder": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open folder"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir carpeta"
+          }
+        }
+      }
+    },
+    "chatFileReveal": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show in Finder · ⌘-click to open"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar en el Finder · ⌘-clic para abrir"
+          }
+        }
+      }
+    },
     "chatFolderGoneDetail": {
       "extractionState": "manual",
       "localizations": {

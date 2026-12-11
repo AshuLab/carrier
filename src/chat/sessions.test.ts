@@ -5811,6 +5811,27 @@ describe('reaching other sessions', () => {
     expect(s.db.select().from(schemaSessions).where(eq(schemaSessions.id, other.id)).get()).toMatchObject({ agent: 'cx', ownOptions: null });
   });
 
+  test('a message that could not be delivered is not kept as sent: a retry with its requestId sends it again', async () => {
+    const { s, other, me } = await lowerable();
+    await s.sessions.mcpView.sendToSession(me.id, other.id, { message: 'first' }); // reopens it lowered
+    const lowered = s.claude.conversations.at(-1)!;
+    end(lowered);
+    const send = lowered.send.bind(lowered);
+    lowered.send = () => { throw new Error('the pipe is closed'); };
+    await expect(s.sessions.mcpView.sendToSession(me.id, other.id, { message: 'again', requestId: 'r9' })).rejects.toMatchObject({ code: 'session.deliveryFailed' });
+    expect(eventsOf(s, other.id).filter((event) => event.kind === 'user' && event.requestId === 'r9')).toEqual([]);
+    lowered.send = send;
+    await s.sessions.mcpView.sendToSession(me.id, other.id, { message: 'again', requestId: 'r9' });
+    expect(lowered.sent.at(-1)).toContain('again');
+  });
+
+  test('a session that is switching its agent is not written to from another', async () => {
+    const { s, other, me } = await lowerable();
+    const switching = s.sessions.switchAgent({ sessionId: other.id, agent: 'cx' });
+    await expect(s.sessions.mcpView.sendToSession(me.id, other.id, { message: 'x' })).rejects.toMatchObject({ code: 'session.send.busy' });
+    await switching;
+  });
+
   test('an archived session, and one on Antigravity, cannot be written to or stopped from another', async () => {
     const s = delegation();
     const me = await asked(s, 'autonomous');

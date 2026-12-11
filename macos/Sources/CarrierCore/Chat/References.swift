@@ -162,6 +162,8 @@ public struct AgentTuning: Equatable {
     /// Whether the host takes references; with one that does not, the box has no `@` list.
     public private(set) var available = false
     public private(set) var sessions: [ChatSession] = []
+    /// The titles of the archived sessions: a line that names one still says what it is called.
+    public private(set) var archivedTitles: [String: String] = [:]
     public private(set) var agents: [ChatAgent] = []
     public private(set) var offers: [String: AgentOffer] = [:]
 
@@ -177,6 +179,8 @@ public struct AgentTuning: Equatable {
         available = (try? await host.capabilities())?.contains(.references) == true
         guard available else { return }
         if let listed = try? await host.list(archived: false) { sessions = listed }
+        // a session that was read or created and archived since is not offered in the list, but its title is still its name in a line
+        if let archived = try? await host.list(archived: true) { archivedTitles = Dictionary(archived.compactMap { found in found.title.map { (found.id, $0) } }, uniquingKeysWith: { first, _ in first }) }
         if let listed = try? await host.agents() { agents = listed }
         for agent in agents { if let kept = offerStore.offer(agent.name) { offers[agent.name] = kept } }
     }
@@ -194,5 +198,5 @@ public struct AgentTuning: Equatable {
     }
 
     /// The title the session has now; nil when it is not in the list.
-    public func title(of sessionId: String) -> String? { sessions.first { $0.id == sessionId }?.title }
+    public func title(of sessionId: String) -> String? { sessions.first { $0.id == sessionId }?.title ?? archivedTitles[sessionId] }
 }

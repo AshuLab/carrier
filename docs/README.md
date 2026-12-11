@@ -78,7 +78,7 @@ Images used by the README: [assets](assets/) (`carrier-logo.png`, `app-overview.
 - [chat-in-the-carrier-folder](specs/chat-in-the-carrier-folder.md): the chat host lives in the Carrier folder and the app starts it. Implemented (v0.1.0).
 - [session-lifecycle](specs/session-lifecycle.md): sessions are archived and deleted by the clock. Implemented (v0.1.0).
 - [session-prepared-on-first-message](specs/session-prepared-on-first-message.md): a new session is a plan prepared when the first message is sent. Implemented (v0.1.0).
-- [chat-mcp-engine](specs/chat-mcp-engine.md): the chat host serves an MCP to the agents of its sessions. Implemented (unreleased); its exclusion of a tool that sees another session is lifted in part by switch-and-delegate-between-agents, for a parent and its children's `history`.
+- [chat-mcp-engine](specs/chat-mcp-engine.md): the chat host serves an MCP to the agents of its sessions. Implemented (unreleased); its exclusion of a tool that sees another session is lifted in part by switch-and-delegate-between-agents, for a parent and its children's `session_read`.
 - [switch-and-delegate-between-agents](specs/switch-and-delegate-between-agents.md): a session changes agent and hands work to other agents. Spec, epic #1024.
 - [delegate-from-any-mode](specs/delegate-from-any-mode.md): a session delegates in any mode, with no approval, and a child runs at its parent's permission level. Spec, epic #1129.
 - [session-titles-from-a-text-generator](specs/session-titles-from-a-text-generator.md): a local model writes the session titles, chosen in Providers. Spec, epic #1196.

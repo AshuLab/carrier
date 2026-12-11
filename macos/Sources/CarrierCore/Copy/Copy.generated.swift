@@ -3282,6 +3282,14 @@ public enum Copy {
         String(localized: "chatReachPreparing", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func chatReachOpened(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatReachOpened", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatReachFolded(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatReachFolded", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func chatReachGone(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "chatReachGone", bundle: bundle ?? carrierResources, locale: locale)
     }

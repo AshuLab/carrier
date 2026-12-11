@@ -25,11 +25,11 @@ export const sessionRead = defineTool({
   // no defaults in the schema: a client would read a defaulted key as required
   input: z
     .strictObject({
-      sessionId: z.string().optional(),
+      sessionId: z.string().max(100).optional(),
       view: z.enum(['messages', 'activity']).optional(),
       afterPosition: z.int().min(-1).optional(),
       limit: z.int().min(1).max(100).optional(),
-      itemId: z.string().optional(),
+      itemId: z.string().max(100).optional(),
       textOffset: z.int().min(0).optional(),
     })
     .refine((args) => args.textOffset === undefined || args.itemId !== undefined, { message: 'textOffset needs an itemId' }),

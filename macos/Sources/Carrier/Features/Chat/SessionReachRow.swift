@@ -45,7 +45,7 @@ struct SessionReachRow: View {
             if reach.status == .stopped { Text(Copy.chatResultStopped()).scaledFont(12).foregroundStyle(.secondary) }
             if reach.detail != nil {
                 Button { open.toggle() } label: { Glyph(open ? .chevronDown : .chevronRight, size: 9).foregroundStyle(.secondary).frame(width: 16, height: 16).contentShape(Rectangle()) }
-                    .buttonStyle(.plain).accessibilityLabel(words)
+                    .buttonStyle(.plain).accessibilityLabel(words).accessibilityValue(open ? Copy.chatReachOpened() : Copy.chatReachFolded())
             }
         }
     }

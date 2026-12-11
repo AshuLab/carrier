@@ -242,6 +242,7 @@ session.preparationUnfinished||=
 session.preparing|action|archive=|delete=|other=
 session.read.noItem||=
 session.read.noSession||=
+session.reopening||=
 session.restoreActionFailed||=
 session.restoreCancelled||=
 session.resumedMeanwhile||=

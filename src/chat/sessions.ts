@@ -934,12 +934,14 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     live.cancelFollowUp?.(); // a message sent while only subagents run: the wait for a turn of the SDK's own must not flip the session idle under this one
     live.cancelFollowUp = undefined;
     live.turn = openTurn(byPerson);
-    store(sessionId, { kind: 'user', text: shown, ...(invoked !== undefined && { command: invoked.name }), ...said });
+    const storedId = store(sessionId, { kind: 'user', text: shown, ...(invoked !== undefined && { command: invoked.name }), ...said });
     touch(sessionId, live, 'working');
     try {
       live.conversation.send(text, invoked);
     } catch (error) {
       log.error('a message could not be sent to the agent', error);
+      // a message another session sent is not kept as if it had arrived: a retry with its requestId must send it again
+      if (said.from !== undefined && storedId !== undefined) db.delete(chatEvents).where(eq(chatEvents.id, storedId)).run();
       live.turn = undefined;
       touch(sessionId, live, live.tasks.size > 0 ? 'working' : 'idle');
       throw new ChatRefused('session.deliveryFailed', 'The message could not be delivered to the agent');
@@ -1623,6 +1625,10 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     const chosen = listed().find((candidate) => candidate.name === name);
     if (chosen === undefined) throw new ChatRefused('agent.unknown', `There is no chat agent named "${name}"`, { agent: name });
     const harness = driveable(launchOf(chosen).harness, name);
+    if (listAgents().find((candidate) => candidate.name === name)?.found !== true) throw new ChatRefused('agent.notFound', `The agent "${name}" is not found on this machine`, { agent: name });
+    const verdict = (await health({})).agents.find((candidate) => candidate.name === name)?.state;
+    if (verdict === 'signedOut') throw new ChatRefused('agent.signedOut', `The agent "${name}" is signed out`, { agent: name });
+    if (verdict === 'missing') throw new ChatRefused('agent.notFound', `The agent "${name}" is not found on this machine`, { agent: name });
     if (model !== undefined) await checkModel(name, model);
     if (effort !== undefined) await checkEffort(name, effort);
     const folder = caller.worktreeBase ?? caller.folder;
@@ -1649,7 +1655,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
   /** Closes a session's conversation and opens it again with other options. A reopen, not a change of the live one: what the person allowed for the session would outlive it. */
   async function reopenWith(sessionId: string, options: Record<string, string>, ownOptions: Record<string, string> | null): Promise<void> {
     // a second reopen would close the conversation the first just opened
-    if (reopening.has(sessionId)) throw new ChatRefused('session.answering', 'The agent is still answering');
+    if (reopening.has(sessionId)) throw new ChatRefused('session.reopening', 'This session is being reopened with other options; try again in a moment');
     reopening.add(sessionId);
     try {
       await close({ sessionId });
@@ -1669,7 +1675,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     const harness = driveable(target.harness, target.agent);
     if (target.archived) throw new ChatRefused('session.send.archived', 'That session is archived; the person has to restore it first');
     const busy = () => new ChatRefused('session.send.busy', 'That session is working or waiting for an approval; wait for it, or stop it if the person asks');
-    if (target.plan !== null || (lives.get(targetId)?.state ?? target.state) !== 'idle' || reopening.has(targetId) || sending.has(targetId)) throw busy();
+    if (target.plan !== null || (lives.get(targetId)?.state ?? target.state) !== 'idle' || reopening.has(targetId) || sending.has(targetId) || switching.has(targetId) || deleting.has(targetId) || restoring.has(targetId)) throw busy();
     // one message at a time: a second one could resume the session on its stored options while the first lowers them, and run above the sender's level
     sending.add(targetId);
     try {
@@ -1695,8 +1701,11 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       await reopenWith(targetId, wanted, wanted === own ? null : own);
     }
 
+    // what was asked for the person's own requests while this one waited (an archive, a delete, a switch) is checked again, as is what the conversation that is live runs with: another resume may have opened it first
     const live = lives.get(targetId);
-    if (live === undefined || live.state !== 'idle') throw busy();
+    if (live === undefined || live.state !== 'idle' || row(targetId).archived || deleting.has(targetId) || switching.has(targetId)) throw busy();
+    const running = optionsOf(targetId, null);
+    if (Object.entries(wanted).some(([id, value]) => running[id] !== value)) throw busy();
     const from = { sessionId: callerId, title: titleNow(callerId) };
     deliver(targetId, live, message, fromAnother(from, message), undefined, { from, ...(requestId !== undefined && { requestId }) });
     return { sent: true };
@@ -2061,9 +2070,10 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     async resume({ sessionId }: { sessionId: string }) {
       refuseChild(sessionId, 'resume');
       notSwitching(sessionId);
-      const current = row(sessionId);
       const inFlight = closing.get(sessionId);
       if (inFlight !== undefined) await inFlight; // an agent of this session that is still ending; with none, nothing awaits and the checks below run in the same turn
+      // read after that wait: a reopen writes the options it opens with while the old agent ends
+      const current = row(sessionId);
       if (current.plan !== null) throw new ChatRefused('session.preparationUnfinished', 'This session did not finish preparing');
       const present = lives.get(sessionId);
       if (present !== undefined) return { session: summary(current), options: present.conversation.options };

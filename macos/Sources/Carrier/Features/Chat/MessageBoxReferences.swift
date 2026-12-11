@@ -55,6 +55,15 @@ extension MessageBox {
         .padding(.horizontal, -Tokens.Space.s8)
     }
 
+    private func stateWords(_ state: ChatSession.State) -> String? {
+        switch state {
+        case .working: Copy.chatReachWorking()
+        case .waitingApproval: Copy.chatReachWaiting()
+        case .preparing: Copy.chatReachPreparing()
+        case .idle: nil
+        }
+    }
+
     private func referenceRow(_ row: ReferenceRow, marked: Bool) -> some View {
         HoverRow(action: { take(row) }, fill: marked ? Color.primary.opacity(0.1) : nil) { _ in
             HStack(spacing: Tokens.Space.s10) {
@@ -70,7 +79,8 @@ extension MessageBox {
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: Tokens.Space.s3) {
                         Text(session.title).scaledFont(13, weight: .medium).lineLimit(1)
-                        Text("\(session.repository) · \(session.shortId) · \(agoText(session.lastActiveAt, now: Int(Date().timeIntervalSince1970 * 1000)))")
+                        // the state in words too, so the dot is not the only way to tell
+                        Text(([stateWords(session.state)].compactMap { $0 } + ["\(session.repository)", session.shortId, agoText(session.lastActiveAt, now: Int(Date().timeIntervalSince1970 * 1000))]).joined(separator: " · "))
                             .scaledFont(12).foregroundStyle(.secondary).lineLimit(1)
                     }
                 case .agent(let agent):

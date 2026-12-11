@@ -24,7 +24,7 @@ export const delegateWait = defineTool({
     'Waits for children started with delegate_start, up to timeoutMs (1000 to 45000, default 30000), and answers as soon as none of them is working; a child that waits for the person to approve something counts as stopped. ' +
     'Each child answers with its state: working, needs_approval (with waitingFor: the tool and command, or the question, of up to four things it waits for the person to approve, and more when there are others), done (with message, its last assistant text up to 4000 characters), error, usage_limit or interrupted. Call again while a child is working.',
   access: 'readsAsSession',
-  input: z.strictObject({ childIds: z.array(z.string()).min(1).max(4), timeoutMs: z.int().min(1000).max(45000).optional() }),
+  input: z.strictObject({ childIds: z.array(z.string().max(100)).min(1).max(4), timeoutMs: z.int().min(1000).max(45000).optional() }),
   handler: async ({ childIds, timeoutMs = 30_000 }, { sessionId, sessions }) => ({ children: await sessions.waitChildren(sessionId, childIds, timeoutMs) }),
 });
 
@@ -40,6 +40,6 @@ export const delegateCancel = defineTool({
   name: 'delegate_cancel',
   description: 'Cuts off a child started with delegate_start and frees its place among the four. What it already changed stays. A child that had ended stays as it ended.',
   access: 'actsAsSession',
-  input: z.strictObject({ childId: z.string() }),
+  input: z.strictObject({ childId: z.string().max(100) }),
   handler: ({ childId }, { sessionId, sessions }) => sessions.cancelChild(sessionId, childId),
 });

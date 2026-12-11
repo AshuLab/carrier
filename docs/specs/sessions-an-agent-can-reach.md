@@ -176,7 +176,8 @@ Rules the person saved in the harness's settings, which is what Claude's "Always
 Restoring then, and not when the turn ends, keeps background work of that turn lowered.
 The restore survives a restart of the host.
 A receiver with no permission option has no level to lower and stays as it is; the switch of its agent drops the options kept for the person, which were another agent's.
-Two messages at once reopen it once: the second is refused as busy.
+Two messages at once reopen it once: the second is refused as busy, and so is one for a session that is switching its agent, being deleted or restored.
+A message that could not be delivered leaves no trace, so a retry with the same `requestId` sends it again.
 
 ### Seams
 

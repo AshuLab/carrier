@@ -9117,6 +9117,23 @@
         }
       }
     },
+    "chatReachFolded": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Folded"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plegado"
+          }
+        }
+      }
+    },
     "chatReachGone": {
       "extractionState": "manual",
       "localizations": {
@@ -9225,6 +9242,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ninguna otra sesión está trabajando"
+          }
+        }
+      }
+    },
+    "chatReachOpened": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opened"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abierto"
           }
         }
       }
@@ -82544,6 +82578,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "No existe esa sesión"
+          }
+        }
+      }
+    },
+    "text.session.reopening": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This session is being reopened with other options; try again in a moment"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta sesión se está reabriendo con otras opciones; probá de nuevo en un momento"
           }
         }
       }

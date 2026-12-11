@@ -991,6 +991,9 @@
   "session.read.noSession": {
     "params": {}
   },
+  "session.reopening": {
+    "params": {}
+  },
   "session.restoreActionFailed": {
     "params": {}
   },

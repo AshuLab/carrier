@@ -412,7 +412,7 @@
   "text.session.childrenLimit": "Esta sesión ya tiene {limit, plural, one {# hija trabajando o esperando} other {# hijas trabajando o esperando}} una aprobación; inicia otra cuando una haya terminado",
   "text.session.closed": "Esta sesión está cerrada",
   "text.session.command.unknown": "Esta sesión no lista ese comando",
-  "text.session.createdLimit": "Esta sesión ya tiene {limit, number} sesiones creadas por ella trabajando o esperando; creá otra cuando una termine",
+  "text.session.createdLimit": "Esta sesión ya tiene {limit, number} sesiones creadas por ella trabajando, esperando o trabadas en su preparación; creá otra cuando una termine",
   "text.session.delegation.offScale": "Las opciones de esta sesión están fuera de la escala de permisos, así que no se le puede dar un nivel a una hija",
   "text.session.delegation.targetOffScale": "El agente \"{agent}\" corre en {harness}, que no tiene niveles de permiso, así que una sesión no puede delegarle",
   "text.session.delegation.refused": "La sesión no puede delegar con esos permisos",

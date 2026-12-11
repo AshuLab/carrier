@@ -412,7 +412,7 @@
   "text.session.childrenLimit": "This session already has {limit, number} children working or waiting for an approval; start another when one of them has finished",
   "text.session.closed": "This session is closed",
   "text.session.command.unknown": "This session does not list that command",
-  "text.session.createdLimit": "This session already has {limit, number} sessions it created working or waiting; create another when one of them has finished",
+  "text.session.createdLimit": "This session already has {limit, number} sessions it created working, waiting or stuck in their preparation; create another when one of them has finished",
   "text.session.delegation.offScale": "This session's options are off the permission scale, so a child cannot be given a level",
   "text.session.delegation.targetOffScale": "The agent \"{agent}\" runs on {harness}, which has no permission levels, so a session cannot delegate to it",
   "text.session.delegation.refused": "The session cannot delegate with those permissions",

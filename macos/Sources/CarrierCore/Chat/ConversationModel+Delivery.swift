@@ -73,6 +73,8 @@ extension ConversationModel {
         }
         clearRefusal()
         if draft.trimmingCharacters(in: .whitespacesAndNewlines) == text { draft = "" }
+        // the tags went with the message: a later word typed like one is plain text, not a tag with the model and effort picked for this one
+        if draft.isEmpty, queued == nil { picked = [] }
         sends += 1
         busy = true
         working = true

@@ -81677,13 +81677,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This session already has %1$lld sessions it created working or waiting; create another when one of them has finished"
+            "value": "This session already has %1$lld sessions it created working, waiting or stuck in their preparation; create another when one of them has finished"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Esta sesión ya tiene %1$lld sesiones creadas por ella trabajando o esperando; creá otra cuando una termine"
+            "value": "Esta sesión ya tiene %1$lld sesiones creadas por ella trabajando, esperando o trabadas en su preparación; creá otra cuando una termine"
           }
         }
       }

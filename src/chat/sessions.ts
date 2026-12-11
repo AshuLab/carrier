@@ -51,10 +51,11 @@ const noPullRequests: PullRequests = { find: async () => null, states: async () 
 /** An idle session that no request has named for this long is closed: its agent, with every MCP server the person has, holds most of a gigabyte. */
 export const IDLE_CLOSE_MS = 10 * 60_000;
 /** The children of one session that may work or wait for an approval at the same time ([ADR 0033](../../docs/adr/sessions/0033-an-agent-delegates-to-another-agent-through-child-sessions-and-every-delegation-asks-the-person.md)). */
+const MAX_RUNNING_CHILDREN = 4;
+/** The sessions one session created that may work, wait or be stuck in their preparation at the same time. */
 const MAX_RUNNING_CREATED = 4;
 // ponytail: the 100 most recent; paging when someone has more that matter
 const LISTED_SESSIONS = 100;
-const MAX_RUNNING_CHILDREN = 4;
 /** How much of a done child's last message `delegate_wait` answers. */
 const CHILD_MESSAGE = 4000;
 /** How many of the approvals a child waits for, and how much of each one's argument, `delegate_wait` says. */
@@ -119,7 +120,12 @@ export type PendingApproval = { approvalId: string; tool: string; arg?: string; 
 type Turn = {
   /** Whether a message of the person opened it: only then may the agent create, write to or stop a session (ADR 0071). */
   byPerson: boolean;
-  startedAt: number; toolCalls: number; acted: boolean; shell: Map<string, string>; commands: string[] };
+  startedAt: number;
+  toolCalls: number;
+  acted: boolean;
+  shell: Map<string, string>;
+  commands: string[];
+};
 type Live = {
   conversation: ChatConversation;
   state: State;
@@ -633,7 +639,6 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     const events = db.select().from(chatEvents).where(and(eq(chatEvents.sessionId, sessionId), eq(chatEvents.kind, 'step'))).orderBy(desc(chatEvents.id)).all();
     return events.find((event) => event.data.step === step)?.data.status as StepEvent['status'] | undefined;
   };
-  /** Stops a preparation at a step: the session is idle, the plan stays and the event says why. */
   /** Says in the creator's transcript how the first task of a session it created ended. It starts no turn there. */
   const tellCreator = (sessionId: string, finished: boolean) => {
     const { createdBySessionId, title: named } = row(sessionId);
@@ -643,6 +648,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       ? { kind: 'notice', text: `The session "${title}", created here, finished.`, code: 'session.notice.createdFinished', params: { title }, session: sessionId }
       : { kind: 'notice', text: `The session "${title}", created here, stopped without finishing.`, code: 'session.notice.createdFailed', params: { title }, session: sessionId });
   };
+  /** Stops a preparation at a step: the session is idle, the plan stays and the event says why. */
   const failStep = (sessionId: string, step: Step, detail: Reason, action?: Pick<StepEvent, 'action' | 'when'>) => {
     stepEvent(sessionId, step, 'failed', detail, action);
     db.update(sessions).set({ state: 'idle', lastActiveAt: clock.now() }).where(eq(sessions.id, sessionId)).run();
@@ -1554,6 +1560,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
 
   const titleNow = (sessionId: string) => db.select({ title: sessions.title }).from(sessions).where(eq(sessions.id, sessionId)).get()?.title || 'Untitled';
   const reachesOf = (sessionId: string) => row(sessionId).reaches ?? [];
+  /** Grants the caller reading and driving the sessions its message named. It trusts the app to send only the references whose token is in the text (the host never parses a symbol). */
   const reach = (sessionId: string, others: string[]) => {
     if (others.length > 0) db.update(sessions).set({ reaches: [...new Set([...reachesOf(sessionId), ...others])] }).where(eq(sessions.id, sessionId)).run();
   };
@@ -1626,8 +1633,8 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     // no await from here until the session has its row, so two calls cannot both take the last place
     const again = earlier();
     if (again !== undefined) return { sessionId: again.id };
-    const working = db.select({ n: count() }).from(sessions).where(and(eq(sessions.createdBySessionId, callerId), inArray(sessions.state, ['working', 'waiting_approval', 'preparing']))).get()?.n ?? 0;
-    if (working >= MAX_RUNNING_CREATED) throw new ChatRefused('session.createdLimit', `This session already has ${MAX_RUNNING_CREATED} sessions it created working or waiting; create another when one of them has finished`, { limit: MAX_RUNNING_CREATED });
+    const working = db.select({ n: count() }).from(sessions).where(and(eq(sessions.createdBySessionId, callerId), or(inArray(sessions.state, ['working', 'waiting_approval', 'preparing']), isNotNull(sessions.plan)))).get()?.n ?? 0;
+    if (working >= MAX_RUNNING_CREATED) throw new ChatRefused('session.createdLimit', `This session already has ${MAX_RUNNING_CREATED} sessions it created working, waiting or stuck in their preparation; create another when one of them has finished`, { limit: MAX_RUNNING_CREATED });
     const options = { ...childOptions(harness, { ...(chosen.model && { model: chosen.model }), ...chosen.options }, level).options, ...(model !== undefined && { model }), ...(effort !== undefined && { effort }) };
     const { session } = await api.openPlan(
       { plan: { workspace: { kind: 'folder', folder }, agent: name, options, text: task, ...(branch !== undefined && { branch, worktree: {} }) } },
@@ -1637,11 +1644,19 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     return { sessionId: session.id };
   }
 
+  const reopening = new Set<string>();
   /** Closes a session's conversation and opens it again with other options. A reopen, not a change of the live one: what the person allowed for the session would outlive it. */
   async function reopenWith(sessionId: string, options: Record<string, string>, ownOptions: Record<string, string> | null): Promise<void> {
-    await close({ sessionId });
-    db.update(sessions).set({ options, ownOptions }).where(eq(sessions.id, sessionId)).run();
-    await api.resume({ sessionId });
+    // a second reopen would close the conversation the first just opened
+    if (reopening.has(sessionId)) throw new ChatRefused('session.send.busy', 'That session is working or waiting for an approval; wait for it, or stop it if the person asks');
+    reopening.add(sessionId);
+    try {
+      await close({ sessionId });
+      db.update(sessions).set({ options, ownOptions }).where(eq(sessions.id, sessionId)).run();
+      await api.resume({ sessionId });
+    } finally {
+      reopening.delete(sessionId);
+    }
   }
 
   /** Sends the caller's message to a session it reaches, which runs it at the lower of the two levels (ADR 0071). */
@@ -1660,8 +1675,14 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     const current = optionsOf(targetId, target.options);
     const own = target.ownOptions ?? current;
     const ownLevel = levelOf(harness, own);
-    const wanted = ownLevel !== undefined && ownLevel <= level ? own : childOptions(harness, own, level).options;
-    if (Object.entries(wanted).some(([id, value]) => current[id] !== value)) await reopenWith(targetId, wanted, wanted === own ? null : own);
+    // a session with no permission option has no level to lower: it stays as it is, and is never raised to the sender's
+    const wanted = ownLevel === undefined || ownLevel <= level ? own : childOptions(harness, own, level).options;
+    if (Object.entries(wanted).some(([id, value]) => current[id] !== value)) {
+      // closing a conversation ends what it waits for in the background (a server, a watcher, a subagent): the person's own message does not reopen under it either
+      const open = lives.get(targetId);
+      if (open !== undefined && (open.tasks.size > 0 || open.background.length > 0)) throw busy();
+      await reopenWith(targetId, wanted, wanted === own ? null : own);
+    }
 
     const live = lives.get(targetId);
     if (live === undefined || live.state !== 'idle') throw busy();
@@ -1674,7 +1695,9 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     actingLevel(callerId);
     const target = reachable(callerId, targetId);
     driveable(target.harness, target.agent);
-    if ((lives.get(targetId)?.state ?? target.state) === 'idle') return { stopped: false };
+    // a session with no conversation yet (still being prepared) has no turn to end; cancelling a preparation deletes the session, which is the person's
+    const live = lives.get(targetId);
+    if (live === undefined || live.state === 'idle') return { stopped: false };
     await api.interrupt({ sessionId: targetId });
     const title = titleNow(callerId);
     store(targetId, { kind: 'notice', text: `Stopped from the session "${title}".`, code: 'session.notice.stoppedBy', params: { title }, session: callerId });
@@ -1751,7 +1774,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
         old.detached = true;
         old.cancelIdle?.();
       }
-      db.update(sessions).set({ harness: launch.harness, agent: chosen.name, options, nativeId: conversation.nativeId ?? null, forkPending: null, lastActiveAt: clock.now() }).where(eq(sessions.id, sessionId)).run();
+      db.update(sessions).set({ harness: launch.harness, agent: chosen.name, options, ownOptions: null, nativeId: conversation.nativeId ?? null, forkPending: null, lastActiveAt: clock.now() }).where(eq(sessions.id, sessionId)).run();
       attach(sessionId, conversation, issued.invocationId, 'idle', { record: old === undefined });
       const toModel = conversation.options.find((option) => option.id === 'model')?.current;
       store(sessionId, { kind: 'notice', text: `The agent changed from ${current.agent} to ${chosen.name}. ${chosen.name} goes on from a selection of the messages above and can read the rest; reasoning and tool results did not carry over.`, code: 'session.notice.agentSwitched', params: { from: current.agent, to: chosen.name }, switched: { from: current.agent, to: chosen.name, ...(fromModel != null && { fromModel }), ...(toModel !== undefined && { toModel }) } });

@@ -33,4 +33,5 @@ A session cannot report back by writing to its creator: the notice and the perso
 The host changes the permission of a session for one turn and has to restore it, also when the turn fails or the host restarts.
 What the person allowed for the session in the receiver would outlive the lower level on Codex, so the host reopens the conversation to lower it and not just changes its options ([research](../../research/allowances-after-lowering-a-session.md)).
 A rule the person saved in the harness's own settings still applies.
+Reopening a conversation ends what it waits for in the background, so a message that would have to reopen a session under such work is refused as busy.
 Antigravity has no permission levels, so its sessions cannot be created or driven this way.

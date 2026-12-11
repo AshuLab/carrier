@@ -71,13 +71,15 @@ The agent can list the sessions with their states, read a reachable one, create 
 
 A **created session** is a user session and not a child: it is in the sidebar and the person can go on with it.
 It starts in the same repository in its own worktree, or in the same folder when that is not a repository, on the creator's agent unless the person named another.
-At most four sessions that a session created can be working at once.
+At most four sessions that a session created can be working, waiting for an approval or stuck in their preparation at once, so a loop of creations that fail does not go on.
 
 A **message** to another session shows there with "sent from" and a reference to the sender.
 One that is closed is resumed first.
 One that is working, preparing or waiting for an approval refuses it, and the person decides whether to stop it.
+So does one that waits for work in the background (a server, a watcher, a subagent) when the message would have to reopen it lowered: closing its conversation would end that work, and the agent has no such right.
 
 **Stop** ends the turn that is running and leaves the conversation as it is.
+On a session with no conversation yet (it is still being prepared) there is no turn to end, so it answers that it stopped nothing; cancelling a preparation deletes the session, which is the person's.
 
 When a created session ends its first task, a **notice** appears in the creator's transcript with a reference to it and how it ended.
 No turn starts there.
@@ -173,6 +175,8 @@ Changing the options of the live conversation is not enough: Codex keeps what th
 Rules the person saved in the harness's settings, which is what Claude's "Always allow" writes, still apply, as they do to a child.
 Restoring then, and not when the turn ends, keeps background work of that turn lowered.
 The restore survives a restart of the host.
+A receiver with no permission option has no level to lower and stays as it is; the switch of its agent drops the options kept for the person, which were another agent's.
+Two messages at once reopen it once: the second is refused as busy.
 
 ### Seams
 
@@ -180,7 +184,7 @@ Each story is tested through the seam the repo already has for it.
 
 - Stories 1 to 4, 11 to 18: `createSessions` with `FakeChatRunner`, `FakeGit` and `FakeClock` in `src/chat/sessions.test.ts`, and the tools through the MCP server in `src/chat/mcp.test.ts`.
 - Story 5: `src/config/providers.test.ts` for the schema, `src/chat/sessions.test.ts` for the order of the defaults, and `docs/configuration.md` updated.
-- What each adapter sends for an effort and a lowered permission (1, 14, 15): `src/chat/claude.test.ts` and `src/chat/codex.test.ts`.
+- What the Claude adapter starts a conversation with for an effort and a permission (1, 14, 15): `src/chat/claude.test.ts`; Codex takes both through the options its tests already cover.
 - The wire (8, 10, 19): `src/chat/server.test.ts`, and a fixture in `macos/Tests/Fixtures` read by `CarrierCoreTests`.
 - The lists, their filtering and the tags (6, 7, 9, 10): the logic in `CarrierCore`, beside `ComposerMenuTests`.
 - What is drawn (5, 6, 7, 9, 10, 12, 18, 19): the [`macos-ui-change`](../../macos/AGENTS.md) procedure, with fixtures for each state and `docs/ui.md` updated for the new pieces.

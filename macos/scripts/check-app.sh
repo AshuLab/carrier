@@ -119,4 +119,6 @@ for v in 1.100.0 1.0.100; do
 done
 if OUT="$(CARRIER_MIC_USAGE= ./build-app.sh 2>&1)"; then fail "build-app.sh accepted an empty NSMicrophoneUsageDescription"; fi
 [[ "$OUT" == *NSMicrophoneUsageDescription* ]] || fail "build-app.sh refused an empty microphone description for another reason: $OUT"
+# nothing in the bundle is read-only for its owner: `xattr -dr com.apple.quarantine` fails on such a file, and so would any tool that edits the bundle
+[ -z "$(find Carrier.app -not -perm -u+w -type f | head -1)" ] || fail "the bundle has a file its owner cannot write: $(find Carrier.app -not -perm -u+w -type f | head -1)"
 echo "check-app: ok"

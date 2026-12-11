@@ -192,6 +192,8 @@ grep -q "Permission is hereby granted" "$LICENSES/libghostty-vt/LICENSE" || { ec
 grep -q "FluidAudio" "$LICENSES/THIRD-PARTY-NOTICES.md" || { echo "error: $APP lacks the third-party notices" >&2; exit 1; }
 grep -q "Copyright (c) 2024 Mitchell Hashimoto, Ghostty contributors" "$LICENSES/THIRD-PARTY-NOTICES.md" || { echo "error: $APP lacks the Ghostty MIT copyright notice" >&2; exit 1; }
 grep -q "OUT OF OR IN CONNECTION WITH THE SOFTWARE" "$LICENSES/THIRD-PARTY-NOTICES.md" || { echo "error: $APP lacks the Ghostty MIT licence text" >&2; exit 1; }
+# the copied licence files keep the read-only mode of the checkouts they came from, and `xattr -dr` (the quarantine step of a test install) cannot touch a file its owner cannot write
+chmod -R u+w "$APP"
 # inside out, in sign-app.sh (ad hoc unless CARRIER_SIGN_IDENTITY names a certificate; ADR 0087)
 ./sign-app.sh "$APP"
 echo "built $APP"

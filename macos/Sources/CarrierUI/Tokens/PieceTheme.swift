@@ -28,6 +28,11 @@ public struct PieceTheme: Equatable, Sendable {
 
     public var accent: Color { surfaces.accent.map(Color.init) ?? .accentColor }
 
+    /// The accent as numbers, for a piece that has to know how it reads (`SoftPill`): the theme's, or the Mac's blue while the theme has none.
+    public func accentRGBA(_ scheme: ThemeScheme) -> RGBA {
+        surfaces.accent ?? RGBA(hex: scheme == .dark ? Tokens.Accent.system.dark : Tokens.Accent.system.light)
+    }
+
     /// The accent a main action is tinted with on glass (the New session pill, the message box's send button): darkened, so white reads on it and it is not as loud as the system's prominent button.
     public var accentGlass: Color { accent.mix(with: .black, by: 0.4) }
 

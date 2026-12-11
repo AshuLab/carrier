@@ -4,15 +4,16 @@ import SwiftUI
 /// A few choices that exclude each other, in one quiet capsule: the chosen one is a single piece of the system's glass (`glassSurface`, interactive; a flat fill with Glass off) that
 /// swells under the pointer, follows it while it is pressed and settles on the nearest choice with a spring, as a segmented control of the Mac's toolbars does.
 /// The choices are as wide as the widest one, so the piece does not change size as it moves, and every one has the same type and padding whether chosen or not.
-/// With `fills` they share the width they are given; with a `tint` the piece is that colour and the chosen word is white on it.
+/// With `fills` they share the width they are given; with a `tint` the piece is a soft fill of that colour with an edge of it, and the chosen word is the colour
+/// lifted or deepened until it reads (`SoftPill`: 4.5:1 over the fill for any colour the person chose, which a fixed white did not for a light one).
 public struct SegmentedChoice<Value: Hashable>: View {
     let options: [(value: Value, title: String, icon: AppIcon?)]
     @Binding var selection: Value
 
-    private let tint: Color?
+    private let tint: RGBA?
     private let fills: Bool
 
-    public init(options: [(value: Value, title: String, icon: AppIcon?)], selection: Binding<Value>, tint: Color? = nil, fills: Bool = false) {
+    public init(options: [(value: Value, title: String, icon: AppIcon?)], selection: Binding<Value>, tint: RGBA? = nil, fills: Bool = false) {
         self.options = options
         self._selection = selection
         self.tint = tint
@@ -23,6 +24,10 @@ public struct SegmentedChoice<Value: Hashable>: View {
     /// Where the left edge of the piece is while the pointer holds it; nil when it rests on a choice.
     @State private var held: CGFloat?
     @Environment(\.isEnabled) private var enabled
+    @Environment(\.colorScheme) private var scheme
+
+    /// The colours of a tinted piece in the scheme in force.
+    private var soft: SoftPill? { tint.map { SoftPill(tint: $0, scheme: scheme == .dark ? .dark : .light) } }
 
     private var index: Int { options.firstIndex { $0.value == selection } ?? 0 }
     private var slot: CGFloat { options.isEmpty ? 0 : rowSize.width / CGFloat(options.count) }
@@ -52,8 +57,8 @@ public struct SegmentedChoice<Value: Hashable>: View {
         let bubble = held != nil && tint == nil
         let width = bubble ? slot * 1.2 : slot
         return Group {
-            if let tint {
-                Capsule().fill(tint)
+            if let soft {
+                Capsule().fill(Color(soft.fill)).overlay(Capsule().strokeBorder(Color(soft.edge), lineWidth: 1))
             } else {
                 Capsule().fill(.clear)
                     .glassSurface(bubble ? .clear.interactive() : .regular.interactive(), flat: Color.primary.opacity(bubble ? 0.14 : 0.1), in: .capsule)
@@ -72,7 +77,7 @@ public struct SegmentedChoice<Value: Hashable>: View {
             if let icon = option.icon { Glyph(icon, size: 11) }
             Text(option.title).scaledFont(fills ? 11.5 : 12, weight: .medium).lineLimit(1).minimumScaleFactor(fills ? 0.75 : 1)
         }
-        .foregroundStyle(on ? (tint == nil ? Color.primary : Color.white) : Color.secondary)
+        .foregroundStyle(on ? (soft.map { Color($0.ink) } ?? Color.primary) : Color.secondary)
         .padding(.horizontal, fills ? Tokens.Space.s8 : Tokens.Space.s14).padding(.vertical, Tokens.Space.s4)
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .combine)

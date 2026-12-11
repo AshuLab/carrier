@@ -200,7 +200,7 @@ struct ModelPickerButton: View {
             if currentIsAgy { agyReasoning } else { reasoning }
             if showsAccess { accessNote } else {
                 ForEach(accessScales) { scale in
-                    ChoiceRow(scale: scale, describes: true, color: riskColor) { index in if scale.steps.indices.contains(index) { chooseAccess(scale.id, scale.steps[index].id) } }
+                    ChoiceRow(scale: scale, describes: true, color: riskTint) { index in if scale.steps.indices.contains(index) { chooseAccess(scale.id, scale.steps[index].id) } }
                 }
             }
             if let noneTitle, shownProvider != nil {
@@ -221,7 +221,7 @@ struct ModelPickerButton: View {
         return ChoiceRow(
             scale: OptionScale(id: "effort", title: Copy.chatComposerReasoning(), steps: steps.map { OptionRow.Choice(id: $0.id, label: $0.label, ticked: $0.id == (effort ?? "")) }),
             note: fallback?.detail,
-            color: { _, _ in theme.accent },
+            color: { _, _, scheme in theme.accentRGBA(scheme) },
             commit: { index in if steps.indices.contains(index) { pick(.effort(steps[index].id)) } }
         )
     }
@@ -234,7 +234,7 @@ struct ModelPickerButton: View {
         return ChoiceRow(
             scale: OptionScale(id: "effort", title: Copy.chatComposerReasoning(), steps: levels.map { OptionRow.Choice(id: $0, label: levelLabel($0), ticked: $0 == split?.level) }),
             note: levels.isEmpty ? Copy.chatComposerNoLevels() : nil,
-            color: { _, _ in theme.accent },
+            color: { _, _, scheme in theme.accentRGBA(scheme) },
             commit: { index in
                 guard let family, let account = shownProvider, levels.indices.contains(index) else { return }
                 pick(.account(account, model: family.id + "-" + levels[index]))

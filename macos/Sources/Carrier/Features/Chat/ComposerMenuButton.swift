@@ -82,12 +82,12 @@ struct ComposerMenuButton: View {
                 Divider()
             }
             if let reasoning = menu.reasoning {
-                ChoiceRow(scale: reasoning, note: busy ? Copy.chatComposerBusyNote() : nil, color: { _, _ in theme.accent }, commit: commit(reasoning)).disabled(busy)
+                ChoiceRow(scale: reasoning, note: busy ? Copy.chatComposerBusyNote() : nil, color: { _, _, scheme in theme.accentRGBA(scheme) }, commit: commit(reasoning)).disabled(busy)
             } else if menu.models.isEmpty == false {
-                ChoiceRow(scale: OptionScale(id: "effort", title: Copy.chatComposerReasoning(), steps: []), note: Copy.chatComposerNoLevels(), color: { _, _ in theme.accent }, commit: { _ in })
+                ChoiceRow(scale: OptionScale(id: "effort", title: Copy.chatComposerReasoning(), steps: []), note: Copy.chatComposerNoLevels(), color: { _, _, scheme in theme.accentRGBA(scheme) }, commit: { _ in })
             }
             ForEach(menu.access) { scale in
-                ChoiceRow(scale: scale, describes: true, color: riskColor, commit: commit(scale))
+                ChoiceRow(scale: scale, describes: true, color: riskTint, commit: commit(scale))
             }
         }
     }

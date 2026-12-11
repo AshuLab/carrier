@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- Model panel: the provider tabs have no box, a line marks the one chosen and every tab shows its name. The chosen Reasoning and Access words always read, whatever accent you pick (a light yellow or green no longer leaves white words on it).
+
 ### Added
 
 - Drafts: ⌘S in the message box puts what you wrote (with its pasted texts and files) aside and empties the box. With the box empty, the same button brings one back, in any session, even after reopening the app.

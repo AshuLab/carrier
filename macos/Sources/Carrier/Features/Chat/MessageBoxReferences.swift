@@ -159,7 +159,7 @@ struct ReferenceTuningPanel: View {
                 ChoiceRow(
                     scale: OptionScale(id: "effort", title: Copy.chatComposerReasoning(), steps: tuning.efforts.map { OptionRow.Choice(id: $0.id, label: $0.label, ticked: $0.id == tuning.effort) }),
                     note: tuning.efforts.isEmpty ? Copy.chatReferenceNoEffort() : nil,
-                    color: { _, _ in theme.accent }
+                    color: { _, _, scheme in theme.accentRGBA(scheme) }
                 ) { index in
                     guard tuning.efforts.indices.contains(index) else { return }
                     var changed = reference

@@ -34,9 +34,10 @@ public struct SegmentedChoice<Value: Hashable>: View {
     private var thumbX: CGFloat { held ?? CGFloat(index) * slot }
 
     public var body: some View {
-        EqualWidthRow(fills: fills) {
+        let soft = soft
+        return EqualWidthRow(fills: fills) {
             ForEach(Array(options.enumerated()), id: \.offset) { position, option in
-                label(option, position: position)
+                label(option, position: position, soft: soft)
             }
         }
         .background(alignment: .leading) { thumb }
@@ -71,7 +72,7 @@ public struct SegmentedChoice<Value: Hashable>: View {
             .allowsHitTesting(false)
     }
 
-    private func label(_ option: (value: Value, title: String, icon: AppIcon?), position: Int) -> some View {
+    private func label(_ option: (value: Value, title: String, icon: AppIcon?), position: Int, soft: SoftPill?) -> some View {
         let on = position == index
         return HStack(spacing: Tokens.Space.s5) {
             if let icon = option.icon { Glyph(icon, size: 11) }

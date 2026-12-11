@@ -32,4 +32,15 @@ import Testing
             }
         }
     }
+
+    /// Green for the careful end of a scale, orange in the middle, red for the free end; of only two values the freer is orange.
+    @Test func the_risk_scale_goes_from_green_through_orange_to_red() {
+        for scheme in ThemeScheme.allCases {
+            let green = Self.hex(riskTint(index: 0, count: 3, scheme: scheme)), orange = Self.hex(riskTint(index: 1, count: 3, scheme: scheme)), red = Self.hex(riskTint(index: 2, count: 3, scheme: scheme))
+            #expect(Set([green, orange, red]).count == 3)
+            #expect(Self.hex(riskTint(index: 0, count: 5, scheme: scheme)) == green)
+            #expect(Self.hex(riskTint(index: 4, count: 5, scheme: scheme)) == red)
+            #expect(Self.hex(riskTint(index: 1, count: 2, scheme: scheme)) == orange)
+        }
+    }
 }

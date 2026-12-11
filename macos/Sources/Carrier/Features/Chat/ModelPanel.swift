@@ -47,10 +47,12 @@ struct ProviderTab: Identifiable {
 }
 
 /// The accounts, each its mark and its name; the one shown is in full ink with a line on the divider the row rests on, no box behind it. A dot marks the one a
-/// role has now. When they do not fit the row slides sideways and fades at its end.
+/// role has now. When the names do not fit, only the chosen one keeps its name (the marks of the others are what tells them apart); when even the marks do not
+/// fit the row slides sideways to the chosen one and fades at its end.
 struct AccountTabs: View {
     @Environment(\.colorScheme) private var scheme
     @Environment(\.pieceTheme) private var theme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let tabs: [ProviderTab]
     let shown: String?
     var marked: String?
@@ -66,23 +68,29 @@ struct AccountTabs: View {
 
     var body: some View {
         ViewThatFits(in: .horizontal) {
-            row(fills: true)
-            ScrollView(.horizontal, showsIndicators: false) { row(fills: false) }
-                .mask(LinearGradient(stops: [.init(color: .black, location: 0.9), .init(color: .clear, location: 1)], startPoint: .leading, endPoint: .trailing))
+            row(fills: true, allNames: true)
+            row(fills: true, allNames: false)
+            ScrollViewReader { proxy in
+                ScrollView(.horizontal, showsIndicators: false) { row(fills: false, allNames: false) }
+                    .onAppear { if let shown { proxy.scrollTo(shown, anchor: .center) } }
+                    .onChange(of: shown) { _, now in if let now { proxy.scrollTo(now, anchor: .center) } }
+            }
+            .mask(LinearGradient(stops: [.init(color: .black, location: 0.94), .init(color: .clear, location: 1)], startPoint: .leading, endPoint: .trailing))
         }
         .padding(.horizontal, Tokens.Space.s5)
         .overlay(alignment: .bottom) { Divider() }
-        .animation(.easeOut(duration: 0.15), value: hovered)
+        // the line slides under the pointer, but not with Reduce Motion on: it is there at once
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.15), value: hovered)
         .keepsPanelWidth()
     }
 
-    private func row(fills: Bool) -> some View {
+    private func row(fills: Bool, allNames: Bool) -> some View {
         HStack(spacing: Tokens.Space.none) {
             ForEach(tabs) { tab in
                 let on = tab.name == shown
                 let enabled = tab.available && (locked == false || on)
-                AccountTabButton(tab: tab, on: on, hovering: hovered == tab.name && enabled, marked: tab.name == marked, line: line, fills: fills, hoverLine: hoverLine, onHover: { hovered = $0 ? tab.name : (hovered == tab.name ? nil : hovered) }) { select(tab.name) }
-                    .disabled(enabled == false).opacity(enabled ? (tab.faint ? 0.4 : 1) : 0.3)
+                AccountTabButton(tab: tab, on: on, hovering: hovered == tab.name && enabled, marked: tab.name == marked, line: line, fills: fills, showsName: allNames || on, hoverLine: hoverLine, onHover: { hovered = $0 ? tab.name : (hovered == tab.name ? nil : hovered) }) { select(tab.name) }
+                    .id(tab.name).disabled(enabled == false).opacity(enabled ? (tab.faint ? 0.4 : 1) : 0.3)
             }
         }
     }
@@ -99,15 +107,18 @@ private struct AccountTabButton: View {
     let marked: Bool
     let line: Color
     let fills: Bool
+    let showsName: Bool
     let hoverLine: Namespace.ID
     let onHover: (Bool) -> Void
     let action: () -> Void
+
+    private var shortName: String { ProviderIdentityStore.shared.shortName(of: tab.name) }
 
     var body: some View {
         Button(action: action) {
             HStack(spacing: Tokens.Space.s5) {
                 AccountMark(account: tab.name, icon: tab.icon, size: 16)
-                Text(ProviderIdentityStore.shared.shortName(of: tab.name)).scaledFont(11.5, weight: on ? .semibold : .regular).lineLimit(1).fixedSize()
+                if showsName { Text(shortName).scaledFont(11.5, weight: on ? .semibold : .regular).lineLimit(1).fixedSize() }
             }
             .foregroundStyle(on ? Color.primary : Color.secondary)
             .padding(.horizontal, Tokens.Space.s10).frame(maxWidth: fills ? .infinity : nil, minHeight: 34)
@@ -125,7 +136,8 @@ private struct AccountTabButton: View {
         }
         .buttonStyle(.plain)
         .onHover(perform: onHover)
-        .help(tab.note.map { "\(tab.name) (\($0))" } ?? tab.name).accessibilityLabel(tab.name)
+        .help(tab.note.map { "\(tab.name) (\($0))" } ?? tab.name)// what VoiceOver and Voice Control say is what is drawn: the short name, which is the account's identity label when it has one
+        .accessibilityLabel(shortName)
         .accessibilityAddTraits(on ? .isSelected : [])
     }
 }

@@ -28,9 +28,17 @@ public struct PieceTheme: Equatable, Sendable {
 
     public var accent: Color { surfaces.accent.map(Color.init) ?? .accentColor }
 
-    /// The accent as numbers, for a piece that has to know how it reads (`SoftPill`): the theme's, or the Mac's blue while the theme has none.
+    /// The accent as numbers, for a piece that has to know how it reads (`SoftPill`): the theme's, or the one the person chose in the Mac's System Settings while
+    /// the theme has none (what `.tint` carries), as it is in `scheme`.
     public func accentRGBA(_ scheme: ThemeScheme) -> RGBA {
-        surfaces.accent ?? RGBA(hex: scheme == .dark ? Tokens.Accent.system.dark : Tokens.Accent.system.light)
+        if let accent = surfaces.accent { return accent }
+        var system = RGBA(hex: scheme == .dark ? Tokens.Accent.system.dark : Tokens.Accent.system.light)
+        NSAppearance(named: scheme == .dark ? .darkAqua : .aqua)?.performAsCurrentDrawingAppearance {
+            if let color = NSColor.controlAccentColor.usingColorSpace(.sRGB) {
+                system = RGBA(red: color.redComponent, green: color.greenComponent, blue: color.blueComponent)
+            }
+        }
+        return system
     }
 
     /// The accent a main action is tinted with on glass (the New session pill, the message box's send button): darkened, so white reads on it and it is not as loud as the system's prominent button.

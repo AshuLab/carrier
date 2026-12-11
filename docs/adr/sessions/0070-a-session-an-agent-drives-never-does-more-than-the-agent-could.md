@@ -31,5 +31,6 @@ A limit still lets agents work with nobody having asked, and the number is a gue
 
 A session cannot report back by writing to its creator: the notice and the person are the way.
 The host changes the permission of a session for one turn and has to restore it, also when the turn fails or the host restarts.
-What the person already allowed in the receiver may outlive the lower level, which is open in [the spec](../../specs/sessions-an-agent-can-reach.md).
+What the person allowed for the session in the receiver would outlive the lower level on Codex, so the host reopens the conversation to lower it and not just changes its options ([research](../../research/allowances-after-lowering-a-session.md)).
+A rule the person saved in the harness's own settings still applies.
 Antigravity has no permission levels, so its sessions cannot be created or driven this way.

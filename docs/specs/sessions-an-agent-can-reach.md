@@ -165,7 +165,9 @@ The app sends them only while the hello lists the capability for it, as for any 
 
 ### Permission of a lowered turn
 
-The host lowers the receiver's options before the message with the same rule that lowers a child's (`childOptions`), and restores them before the next message of the person.
+The host lowers the receiver's options with the same rule that lowers a child's (`childOptions`), and reopens its conversation with them before the message; before the next message of the person it reopens it with its own.
+Changing the options of the live conversation is not enough: Codex keeps what the person allowed for the session above a lowered sandbox, and a reopen drops it ([research](../research/allowances-after-lowering-a-session.md)).
+Rules the person saved in the harness's settings, which is what Claude's "Always allow" writes, still apply, as they do to a child.
 Restoring then, and not when the turn ends, keeps background work of that turn lowered.
 The restore survives a restart of the host.
 
@@ -190,10 +192,3 @@ Each story is tested through the seam the repo already has for it.
 - Anything new for child sessions: they still reach their parent only and never delegate.
 - `#` and `@` in `carrier chat`, the terminal client.
 - Tools about the engine's epics.
-
-## Open questions
-
-- A turn lowered to the sender's level: do the allowances the person already gave the receiver "for this session" still let tools run unasked?
-  Both harnesses keep them in the running process, so reopening the conversation at the lower level is expected to drop them, and nobody has tried it.
-  It is tried against the real tools before story 14 is built, and if they survive, the choice goes back to the owner.
-  The rules in the person's own harness settings still apply, as they already do to a child.

@@ -63,6 +63,7 @@
     "skills",
     "skillList",
     "skillCreate",
-    "fork"
+    "fork",
+    "accountDefaults"
   ]
 }

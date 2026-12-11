@@ -18,8 +18,8 @@ const log = createScopedLogger('chat');
 const MAX_LINE_BYTES = 1024 * 1024;
 
 /** The requests a chat host answers; each slice that adds one adds its name here. */
-export type ChatCapability = 'agents' | 'list' | 'open' | 'resume' | 'send' | 'answer' | 'interrupt' | 'setOption' | 'agentOptions' | 'events' | 'close' | 'archive' | 'delete' | 'workspace' | 'fetch' | 'suggestName' | 'checkName' | 'deletePreview' | 'cloneRepo' | 'createProject' | 'githubRepos' | 'repoBranches' | 'health' | 'providers' | 'plan' | 'stop' | 'reasoning' | 'rename' | 'usage' | 'usageOverride' | 'accountIdentity' | 'accountPalette' | 'switchAgent' | 'stopTask' | 'worktreeStart' | 'fetchIfStale' | 'listsRev' | 'projects' | 'worktreeIntegration' | 'textGenerators' | 'regenerateTitle' | 'regenerateTitles' | 'config' | 'engineConfig' | 'extraReviewers' | 'skills' | 'skillList' | 'skillCreate' | 'fork';
-export const capabilities: ChatCapability[] = ['agents', 'list', 'open', 'resume', 'send', 'answer', 'interrupt', 'setOption', 'agentOptions', 'events', 'close', 'archive', 'delete', 'workspace', 'fetch', 'suggestName', 'checkName', 'deletePreview', 'cloneRepo', 'createProject', 'githubRepos', 'repoBranches', 'health', 'providers', 'plan', 'stop', 'reasoning', 'rename', 'usage', 'usageOverride', 'accountIdentity', 'accountPalette', 'switchAgent', 'stopTask', 'worktreeStart', 'fetchIfStale', 'listsRev', 'projects', 'worktreeIntegration', 'textGenerators', 'regenerateTitle', 'regenerateTitles', 'config', 'engineConfig', 'extraReviewers', 'skills', 'skillList', 'skillCreate', 'fork'];
+export type ChatCapability = 'agents' | 'list' | 'open' | 'resume' | 'send' | 'answer' | 'interrupt' | 'setOption' | 'agentOptions' | 'events' | 'close' | 'archive' | 'delete' | 'workspace' | 'fetch' | 'suggestName' | 'checkName' | 'deletePreview' | 'cloneRepo' | 'createProject' | 'githubRepos' | 'repoBranches' | 'health' | 'providers' | 'plan' | 'stop' | 'reasoning' | 'rename' | 'usage' | 'usageOverride' | 'accountIdentity' | 'accountPalette' | 'switchAgent' | 'stopTask' | 'worktreeStart' | 'fetchIfStale' | 'listsRev' | 'projects' | 'worktreeIntegration' | 'textGenerators' | 'regenerateTitle' | 'regenerateTitles' | 'config' | 'engineConfig' | 'extraReviewers' | 'skills' | 'skillList' | 'skillCreate' | 'fork' | 'accountDefaults';
+export const capabilities: ChatCapability[] = ['agents', 'list', 'open', 'resume', 'send', 'answer', 'interrupt', 'setOption', 'agentOptions', 'events', 'close', 'archive', 'delete', 'workspace', 'fetch', 'suggestName', 'checkName', 'deletePreview', 'cloneRepo', 'createProject', 'githubRepos', 'repoBranches', 'health', 'providers', 'plan', 'stop', 'reasoning', 'rename', 'usage', 'usageOverride', 'accountIdentity', 'accountPalette', 'switchAgent', 'stopTask', 'worktreeStart', 'fetchIfStale', 'listsRev', 'projects', 'worktreeIntegration', 'textGenerators', 'regenerateTitle', 'regenerateTitles', 'config', 'engineConfig', 'extraReviewers', 'skills', 'skillList', 'skillCreate', 'fork', 'accountDefaults'];
 
 const id = z.number().int().positive();
 const sessionId = z.uuid();
@@ -54,6 +54,8 @@ export const editAccountRequest = z.strictObject({
     autoCompact: z.union([z.string().max(20), z.int()]).nullable().optional(),
     launchArgs: z.array(z.string().max(4096)).max(100).nullable().optional(),
     idleCompaction: z.boolean().nullable().optional(),
+    model: accountText,
+    effort: accountText,
   }),
 });
 export const removeAccountRequest = z.strictObject({ id, cmd: z.literal('removeAccount'), name: accountName });

@@ -1,5 +1,5 @@
 import { carrierHome, providersPathOf } from '../config/places.ts';
-import { providersProblem, readProvidersFile, runtimeOf, type Providers } from '../config/providers.ts';
+import { providersProblem, readProvidersFile, runtimeOf, type Account, type Providers } from '../config/providers.ts';
 import { configDirVariable } from '../harnesses/names.ts';
 import type { ChatAgent } from './config.ts';
 import { ChatRefused } from './runner.ts';
@@ -15,11 +15,19 @@ export function readAccounts(folder = carrierHome()): Providers {
 export type ChatAgents = ChatAgent[] | (() => ChatAgent[]);
 
 /**
- * The agents of `chat.json` when it lists some; else one per account of `providers.json`, named as the account. Read now, so an account added in Settings is there with no restart. A wrong `providers.json` is refused, naming the key.
+ * The agents of `chat.json` when it lists some; else one per account of `providers.json`, named as the account. Read now, so an account added in Settings is there with no restart.
+ * Each takes its account's default model and effort where it names none. With no list, a wrong `providers.json` is refused, naming the key; with one, it is refused where the account is needed.
  */
 export function chatAgentsOf(configured: ChatAgent[] | undefined): ChatAgent[] {
-  if (configured !== undefined) return configured;
-  return Object.keys(readAccounts()).map((name) => ({ name, account: name }));
+  if (configured === undefined) return Object.entries(readAccounts()).map(([name, account]) => withDefaults({ name, account: name }, account));
+  const read = readProvidersFile(carrierHome());
+  return configured.map((agent) => withDefaults(agent, read.ok ? read.providers[agent.account] : undefined));
+}
+
+function withDefaults(agent: ChatAgent, account: Account | undefined): ChatAgent {
+  const model = agent.model === undefined && agent.options?.model === undefined ? account?.model : undefined;
+  const effort = agent.options?.effort === undefined ? account?.effort : undefined;
+  return { ...agent, ...(model !== undefined && { model }), ...(effort !== undefined && { options: { ...agent.options, effort } }) };
 }
 
 /** What a chat agent runs with: its account's harness, binary, compaction and launch arguments, and login, the login as the environment the CLI reads it from. Refuses, naming the account, one that is missing. */

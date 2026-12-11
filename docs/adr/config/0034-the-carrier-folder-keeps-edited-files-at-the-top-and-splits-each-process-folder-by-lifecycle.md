@@ -38,7 +38,7 @@ Inside its folder, a process splits what it writes by lifecycle:
   engine.json, chat.json, providers.json
   engine/  state/ (carrier.db, control.sock, carrier.lock, results/, forge-cwd/), logs/, repos/, worktrees/, reviews/
   chat/    state/ (chat.db, chat.sock, carrier.lock), logs/, worktrees/, projects/, pending/, sessions/
-  app/     state/ (terminals.json, dictations.jsonl, dictation-statistics.json, audio/), logs/, cache/ (models/, zsh-bottom-prompt/)
+  app/     state/ (terminals.json, dictations.jsonl, dictation-statistics.json, audio/, drafts/), logs/, cache/ (models/, zsh-bottom-prompt/)
 ```
 
 Every folder of this layout, and every file another process or the app reaches (the configs, the sockets, the app's start and upgrade logs), is computed from the Carrier folder in one module per language, `src/config/places.ts` and `macos/Sources/CarrierCore/CarrierPlaces.swift`.

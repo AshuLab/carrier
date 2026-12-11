@@ -129,6 +129,18 @@ A click shows the file in Finder (a folder, in a click on a folder, is opened). 
 
 A `code span` between backticks (`codeSpans(in:)`, the same reading as the agent's messages) is drawn as code in both places. In the box it keeps its backticks, since the text is the plain text the person is writing, and gets the code font, the code colour and the rounded box (`PillTextView.styleCode`, run on each change of the text and of the caret). The backticks show while the caret is in the span or touches it, as the person types the closing one, and otherwise are invisible and as narrow as the air at the end of the box; a backtick deleted takes the look with it. In the bubble of a sent message (`SentMessageText`) it loses the backticks and sits on the box the agent's own code has. Nothing else of Markdown is read in a sent message: a `*` is a `*`; a command inside a span is only code. The bubble is as wide as its text (`MarkdownText(hugs:)`), and a copy has the code and the `/name` of each pill.
 
+### Drafts
+
+One button beside the microphone, or ⌘S, does both things (`PromptDraftButton`).
+With a message in the box (text, its pasted cards included, or files) it puts it aside as a draft and empties the box.
+With the box empty it opens the list of drafts, newest first: a click brings one back and takes it out of the list; the bin deletes one.
+A small badge on the button, in a faint accent, says how many drafts there are.
+It is one list for the whole app, the box of a new session included, and it is kept between runs (`PromptDrafts`, in the app's user defaults).
+A draft keeps its own copy of each attached file in `app/state/drafts`, because the host sweeps `chat/pending` after a day and deletes a session's files with the session; taking the draft copies it back into `chat/pending`, and the drafts' copy stays when the original no longer exists.
+When a file of the box cannot be kept, nothing is saved: the box stays as it is, the file's chip says why and the Mac beeps.
+Files that are in the box as an `Attached files:` block of the text (a refused send, a queued message taken back to edit) become files of the draft.
+While a dictation is under way, the button and ⌘S only end it, as Enter does.
+
 ### The messages sent, with Up and Down
 
 With the caret on the first line of the box as it is drawn (a line that wraps counts as more than one) and no list of commands open, Up brings the message the person sent before, the newest first, and Down brings the next one; past the newest, Down puts back what was in the box, and so does Escape (`MessageBox.handle` with `CommandTextView.Key.older` and `.newer`; the rules are `PromptRecall`, tested).

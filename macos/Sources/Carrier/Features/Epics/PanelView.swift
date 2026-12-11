@@ -181,6 +181,7 @@ struct PanelView: View {
                                 model.newSession.restore(plan)
                                 shell.selection = .newSession
                             }.id(id)
+                                .environment(\.promptDraftOrigin, openSession?.title ?? "")
                         } else if case .running(let snapshot)? = model.state {
                             ScrollView {
                                 VStack(alignment: .leading, spacing: Tokens.Space.s24) {

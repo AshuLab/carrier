@@ -26,8 +26,8 @@ Adding a `chat.json` field: [`src/config/AGENTS.md`](../config/AGENTS.md#adding-
   It opens with `child: true` (Allow and Deny only); its MCP token never gets `act`.
   `cancelChild` (`delegate_cancel`) closes the child's conversation, which frees its slot.
   Other sessions ([spec](../../docs/specs/sessions-an-agent-can-reach.md)): `send` and a plan take `references` (`references.ts`), what the text names beside its words; the stored message keeps the text and them, the agent gets words.
-  A session named with `#` joins the sender's `reaches` column, which is what `related` (so `history`), `sendToSession` and `stopSession` check (ADR 0069); one not in it answers as unknown.
-  `createSession`, `sendToSession` and `stopSession` need a turn the person's message opened (`Turn.byPerson`), so a session driven by another drives none (ADR 0070).
+  A session named with `#` joins the sender's `reaches` column, which is what `related` (so `history`), `sendToSession` and `stopSession` check (ADR 0070); one not in it answers as unknown.
+  `createSession`, `sendToSession` and `stopSession` need a turn the person's message opened (`Turn.byPerson`), so a session driven by another drives none (ADR 0071).
   A created session is a user session through `openPlan`, with `createdBySessionId`; `tellCreator` leaves a notice in the creator when its first turn ends or its preparation fails.
   A message from a session with less permission reopens the receiver lowered and keeps its options in `ownOptions` (`reopenWith`: a live change would leave Codex's session allowances above the lower sandbox, [research](../../docs/research/allowances-after-lowering-a-session.md)); the person's next `send` reopens it with its own.
   `switchAgent` (ADR 0032) moves an idle session to another agent: the new conversation opens with the handoff as its `instructions`, then the old one closes, so a refusal leaves the session intact.

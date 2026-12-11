@@ -114,13 +114,13 @@ export type McpSessions = {
   startChild(parentId: string, args: { agent: string; task: string; model?: string; effort?: string; requestId?: string }): Promise<{ childId: string }>;
   /** The person's other sessions, and whether this one reaches each; refused to a child. */
   listSessions(sessionId: string): { id: string; title: string; repository: string; agent: string; state: string; reachable: boolean }[];
-  /** Creates a user session for the caller (ADR 0070); refuses with words. */
+  /** Creates a user session for the caller (ADR 0071); refuses with words. */
   createSession(sessionId: string, args: { task: string; agent?: string; model?: string; effort?: string; requestId?: string }): Promise<{ sessionId: string }>;
   /** Sends a message to a session the caller reaches; refuses with words. */
   sendToSession(sessionId: string, targetId: string, args: { message: string; requestId?: string }): Promise<{ sent: true }>;
   /** Stops what a session the caller reaches is doing. */
   stopSession(sessionId: string, targetId: string): Promise<{ stopped: boolean }>;
-  /** Whether `sessionId` may read `otherId`: its child, its parent, or a session it reaches (ADR 0069). */
+  /** Whether `sessionId` may read `otherId`: its child, its parent, or a session it reaches (ADR 0070). */
   related(sessionId: string, otherId: string): boolean;
   /** Waits until none of the children of `parentId` is working (one that waits for an approval counts as stopped) or `timeoutMs` passes, and answers the state of each, with the last assistant message of one that is done; refuses with words an id that is not a child of `parentId`. */
   waitChildren(parentId: string, childIds: string[], timeoutMs: number): Promise<ChildReport[]>;

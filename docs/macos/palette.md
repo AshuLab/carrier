@@ -13,7 +13,7 @@ Opened with nothing typed it lists what was used last and a few suggested action
   The keyboard goes back to where it was: the terminal pane or the message box that had it when the palette opened; when neither had it, nothing is restored.
   The field lets go of the keyboard as the palette closes, and a row that was picked runs right after, so an action finds the pane or the message box with the keyboard and not the field.
 - **The list**: with the box empty, see The empty box below; once something is typed, the rows below narrowed by it.
-  The views are Home ⌘1, Sessions ⌘2, Terminal ⌘3, Carrier ⌘4, Archive ⌘5, Usage and Settings ⌘,.
+  The views are Sessions ⌘2, Terminal ⌘3, Carrier ⌘4, Archive ⌘5, Usage and Settings ⌘,.
   Each row has its icon, its name and, at the right, the key it has today.
   The key is the one the person has set in Settings > Keybindings (none when they cleared it); Settings keeps the system's ⌘, and Usage has none.
   The names are in the app's language (Inicio, Sesiones, Terminal, Carrier, Archivadas, Uso and Ajustes in Spanish).

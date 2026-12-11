@@ -4,7 +4,7 @@ import Testing
 
 @Test func aNewWindowShowsBothColumnsOnHome() {
     let shell = WindowShell()
-    #expect(shell.selection == .home)
+    #expect(shell.selection == .newSession)
     #expect(shell.sidebarShown && shell.inspectorShown)
 }
 
@@ -22,7 +22,7 @@ import Testing
 @Test func theSelectionHoldsEveryPage() {
     let shell = WindowShell()
     let terminalId = UUID()
-    for next in [Selection.epic(repo: "acme/web", issue: 7), .home, .sessions, .session(id: "s1"), .newSession, .terminals, .terminal(id: terminalId), .archive, .carrier, .usage] {
+    for next in [Selection.epic(repo: "acme/web", issue: 7), .newSession, .sessions, .session(id: "s1"), .newSession, .terminals, .terminal(id: terminalId), .archive, .carrier, .usage] {
         shell.selection = next
         #expect(shell.selection == next)
     }
@@ -35,7 +35,7 @@ import Testing
     shell.sidebarShown = false
     shell.inspectorShown = false
     shell.reset()
-    #expect(shell.selection == .home && shell.sidebarShown && shell.inspectorShown)
+    #expect(shell.selection == .newSession && shell.sidebarShown && shell.inspectorShown)
 }
 
 @Test func aNewWindowStartsWithSessionsOpen() { #expect(WindowShell().open == .sessions) }
@@ -53,7 +53,7 @@ import Testing
         shell.selection = next
         #expect(shell.open == opens)
     }
-    for (kept, next) in [(OpenSection.carrier as OpenSection?, Selection.home), (nil, .home), (.archive, .home), (.terminal, .home), (.sessions, .usage), (.archive, .usage), (.terminal, .usage), (nil, .usage), (.carrier, .usage)] {
+    for (kept, next) in [(OpenSection.sessions as OpenSection?, Selection.usage), (.archive, .usage), (.terminal, .usage), (nil, .usage), (.carrier, .usage)] {
         shell.open = kept
         shell.selection = next
         #expect(shell.open == kept)
@@ -117,16 +117,29 @@ import Testing
     shell.reset(open: nil)
     #expect(shell.open == nil)
     shell.reset(open: .carrier)
-    #expect(shell.open == .carrier && shell.selection == .home)
+    #expect(shell.open == .carrier && shell.selection == .newSession)
 }
 
-@Test func askingForNewSessionWhileItsDraftIsOpenCountsAsOpeningIt() {
+@Test func askingForNewSessionWhileItsDraftIsOpenRestartsIt() {
     let shell = WindowShell()
+    shell.selection = .sessions
     shell.selection = .newSession
+    #expect(shell.newSessionRestarted == 0)
     shell.selection = .newSession
-    #expect(shell.newSessionOpened == 2)
-    shell.selection = .home
-    #expect(shell.newSessionOpened == 2)
+    #expect(shell.newSessionRestarted == 1)
+    shell.selection = .sessions
+    #expect(shell.newSessionRestarted == 1)
+}
+
+@Test func comingBackToTheNewSessionDraftFromAnotherPageDoesNotRestartIt() {
+    let shell = WindowShell()
+    shell.selection = .usage
+    shell.selection = .newSession
+    shell.selection = .usage
+    shell.selection = .newSession
+    shell.selection = .session(id: "s1")
+    shell.selection = .newSession
+    #expect(shell.newSessionRestarted == 0)
 }
 
 @Test func aSessionRemovedWhileItIsOnScreenGivesWayToANewSession() {
@@ -135,7 +148,7 @@ import Testing
     shell.sessionRemoved("b")
     #expect(shell.selection == .session(id: "a"))
     shell.sessionRemoved("a")
-    #expect(shell.selection == .newSession && shell.open == .sessions && shell.newSessionOpened == 1)
+    #expect(shell.selection == .newSession && shell.open == .sessions && shell.newSessionRestarted == 0)
     // what is on screen and is not that session stays
     shell.selection = .usage
     shell.sessionRemoved("a")
@@ -151,7 +164,8 @@ private func freshTable() -> ShortcutTable {
 
 @Test func commandAndANumberOrFSelectOrSearch() {
     let table = freshTable()
-    #expect(shortcutAction(key: "1", modifiers: .command, in: table) == .select(.home))
+    // ⌘1 is free since Home went away
+    #expect(shortcutAction(key: "1", modifiers: .command, in: table) == nil)
     #expect(shortcutAction(key: "2", modifiers: .command, in: table) == .select(.sessions))
     #expect(shortcutAction(key: "3", modifiers: .command, in: table) == .select(.terminals))
     #expect(shortcutAction(key: "4", modifiers: .command, in: table) == .select(.carrier))
@@ -255,8 +269,8 @@ private let fakeSessions = [
     table.set(KeyCombo(key: "j", modifiers: [.command, .option]), for: .search)
     #expect(shortcutAction(key: "j", modifiers: [.command, .option], in: table) == .search)
     #expect(shortcutAction(key: "f", modifiers: .command, in: table) == nil)
-    table.set(nil, for: .home)
-    #expect(shortcutAction(key: "1", modifiers: .command, in: table) == nil)
+    table.set(nil, for: .sessions)
+    #expect(shortcutAction(key: "2", modifiers: .command, in: table) == nil)
 }
 
 @Test func theSelectionShortcutsActAsAClickDoes() {
@@ -266,8 +280,8 @@ private let fakeSessions = [
     #expect(shell.selection == .sessions && shell.open == .sessions)
     shell.perform(.select(.carrier))
     #expect(shell.selection == .carrier && shell.open == .carrier)
-    shell.perform(.select(.home))
-    #expect(shell.selection == .home && shell.open == .carrier)
+    shell.perform(.select(.newSession))
+    #expect(shell.selection == .newSession && shell.open == .sessions)
 }
 
 @Test func searchAsksTheOpenSectionAndNothingWhenBothAreFolded() {
@@ -346,7 +360,7 @@ private let fakeSessions = [
     shell.jumpToSubagent("c1")
     shell.subagentHeader = SubagentHeader(title: "First", type: "Explore", state: .running, startedAt: 0, durationMs: nil)
     shell.perform(.back)
-    #expect(shell.selection == .home && shell.subagents.isEmpty && shell.subagentHeader == nil && shell.subagentsList == .empty)
+    #expect(shell.selection == .newSession && shell.subagents.isEmpty && shell.subagentHeader == nil && shell.subagentsList == .empty)
 }
 
 @Test func backAndForwardWalkTheSelectionsVisitedAndAddNothingThemselves() {
@@ -358,7 +372,7 @@ private let fakeSessions = [
     #expect(shell.selection == .sessions && shell.history.canGoForward)
     shell.goBack()
     shell.goBack()
-    #expect(shell.selection == .home && !shell.history.canGoBack)
+    #expect(shell.selection == .newSession && !shell.history.canGoBack)
     shell.goForward()
     shell.goForward()
     shell.goForward()
@@ -366,7 +380,7 @@ private let fakeSessions = [
     // choosing from the middle drops what was ahead
     shell.goBack()
     shell.selection = .archive
-    #expect(shell.history.places == [.home, .sessions, .archive] && !shell.history.canGoForward)
+    #expect(shell.history.places == [.newSession, .sessions, .archive] && !shell.history.canGoForward)
     shell.reset()
     #expect(!shell.history.canGoBack)
 }
@@ -378,36 +392,36 @@ private let fakeSessions = [
     shell.selection = .session(id: "s1")
     shell.sessionRemoved("s1")
     #expect(shell.selection == .newSession)
-    #expect(shell.history.places == [.home, .terminals, .newSession])
+    #expect(shell.history.places == [.newSession, .terminals, .newSession])
     shell.goBack()
     #expect(shell.selection == .terminals)
     shell.goBack()
-    #expect(shell.selection == .home)
+    #expect(shell.selection == .newSession)
 }
 
 @Test func forgettingAPlaceMergesTheNeighboursItLeavesEqual() {
-    var history = SelectionHistory(.home)
+    var history = SelectionHistory(.newSession)
     history.visit(.sessions)
     history.visit(.session(id: "s1"))
     history.visit(.sessions)
     history.visit(.archive)
     history.forget(.session(id: "s1"))
-    #expect(history.places == [.home, .sessions, .archive] && history.current == .archive)
+    #expect(history.places == [.newSession, .sessions, .archive] && history.current == .archive)
 }
 
 @Test func goingBackToTheNewSessionDraftDoesNotOpenItAgain() {
     let shell = WindowShell()
+    shell.selection = .usage
     shell.selection = .newSession
-    #expect(shell.newSessionOpened == 1)
     shell.selection = .session(id: "s1")
     shell.goBack()
-    #expect(shell.selection == .newSession && shell.newSessionOpened == 1)
+    #expect(shell.selection == .newSession && shell.newSessionRestarted == 0)
     shell.goForward()
     shell.goBack()
-    #expect(shell.newSessionOpened == 1)
-    // opening it from the sidebar or the menu is still a fresh start
+    #expect(shell.newSessionRestarted == 0)
+    // the + while it is open is a fresh start
     shell.selection = .newSession
-    #expect(shell.newSessionOpened == 2)
+    #expect(shell.newSessionRestarted == 1)
 }
 
 @Test func aClosedTerminalLeavesTheHistory() {
@@ -418,9 +432,9 @@ private let fakeSessions = [
     // the window moves to the one left, then the terminal is forgotten
     shell.selection = .terminal(id: first)
     shell.terminalRemoved(second)
-    #expect(shell.history.places == [.home, .terminal(id: first)])
+    #expect(shell.history.places == [.newSession, .terminal(id: first)])
     shell.goBack()
-    #expect(shell.selection == .home)
+    #expect(shell.selection == .newSession)
 }
 
 @Test func commandPAsksForThePaletteAndEachAskIsAChangeTheViewCanSee() {

@@ -16,6 +16,9 @@ struct ConversationTimeline: View {
     @State private var expanded = false
 
     private let pitch: CGFloat = 11
+    /// The room between the edge and the ticks, and the column's width with it: the longest tick (26) and that room. The card keeps the same 8 pt from the column.
+    private let inset = Tokens.Space.s12
+    private var columnWidth: CGFloat { inset + 26 }
     private let height: CGFloat = 240
 
     var body: some View {
@@ -30,7 +33,7 @@ struct ConversationTimeline: View {
                 .padding(.vertical, Tokens.Space.s22)
             }
             .scrollClipDisabled(false)
-            .frame(width: 34, height: min(height, CGFloat(markers.count) * pitch + 44))
+            .frame(width: columnWidth, height: min(height, CGFloat(markers.count) * pitch + 44))
             // the ends fade out, so a long conversation does not make the column taller
             .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.16), .init(color: .black, location: 0.84), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom))
             .onChange(of: current, initial: true) { _, turns in
@@ -40,7 +43,7 @@ struct ConversationTimeline: View {
         }
         .onHover { inside in withAnimation(.easeOut(duration: 0.15)) { expanded = inside } }
         .overlay(alignment: .leading) {
-            card(shown).offset(x: 42).allowsHitTesting(false)
+            card(shown).offset(x: columnWidth + Tokens.Space.s8).allowsHitTesting(false)
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Copy.chatTimelineLabel())
@@ -62,7 +65,7 @@ struct ConversationTimeline: View {
                 .fill(active ? theme.accent : Color.primary.opacity(over ? 0.7 : 0.28))
                 .frame(width: width(at: index), height: 2.5)
                 .frame(width: 34, height: pitch, alignment: .leading)
-                .padding(.leading, Tokens.Space.s8)
+                .padding(.leading, inset)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

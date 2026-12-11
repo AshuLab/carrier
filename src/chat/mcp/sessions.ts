@@ -3,7 +3,7 @@ import { defineTool } from '../mcp.ts';
 import { chatCaps } from '../transcript.ts';
 
 // The other sessions of the person. Their list is open to a session with no parent; one is read, written to or stopped only when the person named it
-// or this session created it (ADR 0069), and create, write and stop only in a turn that a message of the person started (ADR 0070).
+// or this session created it (ADR 0070), and create, write and stop only in a turn that a message of the person started (ADR 0071).
 
 const name = z.string().min(1).max(100);
 const requestId = z.string().min(1).max(64).optional();

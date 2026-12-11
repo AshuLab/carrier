@@ -213,6 +213,21 @@ final class WindowController: NSObject, NSWindowDelegate {
         model.shell.selection = .session(id: id)
     }
 
+    /// Opens the window on the pane a program asked for a notification from: its terminal, or the session or epic whose terminal it is.
+    func open(terminal owner: TerminalOwner, pane: UUID) {
+        switch owner {
+        case .terminal(let id): show(.terminal(id: id))
+        case .session(let id): open(session: id)
+        case .epic(let repo, let issue): open(epic: EpicRef(repo: repo, issue: issue))
+        }
+        MainActor.assumeIsolated {
+            let store = CarrierTerminalStore.shared
+            // its tab first, since the pane may be in one that is not the open one
+            if let tab = store.registry.location(ofPaneId: pane)?.tabId { store.selectTab(tab, for: owner) }
+            store.selectPane(pane)
+        }
+    }
+
     /// Opens the Usage page of the main window (the history of tokens and cost, which Settings only points to).
     func showUsage() {
         open()

@@ -1209,12 +1209,17 @@ extension CarrierTerminalStoreTests {
         defer { cleanup() }
         let store = makeCommandStore(prefs)
         defer { store.teardownAll() }
+        var told: [TerminalNoticeInput] = []
+        store.onNotice = { told.append($0) }
 
         // a real program rings the bell and asks for a desktop notification (OSC 9), then stays
         let ringing = try startCommandPane(store, #"/bin/sh -c "printf '\a\033]9;Build done\007'; sleep 60""#)
         let quiet = try startCommandPane(store, #"/bin/sh -c "sleep 60""#)
         #expect(await waitUntil { store.status.lastBells[ringing.paneId] != nil && store.status.lastNotices[ringing.paneId] != nil })
         #expect(store.status.lastNotices[ringing.paneId]?.body == "Build done")
+        // and the app is told, once, where it came from
+        #expect(told.map(\.pane) == [ringing.paneId] && told.map(\.notice.body) == ["Build done"])
+        #expect(told.first.map { store.registry.location(ofPaneId: $0.pane)?.owner == $0.owner } == true)
         #expect(store.status.lastBells[quiet.paneId] == nil && store.status.lastNotices[quiet.paneId] == nil)
 
         // closing the pane takes them away

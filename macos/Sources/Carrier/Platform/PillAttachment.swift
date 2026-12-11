@@ -3,23 +3,31 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// A command in the text: its icon over a tint of its kind, then its name.
-final class PillAttachment: NSTextAttachment {
+/// A character of the box that stands for more than itself: `plainText` is what it is in the text the box holds.
+class PlainTextAttachment: NSTextAttachment {
     let plainText: String
 
+    init(plainText: String) {
+        self.plainText = plainText
+        super.init(data: nil, ofType: nil)
+    }
+
+    required init?(coder: NSCoder) { fatalError("an attachment of the box is not stored") }
+}
+
+/// A command in the text: its icon over a tint of its kind, then its name.
+final class PillAttachment: PlainTextAttachment {
     /// Set for the pill of a reference, which a click may open the panel of.
     private(set) var reference: ReferencePill?
 
     init(_ command: ChatCommand) {
-        plainText = "/\(command.name)"
-        super.init(data: nil, ofType: nil)
+        super.init(plainText: "/\(command.name)")
         show(Self.image(for: command))
     }
 
     @MainActor init(_ pill: ReferencePill) {
-        plainText = pill.reference.token
+        super.init(plainText: pill.reference.token)
         reference = pill
-        super.init(data: nil, ofType: nil)
         show(Self.image(for: pill))
     }
 
@@ -108,36 +116,4 @@ struct ReferencePill: Equatable {
 /// The session a tag's link opens, nil for any other link.
 func sessionOfLink(_ url: URL) -> String? {
     url.scheme == "carrier-session" ? String(url.absoluteString.dropFirst("carrier-session:".count)) : nil
-}
-
-/// A sent message: its text, with each command it names as the pill it was in the box, each agent's tag as its pill and each session's as
-/// a link with its current title.
-@MainActor func messageText(_ text: String, commands: [ChatCommand], references: [MessageReference] = []) -> Text {
-    // read before the pills are made, so the text is drawn again when the set or the weight of the icons changes
-    _ = (IconAppearance.shared.set, IconAppearance.shared.weight)
-    let ns = text as NSString
-    var result = Text("")
-    var from = 0
-    var spans: [(range: NSRange, tag: () -> Text)] = commandSpans(in: text, among: commands, ended: true).map { span in
-        (span.range, { Text(Image(nsImage: PillAttachment.image(for: span.command))).baselineOffset(-5) })
-    }
-    let pills = referencePills(references, catalog: .shared)
-    for span in referenceSpans(in: text, among: references) {
-        guard let pill = pills.last(where: { $0.reference.token == span.reference.token }) else { continue }
-        spans.append((span.range, {
-            MainActor.assumeIsolated {
-                guard let id = pill.reference.sessionId else { return Text(Image(nsImage: PillAttachment.image(for: pill))).baselineOffset(-5) }
-                var link = AttributedString(pill.label)
-                link.link = URL(string: "carrier-session:\(id)")
-                link.underlineStyle = .single
-                return Text("\(Text(Image(inline: .message, size: 12)).baselineOffset(-1)) \(Text(link))")
-            }
-        }))
-    }
-    for span in spans.sorted(by: { $0.range.location < $1.range.location }) where span.range.location >= from {
-        let before = ns.substring(with: NSRange(location: from, length: span.range.location - from))
-        result = Text("\(result)\(before)\(span.tag())")
-        from = NSMaxRange(span.range)
-    }
-    return Text("\(result)\(ns.substring(from: from))")
 }

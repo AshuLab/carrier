@@ -156,7 +156,7 @@ private func drawn(_ rows: [PaletteRow]) -> [String] {
     #expect(wentBack)
     #expect(steps.isEmpty)
     // the list it came from is the one it was
-    #expect(paletteRows("", input: input(), sources: [viewsSource]).map(\.id).first == "view.home")
+    #expect(paletteRows("", input: input(), sources: [viewsSource]).map(\.id).first == "view.sessions")
     wentBack = steps.goBack()
     #expect(wentBack == false)
     // a step that is not a browse list (a choice of projects) is left by esc only

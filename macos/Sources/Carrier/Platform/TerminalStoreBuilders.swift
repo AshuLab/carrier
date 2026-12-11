@@ -37,6 +37,9 @@ extension CarrierTerminalStore {
         }
         if let notice = now.notice, notice != before?.notice {
             status.notice(pane: paneId, notice)
+            if let pane = registry.pane(id: paneId), let owner = registry.location(ofPaneId: paneId)?.owner {
+                onNotice?(TerminalNoticeInput(owner: owner, pane: paneId, name: pane.displayTitle(), notice: notice))
+            }
         }
         if let status = now.exitStatus, before?.exitStatus == nil {
             sessionEnded(paneId: paneId, status: status)

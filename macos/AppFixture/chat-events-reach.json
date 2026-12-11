@@ -40,7 +40,7 @@
       "tool": "mcp__carrier-chat__history",
       "status": "ok",
       "output": [
-        "{\"events\": [{\"kind\": \"user\"}, {\"kind\": \"assistant\"}, {\"kind\": \"user\"}, {\"kind\": \"assistant\"}]}"
+        "{\"events\": [{\"kind\": \"user\", \"text\": \"Draw the tables of the answer.\"}, {\"kind\": \"assistant\", \"text\": \"They are drawn natively, with a row per line.\"}, {\"kind\": \"user\", \"text\": \"And the diagrams?\"}, {\"kind\": \"assistant\", \"text\": \"A diagram that cannot be drawn stays as code.\"}]}"
       ]
     },
     {

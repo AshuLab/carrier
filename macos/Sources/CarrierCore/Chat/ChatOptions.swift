@@ -143,15 +143,13 @@ private final class Drafts: @unchecked Sendable {
 
 /// What a session's box holds that is not the typed text, kept with it (in memory, like the text) so leaving the session does not lose it.
 public struct Unsent: Equatable, Sendable {
-    public var pastes: [String] = []
     public var files: [AttachedFile] = []
     /// The message held while the agent answers, which goes when the turn ends.
     public var queued: String?
     /// What was picked from the `#` and `@` lists, which the draft or the queued message names.
     public var references: [MessageReference] = []
 
-    public init(pastes: [String] = [], files: [AttachedFile] = [], queued: String? = nil, references: [MessageReference] = []) {
-        self.pastes = pastes
+    public init(files: [AttachedFile] = [], queued: String? = nil, references: [MessageReference] = []) {
         self.files = files
         self.queued = queued
         self.references = references
@@ -171,7 +169,7 @@ public struct OptionsMemory: Sendable {
     /// What was typed in the session's box and not sent, so leaving the session (or the app) does not lose it.
     public var loadDraft: @Sendable (String) -> String
     public var saveDraft: @Sendable (String, String) -> Void
-    /// What the box holds besides the text (long pastes, attached files, the message held for the end of the turn), for the same reason.
+    /// What the box holds besides the text (attached files, the message held for the end of the turn), for the same reason.
     public var loadUnsent: @Sendable (String) -> Unsent
     public var saveUnsent: @Sendable (String, Unsent) -> Void
     /// Drops everything kept for a session that was deleted (not archived: an archived one can come back with its options).

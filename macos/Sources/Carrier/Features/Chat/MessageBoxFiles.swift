@@ -2,16 +2,8 @@ import CarrierCore
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// What goes into the box beside the text: the files dropped on it and the long texts pasted into it.
+/// What goes into the box beside the text: the files dropped on it.
 extension MessageBox {
-    /// A long pasted text waits beside the box as a card instead of filling it.
-    func keep(_ pasted: String) -> Bool {
-        endWalk()
-        withAnimation(.smooth(duration: 0.2)) { pastes.append(PastedEntry(text: pasted)) }
-        focus.wrappedValue = true
-        return true
-    }
-
     var carrier: String { carrierFolder(environment: ProcessInfo.processInfo.environment, home: NSHomeDirectory()) }
 
     /// What was dragged onto the box: files go as they are; a picture that comes only as data (a screenshot's thumbnail) is written to a file first.

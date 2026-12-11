@@ -98,6 +98,13 @@ private func window(_ used: Double, resetsAt: Int? = nil, label: String = "5h", 
     #expect(lines.filter { $0.shape != nil }.count == 6 && lines.last?.title == "AI credits: Unavailable via native CLI")
 }
 
+@Test func antigravityPoolsListTheShortWindowFirst() throws {
+    let json = #"{"summary":{},"quotas":[{"account":"a","provider":"agy","status":"ok","windows":[{"id":"w","label":"Gemini models · Weekly","group":"Gemini models","usedPercent":9},{"id":"f","label":"Gemini models · 5h","group":"Gemini models","usedPercent":33}]}]}"#
+    let quotas = try JSONDecoder().decode(UsageSnapshot.self, from: Data(json.utf8)).quotas
+    let lines = usageProviders(quotas, now: now, bundle: english.bundle, locale: english.locale)[0].accounts[0].lines
+    #expect(lines.filter { $0.shape != nil }.map(\.title) == ["5h", "Weekly"])
+}
+
 @Test func localDrawerHasTheServersTheirModelsAndTheCost() throws {
     let lines = usageProviders(try snapshot().quotas, now: now, bundle: english.bundle, locale: english.locale)[3].accounts[0].lines
     #expect(lines.map(\.title) == ["LM Studio", "Ollama", "$0 local compute"])

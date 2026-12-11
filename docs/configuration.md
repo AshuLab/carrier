@@ -252,11 +252,12 @@ A file that does not match stops the engine's start, is refused by `carrier relo
 
 The strict schema is why the host's hello lists `textGenerators`: a `carrier` that does not list it refuses a file with these keys, so the Mac app writes them only while it is there.
 
-The chat host calls the generator in use to write session titles, in three cases:
+A session's title is, from first to last, the person's (Rename), the one its provider gives (Claude and Antigravity do, in their first turn; Codex does not), the generator's and the first line of the first message ([0069](adr/agents/0069-a-session-takes-the-title-its-provider-gives-before-the-one-the-text-generator-writes.md)).
+The chat host calls the generator in use to write the titles the provider does not give, in three cases:
 
 - Automatically, in the background, when the first turn of a session ends well: the title comes from the first message and the first reply, and the person never waits for it.
   A session started by a delegation (a child) keeps its own title.
-  An automatic title only replaces a first-line title, so a title the person set with Rename is never replaced and a generated title is not rewritten by the next turn.
+  An automatic title only replaces a first-line title, so a title the person set with Rename or the provider gave is never replaced and a generated title is not rewritten by the next turn.
   When the call fails, the title stays as it was, the cause goes to the log without any notice in the session, and the session tries again at the end of its next turn while its title is still the first line.
 - When the person asks for one session (Regenerate title in a session's menu, the `regenerateTitle` request): the new title replaces whatever the title is, a renamed one included, and the request answers it.
 - For the earlier sessions (the `regenerateTitles` request, "Titles of earlier sessions" in Providers): in the background and one session at a time, for every session of the list and of the archive whose title is still the first line, children left out.

@@ -1,5 +1,6 @@
 import AppKit
 import CarrierCore
+import CarrierUI
 import SwiftUI
 
 extension NSAttributedString.Key {
@@ -14,14 +15,23 @@ extension NSAttributedString.Key {
 /// Selectable text that draws its chips with round corners and keeps the indentation of its lists: what `Text` does neither of for text that can be selected.
 struct MarkdownText: NSViewRepresentable {
     let text: NSAttributedString
+    /// Takes only the width its text needs, up to the width offered (a bubble that is as wide as what it says); by default, all of it.
+    var hugs = false
+    var openSession: (String) -> Void = { _ in }
 
     func makeNSView(context: Context) -> MarkdownTextView { .make() }
 
-    func updateNSView(_ view: MarkdownTextView, context: Context) { view.show(text) }
+    func updateNSView(_ view: MarkdownTextView, context: Context) {
+        view.openSession = openSession
+        view.show(text)
+    }
 
     /// All the width offered, and the height the text takes in it; with none offered (a table asking how wide a cell is) the width of its longest line.
     func sizeThatFits(_ proposal: ProposedViewSize, nsView: MarkdownTextView, context: Context) -> CGSize? {
-        nsView.fitting(width: proposal.width.flatMap { $0.isFinite ? max($0, 20) : nil })
+        let offered = proposal.width.flatMap { $0.isFinite ? max($0, 20) : nil }
+        guard hugs else { return nsView.fitting(width: offered) }
+        let natural = nsView.fitting(width: nil).width
+        return nsView.fitting(width: offered.map { min($0, natural) } ?? natural)
     }
 }
 
@@ -29,6 +39,7 @@ final class MarkdownTextView: NSTextView {
     /// Held here: a text view built over its own container does not keep the storage.
     private var storage: NSTextStorage?
     private var measured: (width: CGFloat?, size: CGSize)?
+    var openSession: (String) -> Void = { _ in }
 
     static func make() -> MarkdownTextView {
         let storage = NSTextStorage()
@@ -83,7 +94,11 @@ final class MarkdownTextView: NSTextView {
         guard let storage else { return "" }
         var words = ""
         storage.enumerateAttribute(.ornament, in: selectedRange()) { ornament, range, _ in
-            if ornament == nil { words += (storage.string as NSString).substring(with: range) }
+            guard ornament == nil else { return }
+            // a pill of a sent message is the `/name` it stands for
+            storage.enumerateAttribute(.attachment, in: range) { attached, part, _ in
+                words += (attached as? PillAttachment)?.plainText ?? (storage.string as NSString).substring(with: part)
+            }
         }
         return words.replacingOccurrences(of: "\u{2028}", with: "\n")
     }
@@ -92,9 +107,19 @@ final class MarkdownTextView: NSTextView {
         type == .string || type.rawValue == "NSStringPboardType" ? pboard.setString(selectedWords, forType: type) : super.writeSelection(to: pboard, type: type)
     }
 
-    /// Only a web address opens: the agent wrote it.
+    /// A web address opens in the browser; a file of this Mac is shown in Finder; a session's tag opens the session.
     override func clicked(onLink link: Any, at charIndex: Int) {
-        if let url = browserURL((link as? URL)?.absoluteString ?? link as? String ?? "") { NSWorkspace.shared.open(url) }
+        if let url = link as? URL, let id = sessionOfLink(url) {
+            openSession(id)
+        } else if let url = link as? URL, url.isFileURL {
+            // a file the agent named: shown in Finder, or opened with ⌘ when it is a kind that cannot run (`fileClick`)
+            switch fileClick(url, command: NSEvent.modifierFlags.contains(.command)) {
+            case .reveal: NSWorkspace.shared.activateFileViewerSelecting([url])
+            case .open: NSWorkspace.shared.open(url)
+            }
+        } else if let url = browserURL((link as? URL)?.absoluteString ?? link as? String ?? "") {
+            NSWorkspace.shared.open(url)
+        }
     }
 
     override func updateTrackingAreas() {
@@ -131,8 +156,10 @@ final class MarkdownTextView: NSTextView {
     }
 }
 
-private final class ChipLayoutManager: NSLayoutManager {
+final class ChipLayoutManager: NSLayoutManager {
     var hovered: NSRange?
+    /// The button of a block's opening line under the pointer, drawn lit.
+    var hoveredControl: BlockControl?
 
     override func drawBackground(forGlyphRange glyphs: NSRange, at origin: NSPoint) {
         // the boxes first: the selection is drawn by `super` and has to stay over them
@@ -159,6 +186,30 @@ private final class ChipLayoutManager: NSLayoutManager {
                 }
             }
         }
+        drawBlocks(forGlyphRange: glyphs, at: origin)
         super.drawBackground(forGlyphRange: glyphs, at: origin)
+    }
+
+    /// The blocks of code of the message box: a box the width of the text behind all the lines of a block, and the name of its language, with a chevron, on its first.
+    private func drawBlocks(forGlyphRange glyphs: NSRange, at origin: NSPoint) {
+        guard let textStorage, let container = textContainers.first else { return }
+        let characters = characterRange(forGlyphRange: glyphs, actualGlyphRange: nil)
+        textStorage.enumerateAttribute(.blockFill, in: characters) { value, range, _ in
+            guard let fill = value as? NSColor else { return }
+            let covered = glyphRange(forCharacterRange: range, actualCharacterRange: nil)
+            guard covered.length > 0 else { return }
+            let first = lineFragmentRect(forGlyphAt: covered.location, effectiveRange: nil)
+            let last = lineFragmentRect(forGlyphAt: NSMaxRange(covered) - 1, effectiveRange: nil)
+            let box = NSRect(x: 0, y: first.minY, width: container.size.width, height: min(last.maxY, last.minY + CodeBlockStyle.footerCovered) - first.minY).offsetBy(dx: origin.x, dy: origin.y)
+            fill.setFill()
+            NSBezierPath(roundedRect: box, xRadius: 8, yRadius: 8).fill()
+        }
+        textStorage.enumerateAttribute(.blockLabel, in: characters) { value, range, _ in
+            guard let label = value as? BlockLabel else { return }
+            let covered = glyphRange(forCharacterRange: range, actualCharacterRange: nil)
+            guard covered.length > 0 else { return }
+            let line = lineFragmentRect(forGlyphAt: covered.location, effectiveRange: nil).offsetBy(dx: origin.x, dy: origin.y)
+            CodeBlockHeader.draw(label, in: line, hovering: hoveredControl, at: range.location)
+        }
     }
 }

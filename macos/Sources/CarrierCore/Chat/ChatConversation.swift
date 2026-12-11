@@ -60,8 +60,7 @@ public func rowMentions(_ events: [ChatEvent]) -> [String: RowMention] {
     public internal(set) var working = false
     /// The message typed while the agent answered: one at a time, sent when the turn ends.
     public internal(set) var queued: String? { didSet { if queued != oldValue { keepUnsent() } } }
-    /// The long texts pasted into the box and the files dropped on it, which go with the next message; kept like the draft.
-    public var pastes: [PastedEntry] = [] { didSet { if pastes != oldValue { keepUnsent() } } }
+    /// The files dropped on the box, which go with the next message; kept like the draft.
     public var files: [AttachedFile] = [] { didSet { if files != oldValue { keepUnsent() } } }
     public var picked: [MessageReference] = [] { didSet { if picked != oldValue { keepUnsent() } } }
     /// What the messages and notices name, by the id of their row.
@@ -116,6 +115,8 @@ public func rowMentions(_ events: [ChatEvent]) -> [String: RowMention] {
     @ObservationIgnored var closedSince: Date?
     @ObservationIgnored let folderExists: (String) -> Bool
     @ObservationIgnored public internal(set) var baseFolder: String?
+    /// The folder the session's agent runs in, where the files it names are (a worktree's own); nil until the host says.
+    public internal(set) var folder: String?
     @ObservationIgnored var known = true
     @ObservationIgnored var preparingSession = false
     /// A worktree folder that comes back for a session that exists: the host reports the preparation as running while its actions run, though the session is not `preparing`.
@@ -237,13 +238,12 @@ public func rowMentions(_ events: [ChatEvent]) -> [String: RowMention] {
         savedAgent = agent
         draft = memory.loadDraft(sessionId)
         let kept = memory.loadUnsent(sessionId)
-        pastes = kept.pastes.map { PastedEntry(text: $0) }
         files = kept.files
         picked = kept.references
         queued = kept.queued
     }
 
-    private func keepUnsent() { memory.saveUnsent(sessionId, Unsent(pastes: pastes.map(\.text), files: files, queued: queued, references: picked)) }
+    private func keepUnsent() { memory.saveUnsent(sessionId, Unsent(files: files, queued: queued, references: picked)) }
 
     /// Polls until the task is cancelled or `sleep` throws, as often as who is looking and what the agent is doing call for.
     /// These `events` are what keeps the session awake in the host, which closes an idle one that no request names for ten minutes: the wait must stay well under half of that.

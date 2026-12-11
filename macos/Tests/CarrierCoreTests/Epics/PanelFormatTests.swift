@@ -117,9 +117,29 @@ private func fixture() throws -> PanelSnapshot { try decodeSnapshot(Data(content
     #expect(PasteSummary("a\n\nb\n", bundle: english.bundle, locale: english.locale).stats == "5 chars · 4 lines · ~2 tokens")
 }
 
-@Test func aPastedEntryKeepsItsSummaryInStepWithItsText() {
-    var entry = PastedEntry(text: "one line")
-    #expect(entry.summary.lines == 1)
-    entry.text = "one\ntwo\nthree"
-    #expect(entry.summary == PasteSummary("one\ntwo\nthree") && entry.summary.lines == 3)
+@Test func theBlocksOfATextAreFoundWhereTheyAreWithTheirRanges() {
+    let text = "before\n" + pastedBlock("one\ntwo") + "\nbetween\n" + pastedBlock("three") + "\nafter"
+    let blocks = pastedBlocks(in: text)
+    #expect(blocks.map(\.text) == ["one\ntwo", "three"])
+    #expect(blocks.map { (text as NSString).substring(with: $0.range) } == [pastedBlock("one\ntwo"), pastedBlock("three")])
+    // not closed, not alone on its line and an ordinary fence are no block
+    #expect(pastedBlocks(in: "hi\n```pasted\nnever closed").isEmpty)
+    #expect(pastedBlocks(in: "hi ```pasted\nx\n```").isEmpty)
+    #expect(pastedBlocks(in: "```swift\nlet a = 1\n```").isEmpty)
+    #expect(pastedBlocks(in: "no blocks").isEmpty)
+}
+
+@Test func theRangesCountInUTF16UnitsSoTheyFitATextWithEmojiBeforeIt() {
+    let text = "👍 ok\n" + pastedBlock("x")
+    let block = pastedBlocks(in: text)[0]
+    #expect((text as NSString).substring(with: block.range) == pastedBlock("x"))
+}
+
+@Test func aMessageIsItsPiecesInTheOrderTheyWereWritten() {
+    let log = "line 1\nline 2"
+    let text = "look at this:\n" + pastedBlock(log) + "\nand then\n" + pastedBlock("second") + "\n"
+    #expect(messageParts(text) == [.typed("look at this:"), .pasted(log), .typed("and then"), .pasted("second")])
+    #expect(messageParts(pastedBlock(log) + "\nafter") == [.pasted(log), .typed("after")])
+    #expect(messageParts("only words") == [.typed("only words")])
+    #expect(messageParts("  \n").isEmpty)
 }

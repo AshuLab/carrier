@@ -14,7 +14,7 @@ const noItem = () => new ChatRefused('history.noItem', 'There is no such item');
 const textOf = (event: StoredEvent, status: Record<string, 'ok' | 'err'>) =>
   event.kind === 'tool_start' ? `${String(event.data.tool)}${typeof event.data.arg === 'string' && event.data.arg !== '' ? ` ${event.data.arg}` : ''} (${status[String(event.data.callId)] ?? 'running'})` : String(event.data.text ?? '');
 
-/** The stored events of the calling session, so an agent that took over from another can read what came before; also those of its children or its parent, and of a session it reaches (ADR 0069), and nothing else. */
+/** The stored events of the calling session, so an agent that took over from another can read what came before; also those of its children or its parent, and of a session it reaches (ADR 0070), and nothing else. */
 export const history = defineTool({
   name: 'history',
   description:

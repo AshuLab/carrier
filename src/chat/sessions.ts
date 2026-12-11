@@ -117,7 +117,7 @@ export type PendingApproval = { approvalId: string; tool: string; arg?: string; 
 
 /** A turn in progress: when it began, its own tool calls, whether anything ran in it (its subagents' too), the shell commands still running by call id, and the ones that ended well. */
 type Turn = {
-  /** Whether a message of the person opened it: only then may the agent create, write to or stop a session (ADR 0070). */
+  /** Whether a message of the person opened it: only then may the agent create, write to or stop a session (ADR 0071). */
   byPerson: boolean;
   startedAt: number; toolCalls: number; acted: boolean; shell: Map<string, string>; commands: string[] };
 type Live = {
@@ -446,13 +446,13 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     workspace: workspaceKind === 'worktree' ? { kind: 'worktree', branch: worktreeBranch!, from: worktreeFrom!, base: worktreeBase!, path: worktreePath! } : { kind: 'folder' },
   });
 
-  /** What a list says of how a session went: the words its agent last wrote, not a subagent's (one line, already redacted as stored), the turns that finished and the model of the last. */
+  /** What a list says of how a session went: the words its agent last wrote, not a subagent's (one line, already redacted as stored), the turns that finished, the model of the last and how it ended (`ok`, `interrupted` or `error`; null before any), which is how a client knows an idle session stopped on a failure. */
   const activity = (sessionId: string) => {
     const message = db.select({ data: chatEvents.data }).from(chatEvents).where(and(eq(chatEvents.sessionId, sessionId), eq(chatEvents.kind, 'assistant'), sql`json_extract(${chatEvents.data}, '$.parentCallId') is null`)).orderBy(desc(chatEvents.id)).limit(1).get();
     const turns = db.select({ n: count() }).from(chatTurns).where(eq(chatTurns.sessionId, sessionId)).get()?.n ?? 0;
-    const last = db.select({ model: chatTurns.model }).from(chatTurns).where(eq(chatTurns.sessionId, sessionId)).orderBy(desc(chatTurns.id)).limit(1).get();
+    const last = db.select({ model: chatTurns.model, outcome: chatTurns.outcome }).from(chatTurns).where(eq(chatTurns.sessionId, sessionId)).orderBy(desc(chatTurns.id)).limit(1).get();
     const text = message?.data.text;
-    return { lastMessage: typeof text === 'string' && text.trim() !== '' ? previewOf(text) : null, turns, model: last?.model ?? null };
+    return { lastMessage: typeof text === 'string' && text.trim() !== '' ? previewOf(text) : null, turns, model: last?.model ?? null, lastOutcome: last?.outcome ?? null };
   };
 
   /** The first message of a session, as stored (redacted and bounded): what its title is written from and what the legacy rule compares. */
@@ -498,7 +498,21 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     }
   };
   /**
-   * Titles a session in the background after a turn ends well: never a child, never over a renamed or already generated title,
+   * The title the agent's provider gave the conversation goes over the first line and over an earlier one of the provider's, so that the order is the
+   * person's, the provider's, the text generator's and the first line. Never over a generated title (the generator ran, or the person asked it to
+   * write one again) or a renamed one, and never on a child.
+   */
+  const takeProviderTitle = (sessionId: string, title: string) => {
+    const found = db.select().from(sessions).where(eq(sessions.id, sessionId)).get();
+    if (found === undefined || found.parentSessionId !== null) return;
+    const source = titleSourceOf(found);
+    if (source !== 'first_line' && source !== 'provider') return;
+    const named = titleOf(title);
+    if (named === '' || (source === 'provider' && named === found.title)) return;
+    db.update(sessions).set({ title: named, titleSource: 'provider' }).where(eq(sessions.id, sessionId)).run();
+  };
+  /**
+   * Titles a session in the background after a turn ends well: never a child, never over a renamed, provider or already generated title,
    * never when there is no reply yet, and never failing or delaying the session.
    */
   const autoTitle = async (sessionId: string) => {
@@ -678,6 +692,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       touch(sessionId, live, 'working');
     }
     if (event.kind === 'delta') return void (live.streaming += event.text);
+    if (event.kind === 'title') return void takeProviderTitle(sessionId, event.title);
     if (event.kind === 'turn_start') {
       // the SDK answers a subagent that ended after the turn did: no message opened this turn, so open it here, or its `turn_end` is dropped and the session shows idle while it runs
       live.cancelFollowUp?.();
@@ -1535,7 +1550,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     });
   }
 
-  // ---- the other sessions an agent can reach (ADR 0069, 0070) ----
+  // ---- the other sessions an agent can reach (ADR 0070, 0071) ----
 
   const titleNow = (sessionId: string) => db.select({ title: sessions.title }).from(sessions).where(eq(sessions.id, sessionId)).get()?.title || 'Untitled';
   const reachesOf = (sessionId: string) => row(sessionId).reaches ?? [];
@@ -1569,7 +1584,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       .map((found) => ({ id: found.id, title: found.title || 'Untitled', repository: basename(found.worktreeBase ?? found.folder), agent: found.agent, state: lives.get(found.id)?.state ?? found.state, reachable: reaches.has(found.id) }));
   }
 
-  /** The level of the session that asks to create, write or stop, refused where ADR 0070 does. */
+  /** The level of the session that asks to create, write or stop, refused where ADR 0071 does. */
   const actingLevel = (callerId: string): Level => {
     const caller = row(callerId);
     if (caller.parentSessionId !== null) throw new ChatRefused('session.drive.child', 'A child session cannot create or drive sessions');
@@ -1629,7 +1644,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     await api.resume({ sessionId });
   }
 
-  /** Sends the caller's message to a session it reaches, which runs it at the lower of the two levels (ADR 0070). */
+  /** Sends the caller's message to a session it reaches, which runs it at the lower of the two levels (ADR 0071). */
   async function sendToSession(callerId: string, targetId: string, { message, requestId }: { message: string; requestId?: string }): Promise<{ sent: true }> {
     const level = actingLevel(callerId);
     let target = reachable(callerId, targetId);
@@ -1800,7 +1815,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       },
     },
 
-    /** The rows, each with `lastMessage`, `turns` and `model` (see `activity`), `diff` (lines added and removed, null when none or not yet read) and `background` (what the agent waits for after its turn ended: `{ id, kind, description, startedAt }` each; empty when nothing) and `pr` (its pull request: `repo`, `number`, `url`, `state` and `checks`; null while none is known; see `session-data.ts`), `kept` (spared by the clock for unsaved work, only while it is due under the current ages) and `deleteAt` (when the clock deletes it, in ms; null unless archived, with both ages set and not kept). */
+    /** The rows, each with `lastMessage`, `turns`, `model` and `lastOutcome` (see `activity`), `diff` (lines added and removed, null when none or not yet read) and `background` (what the agent waits for after its turn ended: `{ id, kind, description, startedAt }` each; empty when nothing) and `pr` (its pull request: `repo`, `number`, `url`, `state` and `checks`; null while none is known; see `session-data.ts`), `kept` (spared by the clock for unsaved work, only while it is due under the current ages) and `deleteAt` (when the clock deletes it, in ms; null unless archived, with both ages set and not kept). */
     list: ({ archived = false }: { archived?: boolean }) => {
       const { archiveAfterDays, deleteAfterDays } = ages();
       const found = db.select().from(sessions).where(and(eq(sessions.archived, archived), isNull(sessions.parentSessionId))).orderBy(desc(sessions.lastActiveAt)).all();
@@ -2075,7 +2090,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       const invoked = command === undefined ? undefined : live.conversation.commands.find((candidate) => candidate.id === command);
       if (command !== undefined && invoked === undefined) throw new ChatRefused('session.command.unknown', 'This session does not list that command');
       checkReferences(sessionId, references);
-      // a message from another session had its permission lowered, and the person writing gives it its own back (ADR 0070). Not under work that is
+      // a message from another session had its permission lowered, and the person writing gives it its own back (ADR 0071). Not under work that is
       // still running in the background, which closing would end: that message runs lowered too.
       if (current.ownOptions !== null && live.tasks.size === 0 && live.background.length === 0) {
         return reopenWith(sessionId, current.ownOptions, null).then(() => api.send({ sessionId, text: written, command, references }));

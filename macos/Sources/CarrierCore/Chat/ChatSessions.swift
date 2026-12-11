@@ -24,7 +24,9 @@ public func sessionRows(_ sessions: [ChatSession], bundle: Bundle? = nil, locale
             kept: session.kept, deleteAt: session.deleteAt.map { Date(timeIntervalSince1970: Double($0) / 1000) },
             lastMessage: session.lastMessage, turns: session.turns, model: session.model, reportsActivity: session.reportsActivity,
             asleep: session.live == false && session.state != .preparing,
-            diff: session.diff, pullRequest: session.pullRequest, background: session.background
+            diff: session.diff, pullRequest: session.pullRequest, background: session.background,
+            failure: state == .idle ? (session.preparation == .failed ? .preparation : session.lastOutcome == .error ? .turn : nil) : nil,
+            childrenWaiting: session.children.filter(\.needsPerson).count
         )
     }
 }

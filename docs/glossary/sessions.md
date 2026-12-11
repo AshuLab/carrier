@@ -52,7 +52,7 @@ _Avoid_: subagent (a Claude agent inside an execution, with no session of its ow
 It starts child sessions and moves nothing out of the parent.
 _Avoid_: failover, subagent call, handover (the parent keeps the session).
 
-**Session reference** - The `#` in a message of the person that names another session. It holds that session's id, shows its current title, and is what lets the agent read and drive it ([0069](../adr/sessions/0069-an-agent-reaches-another-session-only-when-the-person-named-it.md)).
+**Session reference** - The `#` in a message of the person that names another session. It holds that session's id, shows its current title, and is what lets the agent read and drive it ([0070](../adr/sessions/0070-an-agent-reaches-another-session-only-when-the-person-named-it.md)).
 _Avoid_: mention (an `@` names an account), link, tag.
 
 **Permission level** - Carrier's scale of four steps for what a chat session may do, from reading only to Claude's `auto`, on which the options of each harness sit (Claude's permission modes, Codex's sandbox and approval policy).

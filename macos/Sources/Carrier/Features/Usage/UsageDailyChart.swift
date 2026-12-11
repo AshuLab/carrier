@@ -15,12 +15,15 @@ struct DailyChart: View {
     @State private var hovered: String?
     @State private var pinned: String?
 
+    /// What the horizontal axis is: days, or hours in the last 24.
+    private var axisName: String { bars.first?.hourly == true ? Copy.usageChartHour() : Copy.usageChartDay() }
+
     private var shown: UsageBar? { bars.first { $0.label == (pinned ?? hovered) } }
 
     // Its own function, with the plotted values typed, so the compiler has one small expression to solve.
     @ChartContentBuilder
     private func segmentMark(_ bar: UsageBar, _ segment: UsageSegment, _ valueName: String) -> some ChartContent {
-        let day: PlottableValue<String> = .value(Copy.usageChartDay(), bar.label)
+        let day: PlottableValue<String> = .value(axisName, bar.label)
         let amount: PlottableValue<Double> = .value(valueName, segment.value)
         let provider: PlottableValue<String> = .value(Copy.usageFilterProvider(), usageProviderTitle(segment.provider))
         let dimmed: Bool = shown != nil && shown?.id != bar.id
@@ -38,7 +41,7 @@ struct DailyChart: View {
     /// A day with nothing used: a low grey stub, so it reads as "no use" and not as a missing day.
     @ChartContentBuilder
     private func quietMark(_ bar: UsageBar, floor: Double) -> some ChartContent {
-        let day: PlottableValue<String> = .value(Copy.usageChartDay(), bar.label)
+        let day: PlottableValue<String> = .value(axisName, bar.label)
         let level: PlottableValue<Double> = .value(Copy.usageChartNoUse(), floor)
         BarMark(x: day, y: level).foregroundStyle(Color.primary.opacity(0.16)).accessibilityLabel(Copy.usageChartDayNoUse(day: bar.label))
     }
@@ -57,7 +60,7 @@ struct DailyChart: View {
                 if bar.total == 0 { quietMark(bar, floor: floor) }
             }
             if let shown {
-                RuleMark(x: .value(Copy.usageChartDay(), shown.label)).foregroundStyle(Color.secondary.opacity(0.25))
+                RuleMark(x: .value(axisName, shown.label)).foregroundStyle(Color.secondary.opacity(0.25))
             }
         }
         // every day has its column, with or without marks: the axis only knows the days that have one
@@ -88,7 +91,7 @@ struct DailyChart: View {
             }
         }
         .frame(height: 220)
-        .accessibilityLabel(Copy.usageChartLabel(metric: metric == .cost ? .cost : .tokens))
+        .accessibilityLabel(bars.first?.hourly == true ? Copy.usageChartLabelHourly(metric: metric == .cost ? .cost : .tokens) : Copy.usageChartLabel(metric: metric == .cost ? .cost : .tokens))
     }
 
     /// The tooltip beside the hovered day, on the side with more room. It is a view of the overlay and not a chart annotation: an annotation

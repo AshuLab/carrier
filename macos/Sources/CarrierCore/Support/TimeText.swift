@@ -70,6 +70,14 @@ public func timeText(_ date: Date, now: Date, format: TimeFormat = .stored(), bu
     timeText(date, now: now, style: format.style, hours: format.hours, locale: format.locale, timeZone: format.timeZone, bundle: bundle)
 }
 
+/// A time that stands alone beside other figures, such as the one under a message next to how long the turn took: a relative one says "2m ago" so it
+/// is not read as a duration ("now" stays "now"), a clock one is the same as `timeText`.
+public func timeTextWithAgo(_ date: Date, now: Date, format: TimeFormat = .stored(), bundle: Bundle? = nil) -> String {
+    let text = timeText(date, now: now, format: format, bundle: bundle)
+    guard format.style == .relative, now.timeIntervalSince(date) >= 60 else { return text }
+    return Copy.timeAgo(duration: text, bundle: bundle, locale: format.locale)
+}
+
 /// The time of day alone, for a range ("14:02–14:09") that is a clock whatever the Time format says.
 public func clockTime(_ date: Date, hours: ClockHours, locale: Locale, timeZone: TimeZone = .current) -> String {
     // `hourCycle` is in the key: when the person changes "24-hour time" in the system with no change of region, `.system` is not stale

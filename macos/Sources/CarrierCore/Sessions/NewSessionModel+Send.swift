@@ -4,7 +4,7 @@ import Observation
 extension NewSessionModel {
     public var canSend: Bool { canSendWithText && text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false }
 
-    /// Whether everything but the text is ready: a long text pasted into the box is the message when there is none typed.
+    /// Whether everything but the text is ready.
     public var canSendWithText: Bool {
         guard folder != nil, hostOlder == false, agents.contains(where: { $0.name == agent && $0.available }), sending == false else { return false }
         guard worktree else { return true }

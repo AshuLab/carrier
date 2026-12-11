@@ -51,7 +51,7 @@ struct ConsumptionSection: View {
                     selection: $store.metric
                 )
                 .accessibilityLabel(Copy.usageFilterMetric())
-                SegmentedChoice(options: [7, 14, 30, 90].map { ($0, Copy.usageRangeDays(days: $0), nil) }, selection: $store.days).accessibilityLabel(Copy.usageFilterRange())
+                SegmentedChoice(options: [1, 7, 14, 30, 90].map { ($0, $0 == 1 ? Copy.usageRangeHours(hours: 24) : Copy.usageRangeDays(days: $0), nil) }, selection: $store.days).accessibilityLabel(Copy.usageFilterRange())
             }
             ChoicePopUp(
                 label: Copy.usageFilterProvider(),
@@ -103,16 +103,16 @@ struct ConsumptionSection: View {
         let bars = usageBars(snapshot, metric: store.metric)
         return SettingsTabCard {
             VStack(alignment: .leading, spacing: Tokens.Space.s8) {
-                Text(Copy.usageChartTitle(metric: store.metric == .cost ? .cost : .tokens)).sectionLabel()
+                Text(store.days == 1 ? Copy.usageChartTitleHourly(metric: store.metric == .cost ? .cost : .tokens) : Copy.usageChartTitle(metric: store.metric == .cost ? .cost : .tokens)).sectionLabel()
                 if usageIsEmpty(snapshot) {
                     if store.hasActiveFilters {
                         EmptyStateView(
-                            icon: .chartBar, title: Copy.usageNoMatchTitle(), line: Copy.usageNoMatchLine(days: store.days),
+                            icon: .chartBar, title: Copy.usageNoMatchTitle(), line: store.days == 1 ? Copy.usageNoMatchLineHours() : Copy.usageNoMatchLine(days: store.days),
                             action: (Copy.usageClearFilters(), { store.clearFilters(); reload() }), actionIcon: .close
                         )
                         .frame(minHeight: 220)
                     } else {
-                        EmptyStateView(icon: .chartBar, title: Copy.usageNoUsageTitle(days: store.days), line: Copy.usageNoUsageLine())
+                        EmptyStateView(icon: .chartBar, title: store.days == 1 ? Copy.usageNoUsageTitleHours() : Copy.usageNoUsageTitle(days: store.days), line: Copy.usageNoUsageLine())
                             .frame(minHeight: 220)
                     }
                 } else if bars.contains(where: { $0.total > 0 }) {

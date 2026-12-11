@@ -37,7 +37,8 @@ A status that names a later record means that record changed part or all of this
 - [0014](agents/0014-an-epic-chooses-its-agent-option-per-role-and-failover-is-opt-in.md) - An epic chooses its agent option per role, and failover is opt-in (accepted; the choice at the start of an epic and the shape of failover are superseded by [0021](agents/0021-an-epic-starts-on-its-three-roles-and-a-roles-failover-chain-names-a-provider-and-a-model.md))
 - [0020](agents/0020-accounts-live-in-a-file-both-processes-read.md) - Accounts live in a file both processes read (accepted; its `enabled` key is superseded by [0021](agents/0021-an-epic-starts-on-its-three-roles-and-a-roles-failover-chain-names-a-provider-and-a-model.md))
 - [0021](agents/0021-an-epic-starts-on-its-three-roles-and-a-roles-failover-chain-names-a-provider-and-a-model.md) - An epic starts on its three roles, and a role's failover chain names a provider and a model (accepted)
-- [0038](agents/0038-a-text-generator-is-declared-in-providers-json-and-the-chat-host-writes-session-titles-with-it.md) - A text generator is declared in `providers.json`, and the chat host writes session titles with it (proposed)
+- [0038](agents/0038-a-text-generator-is-declared-in-providers-json-and-the-chat-host-writes-session-titles-with-it.md) - A text generator is declared in `providers.json`, and the chat host writes session titles with it (proposed; amended by [0069](agents/0069-a-session-takes-the-title-its-provider-gives-before-the-one-the-text-generator-writes.md) (the provider's title comes first))
+- [0069](agents/0069-a-session-takes-the-title-its-provider-gives-before-the-one-the-text-generator-writes.md) - A session takes the title its provider gives before the one the text generator writes (proposed; amends [0038](agents/0038-a-text-generator-is-declared-in-providers-json-and-the-chat-host-writes-session-titles-with-it.md))
 - [0050](agents/0050-one-authentication-signal-is-a-technical-failure-of-its-epic-and-a-profile-stops-when-it-repeats.md) - One authentication signal is a technical failure of its epic, and a profile stops when it repeats (accepted)
 
 ## config
@@ -59,8 +60,8 @@ A status that names a later record means that record changed part or all of this
 - [0036](sessions/0036-a-session-delegates-in-every-mode-and-a-child-runs-at-its-parents-permission-level.md) - A session delegates in every mode, and a child runs at its parent's permission level (accepted)
 - [0056](sessions/0056-a-session-is-working-only-while-the-model-acts-and-a-background-process-does-not-hold-it.md) - A session is working only while the model acts, and a background process does not hold it (proposed)
 - [0068](sessions/0068-a-fork-starts-from-the-end-of-a-turn-and-brings-the-files-of-that-turn-from-a-snapshot-kept-in-git.md) - A fork starts from the end of a turn and brings the files of that turn from a snapshot kept in git (proposed)
-- [0069](sessions/0069-an-agent-reaches-another-session-only-when-the-person-named-it.md) - An agent reaches another session only when the person named it (proposed)
-- [0070](sessions/0070-a-session-an-agent-drives-never-does-more-than-the-agent-could.md) - A session an agent drives never does more than the agent could (proposed)
+- [0070](sessions/0070-an-agent-reaches-another-session-only-when-the-person-named-it.md) - An agent reaches another session only when the person named it (proposed)
+- [0071](sessions/0071-a-session-an-agent-drives-never-does-more-than-the-agent-could.md) - A session an agent drives never does more than the agent could (proposed)
 
 ## projects
 

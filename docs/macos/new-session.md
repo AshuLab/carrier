@@ -73,7 +73,7 @@ The send steps card has "Bring the latest `origin/<name>`" before "Create a bran
 A repository from GitHub has its own step that fetches or clones, so it does not get that one, and an older host (its hello lacks `worktreeStart`) does not fetch a folder, so it does not either.
 A host whose hello lacks `worktreeStart` takes no `startFrom`: a Remote choice is sent as `branch: origin/<name>`, as the app always could, and a Local one as `branch: <name>` (`worktreeRequest`; `NewSessionTests`).
 A repository that is not on this Mac yet has no local side: no tabs, the two sections it always had, and a plan with no `startFrom`.
-The sheet of a session in the person's own folder (`browsing`) is not changed, and neither is its pick.
+The sheet of a session in the person's own folder (`browsing`, no worktree) has the same two tabs and the same rows, so the experience is one; its pick is unchanged (the branch the folder is switched to, `origin/<name>` from the Remote tab), it opens on the side of the branch picked (Local when none was), and the tab it is left on is only the sheet's own, not the worktree's `chosenStart`.
 
 ## Choosing a project fetches it
 

@@ -15,6 +15,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- The branches of a folder you work in (no worktree) are listed in the Remote and Local tabs, as the picker of a new worktree has them, instead of two sections.
 - A long text pasted into the message box stays where you pasted it, between the words before and after it, instead of piling up over the text, and the message you sent shows them in that same order. A click on the card opens it to read and edit, and its × takes it out.
 - In Settings › Dictation › Sounds, each row reads sound, play button, switch, with the play button next to the sound it plays. Moving the Volume plays the Start sound at the new level, so it can be heard as it changes.
 - The Home page, which had nothing in it, is gone: no row in the sidebar, no Home in the View menu or the command palette, and ⌘1 is free. The window opens on a new session, and so does anywhere it did not know where to go.

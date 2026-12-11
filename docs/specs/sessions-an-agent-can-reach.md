@@ -133,6 +133,7 @@ These came out of the conversation with the owner and a clickable prototype, and
 - A message runs at the lower of the two levels. Running at the receiver's lets a session that only reads have another one write for it.
 - A notice, not a wake-up. The host would start turns while the person may be typing, which 0033 already turned down for children.
 - A busy session refuses. A queue can come later.
+- `history` is renamed `session_read`, to sit with `sessions`, `session_create`, `session_send` and `session_stop`. The app still reads the old name in transcripts already stored. The ADRs and specs written before keep saying `history`.
 - One pull request for all of it, built in one session. Three deliveries were proposed and turned down.
 
 ### Tools of the chat MCP
@@ -140,7 +141,7 @@ These came out of the conversation with the owner and a clickable prototype, and
 | Tool | Access level | What it does |
 | --- | --- | --- |
 | `sessions` | reads as the session | Lists id, title, repository, agent, state and whether this session can reach it |
-| `history` | reads as the session | As today, and also reads a reachable session |
+| `session_read` | reads as the session | Was `history`: reads this session, its parent or its children as before, and also a reachable one |
 | `session_create` | acts as the session | Takes the task, and optionally agent, model, effort and a request id |
 | `session_send` | acts as the session | Takes the session id, the message and a request id |
 | `session_stop` | acts as the session | Takes the session id |

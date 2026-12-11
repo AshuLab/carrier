@@ -136,8 +136,6 @@ github.repoNotFound||=repo:s
 github.timedOut||=
 github.unavailable||=
 github.unreachable||=
-history.noItem||=
-history.noSession||=
 project.cancelled|step|clone=|fetch=|other=
 project.chatConfigInvalid||=path:s problem:s
 project.clone.fileInvalid||=repo:s folder:s path:s problem:s
@@ -242,6 +240,8 @@ session.option.valueUnknown||=value:s option:s offers:s
 session.parentGone||=
 session.preparationUnfinished||=
 session.preparing|action|archive=|delete=|other=
+session.read.noItem||=
+session.read.noSession||=
 session.restoreActionFailed||=
 session.restoreCancelled||=
 session.resumedMeanwhile||=

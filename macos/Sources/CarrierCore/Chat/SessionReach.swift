@@ -22,14 +22,15 @@ public struct SessionReach: Equatable {
 
     private static let prefix = "mcp__carrier-chat__"
 
-    /// Nil for any other call, and for a `history` that reads the session itself.
+    /// Nil for any other call, and for a `session_read` that reads the session itself.
     init?(start event: ChatEvent) {
         guard let tool = event.tool, tool.hasPrefix(Self.prefix) else { return nil }
         let arg = event.arg ?? ""
         // the host cuts a long argument, so the JSON may not close: each field is read by itself
         let sessionId = jsonField("sessionId", in: arg)
         switch tool.dropFirst(Self.prefix.count) {
-        case "history":
+        // `history` is what this tool was called before, and what the transcripts already stored say
+        case "session_read", "history":
             guard sessionId != nil else { return nil }
             action = .read
         case "session_create": action = .created

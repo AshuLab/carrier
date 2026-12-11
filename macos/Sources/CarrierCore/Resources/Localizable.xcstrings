@@ -79952,40 +79952,6 @@
         }
       }
     },
-    "text.history.noItem": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "There is no such item"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No existe ese elemento"
-          }
-        }
-      }
-    },
-    "text.history.noSession": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "There is no such session"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No existe esa sesión"
-          }
-        }
-      }
-    },
     "text.project.cancelled.clone": {
       "extractionState": "manual",
       "localizations": {
@@ -82510,6 +82476,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Esta sesión se está preparando; espera a que termine"
+          }
+        }
+      }
+    },
+    "text.session.read.noItem": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There is no such item"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No existe ese elemento"
+          }
+        }
+      }
+    },
+    "text.session.read.noSession": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There is no such session"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No existe esa sesión"
           }
         }
       }

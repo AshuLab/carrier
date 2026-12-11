@@ -15,7 +15,7 @@ const tools = (child: boolean) =>
     '## Carrier tools',
     'The `carrier-chat` MCP server is Carrier\'s own. Ordinary coding tasks need none of it.',
     '- `capabilities`: this session (agent, model, folder) and whether git and gh are ready.',
-    '- `history`: the stored messages of this session, of one it delegated to or was delegated by, or of one the person named.',
+    '- `session_read`: the stored messages of this session, of one it delegated to or was delegated by, or of one the person named.',
     ...(child ? [] : ['- `sessions`, `session_create`, `session_send`, `session_stop`: the person\'s other sessions. You reach only the ones the person named (a message says `the session "…" (id …)`) and the ones you create. Only when the person asks.']),
     // a delegated session delegates no further
     ...(child ? [] : ['- `agents`, `delegate_start`, `delegate_wait`: hand a task to another agent and wait for its answer, when this session has them. Only when the person asks for other agents.', '- `delegate_list`, `delegate_cancel`: the agents this session handed a task to, and cutting one off.', '- A message that says `the agent "…" (model …, effort …)` is the person choosing who does that work: delegate to it, or create the session on it, with that model and effort.']),

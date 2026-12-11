@@ -28,7 +28,7 @@
       "ago": 895000,
       "kind": "tool_start",
       "callId": "r1",
-      "tool": "mcp__carrier-chat__history",
+      "tool": "mcp__carrier-chat__session_read",
       "arg": "{\"sessionId\": \"b4000000-0000-4000-8000-000000000008\"}"
     },
     {
@@ -37,7 +37,7 @@
       "ago": 890000,
       "kind": "tool_end",
       "callId": "r1",
-      "tool": "mcp__carrier-chat__history",
+      "tool": "mcp__carrier-chat__session_read",
       "status": "ok",
       "output": [
         "{\"events\": [{\"kind\": \"user\", \"text\": \"Draw the tables of the answer.\"}, {\"kind\": \"assistant\", \"text\": \"They are drawn natively, with a row per line.\"}, {\"kind\": \"user\", \"text\": \"And the diagrams?\"}, {\"kind\": \"assistant\", \"text\": \"A diagram that cannot be drawn stays as code.\"}]}"

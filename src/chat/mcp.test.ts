@@ -5,7 +5,7 @@ import { FakeClock } from '../orchestration/fake.ts';
 import { capabilities } from './mcp/capabilities.ts';
 import { agents } from './mcp/agents.ts';
 import { delegateStart, delegateWait } from './mcp/delegate.ts';
-import { history } from './mcp/history.ts';
+import { sessionRead } from './mcp/read.ts';
 import { delegationRefusal } from './levels.ts';
 import { defineTool, McpSessionRegistry, startMcpServer, type McpServer, type McpSessions, type StoredEvent } from './mcp.ts';
 import { ChatRefused } from './runner.ts';
@@ -292,7 +292,7 @@ test('capabilities is a readsAsSession tool that takes no arguments and answers 
   }
 });
 
-// ---- history ----
+// ---- session_read ----
 
 type Stored = StoredEvent & { sessionId: string };
 const longText = 'x'.repeat(9000);
@@ -327,15 +327,15 @@ const store: McpSessions = {
   toolStatuses: (_id, callIds) => Object.fromEntries(callIds.flatMap((c): [string, 'ok' | 'err'][] => (c === 'c1' ? [[c, 'ok']] : c === 'c3' ? [[c, 'err']] : []))),
 };
 
-test('history pages the messages view from the start to a null nextPosition, and filters before the limit', async () => {
-  const own = await startMcpServer({ registry, tools: [history], sessions: store });
+test('session_read pages the messages view from the start to a null nextPosition, and filters before the limit', async () => {
+  const own = await startMcpServer({ registry, tools: [sessionRead], sessions: store });
   try {
     const token = issue();
     const ask = async (args?: unknown) => {
-      const res = (await (await fetch(own.url, { method: 'POST', headers: { authorization: `Bearer ${token}` }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'history', ...(args !== undefined && { arguments: args }) } }) })).json()) as any;
+      const res = (await (await fetch(own.url, { method: 'POST', headers: { authorization: `Bearer ${token}` }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'session_read', ...(args !== undefined && { arguments: args }) } }) })).json()) as any;
       return { isError: res.result.isError as boolean, body: res.result.isError ? res.result.content[0].text : JSON.parse(res.result.content[0].text) };
     };
-    expect(history).toMatchObject({ name: 'history', access: 'readsAsSession' });
+    expect(sessionRead).toMatchObject({ name: 'session_read', access: 'readsAsSession' });
 
     const first = await ask();
     expect(first.body.events.map((e: any) => [e.position, e.id, e.kind])).toEqual([[1, '1', 'user'], [8, '8', 'assistant'], [9, '9', 'user']]);
@@ -356,17 +356,17 @@ test('history pages the messages view from the start to a null nextPosition, and
   }
 });
 
-test('history called with no arguments defaults to 40 events and pages via nextPosition until null', async () => {
+test('session_read called with no arguments defaults to 40 events and pages via nextPosition until null', async () => {
   const many: Stored[] = Array.from({ length: 45 }, (_, i) => ({ sessionId: 's1', position: i + 1, kind: i % 2 === 0 ? 'user' : 'assistant', data: { text: `msg-${i + 1}` } }));
   const own = await startMcpServer({
     registry,
-    tools: [history],
+    tools: [sessionRead],
     sessions: { ...store, storedEvents: (id, { after, kinds, limit }) => many.filter((e) => e.sessionId === id && e.position > after && kinds.includes(e.kind)).slice(0, limit) },
   });
   try {
     const token = issue();
     const ask = async (args?: unknown) => {
-      const res = (await (await fetch(own.url, { method: 'POST', headers: { authorization: `Bearer ${token}` }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'history', ...(args !== undefined && { arguments: args }) } }) })).json()) as any;
+      const res = (await (await fetch(own.url, { method: 'POST', headers: { authorization: `Bearer ${token}` }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'session_read', ...(args !== undefined && { arguments: args }) } }) })).json()) as any;
       return JSON.parse(res.result.content[0].text);
     };
     const first = await ask();
@@ -380,12 +380,12 @@ test('history called with no arguments defaults to 40 events and pages via nextP
   }
 });
 
-test('history activity lists a tool call as one line with no output and never reasoning, and a long item is read whole in parts', async () => {
-  const own = await startMcpServer({ registry, tools: [history], sessions: store });
+test('session_read activity lists a tool call as one line with no output and never reasoning, and a long item is read whole in parts', async () => {
+  const own = await startMcpServer({ registry, tools: [sessionRead], sessions: store });
   try {
     const token = issue();
     const ask = async (args?: unknown) => {
-      const res = (await (await fetch(own.url, { method: 'POST', headers: { authorization: `Bearer ${token}` }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'history', ...(args !== undefined && { arguments: args }) } }) })).json()) as any;
+      const res = (await (await fetch(own.url, { method: 'POST', headers: { authorization: `Bearer ${token}` }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'session_read', ...(args !== undefined && { arguments: args }) } }) })).json()) as any;
       return { isError: res.result.isError as boolean, body: res.result.isError ? res.result.content[0].text : JSON.parse(res.result.content[0].text) };
     };
     const activity = await ask({ view: 'activity' });
@@ -415,12 +415,12 @@ test('history activity lists a tool call as one line with no output and never re
   }
 });
 
-test('history refuses a bad limit, position, offset or type, and another session or another session\'s item with the words of one that does not exist', async () => {
-  const own = await startMcpServer({ registry, tools: [history], sessions: store });
+test('session_read refuses a bad limit, position, offset or type, and another session or another session\'s item with the words of one that does not exist', async () => {
+  const own = await startMcpServer({ registry, tools: [sessionRead], sessions: store });
   try {
     const token = issue();
     const ask = async (args?: unknown) => {
-      const res = (await (await fetch(own.url, { method: 'POST', headers: { authorization: `Bearer ${token}` }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'history', ...(args !== undefined && { arguments: args }) } }) })).json()) as any;
+      const res = (await (await fetch(own.url, { method: 'POST', headers: { authorization: `Bearer ${token}` }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'session_read', ...(args !== undefined && { arguments: args }) } }) })).json()) as any;
       return { isError: res.result.isError as boolean, text: res.result.content[0].text as string };
     };
     for (const bad of [{ limit: 0 }, { limit: 101 }, { limit: 1.5 }, { afterPosition: -2 }, { afterPosition: 0.5 }, { textOffset: 0 }, { textOffset: 3 }, { itemId: '8', textOffset: -1 }, { itemId: '8', textOffset: 1.5 }, { view: 'reasoning' }, { extra: 1 }]) {
@@ -645,11 +645,11 @@ test('a delegation tool is listed and callable only while the session may delega
   }
 });
 
-test('history reads a child for its parent and a parent for its child, and refuses any other session with the words of one that does not exist', async () => {
+test('session_read reads a child for its parent and a parent for its child, and refuses any other session with the words of one that does not exist', async () => {
   const family = (id: string, other: string) => (id === 's1' && other === 's2') || (id === 's2' && other === 's1'); // s1 is the parent of s2, s3 is a stranger
-  const own = await startMcpServer({ registry, tools: [history], sessions: { ...store, exists: () => true, related: family } });
+  const own = await startMcpServer({ registry, tools: [sessionRead], sessions: { ...store, exists: () => true, related: family } });
   try {
-    const ask = async (token: string, args: unknown) => (await (await fetch(own.url, { method: 'POST', headers: { authorization: `Bearer ${token}` }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'history', arguments: args } }) })).json()) as any;
+    const ask = async (token: string, args: unknown) => (await (await fetch(own.url, { method: 'POST', headers: { authorization: `Bearer ${token}` }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'session_read', arguments: args } }) })).json()) as any;
     const parent = issue(['read'], 's1');
     const child = issue(['read'], 's2', 'i2');
     expect((await ask(parent, { sessionId: 's2' })).result.content[0].text).toContain('not yours');

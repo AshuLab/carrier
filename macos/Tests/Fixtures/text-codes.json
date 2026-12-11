@@ -533,12 +533,6 @@
   "github.unreachable": {
     "params": {}
   },
-  "history.noItem": {
-    "params": {}
-  },
-  "history.noSession": {
-    "params": {}
-  },
   "project.cancelled": {
     "params": {
       "step": "clone"
@@ -990,6 +984,12 @@
     "params": {
       "action": "archive"
     }
+  },
+  "session.read.noItem": {
+    "params": {}
+  },
+  "session.read.noSession": {
+    "params": {}
   },
   "session.restoreActionFailed": {
     "params": {}

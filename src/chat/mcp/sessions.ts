@@ -12,7 +12,7 @@ export const sessionsList = defineTool({
   name: 'sessions',
   description:
     'Lists the person\'s other sessions, the most recently active first, each with its id, title, repository, agent, state (idle, working, waiting_approval or preparing) and reachable. ' +
-    'You can read (history), write to (session_send) and stop (session_stop) only a reachable one: one the person named with # in this conversation, or one you created. ' +
+    'You can read (session_read), write to (session_send) and stop (session_stop) only a reachable one: one the person named with # in this conversation, or one you created. ' +
     'To reach another, ask the person to name it with #.',
   access: 'readsAsSession',
   input: z.strictObject({}),
@@ -36,7 +36,7 @@ export const sessionSend = defineTool({
   name: 'session_send',
   description:
     'Sends a message to a reachable session, which starts working on it; only when the person asks. It runs with the lower of that session\'s permission and this one\'s. ' +
-    'A session that is working or waits for an approval refuses it: tell the person. Read its answer later with history.',
+    'A session that is working or waits for an approval refuses it: tell the person. Read its answer later with session_read.',
   access: 'actsAsSession',
   delegation: true,
   input: z.strictObject({ sessionId: name, message: z.string().min(1).max(chatCaps.message), requestId }),

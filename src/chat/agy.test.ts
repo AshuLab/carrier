@@ -179,12 +179,12 @@ test('a permission request is an approval answered by the option the person pick
 
 test('a child is not offered what lasts, and the tools of the chat MCP run without asking', async () => {
   const request = (name: string) => ({ id: name, method: 'session/request_permission', params: { sessionId: 's-1', toolCall: { toolCallId: name, name }, options: [{ optionId: 'allow', name: 'Allow', kind: 'allow_once' }, { optionId: 'always', name: 'Always', kind: 'allow_always' }, { optionId: 'deny', name: 'Deny', kind: 'reject_once' }] } });
-  const script = server({ after: { 'session/prompt': (_params, say) => (say(request('mcp_carrier-chat_history')), say(request('run_command'))) } });
-  const conversation = await open(script, { child: true, mcp: { serverName: 'carrier-chat', url: 'http://127.0.0.1:1/mcp', token: 'tok', tools: ['history'] } });
+  const script = server({ after: { 'session/prompt': (_params, say) => (say(request('mcp_carrier-chat_session_read')), say(request('run_command'))) } });
+  const conversation = await open(script, { child: true, mcp: { serverName: 'carrier-chat', url: 'http://127.0.0.1:1/mcp', token: 'tok', tools: ['session_read'] } });
   const events = collect(conversation);
   conversation.send('go');
   await until(() => events.some((e) => e.kind === 'approval'));
-  expect(script.written.find((m) => m.id === 'mcp_carrier-chat_history')).toEqual({ jsonrpc: '2.0', id: 'mcp_carrier-chat_history', result: { outcome: { outcome: 'selected', optionId: 'allow' } } });
+  expect(script.written.find((m) => m.id === 'mcp_carrier-chat_session_read')).toEqual({ jsonrpc: '2.0', id: 'mcp_carrier-chat_session_read', result: { outcome: { outcome: 'selected', optionId: 'allow' } } });
   expect(events.filter((e) => e.kind === 'approval')).toHaveLength(1);
   expect((events.find((e) => e.kind === 'approval') as Extract<ChatEvent, { kind: 'approval' }>).choices.map((c) => c.id)).toEqual(['allow', 'deny']);
   // the MCP is handed over in the session, its token in the header and not in the arguments

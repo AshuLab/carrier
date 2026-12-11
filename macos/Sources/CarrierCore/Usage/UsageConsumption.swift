@@ -94,12 +94,14 @@ public struct UsageSegment: Equatable, Identifiable {
     public var id: String { provider }
 }
 
-/// One day of the chart: the providers that ran that day stacked in the order of `usageChartProviders`, in the metric of the page.
+/// One day of the chart (or one hour, in the last 24 hours): the providers that ran in it stacked in the order of `usageChartProviders`, in the metric of the page.
 public struct UsageBar: Equatable, Identifiable {
-    /// `YYYY-MM-DD`.
+    /// `YYYY-MM-DD`, or `YYYY-MM-DDTHH` for an hour.
     public var date: String
-    /// `Nov 7`, in the person's language.
+    /// `Nov 7`, or `3 PM` for an hour, in the person's language.
     public var label: String
+    /// A bar of the last 24 hours: an hour and not a day.
+    public var hourly = false
     public var segments: [UsageSegment]
     public var total: Double
     /// A Saturday or a Sunday: the chart tints its column.
@@ -118,6 +120,13 @@ private func day(_ date: String) -> Date? {
     let parts = date.split(separator: "-").compactMap { Int($0) }
     guard parts.count == 3 else { return nil }
     return utcCalendar.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2]))
+}
+
+/// The host's `YYYY-MM-DDTHH` as its hour in UTC, where the host counted it; nil for a day's `YYYY-MM-DD`.
+private func hour(_ date: String) -> Date? {
+    let halves = date.split(separator: "T")
+    guard halves.count == 2, let hour = Int(halves[1]), let start = day(String(halves[0])) else { return nil }
+    return utcCalendar.date(byAdding: .hour, value: hour, to: start)
 }
 
 /// 1 is Sunday and 7 Saturday; the date is the host's `YYYY-MM-DD`.
@@ -143,10 +152,15 @@ public func usageFormat(_ value: Double, _ metric: UsageMetric, bundle: Bundle? 
 
 public func usageBars(_ snapshot: UsageSnapshot, metric: UsageMetric, locale: Locale = .current) -> [UsageBar] {
     let dayLabel = dayFormatter("MMMd", locale: locale)
+    let hourLabel = dayFormatter("j", locale: locale)
     return snapshot.daily.map { daily in
         let segments = usageChartProviders.compactMap { provider -> UsageSegment? in
             guard let row = daily.providers[provider], row.turns > 0 else { return nil }
             return UsageSegment(provider: provider, value: usageValue(row, metric), turns: row.turns)
+        }
+        if let start = hour(daily.date) {
+            // an hour of the last 24: no weekend band, since the bars are not days
+            return UsageBar(date: daily.date, label: hourLabel.string(from: start), hourly: true, segments: segments, total: segments.map(\.value).reduce(0, +))
         }
         let label = day(daily.date).map(dayLabel.string(from:)) ?? daily.date
         return UsageBar(date: daily.date, label: label, segments: segments, total: segments.map(\.value).reduce(0, +), weekend: isWeekend(daily.date))
@@ -163,7 +177,7 @@ public struct UsageTooltipLine: Equatable {
 
 public struct UsageTooltip: Equatable {
     public var title: String
-    /// `Saturday`.
+    /// `Saturday`; for an hour of the last 24, its date (`Nov 7`), since the title is only the hour.
     public var weekday: String
     public var lines: [UsageTooltipLine]
     public var total: String
@@ -172,8 +186,10 @@ public struct UsageTooltip: Equatable {
 /// What the tooltip of a day says: its providers and their share in the metric, and the total; a day with no work says so in `lines`.
 public func usageTooltip(_ bar: UsageBar, metric: UsageMetric, bundle: Bundle? = nil, locale: Locale = .current) -> UsageTooltip {
     let weekdayName = dayFormatter("EEEE", locale: locale)
+    let dateName = dayFormatter("MMMd", locale: locale)
+    let under = bar.hourly ? hour(bar.date).map(dateName.string(from:)) : day(bar.date).map(weekdayName.string(from:))
     return UsageTooltip(
-        title: bar.label, weekday: day(bar.date).map(weekdayName.string(from:)) ?? "",
+        title: bar.label, weekday: under ?? "",
         lines: bar.segments.map {
             UsageTooltipLine(provider: usageProviderTitle($0.provider, bundle: bundle, locale: locale), providerId: $0.provider, value: usageFormat($0.value, metric, bundle: bundle, locale: locale))
         },

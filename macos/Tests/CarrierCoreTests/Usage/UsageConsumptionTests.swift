@@ -13,7 +13,7 @@ private func golden() throws -> UsageSnapshot { try JSONDecoder().decode(UsageSn
 @MainActor @Test func everyFilterCombinationIsAskedOfTheHost() async throws {
     let combos: [(UsageMetric, Int, UsageProviderFilter, UsageSourceFilter, String)] = [
         (.cost, 30, .all, .all, ""), (.tokens, 7, .claude, .all, ""), (.cost, 14, .codex, .epic, "web"),
-        (.tokens, 30, .agy, .chat, " opus "), (.cost, 7, .local, .external, "qwen"), (.tokens, 14, .all, .epic, "acme/web"),
+        (.tokens, 30, .agy, .chat, " opus "), (.cost, 7, .local, .external, "qwen"), (.tokens, 14, .all, .epic, "acme/web"), (.cost, 1, .all, .all, ""),
     ]
     for (metric, days, provider, source, search) in combos {
         let host = try host()
@@ -136,6 +136,40 @@ private func golden() throws -> UsageSnapshot { try JSONDecoder().decode(UsageSn
     let day = try JSONDecoder().decode(UsageDay.self, from: Data(#"{"date":"2026-11-07","costUsd":1}"#.utf8))
     let snapshot = try JSONDecoder().decode(UsageSnapshot.self, from: Data(#"{"summary":{},"daily":[{"date":"2026-11-07"}]}"#.utf8))
     #expect(day.providers.isEmpty && usageBars(snapshot, metric: .cost, locale: english.locale)[0].segments.isEmpty)
+}
+
+@Test func theLast24HoursAreBarsOfAnHourWithNoWeekendBand() throws {
+    let snapshot = try JSONDecoder().decode(UsageSnapshot.self, from: Data(#"""
+    {"summary":{},"daily":[
+      {"date":"2026-11-14T00","costUsd":0},
+      {"date":"2026-11-14T09","costUsd":2,"turns":3,"providers":{"claude":{"costUsd":2,"turns":3}}},
+      {"date":"2026-11-14T15","costUsd":1,"turns":1,"providers":{"codex":{"costUsd":1,"turns":1}}}]}
+    """#.utf8))
+    // 2026-11-14 is a Saturday: a day would be tinted, an hour of it is not
+    let bars = usageBars(snapshot, metric: .cost, locale: Locale(identifier: "en_US"))
+    #expect(bars.map(\.hourly) == [true, true, true] && bars.map(\.weekend) == [false, false, false])
+    // the system writes a narrow no-break space before AM and PM
+    #expect(bars.map { $0.label.replacingOccurrences(of: "\u{202F}", with: " ") } == ["12 AM", "9 AM", "3 PM"])
+    #expect(bars.map(\.total) == [0, 2, 1])
+    // the tooltip says the hour and, under it, the date
+    let tooltip = usageTooltip(bars[1], metric: .cost, bundle: english.bundle, locale: Locale(identifier: "en_US"))
+    #expect(tooltip.title.replacingOccurrences(of: "\u{202F}", with: " ") == "9 AM" && tooltip.weekday == "Nov 14" && tooltip.total == "$2.00")
+    // a day keeps its own look
+    #expect(usageBars(try golden(), metric: .cost, locale: english.locale).map(\.hourly).contains(true) == false)
+    // in a locale of 24 hours the hour reads as one
+    #expect(usageBars(snapshot, metric: .cost, locale: Locale(identifier: "es_AR")).map(\.label).count == 3)
+}
+
+@Test func theFixtureAnswersTheLast24HoursByTheHourFromItsSample() throws {
+    let sample = try JSONSerialization.jsonObject(with: Data(contentsOf: goldenFile)) as? [String: Any] ?? [:]
+    let hours = FixtureServer.hourly(sample)["daily"] as? [[String: Any]] ?? []
+    #expect(hours.count == 24)
+    #expect((hours.first?["date"] as? String)?.hasSuffix("T00") == true && (hours.last?["date"] as? String)?.hasSuffix("T23") == true)
+    let decoded = try JSONDecoder().decode(UsageSnapshot.self, from: JSONSerialization.data(withJSONObject: FixtureServer.hourly(sample)))
+    #expect(usageBars(decoded, metric: .cost, locale: english.locale).map(\.hourly) == Array(repeating: true, count: 24))
+    // the hours add up to the last day of the sample, within the rounding
+    let lastDay = try golden().daily.last?.row.costUsd ?? 0
+    #expect(abs(decoded.daily.map(\.row.costUsd).reduce(0, +) - lastDay) < 0.2)
 }
 
 // MARK: tables

@@ -59,7 +59,8 @@ public struct TurnSummary: Equatable {
     }
 
     init?(_ end: ChatEvent, turnStart: Int?) {
-        func count(_ keys: String...) -> Double? { keys.lazy.compactMap { end.usage?[$0] }.first }
+        // a count of zero is no report: a turn that stopped before the model answered says "0 in · 0 out", which is not a fact worth a word
+        func count(_ keys: String...) -> Double? { keys.lazy.compactMap { end.usage?[$0] }.first.flatMap { $0 > 0 ? $0 : nil } }
         self.init(
             model: end.model, duration: turnStart.map { formatDuration(end.at - $0) },
             input: count("input_tokens", "inputTokens"), cacheRead: count("cache_read_input_tokens", "cacheReadInputTokens"),
@@ -68,6 +69,8 @@ public struct TurnSummary: Equatable {
         )
         // nothing to say: no model or duration worth a word, and no count
         if [shortModel, duration].compactMap({ $0 }).allSatisfy(\.isEmpty), contextTokens == nil, read == nil, output == nil { return nil }
+        // a turn that failed before any token was used (a limit, a refusal) leaves the error row to say it: the model's name alone under it says nothing
+        if end.outcome == "error", contextTokens == nil, read == nil, output == nil { return nil }
     }
 
     /// Everything the turn's model calls read added up, nil when the provider reported none of it.

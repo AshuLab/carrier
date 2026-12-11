@@ -82,7 +82,6 @@ extension AppDelegate {
 
         // View
         let view = submenu(of: main, title: t(.view))
-        item(view, t(.home), #selector(showHome), shortcut: .home, in: shortcuts, target: self)
         item(view, t(.sessions), #selector(showSessions), shortcut: .sessions, in: shortcuts, target: self)
         item(view, Copy.terminalSection(bundle: bundle, locale: locale), #selector(showTerminal), shortcut: .terminal, in: shortcuts, target: self)
         item(view, Copy.appName(bundle: bundle, locale: locale), #selector(showCarrier), shortcut: .carrier, in: shortcuts, target: self)
@@ -190,7 +189,6 @@ extension AppDelegate {
     @objc func openSettings() { WindowController.shared.showSettings() }
     @objc func openWindow() { WindowController.shared.open() }
     @objc func newSession() { WindowController.shared.show(.newSession) }
-    @objc func showHome() { WindowController.shared.show(.home) }
     @objc func showSessions() { WindowController.shared.show(.sessions) }
     @objc func showTerminal() { WindowController.shared.show(.terminals) }
     @objc func showCarrier() { WindowController.shared.show(.carrier) }

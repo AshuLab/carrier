@@ -111,7 +111,7 @@ public struct PaletteInput {
     public var lastTerminalGroup: UUID?
 
     public init(
-        table: ShortcutTable = ShortcutTable(), bundle: Bundle? = nil, locale: Locale = .current, selection: Selection = .home,
+        table: ShortcutTable = ShortcutTable(), bundle: Bundle? = nil, locale: Locale = .current, selection: Selection = .newSession,
         sessions: [SessionRow] = [], terminals: [TerminalSidebarSection] = []
     ) {
         self.table = table

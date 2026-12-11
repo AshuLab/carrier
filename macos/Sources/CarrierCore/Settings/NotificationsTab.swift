@@ -6,18 +6,6 @@ import Foundation
 // notification centre is read through a protocol.
 
 extension AppPreferences {
-    /// The switches: needs attention and ready for test are on until the person turns them off, a problem is off until turned on; in Chat, needs attention is on and done is off. The
-    /// defaults are not registered here: an unset key reads as its default.
-    public var notificationKinds: NotificationKinds {
-        NotificationKinds(
-            needsYou: value(Preference.notifyNeedsYou),
-            readyForTest: value(Preference.notifyReadyForTest),
-            problem: value(Preference.notifyProblem),
-            chatNeedsAttention: value(Preference.notifyChatNeedsAttention),
-            chatDone: value(Preference.notifyChatDone)
-        )
-    }
-
     /// No banner while the app's window is in front; on until turned off.
     public var notifiesOnlyWhenAway: Bool { value(Preference.notifyOnlyWhenAway) }
 

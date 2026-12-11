@@ -92,6 +92,7 @@ struct ConversationView: View {
                 }
             }
             .environment(\.feedActions, FeedActions(model: model))
+            .environment(\.workingFolder, model.folder)
             .onChange(of: subagents, initial: true) { before, stack in
                 model.show(subagent: stack.last)
                 if stack.isEmpty == false {

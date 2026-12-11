@@ -175,38 +175,49 @@ private func cleanRepo(_ folder: String) -> WorkspaceInfo {
     #expect(model.sentence == "Work in api on the base folder (main)")
 }
 
-@MainActor @Test func aWorkspacePlusOpensTheDraftWithThatFolderChosenAndEveryLoadAfterItIsBlank() async {
+@MainActor @Test func aWorkspacePlusOpensTheDraftWithThatFolderChosenAndTheLoadsAfterItKeepIt() async {
     let model = await draft(FakeChat())
     model.start(in: "/w/api")
     #expect(model.starts == 1)
     await model.load()
     #expect(model.folder == "/w/api")
+    // the person goes elsewhere and comes back: the draft is as they left it
     await model.load()
+    #expect(model.folder == "/w/api")
+    model.reopen()
     #expect(model.folder == nil)
+}
+
+@MainActor @Test func aWorkspacePlusOverADraftInProgressReplacesItsWorkspaceAndKeepsWhatWasWritten() async {
+    let model = await draft(FakeChat())
+    await model.choose(folder: "/w/web")
+    model.text = "half a thought"
+    model.start(in: "/w/api")
+    await model.load()
+    #expect(model.folder == "/w/api" && model.text == "half a thought")
 }
 
 @MainActor @Test func whatWasWrittenInTheDraftStaysWhenItOpensAgainUntilItIsSent() async {
     let model = await draft(FakeChat())
     await model.choose(folder: "/w/api")
     model.text = "half a thought"
-    model.pastes = [PastedEntry(text: "a long log")]
     model.files = [AttachedFile(path: "/c/pending/1/shot.png", kind: .image, size: 10)]
-    // the person goes to another session and comes back, or asks for New session again: the place starts over, what was written does not
+    // the person goes to another session and comes back: nothing changes; asking for New session while it is open starts the place over, but not what was written
     await model.load()
+    #expect(model.folder == "/w/api" && model.text == "half a thought")
     model.reopen()
-    #expect(model.folder == nil && model.text == "half a thought" && model.pastes.map(\.text) == ["a long log"] && model.files.count == 1)
+    #expect(model.folder == nil && model.text == "half a thought" && model.files.count == 1)
     await model.choose(folder: "/w/api")
     #expect(await model.send() == opened)
-    #expect(model.text == "" && model.pastes.isEmpty && model.files.isEmpty)
+    #expect(model.text == "" && model.files.isEmpty)
 }
 
 @MainActor @Test func aRestoredPlanGoesBeforeADraftAlreadyInProgressAndDoesNotReplaceIt() async {
     let model = await draft(FakeChat())
     model.text = "a new idea"
-    model.pastes = [PastedEntry(text: "a long log")]
     model.restore(SessionPlan(agent: "claude", folder: "/w/api", text: "build the thing"))
     await model.load()
-    #expect(model.text == "build the thing\na new idea" && model.pastes.map(\.text) == ["a long log"])
+    #expect(model.text == "build the thing\na new idea")
 }
 
 @MainActor @Test func aSessionsNewSessionOnItsBranchOpensTheDraftWithAWorktreeCutFromThatBranch() async {
@@ -222,12 +233,12 @@ private func cleanRepo(_ folder: String) -> WorkspaceInfo {
     model.start(in: "/w/api", branch: "carrier/only-remote")
     await model.load()
     #expect(model.worktree && model.startBranch == "carrier/only-remote" && model.startTab == .remote)
-    // a branch the folder no longer has leaves the draft as the project sets it, and the next load is blank
+    // a branch the folder no longer has leaves the draft as the project sets it, and the next load keeps it
     model.start(in: "/w/api", branch: "gone")
     await model.load()
     #expect(model.folder == "/w/api" && model.worktree == false && model.startBranch == "main")
     await model.load()
-    #expect(model.folder == nil)
+    #expect(model.folder == "/w/api" && model.worktree == false)
 }
 
 @MainActor @Test func theBoxCannotSendWithoutAWorkspaceAnAgentAndAMessage() async {
@@ -575,14 +586,18 @@ private func cleanRepo(_ folder: String) -> WorkspaceInfo {
     #expect(model.worktree == false && model.worktreeName.isEmpty && model.startBranch == "main" && model.nameState == .suggesting)
 }
 
-@MainActor @Test func theWorkspaceIsBlankAfterLoadWhateverWasChosenBeforeAndTheTextStays() async {
+@MainActor @Test func theWorkspaceIsBlankAfterReopenWhateverWasChosenBeforeAndTheTextStays() async {
     let host = FakeChat()
     let model = await draft(host)
     await model.choose(folder: "/w/api")
     await model.useWorktree(true)
     model.choose(startBranch: "origin/main")
     model.text = "half a thought"
+    // coming back to the draft keeps all of it
     await model.load()
+    #expect(model.folder == "/w/api" && model.worktree && model.picked == "origin/main" && model.text == "half a thought")
+    // New session asked for while it is open starts the place over
+    model.reopen()
     #expect(model.folder == nil && model.workspace == nil && model.worktree == false && model.worktreeName.isEmpty && model.picked == nil && model.text == "half a thought")
     #expect(model.sentence == "Work in Choose a workspace… on the base folder")
 }
@@ -1557,9 +1572,9 @@ private func gitHealth(_ git: ToolState) -> HostHealth { HostHealth(git: git, gh
     #expect(model.chosenOptions == ["model": "haiku"])
     // nothing was made on the machine
     #expect(host.calls.filter { $0.hasPrefix("open") }.isEmpty)
-    // the place is given back once: the next opening has none, and the text stays until it is sent
+    // the plan is given back once: coming back to the draft keeps the place and does not put the text in again
     await model.load()
-    #expect(model.folder == nil && model.text == "build the thing\nthen test it")
+    #expect(model.folder == "/w/api" && model.text == "build the thing\nthen test it")
 }
 
 @MainActor @Test func aRestoredWorktreePlanBringsBackTheBranchItStartsFromAndItsName() async {

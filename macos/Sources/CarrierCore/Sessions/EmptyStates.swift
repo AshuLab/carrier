@@ -1,11 +1,11 @@
 import Foundation
 
-// The sixteen places that can have nothing to show, with their SF Symbol, title and one line
+// The fifteen places that can have nothing to show, with their SF Symbol, title and one line
 // (docs/specs/macos-app-redesign.md, story 24; the wording is the mockup's gallery).
 
 public enum EmptyState: CaseIterable {
     case reviewNotStarted, noFilesChanged, noSlices, waitingForSlot, nothingWaiting, nothingNeedsYou, idle, nothingToTest, noActivity
-    case welcome, noSessions, noSessionsMatch, nothingArchived, noResults, noEpics, noTerminals
+    case noSessions, noSessionsMatch, nothingArchived, noResults, noEpics, noTerminals
 
     public var icon: AppIcon {
         switch self {
@@ -18,7 +18,6 @@ public enum EmptyState: CaseIterable {
         case .idle: .pause
         case .nothingToTest: .folder
         case .noActivity: .messageDots
-        case .welcome: .home
         case .noSessions: .messages
         case .noSessionsMatch: .search
         case .nothingArchived: .archive
@@ -40,7 +39,6 @@ public enum EmptyState: CaseIterable {
         case .idle: Copy.emptyIdleTitle(bundle: bundle, locale: locale)
         case .nothingToTest: Copy.emptyNothingToTestTitle(bundle: bundle, locale: locale)
         case .noActivity: Copy.emptyNoActivityTitle(bundle: bundle, locale: locale)
-        case .welcome: Copy.emptyWelcomeTitle(bundle: bundle, locale: locale)
         case .noSessions: Copy.emptyNoSessionsTitle(bundle: bundle, locale: locale)
         case .noSessionsMatch: Copy.emptyNoSessionsMatchTitle(bundle: bundle, locale: locale)
         case .nothingArchived: Copy.emptyNothingArchivedTitle(bundle: bundle, locale: locale)
@@ -61,7 +59,6 @@ public enum EmptyState: CaseIterable {
         case .idle: Copy.emptyIdleLine(bundle: bundle, locale: locale)
         case .nothingToTest: Copy.emptyNothingToTestLine(bundle: bundle, locale: locale)
         case .noActivity: Copy.emptyNoActivityLine(bundle: bundle, locale: locale)
-        case .welcome: Copy.emptyWelcomeLine(bundle: bundle, locale: locale)
         case .noSessions: Copy.emptyNoSessionsLine(bundle: bundle, locale: locale)
         case .noSessionsMatch: Copy.emptyNoSessionsMatchLine(bundle: bundle, locale: locale)
         case .nothingArchived: Copy.emptyNothingArchivedLine(bundle: bundle, locale: locale)

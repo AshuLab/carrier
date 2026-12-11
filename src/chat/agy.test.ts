@@ -121,6 +121,24 @@ test('a turn: the thinking and the answer are finished messages, a call has its 
   ]);
 });
 
+test('the title agy writes in its session_info_update is a title event, and an update with no title says nothing', async () => {
+  const script = server({
+    after: {
+      'session/prompt': (_params, say) => {
+        update(say, { sessionUpdate: 'session_info_update', title: 'Migración de Postgres 14 a 16' });
+        update(say, { sessionUpdate: 'session_info_update' });
+        update(say, { sessionUpdate: 'session_info_update', title: '' });
+        say({ id: script.written.find((m) => m.method === 'session/prompt')!.id, result: { stopReason: 'end_turn' } });
+      },
+    },
+  });
+  const conversation = await open(script);
+  const events = collect(conversation);
+  conversation.send('go');
+  await until(() => events.some((e) => e.kind === 'turn_end'));
+  expect(events.filter((e) => e.kind === 'title')).toEqual([{ kind: 'title', title: 'Migración de Postgres 14 a 16' }]);
+});
+
 test('a command that exited badly is an error even when agy says it completed, and a slash command goes as the text it is', async () => {
   const script = server({
     after: {

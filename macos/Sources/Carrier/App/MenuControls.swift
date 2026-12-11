@@ -111,7 +111,7 @@ final class MenuControls: NSObject, NSMenuItemValidation {
         if asksBeforeStopping(snapshot, switchOn: preferences.confirmStop) {
             guard confirm(snapshot.runningEpics) else { return }
         }
-        NotificationWatcher.app.expectStop()
+        AppNotifications.engine.expectStop()
         deliver(.stop)
     }
 

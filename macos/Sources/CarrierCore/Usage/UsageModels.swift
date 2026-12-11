@@ -45,7 +45,7 @@ public struct UsageRow: Decodable, Equatable {
 }
 
 public struct UsageDay: Decodable, Equatable {
-    /// `YYYY-MM-DD`, in the host's local time.
+    /// `YYYY-MM-DD`, or `YYYY-MM-DDTHH` for an hour of the last 24 hours, in the host's local time.
     public let date: String
     public let row: UsageRow
     /// The day split by who ran it (`claude`, `codex`, `agy`, `local`); one that ran nothing is not in it.
@@ -273,7 +273,7 @@ public struct UsageSnapshot: Decodable, Equatable {
     }
 }
 
-/// What `usage` is asked: `days` is 7, 14, 30 or 90; `provider` and `source` filter the history (`provider` the quotas too), `search` is a
+/// What `usage` is asked: `days` is 7, 14, 30 or 90, or 1 for the last 24 hours by the hour; `provider` and `source` filter the history (`provider` the quotas too), `search` is a
 /// word of a model or workspace, `account` one account of `providers.json`. `refresh` skips the quotas the host kept for a minute.
 public struct UsageQuery: Equatable {
     public var refresh = false

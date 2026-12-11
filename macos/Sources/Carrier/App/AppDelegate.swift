@@ -96,7 +96,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: nil, queue: .main) { [weak self] _ in
             // every write to user defaults lands here: the events count them
             Signposts.render.emitEvent("defaults changed")
-            NotificationWatcher.app.refreshBadge()
+            AppNotifications.hub.refreshBadge()
             // the Keybindings page writes user defaults: the menu carries the new keys at once
             self?.rebuildMainMenuIfShortcutsChanged()
         }
@@ -180,7 +180,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 self.header.show(state.menuStatus())
                 MenuControls.shared.react(to: state)
                 EpicMenuSection.shared.react(to: state)
-                NotificationWatcher.app.react(to: state)
+                AppNotifications.react(to: state)
                 self.startOnOpen(firstState: state)
             }
         }
@@ -191,7 +191,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             await ProjectsModel.shared.follow(every: .seconds(3))
         }
         // the app lives on with its window closed, so a timer here is enough for the reminders
-        let reminders = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { _ in NotificationWatcher.app.remind() }
+        let reminders = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { _ in AppNotifications.hub.remind() }
         // a reminder is not due to the second: the system may fold this wake-up into others
         reminders.tolerance = 10
         // the pace of the asks follows whether someone is looking: the app active with its window on screen
@@ -229,7 +229,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 }
                 let rows = sessionRows(update.active)
                 await MainActor.run {
-                    NotificationWatcher.app.react(toSessions: rows)
+                    AppNotifications.react(toSessions: rows)
                     StatusMenuGroups.shared.react(toSessions: rows)
                     KeepAwakeController.shared.sessions(working: rows.filter(\.isWorking).count)
                 }

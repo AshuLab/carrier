@@ -3,7 +3,8 @@ import type { ForkPlan, Plan } from './plan.ts';
 
 export const sessionStates = ['working', 'waiting_approval', 'idle', 'preparing'] as const;
 
-export const titleSources = ['first_line', 'generated', 'renamed'] as const;
+/** `first_line`: the first line of the first message; `provider`: the title the agent's own provider gave; `generated`: the text generator's; `renamed`: the person's. */
+export const titleSources = ['first_line', 'provider', 'generated', 'renamed'] as const;
 
 /** A user session: one conversation with a provider's agent in a folder. */
 export const sessions = sqliteTable(

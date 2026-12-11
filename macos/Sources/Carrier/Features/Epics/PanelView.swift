@@ -93,14 +93,6 @@ struct PanelView: View {
         }
     }
 
-    /// The pages that are an empty state for now; Home does not depend on the engine.
-    private var emptyPage: EmptyState? {
-        switch model.shell.selection {
-        case .home: .welcome
-        default: nil
-        }
-    }
-
     private var isTerminalPage: Bool {
         if case .terminal = model.shell.selection { return true }
         return false
@@ -132,8 +124,8 @@ struct PanelView: View {
                 .onChange(of: shell.selection) { old, _ in
                     if case .session(let id) = old { model.leave(id) } else { model.refreshUnread() }
                 }
-                // the menu or the + while the draft is open: it starts over, but what was written stays
-                .onChange(of: shell.newSessionOpened) { model.newSession.reopen() }
+                // the + or the menu while the draft is open: it starts over, but what was written stays
+                .onChange(of: shell.newSessionRestarted) { model.newSession.reopen() }
                 .onChange(of: terminalStore.displayedTerminals().map(\.id)) { old, new in
                     // the selection leaves a closed terminal first, so the history can forget it
                     reconcileSelectedTerminal(listedAs: old)
@@ -184,8 +176,6 @@ struct PanelView: View {
                             UsageView(store: AppUsage.store)
                         } else if shell.selection == .newSession {
                             NewSessionView(model: model.newSession, openHealth: { WindowController.shared.showSettings(.health) }, opened: { shell.selection = .session(id: $0) }, request: shell.conversationRequest)
-                        } else if let emptyPage {
-                            EmptyStateView(state: emptyPage)
                         } else if case .session(let id) = shell.selection {
                             ConversationView(sessionId: id, draft: model.newSession, request: shell.conversationRequest, subagents: $shell.subagents, header: $shell.subagentHeader, subagentsList: $shell.subagentsList, processes: $shell.processes, forked: { shell.selection = .session(id: $0) }) { plan in
                                 model.newSession.restore(plan)

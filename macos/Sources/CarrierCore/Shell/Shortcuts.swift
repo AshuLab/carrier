@@ -62,13 +62,12 @@ public enum ShortcutGroup: String, CaseIterable {
 
 /// An action that has a shortcut; the raw value is its id.
 public enum ShortcutCommand: String, CaseIterable {
-    case home, sessions, terminal, carrier, archive, back, forward, palette, newSession, search, nextSession, previousSession, archiveSession
+    case sessions, terminal, carrier, archive, back, forward, palette, newSession, search, nextSession, previousSession, archiveSession
     case focusBox, stopAgent, latestMessage, foldTools, copyAnswer
     case startOrStop, pauseOrResume, checkNow
 
     public func title(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         switch self {
-        case .home: Copy.shortcutHome(bundle: bundle, locale: locale)
         case .sessions: Copy.shortcutSessions(bundle: bundle, locale: locale)
         case .terminal: Copy.shortcutTerminal(bundle: bundle, locale: locale)
         case .carrier: Copy.shortcutCarrier(bundle: bundle, locale: locale)
@@ -94,7 +93,7 @@ public enum ShortcutCommand: String, CaseIterable {
 
     public var group: ShortcutGroup {
         switch self {
-        case .home, .sessions, .terminal, .carrier, .archive, .back, .forward, .palette: .goTo
+        case .sessions, .terminal, .carrier, .archive, .back, .forward, .palette: .goTo
         case .newSession, .search, .nextSession, .previousSession, .archiveSession: .sessions
         case .focusBox, .stopAgent, .latestMessage, .foldTools, .copyAnswer: .conversation
         case .startOrStop, .pauseOrResume, .checkNow: .carrier
@@ -104,7 +103,6 @@ public enum ShortcutCommand: String, CaseIterable {
     /// What the window does when it runs; nil for the Carrier controls, which the menu runs.
     public var action: ShortcutAction? {
         switch self {
-        case .home: .select(.home)
         case .sessions: .select(.sessions)
         case .terminal: .select(.terminals)
         case .carrier: .select(.carrier)
@@ -129,7 +127,6 @@ public enum ShortcutCommand: String, CaseIterable {
     /// ⌘ and a key; nil is no shortcut until the person gives one.
     public var defaultCombo: KeyCombo? {
         switch self {
-        case .home: KeyCombo(key: "1", modifiers: .command)
         case .sessions: KeyCombo(key: "2", modifiers: .command)
         case .terminal: KeyCombo(key: "3", modifiers: .command)
         case .carrier: KeyCombo(key: "4", modifiers: .command)

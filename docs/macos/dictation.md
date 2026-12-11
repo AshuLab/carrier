@@ -182,10 +182,10 @@ At the bottom, Statistics settings has the Typing speed (`dictation.statistics.w
 
 ## Sounds
 
-The Sounds group (`Carrier/Features/Dictation/SoundsGroup.swift`) has a Start sound and an End sound, each with a play button, a popup of three of macOS's own sounds (Tink, Pop and Glass; Tink starts and Pop ends) and a switch, and one Volume from 0 to 100 that starts at 60 and serves both (`dictation.sound.start.on`, `dictation.sound.start`, `dictation.sound.end.on`, `dictation.sound.end` and `dictation.sound.volume`, all put back by `reset(.dictation)`; a saved sound that is not on offer reads as the default).
+The Sounds group (`Carrier/Features/Dictation/SoundsGroup.swift`) has a Start sound and an End sound, each with a popup of three of macOS's own sounds (Tink, Pop and Glass; Tink starts and Pop ends), a play button next to it and a switch, and one Volume from 0 to 100 that starts at 60 and serves both (`dictation.sound.start.on`, `dictation.sound.start`, `dictation.sound.end.on`, `dictation.sound.end` and `dictation.sound.volume`, all put back by `reset(.dictation)`; a saved sound that is not on offer reads as the default).
 The sounds belong to the global dictation: the message boxes stay silent.
 The start sound plays when the first audio of the widget's dictation arrives; the end sound plays when the shortcut stops listening and goes on to clean and paste, whether or not words were heard; Esc plays no end sound, since nothing goes on, and a dictation that never listened (a blocked microphone, a failure to start) plays none.
-A switch off silences its sound and volume 0 silences both, but the play button always plays, at the volume set.
+A switch off silences its sound and volume 0 silences both, but the play button always plays, at the volume set. Moving the Volume plays the Start sound at the new level (at most every 0.15 s, and always at the last level), even with its switch off, so the level can be heard.
 Which sound a moment plays is a pure function, `dictationSound(for:_:)` in `CarrierCore/Dictation/DictationSounds.swift`, fed by the moments the machine reports (`GlobalDictationMoment`: `listening`, `stopped`, `cancelled`); `Carrier/Platform/DictationSoundPlayer.swift` plays it through `NSSound`.
 
 ## Speech models

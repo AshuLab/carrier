@@ -257,10 +257,13 @@ public struct SocketChatHost: ChatHost {
     /// The text goes on the wire JSON-encoded, so quotes, newlines and anything else in it stay inside the string.
     public func send(_ id: String, _ text: String) async throws { try await send(id, text, command: nil) }
 
-    public func send(_ id: String, _ text: String, command: String?) async throws {
+    public func send(_ id: String, _ text: String, command: String?) async throws { try await send(id, text, command: command, references: []) }
+
+    public func send(_ id: String, _ text: String, command: String?, references: [MessageReference]) async throws {
         let fields = ",\"sessionId\":\"\(try wireId(id))\",\"text\":" + jsonString(text) + (command.map { ",\"command\":" + jsonString($0) } ?? "")
+        let named = references.isEmpty ? [] : [(capability: ControlClient.Capability.references, fields: ",\"references\":" + referencesJSON(references))]
         let path = socketPath()
-        let _: AnyReply = try await Task.detached { try chatRequest(path, "send", requires: .send, fields: fields) }.value
+        let _: AnyReply = try await Task.detached { try chatRequest(path, "send", requires: .send, fields: fields, also: named) }.value
     }
 
     public func interrupt(_ id: String) async throws {

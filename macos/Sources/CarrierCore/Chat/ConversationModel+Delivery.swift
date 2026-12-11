@@ -47,6 +47,7 @@ extension ConversationModel {
             refusal = .folderGone
             return
         }
+        let tags = sentReferences(in: text, picked: picked)
         sends += 1
         waking = true
         asleep = false
@@ -61,9 +62,9 @@ extension ConversationModel {
             }
             // a message that starts with the name of a command the session lists invokes it; the host composes what the provider is told
             if let invoked = invokedCommand(in: text, among: shownCommands) {
-                try await host.send(sessionId, invoked.arguments, command: invoked.command.id)
+                try await host.send(sessionId, invoked.arguments, command: invoked.command.id, references: sentReferences(in: invoked.arguments, picked: picked))
             } else {
-                try await host.send(sessionId, text)
+                try await host.send(sessionId, text, command: nil, references: sentReferences(in: text, picked: picked))
             }
         } catch {
             refusal = report(error, "send the message")
@@ -73,6 +74,11 @@ extension ConversationModel {
         }
         clearRefusal()
         if draft.trimmingCharacters(in: .whitespacesAndNewlines) == text { draft = "" }
+        // the tags went with the message: a later word typed like one is plain text, not a tag with the model and effort picked for this one;
+        // what the box or the queue still names stays
+        sentTags = tags
+        let stillNamed = sentReferences(in: [draft, queued ?? ""].joined(separator: "\n"), picked: picked)
+        picked.removeAll { tags.contains($0) && stillNamed.contains($0) == false }
         sends += 1
         busy = true
         working = true

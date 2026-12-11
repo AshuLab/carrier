@@ -7,7 +7,7 @@ import type { TextParams } from '../orchestration/text-params.ts';
 import { PROBE_LIMIT_MS, type ToolState } from './health.ts';
 
 export type ProvidersReply = {
-  accounts: { name: string; harness: HarnessName; displayName?: string; label?: string; icon?: (typeof accountIcons)[number]; color?: (typeof accountColors)[number]; command?: string; configDir?: string; found: boolean; path?: string; version?: string; state: ToolState }[];
+  accounts: { name: string; harness: HarnessName; displayName?: string; label?: string; icon?: (typeof accountIcons)[number]; color?: (typeof accountColors)[number]; model?: string; effort?: string; command?: string; configDir?: string; found: boolean; path?: string; version?: string; state: ToolState }[];
   /** A harness whose CLI is found and no account has. */
   unadded: { harness: HarnessName; path: string; version?: string }[];
   servers: { kind: LocalProvider; running: boolean; models: string[] }[];
@@ -72,6 +72,8 @@ export function createProviders({ clock, machine, binaryFound }: { clock: Clock;
           ...(account.label !== undefined && { label: account.label }),
           ...(account.icon !== undefined && { icon: account.icon }),
           ...(account.color !== undefined && { color: account.color }),
+          ...(account.model !== undefined && { model: account.model }),
+          ...(account.effort !== undefined && { effort: account.effort }),
           ...(account.command !== undefined && { command: account.command }),
           ...(account.configDir !== undefined && { configDir: account.configDir }),
           found,

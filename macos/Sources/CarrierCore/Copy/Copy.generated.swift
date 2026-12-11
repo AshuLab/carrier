@@ -3214,6 +3214,86 @@ public enum Copy {
         String(localized: "chatComposerPlaceholder", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func chatReferenceUntitled(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatReferenceUntitled", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatReferenceSessions(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatReferenceSessions", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatReferenceAgents(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatReferenceAgents", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatReferenceNoEffort(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatReferenceNoEffort", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatReferenceSentFrom(title: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatReferenceSentFrom \(title)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatReferenceOpen(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatReferenceOpen", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatReachRead(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatReachRead", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatReachCreated(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatReachCreated", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatReachSent(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatReachSent", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatReachStopped(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatReachStopped", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatReachListed(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatReachListed", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatReachDelegated(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatReachDelegated", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatReachMessages(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatReachMessages \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatReachNoneWorking(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatReachNoneWorking", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatReachWorking(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatReachWorking", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatReachWaiting(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatReachWaiting", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatReachPreparing(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatReachPreparing", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatReachOpened(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatReachOpened", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatReachFolded(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatReachFolded", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatReachGone(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatReachGone", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func chatComposerTakingOver(agent: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "chatComposerTakingOver \(agent)", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -13475,6 +13555,26 @@ public enum Copy {
 
     public static func providersUseDefault(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "providersUseDefault", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func providersGroupDefaults(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "providersGroupDefaults", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func providersDefaultModel(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "providersDefaultModel", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func providersDefaultModelDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "providersDefaultModelDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func providersDefaultEffort(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "providersDefaultEffort", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func providersDefaultEffortDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "providersDefaultEffortDetail", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func providersLaunchArgs(bundle: Bundle? = nil, locale: Locale = .current) -> String {

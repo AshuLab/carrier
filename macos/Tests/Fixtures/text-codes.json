@@ -38,6 +38,19 @@
   "agent.effort.turning": {
     "params": {}
   },
+  "agent.effortUnknown": {
+    "params": {
+      "agent": "example",
+      "effort": "example",
+      "offers": "example"
+    }
+  },
+  "agent.effortsUnlisted": {
+    "params": {
+      "agent": "example",
+      "effort": "example"
+    }
+  },
   "agent.forkFailed": {
     "params": {
       "agent": "example"
@@ -520,12 +533,6 @@
   "github.unreachable": {
     "params": {}
   },
-  "history.noItem": {
-    "params": {}
-  },
-  "history.noSession": {
-    "params": {}
-  },
   "project.cancelled": {
     "params": {
       "step": "clone"
@@ -784,6 +791,11 @@
   "session.command.unknown": {
     "params": {}
   },
+  "session.createdLimit": {
+    "params": {
+      "limit": 4
+    }
+  },
   "session.delegation.offScale": {
     "params": {}
   },
@@ -801,6 +813,21 @@
   },
   "session.deliveryFailed": {
     "params": {}
+  },
+  "session.drive.child": {
+    "params": {}
+  },
+  "session.drive.notThePersons": {
+    "params": {}
+  },
+  "session.drive.offScale": {
+    "params": {}
+  },
+  "session.drive.targetOffScale": {
+    "params": {
+      "agent": "example",
+      "harness": "example"
+    }
   },
   "session.fetch.failed": {
     "params": {}
@@ -826,6 +853,9 @@
     "params": {}
   },
   "session.gone": {
+    "params": {}
+  },
+  "session.list.child": {
     "params": {}
   },
   "session.message.tooLong": {
@@ -854,6 +884,16 @@
   },
   "session.notice.conversationLost": {
     "params": {}
+  },
+  "session.notice.createdFailed": {
+    "params": {
+      "title": "example"
+    }
+  },
+  "session.notice.createdFinished": {
+    "params": {
+      "title": "example"
+    }
   },
   "session.notice.forkLeftOut": {
     "params": {
@@ -911,6 +951,11 @@
       "remote": "example"
     }
   },
+  "session.notice.stoppedBy": {
+    "params": {
+      "title": "example"
+    }
+  },
   "session.option.changeFailed": {
     "params": {
       "option": "example"
@@ -940,6 +985,15 @@
       "action": "archive"
     }
   },
+  "session.read.noItem": {
+    "params": {}
+  },
+  "session.read.noSession": {
+    "params": {}
+  },
+  "session.reopening": {
+    "params": {}
+  },
   "session.restoreActionFailed": {
     "params": {}
   },
@@ -953,6 +1007,12 @@
     "params": {}
   },
   "session.retry.preparing": {
+    "params": {}
+  },
+  "session.send.archived": {
+    "params": {}
+  },
+  "session.send.busy": {
     "params": {}
   },
   "session.step.agentErrored": {

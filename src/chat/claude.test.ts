@@ -525,6 +525,12 @@ test('each model lists the reasoning levels it takes, the default model\'s when 
   }
 });
 
+test('the effort an agent starts with, and the lowered permission a session is reopened with, are what the query is started with', async () => {
+  const replayed = replay(main);
+  await claudeChatRunner(deps(replayed.query)).open({ folder: '/work', env: {}, options: { effort: 'high', permissionMode: 'default' } });
+  expect(replayed.seen.options).toMatchObject({ effort: 'high', permissionMode: 'default' });
+});
+
 test('an effort change is a turn of its own that the person does not see', async () => {
   const done = (extra: Line = {}): Line => ({ type: 'result', subtype: 'success', is_error: false, usage: {}, ...extra });
   const { conversation, events } = await openWith([

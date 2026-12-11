@@ -1,0 +1,436 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Carrier · an agent can reach other sessions (prototype)</title>
+<style>
+  :root { --text:#1d1d1f; --text2:rgba(0,0,0,.55); --text3:rgba(0,0,0,.35); --fill:rgba(0,0,0,.05); --fill2:rgba(0,0,0,.09); --line:rgba(0,0,0,.07);
+    --working:#b27bff; --ok:#34c759; --warn:#ff9f0a; --err:#ff453a; }
+  * { box-sizing:border-box; margin:0; }
+  body { font:13px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif; background:#8a8a90; color:var(--text);
+    min-height:100vh; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:16px; gap:12px; }
+  button { font:inherit; color:inherit; cursor:pointer; border:0; background:none; }
+  svg { width:14px; height:14px; fill:none; stroke:currentColor; stroke-width:1.4; stroke-linecap:round; stroke-linejoin:round; flex:none; }
+  .controls { display:flex; flex-wrap:wrap; justify-content:center; gap:6px; align-items:center; background:rgba(255,255,255,.92); padding:8px 12px; border-radius:12px; box-shadow:0 2px 8px rgba(0,0,0,.2); font-size:12px; max-width:min(1180px,96vw); }
+  .controls > button { padding:4px 10px; border-radius:7px; border:1px solid var(--line); }
+  .controls > button:hover { background:var(--fill); }
+  .controls .sep { width:1px; height:18px; background:var(--fill2); margin:0 4px; }
+  .controls label { display:flex; gap:5px; align-items:center; }
+  .seg { display:inline-flex; flex-wrap:wrap; background:var(--fill2); border-radius:8px; padding:2px; }
+  .seg button { padding:2px 9px; border-radius:6px; }
+  .seg button.on { background:#fff; box-shadow:0 1px 2px rgba(0,0,0,.2); font-weight:600; }
+
+  .window { width:min(1180px,96vw); height:min(740px,80vh); background:#e9e7ea; border-radius:22px; padding:8px; display:grid; grid-template-columns:280px 1fr; gap:8px;
+    box-shadow:0 0 0 1px rgba(0,0,0,.25),0 24px 60px rgba(0,0,0,.35);
+    background-image:radial-gradient(520px 360px at 88% 0%,rgba(90,140,255,.22),transparent 70%),radial-gradient(480px 420px at 8% 100%,rgba(190,120,255,.20),transparent 70%); }
+  aside { display:flex; flex-direction:column; padding:12px 8px; min-height:0; overflow:auto; }
+  .lights { display:flex; gap:8px; margin:2px 10px 22px; } .lights i { width:12px; height:12px; border-radius:50%; background:#ff5f57; }
+  .lights i:nth-child(2){background:#febc2e} .lights i:nth-child(3){background:#28c840}
+  .group { font-size:11px; font-weight:600; color:var(--text3); text-transform:uppercase; letter-spacing:.05em; padding:12px 10px 4px; }
+  .item { display:flex; align-items:center; gap:8px; width:100%; padding:5px 10px; border-radius:8px; text-align:left; }
+  .item.on { background:var(--fill2); } .item:hover:not(.on) { background:var(--fill); }
+  .item .t { flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .item .t b { font-weight:500; } .item small { color:var(--text3); margin-left:8px; }
+  .item .r { font-size:11px; color:var(--text3); }
+  .item.new { animation:pop 1.6s ease; } @keyframes pop { 0%,40% { background:rgba(59,130,246,.28) } }
+
+  .dot { width:8px; height:8px; border-radius:50%; flex:none; border:1px solid var(--text3); }
+  .dot.working { background:var(--working); border:0; animation:pulse 1.1s infinite; } @keyframes pulse { 50% { opacity:.35 } }
+  .dot.approval { background:var(--warn); border:0; } .dot.done { background:var(--ok); border:0; } .dot.error { background:var(--err); border:0; }
+  /* session icon with its state on top */
+  .si { position:relative; width:22px; height:22px; border-radius:7px; background:rgba(59,130,246,.14); color:#1d5fd1; display:grid; place-items:center; flex:none; }
+  .si .dot { position:absolute; right:-2px; bottom:-2px; box-shadow:0 0 0 1.5px #fbfbfc; } .si .dot.idle, .si .dot.stopped { display:none; }
+  /* account mark: the icon and color the person set */
+  .av { width:22px; height:22px; border-radius:7px; background:var(--c); color:#fff; display:grid; place-items:center; flex:none; }
+
+  main { background:rgba(247,246,248,.82); border-radius:14px; border:1px solid var(--line); display:flex; flex-direction:column; min-height:0; box-shadow:0 8px 24px rgba(0,0,0,.07); }
+  header { padding:12px 20px; border-bottom:1px solid var(--line); } header b { display:block; } header span { color:var(--text2); font-size:11.5px; }
+  .chat { flex:1; overflow:auto; padding:18px 0; }
+  .col { max-width:760px; margin:0 auto; padding:0 20px; display:flex; flex-direction:column; gap:14px; }
+  .me { align-self:flex-end; background:var(--fill); padding:8px 12px; border-radius:14px; max-width:80%; white-space:pre-wrap; line-height:22px; }
+  .from { align-self:flex-end; font-size:11px; color:var(--text2); margin-bottom:-10px; }
+  .bot { white-space:pre-wrap; line-height:22px; }
+  .ref { display:inline-flex; align-items:center; gap:4px; vertical-align:middle; height:20px; margin-top:-2px; padding:0 7px 0 5px; border-radius:6px; background:rgba(59,130,246,.14); color:#1d5fd1; font-weight:500; cursor:pointer; white-space:nowrap; user-select:all; }
+  .ref svg { width:12px; height:12px; }
+  .ref.agent { background:color-mix(in srgb,var(--c) 15%,transparent); color:var(--text); padding-left:2px; }
+  .ref .av { width:16px; height:16px; border-radius:5px; } .ref .av svg { width:11px; height:11px; }
+  .ref small { font-weight:400; color:var(--text2); }
+  .tool { border:1px solid var(--line); border-radius:12px; background:var(--fill); overflow:hidden; }
+  .tool summary { padding:8px 12px; cursor:pointer; display:flex; gap:8px; align-items:center; list-style:none; }
+  .tool summary .meta { margin-left:auto; color:var(--text3); font-size:11.5px; }
+  .tool .body { border-top:1px solid var(--line); padding:8px 12px; color:var(--text2); font-size:12px; white-space:pre-wrap; }
+  .row { display:flex; align-items:center; gap:8px; width:100%; padding:7px 12px; border-top:1px solid var(--line); text-align:left; }
+  .row:hover { background:var(--fill); } .row .s { margin-left:auto; color:var(--text2); font-size:11.5px; }
+
+  .composer { position:relative; max-width:760px; width:calc(100% - 40px); margin:0 auto 14px; background:var(--fill); border-radius:14px; padding:12px 14px; }
+  #input { min-height:44px; outline:0; white-space:pre-wrap; overflow-wrap:break-word; line-height:22px; }
+  #input:empty::before { content:"Write a message…  (/ commands · # sessions · @ accounts)"; color:var(--text3); }
+  .bar { display:flex; justify-content:space-between; align-items:center; margin-top:8px; color:var(--text2); font-size:12px; }
+  .send { width:30px; height:30px; border-radius:50%; background:var(--fill2); }
+  .menu, .pop { position:absolute; left:0; bottom:calc(100% + 6px); background:#fbfbfc; border:1px solid var(--line); border-radius:12px; box-shadow:0 12px 32px rgba(0,0,0,.18); padding:6px; max-height:340px; overflow:auto; display:none; z-index:5; }
+  .menu { right:0; } .menu.open, .pop.open { display:block; }
+  .menu .group, .pop .group { padding-top:6px; }
+  .pop { width:300px; }
+  .panel .seg { margin:0 8px 6px; } .panel .note { color:var(--text3); font-size:12px; padding:6px 10px; }
+  .keys { color:var(--text3); font-size:11px; padding:6px 10px 2px; }
+  .hint { color:#fff; font-size:12px; opacity:.85; }
+</style>
+</head>
+<body>
+
+<div class="controls">
+  <b>Try:</b>
+  <button data-demo="read">1 · Read</button>
+  <button data-demo="create">2 · Create</button>
+  <button data-demo="status">3 · States</button>
+  <button data-demo="msg">4 · Message</button>
+  <button data-demo="stop">5 · Stop</button>
+  <button data-demo="delegate">6 · Delegate with @</button>
+  <span class="sep"></span>
+  <label><input type="checkbox" id="notify" checked> Notify here when it ends</label>
+  <button id="reset">Reset</button>
+</div>
+
+<div class="window">
+  <aside><div class="lights"><i></i><i></i><i></i></div><div id="list"></div></aside>
+  <main>
+    <header><b id="title"></b><span id="sub"></span></header>
+    <div class="chat" id="chat"><div class="col" id="col"></div></div>
+    <div class="composer">
+      <div class="menu" id="menu"></div>
+      <div class="pop" id="pop"></div>
+      <div id="input" contenteditable="plaintext-only" spellcheck="false"></div>
+      <div class="bar"><span>Claude · Opus</span><button class="send" id="send">↑</button></div>
+    </div>
+  </main>
+</div>
+<div class="hint" id="hint"></div>
+
+<script>
+const icons = {
+  session: '<path d="M2 3h8.5v6.5H5L2 12z"/><path d="M12.5 6H14v8l-2.5-2H7.5"/>',
+  person: '<circle cx="8" cy="5.5" r="2.6"/><path d="M3 13.5c.6-2.8 2.6-4 5-4s4.4 1.2 5 4"/>',
+  briefcase: '<rect x="2.5" y="5" width="11" height="8" rx="1.5"/><path d="M6 5V3.5h4V5M2.5 8.5h11"/>',
+  code: '<path d="M5.5 4.5 2 8l3.5 3.5M10.5 4.5 14 8l-3.5 3.5"/>',
+  flask: '<path d="M6 2.5h4M7 2.5v4L3.5 12.3a.8.8 0 0 0 .7 1.2h7.6a.8.8 0 0 0 .7-1.2L9 6.5v-4"/>',
+};
+const svg = (name) => `<svg viewBox="0 0 16 16">${icons[name]}</svg>`;
+
+// the accounts of providers.json: the name, icon and color the person gave them
+const claude = { models: ['Opus', 'Sonnet', 'Haiku'], efforts: ['low', 'medium', 'high', 'max'] };
+const accounts = {
+  diego: { desc: 'Claude · personal', icon: 'person', color: '#3b82f6', ...claude, def: ['Opus', 'high'] },
+  work: { desc: 'Claude · work', icon: 'briefcase', color: '#ff9f0a', ...claude, def: ['Sonnet', 'medium'] },
+  codex: { desc: 'Codex', icon: 'code', color: '#48484a', models: ['GPT-5.5', 'GPT-5.5 mini'], efforts: ['low', 'medium', 'high'], def: ['GPT-5.5', 'medium'] },
+  local: { desc: 'Ollama on this Mac', icon: 'flask', color: '#34c759', models: ['qwen3-coder', 'gpt-oss'], efforts: [], def: ['qwen3-coder', ''] },
+};
+const choiceOf = (a) => ({ model: accounts[a].def[0], effort: accounts[a].def[1] }); // always starts with the account's default
+const summary = (c) => [c.model, c.effort].filter(Boolean).join(' · ');
+
+const S = (id, title, repo, state, day, msgs = []) => ({ id, title, repo, state, day, msgs });
+const sessions = [
+  S('a1f4', 'macOS app layout', 'carrier', 'idle', 'Today', [
+    ['me', 'Let us try a layout where the sidebar and panels are cards on one background.'],
+    ['bot', 'Good. First an HTML prototype to feel the spacing before touching SwiftUI.']]),
+  S('7c20', 'Review PR #736', 'carrier', 'approval', 'Today', [['me', 'Review PR 736.'], ['bot', 'I need your permission to run `pnpm test`.']]),
+  S('e93b', 'Fix flaky selftest', 'engine', 'working', 'Today', [['me', 'The selftest fails 1 in 10 times, fix it.'], ['bot', 'Reproduced. It is a race when the socket closes; I am fixing it.']]),
+  S('4d8a', 'Dictation: models', 'carrier', 'idle', 'Today'),
+  S('b6e1', 'Fix mermaid diagrams', 'carrier', 'done', 'Yesterday', [
+    ['me', 'The app crashes on some diagrams.'],
+    ['bot', 'It is MermaidKit on single-pipe subgraphs. We keep those as a code block instead of drawing them.']]),
+  S('09cc', 'Spacing tokens', 'design', 'idle', 'Yesterday'),
+  S('52fa', 'Move copy keys to es', 'carrier', 'idle', 'Yesterday'),
+];
+const stateName = { idle: 'idle', working: 'working', approval: 'waits for your approval', done: 'done', error: 'error', stopped: 'stopped' };
+
+const $ = (id) => document.getElementById(id);
+const esc = (t) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const params = new URLSearchParams(location.search);
+let current = sessions[0];
+
+// ---- etiquetas ----
+const av = (a) => `<span class="av" style="--c:${accounts[a].color}">${svg(accounts[a].icon)}</span>`;
+const sessionIcon = (s) => `<span class="si">${svg('session')}<i class="dot ${s.state}"></i></span>`;
+const accountChip = (a, c) => `${av(a)}${a}${c ? ` <small>${summary(c)}</small>` : ''}`;
+function chips(text, cfg = {}) {
+  const refs = [...sessions.map((s) => ['#' + s.title, s]), ...Object.keys(accounts).map((a) => ['@' + a, a])].sort((x, y) => y[0].length - x[0].length);
+  const re = new RegExp('(' + refs.map(([n]) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')', 'g');
+  return text.split(re).map((part, i) => {
+    if (i % 2 === 0) return esc(part);
+    const target = refs.find(([n]) => n === part)[1];
+    return typeof target === 'string'
+      ? `<span class="ref agent" style="--c:${accounts[target].color}">${accountChip(target, cfg[target])}</span>`
+      : `<span class="ref" data-open="${target.id}" title="id ${target.id}">${svg('session')}${esc(target.title)}</span>`;
+  }).join('');
+}
+
+// ---- dibujo ----
+function renderList(fresh) {
+  let day = '';
+  $('list').innerHTML = sessions.map((s) => {
+    const head = s.day !== day ? `<div class="group">${(day = s.day)}</div>` : '';
+    return `${head}<button class="item ${s === current ? 'on' : ''} ${s === fresh ? 'new' : ''}" data-open="${s.id}"><i class="dot ${s.state}"></i><span class="t">${esc(s.title)}</span><span class="r">${s.repo}</span></button>`;
+  }).join('');
+}
+function renderChat() {
+  $('title').textContent = current.title;
+  $('sub').textContent = `${current.repo} · claude · id ${current.id} · ${stateName[current.state]}`;
+  $('col').innerHTML = current.msgs.map(([kind, a, b]) => {
+    if (kind === 'me') return `<div class="me">${chips(a, b)}</div>`;
+    if (kind === 'from') return `<div class="from">sent from ${chips('#' + b.title)}</div><div class="me">${chips(a)}</div>`;
+    if (kind === 'bot') return `<div class="bot">${chips(a)}</div>`;
+    if (kind === 'tool') return `<details class="tool"><summary>${a.icon} <span>${chips(a.label)}</span><span class="meta">${a.meta} ›</span></summary><div class="body">${chips(a.body)}</div></details>`;
+    if (kind === 'status') return `<div class="tool"><div style="padding:8px 12px">Active sessions</div>${sessions.filter((s) => s !== b && s.state !== 'idle').map((s) => `<button class="row" data-open="${s.id}">${sessionIcon(s)}${esc(s.title)}<span class="s">${stateName[s.state]}${s.state === 'approval' ? ' · open ›' : ''}</span></button>`).join('')}</div>`;
+  }).join('');
+  $('chat').scrollTop = $('chat').scrollHeight;
+}
+const render = (fresh) => { renderList(fresh); renderChat(); };
+const add = (session, ...msg) => { session.msgs.push(msg); render(); };
+const later = (ms, fn) => setTimeout(fn, ms);
+const tool = (session, icon, label, meta, body) => add(session, 'tool', { icon, label, meta, body });
+
+// ---- comportamiento (inventado) ----
+function respond(text, here, cfg) {
+  const target = sessions.find((s) => s !== here && text.includes('#' + s.title));
+  const account = Object.keys(accounts).find((a) => text.includes('@' + a));
+  const done = () => { here.state = 'done'; render(); };
+  here.state = 'working'; render();
+
+  later(700, () => {
+    if (/(open a|create|new session)/i.test(text)) {
+      const task = text.replace(/.*?session( and)?\s*/i, '').replace('@' + account, '').trim() || 'new task';
+      const child = S(Math.random().toString(16).slice(2, 6), task[0].toUpperCase() + task.slice(1, 40), here.repo, 'working', 'Today', [['from', text, here], ['bot', 'On it: reading the code and making the change.']]);
+      sessions.splice(1, 0, child);
+      tool(here, '＋', `Session created: #${child.title}`, 'own worktree', `repo: ${child.repo}\naccount: ${account ? `@${account} · ${summary(cfg[account])}` : 'same as this session'}\ntask: ${task}`);
+      renderList(child);
+      add(here, 'bot', `Done, it is running in #${child.title}.${$('notify').checked ? ' I will tell you when it ends.' : ' You can see it in the sidebar.'}`);
+      done();
+      later(5000, () => {
+        child.state = 'done';
+        add(child, 'bot', "Finished. Tests pass, the changes are on this worktree's branch.");
+        if ($('notify').checked) add(here, 'bot', `#${child.title} ended: tests pass.`);
+      });
+    } else if (/\bstop\b/i.test(text)) {
+      if (!target) { add(here, 'bot', 'Which one? Name it with #.'); return done(); }
+      target.state = 'stopped';
+      tool(here, '■', `Stopped #${target.title}`, 'ok', 'The running turn was interrupted. The conversation stays as it was.');
+      add(target, 'bot', `Stopped from #${here.title}.`);
+      done();
+    } else if (/\b(tell|send)\b/i.test(text)) {
+      if (!target) { add(here, 'bot', 'To which one? Name it with #.'); return done(); }
+      const body = text.replace('#' + target.title, '').replace(/^.*?(to|:)\s+/i, '').trim();
+      target.state = 'working';
+      add(target, 'from', body, here);
+      tool(here, '➤', `Message sent to #${target.title}`, 'ok', body);
+      add(here, 'bot', 'Sent. It is working on it now.');
+      done();
+      later(4000, () => { target.state = 'done'; add(target, 'bot', 'Done, I added that case.'); });
+    } else if (/(how are|status|which sessions)/i.test(text)) {
+      add(here, 'status', null, here);
+      const waiting = sessions.find((s) => s !== here && s.state === 'approval');
+      add(here, 'bot', waiting ? `Note: #${waiting.title} is waiting for your approval. Only you can give it.` : 'None is waiting for you.');
+      done();
+    } else if (target) {
+      const said = target.msgs.filter(([k]) => k === 'me' || k === 'bot' || k === 'from');
+      tool(here, '⌕', `Read #${target.title}`, `${said.length} messages`, said.map(([k, t]) => `${k === 'bot' ? 'agent' : 'you'}: ${t}`).join('\n\n') || '(no messages)');
+      later(800, () => {
+        const last = said.filter(([k]) => k === 'bot').at(-1);
+        add(here, 'bot', last ? `In #${target.title} it ended like this:\n${last[1]}\n\nShall I do the same here?` : `#${target.title} has nothing to read yet.`);
+        done();
+      });
+    } else if (account) {
+      tool(here, '⑂', `Delegated to @${account}`, `${summary(cfg[account])} · working…`, text.replace('@' + account, '').trim());
+      const card = here.msgs.at(-1)[1];
+      later(2200, () => { card.meta = `${summary(cfg[account])} · done`; add(here, 'bot', `@${account} finished: reviewed the change and noted 2 small things.`); done(); });
+    } else {
+      add(here, 'bot', 'Prototype: try the buttons above, or type # to pick a session.');
+      done();
+    }
+  });
+}
+
+// ---- composer ----
+const input = $('input');
+function read() {
+  let text = '';
+  const cfg = {};
+  for (const n of input.childNodes) {
+    text += n.dataset?.token ?? n.textContent;
+    if (n.dataset?.acc) cfg[n.dataset.acc] = { model: n.dataset.model, effort: n.dataset.effort };
+  }
+  return { text: text.trim(), cfg };
+}
+function send() {
+  const { text, cfg } = read();
+  if (!text) return;
+  input.innerHTML = ''; close();
+  add(current, 'me', text, cfg);
+  respond(text, current, cfg);
+}
+
+// ---- the # and @ menu ----
+let options = [], sel = 0, token = null, editing = null;
+function close() { options = []; editing = null; drawMenu(); $('pop').classList.remove('open'); }
+
+function refresh() {
+  if (!input.textContent) input.innerHTML = '';
+  close();
+  const s = getSelection(), node = s.anchorNode;
+  if (!node || node.nodeType !== 3 || !input.contains(node)) return;
+  const before = node.textContent.slice(0, s.anchorOffset);
+  const m = before.match(/(?:^|\s)([#@])((?:[^#@\s][^#@\n]{0,30})?)$/);
+  if (!m) return;
+  const [, sym, q] = m, needle = q.toLowerCase();
+  token = { sym, node, start: before.length - q.length - 1, end: s.anchorOffset };
+  if (sym === '#') {
+    // same repository first. No match, no menu: "#1129" stays as text
+    options = sessions.filter((x) => x !== current && (x.title.toLowerCase().includes(needle) || x.id.startsWith(needle)))
+      .sort((a, b) => (b.repo === current.repo) - (a.repo === current.repo))
+      .map((x) => ({ session: x, group: x.repo === current.repo ? 'In this repository' : 'Other repositories', html: `${sessionIcon(x)}<span class="t"><b>${esc(x.title)}</b><small>${x.repo} · ${x.id}</small></span><span class="r">${x.day.toLowerCase()}</span>` }));
+  } else {
+    options = Object.entries(accounts).filter(([a, d]) => (a + ' ' + d.desc).toLowerCase().includes(needle))
+      .map(([a, d]) => ({ account: a, group: 'Your accounts', html: `${av(a)}<span class="t"><b>${a}</b><small>${d.desc}</small></span>` }));
+  }
+  sel = 0; drawMenu();
+}
+
+const panel = (a, c) => `<div class="panel"><div class="group">Model</div>${accounts[a].models.map((m) => `<button class="item ${m === c.model ? 'on' : ''}" data-setmodel="${m}"><span class="t">${m}</span>${m === c.model ? '✓' : ''}</button>`).join('')}${
+  accounts[a].efforts.length ? `<div class="group">Effort</div><div class="seg">${accounts[a].efforts.map((e) => `<button class="${e === c.effort ? 'on' : ''}" data-seteffort="${e}">${e}</button>`).join('')}</div>` : '<div class="note">This model has no effort</div>'}</div>`;
+
+function drawMenu() {
+  const menu = $('menu');
+  menu.className = `menu ${options.length ? 'open' : ''}`;
+  let group = '';
+  menu.innerHTML = options.map((x, i) => `${x.group !== group ? `<div class="group">${(group = x.group)}</div>` : ''}<button class="item ${i === sel ? 'on' : ''}" data-pick="${i}">${x.html}</button>`).join('')
+    + (options[sel]?.account ? `<div class="keys">Enter uses the account's default · click the tag to change it</div>` : '');
+  menu.querySelector('[data-pick].on')?.scrollIntoView({ block: 'nearest' });
+}
+
+function pick(i) {
+  const o = options[i];
+  if (o) insert(o.session ?? o.account);
+}
+
+function insert(target) {
+  const chip = document.createElement('span');
+  chip.contentEditable = 'false';
+  if (typeof target === 'string') {
+    chip.className = 'ref agent';
+    chip.style.setProperty('--c', accounts[target].color);
+    Object.assign(chip.dataset, { acc: target, token: '@' + target });
+    fill(chip, choiceOf(target));
+  } else {
+    chip.className = 'ref';
+    chip.dataset.token = '#' + target.title;
+    chip.innerHTML = svg('session') + esc(target.title);
+  }
+  const range = document.createRange();
+  range.setStart(token.node, token.start);
+  range.setEnd(token.node, token.end);
+  range.deleteContents();
+  range.insertNode(chip);
+  const space = document.createTextNode(' ');
+  chip.after(space);
+  input.focus();
+  getSelection().collapse(space, 1);
+  close();
+}
+function fill(chip, c) {
+  Object.assign(chip.dataset, { model: c.model, effort: c.effort });
+  chip.innerHTML = `${accountChip(chip.dataset.acc, c)} <small>▾</small>`;
+}
+
+// change the model or effort of a tag already in the message
+function edit(chip) {
+  close();
+  editing = chip;
+  $('pop').innerHTML = panel(chip.dataset.acc, { model: chip.dataset.model, effort: chip.dataset.effort });
+  $('pop').classList.add('open');
+}
+function set(key, value) {
+  const c = { model: editing.dataset.model, effort: editing.dataset.effort, [key]: value };
+  fill(editing, c);
+  $('pop').innerHTML = panel(editing.dataset.acc, c);
+}
+
+input.addEventListener('input', refresh);
+input.addEventListener('keydown', (e) => {
+  if (options.length) {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); sel = (sel + (e.key === 'ArrowDown' ? 1 : -1) + options.length) % options.length; return drawMenu(); }
+    if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); return pick(sel); }
+  }
+  if (e.key === 'Escape') return close();
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); }
+});
+$('send').onclick = send;
+// mousedown, not click: the caret must stay in the text
+document.addEventListener('mousedown', (e) => {
+  const b = e.target.closest('[data-pick],[data-setmodel],[data-seteffort]');
+  const chip = e.target.closest('#input [data-acc]');
+  if (b) {
+    e.preventDefault();
+    if (b.dataset.pick) pick(+b.dataset.pick);
+    else if (b.dataset.setmodel) set('model', b.dataset.setmodel);
+    else set('effort', b.dataset.seteffort);
+  } else if (chip) { e.preventDefault(); edit(chip); }
+  else if (!e.target.closest('.menu,.pop')) close();
+});
+document.addEventListener('click', (e) => {
+  const open = e.target.closest('[data-open]');
+  if (open) { current = sessions.find((s) => s.id === open.dataset.open); render(); }
+  const demo = e.target.closest('[data-demo]');
+  if (demo) play(demo.dataset.demo);
+});
+$('reset').onclick = () => (location.href = location.pathname);
+$('hint').textContent = "@account uses its default; click the tag to change model or effort · Replies are made up";
+
+// ---- scripts that type by themselves ----
+const demos = {
+  read: ['look at how we fixed it in ', { sym: '#', q: 'mer', pick: 'b6e1' }],
+  create: ['open a new session and fix the sidebar padding'],
+  status: ['how are the other sessions going?'],
+  msg: ['tell ', { sym: '#', q: 'flaky', pick: 'e93b' }, 'to also cover the timeout case'],
+  stop: ['stop ', { sym: '#', q: 'flaky', pick: 'e93b' }],
+  delegate: [{ sym: '@', q: 'die', pick: 'diego', model: 'Sonnet', effort: 'max' }, 'review this change'],
+};
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+let playing = false;
+async function type(text) {
+  for (const c of text) {
+    let n = input.lastChild;
+    if (n?.nodeType !== 3) input.append((n = document.createTextNode('')));
+    n.textContent += c;
+    getSelection().collapse(n, n.length);
+    refresh();
+    await wait(22);
+  }
+}
+async function play(name, stopAt) {
+  if (playing) return;
+  playing = true;
+  current = sessions.find((s) => s.id === 'a1f4'); render();
+  input.innerHTML = ''; close(); input.focus();
+  for (const part of demos[name]) {
+    if (typeof part === 'string') { await type(part); continue; }
+    await type(part.sym + part.q);
+    await wait(900);
+    const i = options.findIndex((o) => (part.sym === '#' ? o.session?.id : o.account) === part.pick);
+    if (part.sym === '#') { pick(i); continue; }
+    sel = i; drawMenu(); pick(sel);
+    await wait(900); edit(input.querySelector('[data-acc]'));
+    await wait(700); set('model', part.model); await wait(700); set('effort', part.effort);
+    if (stopAt === 'choosing') return;
+    await wait(900); close(); input.focus(); getSelection().selectAllChildren(input); getSelection().collapseToEnd();
+  }
+  await wait(600); close(); send();
+  playing = false;
+}
+
+render();
+const auto = params.get('demo');
+if (auto === 'menu') { input.focus(); type('look at #'); }
+else if (auto === 'choosing') play('delegate', 'choosing');
+else if (demos[auto]) play(auto);
+</script>
+</body>
+</html>

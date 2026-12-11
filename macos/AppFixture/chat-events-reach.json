@@ -1,0 +1,245 @@
+{
+  "sessionId": "b4000000-0000-4000-8000-000000000009",
+  "events": [
+    {
+      "id": 1,
+      "at": 0,
+      "ago": 900000,
+      "kind": "user",
+      "text": "Look at how we did it in @Markdown and ask @codex to review it. Which sessions are working?",
+      "references": [
+        {
+          "kind": "session",
+          "token": "@Markdown",
+          "sessionId": "b4000000-0000-4000-8000-000000000008"
+        },
+        {
+          "kind": "agent",
+          "token": "@codex",
+          "agent": "codex",
+          "model": "gpt-5.5",
+          "effort": "high"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "at": 0,
+      "ago": 895000,
+      "kind": "tool_start",
+      "callId": "r1",
+      "tool": "mcp__carrier-chat__session_read",
+      "arg": "{\"sessionId\": \"b4000000-0000-4000-8000-000000000008\"}"
+    },
+    {
+      "id": 3,
+      "at": 0,
+      "ago": 890000,
+      "kind": "tool_end",
+      "callId": "r1",
+      "tool": "mcp__carrier-chat__session_read",
+      "status": "ok",
+      "output": [
+        "{\"events\": [{\"kind\": \"user\", \"text\": \"Draw the tables of the answer.\"}, {\"kind\": \"assistant\", \"text\": \"They are drawn natively, with a row per line.\"}, {\"kind\": \"user\", \"text\": \"And the diagrams?\"}, {\"kind\": \"assistant\", \"text\": \"A diagram that cannot be drawn stays as code.\"}]}"
+      ]
+    },
+    {
+      "id": 4,
+      "at": 0,
+      "ago": 885000,
+      "kind": "tool_start",
+      "callId": "r2",
+      "tool": "mcp__carrier-chat__delegate_start",
+      "arg": "{\"agent\": \"codex\", \"task\": \"Review the way the tables are drawn and say what you would change.\", \"model\": \"gpt-5.5\", \"effort\": \"high\"}"
+    },
+    {
+      "id": 5,
+      "at": 0,
+      "ago": 880000,
+      "kind": "tool_end",
+      "callId": "r2",
+      "tool": "mcp__carrier-chat__delegate_start",
+      "status": "ok",
+      "output": [
+        "{\"childId\": \"b4000000-0000-4000-8000-0000000000c1\"}"
+      ]
+    },
+    {
+      "id": 6,
+      "at": 0,
+      "ago": 875000,
+      "kind": "tool_start",
+      "callId": "r3",
+      "tool": "mcp__carrier-chat__sessions",
+      "arg": "{}"
+    },
+    {
+      "id": 7,
+      "at": 0,
+      "ago": 870000,
+      "kind": "tool_end",
+      "callId": "r3",
+      "tool": "mcp__carrier-chat__sessions",
+      "status": "ok",
+      "output": [
+        "{\"sessions\": []}"
+      ]
+    },
+    {
+      "id": 8,
+      "at": 0,
+      "ago": 865000,
+      "kind": "assistant",
+      "text": "Two sessions are working, and one of them waits for your approval."
+    },
+    {
+      "id": 9,
+      "at": 0,
+      "ago": 860000,
+      "kind": "turn_end",
+      "outcome": "ok"
+    },
+    {
+      "id": 10,
+      "at": 0,
+      "ago": 855000,
+      "kind": "user",
+      "text": "Open a session for the release notes, tell the queue one to add a test, and stop it if it is still going."
+    },
+    {
+      "id": 11,
+      "at": 0,
+      "ago": 850000,
+      "kind": "tool_start",
+      "callId": "r4",
+      "tool": "mcp__carrier-chat__session_create",
+      "arg": "{\"task\": \"Write the release notes of the next version from the changelog, one section per kind of change.\"}"
+    },
+    {
+      "id": 12,
+      "at": 0,
+      "ago": 845000,
+      "kind": "tool_end",
+      "callId": "r4",
+      "tool": "mcp__carrier-chat__session_create",
+      "status": "ok",
+      "output": [
+        "{\"sessionId\": \"b4000000-0000-4000-8000-00000000000b\"}"
+      ]
+    },
+    {
+      "id": 13,
+      "at": 0,
+      "ago": 840000,
+      "kind": "tool_start",
+      "callId": "r5",
+      "tool": "mcp__carrier-chat__session_send",
+      "arg": "{\"sessionId\": \"b4000000-0000-4000-8000-00000000000a\", \"message\": \"Add a test for the retry.\"}"
+    },
+    {
+      "id": 14,
+      "at": 0,
+      "ago": 835000,
+      "kind": "tool_end",
+      "callId": "r5",
+      "tool": "mcp__carrier-chat__session_send",
+      "status": "err",
+      "output": [
+        "That session is working or waiting for an approval; wait for it, or stop it if the person asks"
+      ]
+    },
+    {
+      "id": 15,
+      "at": 0,
+      "ago": 830000,
+      "kind": "tool_start",
+      "callId": "r6",
+      "tool": "mcp__carrier-chat__session_stop",
+      "arg": "{\"sessionId\": \"b4000000-0000-4000-8000-00000000000a\"}"
+    },
+    {
+      "id": 16,
+      "at": 0,
+      "ago": 825000,
+      "kind": "tool_end",
+      "callId": "r6",
+      "tool": "mcp__carrier-chat__session_stop",
+      "status": "ok",
+      "output": [
+        "{\"stopped\": true}"
+      ]
+    },
+    {
+      "id": 17,
+      "at": 0,
+      "ago": 820000,
+      "kind": "tool_start",
+      "callId": "r7",
+      "tool": "mcp__carrier-chat__session_send",
+      "arg": "{\"sessionId\": \"b4000000-0000-4000-8000-00000000000a\", \"message\": \"Add a test for the retry.\"}"
+    },
+    {
+      "id": 18,
+      "at": 0,
+      "ago": 815000,
+      "kind": "tool_end",
+      "callId": "r7",
+      "tool": "mcp__carrier-chat__session_send",
+      "status": "ok",
+      "output": [
+        "{\"sent\": true}"
+      ]
+    },
+    {
+      "id": 19,
+      "at": 0,
+      "ago": 810000,
+      "kind": "assistant",
+      "text": "Done."
+    },
+    {
+      "id": 20,
+      "at": 0,
+      "ago": 805000,
+      "kind": "turn_end",
+      "outcome": "ok"
+    },
+    {
+      "id": 21,
+      "at": 0,
+      "ago": 800000,
+      "kind": "notice",
+      "text": "The session \"Write the release notes\", created here, finished.",
+      "code": "session.notice.createdFinished",
+      "params": {
+        "title": "Write the release notes"
+      },
+      "session": "b4000000-0000-4000-8000-00000000000b"
+    },
+    {
+      "id": 22,
+      "at": 0,
+      "ago": 795000,
+      "kind": "user",
+      "text": "The notes are ready. Add them to the pull request.",
+      "from": {
+        "sessionId": "b4000000-0000-4000-8000-00000000000b",
+        "title": "Write the release notes"
+      }
+    },
+    {
+      "id": 23,
+      "at": 0,
+      "ago": 790000,
+      "kind": "assistant",
+      "text": "Added."
+    },
+    {
+      "id": 24,
+      "at": 0,
+      "ago": 785000,
+      "kind": "turn_end",
+      "outcome": "ok"
+    }
+  ]
+}

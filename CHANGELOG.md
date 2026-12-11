@@ -13,6 +13,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Added
 
 - Drafts: ⌘S in the message box puts what you wrote (with its pasted texts and files) aside and empties the box. With the box empty, the same button brings one back, in any session, even after reopening the app.
+- Type `@` in the message box to name an agent or another session: the agent can then read that session, or hand the work to that account with the model and reasoning you pick on its tag.
+- The chat MCP tool `history` is now `session_read`, next to the other tools that reach sessions.
+- Settings > Providers sets the model and reasoning an account starts with.
+- An account in `providers.json` can set a default `effort`, and the chat now starts on the account's default `model` and `effort` when the chat agent names none.
+- An agent of the chat can list your other sessions, and read the ones you name in a message.
+- An agent can create a session for you, send a message to one you named and stop what it is doing; it never has more permission than the session that asked, and approving and deleting stay yours.
+- An agent that delegates can choose the reasoning effort of the agent it starts, list the ones it started and cut one off.
 
 ### Changed
 

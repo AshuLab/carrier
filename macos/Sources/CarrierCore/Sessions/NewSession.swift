@@ -65,6 +65,8 @@ public struct WatchNote: Equatable {
     /// What Settings > Sessions says a new session opens in, read when the workspace answers.
     @ObservationIgnored let workIn: () -> WorkIn
     public var text = ""
+    /// What was picked from the `@` list, which the first message may name.
+    public var pickedReferences: [MessageReference] = []
     /// The files dropped on the box: kept, with the text, until the message is sent (see `reopen`, which keeps them).
     public var files: [AttachedFile] = []
     public internal(set) var sending = false

@@ -7,6 +7,7 @@ The visual design of the Carrier macOS app, as clickable HTML with fake data. Op
 `explorations/` holds the option pages that led to it, one per question (sidebar, overview, centre, files, review, slices, details, output, settings, about). Each shows several alternatives side by side with a situation switcher. They are history: read them to see what was tried and why something was dropped, not to build from.
 
 `explorations/terminal-settings-by-type.html` is the one exception to "several alternatives": the final prototype of Settings › Terminal by type, the design source of [its spec](../../specs/terminal-settings-by-type.md).
+`explorations/sessions-an-agent-can-reach.html` is the same for `#` and `@` in the composer, and the design source of [its spec](../../specs/sessions-an-agent-can-reach.md).
 It is one self-contained page: nothing in it is saved, and its ribbon of proposed changes and its "prototype notes" are not part of the app.
 
 ## What is deliberately not final

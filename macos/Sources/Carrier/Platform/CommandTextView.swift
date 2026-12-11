@@ -25,6 +25,10 @@ struct CommandTextView: NSViewRepresentable {
     var minLines: Int
     var maxLines = 10
     var commands: [ChatCommand]
+    /// The references picked from the `@` list: each token of the text that names one is its pill.
+    var pills: [ReferencePill] = []
+    /// A click on an agent's pill, and where the pill is in this view.
+    var onPill: (ReferencePill, CGRect) -> Void = { _, _ in }
     /// What a key does for the box; true when the box took it.
     var onKey: (Key) -> Bool
     /// The person changed the text (a key, a paste, a deletion): not a write of the box itself.
@@ -98,6 +102,11 @@ struct CommandTextView: NSViewRepresentable {
         view.placeholder = placeholder
         view.onFiles = onFiles
         view.onFileDrag = onFileDrag
+        view.onPillClick = { [weak view] pill, rect in
+            guard let view, pill.reference.kind == .agent else { return false }
+            onPill(pill, view.convert(rect, to: view.enclosingScrollView))
+            return true
+        }
         view.onPickLanguage = { [weak coordinator, weak view] block, frame in
             guard let coordinator, let view else { return }
             coordinator.pickLanguage(of: block, from: frame, in: view)
@@ -116,11 +125,12 @@ struct CommandTextView: NSViewRepresentable {
         let rescaled = coordinator.textSize != textSize
         coordinator.textSize = textSize
         // what the box itself reported is already in the text view: only a text or a command list that came from outside needs the work
-        let settled = rescaled == false && text == coordinator.reported && commands == coordinator.reportedCommands && tentative == coordinator.reportedTentative
+        let repilled = pills != coordinator.reportedPills
+        let settled = rescaled == false && repilled == false && text == coordinator.reported && commands == coordinator.reportedCommands && tentative == coordinator.reportedTentative
         if view.hasMarkedText() == false, settled == false {
             let rendered = render(text, commands: commands)
             let length = (text as NSString).length
-            if rescaled || view.plain != text || view.string != rendered.string {
+            if rescaled || repilled || view.plain != text || view.string != rendered.string {
                 // a text put in from outside (a refused message that came back, a queued one taken back to edit) is written for the person
                 // to go on at its end; the caret the box knew was the one of the text it replaced
                 let outside = view.plain != text && text != dictated
@@ -134,6 +144,7 @@ struct CommandTextView: NSViewRepresentable {
             coordinator.reported = text
             coordinator.reportedCommands = commands
             coordinator.reportedTentative = tentative
+            coordinator.reportedPills = pills
         }
         if focus {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
@@ -153,6 +164,7 @@ struct CommandTextView: NSViewRepresentable {
         key.combine(view.string)
         key.combine(width)
         key.combine(textSize)
+        key.combine(pills.map(\.label))
         let used: CGFloat
         if let known = coordinator.measured, known.key == key.finalize() {
             used = known.height
@@ -162,6 +174,7 @@ struct CommandTextView: NSViewRepresentable {
             again.combine(view.string)
             again.combine(width)
             again.combine(textSize)
+            again.combine(pills.map(\.label))
             coordinator.measured = (again.finalize(), used)
         }
         let lines = CGFloat(minLines)...CGFloat(maxLines)
@@ -180,34 +193,6 @@ struct CommandTextView: NSViewRepresentable {
         return layout.usedRect(for: container).height
     }
 
-    /// The text with each pasted block as a card and each command written whole and followed by a space as a pill.
-    func render(_ text: String, commands: [ChatCommand]) -> NSAttributedString {
-        let ns = text as NSString
-        let out = NSMutableAttributedString()
-        // what is typed: its commands are pills
-        func typed(_ range: NSRange) {
-            let part = ns.substring(with: range)
-            let words = part as NSString
-            var from = 0
-            for span in commandSpans(in: part, among: commands) {
-                out.append(NSAttributedString(string: words.substring(with: NSRange(location: from, length: span.range.location - from))))
-                out.append(NSAttributedString(attachment: PillAttachment(span.command)))
-                from = NSMaxRange(span.range)
-            }
-            out.append(NSAttributedString(string: words.substring(from: from)))
-        }
-        var from = 0
-        for block in pastedBlocks(in: text) {
-            typed(NSRange(location: from, length: block.range.location - from))
-            out.append(NSAttributedString(attachment: PasteAttachment(block: ns.substring(with: block.range), pasted: block.text)))
-            from = NSMaxRange(block.range)
-        }
-        typed(NSRange(location: from, length: ns.length - from))
-        out.addAttributes(Self.attributes, range: NSRange(location: 0, length: out.length))
-        styleCards(in: out)
-        return out
-    }
-
     final class Coordinator: NSObject, NSTextViewDelegate {
         var parent: CommandTextView
         /// Set while the box is the one changing the text view, so what it reports back is not taken for the person's edit.
@@ -218,6 +203,7 @@ struct CommandTextView: NSViewRepresentable {
         var reported = ""
         var reportedCommands: [ChatCommand] = []
         var reportedTentative: Range<Int>?
+        var reportedPills: [ReferencePill] = []
         /// The height the last layout measured, and what it was measured for.
         var measured: (key: Int, height: CGFloat)?
 
@@ -240,7 +226,7 @@ struct CommandTextView: NSViewRepresentable {
             let text = view.plain
             let cursor = view.plainOffset(of: view.selectedRange().location)
             // a command becomes a pill only where there is a slash: no other text needs rendering again
-            if text.contains("/") {
+            if text.contains("/") || parent.pills.isEmpty == false {
                 let rendered = parent.render(text, commands: parent.commands)
                 if view.string != rendered.string {
                     updating = true

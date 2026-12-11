@@ -3725,7 +3725,7 @@ test('without an MCP endpoint, or when the harness could not use it, the session
   await vi.waitFor(() => expect(noticesOf(planned, preparing.id)).toHaveLength(1));
 });
 
-test('capabilities answers the session, the agents and the verdicts, with no local path and without starting any agent', async () => {
+test('capabilities answers the session and the verdicts on git and gh, with no local path and without starting any agent', async () => {
   writeProviders({ claude: { harness: 'claude', configDir: '/logins/secret-dir', command: '/opt/secret/bin/claude' }, codex: { harness: 'codex', configDir: '/logins/codex-dir' } });
   const probes = probesOf({ loggedIn: async (harness) => harness === 'claude', exitCode: async (command) => (command === 'gh' ? 1 : 0) });
   const s = setup(undefined, { probes, binaryFound: () => true });
@@ -3735,10 +3735,6 @@ test('capabilities answers the session, the agents and the verdicts, with no loc
   const answer = await capabilities.handler({}, { sessionId: session.id, invocationId: 'i', sessions: s.sessions.mcpView });
   expect(answer).toEqual({
     session: { id: session.id, agent: 'claude', harness: 'claude', folder: realpathSync(work), model: 'sonnet', options: { model: 'sonnet', mode: 'default' } },
-    agents: [
-      { name: 'claude', harness: 'claude', account: 'claude', found: true, state: 'ready' },
-      { name: 'codex', harness: 'codex', account: 'codex', found: true, state: 'signedOut' },
-    ],
     environment: { git: 'ready', gh: 'signedOut' },
   });
   expect(JSON.stringify(answer)).not.toMatch(/secret|logins|\/opt/);
@@ -3766,6 +3762,7 @@ const listing = (runner: FakeChatRunner) => (conversation: FakeConversation) => 
     : [
         { id: 'permissionMode', label: 'Permission mode', values: values('dontAsk', 'default', 'acceptEdits', 'plan', 'auto'), current: asked.permissionMode ?? 'default' },
         { id: 'model', label: 'Model', values: values('haiku', 'opus', 'sonnet'), current: asked.model ?? 'haiku' },
+        { id: 'effort', label: 'Effort', values: values('low', 'high'), current: asked.effort ?? 'low' },
       ];
 };
 const codexRunnerOf: { current?: FakeChatRunner } = {};
@@ -3791,7 +3788,7 @@ function delegation(extra: Partial<Parameters<typeof createSessions>[0]> = {}) {
   const mcp = withMcp();
   const s = setup({ agents }, { runners: { claude, codex, agy }, probes: probesOf(), binaryFound: () => true, ...mcp.extra, ...extra });
   const parent = async (agent = 'main', folder = work) => (await s.sessions.open({ agent, folder })).session;
-  const start = (parentId: string, agent: string, task = 'do the thing', more: { model?: string; requestId?: string } = {}) => s.sessions.mcpView.startChild(parentId, { agent, task, ...more });
+  const start = (parentId: string, agent: string, task = 'do the thing', more: { model?: string; effort?: string; requestId?: string } = {}) => s.sessions.mcpView.startChild(parentId, { agent, task, ...more });
   const children = () => s.db.select().from(schemaSessions).all().filter((found) => found.parentSessionId !== null);
   return { ...s, claude, codex, agy, registry: mcp.registry, parent, start, children };
 }
@@ -4136,6 +4133,29 @@ test('a child cannot start children of its own', async () => {
 });
 
 const approval = { kind: 'approval' as const, approvalId: 'a1', tool: 'Bash', choices: [{ id: 'allow', label: 'Allow', allow: true }, { id: 'deny', label: 'Deny', allow: false }] };
+
+test('delegate_start runs the child at the effort it names, and refuses one the agent does not list', async () => {
+  const s = delegation();
+  const parent = await s.parent();
+  await expect(s.start(parent.id, 'edit', 'x', { effort: 'extreme' })).rejects.toMatchObject({ code: 'agent.effortUnknown', message: '"extreme" is not a reasoning effort of the agent "edit"; it lists: low, high' });
+  expect(s.children()).toEqual([]);
+  await s.start(parent.id, 'edit', 'x', { effort: 'high' });
+  expect(s.children()[0]!.options).toMatchObject({ effort: 'high' });
+});
+
+test('a parent lists its children, and cancelling one cuts it off and frees its place among the four', async () => {
+  const s = delegation();
+  const [parent, other] = [await s.parent(), await s.parent()];
+  const ids = [];
+  for (let n = 0; n < 4; n++) ids.push((await s.start(parent.id, 'edit')).childId);
+  await expect(s.start(parent.id, 'edit')).rejects.toMatchObject({ code: 'session.childrenLimit' });
+  expect(s.sessions.mcpView.listChildren(parent.id)).toEqual(expect.arrayContaining(ids.map((childId) => ({ childId, agent: 'edit', state: 'working' }))));
+  expect(s.sessions.mcpView.listChildren(other.id)).toEqual([]);
+
+  await expect(s.sessions.mcpView.cancelChild(other.id, ids[0]!)).rejects.toThrow('There is no such session');
+  expect(await s.sessions.mcpView.cancelChild(parent.id, ids[0]!)).toMatchObject({ childId: ids[0], state: 'interrupted' });
+  expect((await s.start(parent.id, 'edit')).childId).toBeDefined();
+});
 
 test('waitChildren answers working when the time ends, and done with the last message cut to 4,000 characters once the turn ended, as soon as it does', async () => {
   const s = delegation();
@@ -5603,5 +5623,247 @@ describe('forking a session', () => {
     expect(await s.sessions.cancelPreparation({ sessionId: session.id })).toEqual({ plan: null });
     expect(rows('sessions').map((row) => row.id)).toEqual([source.id]);
     expect(rows('chat_events').every((event) => event.sessionId === source.id)).toBe(true);
+  });
+});
+
+describe('reaching other sessions', () => {
+  const eventsOf = (s: ReturnType<typeof delegation>, id: string) => s.sessions.events({ sessionId: id, limit: 100 }).events as any[];
+  const end = (conversation: FakeConversation) => conversation.emit({ kind: 'turn_end', outcome: 'ok' });
+  /** A session the person wrote to, so its turn is running and is theirs. */
+  async function asked(s: ReturnType<typeof delegation>, agent = 'main', text = 'hello') {
+    const session = await s.parent(agent);
+    await s.sessions.send({ sessionId: session.id, text });
+    const runner = session.harness === 'codex' ? s.codex : s.claude;
+    return { id: session.id, conversation: runner.conversations.at(-1)! };
+  }
+  const named = (sessionId: string) => ({ references: [{ kind: 'session' as const, token: '@Fix the bug', sessionId }] });
+
+  test('naming a session sends the agent its title and id, keeps what the person wrote, and lets this session read it', async () => {
+    const s = delegation();
+    const other = await asked(s, 'main', 'Fix the bug');
+    end(other.conversation);
+    const me = await s.parent();
+    expect(s.sessions.mcpView.related(me.id, other.id)).toBe(false);
+    expect(s.sessions.mcpView.listSessions(me.id)).toEqual([{ id: other.id, title: 'Fix the bug', repository: 'work', agent: 'main', state: 'idle', reachable: false }]);
+
+    await s.sessions.send({ sessionId: me.id, text: 'like in @Fix the bug', ...named(other.id) });
+    expect(s.claude.conversations.at(-1)!.sent).toEqual([`like in the session "Fix the bug" (id ${other.id})`]);
+    expect(eventsOf(s, me.id).find((event) => event.kind === 'user')).toMatchObject({ text: 'like in @Fix the bug', ...named(other.id) });
+    expect(s.sessions.mcpView.related(me.id, other.id)).toBe(true);
+    expect(s.sessions.mcpView.listSessions(me.id)).toEqual([expect.objectContaining({ id: other.id, reachable: true })]);
+    expect(s.sessions.mcpView.related(other.id, me.id)).toBe(false); // one way only
+    expect(JSON.stringify(s.sessions.list({}))).not.toContain('reaches');
+  });
+
+  test('a message that names a session or an agent that is not there is refused and grants nothing', async () => {
+    const s = delegation();
+    const other = await s.parent();
+    const me = await s.parent();
+    const send = (references: any[]) => () => s.sessions.send({ sessionId: me.id, text: '@a @b', references });
+    expect(send([{ kind: 'session', token: '@a', sessionId: other.id }, { kind: 'session', token: '@b', sessionId: 'nope' }])).toThrow('There is no such session');
+    expect(send([{ kind: 'session', token: '@a', sessionId: me.id }])).toThrow('There is no such session');
+    expect(send([{ kind: 'agent', token: '@b', agent: 'nobody' }])).toThrow('There is no chat agent named "nobody"');
+    expect(s.sessions.mcpView.related(me.id, other.id)).toBe(false);
+  });
+
+  test('only a turn the person started creates, writes to or stops a session', async () => {
+    const s = delegation();
+    const idle = await s.parent();
+    await expect(s.sessions.mcpView.createSession(idle.id, { task: 'x' })).rejects.toMatchObject({ code: 'session.drive.notThePersons' });
+    const me = await asked(s);
+    const { childId } = await s.start(me.id, 'edit');
+    await expect(s.sessions.mcpView.createSession(childId, { task: 'x' })).rejects.toMatchObject({ code: 'session.drive.child' });
+    expect(() => s.sessions.mcpView.listSessions(childId)).toThrow('A child session cannot list the other sessions');
+    await expect(s.sessions.mcpView.sendToSession(me.id, idle.id, { message: 'x' })).rejects.toMatchObject({ code: 'session.unknown' });
+    await expect(s.sessions.mcpView.stopSession(me.id, idle.id)).rejects.toMatchObject({ code: 'session.unknown' });
+  });
+
+  test('a created session is a user session at its creator\'s level, runs the task as a message from it, cannot drive others from that turn, and says when it ends', async () => {
+    const s = delegation();
+    const me = await asked(s, 'careful');
+    const { sessionId } = await s.sessions.mcpView.createSession(me.id, { task: 'Write the docs', agent: 'autonomous', requestId: 'r1' });
+    expect(await s.sessions.mcpView.createSession(me.id, { task: 'Write the docs', requestId: 'r1' })).toEqual({ sessionId });
+    await vi.waitFor(() => expect(s.claude.conversations[1]?.sent).toHaveLength(1)); // the second is the created one
+    const created = s.claude.conversations.at(-1)!;
+    expect(created.sent[0]).toContain(`(id ${me.id}), not typed by the person:\n\nWrite the docs`);
+    expect(s.claude.opened.at(-1)!.options).toMatchObject({ permissionMode: 'default' }); // not the agent's own `auto`
+    expect(s.sessions.list({}).sessions.map((found) => found.id)).toContain(sessionId);
+    expect(eventsOf(s, sessionId).find((event) => event.kind === 'user')).toMatchObject({ text: 'Write the docs', from: { sessionId: me.id, title: 'hello' } });
+    expect(s.sessions.mcpView.related(me.id, sessionId)).toBe(true);
+    await expect(s.sessions.mcpView.createSession(sessionId, { task: 'x' })).rejects.toMatchObject({ code: 'session.drive.notThePersons' });
+
+    end(created);
+    expect(eventsOf(s, me.id).filter((event) => event.kind === 'notice')).toEqual([expect.objectContaining({ code: 'session.notice.createdFinished', session: sessionId })]);
+    await s.sessions.send({ sessionId, text: 'more' });
+    end(created);
+    expect(eventsOf(s, me.id).filter((event) => event.kind === 'notice')).toHaveLength(1); // the first task only
+  });
+
+  test('a session created from a repository gets a worktree of its own', async () => {
+    const git = new FakeGit();
+    mkdirSync(join(work, '.git'));
+    git.repos.set(realpathSync(work), { head: 'main', branches: ['main'], remoteBranches: ['main'], origin: 'git@github.com:acme/app.git' });
+    const s = delegation({ git, projects: fakeProjects(git, new FakeClock()) });
+    const me = await asked(s);
+    const { sessionId } = await s.sessions.mcpView.createSession(me.id, { task: 'Write the docs' });
+    await vi.waitFor(() => expect(s.claude.conversations[1]?.sent).toHaveLength(1)); // the second is the created one
+    const created = s.db.select().from(schemaSessions).where(eq(schemaSessions.id, sessionId)).get()!;
+    expect(created).toMatchObject({ workspaceKind: 'worktree', createdBySessionId: me.id });
+    expect(created.folder).not.toBe(realpathSync(work));
+  });
+
+  test('at most four created sessions work at once', async () => {
+    const s = delegation();
+    const me = await asked(s);
+    for (let n = 0; n < 4; n++) await s.sessions.mcpView.createSession(me.id, { task: `task ${n}` });
+    await expect(s.sessions.mcpView.createSession(me.id, { task: 'one more' })).rejects.toMatchObject({ code: 'session.createdLimit' });
+  });
+
+  test('a message from a session with less permission reopens the other one lowered, and the person writing gives it its own back', async () => {
+    const s = delegation();
+    const other = await asked(s, 'autonomous', 'Fix the bug');
+    end(other.conversation);
+    const me = await s.parent('careful');
+    await s.sessions.send({ sessionId: me.id, text: 'tell @Fix the bug', ...named(other.id) });
+
+    await s.sessions.mcpView.sendToSession(me.id, other.id, { message: 'add a test', requestId: 'r1' });
+    expect(other.conversation.closed).toBe(true);
+    const lowered = s.claude.conversations.at(-1)!;
+    expect(s.claude.opened.at(-1)!.options).toMatchObject({ permissionMode: 'default' });
+    expect(lowered.sent[0]).toContain('add a test');
+    await s.sessions.mcpView.sendToSession(me.id, other.id, { message: 'add a test', requestId: 'r1' });
+    expect(lowered.sent).toHaveLength(1);
+    await expect(s.sessions.mcpView.sendToSession(me.id, other.id, { message: 'again' })).rejects.toMatchObject({ code: 'session.send.busy' });
+
+    end(lowered);
+    await s.sessions.send({ sessionId: other.id, text: 'go on' });
+    expect(s.claude.opened.at(-1)!.options).toMatchObject({ permissionMode: 'auto' });
+    expect(s.claude.conversations.at(-1)!.sent).toEqual(['go on']);
+  });
+
+  test('a message from a session with more permission leaves the other one as it is', async () => {
+    const s = delegation();
+    const other = await s.parent('careful');
+    const me = await asked(s, 'autonomous');
+    end(me.conversation);
+    await s.sessions.send({ sessionId: me.id, text: 'tell @Fix the bug', ...named(other.id) });
+    const opened = s.claude.opened.length;
+    await s.sessions.mcpView.sendToSession(me.id, other.id, { message: 'go' });
+    expect(s.claude.opened).toHaveLength(opened);
+  });
+
+  test('stopping a reachable session interrupts it and says who did', async () => {
+    const s = delegation();
+    const other = await asked(s, 'main', 'Fix the bug');
+    const me = await s.parent();
+    await s.sessions.send({ sessionId: me.id, text: 'stop @Fix the bug', ...named(other.id) });
+    expect(await s.sessions.mcpView.stopSession(me.id, other.id)).toEqual({ stopped: true });
+    expect(other.conversation.interrupts).toBe(1);
+    expect(eventsOf(s, other.id).at(-1)).toMatchObject({ kind: 'notice', code: 'session.notice.stoppedBy' });
+  });
+
+  /** A lowered target: `other` runs `autonomous`, `me` runs `careful` and has named it. */
+  async function lowerable() {
+    const s = delegation();
+    const other = await asked(s, 'autonomous', 'Fix the bug');
+    end(other.conversation);
+    const me = await s.parent('careful');
+    await s.sessions.send({ sessionId: me.id, text: 'tell @Fix the bug', ...named(other.id) });
+    return { s, other, me };
+  }
+
+  test('a message that would reopen the other session under work it waits for in the background is refused, and the work goes on', async () => {
+    const { s, other, me } = await lowerable();
+    other.conversation.emit({ kind: 'background', tasks: [{ id: 'dev', kind: 'local_bash', description: 'dev server', agentWork: false }] });
+    await expect(s.sessions.mcpView.sendToSession(me.id, other.id, { message: 'add a test' })).rejects.toMatchObject({ code: 'session.send.busy' });
+    expect(other.conversation.closed).toBe(false);
+    expect(s.claude.conversations).toHaveLength(2); // none was opened for it
+  });
+
+  test('two messages at once reopen the other session once: the second is refused and does not close the first one\'s conversation', async () => {
+    const { s, other, me } = await lowerable();
+    const open = s.claude.open.bind(s.claude);
+    s.claude.open = async (args) => { await new Promise((resolve) => setTimeout(resolve, 5)); return open(args); }; // a real agent takes time to start
+    const results = await Promise.allSettled([
+      s.sessions.mcpView.sendToSession(me.id, other.id, { message: 'one' }),
+      s.sessions.mcpView.sendToSession(me.id, other.id, { message: 'two' }),
+    ]);
+    expect(results.map((result) => result.status).sort()).toEqual(['fulfilled', 'rejected']);
+    // the person's own session stays open; of the other one's conversations exactly one is open, and it has the message
+    const live = s.claude.conversations.filter((conversation) => conversation.closed === false);
+    expect(live).toHaveLength(2);
+    expect(live.some((conversation) => conversation.sent[0]?.includes('not typed by the person'))).toBe(true);
+    // and none of the target's conversations ran above the sender's level
+    expect(s.claude.opened.slice(2).map((args) => args.options?.permissionMode)).toEqual(['default']);
+  });
+
+  test('the lowering is stored in the row of the session, with its own options kept for the next message of the person', async () => {
+    const { s, other, me } = await lowerable();
+    await s.sessions.mcpView.sendToSession(me.id, other.id, { message: 'add a test' });
+    expect(s.db.select().from(schemaSessions).where(eq(schemaSessions.id, other.id)).get()).toMatchObject({ ownOptions: expect.objectContaining({ permissionMode: 'auto' }), options: expect.objectContaining({ permissionMode: 'default' }) });
+  });
+
+  test('switching the agent of a lowered session drops what it would be given back: those options were another agent\'s', async () => {
+    const { s, other, me } = await lowerable();
+    await s.sessions.mcpView.sendToSession(me.id, other.id, { message: 'add a test' });
+    end(s.claude.conversations.at(-1)!);
+    await s.sessions.switchAgent({ sessionId: other.id, agent: 'cx' });
+    expect(s.db.select().from(schemaSessions).where(eq(schemaSessions.id, other.id)).get()).toMatchObject({ agent: 'cx', ownOptions: null });
+  });
+
+  test('a message that could not be delivered is not kept as sent: a retry with its requestId sends it again', async () => {
+    const { s, other, me } = await lowerable();
+    await s.sessions.mcpView.sendToSession(me.id, other.id, { message: 'first' }); // reopens it lowered
+    const lowered = s.claude.conversations.at(-1)!;
+    end(lowered);
+    const send = lowered.send.bind(lowered);
+    lowered.send = () => { throw new Error('the pipe is closed'); };
+    await expect(s.sessions.mcpView.sendToSession(me.id, other.id, { message: 'again', requestId: 'r9' })).rejects.toMatchObject({ code: 'session.deliveryFailed' });
+    expect(eventsOf(s, other.id).filter((event) => event.kind === 'user' && event.requestId === 'r9')).toEqual([]);
+    lowered.send = send;
+    await s.sessions.mcpView.sendToSession(me.id, other.id, { message: 'again', requestId: 'r9' });
+    expect(lowered.sent.at(-1)).toContain('again');
+  });
+
+  test('a session that is switching its agent is not written to from another', async () => {
+    const { s, other, me } = await lowerable();
+    const switching = s.sessions.switchAgent({ sessionId: other.id, agent: 'cx' });
+    await expect(s.sessions.mcpView.sendToSession(me.id, other.id, { message: 'x' })).rejects.toMatchObject({ code: 'session.send.busy' });
+    await switching;
+  });
+
+  test('an archived session, and one on Antigravity, cannot be written to or stopped from another', async () => {
+    const s = delegation();
+    const me = await asked(s, 'autonomous');
+    end(me.conversation);
+    const archived = await s.parent('careful');
+    const anti = (await s.sessions.open({ agent: 'anti', folder: work })).session;
+    await s.sessions.send({ sessionId: me.id, text: '@a @b', references: [{ kind: 'session', token: '@a', sessionId: archived.id }, { kind: 'session', token: '@b', sessionId: anti.id }] });
+    await s.sessions.archive({ sessionId: archived.id, archived: true });
+    await expect(s.sessions.mcpView.sendToSession(me.id, archived.id, { message: 'x' })).rejects.toMatchObject({ code: 'session.send.archived' });
+    await expect(s.sessions.mcpView.sendToSession(me.id, anti.id, { message: 'x' })).rejects.toMatchObject({ code: 'session.drive.targetOffScale' });
+    await expect(s.sessions.mcpView.stopSession(me.id, anti.id)).rejects.toMatchObject({ code: 'session.drive.targetOffScale' });
+  });
+
+  test('stopping a session that is idle, or has no conversation, says it stopped nothing', async () => {
+    const s = delegation();
+    const other = await s.parent('careful');
+    const me = await asked(s);
+    end(me.conversation);
+    await s.sessions.send({ sessionId: me.id, text: 'stop @Fix the bug', ...named(other.id) });
+    expect(await s.sessions.mcpView.stopSession(me.id, other.id)).toEqual({ stopped: false });
+    await s.sessions.close({ sessionId: other.id });
+    expect(await s.sessions.mcpView.stopSession(me.id, other.id)).toEqual({ stopped: false });
+  });
+
+  test('a session with no permission option is left as it is, not raised to the level of the one that writes to it', async () => {
+    const s = delegation();
+    const plain = await s.parent('plain');
+    const me = await asked(s, 'autonomous');
+    end(me.conversation);
+    await s.sessions.send({ sessionId: me.id, text: 'tell @Fix the bug', ...named(plain.id) });
+    const opened = s.claude.opened.length;
+    await s.sessions.mcpView.sendToSession(me.id, plain.id, { message: 'go' });
+    expect(s.claude.opened).toHaveLength(opened);
   });
 });

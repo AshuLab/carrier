@@ -113,6 +113,7 @@ extension ConversationModel {
                 default: nil
                 }
             }) { $1 }
+            mentions = rowMentions(events)
             if followsOutput && atEnd { scrolls += 1 }
         }
         // a round that ends after its view went away (its task is cancelled) leaves the held message to the model of the session's next view,

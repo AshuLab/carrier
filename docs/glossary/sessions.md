@@ -42,7 +42,7 @@ _Avoid_: session id (that is the session's own), API key, login.
 **Agent switch** - A person changing the agent of a user session between turns: the session keeps its transcript, folder and worktree and goes on in a new native conversation with another configured agent, of another harness or another account of the same one ([0032](../adr/sessions/0032-a-session-changes-agent-by-starting-a-new-conversation-and-the-new-agent-reads-the-old-one-through-the-chat-mcp.md)). Changing only the model of the same agent is an option change and not a switch.
 _Avoid_: failover (Carrier moving an epic's role by itself when credits run out), provider switch, migration.
 
-**Handoff** - What the new agent of a switched session receives with its first message: a bounded selection of the stored transcript (the person's first message and the newest ones, up to 16,000 bytes), the ids of what was left out and the pointer to the chat MCP's `history` tool that reads them. Carrier chooses it and no agent writes it, and it carries no reasoning, tool state or attachments.
+**Handoff** - What the new agent of a switched session receives with its first message: a bounded selection of the stored transcript (the person's first message and the newest ones, up to 16,000 bytes), the ids of what was left out and the pointer to the chat MCP's `session_read` tool that reads them. Carrier chooses it and no agent writes it, and it carries no reasoning, tool state or attachments.
 _Avoid_: summary, compaction, context transfer.
 
 **Child session** - A user session started by a delegation from another session, its parent: a real session with its own agent and transcript, working in the parent's folder, kept out of the list of sessions and listed in its parent's summary. It runs one task and takes no message from the person, who can still read it and answer its approvals ([0033](../adr/sessions/0033-an-agent-delegates-to-another-agent-through-child-sessions-and-every-delegation-asks-the-person.md)).
@@ -51,6 +51,9 @@ _Avoid_: subagent (a Claude agent inside an execution, with no session of its ow
 **Delegation** - The person asking, in a session, for work to go to other agents, which the agent carries out with the chat MCP's `delegate_start`, in any mode and with no approval of its own ([0036](../adr/sessions/0036-a-session-delegates-in-every-mode-and-a-child-runs-at-its-parents-permission-level.md)).
 It starts child sessions and moves nothing out of the parent.
 _Avoid_: failover, subagent call, handover (the parent keeps the session).
+
+**Session reference** - The `@` tag in a message of the person that names another session. It holds that session's id, shows its current title, and is what lets the agent read and drive it ([0070](../adr/sessions/0070-an-agent-reaches-another-session-only-when-the-person-named-it.md)).
+_Avoid_: mention, link.
 
 **Permission level** - Carrier's scale of four steps for what a chat session may do, from reading only to Claude's `auto`, on which the options of each harness sit (Claude's permission modes, Codex's sandbox and approval policy).
 It exists to keep a child session from having more privilege than its parent ([0033](../adr/sessions/0033-an-agent-delegates-to-another-agent-through-child-sessions-and-every-delegation-asks-the-person.md), [0036](../adr/sessions/0036-a-session-delegates-in-every-mode-and-a-child-runs-at-its-parents-permission-level.md)).

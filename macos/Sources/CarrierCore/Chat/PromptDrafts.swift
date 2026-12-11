@@ -4,14 +4,16 @@ import Observation
 // Messages put aside from the box to use later (⌘S): one list for the whole app, kept between runs. A draft keeps its own copy of each of
 // Carrier's copies in `app/state/drafts`, because the host sweeps `chat/pending` after a day and deletes a session's files with it.
 
-/// What the message box holds: the text (its long pasted texts are blocks of it) and the attached files.
+/// What the message box holds: the text (its long pasted texts are blocks of it), the attached files and what its `@` tags stand for.
 public struct BoxContent: Equatable, Sendable {
     public var text: String
     public var files: [AttachedFile]
+    public var references: [MessageReference]
 
-    public init(text: String = "", files: [AttachedFile] = []) {
+    public init(text: String = "", files: [AttachedFile] = [], references: [MessageReference] = []) {
         self.text = text
         self.files = files
+        self.references = references
     }
 
     public var isEmpty: Bool { text.allSatisfy(\.isWhitespace) && files.isEmpty }
@@ -26,6 +28,8 @@ public struct PromptDraft: Codable, Equatable, Identifiable, Sendable {
     public var id = UUID()
     public var text: String
     public var files: [File]
+    /// What the `@` tags of its text stood for; none for a draft that had none.
+    public var references: [MessageReference]?
     /// The title of the session it was written in; empty for a new session.
     public var origin: String
     public var saved: Date
@@ -80,7 +84,8 @@ public struct PromptDraft: Codable, Equatable, Identifiable, Sendable {
         }
         // every file is safe, so the box's own copies can go; one that a sent or queued message also names has no `source` and stays
         for file in boxFiles { discardAttachment(file, carrierFolder: carrier) }
-        all.insert(PromptDraft(text: typed.text, files: files, origin: origin, saved: now), at: 0)
+        let tags = sentReferences(in: typed.text, picked: content.references)
+        all.insert(PromptDraft(text: typed.text, files: files, references: tags.isEmpty ? nil : tags, origin: origin, saved: now), at: 0)
         write()
         return true
     }
@@ -90,7 +95,7 @@ public struct PromptDraft: Codable, Equatable, Identifiable, Sendable {
         guard let index = all.firstIndex(where: { $0.id == id }) else { return nil }
         let draft = all.remove(at: index)
         write()
-        return BoxContent(text: draft.text, files: refreshedCopies(draft.files.map(restored), carrierFolder: carrier))
+        return BoxContent(text: draft.text, files: refreshedCopies(draft.files.map(restored), carrierFolder: carrier), references: draft.references ?? [])
     }
 
     public func delete(_ id: UUID) {

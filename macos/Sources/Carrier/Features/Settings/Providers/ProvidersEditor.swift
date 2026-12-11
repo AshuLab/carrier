@@ -71,6 +71,7 @@ struct AccountEditor: View {
                         }
                     }
                 }
+                if store.defaultsEditable { defaultsGroup }
                 SettingsGroup(title: Copy.providersGroupRuns()) {
                     field(Copy.providersBinaryPath(), "command", Copy.providersBinaryDetail(harness: harness), first: true) {
                         TextField("", text: $draft.command, prompt: Text(Copy.providersBinaryPlaceholder(harness: harness))).accessibilityLabel(Copy.providersBinaryPath()).settingsField(width: Self.controlWidth)
@@ -139,6 +140,42 @@ struct AccountEditor: View {
         } message: {
             Text(Copy.providersRemoveMessage())
         }
+    }
+
+    /// The model and the reasoning level a chat on this account starts with, from what a chat agent on it offers.
+    private var defaultsGroup: some View {
+        let catalog = ReferenceCatalog.shared
+        let agent = catalog.agents.first { ($0.account ?? $0.name) == account.name }?.name
+        let tuning = agent.flatMap { name in catalog.offers[name].map { AgentTuning(offer: $0, reference: .agent(name, token: "", model: draft.model.isEmpty ? nil : draft.model)) } }
+        return SettingsGroup(title: Copy.providersGroupDefaults()) {
+            field(Copy.providersDefaultModel(), "model", Copy.providersDefaultModelDetail(), first: true) {
+                defaultMenu(Copy.providersDefaultModel(), tuning?.models ?? [], value: Binding(get: { draft.model }, set: {
+                    draft.model = $0
+                    // a level belongs to a model
+                    draft.effort = ""
+                }))
+            }
+            if harness != "agy" {
+                field(Copy.providersDefaultEffort(), "effort", Copy.providersDefaultEffortDetail()) {
+                    defaultMenu(Copy.providersDefaultEffort(), tuning?.efforts ?? [], value: $draft.effort)
+                }
+            }
+        }
+        .task {
+            await catalog.load()
+            if let name = catalog.agents.first(where: { ($0.account ?? $0.name) == account.name })?.name { await catalog.loadOffer(name) }
+        }
+    }
+
+    /// "Use default" and then what the account offers; a value of the file that is not listed stays, so opening the editor never changes it.
+    private func defaultMenu(_ title: String, _ offered: [ChatOption.Value], value: Binding<String>) -> some View {
+        let listed = offered.map(\.id).filter { $0 != "default" }
+        let values = [""] + (value.wrappedValue.isEmpty || listed.contains(value.wrappedValue) ? listed : listed + [value.wrappedValue])
+        return SelectMenu(
+            items: values.map { id in id.isEmpty ? Copy.providersUseDefault() : offered.first { $0.id == id }?.label ?? id },
+            selection: Binding(get: { values.firstIndex(of: value.wrappedValue) ?? 0 }, set: { value.wrappedValue = values[$0] })
+        )
+        .accessibilityLabel(title)
     }
 
     /// Save is the toolbar's: on while something changed and nothing is wrong, and it writes what the fields hold now.

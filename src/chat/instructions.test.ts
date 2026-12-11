@@ -10,7 +10,7 @@ test('every tool of the chat MCP is named, so a new one is not forgotten', () =>
 test('a session is told of the tools only when it has them, and a delegated one nothing about delegating', () => {
   expect(chatInstructions({ mcp: false })).toContain('mermaid');
   expect(chatInstructions({ mcp: false })).not.toContain('carrier-chat');
-  expect(chatInstructions({ mcp: true, child: true })).toContain('`history`');
+  expect(chatInstructions({ mcp: true, child: true })).toContain('`session_read`');
   expect(chatInstructions({ mcp: true, child: true })).not.toContain('delegate_start');
 });
 

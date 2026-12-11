@@ -27,6 +27,8 @@ public func chatFeed(
     let nested = Set(events.compactMap { $0.kind == "task" && $0.parentCallId != nil ? $0.callId : nil })
     let launching = Set(events.compactMap { $0.kind == "task" && $0.parentCallId == nil ? $0.callId : nil }).subtracting(nested)
     var subagents: [String: (row: Int, index: Int)] = [:]
+    // the row of each call that reaches another session and has not ended
+    var reaching: [String: Int] = [:]
     // thoughts no call came to take: a run of their own, where the piece that ends them begins
     func release() {
         guard let first = held.first else { return }
@@ -70,6 +72,14 @@ public func chatFeed(
         case "assistant":
             release()
             rows.append(.agent(id: id, text: event.text ?? "", inProgress: false))
+        case "tool_start" where SessionReach(start: event) != nil:
+            release()
+            if let call = event.callId { reaching[call] = rows.count }
+            rows.append(.reach(id: id, SessionReach(start: event)!))
+        case "tool_end" where event.callId.flatMap({ reaching[$0] }) != nil:
+            guard let call = event.callId, let spot = reaching.removeValue(forKey: call), case .reach(let row, var reach) = rows[spot] else { continue }
+            reach.finish(event)
+            rows[spot] = .reach(id: row, reach)
         case "tool_start":
             let call = ToolCall(start: event)
             going[call.id] = place(call, in: &rows, id: id, held: &held)
@@ -100,6 +110,12 @@ public func chatFeed(
                 rows[spot.row] = .tools(id: group, calls)
             }
             going = [:]
+            for spot in reaching.values {
+                guard case .reach(let row, var reach) = rows[spot] else { continue }
+                reach.stop()
+                rows[spot] = .reach(id: row, reach)
+            }
+            reaching = [:]
             if event.outcome == "error" { markLastRunErred(in: &rows) }
             // a `/clear` the agent answered with nothing: the empty line of its turn is the divider of the clear, and the context starts again from none
             if event.outcome != "error", event.outcome != "interrupted", case .user(_, let said)? = rows.last, isClearCommand(said) {

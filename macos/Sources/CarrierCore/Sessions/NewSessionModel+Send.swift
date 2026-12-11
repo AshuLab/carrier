@@ -35,14 +35,18 @@ extension NewSessionModel {
             return nil
         }
         // a host that was not running when the draft opened has not said yet whether it takes a plan
+        var takesReferences = false
         if let capabilities = try? await host.capabilities() {
             hostOlder = capabilities.contains(.plan) == false
             hostStarts = capabilities.contains(.worktreeStart)
+            takesReferences = capabilities.contains(.references)
         }
         guard hostOlder == false else { return nil }
         let id: String
         do {
-            id = try await host.open(plan: SessionPlan(agent: agent, workspace: newProject.map(PlanWorkspace.newProject) ?? repo.map(PlanWorkspace.repo) ?? .folder(folder), branch: branchChange?.to, worktree: worktreeRequest, options: chosenOptions, text: message))
+            var plan = SessionPlan(agent: agent, workspace: newProject.map(PlanWorkspace.newProject) ?? repo.map(PlanWorkspace.repo) ?? .folder(folder), branch: branchChange?.to, worktree: worktreeRequest, options: chosenOptions, text: message)
+            if takesReferences { plan.references = sentReferences(in: message, picked: pickedReferences) }
+            id = try await host.open(plan: plan)
         } catch {
             refusal = report(error, "open the session")
             return nil

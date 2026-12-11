@@ -50,4 +50,18 @@ extension MessageBox {
         withAnimation(.smooth(duration: 0.2)) { attachments.removeAll { $0.id == file.id } }
         discardAttachment(file, carrierFolder: carrier)
     }
+
+    /// What the box says while files are over it.
+    var dropVeil: some View {
+        VStack(spacing: Tokens.Space.s3) {
+            Text(Copy.chatDropToAttach()).scaledFont(14, weight: .semibold)
+            Text(Copy.chatDropDetail()).scaledFont(12).foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(RoundedRectangle(cornerRadius: Tokens.Radius.panel).fill(.tint.opacity(0.16)))
+        .glassSurface(material: .ultraThinMaterial, flat: .clear, in: RoundedRectangle(cornerRadius: Tokens.Radius.panel))
+        .overlay(RoundedRectangle(cornerRadius: Tokens.Radius.panel).strokeBorder(.tint, style: StrokeStyle(lineWidth: 1.5, dash: [6, 4])))
+        .allowsHitTesting(false)
+        .transition(.opacity)
+    }
 }

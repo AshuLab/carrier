@@ -17,10 +17,14 @@ struct MarkdownText: NSViewRepresentable {
     let text: NSAttributedString
     /// Takes only the width its text needs, up to the width offered (a bubble that is as wide as what it says); by default, all of it.
     var hugs = false
+    var openSession: (String) -> Void = { _ in }
 
     func makeNSView(context: Context) -> MarkdownTextView { .make() }
 
-    func updateNSView(_ view: MarkdownTextView, context: Context) { view.show(text) }
+    func updateNSView(_ view: MarkdownTextView, context: Context) {
+        view.openSession = openSession
+        view.show(text)
+    }
 
     /// All the width offered, and the height the text takes in it; with none offered (a table asking how wide a cell is) the width of its longest line.
     func sizeThatFits(_ proposal: ProposedViewSize, nsView: MarkdownTextView, context: Context) -> CGSize? {
@@ -35,6 +39,7 @@ final class MarkdownTextView: NSTextView {
     /// Held here: a text view built over its own container does not keep the storage.
     private var storage: NSTextStorage?
     private var measured: (width: CGFloat?, size: CGSize)?
+    var openSession: (String) -> Void = { _ in }
 
     static func make() -> MarkdownTextView {
         let storage = NSTextStorage()
@@ -102,9 +107,11 @@ final class MarkdownTextView: NSTextView {
         type == .string || type.rawValue == "NSStringPboardType" ? pboard.setString(selectedWords, forType: type) : super.writeSelection(to: pboard, type: type)
     }
 
-    /// A web address opens in the browser; a file of this Mac is shown in Finder.
+    /// A web address opens in the browser; a file of this Mac is shown in Finder; a session's tag opens the session.
     override func clicked(onLink link: Any, at charIndex: Int) {
-        if let url = link as? URL, url.isFileURL {
+        if let url = link as? URL, let id = sessionOfLink(url) {
+            openSession(id)
+        } else if let url = link as? URL, url.isFileURL {
             // a file the agent named: shown in Finder, or opened with ⌘ when it is a kind that cannot run (`fileClick`)
             switch fileClick(url, command: NSEvent.modifierFlags.contains(.command)) {
             case .reveal: NSWorkspace.shared.activateFileViewerSelecting([url])

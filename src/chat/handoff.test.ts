@@ -22,7 +22,7 @@ test('nothing is left out when everything fits, and reasoning and tool state are
   expect(text).not.toContain('Bash');
   expect(text).toContain('Every message of the conversation is above.');
   expect(text).not.toContain('Left out');
-  expect(text.endsWith('The `history` tool of the chat MCP reads them whole.')).toBe(true);
+  expect(text.endsWith('The `session_read` tool of the chat MCP reads them whole.')).toBe(true);
 });
 
 test('a command the person invoked is shown as the command', () => {

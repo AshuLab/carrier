@@ -24,3 +24,10 @@ test('agents that chat.json lists are the only ones', () => {
   writeFileSync(join(folder, 'providers.json'), JSON.stringify({ providers: { claude: { harness: 'claude' }, teams: { harness: 'claude' } } }));
   expect(chatAgentsOf([{ name: 'mine', account: 'teams' }])).toEqual([{ name: 'mine', account: 'teams' }]);
 });
+
+test('an agent takes its account\'s default model and effort where it names none of its own', () => {
+  writeFileSync(join(folder, 'providers.json'), JSON.stringify({ providers: { teams: { harness: 'claude', model: 'sonnet', effort: 'high' } } }));
+  expect(chatAgentsOf(undefined)).toEqual([{ name: 'teams', account: 'teams', model: 'sonnet', options: { effort: 'high' } }]);
+  expect(chatAgentsOf([{ name: 'own', account: 'teams', model: 'opus', options: { effort: 'low' } }])).toEqual([{ name: 'own', account: 'teams', model: 'opus', options: { effort: 'low' } }]);
+  expect(chatAgentsOf([{ name: 'half', account: 'teams', options: { model: 'haiku', permissionMode: 'plan' } }])).toEqual([{ name: 'half', account: 'teams', options: { model: 'haiku', permissionMode: 'plan', effort: 'high' } }]);
+});

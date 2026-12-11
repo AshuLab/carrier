@@ -170,7 +170,7 @@ test('the socket is 0600, and a client gets a hello and the empty list', async (
   await open();
   expect(statSync(join(dir, 'chat.sock')).mode & 0o777).toBe(0o600);
   const c = await client();
-  expect(c.hello).toMatchObject({ event: 'hello', protocol: 1, pid: process.pid, startedAt: 1234, capabilities: ['agents', 'list', 'open', 'resume', 'send', 'answer', 'interrupt', 'setOption', 'agentOptions', 'events', 'close', 'archive', 'delete', 'workspace', 'fetch', 'suggestName', 'checkName', 'deletePreview', 'cloneRepo', 'createProject', 'githubRepos', 'repoBranches', 'health', 'providers', 'plan', 'stop', 'reasoning', 'rename', 'usage', 'usageOverride', 'accountIdentity', 'accountPalette', 'switchAgent', 'stopTask', 'worktreeStart', 'fetchIfStale', 'listsRev', 'projects', 'worktreeIntegration', 'textGenerators', 'regenerateTitle', 'regenerateTitles', 'config', 'engineConfig', 'extraReviewers', 'skills', 'skillList', 'skillCreate', 'fork'] });
+  expect(c.hello).toMatchObject({ event: 'hello', protocol: 1, pid: process.pid, startedAt: 1234, capabilities: ['agents', 'list', 'open', 'resume', 'send', 'answer', 'interrupt', 'setOption', 'agentOptions', 'events', 'close', 'archive', 'delete', 'workspace', 'fetch', 'suggestName', 'checkName', 'deletePreview', 'cloneRepo', 'createProject', 'githubRepos', 'repoBranches', 'health', 'providers', 'plan', 'stop', 'reasoning', 'rename', 'usage', 'usageOverride', 'accountIdentity', 'accountPalette', 'switchAgent', 'stopTask', 'worktreeStart', 'fetchIfStale', 'listsRev', 'projects', 'worktreeIntegration', 'textGenerators', 'regenerateTitle', 'regenerateTitles', 'config', 'engineConfig', 'extraReviewers', 'skills', 'skillList', 'skillCreate', 'fork', 'accountDefaults', 'references'] });
   expect(typeof c.hello.version).toBe('string');
   expect(await c.ask('{"id":1,"cmd":"list"}')).toEqual({ id: 1, ok: true, data: { sessions: [] } });
 });
@@ -778,7 +778,7 @@ test('a request with a field of another shape is invalid, and nothing is written
   seedProviders(written);
   await open();
   const c = await client();
-  for (const request of [{ cmd: 'setAccounts', accounts: [] }, { cmd: 'setAccounts', accounts: [{ name: 'a', harness: 'gemini' }] }, { cmd: 'addAccount', account: { name: 'a', harness: 'claude', extra: 1 } }, { cmd: 'editAccount', name: 'a', changes: { model: 'x' } }, { cmd: 'editAccount', name: 'a' }, { cmd: 'removeAccount' }, { cmd: 'setTextGenerator' }, { cmd: 'setTextGenerator', choice: { server: 'ollama' } }]) {
+  for (const request of [{ cmd: 'setAccounts', accounts: [] }, { cmd: 'setAccounts', accounts: [{ name: 'a', harness: 'gemini' }] }, { cmd: 'addAccount', account: { name: 'a', harness: 'claude', extra: 1 } }, { cmd: 'editAccount', name: 'a', changes: { provider: 'x' } }, { cmd: 'editAccount', name: 'a' }, { cmd: 'removeAccount' }, { cmd: 'setTextGenerator' }, { cmd: 'setTextGenerator', choice: { server: 'ollama' } }]) {
     expect(await c.ask(JSON.stringify({ id: 1, ...request }))).toMatchObject({ ok: false, code: 'request.invalid' });
   }
   expect(providersAfter()).toEqual(written);

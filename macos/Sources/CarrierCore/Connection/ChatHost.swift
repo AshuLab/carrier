@@ -98,6 +98,8 @@ public protocol ChatHost {
     /// `send` that invokes a command the session listed: `text` is what follows its name (nothing is allowed), and the host shows it as the
     /// slash and the name and tells the provider in the provider's own way.
     func send(_ id: String, _ text: String, command: String?) async throws
+    /// `send` with what the text names (`@` tags); sent only to a host that lists `references`.
+    func send(_ id: String, _ text: String, command: String?, references: [MessageReference]) async throws
     /// Ends the turn that is in progress; with none running, it stops what the agent waits for in the background.
     func interrupt(_ id: String) async throws
     /// Stops one running subagent, by the `taskId` of its `task` events, or one of the tasks the agent waits for in the background (`BackgroundTask.id`), and not the turn;
@@ -221,4 +223,7 @@ extension ChatHost {
 
     /// A host that knows no commands sends the text as it is.
     public func send(_ id: String, _ text: String, command: String?) async throws { try await send(id, text) }
+
+    /// A host that knows no references gets the message without them.
+    public func send(_ id: String, _ text: String, command: String?, references: [MessageReference]) async throws { try await send(id, text, command: command) }
 }

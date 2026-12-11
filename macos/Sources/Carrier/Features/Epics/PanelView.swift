@@ -302,6 +302,8 @@ struct PanelView: View {
                 }
             }
         }
+        // inside `windowSizeShared`, which its sheet reads
+        .viewsDiagrams()
         .windowSizeShared()
         .overlay { if shell.paletteOpen { CommandPaletteView(shell: shell, sessions: { model.sessions.rows }, terminals: { terminalStore.sidebarSections() }, pane: paletteReturn?.pane, close: closePalette) } }
         .onChange(of: shell.paletteRequest) {

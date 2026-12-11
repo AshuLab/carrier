@@ -3270,6 +3270,26 @@ public enum Copy {
         String(localized: "chatDetails", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func chatDiagramFailed(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatDiagramFailed", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatDiagramZoom(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatDiagramZoom", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatDiagramZoomIn(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatDiagramZoomIn", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatDiagramZoomOut(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatDiagramZoomOut", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatDiagramFit(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatDiagramFit", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func chatAlertNote(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "chatAlertNote", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -3464,6 +3484,54 @@ public enum Copy {
 
     public static func chatPickerSearch(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "chatPickerSearch", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatPickerOther(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatPickerOther", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatShortMedium(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatShortMedium", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatShortExtraHigh(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatShortExtraHigh", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatShortPlan(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatShortPlan", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatShortAsk(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatShortAsk", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatShortEdits(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatShortEdits", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatShortDontAsk(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatShortDontAsk", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatShortOnFailure(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatShortOnFailure", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatShortAgentDecides(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatShortAgentDecides", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatShortNever(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatShortNever", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatShortReadOnly(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatShortReadOnly", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatShortWrite(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatShortWrite", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func chatPickerFollows(follows: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -15287,6 +15355,18 @@ public enum Copy {
 
     public static func pieceCopyCode(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "pieceCopyCode", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func pieceDrawingShow(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "pieceDrawingShow", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func pieceDrawingCode(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "pieceDrawingCode", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func pieceDrawingExpand(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "pieceDrawingExpand", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func pieceFoldShowLess(bundle: Bundle? = nil, locale: Locale = .current) -> String {

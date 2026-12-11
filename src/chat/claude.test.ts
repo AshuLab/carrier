@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, mkdtempSync, rmSync } from 'node:fs';
+import { mkdirSync, readFileSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
@@ -667,6 +667,33 @@ test('instructions are appended to the claude_code preset on a fresh open and on
   const { query, seen } = replay([]);
   await claudeChatRunner(deps(query)).open({ folder: '/work', env: {} });
   expect(seen.options).not.toHaveProperty('systemPrompt');
+});
+
+test('what the account appends to the system prompt goes before Carrier instructions, in the same value, since the CLI would drop its flags', async () => {
+  const folder = mkdtempSync(join(tmpdir(), 'carrier-append-'));
+  try {
+    writeFileSync(join(folder, 'rules.md'), 'FROM THE FILE');
+    const { query, seen } = replay([]);
+    await claudeChatRunner(deps(query)).open({ folder, env: {}, instructions: 'OURS', launch: { launchArgs: ['--append-system-prompt', 'INLINE', '--append-system-prompt-file=rules.md'] } });
+    expect(seen.options.systemPrompt).toMatchObject({ append: 'FROM THE FILE\n\nINLINE\n\nOURS' });
+    expect(seen.options.extraArgs).toEqual({ 'thinking-display': 'summarized' });
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
+});
+
+test('a missing or oversized --append-system-prompt-file does not block opening the conversation', async () => {
+  const folder = mkdtempSync(join(tmpdir(), 'carrier-append-bad-'));
+  try {
+    writeFileSync(join(folder, 'huge.md'), 'x'.repeat(300_000));
+    for (const file of ['missing.md', 'huge.md']) {
+      const { query, seen } = replay([]);
+      await claudeChatRunner(deps(query)).open({ folder, env: {}, instructions: 'OURS', launch: { launchArgs: ['--append-system-prompt', 'INLINE', `--append-system-prompt-file=${file}`] } });
+      expect(seen.options.systemPrompt).toMatchObject({ append: 'INLINE\n\nOURS' });
+    }
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
 });
 
 test('a chat MCP the SDK reports as down is the conversation\'s mcpProblem, and open still succeeds; a connected or silent one is none', async () => {

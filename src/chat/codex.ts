@@ -242,7 +242,7 @@ class CodexConversation implements ChatConversation {
     if (version !== CODEX_APP_SERVER_VERSION) log.warn('codex app-server is not the version this adapter was written against', { found: version, expected: CODEX_APP_SERVER_VERSION });
     this.notify('initialized');
     const params = { cwd: folder, approvalPolicy: this.approvalPolicy, sandbox: this.sandbox, ...(this.chosen.model && { model: this.chosen.model }),
-      ...(instructions !== undefined && { developerInstructions: instructions }), // thread/start, thread/resume and thread/fork all take it
+      ...(instructions !== undefined && { developerInstructions: await this.afterOwnInstructions(folder, instructions) }), // thread/start, thread/resume and thread/fork all take it
       // over the pipe, so that the token is in neither `argv` nor a config file
       // every tool of the chat MCP is named under `tools` and approved, whatever the approval policy: none asks
       ...(mcp !== undefined && { config: { [`mcp_servers.${mcp.serverName}`]: { url: mcp.url, default_tools_approval_mode: 'auto', ...(tools.length > 0 && { tools: Object.fromEntries(tools.map((name) => [name, { approval_mode: 'approve' }])) }), http_headers: { Authorization: `Bearer ${mcp.token}` } } } }),
@@ -274,6 +274,17 @@ class CodexConversation implements ChatConversation {
       this.skills = (listed?.data ?? []).flatMap((entry: { skills?: { enabled?: boolean }[] }) => (entry.skills ?? []).filter((skill) => skill.enabled !== false)) as typeof this.skills;
     } catch (error) {
       log.warn('codex could not list its skills', { error: String(error) });
+    }
+  }
+
+  /** `developerInstructions` replaces the `developer_instructions` of the person's config, so theirs go first in what is sent. */
+  private async afterOwnInstructions(folder: string, instructions: string): Promise<string> {
+    try {
+      const own = (await this.request('config/read', { includeLayers: false, cwd: folder }))?.config?.developer_instructions;
+      return typeof own === 'string' && own !== '' ? `${own}\n\n${instructions}` : instructions;
+    } catch (error) {
+      log.warn('codex could not read its config: developer_instructions of the person, if any, are replaced', { error: String(error) });
+      return instructions;
     }
   }
 

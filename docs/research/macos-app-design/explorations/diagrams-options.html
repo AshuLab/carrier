@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Diagrams in the chat - options</title>
+<style>
+  :root { --bg:#161618; --win:#1e1e21; --card:#27272b; --line:#38383e; --fg:#e8e8ea; --dim:#97979f; --accent:#7aa2f7; --bad:#f7a04b; }
+  :root.dg-light { --bg:#e9e9ec; --win:#fff; --card:#f5f5f7; --line:#dcdce1; --fg:#1d1d1f; --dim:#6e6e76; --accent:#2f6fde; --bad:#b45f06; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:13px/1.55 -apple-system, system-ui, sans-serif; }
+  main { max-width:1200px; margin:0 auto; padding:28px 24px 80px; }
+  h1 { font-size:22px; margin:0 0 4px; } h2 { font-size:16px; margin:44px 0 4px; } h3 { font-size:13px; margin:0 0 8px; }
+  p { margin:0 0 10px; } .dg-dim { color:var(--dim); }
+  button { font:inherit; font-size:11.5px; color:var(--dim); background:none; border:0; border-radius:6px; padding:2px 8px; cursor:pointer; }
+  button:hover, button.dg-on { background:var(--line); color:var(--fg); }
+  pre { margin:0; padding:12px 14px; overflow:auto; font:12px/1.45 ui-monospace, Menlo, monospace; }
+  .dg-cols { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; align-items:start; margin-top:14px; }
+  .dg-chat { background:var(--win); border:1px solid var(--line); border-radius:14px; padding:16px; min-width:0; }
+  .dg-me { background:var(--card); border-radius:12px; padding:7px 12px; width:fit-content; margin:0 0 14px auto; }
+  .dg-box { background:var(--card); border:1px solid var(--line); border-radius:10px; overflow:hidden; margin:10px 0; }
+  .dg-head { display:flex; align-items:center; gap:4px; padding:5px 8px 5px 12px; border-bottom:1px solid var(--line); font-size:11.5px; color:var(--dim); }
+  .dg-head span:first-child { margin-right:auto; }
+  .dg-draw { padding:14px; display:flex; justify-content:center; min-height:60px; }
+  .dg-draw svg, .dg-draw img { max-width:100%; max-height:360px; height:auto; }
+  .dg-box > pre { display:none; } .dg-box.dg-src > pre { display:block; } .dg-box.dg-src > .dg-draw { display:none; }
+  .dg-bare { position:relative; margin:10px 0; }
+  .dg-float { position:absolute; top:4px; right:4px; background:var(--card); border:1px solid var(--line); border-radius:8px; padding:2px; opacity:0; transition:opacity .12s; }
+  .dg-bare:hover .dg-float { opacity:1; }
+  .dg-thumb { display:flex; gap:12px; align-items:center; cursor:pointer; padding:8px; }
+  .dg-thumb .dg-draw { width:96px; height:72px; padding:4px; min-height:0; background:var(--win); border-radius:6px; flex:none; align-items:center; }
+  .dg-thumb .dg-draw svg { max-height:64px; }
+  .dg-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin-top:14px; }
+  .dg-tile { background:var(--win); border:1px solid var(--line); border-radius:12px; padding:12px; display:flex; flex-direction:column; min-width:0; }
+  .dg-tile .dg-draw { flex:1; align-items:center; } .dg-tile .dg-draw svg { max-height:240px; }
+  .dg-tag { font-size:10.5px; border:1px solid var(--line); border-radius:20px; padding:0 7px; color:var(--dim); margin-left:6px; font-weight:400; }
+  table { border-collapse:collapse; width:100%; margin-top:12px; } th,td { text-align:left; padding:7px 10px; border-bottom:1px solid var(--line); vertical-align:top; }
+  dialog { width:92vw; height:88vh; padding:0; background:var(--win); color:var(--fg); border:1px solid var(--line); border-radius:14px; }
+  dialog::backdrop { background:rgba(0,0,0,.6); }
+  #dg-zoombar { display:flex; gap:10px; align-items:center; padding:8px 12px; border-bottom:1px solid var(--line); }
+  #dg-stage { height:calc(100% - 46px); overflow:auto; padding:24px; cursor:grab; }
+  #dg-stage svg { max-width:none !important; height:auto; display:block; margin:auto; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Diagrams in the chat</h1>
+  <p class="dg-dim">Throwaway exploration. Drawn with mermaid.js; a native renderer would look slightly different. <button id="dg-mode">Light / dark</button></p>
+
+  <h2>1. How it sits in the conversation</h2>
+  <p class="dg-dim">The same answer, three ways. All of them open the diagram large, with zoom.</p>
+  <div class="dg-cols">
+    <section class="dg-chat">
+      <h3>A · Card, like a code block</h3>
+      <div class="dg-me">How does an epic get solved?</div>
+      <p>The engine picks it up, the author builds it and a reviewer checks it:</p>
+      <div class="dg-box">
+        <div class="dg-head"><span>Flowchart</span><button data-view="draw" class="dg-on">Diagram</button><button data-view="src">Code</button><button data-copy>Copy</button><button data-zoom>Expand</button></div>
+        <div class="dg-draw" data-mm="flow"></div>
+        <pre data-code="flow"></pre>
+      </div>
+      <p>It never merges the final PR; that part is yours.</p>
+    </section>
+
+    <section class="dg-chat">
+      <h3>B · Bare, part of the text</h3>
+      <div class="dg-me">How does an epic get solved?</div>
+      <p>The engine picks it up, the author builds it and a reviewer checks it:</p>
+      <div class="dg-bare">
+        <div class="dg-draw" data-mm="flow"></div>
+        <div class="dg-float"><button data-copy="flow">Copy code</button><button data-zoom>Expand</button></div>
+      </div>
+      <p>It never merges the final PR; that part is yours.</p>
+      <p class="dg-dim">(hover the diagram)</p>
+    </section>
+
+    <section class="dg-chat">
+      <h3>C · Small preview, opens large</h3>
+      <div class="dg-me">How does an epic get solved?</div>
+      <p>The engine picks it up, the author builds it and a reviewer checks it:</p>
+      <div class="dg-box dg-thumb" data-zoom>
+        <div class="dg-draw" data-mm="flow"></div>
+        <div><div>Flowchart</div><div class="dg-dim">7 nodes · click to open</div></div>
+      </div>
+      <p>It never merges the final PR; that part is yours.</p>
+    </section>
+  </div>
+
+  <h2>2. The moments that are not the happy one</h2>
+  <div class="dg-cols">
+    <section class="dg-chat">
+      <h3>While the agent is still writing</h3>
+      <div class="dg-box dg-src"><div class="dg-head"><span>Flowchart · writing…</span></div><pre>flowchart TD
+  A[Epic ready] --> B[Engine claims it]
+  B --> C[Author: sh▍</pre></div>
+      <p class="dg-dim">Code until the fence closes, then it turns into the drawing. No flicker, no half diagrams.</p>
+    </section>
+    <section class="dg-chat">
+      <h3>The agent wrote it wrong</h3>
+      <div class="dg-box dg-src"><div class="dg-head"><span>Mermaid</span><span style="color:var(--bad)">Couldn't draw it</span><button>Copy</button></div><pre>flowchart TD
+  A[Epic ready --> B[Engine</pre></div>
+      <p class="dg-dim">Falls back to what you see today: the code.</p>
+    </section>
+    <section class="dg-chat">
+      <h3>Too wide for the column</h3>
+      <div class="dg-box"><div class="dg-head"><span>Flowchart</span><button data-zoom>Expand</button></div><div class="dg-draw" data-mm="wide"></div></div>
+      <p class="dg-dim">Shrinks to fit; Expand to read it.</p>
+    </section>
+  </div>
+
+  <h2>3. What agents can draw: Mermaid</h2>
+  <p class="dg-dim">One fence, <code>```mermaid</code>, many diagrams. “6 + 30” = both native libraries draw it; “30 only” = only MermaidKit.</p>
+  <div class="dg-grid" id="dg-types"></div>
+
+  <h2>4. What agents can draw: everything else</h2>
+  <div class="dg-grid">
+    <div class="dg-tile"><h3>ASCII / box art <span class="dg-tag">most common today</span></h3><pre>┌────────┐     ┌────────┐
+│ engine │────▶│ author │
+└────────┘     └───┬────┘
+                   ▼
+              ┌──────────┐
+              │ reviewer │
+              └──────────┘</pre><p class="dg-dim">Already a drawing. Only needs to never wrap its lines.</p></div>
+    <div class="dg-tile"><h3>File tree</h3><pre>src/
+├── chat/
+│   ├── host.ts
+│   └── schema.ts
+├── orchestration/
+└── terminal/</pre><p class="dg-dim">Same: plain monospace is right.</p></div>
+    <div class="dg-tile"><h3>SVG <span class="dg-tag">```svg</span></h3><div class="dg-draw" id="dg-svg"></div><p class="dg-dim">Native: macOS draws it as an image. No scripts run.</p></div>
+    <div class="dg-tile"><h3>Graphviz <span class="dg-tag">```dot</span></h3><div class="dg-draw" id="dg-dot"></div><p class="dg-dim">MermaidKit reads DOT too.</p></div>
+    <div class="dg-tile"><h3>PlantUML <span class="dg-tag">```plantuml</span></h3><pre>@startuml
+Diego -> Carrier : epic
+Carrier -> Agent : ship
+@enduml</pre><p class="dg-dim">Stays code: needs Java or a remote server.</p></div>
+    <div class="dg-tile"><h3>D2, Vega-Lite, Excalidraw</h3><pre>engine -> author: ship
+author -> reviewer: PR</pre><p class="dg-dim">Stays code. Agents rarely write them unless asked.</p></div>
+  </div>
+
+  <h2>5. Who draws it</h2>
+  <table>
+    <tr><th></th><th>Mermaid types</th><th>Looks</th><th>Cost</th><th>Risk</th></tr>
+    <tr><td><b>MermaidKit</b> (native Swift)</td><td>30, core syntax only · DOT</td><td>Our theme colors; ignores the diagram's own styles</td><td>1 dependency, no dependencies of its own</td><td>Young (18 stars)</td></tr>
+    <tr><td><b>beautiful-mermaid-swift</b> (native)</td><td>6: flowchart, state, sequence, class, ER, xychart</td><td>Best theming</td><td>Brings an ELK layout port</td><td>Quiet since April</td></tr>
+    <tr><td><b>mermaid.js in a web view</b></td><td>All, exactly as on GitHub</td><td>Like this page</td><td>First WebKit in the app, ~3 MB of JS bundled</td><td>XSS history: needs strict mode and no network</td></tr>
+  </table>
+</main>
+
+<dialog id="dg-dialog">
+  <div id="dg-zoombar"><button id="dg-close">Close</button><input id="dg-zoom" type="range" min="40" max="300" value="100"><span class="dg-dim">drag to move</span></div>
+  <div id="dg-stage"></div>
+</dialog>
+
+<script type="module">
+  import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+
+  const light = location.hash === "#light";
+  document.documentElement.classList.toggle("dg-light", light);
+  document.getElementById("dg-mode").onclick = () => { location.hash = light ? "" : "light"; location.reload(); };
+  const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  mermaid.initialize({
+    startOnLoad: false, securityLevel: "strict", theme: "base",
+    themeVariables: { darkMode: !light, background: css("--card"), primaryColor: light ? "#e3ecfb" : "#2f3850", primaryTextColor: css("--fg"), primaryBorderColor: css("--accent"),
+      lineColor: css("--dim"), textColor: css("--fg"), secondaryColor: light ? "#eee6fa" : "#3b3150", tertiaryColor: css("--win"), fontFamily: "-apple-system, system-ui, sans-serif", fontSize: "13px",
+      ...Object.fromEntries(Array.from({ length: 12 }, (_, i) => ["cScale" + i, (light ? ["#e3ecfb", "#eee6fa", "#e0f2e9"] : ["#2f3850", "#3b3150", "#2c4540"])[i % 3]])),
+      ...Object.fromEntries(Array.from({ length: 12 }, (_, i) => ["cScaleLabel" + i, css("--fg")])) },
+  });
+
+  const sources = {
+    flow: `flowchart TD
+  A[Epic ready] --> B[Engine claims it]
+  B --> C[Author: ship]
+  C --> D{Reviewer approves?}
+  D -- no --> C
+  D -- yes --> E[ready-for-test]
+  C -- stuck --> F[needs-human]`,
+    wide: `flowchart LR
+  sharpen --> spec[to-spec] --> tickets[to-tickets] --> ship --> review[code-review] --> post[code-post] --> resolve[code-resolve] --> land`,
+  };
+  const types = [
+    ["Flowchart", "6 + 30", "Processes, decisions, architecture. The usual one.", sources.flow],
+    ["Sequence", "6 + 30", "Who calls whom, in order. APIs, auth.", `sequenceDiagram
+  App->>Host: send message
+  Host->>Agent: prompt
+  Agent-->>Host: stream
+  Host-->>App: events`],
+    ["State", "6 + 30", "Lifecycles.", `stateDiagram-v2
+  [*] --> Ready
+  Ready --> Running
+  Running --> Review
+  Review --> Running: changes
+  Review --> Done
+  Done --> [*]`],
+    ["ER", "6 + 30", "Database tables.", `erDiagram
+  REPO ||--o{ EPIC : has
+  EPIC ||--o{ SLICE : "split into"
+  SLICE ||--o{ EXECUTION : runs`],
+    ["Class", "6 + 30", "Types and ports.", `classDiagram
+  class AgentRunner { +run() }
+  AgentRunner <|.. Claude
+  AgentRunner <|.. Codex`],
+    ["Chart (xychart)", "6 + 30", "Bars and lines: benchmarks, usage.", `xychart-beta
+  title "Tokens per day (k)"
+  x-axis [Mon, Tue, Wed, Thu, Fri]
+  y-axis 0 --> 100
+  bar [32, 58, 91, 44, 67]`],
+    ["Pie", "30 only", "Shares of a whole.", `pie
+  "Author" : 62
+  "Reviewer" : 28
+  "Retries" : 10`],
+    ["Gantt", "30 only", "Plans with dates.", `gantt
+  dateFormat YYYY-MM-DD
+  Spec :a, 2026-12-01, 3d
+  Build :b, after a, 5d
+  Review :after b, 2d`],
+    ["Mindmap", "30 only", "Brainstorms, topic breakdowns.", `mindmap
+  root((Carrier))
+    Engine
+      GitHub
+      SQLite
+    Chat
+    App`],
+    ["Git graph", "30 only", "Branch strategies.", `gitGraph
+  commit
+  branch epic
+  commit
+  commit
+  checkout main
+  merge epic`],
+    ["Timeline", "30 only", "History, roadmaps.", `timeline
+  title Releases
+  0.10 : Chat
+  0.20 : Dictation
+  0.30 : Terminal`],
+    ["Quadrant", "30 only", "Prioritising.", `quadrantChart
+  x-axis Low effort --> High effort
+  y-axis Low value --> High value
+  Diagrams: [0.35, 0.8]
+  PlantUML: [0.8, 0.2]`],
+  ];
+
+  const grid = document.getElementById("dg-types");
+  types.forEach(([name, tag, use, src], i) => {
+    sources["t" + i] = src;
+    grid.insertAdjacentHTML("beforeend", `<div class="dg-tile" data-zoom><h3>${name} <span class="dg-tag">${tag}</span></h3><div class="dg-draw" data-mm="t${i}"></div><p class="dg-dim">${use}</p></div>`);
+  });
+
+  document.querySelectorAll("[data-code]").forEach((el) => (el.textContent = sources[el.dataset.code]));
+  let n = 0;
+  for (const el of document.querySelectorAll("[data-mm]")) {
+    try { el.innerHTML = (await mermaid.render("dg-m" + n++, sources[el.dataset.mm])).svg; }
+    catch (error) { el.textContent = "Couldn't draw: " + error.message; }
+  }
+
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="220" height="110" font-family="sans-serif" font-size="12"><rect x="10" y="30" width="70" height="50" rx="8" fill="#7aa2f7"/><circle cx="165" cy="55" r="35" fill="#bb9af7"/><path d="M85 55h40m-8-6 8 6-8 6" stroke="#888" stroke-width="2" fill="none"/><text x="45" y="59" text-anchor="middle">input</text><text x="165" y="59" text-anchor="middle">output</text></svg>`;
+  const img = new Image();
+  img.src = "data:image/svg+xml," + encodeURIComponent(svg);
+  document.getElementById("dg-svg").append(img);
+
+  import("https://cdn.jsdelivr.net/npm/@viz-js/viz@3/+esm").then(async ({ instance }) => {
+    const el = (await instance()).renderSVGElement(`digraph { bgcolor=transparent; rankdir=LR; node [shape=box, style=rounded, color="#7aa2f7", fontcolor="${css("--fg")}", fontname="Helvetica"]; edge [color="#888888"]; config -> engine -> github; engine -> sqlite; engine -> agents }`);
+    document.getElementById("dg-dot").append(el);
+  });
+
+  const dialog = document.getElementById("dg-dialog"), stage = document.getElementById("dg-stage"), zoom = document.getElementById("dg-zoom");
+  let base = 0;
+  const resize = () => { const s = stage.querySelector("svg"); if (s) s.style.width = (base * zoom.value) / 100 + "px"; };
+  zoom.oninput = resize;
+  document.getElementById("dg-close").onclick = () => dialog.close();
+  let from = null;
+  stage.onpointerdown = (e) => { from = [e.clientX + stage.scrollLeft, e.clientY + stage.scrollTop]; stage.setPointerCapture(e.pointerId); };
+  stage.onpointermove = (e) => { if (from) { stage.scrollLeft = from[0] - e.clientX; stage.scrollTop = from[1] - e.clientY; } };
+  stage.onpointerup = () => (from = null);
+
+  document.addEventListener("click", (event) => {
+    const view = event.target.closest("[data-view]"), copy = event.target.closest("[data-copy]"), open = event.target.closest("[data-zoom]");
+    if (view) {
+      view.closest(".dg-box").classList.toggle("dg-src", view.dataset.view === "src");
+      view.parentElement.querySelectorAll("[data-view]").forEach((b) => b.classList.toggle("dg-on", b === view));
+    }
+    if (copy) navigator.clipboard.writeText(sources[copy.dataset.copy || "flow"]);
+    if (open) {
+      const host = open.closest(".dg-box, .dg-bare, .dg-tile"), drawn = host.querySelector(".dg-draw svg");
+      if (!drawn) return;
+      stage.innerHTML = drawn.outerHTML;
+      zoom.value = 100;
+      dialog.showModal();
+      base = Math.min(stage.clientWidth - 48, drawn.viewBox.baseVal.width * 1.6);
+      resize();
+    }
+  });
+</script>
+</body>
+</html>

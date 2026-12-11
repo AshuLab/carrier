@@ -1,3 +1,4 @@
+import { chatInstructions } from './instructions.ts';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, truncateSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -29,6 +30,9 @@ afterEach(() => {
   rmSync(dir, { recursive: true, force: true });
   vi.unstubAllEnvs();
 });
+
+/** What a session with no MCP and no handoff is opened with. */
+const PLAIN = chatInstructions({ mcp: false });
 
 const token = `ghp_${'a1B2'.repeat(9)}`;
 
@@ -137,7 +141,7 @@ test('open starts the agent in the real folder with the host environment and the
   const { sessions, claude, onLiveChange } = setup({ agents: { claude: { account: 'claude', model: 'haiku', options: { mode: 'plan' } } } });
   claude.setup = offering(['model', ['haiku', 'sonnet'], 'haiku'], ['mode', ['plan', 'default'], 'plan']);
   const opened = await sessions.open({ agent: 'claude', folder: work, options: { mode: 'default' } });
-  expect(claude.opened).toEqual([{ folder: expect.stringContaining('work'), options: { model: 'haiku', mode: 'default' }, command: undefined, launch: {}, env: { SOME: 'env' } }]);
+  expect(claude.opened).toEqual([{ folder: expect.stringContaining('work'), options: { model: 'haiku', mode: 'default' }, command: undefined, launch: {}, env: { SOME: 'env' }, instructions: PLAIN }]);
   expect(opened.session).toMatchObject({ agent: 'claude', harness: 'claude', state: 'idle', title: null, nativeId: null, archived: false });
   expect(onLiveChange).toHaveBeenCalled();
   expect(sessions.list({}).sessions.map((s) => s.id)).toEqual([opened.session.id]);
@@ -1002,7 +1006,7 @@ test('resume opens a closed session again from its native id, folder and options
   clock.time = 5000;
 
   const resumed = await sessions.resume({ sessionId: id });
-  expect(claude.opened[1]).toEqual({ folder: expect.stringContaining('work'), resume: 'native-1', options: { model: 'haiku' }, command: undefined, launch: {}, env: { SOME: 'env' } });
+  expect(claude.opened[1]).toEqual({ folder: expect.stringContaining('work'), resume: 'native-1', options: { model: 'haiku' }, command: undefined, launch: {}, env: { SOME: 'env' }, instructions: PLAIN });
   expect(resumed.session).toMatchObject({ id, title: 'remember pineapple', nativeId: 'native-1', state: 'idle' });
   expect(sessions.list({}).sessions[0]).toMatchObject({ live: true });
   sessions.send({ sessionId: id, text: 'again' });
@@ -4431,16 +4435,16 @@ test('a switch can go to another account of the same harness, and the agent take
   expect(s.sessionRow(id).options).toEqual({ model: 'gpt-5-mini' });
 });
 
-test('a session with no message switches with no handoff, and keeps no instructions at all', async () => {
+test('a session with no message switches with no handoff, and is told only what every session is', async () => {
   const s = switching();
   const { session } = await s.sessions.open({ agent: 'a', folder: work });
   await s.sessions.switchAgent({ sessionId: session.id, agent: 'b' });
-  expect(s.codex.opened[0]).not.toHaveProperty('instructions');
+  expect(s.codex.opened[0]!.instructions).toBe(chatInstructions({ mcp: true }));
   expect(s.notices(session.id)).toHaveLength(1);
-  // and a resume of it still has none
+  // and a resume of it still has no handoff
   await s.sessions.close({ sessionId: session.id });
   await s.sessions.resume({ sessionId: session.id });
-  expect(s.codex.opened[1]).not.toHaveProperty('instructions');
+  expect(s.codex.opened[1]!.instructions).toBe(chatInstructions({ mcp: true }));
 });
 
 test('a switch of a closed session works, with no old conversation to close', async () => {
@@ -4468,11 +4472,11 @@ test('after a resume of the switched session the handoff is passed again, built 
   await s.sessions.resume({ sessionId: id });
   expect(s.codex.opened[1]).toMatchObject({ resume: 'codex-1', instructions: first });
   expect(first).not.toContain('Building.');
-  // a session that never switched resumes with none
+  // a session that never switched resumes with no handoff
   const plain = await s.sessions.open({ agent: 'a', folder: work });
   await s.sessions.close({ sessionId: plain.session.id });
   await s.sessions.resume({ sessionId: plain.session.id });
-  expect(s.claude.opened.at(-1)).not.toHaveProperty('instructions');
+  expect(s.claude.opened.at(-1)!.instructions).toBe(chatInstructions({ mcp: true }));
 });
 
 test('a second switch hands over what was said since, the new agent gets the handoff of the whole conversation', async () => {
@@ -5512,7 +5516,7 @@ describe('forking a session', () => {
     await s.sessions.resume({ sessionId: id });
     expect(s.claude.opened.at(-1)).toMatchObject({ resume: 'native-fork' });
     expect(s.claude.opened.at(-1)!.fork).toBeUndefined();
-    expect(s.claude.opened.at(-1)!.instructions).toBeUndefined();
+    expect(s.claude.opened.at(-1)!.instructions).toBe(PLAIN);
   });
 
   test('an agent that names the forked conversation at once has it kept', async () => {

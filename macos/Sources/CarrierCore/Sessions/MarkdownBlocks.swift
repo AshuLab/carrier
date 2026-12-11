@@ -44,6 +44,7 @@ private func parse(_ lines: ArraySlice<String>, _ inline: MarkdownInline, depth:
         switch blocks.last(where: { $0 != .gap }) {
         case .bullet(let level, _)?, .task(let level, _, _)?, .numbered(let level, _, _)?: level
         case .code(_, _, _, let level)? where level > 0: level - 1
+        case .mermaid(_, let level)? where level > 0: level - 1
         default: nil
         }
     }
@@ -58,10 +59,12 @@ private func parse(_ lines: ArraySlice<String>, _ inline: MarkdownInline, depth:
                 code.append(String(lines[index].dropFirst(min(fence.indent, lines[index].prefix { $0 == " " }.count))))
                 index += 1
             }
-            if index < lines.endIndex { index += 1 }
+            let closed = index < lines.endIndex
+            if closed { index += 1 }
             let info = fenceInfo(fence.info)
             let level = fence.indent >= 2 ? listLevel().map { $0 + 1 } ?? 0 : 0
-            blocks.append(.code(language: info.language, file: info.file, code.joined(separator: "\n"), level: level))
+            let body = code.joined(separator: "\n")
+            blocks.append(closed && info.language?.lowercased() == "mermaid" ? .mermaid(body, level: level) : .code(language: info.language, file: info.file, body, level: level))
         } else if trimmed.allSatisfy(\.isWhitespace) {
             if blocks.isEmpty == false, blocks.last != .gap { blocks.append(.gap) }
         } else if indent >= 4, blocks.isEmpty || blocks.last == .gap, listLevel() == nil {

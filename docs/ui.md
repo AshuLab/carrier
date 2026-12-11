@@ -292,8 +292,8 @@ Use for: the facts of a card that opens on a row: a path or branch cut in the mi
 
 ### CodeBlockView
 Kind: Cards · File: `macos/Sources/CarrierUI/Cards/CodeBlockView.swift` · Web: `<CodeBlockView>`
-Takes: `name`, `file`, `code`, `copyText`, `isDiff`, `runs`, `diffLines`, `monospace`, `foldAfter`, `spare`.
-States: normal; a diff; folded (a long block under Show more lines); hover (Copy shows, live).
+Takes: `name`, `file`, `code`, `copyText`, `isDiff`, `runs`, `diffLines`, `monospace`, `foldAfter`, `spare`, `diagram` (`.image(NSImage, expand: () -> Void)` when drawn, or `.failed(String)` when not).
+States: normal; a diff; folded (a long block under Show more lines); with a drawing (Diagram or Code, and Expand; the drawing shrinks to fit, 360 pt tall at most); a drawing that failed (the code, and why); hover (Copy shows, live).
 Use for: a fenced block of an agent's message, coloured by what each piece of code is, and the raw text of a tool or of a failed turn. Not for: a line of output (that is `MonoLines`).
 
 ### HoverCard
@@ -492,7 +492,7 @@ Use for: chips of different widths that start a new row when the next does not f
 Kind: Layout · File: `macos/Sources/CarrierUI/Layout/EqualWidthRow.swift` · Web: `<EqualWidthRow>` (grid of equal columns)
 Takes: Its children.
 States: normal.
-Use for: children side by side, each as wide as the widest. Not for: chips that wrap (that is `FlowLayout`).
+Use for: children side by side, each as wide as the widest, or with `fills` sharing the width given. Not for: chips that wrap (that is `FlowLayout`).
 
 ### TickingTimeline
 Kind: Layout · File: `macos/Sources/CarrierUI/Layout/LookingTimeline.swift` · Web: `useTicker(every)`
@@ -688,9 +688,9 @@ Use for: `SelectMenu` over a value, so a page binds the value itself. Not for: a
 
 ### SegmentedChoice
 Kind: Selects · File: `macos/Sources/CarrierUI/Selects/SegmentedChoice.swift` · Web: `<SegmentedChoice>`
-Takes: `options` (value, title, icon), `selection`.
-States: normal; with icons; pressed (live: the piece swells into a bubble). It has no hover effect.
-Use for: a few choices that exclude each other in one capsule: the chosen one is a single piece of system glass (`glassSurface(.regular.interactive())`, a quiet fill with Glass off) that, while pressed, swells into a bubble of clear glass (20% wider, 40% taller, drawn at that size so its ends stay round), follows the pointer and settles on the nearest choice with a spring; a click chooses too. It takes no accent. Not for: a filter that grows with the data.
+Takes: `options` (value, title, icon), `selection`, `tint` (nil is the glass piece), `fills` (the choices share the width given, in smaller type).
+States: normal; with icons; selected (tinted and filling: the model panel's rows, the chosen word white on the colour); pressed (live: the piece swells into a bubble; a tinted one only follows the pointer). It has no hover effect.
+Use for: a few choices that exclude each other in one capsule: the chosen one is a single piece of system glass (`glassSurface(.regular.interactive())`, a quiet fill with Glass off) that, while pressed, swells into a bubble of clear glass (20% wider, 40% taller, drawn at that size so its ends stay round), follows the pointer and settles on the nearest choice with a spring; a click chooses too. It takes a color only through `tint`, where the color says the value (the accent for reasoning, green to red for access). Not for: a filter that grows with the data.
 
 ### ValueSlider
 Kind: Selects · File: `macos/Sources/CarrierUI/Selects/ValueSlider.swift` · Web: none
@@ -1026,7 +1026,7 @@ A row that opens an editor or a form shows **a chevron `.chevronRight` at its ri
 - **An agent role in a list that is not the Roles page (the repos') is drawn with `RoleTile`** (the provider's mark in a 34 pt tile, a power symbol when the role is off) and its settings with `roleSummary` (`Identity gh · Account pro · Model sonnet · Effort high`, the label quiet and the value in the text colour).
   In a list that is narrow, the model and the effort go on the first line in the text colour and the account and the identity under it.
   The mark follows the account's harness (`accountIcons`).
-- **The model of a role (or of a failover step) is chosen with `ModelPickerButton`** (`Carrier/Features/Chat/ModelPicker.swift`), never typed: a pill with the provider's mark, the model and the reasoning that opens the chat's panel (the providers that can work as tabs, a search, the models, the `ScaleRow` slider for reasoning). Its choices are `ModelPick` values, and the logic of what it lists (`pickerAccounts`, `modelOptions`, `effortSteps`) is in `CarrierCore/Chat/ModelPicker.swift` with tests. A role runs on its own, so the panel shows its access as full, not as a choice. The Repos page uses the same picker for a repo's own roles, with `inherited:` (the first row of the list, and of the slider, is "Same as everywhere", and the pill says what that is) and `fill: true` (the pill takes the width of the form). Settings > Sessions uses it for what a new session starts with, over the chat host's agents and with `showsAccess: false`, since the person chooses the access in the message box.
+- **The model of a role (or of a failover step) is chosen with `ModelPickerButton`** (`Carrier/Features/Chat/ModelPicker.swift`), never typed: a pill with the provider's mark, the model and the reasoning that opens the chat's panel. That panel is one design with the message box's (`ComposerMenuButton`), made of the pieces of `Features/Chat/ModelPanel.swift`, 360 pt wide, up to 480 when a row of segments needs it to say its words whole (what has long text takes `keepsPanelWidth()`, so only the segments widen it): `AccountTabs` (each account its mark, the one shown also its name), the models as one-line `ModelRow`s, and a `ChoiceRow` of segments for the reasoning and for each access option; no sliders or switches. The search is there only for more than five models, for a provider with no list, or after "Other model…", which is how a role names a model the list does not have. Its choices are `ModelPick` values, and the logic of what it lists (`pickerAccounts`, `modelOptions`, `effortSteps`) is in `CarrierCore/Chat/ModelPicker.swift` with tests. A role runs on its own, so the panel shows its access as full, not as a choice (why is in its tooltip). The Repos page uses the same picker for a repo's own roles, with `inherited:` (the first row of the list is "Same as everywhere", the first segment of reasoning is Default with a line saying what it follows, and the pill says what that is) and `fill: true` (the pill takes the width of the form). Settings > Sessions uses it for what a new session starts with, over the chat host's agents and with `showsAccess: false`, since the person chooses the access in the message box.
 - **A list that can hold thousands of rows (the dictations of History) draws a page and ends with a Secondary `Show N more`** (small, centred, in the group of the count line), not a `LazyVStack`.
   The page sits in a form inside a `ScrollView`, and the cap is what keeps its cost bounded and testable.
   The cap and what is left are a pure function in `CarrierCore` (`dictationHistory`).

@@ -18,6 +18,7 @@ private func shape(_ block: MarkdownBlock) -> String {
     case .alert(let alert, let inside): "\(alert) [\(all(inside))]"
     case .details(let summary, let inside): "details \(text(summary)) [\(all(inside))]"
     case .math(let formula): "math \(formula)"
+    case .mermaid(let source, let level): "mermaid\(level) \(source)"
     case .footnote(let number, let line): "note\(number) \(text(line))"
     case .rule: "rule"
     case .table(let table): "table \(table.header.count)x\(table.rows.count)"
@@ -72,4 +73,17 @@ private func read(_ markdown: String) -> [String] { markdownBlocks(markdown).map
     #expect(String(line.characters) == "🖼 shot · example.com a.ts bad 🖼 x")
     #expect(Set(line.runs.compactMap(\.link)) == [URL(string: "https://example.com/a.png")!])
     #expect(line.runs.contains { $0.inlinePresentationIntent?.contains(.code) == true && String(line[$0.range].characters) == "a.ts" })
+}
+
+@Test func aMermaidFenceIsADiagramOnceItCloses() {
+    #expect(read("```mermaid\ngraph TD\n```") == ["mermaid0 graph TD"])
+    #expect(read("~~~Mermaid\ngraph TD\n~~~") == ["mermaid0 graph TD"])
+    #expect(read("```mermaid\ngraph TD") == ["code0 mermaid graph TD"])
+}
+
+@Test func onlyABlockWithNoLanguageThatDrawsWithCharactersIsADrawing() {
+    #expect(isTextDrawing(language: nil, code: "┌───┐\n│ a │\n└───┘"))
+    #expect(isTextDrawing(language: "text", code: "+---+\n| a |\n+---+"))
+    #expect(isTextDrawing(language: nil, code: "a long line of plain output") == false)
+    #expect(isTextDrawing(language: "swift", code: "// ─── Section ───") == false)
 }

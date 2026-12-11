@@ -12,7 +12,7 @@ private let spanish = (bundle: Copy.bundle("es"), locale: Locale(identifier: "es
 /// The main menu is built from the shortcut table: its items carry the table's keys, and another table gives other keys.
 @MainActor @Suite struct MainMenuShortcutsTests {
     private static let items: [(menu: String, title: String, command: ShortcutCommand)] = [
-        ("View", "Home", .home), ("View", "Sessions", .sessions), ("View", "Terminal", .terminal), ("View", "Carrier", .carrier),
+        ("View", "Sessions", .sessions), ("View", "Terminal", .terminal), ("View", "Carrier", .carrier),
         ("File", "New Session", .newSession), ("Edit", "Find…", .search), ("View", "Archive", .archive),
         ("View", "Back", .back), ("View", "Forward", .forward), ("View", "Command Palette", .palette),
         ("File", "Next Session", .nextSession), ("File", "Previous Session", .previousSession), ("File", "Archive Session", .archiveSession),
@@ -73,7 +73,7 @@ private let spanish = (bundle: Copy.bundle("es"), locale: Locale(identifier: "es
             let combo = try #require(table.combo(for: entry.command))
             #expect(made.keyEquivalent == combo.key && made.keyEquivalentModifierMask == combo.modifiers.flags)
         }
-        #expect(try item(menu, "View", "Home").keyEquivalent == "1")
+        #expect(try item(menu, "View", "Sessions").keyEquivalent == "2")
         #expect(try item(menu, "View", "Terminal").action == #selector(AppDelegate.showTerminal))
     }
 
@@ -93,11 +93,11 @@ private let spanish = (bundle: Copy.bundle("es"), locale: Locale(identifier: "es
     @Test func aChangedOrClearedCombinationChangesTheItem() throws {
         let table = table()
         table.set(KeyCombo(key: "j", modifiers: [.command, .option]), for: .search)
-        table.set(nil, for: .home)
+        table.set(nil, for: .sessions)
         let menu = AppDelegate().makeMainMenu(shortcuts: table, bundle: english.bundle, locale: english.locale)
         let find = try item(menu, "Edit", "Find…")
         #expect(find.keyEquivalent == "j" && find.keyEquivalentModifierMask == [.command, .option])
-        #expect(try item(menu, "View", "Home").keyEquivalent == "")
+        #expect(try item(menu, "View", "Sessions").keyEquivalent == "")
         #expect(try item(menu, "File", "New Session").keyEquivalent == "n")
     }
 

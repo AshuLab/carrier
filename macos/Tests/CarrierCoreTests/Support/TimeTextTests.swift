@@ -139,3 +139,16 @@ private func read(_ date: Date, _ style: TimeStyle, _ hours: ClockHours, in lang
     #expect(updateCheckedText(nil, now: now, format: relative, bundle: spanish.bundle) == "Nunca")
     #expect(updateCheckedText(yesterday, now: now, format: relative, bundle: spanish.bundle) == "Ayer 14:32")
 }
+
+@Test func aMessageTimeSaysAgoWhenRelativeSoItIsNotReadAsADuration() {
+    func read(_ seconds: Double, _ style: TimeStyle, in language: (bundle: Bundle, locale: Locale) = (english.bundle, en)) -> String {
+        timeTextWithAgo(now.addingTimeInterval(-seconds), now: now, format: TimeFormat(style: style, hours: .h24, locale: language.locale, timeZone: utc), bundle: language.bundle)
+    }
+    #expect(read(5, .relative) == "now")
+    #expect(read(120, .relative) == "2m ago")
+    #expect(read(3 * 3600, .relative) == "3h ago")
+    #expect(read(2 * 86400, .relative) == "2d ago")
+    #expect(read(120, .relative, in: (spanish.bundle, Locale(identifier: "es"))) == "hace 2 min")
+    // a clock time is the clock time, with no "ago"
+    #expect(read(88 * 60, .clock) == "14:32")
+}

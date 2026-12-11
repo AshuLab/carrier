@@ -9,7 +9,7 @@ extension EnvironmentValues {
 
 /// What the box does with drafts: puts what it holds aside, or takes one back (and what it held becomes a draft, so nothing is lost).
 extension MessageBox {
-    var content: BoxContent { BoxContent(text: text, pastes: pastes.map(\.text), files: attachments) }
+    var content: BoxContent { BoxContent(text: text, files: attachments) }
 
     /// A dictation that listens, or whose text is still to come, would write into the box after it was saved: as Enter does, the press only ends it.
     private func endsDictation() -> Bool {
@@ -42,10 +42,7 @@ extension MessageBox {
     }
 
     private func fill(_ content: BoxContent) {
-        withAnimation(.smooth(duration: 0.2)) {
-            attachments = content.files
-            pastes = content.pastes.map { PastedEntry(text: $0) }
-        }
+        withAnimation(.smooth(duration: 0.2)) { attachments = content.files }
         text = content.text
         cursor = content.text.utf16.count
         focus.wrappedValue = true

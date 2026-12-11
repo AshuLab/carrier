@@ -4,19 +4,17 @@ import Observation
 // Messages put aside from the box to use later (⌘S): one list for the whole app, kept between runs. A draft keeps its own copy of each of
 // Carrier's copies in `app/state/drafts`, because the host sweeps `chat/pending` after a day and deletes a session's files with it.
 
-/// What the message box holds: the typed text, the long pasted texts and the attached files.
+/// What the message box holds: the text (its long pasted texts are blocks of it) and the attached files.
 public struct BoxContent: Equatable, Sendable {
     public var text: String
-    public var pastes: [String]
     public var files: [AttachedFile]
 
-    public init(text: String = "", pastes: [String] = [], files: [AttachedFile] = []) {
+    public init(text: String = "", files: [AttachedFile] = []) {
         self.text = text
-        self.pastes = pastes
         self.files = files
     }
 
-    public var isEmpty: Bool { text.allSatisfy(\.isWhitespace) && pastes.isEmpty && files.isEmpty }
+    public var isEmpty: Bool { text.allSatisfy(\.isWhitespace) && files.isEmpty }
 }
 
 public struct PromptDraft: Codable, Equatable, Identifiable, Sendable {
@@ -27,17 +25,15 @@ public struct PromptDraft: Codable, Equatable, Identifiable, Sendable {
 
     public var id = UUID()
     public var text: String
-    public var pastes: [String]
     public var files: [File]
     /// The title of the session it was written in; empty for a new session.
     public var origin: String
     public var saved: Date
 
-    /// Its one line in the list: the text, else the pasted text, else the names of the files.
+    /// Its one line in the list: the text, a pasted one as a few words about it, else the names of the files.
     public var preview: String {
-        let words = ([text] + pastes).first { $0.allSatisfy(\.isWhitespace) == false }
-        return words.map { $0.split(whereSeparator: \.isWhitespace).prefix(30).joined(separator: " ") }
-            ?? files.map { ($0.path as NSString).lastPathComponent }.joined(separator: ", ")
+        let words = messagePreview(text).split(whereSeparator: \.isWhitespace).prefix(30).joined(separator: " ")
+        return words.isEmpty ? files.map { ($0.path as NSString).lastPathComponent }.joined(separator: ", ") : words
     }
 }
 
@@ -84,7 +80,7 @@ public struct PromptDraft: Codable, Equatable, Identifiable, Sendable {
         }
         // every file is safe, so the box's own copies can go; one that a sent or queued message also names has no `source` and stays
         for file in boxFiles { discardAttachment(file, carrierFolder: carrier) }
-        all.insert(PromptDraft(text: typed.text, pastes: content.pastes, files: files, origin: origin, saved: now), at: 0)
+        all.insert(PromptDraft(text: typed.text, files: files, origin: origin, saved: now), at: 0)
         write()
         return true
     }
@@ -94,7 +90,7 @@ public struct PromptDraft: Codable, Equatable, Identifiable, Sendable {
         guard let index = all.firstIndex(where: { $0.id == id }) else { return nil }
         let draft = all.remove(at: index)
         write()
-        return BoxContent(text: draft.text, pastes: draft.pastes, files: refreshedCopies(draft.files.map(restored), carrierFolder: carrier))
+        return BoxContent(text: draft.text, files: refreshedCopies(draft.files.map(restored), carrierFolder: carrier))
     }
 
     public func delete(_ id: UUID) {
@@ -131,9 +127,10 @@ public struct PromptDraft: Codable, Equatable, Identifiable, Sendable {
         }
         // `attachedCopy` names the drafts' copy as the source, which makes the new one the box's own: taking its chip out removes it
         var back = attachedCopy(of: url, carrierFolder: carrier)
-        if back.path != file.path, let original = file.source, FileManager.default.fileExists(atPath: original) {
+        if let original = file.source, FileManager.default.fileExists(atPath: original) {
+            // also when the drafts' copy is gone: the file is then made again from the original
             back.source = original
-            removeCopy(file.path)
+            if back.path != file.path { removeCopy(file.path) }
         }
         // ponytail: nothing removes a copy that stayed; a cleanup is due if they ever add up (Carrier Dev shares the folder and not the list, so it cannot just delete the unlisted ones)
         return back

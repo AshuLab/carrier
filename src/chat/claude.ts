@@ -4,6 +4,7 @@ import { resolve as resolvePath } from 'node:path';
 import { query as sdkQuery, USAGE_LIMIT_ERROR_PREFIXES, type ModelInfo, type PermissionResult, type PermissionUpdate, type Query, type SDKMessage, type SDKUserMessage, type SlashCommand } from '@anthropic-ai/claude-agent-sdk';
 import { createScopedLogger } from '@ashulab/universal-logger';
 import { z } from 'zod';
+import { readClaudeTitle } from './claude-title.ts';
 import { endGroup, resolveAgentBinary } from './group.ts';
 import { ChatRefused, type ChatLaunch, type ChatChoice, type ChatCommand, type ChatConversation, type ChatEvent, type ChatOption, type ChatQuestion, type ChatRunner, type ChatUsage } from './runner.ts';
 
@@ -54,6 +55,8 @@ export type ClaudeChatDeps = {
   resolve: (command: string | undefined, env: NodeJS.ProcessEnv) => string;
   /** Whether the user is logged in to the binary. */
   loggedIn: (binary: string, env: NodeJS.ProcessEnv) => Promise<boolean>;
+  /** The title Claude gave a conversation, read from the account's own config directory; none when it has not written one. Absent in tests that do not look at titles. */
+  title?: (env: NodeJS.ProcessEnv, sessionId: string) => Promise<string | undefined>;
   /** Starts the binary as the leader of its own group. Absent in tests, where the transport is the query itself. */
   spawn?: NonNullable<Parameters<typeof sdkQuery>[0]['options']>['spawnClaudeCodeProcess'];
 };
@@ -73,7 +76,7 @@ const claudeLoggedIn = (binary: string, env: NodeJS.ProcessEnv) =>
 
 const ownGroup: NonNullable<ClaudeChatDeps['spawn']> = (o) => spawn(o.command, o.args, { cwd: o.cwd, env: o.env as NodeJS.ProcessEnv, stdio: ['pipe', 'pipe', 'pipe'], detached: true });
 
-export const realClaudeDeps: ClaudeChatDeps = { query: sdkQuery, resolve: resolveClaude, loggedIn: claudeLoggedIn, spawn: ownGroup };
+export const realClaudeDeps: ClaudeChatDeps = { query: sdkQuery, resolve: resolveClaude, loggedIn: claudeLoggedIn, title: readClaudeTitle, spawn: ownGroup };
 
 export function claudeChatRunner(deps: ClaudeChatDeps = realClaudeDeps): ChatRunner {
   return {
@@ -158,6 +161,11 @@ class ClaudeConversation implements ChatConversation {
   /** The reset the CLI's own message about a usage limit gave, held until the turn's result says whether it was one (epoch ms). */
   private limitResetsAt: number | undefined;
   private closing = false;
+  /** What reads the title Claude gave the conversation, with the account's environment, and the title last said, so it is said once. */
+  private titleOf: (() => Promise<string | undefined>) | undefined;
+  private titleSaid: string | undefined;
+  /** Whether the first turn of this process was waited on for its title: the CLI writes it as the turn ends, so only that turn waits for it. */
+  private titleWaited = false;
   private pid: number | undefined;
   private command: string | undefined;
   private chosen: Record<string, string>;
@@ -184,6 +192,8 @@ class ClaudeConversation implements ChatConversation {
       this.command = o.command;
       return child;
     });
+    const readTitle = deps.title;
+    if (readTitle !== undefined && this.child === false) this.titleOf = () => (this.nativeId === undefined ? Promise.resolve(undefined) : readTitle(env, this.nativeId));
     // Claude Code drops its own `--append-system-prompt` flags when the SDK sends an `append`, so what the account appends goes first in that value, before Carrier's instructions (and any handoff).
     const { 'append-system-prompt': appended, 'append-system-prompt-file': appendedFile, ...otherArgs } = extraArgs;
     const append = instructions === undefined ? undefined : [appendedFile ? await readAppendedPromptFile(folder, appendedFile) : undefined, appended, instructions].filter(Boolean).join('\n\n');
@@ -328,6 +338,27 @@ class ClaudeConversation implements ChatConversation {
     for (const event of events) for (const listener of this.listeners) listener(event);
   }
 
+  /** The title Claude gave the conversation when it is new: the first turn waits a moment for it (the CLI writes it as the turn ends), the next ones look once. */
+  private async providerTitle(): Promise<string | undefined> {
+    if (this.titleOf === undefined) return undefined;
+    const tries = this.titleWaited ? 1 : 6;
+    this.titleWaited = true;
+    for (let i = 0; i < tries; i++) {
+      if (i > 0) await new Promise((done) => setTimeout(done, 200));
+      try {
+        const title = await this.titleOf();
+        if (title === undefined) continue;
+        if (title === this.titleSaid) return undefined;
+        this.titleSaid = title;
+        return title;
+      } catch (error) {
+        log.warn('the title of a claude conversation could not be read', { error: String(error) });
+        return undefined;
+      }
+    }
+    return undefined;
+  }
+
   private denyPending() {
     for (const ask of this.pending.values()) ask.resolve({ behavior: 'deny', message: 'The turn was interrupted.', interrupt: true });
     this.pending.clear();
@@ -356,7 +387,13 @@ class ClaudeConversation implements ChatConversation {
     try {
       for await (const message of this.query) {
         try {
-          this.emit(...this.translate(message));
+          const events = this.translate(message);
+          // the provider's title goes before the end of the turn that earned it, so the session has it when the host looks for a title of its own
+          if (events.some((event) => event.kind === 'turn_end' && event.outcome === 'ok')) {
+            const title = await this.providerTitle();
+            if (title !== undefined) this.emit({ kind: 'title', title });
+          }
+          this.emit(...events);
         } catch (error) {
           log.error('a claude message could not be handled', error);
         }

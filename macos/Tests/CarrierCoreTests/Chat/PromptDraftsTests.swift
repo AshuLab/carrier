@@ -22,13 +22,14 @@ import Testing
     @Test func aDraftSurvivesTheAppAndComesBackWhole() throws {
         defer { clean() }
         let file = try attached("shot.png")
-        let content = BoxContent(text: "look at this", pastes: ["a long paste"], files: [file])
+        let content = BoxContent(text: "look at this\n" + pastedBlock("a long paste"), files: [file])
         #expect(store().save(content, origin: "A session"))
 
         let later = store()
         let draft = try #require(later.all.first)
         #expect(draft.origin == "A session")
-        #expect(draft.preview == "look at this")
+        #expect(draft.preview.hasPrefix("look at this"))
+        #expect(draft.preview.contains("```") == false)
         // out of the folder the host sweeps
         let held = try #require(draft.files.first?.path)
         #expect(held.hasPrefix(folder + "/app/state/drafts/"))
@@ -36,7 +37,6 @@ import Testing
 
         let back = try #require(later.take(draft.id))
         #expect(back.text == content.text)
-        #expect(back.pastes == content.pastes)
         let returned = try #require(back.files.first)
         #expect(returned.name == "\(file.name)")
         #expect(returned.source == file.source)
@@ -126,6 +126,27 @@ import Testing
         drafts.save(BoxContent(text: text), origin: "")
         #expect(drafts.all.first?.files.count == 1)
         #expect(drafts.all.first?.text == "retry\n\nAttached files:\n- /api/users returns 500")
+    }
+
+    @Test func attachmentLinesInsideAPastedTextAreLeftThere() throws {
+        defer { clean() }
+        let file = try attached("a.txt")
+        let text = "look\n" + pastedBlock(messageWithAttachments("a log", files: [file]))
+        let drafts = store()
+        drafts.save(BoxContent(text: text), origin: "")
+        #expect(drafts.all.first?.text == text)
+        #expect(drafts.all.first?.files.isEmpty == true)
+    }
+
+    @Test func aDraftWhoseCopyWasDeletedTakesTheOriginalAgain() throws {
+        defer { clean() }
+        let drafts = store()
+        drafts.save(BoxContent(files: [try attached("a.txt")]), origin: "")
+        try FileManager.default.removeItem(atPath: folder + "/app/state/drafts")
+        let draft = try #require(drafts.all.first)
+        let back = try #require(drafts.take(draft.id)?.files.first)
+        #expect(back.problem == nil)
+        #expect(FileManager.default.fileExists(atPath: back.path))
     }
 
     @Test func aListThatCannotBeReadIsPutAside() throws {

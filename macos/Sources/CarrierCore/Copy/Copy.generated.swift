@@ -1056,14 +1056,6 @@ public enum Copy {
         String(localized: "emptyNoActivityLine", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func emptyWelcomeTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "emptyWelcomeTitle", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func emptyWelcomeLine(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "emptyWelcomeLine", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func emptyNoSessionsTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "emptyNoSessionsTitle", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -1694,14 +1686,6 @@ public enum Copy {
         String(localized: "snoozedGroupLater", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func sidebarHome(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "sidebarHome", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func sidebarHomeHelp(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "sidebarHomeHelp", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func sidebarSessions(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "sidebarSessions", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -2322,6 +2306,14 @@ public enum Copy {
         String(localized: "sessionMenuRegenerateTitle", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func chatFileReveal(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatFileReveal", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatFileOpenFolder(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatFileOpenFolder", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func chatSessionUntitled(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "chatSessionUntitled", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -2792,6 +2784,14 @@ public enum Copy {
 
     public static func chatCodeName(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "chatCodeName", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func composerPlainText(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "composerPlainText", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func composerLanguageSearch(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "composerLanguageSearch", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func chatContextOf(used: String, window: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -10891,6 +10891,38 @@ public enum Copy {
         String(localized: "usageRangeDays \(days)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func usageRangeHours(hours: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "usageRangeHours \(hours)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public enum UsageChartTitleHourly: Sendable { case cost; case tokens }
+    public static func usageChartTitleHourly(metric: UsageChartTitleHourly, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        switch metric {
+        case .cost: return String(localized: "usageChartTitleHourly.cost", bundle: bundle ?? carrierResources, locale: locale)
+        case .tokens: return String(localized: "usageChartTitleHourly.tokens", bundle: bundle ?? carrierResources, locale: locale)
+        }
+    }
+
+    public enum UsageChartLabelHourly: Sendable { case cost; case tokens }
+    public static func usageChartLabelHourly(metric: UsageChartLabelHourly, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        switch metric {
+        case .cost: return String(localized: "usageChartLabelHourly.cost", bundle: bundle ?? carrierResources, locale: locale)
+        case .tokens: return String(localized: "usageChartLabelHourly.tokens", bundle: bundle ?? carrierResources, locale: locale)
+        }
+    }
+
+    public static func usageChartHour(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "usageChartHour", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func usageNoMatchLineHours(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "usageNoMatchLineHours", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func usageNoUsageTitleHours(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "usageNoUsageTitleHours", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func usageFilterProvider(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "usageFilterProvider", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -14300,6 +14332,38 @@ public enum Copy {
         String(localized: "notificationsChatDoneLabel", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func notificationsChatFailedLabel(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "notificationsChatFailedLabel", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func notificationsChatFailed(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "notificationsChatFailed", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func notificationsChatFailedDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "notificationsChatFailedDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func notificationsGroupTerminal(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "notificationsGroupTerminal", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func notificationsTerminalLabel(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "notificationsTerminalLabel", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func notificationsTerminal(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "notificationsTerminal", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func notificationsTerminalDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "notificationsTerminalDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func notificationTerminalFallbackTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "notificationTerminalFallbackTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func notificationsOnlyAway(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "notificationsOnlyAway", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -15465,6 +15529,22 @@ public enum Copy {
         String(localized: "notificationChatDoneBody", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func notificationSessionChildNeedsAttentionBody(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "notificationSessionChildNeedsAttentionBody", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func notificationSessionFailedTurnBody(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "notificationSessionFailedTurnBody", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func notificationSessionFailedPreparationBody(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "notificationSessionFailedPreparationBody", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func notificationSessionFailedTitle(title: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "notificationSessionFailedTitle \(title)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func notificationReadyTitle(repo: String, issue: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "notificationReadyTitle \(repo) \(issue)", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -15505,7 +15585,7 @@ public enum Copy {
         String(localized: "notificationTestBody", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public enum MenuItem: Sendable { case aboutCarrier; case checkForUpdates; case settings; case services; case hideCarrier; case hideOthers; case showAll; case quitCarrier; case file; case edit; case view; case conversation; case engine; case window; case help; case newSession; case nextSession; case previousSession; case archiveSession; case closeWindow; case undo; case redo; case cut; case copy; case paste; case selectAll; case find; case home; case sessions; case archive; case back; case forward; case commandPalette; case toggleSidebar; case toggleInspector; case enterFullScreen; case focusMessageBox; case stopAgent; case jumpToLatest; case foldTools; case copyAnswer; case toggleTerminal; case showTerminal; case hideTerminal; case focusPreviousPane; case focusNextPane; case selectPreviousTab; case selectNextTab; case minimize; case zoom; case bringAllToFront; case carrierOnGitHub; case openWindow }
+    public enum MenuItem: Sendable { case aboutCarrier; case checkForUpdates; case settings; case services; case hideCarrier; case hideOthers; case showAll; case quitCarrier; case file; case edit; case view; case conversation; case engine; case window; case help; case newSession; case nextSession; case previousSession; case archiveSession; case closeWindow; case undo; case redo; case cut; case copy; case paste; case selectAll; case find; case sessions; case archive; case back; case forward; case commandPalette; case toggleSidebar; case toggleInspector; case enterFullScreen; case focusMessageBox; case stopAgent; case jumpToLatest; case foldTools; case copyAnswer; case toggleTerminal; case showTerminal; case hideTerminal; case focusPreviousPane; case focusNextPane; case selectPreviousTab; case selectNextTab; case minimize; case zoom; case bringAllToFront; case carrierOnGitHub; case openWindow }
     public static func menuItem(which: MenuItem, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         switch which {
         case .aboutCarrier: return String(localized: "menuItem.aboutCarrier", bundle: bundle ?? carrierResources, locale: locale)
@@ -15535,7 +15615,6 @@ public enum Copy {
         case .paste: return String(localized: "menuItem.paste", bundle: bundle ?? carrierResources, locale: locale)
         case .selectAll: return String(localized: "menuItem.selectAll", bundle: bundle ?? carrierResources, locale: locale)
         case .find: return String(localized: "menuItem.find", bundle: bundle ?? carrierResources, locale: locale)
-        case .home: return String(localized: "menuItem.home", bundle: bundle ?? carrierResources, locale: locale)
         case .sessions: return String(localized: "menuItem.sessions", bundle: bundle ?? carrierResources, locale: locale)
         case .archive: return String(localized: "menuItem.archive", bundle: bundle ?? carrierResources, locale: locale)
         case .back: return String(localized: "menuItem.back", bundle: bundle ?? carrierResources, locale: locale)
@@ -15718,10 +15797,6 @@ public enum Copy {
 
     public static func shortcutGroupCarrier(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "shortcutGroupCarrier", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func shortcutHome(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "shortcutHome", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func shortcutSessions(bundle: Bundle? = nil, locale: Locale = .current) -> String {

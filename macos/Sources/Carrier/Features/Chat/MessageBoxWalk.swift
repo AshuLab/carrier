@@ -2,14 +2,13 @@ import AppKit
 import CarrierCore
 import SwiftUI
 
-/// What the box held when a walk through the messages sent began: the walk puts the files and pasted texts of each message in their place and brings these back.
+/// What the box held when a walk through the messages sent began: the walk puts the files of each message in their place and brings these back.
 struct HeldDraft {
     var files: [AttachedFile]
-    var pastes: [PastedEntry]
 }
 
 extension MessageBox {
-    /// Up with the caret on the first line: the message before, with the files and pasted texts it went with. With no message sent, Up does what it always did.
+    /// Up with the caret on the first line: the message before, with the files it went with. With no message sent, Up does what it always did.
     func walkOlder() -> Bool {
         let sent = history()
         guard sent.isEmpty == false else { return false }
@@ -27,7 +26,7 @@ extension MessageBox {
             }
             return true
         }
-        if starting { held = HeldDraft(files: attachments, pastes: pastes) }
+        if starting { held = HeldDraft(files: attachments) }
         walkTo(older, caretAtEnd: false)
         announceStep()
         return true
@@ -47,34 +46,29 @@ extension MessageBox {
         return true
     }
 
-    /// A message of the walk goes into the box as it was written: its text, its pasted texts as cards and its files as chips, and the caret at its start after
+    /// A message of the walk goes into the box as it was written: its text, with its pasted texts as cards where they were, and its files as chips, and the caret at its start after
     /// Up and at its end after Down, so the key that was pressed can be pressed again.
     func walkTo(_ message: String, caretAtEnd: Bool) {
         let withFiles = splitAttachments(message)
-        let split = splitPastes(withFiles.text)
         withAnimation(.smooth(duration: 0.2)) {
             attachments = withFiles.paths.map { attachedFile(at: URL(fileURLWithPath: $0), carrierFolder: carrier) }
-            pastes = split.pastes.map { PastedEntry(text: $0) }
         }
-        walk.rewritten(as: split.text)
-        text = split.text
-        cursor = caretAtEnd ? split.text.utf16.count : 0
+        walk.rewritten(as: withFiles.text)
+        text = withFiles.text
+        cursor = caretAtEnd ? withFiles.text.utf16.count : 0
     }
 
-    /// The walk ends with what was in the box before it: its text, files and pasted texts.
+    /// The walk ends with what was in the box before it: its text and files.
     func leaveWalk(with draft: String) {
         if let held {
-            withAnimation(.smooth(duration: 0.2)) {
-                attachments = held.files
-                pastes = held.pastes
-            }
+            withAnimation(.smooth(duration: 0.2)) { attachments = held.files }
         }
         held = nil
         text = draft
         cursor = draft.utf16.count
     }
 
-    /// The person changed the files or the pasted texts of the box while a message of the walk was in it: the walk ends there, the message with what it
+    /// The person changed the files of the box while a message of the walk was in it: the walk ends there, the message with what it
     /// went with is the draft now, and what the box held before is added after it.
     func endWalk() {
         guard walk.walking else { return }
@@ -82,13 +76,12 @@ extension MessageBox {
         mergeHeld()
     }
 
-    /// What the box held when the walk began, put after the files and texts that are in it now; none of them twice.
+    /// What the box held when the walk began, put after the files that are in it now; none of them twice.
     func mergeHeld() {
         guard let kept = held else { return }
         held = nil
         withAnimation(.smooth(duration: 0.2)) {
             attachments += kept.files.filter { file in attachments.contains { $0.id == file.id } == false }
-            pastes += kept.pastes.filter { pasted in pastes.contains { $0.text == pasted.text } == false }
         }
     }
 

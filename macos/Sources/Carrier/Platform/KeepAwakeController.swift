@@ -36,12 +36,12 @@ import CarrierCore
     @ObservationIgnored private let assertion: any KeepAwakeAssertion
     @ObservationIgnored private let shortcuts: any GlobalShortcut
 
-    /// `centre` hears of a stop by itself.
-    init(defaults: UserDefaults = .standard, assertion: any KeepAwakeAssertion, shortcuts: any GlobalShortcut, centre: any NotificationCentre) {
+    /// `notifications` hears of a stop by itself.
+    init(defaults: UserDefaults = .standard, assertion: any KeepAwakeAssertion, shortcuts: any GlobalShortcut, notifications: NotificationHub) {
         self.defaults = defaults
         self.assertion = assertion
         self.shortcuts = shortcuts
-        notify = { title, body in centre.post([EpicNotification(title: title, body: body, sound: false, always: true)]) }
+        notify = { title, body in notifications.post(AppNotification(.keepAwakeEnded, title: title, body: body)) }
         preferences = AppPreferences(defaults: defaults)
     }
 

@@ -49,20 +49,20 @@ struct FeedRowView: View, Equatable {
         case .user(_, let text):
             // the files that came with it are chips over the bubble, and the bubble is what the person wrote
             let attached = splitAttachments(text)
-            let split = splitPastes(attached.text)
-            let sent = (paths: attached.paths, text: split.text, pastes: split.pastes)
             VStack(alignment: .trailing, spacing: Tokens.Space.s8) {
-                if sent.paths.isEmpty == false { SentAttachments(paths: sent.paths).padding(.bottom, Tokens.Space.s3) }
-                if sent.pastes.isEmpty == false {
-                    VStack(alignment: .trailing, spacing: Tokens.Space.s6) {
-                        ForEach(Array(sent.pastes.enumerated()), id: \.offset) { _, pasted in PastedTextCard(text: pasted).frame(maxWidth: 440) }
+                if attached.paths.isEmpty == false { SentAttachments(paths: attached.paths).padding(.bottom, Tokens.Space.s3) }
+                // what was typed and the texts pasted into it, in the order they were written
+                ForEach(Array(messageParts(attached.text).enumerated()), id: \.offset) { _, part in
+                    switch part {
+                    case .typed(let words):
+                        SentMessageText(text: words, commands: commands)
+                            .padding(.horizontal, Tokens.Space.s14).padding(.vertical, Tokens.Space.s8)
+                            .glassSurface(.regular.tint(theme.accent.opacity(0.1)), flat: theme.accent.opacity(0.16), in: RoundedRectangle(cornerRadius: Tokens.Radius.panel))
+                    case .pasted(let pasted):
+                        PastedTextCard(text: pasted).frame(maxWidth: 440)
+                    case .code(let language, let code):
+                        CodeBlockView(language: language, code: code).frame(maxWidth: 560)
                     }
-                    .padding(.bottom, Tokens.Space.s3)
-                }
-                if sent.text.isEmpty == false {
-                    messageText(sent.text, commands: commands).chatText(bubble: true).textSelection(.enabled)
-                        .padding(.horizontal, Tokens.Space.s14).padding(.vertical, Tokens.Space.s8)
-                        .glassSurface(.regular.tint(theme.accent.opacity(0.1)), flat: theme.accent.opacity(0.16), in: RoundedRectangle(cornerRadius: Tokens.Radius.panel))
                 }
                 footer(text, summary: nil, asks: false)
             }
@@ -216,7 +216,7 @@ extension FeedRowView {
     }
 }
 
-/// The time a message was written, in the General format. On hover it keeps its place and only fades in, so the rows do not jump.
+/// The time a message was written, in the General format; a relative one reads "2m ago", since it sits beside how long the turn took. On hover it keeps its place and only fades in, so the rows do not jump.
 struct MessageTimeLabel: View {
     let ms: Int
     let mode: MessageTimes
@@ -227,7 +227,7 @@ struct MessageTimeLabel: View {
         if mode != .never {
             // a relative time ages while the row stays on screen
             TimelineView(.everyMinute) { context in
-                Text(timeText(Date(ms: ms), now: context.date, format: timeChanges.format)).scaledFont(12).monospacedDigit().foregroundStyle(.secondary)
+                Text(timeTextWithAgo(Date(ms: ms), now: context.date, format: timeChanges.format)).scaledFont(12).monospacedDigit().foregroundStyle(.secondary)
                     .opacity(mode.shows(hovering: hovering) ? 1 : 0)
             }
         }
@@ -256,7 +256,15 @@ struct FeedActions: Equatable {
 
 private struct FeedActionsKey: EnvironmentKey { static let defaultValue = FeedActions(model: nil) }
 
+/// The folder the open session works from, so a file the agent names with a relative path can be found and be a link.
+private struct WorkingFolderKey: EnvironmentKey { static let defaultValue: String? = nil }
+
 extension EnvironmentValues {
+    var workingFolder: String? {
+        get { self[WorkingFolderKey.self] }
+        set { self[WorkingFolderKey.self] = newValue }
+    }
+
     var feedActions: FeedActions {
         get { self[FeedActionsKey.self] }
         set { self[FeedActionsKey.self] = newValue }

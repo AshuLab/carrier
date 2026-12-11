@@ -1,9 +1,9 @@
 import Foundation
 
-/// Go to a view of the app: the five of the shortcut table, Usage and Settings. A key is the one the table has now, not the default.
+/// Go to a view of the app: the four of the shortcut table, Usage and Settings. A key is the one the table has now, not the default.
 let viewsSource = PaletteSource(order: 10) { input in
     let views: [(command: ShortcutCommand, selection: Selection, icon: AppIcon)] = [
-        (.home, .home, .home), (.sessions, .sessions, .messages), (.terminal, .terminals, .terminal), (.carrier, .carrier, .send), (.archive, .archive, .archive),
+        (.sessions, .sessions, .messages), (.terminal, .terminals, .terminal), (.carrier, .carrier, .send), (.archive, .archive, .archive),
     ]
     let tabled = views.map { view in
         PaletteRow(

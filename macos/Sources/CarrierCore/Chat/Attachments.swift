@@ -155,13 +155,18 @@ public func messageWithAttachments(_ text: String, files: [AttachedFile]) -> Str
 
 /// `text` without the lines of its blocks of attached files, wherever they are, and the paths they listed: a message that came back to the
 /// box can have more text after its block. A line whose path `isThere` refuses stays as text, under its heading, so nothing of it is lost.
+/// What is inside a pasted text or a block of code is not read.
 public func extractAttachments(_ text: String, isThere: (String) -> Bool) -> (text: String, paths: [String]) {
     let lines = text.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
+    let fenced = pastedBlocks(in: text).map(\.range) + codeBlocks(in: text).map(\.range)
+    // where each line starts, in UTF-16 units
+    let starts = lines.reduce(into: [0]) { $0.append($0[$0.count - 1] + $1.utf16.count + 1) }
     var kept: [String] = []
     var paths: [String] = []
     var index = 0
     while index < lines.count {
-        let block = lines[index] == attachmentsHeading ? lines[(index + 1)...].prefix { $0.hasPrefix("- /") }.map { String($0.dropFirst(2)) } : []
+        let heads = lines[index] == attachmentsHeading && fenced.contains { NSLocationInRange(starts[index], $0) } == false
+        let block = heads ? lines[(index + 1)...].prefix { $0.hasPrefix("- /") }.map { String($0.dropFirst(2)) } : []
         let found = block.filter(isThere)
         if found.isEmpty {
             kept.append(lines[index])

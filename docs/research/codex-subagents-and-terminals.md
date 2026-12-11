@@ -58,7 +58,7 @@ Found by running with Carrier's defaults (`untrusted` and `workspace-write`): an
 | `contextCompaction` | `compact` with how long it took (Codex says no sizes) |
 | the command approval's `networkApprovalContext` | named after the command |
 
-Not mapped, on purpose: `thread/name/updated` (Carrier names its sessions itself), `warning`, `configWarning`, `model/rerouted` (a notice is the host's, never an adapter's), `turn/plan/updated` (Carrier has no to-do list), `item/fileChange/outputDelta`, `enteredReviewMode` and `exitedReviewMode` (T3 Code ignores them too).
+Not mapped, on purpose: `thread/name/updated` (Codex 0.175.0 never sent it for a session of ours, and `Thread.name` stayed `null`, so Carrier names its Codex sessions itself, [0069](../adr/agents/0069-a-session-takes-the-title-its-provider-gives-before-the-one-the-text-generator-writes.md)), `warning`, `configWarning`, `model/rerouted` (a notice is the host's, never an adapter's), `turn/plan/updated` (Carrier has no to-do list), `item/fileChange/outputDelta`, `enteredReviewMode` and `exitedReviewMode` (T3 Code ignores them too).
 
 ## T3 Code, where the adapter does as it does and where not
 

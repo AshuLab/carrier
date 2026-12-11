@@ -9,14 +9,36 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Added
 
 - Drafts: ⌘S in the message box puts what you wrote (with its pasted texts and files) aside and empties the box. With the box empty, the same button brings one back, in any session, even after reopening the app.
+- A file or folder the agent names in its messages (in code or among the words, in tables too) is a link when it exists on this Mac: a click shows it in Finder and ⌘-click opens it. Apps and scripts are only shown, never opened.
+- Three backticks on a line open a block of code in the message box, on its own block with the name of its language and its file icon at the top (click it to pick another, with a search), a × to cancel it (the code stays as text), colours for what the code says, and Return for a new line while you are inside it. The three-backtick lines cannot be edited, so the block never breaks. Your sent message shows the block the way the agent's code is shown.
+- Usage has a 24-hour range beside 7d, 14d, 30d and 90d: the chart shows the last 24 hours one bar an hour.
+- A notification when a program in a terminal asks for one (OSC 9 or OSC 777: a finished build, a tool that waits for you), in any terminal, session or epic pane. A click opens that pane. Switch: From programs, in Settings › Notifications. The bell alone is not told.
+- A notification when a chat session fails: it could not start, or its turn ended in an error (switch: Failed, in Settings › Notifications). Before, such a session was told as done, or not at all. A session started by another session that begins to wait for an approval is told too.
 - Mermaid diagrams are drawn in the conversation, natively: switch between the diagram and its code, or expand it to zoom. One that cannot be drawn stays as code.
 - The agents of the chat are told that it draws Mermaid and what Carrier's own tools are for, so in a new conversation they draw a diagram without being asked.
 
 ### Changed
 
+- The branches of a folder you work in (no worktree) are listed in the Remote and Local tabs, as the picker of a new worktree has them, instead of two sections.
+- A long text pasted into the message box stays where you pasted it, between the words before and after it, instead of piling up over the text, and the message you sent shows them in that same order. A click on the card opens it to read and edit, and its × takes it out.
+- In Settings › Dictation › Sounds, each row reads sound, play button, switch, with the play button next to the sound it plays. Moving the Volume plays the Start sound at the new level, so it can be heard as it changes.
+- The Home page, which had nothing in it, is gone: no row in the sidebar, no Home in the View menu or the command palette, and ⌘1 is free. The window opens on a new session, and so does anywhere it did not know where to go.
+- The conversation timeline's ticks sit a little further from the edge (4 pt), better balanced with the card that opens beside them.
+- The words of the notifications are clearer and speak to you: "needs your attention", what is waiting for you and what to do next (for example "Open Carrier to start it again"). Same ones in Spanish.
+- Every kind of notification is on by default, including A problem and a session that is Done; each still has its own switch in Settings › Notifications. The map of what the app notifies is in `docs/macos/notifications.md`.
+- The Dock badge counts everything that waits for you: epics that need a person, epics ready for test, sessions that wait for an approval and the sessions they started that wait.
+- A Claude or Antigravity session is titled with the title its provider gives it in the first turn, instead of the first line of your message, with no text generator to set up. The order is now your Rename, the provider's title, the text generator's and, last, the first line. Codex gives none, so its sessions keep using the generator. Regenerate title still writes over it.
 - Text drawings (boxes, file trees) in a code block no longer wrap their lines; they scroll sideways.
 - Claude sessions of the chat run on Claude Code's own system prompt, as in the terminal; until now only a session that had switched agents did.
 - The panel that chooses a model is much smaller: one line per model, and the reasoning and the access are buttons you click instead of sliders. It is the same in the message box, Settings > Sessions, Settings > Roles, and a repo's and a project's settings. The model search shows only for long lists; where you could type a model's name, "Other model…" opens it.
+
+### Fixed
+
+- Antigravity's pools in Usage list the 5h window before the Weekly one, as every other list does.
+- Code between backticks shows as code in the message box and in the message you sent: on its rounded box, in the code font and colour of the agent's answers (in the sent bubble without the backticks).
+- A turn that stops on a limit or an error before using any token no longer leaves "sonnet 5.5 · 0 in · 0 out" under the error; a count of zero is not written any more.
+- The time under a message reads "2m ago" with the relative Time format, so it is not mistaken for how long the turn took.
+- New session keeps what you chose (repository or folder, branch, worktree) when you go to another page, such as Usage, a terminal or a notification, and come back. Pressing New session while the draft is open, or opening it from a project's +, still starts that part over.
 
 ## [0.30.0] - 2026-12-10
 

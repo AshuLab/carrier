@@ -39,8 +39,7 @@ import Observation
     public internal(set) var working = false
     /// The message typed while the agent answered: one at a time, sent when the turn ends.
     public internal(set) var queued: String? { didSet { if queued != oldValue { keepUnsent() } } }
-    /// The long texts pasted into the box and the files dropped on it, which go with the next message; kept like the draft.
-    public var pastes: [PastedEntry] = [] { didSet { if pastes != oldValue { keepUnsent() } } }
+    /// The files dropped on the box, which go with the next message; kept like the draft.
     public var files: [AttachedFile] = [] { didSet { if files != oldValue { keepUnsent() } } }
     /// Whether the host can switch the session to another agent (its hello lists `switchAgent`), the agents it could switch to, and whether a switch is
     /// under way. The panel of the message box lists the agents and changes one with `switchAgent`.
@@ -92,6 +91,8 @@ import Observation
     @ObservationIgnored var closedSince: Date?
     @ObservationIgnored let folderExists: (String) -> Bool
     @ObservationIgnored var baseFolder: String?
+    /// The folder the session's agent runs in, where the files it names are (a worktree's own); nil until the host says.
+    public internal(set) var folder: String?
     @ObservationIgnored var known = true
     @ObservationIgnored var preparingSession = false
     /// A worktree folder that comes back for a session that exists: the host reports the preparation as running while its actions run, though the session is not `preparing`.
@@ -213,12 +214,11 @@ import Observation
         savedAgent = agent
         draft = memory.loadDraft(sessionId)
         let kept = memory.loadUnsent(sessionId)
-        pastes = kept.pastes.map { PastedEntry(text: $0) }
         files = kept.files
         queued = kept.queued
     }
 
-    private func keepUnsent() { memory.saveUnsent(sessionId, Unsent(pastes: pastes.map(\.text), files: files, queued: queued)) }
+    private func keepUnsent() { memory.saveUnsent(sessionId, Unsent(files: files, queued: queued)) }
 
     /// Polls until the task is cancelled or `sleep` throws, as often as who is looking and what the agent is doing call for.
     /// These `events` are what keeps the session awake in the host, which closes an idle one that no request names for ten minutes: the wait must stay well under half of that.

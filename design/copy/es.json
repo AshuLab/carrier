@@ -993,6 +993,8 @@
   "chatPasteNoPermission": "La accesibilidad está desactivada para Carrier, o macOS la quitó al actualizarse la app, así que el texto no se pegó.",
   "chatPasteSecureField": "El campo es seguro, así que el texto no se pegó.",
   "chatCodeName": "Código",
+  "composerPlainText": "Texto plano",
+  "composerLanguageSearch": "Buscar lenguajes",
   "chatContextOf": "{used} de {window}",
   "chatContextTokens": "{count} de contexto",
   "chatContextIn": "{count} de entrada",

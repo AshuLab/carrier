@@ -1,5 +1,6 @@
 import AppKit
 import CarrierCore
+import CarrierUI
 import SwiftUI
 
 extension NSAttributedString.Key {
@@ -142,6 +143,8 @@ final class MarkdownTextView: NSTextView {
 
 final class ChipLayoutManager: NSLayoutManager {
     var hovered: NSRange?
+    /// The button of a block's opening line under the pointer, drawn lit.
+    var hoveredControl: BlockControl?
 
     override func drawBackground(forGlyphRange glyphs: NSRange, at origin: NSPoint) {
         // the boxes first: the selection is drawn by `super` and has to stay over them
@@ -168,6 +171,30 @@ final class ChipLayoutManager: NSLayoutManager {
                 }
             }
         }
+        drawBlocks(forGlyphRange: glyphs, at: origin)
         super.drawBackground(forGlyphRange: glyphs, at: origin)
+    }
+
+    /// The blocks of code of the message box: a box the width of the text behind all the lines of a block, and the name of its language, with a chevron, on its first.
+    private func drawBlocks(forGlyphRange glyphs: NSRange, at origin: NSPoint) {
+        guard let textStorage, let container = textContainers.first else { return }
+        let characters = characterRange(forGlyphRange: glyphs, actualGlyphRange: nil)
+        textStorage.enumerateAttribute(.blockFill, in: characters) { value, range, _ in
+            guard let fill = value as? NSColor else { return }
+            let covered = glyphRange(forCharacterRange: range, actualCharacterRange: nil)
+            guard covered.length > 0 else { return }
+            let first = lineFragmentRect(forGlyphAt: covered.location, effectiveRange: nil)
+            let last = lineFragmentRect(forGlyphAt: NSMaxRange(covered) - 1, effectiveRange: nil)
+            let box = NSRect(x: 0, y: first.minY, width: container.size.width, height: last.maxY - first.minY).offsetBy(dx: origin.x, dy: origin.y)
+            fill.setFill()
+            NSBezierPath(roundedRect: box, xRadius: 8, yRadius: 8).fill()
+        }
+        textStorage.enumerateAttribute(.blockLabel, in: characters) { value, range, _ in
+            guard let label = value as? BlockLabel else { return }
+            let covered = glyphRange(forCharacterRange: range, actualCharacterRange: nil)
+            guard covered.length > 0 else { return }
+            let line = lineFragmentRect(forGlyphAt: covered.location, effectiveRange: nil).offsetBy(dx: origin.x, dy: origin.y)
+            CodeBlockHeader.draw(label, in: line, hovering: hoveredControl, at: range.location)
+        }
     }
 }

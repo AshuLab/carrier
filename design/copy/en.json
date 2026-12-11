@@ -993,6 +993,8 @@
   "chatPasteNoPermission": "Accessibility is off for Carrier, or macOS dropped it when the app updated, so the text was not pasted.",
   "chatPasteSecureField": "The field is secure, so the text was not pasted.",
   "chatCodeName": "Code",
+  "composerPlainText": "Plain text",
+  "composerLanguageSearch": "Search languages",
   "chatContextOf": "{used} of {window}",
   "chatContextTokens": "{count} context",
   "chatContextIn": "{count} in",

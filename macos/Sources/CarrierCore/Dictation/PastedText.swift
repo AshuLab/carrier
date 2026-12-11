@@ -67,6 +67,8 @@ public func pastedBlocks(in text: String) -> [PastedBlock] {
 public enum MessagePart: Equatable {
     case typed(String)
     case pasted(String)
+    /// A fenced block of code and the word after its fence, if any.
+    case code(language: String?, String)
 }
 
 /// The message as its pieces in order, the typed ones with the blank space at their ends taken off and none that is empty.
@@ -78,15 +80,16 @@ public func messageParts(_ text: String) -> [MessagePart] {
         let words = ns.substring(with: range).trimmingCharacters(in: .whitespacesAndNewlines)
         if words.isEmpty == false { parts.append(.typed(words)) }
     }
-    for block in pastedBlocks(in: text) {
+    let found = (pastedBlocks(in: text).map { (range: $0.range, part: MessagePart.pasted($0.text)) }
+        + codeBlocks(in: text).map { (range: $0.range, part: MessagePart.code(language: $0.language, $0.code)) }).sorted { $0.range.location < $1.range.location }
+    for block in found {
         typed(NSRange(location: from, length: block.range.location - from))
-        parts.append(.pasted(block.text))
+        parts.append(block.part)
         from = NSMaxRange(block.range)
     }
     typed(NSRange(location: from, length: ns.length - from))
     return parts
 }
-
 /// The message as the person wrote it and the texts pasted into it; the text itself when it has no fenced block marked `pasted` that is closed.
 public func splitPastes(_ text: String) -> (text: String, pastes: [String]) {
     let lines = text.split(separator: "\n", omittingEmptySubsequences: false)

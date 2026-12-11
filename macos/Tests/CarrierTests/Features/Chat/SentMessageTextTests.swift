@@ -50,12 +50,12 @@ import Testing
 @MainActor @Test func theMessageBoxDrawsItsCodeSpansAndTakesTheLookBackWithTheBackticks() {
     let view = PillTextView(frame: .zero)
     view.string = "say `hola` now"
-    view.styleCode()
+    view.restyle()
     let at = ("say `hola` now" as NSString).range(of: "hola").location
     #expect(view.textStorage?.attribute(.chipFill, at: at, effectiveRange: nil) != nil)
     #expect(view.textStorage?.attribute(.chipFill, at: 0, effectiveRange: nil) == nil)
     view.string = "say hola` now"
-    view.styleCode()
+    view.restyle()
     #expect(view.textStorage?.attribute(.chipFill, at: at, effectiveRange: nil) == nil)
 }
 
@@ -67,7 +67,7 @@ import Testing
     func hidden(_ at: Int) -> Bool { (view.textStorage?.attribute(.foregroundColor, at: at, effectiveRange: nil) as? NSColor) == .clear }
     for (caret, shown) in [(0, false), (3, false), (4, true), (7, true), (10, true), (11, false), (14, false)] {
         view.setSelectedRange(NSRange(location: caret, length: 0))
-        view.styleCode()
+        view.restyle()
         #expect(hidden(open) == !shown && hidden(close) == !shown, "caret at \(caret)")
         #expect(hidden(open + 1) == false)
     }
@@ -124,4 +124,98 @@ import Testing
     let view = box("/compact \n" + pastedBlock("run /compact now") + "\n", commands: [compact])
     #expect(view.string.filter { $0 == "\u{FFFC}" }.count == 2)
     #expect(view.plain == "/compact \n" + pastedBlock("run /compact now") + "\n")
+}
+
+// MARK: blocks of code in the box
+
+@MainActor private func blockBox(caret: Int?) -> (PillTextView, String) {
+    let text = "intro `x`\n```bash\nls `y`\n```\nafter"
+    let view = box(text)
+    view.setSelectedRange(NSRange(location: caret ?? 0, length: 0))
+    view.restyle()
+    return (view, text)
+}
+
+@MainActor @Test func aBlockOfCodeIsDrawnOnItsBlockWithTheNameOfItsLanguageInPlaceOfTheFence() {
+    let (view, text) = blockBox(caret: 0)
+    let storage = try! #require(view.textStorage)
+    let block = codeBlocks(in: text)[0]
+    #expect(storage.attribute(.blockFill, at: block.body.location, effectiveRange: nil) != nil)
+    #expect(storage.attribute(.blockFill, at: 0, effectiveRange: nil) == nil)
+    #expect(storage.attribute(.blockLabel, at: block.opening.location, effectiveRange: nil) as? BlockLabel == BlockLabel(name: "Shell", file: "x.sh"))
+    #expect((storage.attribute(.foregroundColor, at: block.opening.location, effectiveRange: nil) as? NSColor) == .clear)
+    #expect((storage.attribute(.foregroundColor, at: block.closing.location, effectiveRange: nil) as? NSColor) == .clear)
+    // the code is in the code font and coloured by what it is
+    #expect((storage.attribute(.font, at: block.body.location, effectiveRange: nil) as? NSFont)?.isFixedPitch == true)
+    #expect((storage.attribute(.foregroundColor, at: block.body.location, effectiveRange: nil) as? NSColor) != NSColor.labelColor)
+}
+
+@MainActor @Test func theFencesAreNeverDrawnNotEvenWithTheCaretOnThem() {
+    let text = "intro `x`\n```bash\nls `y`\n```\nafter"
+    let block = codeBlocks(in: text)[0]
+    for place in [block.opening.location + 2, block.closing.location + 1, 0] {
+        let (view, _) = blockBox(caret: place)
+        #expect(view.textStorage?.attribute(.blockLabel, at: block.opening.location, effectiveRange: nil) != nil)
+        #expect((view.textStorage?.attribute(.foregroundColor, at: block.opening.location, effectiveRange: nil) as? NSColor) == .clear)
+        #expect((view.textStorage?.attribute(.foregroundColor, at: block.closing.location, effectiveRange: nil) as? NSColor) == .clear)
+    }
+}
+
+@MainActor @Test func theCrossOfABlockTakesItAwayAndKeepsItsLines() {
+    let view = PillTextView(frame: .zero)
+    view.string = "a\n```bash\nls\nhi\n```\nb"
+    view.unwrap(codeBlocks(in: view.string)[0])
+    #expect(view.plain == "a\nls\nhi\nb")
+    // an empty block goes with its line
+    view.string = "a\n```\n\n```\nb"
+    view.unwrap(codeBlocks(in: view.string)[0])
+    #expect(view.plain == "a\nb")
+}
+
+@MainActor @Test func aBlockThatEndsTheTextGetsALineAfterItForTheCaret() {
+    let view = box("```\nx\n```")
+    view.keepCardsOnTheirOwnLines()
+    #expect(view.plain == "```\nx\n```\n")
+}
+
+@MainActor @Test func aCodeSpanInsideABlockIsCodeAndNotASpan() {
+    let (view, text) = blockBox(caret: 0)
+    let storage = try! #require(view.textStorage)
+    let inside = (text as NSString).range(of: "`y`").location
+    #expect(storage.attribute(.chipFill, at: inside, effectiveRange: nil) == nil)
+    #expect(storage.attribute(.chipFill, at: (text as NSString).range(of: "`x`").location + 1, effectiveRange: nil) != nil)
+}
+
+@MainActor @Test func aBlockOpenedByTheThirdBacktickPutsTheCaretInItsLineAndTakesTheLookBackWhenAFenceIsDeleted() {
+    let view = PillTextView(frame: .zero)
+    view.string = "```"
+    view.setSelectedRange(NSRange(location: 3, length: 0))
+    let opened = try! #require(openedCodeBlock(in: view.plain, caret: 3))
+    view.openCodeBlock(opened.insert, caretMove: opened.caretMove)
+    #expect(view.plain == "```\n\n```\n" && view.selectedRange().location == 4)
+    view.restyle()
+    #expect(view.textStorage?.attribute(.blockFill, at: 4, effectiveRange: nil) != nil)
+    // the closing fence is deleted: no block, no look
+    view.textStorage?.replaceCharacters(in: NSRange(location: 5, length: 3), with: "")
+    view.restyle()
+    #expect(view.textStorage?.attribute(.blockFill, at: 4, effectiveRange: nil) == nil)
+}
+
+@MainActor @Test func theLanguagePickedReplacesTheWordAfterTheOpeningFence() {
+    let view = PillTextView(frame: .zero)
+    view.string = "```\ncode\n```"
+    let block = codeBlocks(in: view.string)[0]
+    view.change(block.languageRange, to: "python")
+    #expect(view.plain == "```python\ncode\n```")
+    view.change(codeBlocks(in: view.string)[0].languageRange, to: "")
+    #expect(view.plain == "```\ncode\n```")
+}
+
+@MainActor @Test func returnInsideABlockOfCodeIsANewLineAndOutsideItIsTheSendKeys() {
+    let view = PillTextView(frame: .zero)
+    view.string = "a\n```\nx\n```\nb"
+    for (caret, inside) in [(0, false), (2, false), (5, false), (6, true), (7, true), (8, true), (11, false), (12, false)] {
+        view.setSelectedRange(NSRange(location: caret, length: 0))
+        #expect(CommandTextView.Coordinator.insideCodeBlock(view) == inside, "caret at \(caret)")
+    }
 }

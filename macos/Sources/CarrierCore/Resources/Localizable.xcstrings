@@ -14107,6 +14107,40 @@
         }
       }
     },
+    "composerLanguageSearch": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search languages"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buscar lenguajes"
+          }
+        }
+      }
+    },
+    "composerPlainText": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plain text"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Texto plano"
+          }
+        }
+      }
+    },
     "connectionCounts %lld %lld %lld": {
       "extractionState": "manual",
       "localizations": {

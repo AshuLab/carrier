@@ -60,6 +60,8 @@ struct FeedRowView: View, Equatable {
                             .glassSurface(.regular.tint(theme.accent.opacity(0.1)), flat: theme.accent.opacity(0.16), in: RoundedRectangle(cornerRadius: Tokens.Radius.panel))
                     case .pasted(let pasted):
                         PastedTextCard(text: pasted).frame(maxWidth: 440)
+                    case .code(let language, let code):
+                        CodeBlockView(language: language, code: code).frame(maxWidth: 560)
                     }
                 }
                 footer(text, summary: nil, asks: false)

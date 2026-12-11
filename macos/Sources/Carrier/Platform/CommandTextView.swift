@@ -63,6 +63,8 @@ struct CommandTextView: NSViewRepresentable {
         view.delegate = context.coordinator
         view.drawsBackground = false
         view.isRichText = true
+        // a selection keeps the colour of the text it covers: the fences of a block are clear, and selected text must not bring them back
+        view.selectedTextAttributes = [.backgroundColor: NSColor.selectedTextBackgroundColor]
         view.importsGraphics = false
         view.allowsUndo = true
         view.isAutomaticQuoteSubstitutionEnabled = false
@@ -96,6 +98,10 @@ struct CommandTextView: NSViewRepresentable {
         view.placeholder = placeholder
         view.onFiles = onFiles
         view.onFileDrag = onFileDrag
+        view.onPickLanguage = { [weak coordinator, weak view] block, frame in
+            guard let coordinator, let view else { return }
+            coordinator.pickLanguage(of: block, from: frame, in: view)
+        }
         view.onOpenCard = { [weak coordinator, weak view] index, card, frame in
             guard let coordinator, let view else { return }
             coordinator.open(card, at: index, from: frame, in: view)
@@ -124,7 +130,7 @@ struct CommandTextView: NSViewRepresentable {
                 view.setSelectedRange(NSRange(location: view.location(ofPlainOffset: cursor), length: 0))
             }
             view.drawTentative(tentative)
-            view.styleCode()
+            view.restyle()
             coordinator.reported = text
             coordinator.reportedCommands = commands
             coordinator.reportedTentative = tentative
@@ -224,6 +230,13 @@ struct CommandTextView: NSViewRepresentable {
             guard updating == false, let view = notification.object as? PillTextView, view.hasMarkedText() == false else { return }
             // a card keeps to lines of its own: a word typed against it, or the break before it deleted, puts the break back
             view.keepCardsOnTheirOwnLines()
+            // the third backtick of a line makes a block of it, with the caret in it
+            if view.plain.utf16.count == reported.utf16.count + 1, view.selectedRange().length == 0,
+               let opened = openedCodeBlock(in: view.plain, caret: view.plainOffset(of: view.selectedRange().location)) {
+                updating = true
+                view.openCodeBlock(opened.insert, caretMove: opened.caretMove)
+                updating = false
+            }
             let text = view.plain
             let cursor = view.plainOffset(of: view.selectedRange().location)
             // a command becomes a pill only where there is a slash: no other text needs rendering again
@@ -235,8 +248,7 @@ struct CommandTextView: NSViewRepresentable {
                     updating = false
                 }
             }
-            view.styleCardParagraphs()
-            view.styleCode()
+            view.restyle()
             view.typingAttributes = CommandTextView.attributes
             view.scrollRangeToVisible(view.selectedRange())
             reported = text
@@ -256,19 +268,52 @@ struct CommandTextView: NSViewRepresentable {
             editing?.show(from: frame)
         }
 
+        /// The popover of languages of a block, open.
+        private var picking: LanguagePicking?
+
+        /// Opens the list of languages under the name of a block; the one picked is written after the opening fence.
+        @MainActor func pickLanguage(of block: CodeBlock, from frame: NSRect, in view: PillTextView) {
+            picking?.popover.close()
+            picking = LanguagePicking(block: block, view: view)
+            picking?.show(from: frame)
+        }
+
+        /// An edit that would break a fence of a block of code is refused (the box's own writing of fences is let through).
+        func textView(_ textView: NSTextView, shouldChangeTextIn range: NSRange, replacementString: String?) -> Bool {
+            guard let view = textView as? PillTextView, view.allowsFenceEdits == false, textView.hasMarkedText() == false else { return true }
+            return editKeepsCodeBlocks(range, in: view.string)
+        }
+
+        /// The caret does not stop on a fence of a block of code: it goes on past it.
+        func textView(_ textView: NSTextView, willChangeSelectionFromCharacterRange oldRange: NSRange, toCharacterRange newRange: NSRange) -> NSRange {
+            guard newRange.length == 0 else { return newRange }
+            return NSRange(location: caretOutsideFences(newRange.location, from: oldRange.location, in: textView.string), length: 0)
+        }
+
         func textViewDidChangeSelection(_ notification: Notification) {
             guard updating == false, let view = notification.object as? PillTextView else { return }
             // the backticks of a code span show while the caret is in it
-            view.styleCode()
+            view.restyle()
             let cursor = view.plainOffset(of: view.selectedRange().location)
             if parent.cursor != cursor { parent.cursor = cursor }
         }
 
         /// Return with these modifiers: the key chosen in Settings sends, any other makes a new line.
         func pressedReturn(in textView: NSTextView, modifiers: NSEvent.ModifierFlags) -> Bool {
+            // inside a block of code Return is a new line of the code, whatever the key that sends: ⌘Return still sends
+            if modifiers.contains(.command) == false, Self.insideCodeBlock(textView) {
+                textView.insertNewlineIgnoringFieldEditor(nil)
+                return true
+            }
             if parent.sendKey.sends(command: modifiers.contains(.command), shift: modifiers.contains(.shift)) { return parent.onKey(.send) }
             textView.insertNewlineIgnoringFieldEditor(nil)
             return true
+        }
+
+        /// Whether the caret is among the lines of a block of code, after its opening fence and no further than the start of its closing one.
+        static func insideCodeBlock(_ view: NSTextView) -> Bool {
+            let caret = view.selectedRange().location
+            return codeBlocks(in: view.string).contains { caret > NSMaxRange($0.opening) && caret <= $0.closing.location }
         }
 
         /// Whether the caret is on the first line and on the last line of the text as it is drawn (a line that wraps is more than one), with nothing selected.
@@ -294,6 +339,13 @@ struct CommandTextView: NSViewRepresentable {
             case #selector(NSResponder.insertNewline(_:)): return pressedReturn(in: textView, modifiers: NSApp.currentEvent?.modifierFlags ?? [])
             case #selector(NSResponder.insertLineBreak(_:)):
                 textView.insertNewlineIgnoringFieldEditor(nil)
+                return true
+            case #selector(NSResponder.deleteBackward(_:)):
+                // at the start of the first line of a block, Delete takes an empty block away and does nothing to one with code in it
+                guard let view = textView as? PillTextView, textView.selectedRange().length == 0 else { return false }
+                let caret = textView.selectedRange().location
+                guard let block = codeBlocks(in: textView.string).first(where: { caret == NSMaxRange($0.opening) + 1 }) else { return false }
+                if block.code.isEmpty { view.unwrap(block) }
                 return true
             case #selector(NSResponder.insertTab(_:)):
                 // with no list of commands to take, Tab goes on to the next control (the microphone, then Send) and types nothing

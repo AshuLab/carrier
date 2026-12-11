@@ -2778,6 +2778,14 @@ public enum Copy {
         String(localized: "chatCodeName", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func composerPlainText(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "composerPlainText", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func composerLanguageSearch(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "composerLanguageSearch", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func chatContextOf(used: String, window: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "chatContextOf \(used) \(window)", bundle: bundle ?? carrierResources, locale: locale)
     }

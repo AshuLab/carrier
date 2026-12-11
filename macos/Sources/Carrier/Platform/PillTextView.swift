@@ -8,6 +8,12 @@ import SwiftUI
 final class PillTextView: NSTextView {
     var placeholder = ""
 
+    /// Whether the edits of the box may now touch the fences of a block: the box's own writing of them (the language picked, a block opened or taken away).
+    var allowsFenceEdits = false
+
+    /// Whether the arrow is the cursor now, over the name of a block's language or its cross.
+    var showsArrow = false
+
     /// Whether the text holds a pill: with none, the text is the plain text and positions are the same, and nothing needs counting.
     private var hasPills: Bool { (string as NSString).range(of: "\u{FFFC}").location != NSNotFound }
 
@@ -45,7 +51,7 @@ final class PillTextView: NSTextView {
         let target = selection.location + piece.length + (hasBreak ? 1 : 0)
         guard shouldChangeText(in: selection, replacementString: piece.string) else { return }
         textStorage?.replaceCharacters(in: selection, with: piece)
-        styleCardParagraphs()
+        restyle()
         didChangeText()
         setSelectedRange(NSRange(location: min(target, (string as NSString).length), length: 0))
         scrollRangeToVisible(selectedRange())
@@ -54,9 +60,12 @@ final class PillTextView: NSTextView {
     /// A card sits on lines of its own, so that its block is a block in the text: a line break is put before it and after it where there is none (a deleted one, a
     /// word typed against it). True when it put any.
     @discardableResult func keepCardsOnTheirOwnLines() -> Bool {
-        guard let storage = textStorage, hasPills else { return false }
+        guard let storage = textStorage else { return false }
         var breaks: [Int] = []
         let ns = storage.string as NSString
+        // a block that ends the text has a line after it, where the caret can go on
+        if let last = codeBlocks(in: storage.string).last, NSMaxRange(last.range) == ns.length { breaks.append(ns.length) }
+        guard hasPills || breaks.isEmpty == false else { return false }
         storage.enumerateAttribute(.attachment, in: NSRange(location: 0, length: storage.length)) { value, range, _ in
             guard value is PasteAttachment else { return }
             if range.location > 0, ns.character(at: range.location - 1) != 10 { breaks.append(range.location) }
@@ -73,18 +82,6 @@ final class PillTextView: NSTextView {
         return true
     }
 
-    /// Every card as tall as it is and the other lines as the box fixes them.
-    func styleCardParagraphs() {
-        guard let storage = textStorage, hasPills else { return }
-        let whole = NSMutableAttributedString(attributedString: storage)
-        styleCards(in: whole)
-        storage.beginEditing()
-        whole.enumerateAttribute(.paragraphStyle, in: NSRange(location: 0, length: whole.length)) { style, range, _ in
-            if let style { storage.addAttribute(.paragraphStyle, value: style, range: range) }
-        }
-        storage.endEditing()
-    }
-
     /// The card under `point` (in this view's own coordinates), where it is and the place of its character in the text.
     private func card(at point: NSPoint) -> (card: PasteAttachment, frame: NSRect, index: Int)? {
         guard let layout = layoutManager, let container = textContainer, let storage = textStorage, storage.length > 0 else { return nil }
@@ -97,9 +94,17 @@ final class PillTextView: NSTextView {
         return box.contains(point) ? (card, box, index) : nil
     }
 
+
+    /// The person clicked the name of a block's language to pick another: the block and where the name is.
+    var onPickLanguage: ((CodeBlock, NSRect) -> Void)?
+
     /// A click on a card takes it out (on its cross) or opens it to read and edit (anywhere else); a click anywhere else is the text's.
     override func mouseDown(with event: NSEvent) {
         let point = convert(event.locationInWindow, from: nil)
+        if let header = codeHeader(at: point) {
+            if header.cross.contains(point) { return unwrap(header.block) }
+            if header.name.contains(point) { return onPickLanguage?(header.block, header.name) ?? super.mouseDown(with: event) }
+        }
         guard let hit = card(at: point) else { return super.mouseDown(with: event) }
         if PasteCell.cross(in: hit.frame).insetBy(dx: -4, dy: -4).contains(point) {
             change(NSRange(location: hit.index, length: 1), to: "")
@@ -111,12 +116,6 @@ final class PillTextView: NSTextView {
     /// The person clicked a card to open it: where its character is, the card and where it is drawn.
     var onOpenCard: ((Int, PasteAttachment, NSRect) -> Void)?
 
-    /// Puts `text` in place of what is in `range` as one change the undo remembers.
-    func change(_ range: NSRange, to text: String) {
-        guard shouldChangeText(in: range, replacementString: text) else { return }
-        textStorage?.replaceCharacters(in: range, with: text)
-        didChangeText()
-    }
 
     /// Puts the card at `index` back with another text, or none when it is empty.
     func replaceCard(at index: Int, with pasted: String) {
@@ -139,6 +138,17 @@ final class PillTextView: NSTextView {
             let height = ceil(font.ascender - font.descender)
             rect.origin.y += max(0, CommandTextView.lineHeight - height)
             rect.size.height = height
+        }
+        // on the empty line after a block the caret took the footer's height: it goes to the line there, where the text will be drawn
+        if string.hasSuffix("\n"), selectedRange().length == 0, selectedRange().location == (string as NSString).length,
+           let layout = layoutManager, layout.extraLineFragmentRect.height > 0 {
+            let font = CommandTextView.font
+            let height = ceil(font.ascender - font.descender)
+            let line = layout.extraLineFragmentRect.offsetBy(dx: textContainerOrigin.x, dy: textContainerOrigin.y)
+            if rect.height < height - 0.5 {
+                rect.origin.y = line.minY + max(0, line.height - height)
+                rect.size.height = height
+            }
         }
         super.drawInsertionPoint(in: rect, color: color, turnedOn: flag)
     }
@@ -229,15 +239,18 @@ final class PillTextView: NSTextView {
     /// The accent and scheme the code spans are drawn with, set by the box that holds this view.
     var codeAccent = NSColor.controlAccentColor
     var codeDark = false
-    private var hasStyledCode = false
+    private var hasStyled = false
 
-    /// Draws each code span (`like this`) in the code font, in the colour and on the box the agent's own code has, and the rest in the box's font. The text is
-    /// the plain text the person writes, so the backticks stay in it; they are drawn only while the caret is in the span or touches it, and otherwise they are
-    /// invisible and as narrow as the air a box has at its ends. A backtick deleted takes the look with it.
-    func styleCode() {
+    /// Gives the text its looks, all of it from what is in it and where the caret is: each card as tall as it is, each block of code as code on its block (see
+    /// `CodeBlockStyle`), each code span (`like this`) in the code font, in the colour and on the box the agent's own code has, and the rest as the box fixes it. The
+    /// text is the plain text the person writes, so the backticks of a span stay in it; they are drawn only while the caret is in the span or touches it, and
+    /// otherwise they are invisible and as narrow as the air a box has at its ends. A backtick deleted takes the look with it.
+    func restyle() {
         guard let storage = textStorage, hasMarkedText() == false else { return }
-        let spans = codeSpans(in: string)
-        guard spans.isEmpty == false || hasStyledCode else { return }
+        let blocks = codeBlocks(in: string)
+        // what is inside a block is code, not spans of it
+        let spans = codeSpans(in: string).filter { span in blocks.contains { NSIntersectionRange($0.range, span.range).length > 0 } == false }
+        guard spans.isEmpty == false || blocks.isEmpty == false || hasPills || hasStyled else { return }
         let whole = NSRange(location: 0, length: storage.length)
         let (ink, tint) = (MarkdownStyle.ink(accent: codeAccent, dark: codeDark), MarkdownStyle.tint(accent: codeAccent, dark: codeDark))
         let font = NSFont.scaledMono(13)
@@ -245,11 +258,12 @@ final class PillTextView: NSTextView {
         let squeeze = Self.codeAir - font.maximumAdvancement.width
         let caret = selectedRange()
         storage.beginEditing()
-        if hasStyledCode {
-            storage.removeAttribute(.chipFill, range: whole)
-            storage.removeAttribute(.kern, range: whole)
+        if hasStyled {
+            for key in [NSAttributedString.Key.chipFill, .kern, .blockFill, .blockLabel] { storage.removeAttribute(key, range: whole) }
             storage.addAttributes([.font: CommandTextView.font, .foregroundColor: NSColor.labelColor], range: whole)
         }
+        styleCards(in: storage)
+        CodeBlockStyle.apply(blocks, to: storage)
         for span in spans {
             storage.addAttributes([.font: font, .foregroundColor: ink, .chipFill: tint], range: span.range)
             guard NSMaxRange(caret) < span.range.location || caret.location > NSMaxRange(span.range) else { continue }
@@ -259,8 +273,24 @@ final class PillTextView: NSTextView {
             }
         }
         storage.endEditing()
-        hasStyledCode = spans.isEmpty == false
+        hasStyled = spans.isEmpty == false || blocks.isEmpty == false
+        // what the lines are laid out with (font, indent, kern) is read again, not trusted to the attribute change: a block taken away left
+        // its glyphs and line widths on letters that now have another font, drawn as other letters
+        // the line the caret is on after a block is the box's own, not the footer the typing attributes still carried from the closing fence
+        let inBlock = blocks.contains { caret.location > $0.opening.location && caret.location < NSMaxRange($0.closing) }
+        if inBlock == false { typingAttributes = CommandTextView.attributes }
+        let look = [inBlock ? "in" : "out", NSStringFromRange(whole)] + blocks.map { NSStringFromRange($0.range) } + spans.map { NSStringFromRange($0.range) + (NSMaxRange(caret) < $0.range.location || caret.location > NSMaxRange($0.range) ? "hidden" : "shown") } + [hasStyled ? "styled" : "plain"]
+        if look != styledLook {
+            styledLook = look
+            layoutManager?.invalidateGlyphs(forCharacterRange: whole, changeInLength: 0, actualCharacterRange: nil)
+            layoutManager?.invalidateLayout(forCharacterRange: whole, actualCharacterRange: nil)
+            needsDisplay = true
+            window?.invalidateCursorRects(for: self)
+        }
     }
+
+    /// What `restyle` last drew: the blocks and spans it found, to read the layout again only when they change.
+    private var styledLook: [String] = []
 
     /// How wide the air at each end of a code box is, in points.
     private static let codeAir: CGFloat = 3

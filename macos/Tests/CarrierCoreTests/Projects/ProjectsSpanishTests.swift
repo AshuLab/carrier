@@ -23,7 +23,7 @@ private func temporaryFolder() throws -> String {
 // MARK: the list
 
 @Test func theListsWordsAreSaidInSpanish() {
-    #expect(projectRemovalWords(bundle: b, locale: l) == "Su carpeta y sus worktrees se quedan donde están, y sus sesiones también. Si Carrier lo vigila, eso no cambia.")
+    #expect(projectRemovalWords(bundle: b, locale: l) == "Su carpeta y sus worktrees se quedan donde están, y sus sesiones también. Si Fleet lo vigila, eso no cambia.")
     #expect(ProjectStatus.notFound.text(bundle: b, locale: l) == "Carpeta no encontrada" && ProjectStatus.ready.text(bundle: b, locale: l) == nil)
 }
 
@@ -123,8 +123,8 @@ private func temporaryFolder() throws -> String {
     ])
     let rows = worktreeRows(reply, now: now, format: utc, bundle: b, locale: l)
     let age = rows[1].age ?? ""
-    #expect(rows[1].detail(bundle: b, locale: l) == "Worktree de un epic · \(age)\nEl motor lo elimina cuando termina el epic")
-    #expect(rows[2].detail(bundle: b, locale: l) == "Worktree de revisión · \(age)\nEl motor lo elimina cuando termina el epic")
+    #expect(rows[1].detail(bundle: b, locale: l) == "Worktree de un epic · \(age)\nFleet lo elimina cuando termina el epic")
+    #expect(rows[2].detail(bundle: b, locale: l) == "Worktree de revisión · \(age)\nFleet lo elimina cuando termina el epic")
     #expect(rows[3].detail(bundle: b, locale: l) == "Tu worktree · \(age)")
 }
 
@@ -298,7 +298,7 @@ private func temporaryFolder() throws -> String {
     let off = projectWatchRow(repo: "acme/web", repos: [], engineRunning: true, outcome: nil, failure: nil, bundle: b, locale: l)
     #expect(off.detail.isEmpty == false)
     let stopped = projectWatchRow(repo: "acme/web", repos: [], engineRunning: false, outcome: nil, failure: nil, bundle: b, locale: l)
-    #expect(stopped.detail == "Carrier no busca epics en acme/web. Carrier lee la lista cuando arranca.")
+    #expect(stopped.detail == "Fleet no busca issues marcados como listos en acme/web. Fleet lee la lista cuando arranca.")
 }
 
 @Test func theStartAndTheTabsAreSaidInSpanish() {

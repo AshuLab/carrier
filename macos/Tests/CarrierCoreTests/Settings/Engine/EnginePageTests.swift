@@ -4,82 +4,25 @@ import Testing
 
 @Test func startingHoldsTheThreeSwitchesAboutStartingAndStoppingCarrier() {
     let groups = page(configured: true)
-    #expect(groups.map(\.title) == ["Starting and stopping", "Programs", "GitHub identity", "Files"])
+    #expect(groups.map(\.title) == ["Starting and stopping", "Programs"])
     #expect(groups[0].rows == [
         EngineRow(
             id: .serverStartOnOpen, title: "Start this Mac's server when the app opens",
             detail: "The app starts the sessions service of this Mac as it opens. Turn it off and it starts when you start a session or press Start on this page"),
-        EngineRow(id: .startOnOpen, title: "Start Carrier when the app opens", detail: "Carrier starts working on ready epics as soon as the app opens"),
-        EngineRow(id: .confirmStop, title: "Ask before stopping Carrier", detail: "Only when stopping would interrupt epics that are running"),
+        EngineRow(id: .startOnOpen, title: "Start Fleet when the app opens", detail: "Fleet starts working on issues marked ready as soon as the app opens"),
+        EngineRow(id: .confirmStop, title: "Ask before stopping Fleet", detail: "Only when stopping would interrupt epics that are running"),
     ])
 }
 
 @Test func withoutAConfigTheStartRowSaysItDoesNothingYetAndTheOtherIsTheSame() {
     let rows = page(configured: false)[0].rows
-    #expect(rows[1].detail == "Does nothing until the engine is configured")
+    #expect(rows[1].detail == "Does nothing until Fleet is set up")
     #expect(rows[0] == page(configured: true)[0].rows[0] && rows[2] == page(configured: true)[0].rows[2])
 }
 
-/// The page as the view asks for it; the path of every Files row exists unless `exists` says otherwise.
-private func page(
-    configured: Bool, programs: EnginePrograms = programs(), identity: EngineIdentity? = nil, folder: String = "/h/.carrier",
-    exists: @escaping (String) -> Bool = { _ in true }
-) -> [EngineGroup] {
-    engineGroups(configured: configured, programs: programs, identity: identity, folder: folder, home: "/h", exists: exists, bundle: english.bundle, locale: english.locale)
-}
-
-private func identityRow(_ json: String) -> EngineRow {
-    page(configured: true, identity: EngineIdentity(config: settings(json)))[2].rows[0]
-}
-
-@Test func theIdentityRowListsTheDeclaredProfilesAndHasNoProblem() throws {
-    let json = #"{"profiles":{"zed":{"kind":"gh"},"bot":{"kind":"gh"}},"orchestratorProfile":"bot"}"#
-    let row = identityRow(json)
-    #expect(row.id == .orchestratorProfile && row.title == "Carrier acts on GitHub as")
-    #expect(row.detail == "Reads issues and PRs and changes labels. Default is the author's identity" && row.problem == nil)
-    #expect(EngineIdentity(config: settings(json)).choices == ["bot", "zed"])
-}
-
-@Test func withoutADeclaredProfileTheChoiceIsTheDefaultAlone() throws {
-    #expect(identityRow("{}").problem == nil)
-    #expect(EngineIdentity(config: settings("{}")).choices.isEmpty)
-}
-
-@Test func aProfileTheFileNamesButDoesNotDeclareIsKeptOnTheListAndShownAsAProblem() throws {
-    let json = #"{"profiles":{"bot":{"kind":"gh"}},"orchestratorProfile":"gone"}"#
-    #expect(identityRow(json).problem == "“gone” is not in profiles; it is kept until you pick another")
-    #expect(EngineIdentity(config: settings(json)).choices == ["bot", "gone"])
-}
-
-@Test func aHostThatDoesNotAnswerHasNoIdentityAndTheRowSaysWhy() {
-    let missing = page(configured: false)[2].rows[0]
-    #expect(missing.detail == "Available once the engine is configured" && missing.problem == nil)
-    let unreadable = page(configured: true, identity: nil)[2].rows[0]
-    #expect(unreadable.problem == "engine.json in the Carrier folder could not be read or is not a JSON object")
-}
-
-private func files(exists: @escaping (String) -> Bool, folder: String = "/h/.carrier") -> [EngineRow] {
-    page(configured: true, folder: folder, exists: exists)[3].rows
-}
-
-@Test func filesShowThreeRowsWithTheirPathsInThePersonsWordsAndTheButtonEachOneHas() {
-    let rows = files(exists: { _ in true })
-    #expect(rows.map(\.title) == ["Carrier folder", "Logs", "Start log"])
-    #expect(rows[2].detail == "What the app saw the last time it started Carrier")
-    #expect(rows.map { $0.file?.shown } == ["~/.carrier", "~/.carrier/engine/logs", "~/.carrier/engine/logs/app-start.log"])
-    #expect(rows.map { $0.file?.path } == ["/h/.carrier", "/h/.carrier/engine/logs", "/h/.carrier/engine/logs/app-start.log"])
-    #expect(rows.map { $0.file?.buttonTitle(bundle: english.bundle, locale: english.locale) } == ["Reveal", "Reveal", "Open"])
-    #expect(rows.allSatisfy { $0.file?.exists == true })
-}
-
-@Test func aFileThatDoesNotExistYetHasItsButtonDisabledAndSaysSo() {
-    let rows = files(exists: { $0 == "/h/.carrier" })
-    #expect(rows.map { $0.file?.exists } == [true, false, false])
-    #expect(rows.map { $0.file?.buttonTitle(bundle: english.bundle, locale: english.locale) } == ["Reveal", "Not created yet", "Not created yet"])
-}
-
-@Test func aCarrierFolderOutsideTheHomeFolderIsShownWhole() {
-    #expect(files(exists: { _ in false }, folder: "/data/carrier").map { $0.file?.shown } == ["/data/carrier", "/data/carrier/engine/logs", "/data/carrier/engine/logs/app-start.log"])
+/// The groups as the Server page asks for them.
+private func page(configured: Bool, programs: EnginePrograms = programs()) -> [EngineGroup] {
+    engineGroups(configured: configured, programs: programs, bundle: english.bundle, locale: english.locale)
 }
 
 private func programs(
@@ -97,12 +40,12 @@ private func programRows(_ programs: EnginePrograms) -> [EngineRow] { page(confi
 
 @Test func programsSitAfterStartingAndShowWhatTheAppRunsCarrierWith() {
     let groups = page(configured: true)
-    #expect(groups.map(\.title) == ["Starting and stopping", "Programs", "GitHub identity", "Files"])
+    #expect(groups.map(\.title) == ["Starting and stopping", "Programs"])
     #expect(groups[1].rows.map(\.id) == [.carrier, .node, .path, .lookAgain])
     let rows = groups[1].rows
     #expect(rows[0].note == "/opt/homebrew/bin/carrier" && rows[0].detail == "From Homebrew · Version 1.4.2" && rows[0].offersDefault == nil)
     #expect(rows[1].note == "/opt/homebrew/bin/node" && rows[1].detail == "Version 22.1.0")
-    #expect(rows[2].note == "/opt/homebrew/bin:/usr/bin" && rows[2].detail == "What the engine and the sessions service run with")
+    #expect(rows[2].note == "/opt/homebrew/bin:/usr/bin" && rows[2].detail == "What Fleet and the sessions service run with")
     #expect(rows[3].title == "Look for the tools again")
     #expect(rows[3].detail == "Asks your shell where node and the PATH are. Use it after installing a tool while the app was open")
 }
@@ -139,7 +82,7 @@ private func programRows(_ programs: EnginePrograms) -> [EngineRow] { page(confi
 
 @Test func withNoPathYetTheRowSaysSoAndShowsTheSystemOneTheEngineStartsFrom() {
     let row = programRows(programs(node: "", path: "", nodeVersion: nil))[2]
-    #expect(row.detail == "Not found yet, so the engine and the sessions service start from the system's")
+    #expect(row.detail == "Not found yet, so Fleet and the sessions service start from the system’s")
     #expect(row.note == "/usr/bin:/bin:/usr/sbin:/sbin:" + homebrewBin)
 }
 
@@ -166,22 +109,13 @@ private func programRows(_ programs: EnginePrograms) -> [EngineRow] { page(confi
     #expect(row.detail == "Your own carrier" && row.problem == nil)
 }
 
-@Test func aRefusedIdentitySaveIsTheProblemOfItsRow() {
-    let json = #"{"profiles":{"bot":{"kind":"gh"}},"orchestratorProfile":"gone"}"#
-    let groups = engineGroups(
-        configured: true, programs: programs(), identity: EngineIdentity(config: settings(json)), identityFailure: "The config file could not be read.",
-        folder: "/h/.carrier", home: "/h", exists: { _ in true }
-    )
-    #expect(groups[2].rows[0].problem == "The config file could not be read.")
-}
-
 @Test func theIdentityChoiceListsTheDefaultFirstThenTheProfiles() throws {
     let identity = EngineIdentity(config: settings(#"{"profiles":{"zed":{"kind":"gh"},"bot":{"kind":"gh"}},"orchestratorProfile":"gone"}"#))
-    #expect(EngineIdentity.options(identity, bundle: english.bundle, locale: english.locale).map(\.title) == ["Author's identity", "bot", "zed", "gone"])
+    #expect(EngineIdentity.options(identity, bundle: english.bundle, locale: english.locale).map(\.title) == ["Default", "bot", "zed", "gone"])
     #expect(EngineIdentity.options(identity, bundle: english.bundle, locale: english.locale).map(\.value) == [nil, "bot", "zed", "gone"])
-    #expect(EngineIdentity.options(nil, bundle: english.bundle, locale: english.locale).map(\.title) == ["Author's identity"])
+    #expect(EngineIdentity.options(nil, bundle: english.bundle, locale: english.locale).map(\.title) == ["Default"])
 }
 
 @Test func theDefaultIdentityReadsInSpanish() {
-    #expect(EngineIdentity.options(nil, bundle: spanish.bundle, locale: spanish.locale).map(\.title) == ["Identidad del autor"])
+    #expect(EngineIdentity.options(nil, bundle: spanish.bundle, locale: spanish.locale).map(\.title) == ["Predeterminada"])
 }

@@ -74,7 +74,7 @@ private func ms(daysAgo days: Double) -> Double { (now.timeIntervalSince1970 - d
     // the engine's rows say it removes them when the epic ends; the person's own says only whose it is
     #expect(rows.map { $0.detail(bundle: english.bundle, locale: english.locale) } == [
         "Main clone", "Add retry · 3d",
-        "Epic worktree · 1d\nThe engine removes it when the epic ends", "Review worktree · 2d\nThe engine removes it when the epic ends", "Your worktree · 12d",
+        "Epic worktree · 1d\nFleet removes it when the epic ends", "Review worktree · 2d\nFleet removes it when the epic ends", "Your worktree · 12d",
     ])
     #expect(rows.map(\.isEngines) == [false, false, true, true, false])
     // only a session's worktree has Remove; none of the others has a session to name

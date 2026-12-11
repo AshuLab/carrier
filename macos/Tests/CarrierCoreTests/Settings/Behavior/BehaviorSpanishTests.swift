@@ -11,10 +11,10 @@ private let l = spanish.locale
 
 @Test func theBehaviorPageSaysItsGroupsRowsAndUnitsInSpanish() {
     let groups = behaviorGroups(bundle: b, locale: l)
-    #expect(groups.map(\.title) == ["Ritmo", "Cuando algo sale mal", "Mantenimiento"])
-    let rows = groups.flatMap(\.rows)
+    #expect(groups.map(\.title) == ["Ritmo", "Cuando algo sale mal", "Mantenimiento", "Archivos"])
+    let rows = groups.dropLast().flatMap(\.rows)
     #expect(rows.map(\.title) == [
-        "Buscar epics listos cada", "Epics a la vez", "Rondas de revisión antes de consultarte", "Rondas del revisor líder antes de consultarte", "Reintentos tras un fallo técnico",
+        "Buscar issues marcados como listos cada", "Epics a la vez", "Rondas de revisión antes de consultarte", "Rondas del revisor líder antes de consultarte", "Reintentos tras un fallo técnico",
         "Tiempo por ejecución del agente", "Mostrar los epics terminados durante", "Tiempo límite de las llamadas a GitHub", "Nivel de registro",
     ])
     #expect(rows[0].detail == "En minutos" && rows[2].detail == "Una ronda cuenta una vez, tenga los revisores que tenga. Después el epic espera a una persona (needs-human)" && rows[6].detail == "De 1 a 30 días")
@@ -51,4 +51,11 @@ private let l = spanish.locale
 @Test func theLimitWordsOfTheRunTimeAreSpanish() {
     #expect(Copy.behaviorLimit(bundle: b, locale: l) == "Con límite" && Copy.behaviorUnlimited(bundle: b, locale: l) == "Sin límite")
     #expect(Copy.behaviorMustBeNumber(bundle: b, locale: l) == "Debe ser un número")
+}
+
+@Test func theFilesRowsAndTheirButtonsAreSaidInSpanish() {
+    let rows = behaviorGroups(folder: "/h/.carrier", home: "/h", exists: { $0 == "/h/.carrier" }, bundle: b, locale: l).last?.rows ?? []
+    #expect(rows.map(\.title) == ["Carpeta de Carrier", "Registros", "Registro de inicio"])
+    let buttons = rows.compactMap { row -> String? in if case .file(let file) = row.control { file.buttonTitle(bundle: b, locale: l) } else { nil } }
+    #expect(buttons == ["Mostrar", "Aún no creado", "Aún no creado"])
 }

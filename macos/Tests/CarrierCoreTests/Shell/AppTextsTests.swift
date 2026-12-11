@@ -5,16 +5,16 @@ import Testing
 
 @Test func theStopAlertCountsTheEpicsAndAgreesWithThem() {
     let one = stopCarrierAlert(interrupting: 1, bundle: english.bundle, locale: english.locale)
-    #expect(one.title == "Stop Carrier?")
+    #expect(one.title == "Stop Fleet?")
     #expect(one.message == "1 epic will be interrupted. It resumes on the next start, but what it was doing right now is lost.")
-    #expect(one.buttons == ["Stop Carrier", "Cancel"])
+    #expect(one.buttons == ["Stop Fleet", "Cancel"])
     let many = stopCarrierAlert(interrupting: 3, bundle: english.bundle, locale: english.locale)
     #expect(many.message == "3 epics will be interrupted. They resume on the next start, but what they were doing right now is lost.")
 
     let uno = stopCarrierAlert(interrupting: 1, bundle: spanish.bundle, locale: spanish.locale)
-    #expect(uno.title == "¿Detener Carrier?")
+    #expect(uno.title == "¿Detener Fleet?")
     #expect(uno.message == "Se interrumpirá 1 epic. Se reanuda en el próximo inicio, pero lo que estaba haciendo ahora mismo se pierde.")
-    #expect(uno.buttons == ["Detener Carrier", "Cancelar"])
+    #expect(uno.buttons == ["Detener Fleet", "Cancelar"])
     let varios = stopCarrierAlert(interrupting: 3, bundle: spanish.bundle, locale: spanish.locale)
     #expect(varios.message == "Se interrumpirán 3 epics. Se reanudan en el próximo inicio, pero lo que estaban haciendo ahora mismo se pierde.")
 }

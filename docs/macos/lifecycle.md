@@ -29,7 +29,7 @@ It is never started on its own when the app opens, unless the person turned on "
 Whether Carrier is set up is the server's word, not a file the app looks at: `StartController` asks This Mac's sessions service for `getEngineConfig` and takes `exists` (`EngineConfigStore.configExists`).
 It asks before a start, when the app opens, when it comes forward and after every save of Settings, and the menu and the window use the last answer; there is no poll of the disk.
 While the sessions service does not answer, the app keeps the last answer for this one fact, so Start Carrier is not turned off by a service that is only starting.
-A server with no `engine.json` leaves Start Carrier off and the pages say Carrier is not set up there.
+A server with no `engine.json` leaves Start Carrier (Start Fleet on screen) off and the pages say Fleet is not set up there, with its [setup](fleet.md#the-setup-wizard) one click away; the setup makes the file and starts nothing.
 When the control socket answers within 15 seconds the state becomes running (the next connect attempt shows it, within 3 seconds; the socket answers while the engine still recovers the epics that were running, and the panel says `starting` until then); when the process exits first, or 15 seconds pass without the socket, an alert shows the end of `app-start.log`.
 When the process exits with `spawn <tool> ENOENT` in that log (a folder added to the shell's PATH after the app saved it), the app reads the PATH from the shell once more and starts again if it changed; if the tool is still not found, or the shell does not answer, the alert says so after its first line.
 The sessions service is not retried: it does not exit for a missing tool.

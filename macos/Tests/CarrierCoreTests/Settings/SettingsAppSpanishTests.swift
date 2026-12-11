@@ -10,9 +10,9 @@ private let b = spanish.bundle
 private let l = spanish.locale
 
 @Test func theSidebarNamesItsGroupsAndEveryPageInSpanish() {
-    #expect(SettingsPage.Group.allCases.map { $0.heading(bundle: b, locale: l) } == [nil, nil, "Trabajo", "Automatización", nil, "Espacio de trabajo", "Sistema"])
+    #expect(SettingsPage.Group.allCases.map { $0.heading(bundle: b, locale: l) } == [nil, nil, "Trabajo", "Fleet", nil, "Espacio de trabajo", "Sistema"])
     #expect(SettingsPage.allCases.map { $0.title(bundle: b, locale: l) } == [
-        "Servidor", "Servidores remotos", "Proveedores", "Sesiones", "Proyectos", "Vigilancia", "Roles", "Identidades", "Comportamiento", "Motor",
+        "Servidor", "Servidores remotos", "Proveedores", "Sesiones", "Proyectos", "Vigilancia", "Roles", "Identidades", "Comportamiento",
         "General", "Apariencia", "Notificaciones", "Atajos de teclado", "Dictado", "Mantener despierto", "Chat", "Barra lateral", "Terminal", "Permisos", "Acerca de",
     ])
     #expect(SettingsPage.general.detail(bundle: b, locale: l) == "La barra de menús y cómo se leen las horas")
@@ -77,7 +77,7 @@ private let l = spanish.locale
 
 @Test func theNotificationsPageIsInSpanish() {
     let page = notificationsPage(bundle: b, locale: l)
-    #expect([page.groupCarrier, page.groupChat, page.groupDelivery] == ["Carrier", "Chat", "Entrega"])
+    #expect([page.groupCarrier, page.groupChat, page.groupDelivery] == ["Fleet", "Chat", "Entrega"])
     #expect(page.needsAttention == PageRowText(title: "Requiere atención", detail: "Un epic se detuvo y espera a una persona"))
     // the chat's switch has its own line and its own spoken label under the same title
     #expect(page.chatNeedsAttention == PageRowText(title: "Requiere atención", detail: "Una sesión espera una aprobación") && page.chatNeedsAttentionLabel == "El chat requiere atención")
@@ -179,19 +179,19 @@ private let l = spanish.locale
     #expect(Copy.settingsResetMessage(name: "Colors", bundle: e.bundle, locale: e.locale) == "Every setting in “Colors” goes back to its default. This can’t be undone.")
     #expect(Copy.settingsResetMenu(name: "Terminal", bundle: e.bundle, locale: e.locale) == "Reset “Terminal” to defaults…" && Copy.settingsResetAllMenu(name: "Terminal", bundle: e.bundle, locale: e.locale) == "Reset all of Terminal to defaults…" && Copy.settingsPageActions(bundle: e.bundle, locale: e.locale) == "Page actions")
     #expect(SettingsPage.allCases.map { $0.title(bundle: e.bundle, locale: e.locale) } == [
-        "Server", "Remote Hosts", "Providers", "Sessions", "Projects", "Watching", "Roles", "Identities", "Behavior", "Engine",
+        "Server", "Remote Hosts", "Providers", "Sessions", "Projects", "Watching", "Roles", "Identities", "Behavior",
         "General", "Appearance", "Notifications", "Keybindings", "Dictation", "Keep awake", "Chat", "Sidebar", "Terminal", "Permissions", "About",
     ])
 }
 
 @Test func theNoteOfAWatchedRepoIsSpanish() throws {
     let state = ConnectionState.running(try decodeSnapshot(Data(contentsOf: testPaths().fixtures.appendingPathComponent("snapshot.json"))))
-    #expect(settingsNote(state: state, canReload: true, outcome: nil, bundle: b, locale: l) == "Carrier aplica este repositorio al próximo epic")
-    #expect(settingsNote(state: state, canReload: false, outcome: .nobody, repo: "a/b", bundle: b, locale: l) == "Carrier lee a/b cuando arranca")
-    #expect(settingsNote(state: state, canReload: true, outcome: .refused(.words("x")), bundle: b, locale: l) == "Sin usar: Carrier conservó su configuración anterior")
-    #expect(settingsNote(state: state, canReload: true, outcome: .noAnswer, repo: "a/b", bundle: b, locale: l) == "Carrier no respondió: puede que no haya aplicado a/b")
-    #expect(settingsNote(state: .stopped, canReload: true, outcome: nil, bundle: b, locale: l) == "Carrier está detenido. Lee este repositorio cuando arranca.")
-    #expect(skillsFooter(state: .stopped, bundle: b, locale: l) == "Carrier está detenido. Un cambio se usa cuando arranque.")
+    #expect(settingsNote(state: state, canReload: true, outcome: nil, bundle: b, locale: l) == "Fleet aplica este repositorio al próximo epic")
+    #expect(settingsNote(state: state, canReload: false, outcome: .nobody, repo: "a/b", bundle: b, locale: l) == "Fleet lee a/b cuando arranca")
+    #expect(settingsNote(state: state, canReload: true, outcome: .refused(.words("x")), bundle: b, locale: l) == "Sin usar: Fleet conservó su configuración anterior")
+    #expect(settingsNote(state: state, canReload: true, outcome: .noAnswer, repo: "a/b", bundle: b, locale: l) == "Fleet no respondió: puede que no haya aplicado a/b")
+    #expect(settingsNote(state: .stopped, canReload: true, outcome: nil, bundle: b, locale: l) == "Fleet está detenido. Lee este repositorio cuando arranca.")
+    #expect(skillsFooter(state: .stopped, bundle: b, locale: l) == "Fleet está detenido. Un cambio se usa cuando arranque.")
     #expect(skillsFooter(state: state, bundle: b, locale: l) == "Un cambio se aplica a los epics que empiecen desde ahora.")
 }
 

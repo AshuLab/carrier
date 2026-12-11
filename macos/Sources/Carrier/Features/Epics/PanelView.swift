@@ -70,6 +70,7 @@ struct PanelView: View {
         case .terminal(let id): return terminalStore.standaloneTerminal(id: id)?.title() ?? Copy.epicsPanelTerminal()
         case .archive: return Copy.archiveTitle()
         case .usage: return Copy.sidebarUsage()
+        case .carrier: return Copy.fleetName()
         default: return Copy.appName()
         }
     }
@@ -118,6 +119,9 @@ struct PanelView: View {
     }
 
     private var layout: LayoutMetrics { LayoutMetrics(cards: cards, border: cardBorder) }
+
+    /// Where Fleet stands: what the detail of the Fleet section shows follows it.
+    private var fleetState: FleetState { FleetModel.shared.state(model.state) }
 
     private var engineRunning: Bool {
         if case .running? = model.state { return true }
@@ -202,6 +206,11 @@ struct PanelView: View {
                                 model.newSession.restore(plan)
                                 shell.selection = .newSession
                             }.id(key)
+                        } else if shell.selection == .carrier, fleetState == .notSet {
+                            // no `engine.json`: the setup is the page, and the page that follows it is chosen by the file the host then has
+                            FleetSetupView { WindowController.shared.showSettings($0) }
+                        } else if shell.selection == .carrier, fleetState == .invalid {
+                            FleetInvalidView(detail: fleetInvalidDetail(EngineConfigStore.shared.read(host: HostConnections.shared.thisMac.id))) { WindowController.shared.showSettings(.behavior) }
                         } else if case .running(let snapshot)? = model.state {
                             ScrollView {
                                 VStack(alignment: .leading, spacing: Tokens.Space.s24) {

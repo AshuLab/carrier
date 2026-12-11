@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import CarrierCore
 
-private let note = "Carrier reads it when it starts"
+private let note = "Fleet reads it when it starts"
 private let folder = "/Users/ana/.carrier/projects/a/b"
 private func snapshot(_ watched: [(String, Bool)]) throws -> PanelSnapshot {
     let url = testPaths().fixtures.appendingPathComponent("snapshot.json")

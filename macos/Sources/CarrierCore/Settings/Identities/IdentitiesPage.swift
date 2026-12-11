@@ -2,7 +2,7 @@ import Foundation
 
 // The Identities page of Settings (docs/macos/settings-carrier.md#identities): every GitHub profile a role can sign as (the bots of the Agent Forge
 // registry and the person's own gh login) and the roles that sign as each one (the extra reviewers too), globally and as a repo's own role.
-// This only reads; the page writes nothing, a role picks its identity on its own screen.
+// A role picks its identity on its own screen; the one thing the page writes is the identity Fleet reads GitHub as (`orchestratorProfile`).
 
 extension RoleIdentity {
     /// What the window's history knows the identity by (the path of its screen): `bot:<name>` for a bot of the registry, `gh` for the person's own login.
@@ -77,11 +77,23 @@ public struct IdentitiesPage: Equatable {
     public var rows: [IdentityRow]
     /// said when the list of bots is empty because the registry is not there or does not read
     public var registryNote: String?
+    /// The group "Fleet reads GitHub as" and its one row, `orchestratorProfile`: a choice among the file's profiles, written to `engine.json`.
+    public var readsAs: EngineGroup
+}
+
+/// What the row says: the default or a profile the file names without declaring it is kept (`EngineIdentity.undeclared`); `failure` is why the last choice was not saved.
+private func readsAsGroup(_ file: EngineSettings, failure: String?, bundle: Bundle?, locale: Locale) -> EngineGroup {
+    EngineGroup(id: "github-identity", title: Copy.identitiesReadsAsGroup(bundle: bundle, locale: locale), rows: [
+        EngineRow(
+            id: .orchestratorProfile, title: Copy.identitiesReadsAsTitle(bundle: bundle, locale: locale), detail: Copy.identitiesReadsAsDetail(bundle: bundle, locale: locale),
+            problem: failure ?? EngineIdentity(config: file).undeclared.map { Copy.engineIdentityUndeclared(name: $0, bundle: bundle, locale: locale) }
+        ),
+    ])
 }
 
 /// The page for `config`, what the server runs on. Each role is looked up in the global `agents` and in the
 /// `agents` of every watched repo; a profile that is not in the registry belongs to no identity (its role says so on its own screen).
-public func identitiesPage(config file: EngineSettings, bots: ForgeBots, bundle: Bundle? = nil, locale: Locale = .current) -> IdentitiesPage {
+public func identitiesPage(config file: EngineSettings, bots: ForgeBots, identityFailure: String? = nil, bundle: Bundle? = nil, locale: Locale = .current) -> IdentitiesPage {
     let profiles = file.profiles
     let global = file.agents
     let repos = file.repos
@@ -125,5 +137,5 @@ public func identitiesPage(config file: EngineSettings, bots: ForgeBots, bundle:
         }
         return IdentityRow(identity: entry.identity, bot: entry.bot, appId: entry.bot.flatMap { bots.appIds[$0] }, signsAs: links)
     }
-    return IdentitiesPage(rows: rows, registryNote: bots.note)
+    return IdentitiesPage(rows: rows, registryNote: bots.note, readsAs: readsAsGroup(file, failure: identityFailure, bundle: bundle, locale: locale))
 }

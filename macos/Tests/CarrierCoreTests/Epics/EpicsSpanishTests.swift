@@ -188,12 +188,12 @@ private func epic(
 
 @Test func whyAResumeFailedIsSaidInSpanish() {
     func words(_ code: String) -> String? { resumeFailureWords(.refused(Refusal(code: code, text: "words of Node")), bundle: b, locale: l) }
-    #expect(words("epic.unknown") == "Carrier no conoce este epic.")
+    #expect(words("epic.unknown") == "Fleet no conoce este epic.")
     #expect(words("resume.notStopped") == "Este epic no está detenido, así que no hay nada que reanudar.")
     #expect(words("github.unavailable") == "GitHub no respondió, así que no se reanudó nada. Inténtalo de nuevo.")
     #expect(words("resume.didNotRestart") == "La etiqueta volvió al issue, pero el epic no arrancó en treinta segundos. La próxima comprobación lo recogerá.")
-    #expect(words("request.internal") == "Carrier no pudo reanudar este epic (error interno).")
-    #expect(resumeFailureWords(.stopped, bundle: b, locale: l) == "Carrier no está en marcha.")
+    #expect(words("request.internal") == "Fleet no pudo reanudar este epic (error interno).")
+    #expect(resumeFailureWords(.stopped, bundle: b, locale: l) == "Fleet no está en marcha.")
     #expect(resumeFailureWords(.unsupported, bundle: b, locale: l) == "Este Carrier no puede reanudar epics. Actualízalo.")
     #expect(resumeFailureWords(.resumed, bundle: b, locale: l) == nil)
 }
@@ -287,5 +287,5 @@ private func transcript(_ events: [ExecEvent]) -> Transcript {
     #expect(counts?.line(bundle: b, locale: l) == "Este Carrier solo comparte totales. El conteo de arriba se sigue actualizando.")
     let unread = slicesTabModel(.active(snapshot), reply: EpicReply(stages: [], rounds: [], slices: [], worktrees: [], branch: nil, pr: nil), now: 100_000, bundle: b, locale: l).unavailable
     #expect(unread?.title(bundle: b, locale: l) == "Leyendo los slices")
-    #expect(unread?.line(bundle: b, locale: l) == "Carrier aún no los ha leído de GitHub. Aparecen después de su próxima comprobación.")
+    #expect(unread?.line(bundle: b, locale: l) == "Fleet aún no los ha leído de GitHub. Aparecen después de su próxima comprobación.")
 }

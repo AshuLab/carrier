@@ -57,6 +57,8 @@ extension SessionsHost {
     func sessionsSettings() async throws -> SessionsSettingsRead { throw NotFaked(request: "getSessionsSettings") }
     func engineConfig() async throws -> EngineConfigRead { throw NotFaked(request: "getEngineConfig") }
     func forgeAgents() async throws -> ForgeAgentsRead { throw NotFaked(request: "listForgeAgents") }
+    func engineSetup() async throws -> EngineSetupRead { throw NotFaked(request: "getEngineSetup") }
+    func createEngineConfig(_ request: CreateEngineConfig) async throws -> EngineConfigReply { throw NotFaked(request: "createEngineConfig") }
     func editSessionsSettings(_ changes: SessionsSettingChanges) async throws -> SessionsSettingsSaved { throw NotFaked(request: "editSessionsSettings") }
     func changeProjects(_ change: ProjectsChange) async throws -> ProjectsChanged { throw NotFaked(request: "changeProjects") }
     func changeProviders(_ request: ProvidersRequest) async throws -> ProvidersSaved { throw NotFaked(request: "changeProviders") }

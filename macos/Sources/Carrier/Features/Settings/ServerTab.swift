@@ -38,7 +38,7 @@ struct ServerTabView: View {
                 }
             }
             // the app's own choices about starting and stopping This Mac's server and the programs it runs (they are not the server's: ADR 0080)
-            EngineTabView(setup: setup, theApps: true)
+            EngineTabView(setup: setup)
         }
         // the page looks again every few seconds while it is open; the task goes with the page
         .task {

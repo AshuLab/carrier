@@ -223,7 +223,7 @@ private extension Rig { var titles: [String] { centre.titles } }
     #expect(state.attention == 0 && state.working == 2 && state.fraction == 0.25)
     // the epics' own attention and the problem still light it with no session waiting
     #expect(IconState(connected: true, attention: 1).parts.dot && IconState(connected: true, attention: 1).sessionsWaiting == 0)
-    // with Carrier stopped the dot can still be a session's: the sessions service is not the engine
+    // with Fleet stopped the dot can still be a session's: the sessions service is not the engine
     #expect(IconState(.stopped).parts.dot == false)
     var stopped = IconState(.stopped)
     stopped.sessionsWaiting = 1

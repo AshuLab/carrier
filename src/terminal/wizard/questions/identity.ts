@@ -1,3 +1,4 @@
+import { defaultChoice } from '../../../harnesses/starting-model.ts';
 import type { Ui, Option } from '../../prompts/types.ts';
 import { identityText, parseIdentity, type Identity } from '../build-config.ts';
 import type { InitDeps } from '../deps.ts';
@@ -19,7 +20,7 @@ export async function askIdentity(ui: Ui, role: 'orchestrator' | Block, forge: {
       ui.note(`${options[0]!.label}${options[0]!.hint ? ` (${options[0]!.hint})` : ''} — the only profile there is`, `GitHub profile for the ${name}`);
       return parseIdentity(options[0]!.value);
     }
-    const initialValue = options.find((o) => current && o.value === identityText(current))?.value ?? options.find((o) => !other || o.value !== identityText(other))?.value ?? options[0]?.value;
+    const initialValue = defaultChoice(options.map((o) => o.value), other && identityText(other), current && identityText(current));
     const picked = await ui.select({
       message: `GitHub profile for the ${name}`,
       options: canAdd ? [...options, { value: addBot, label: 'Add a new Agent Forge bot…', hint: 'runs: agent-forge add' }] : options,

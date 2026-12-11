@@ -1,6 +1,6 @@
 # 0067 - The chat host owns every config file of the Carrier folder, and the engine only reads `engine.json`
 
-- Status: proposed
+- Status: proposed; amended by [0088](../app/0088-the-epic-automation-is-called-fleet-and-the-app-creates-engine-json-through-the-host.md): the host also makes `engine.json`, once, when the app's Fleet setup asks
 - Date: 2026-12-03
 
 ## Context

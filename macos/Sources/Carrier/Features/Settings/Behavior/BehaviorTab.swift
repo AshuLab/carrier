@@ -117,6 +117,13 @@ struct BehaviorTabView: View {
             }
         case .logLevel:
             ChoicePopUp(label: item.title, options: EngineConfig.logLevels.map { (value: $0, title: $0) }, selection: $draft.logLevel)
+        case .file(let file):
+            Button {
+                let url = URL(fileURLWithPath: file.path)
+                if file.action == .reveal { NSWorkspace.shared.activateFileViewerSelecting([url]) } else { NSWorkspace.shared.open(url) }
+            } label: { Label(file.buttonTitle(), icon: file.exists ? (file.action == .reveal ? .folder : .fileText) : .folderQuestion).labelStyle(.titleAndIcon) }
+                .buttonStyle(SecondaryCapsuleButtonStyle()).disabled(file.exists == false)
+                .accessibilityLabel(Copy.engineFileAccessibility(button: file.buttonTitle(), row: item.title))
         }
     }
 

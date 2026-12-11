@@ -259,7 +259,7 @@ private let withProblems = NotificationKinds(problem: true)
     let none = snapshot()
     let stalled = snapshot(problem: "GitHub is stalled")
     #expect(englishNotifications(from: none, to: stalled).isEmpty)
-    #expect(englishNotifications(from: none, to: stalled, kinds: withProblems) == [EpicNotification(title: "Carrier has a problem", body: "GitHub is stalled")])
+    #expect(englishNotifications(from: none, to: stalled, kinds: withProblems) == [EpicNotification(title: "Fleet has a problem", body: "GitHub is stalled")])
     #expect(englishNotifications(from: stalled, to: stalled, kinds: withProblems).isEmpty)
     #expect(englishNotifications(from: stalled, to: snapshot(problem: "A profile was rejected"), kinds: withProblems).map(\.body) == ["A profile was rejected"])
     #expect(englishNotifications(from: stalled, to: none, kinds: withProblems).isEmpty)
@@ -288,17 +288,17 @@ private func clock(_ time: Date) -> (() -> Date, set: (Date) -> Void) {
     let watcher = NotificationWatcher(centre: centre, kinds: { withProblems }, bundle: english.bundle, locale: english.locale)
     watcher.react(to: running(snapshot()))
     watcher.react(to: .stopped)
-    #expect(centre.posted == [["Carrier stopped"]])
+    #expect(centre.posted == [["Fleet stopped"]])
     // already stopped: the retries say nothing more
     watcher.react(to: .stopped)
     // the first snapshot after a start only seeds, and the next stop is news again
     watcher.react(to: running(snapshot()))
     watcher.expectStop()
     watcher.react(to: .stopped)
-    #expect(centre.posted == [["Carrier stopped"]])
+    #expect(centre.posted == [["Fleet stopped"]])
     watcher.react(to: running(snapshot()))
     watcher.react(to: .stopped)
-    #expect(centre.posted == [["Carrier stopped"], ["Carrier stopped"]])
+    #expect(centre.posted == [["Fleet stopped"], ["Fleet stopped"]])
 }
 
 @Test func aStopAskedForThatNeverHappensDoesNotHideACrashLater() {
@@ -309,7 +309,7 @@ private func clock(_ time: Date) -> (() -> Date, set: (Date) -> Void) {
     watcher.expectStop(for: 30)
     time.set(Date(timeIntervalSince1970: 31))
     watcher.react(to: .stopped)
-    #expect(centre.posted == [["Carrier stopped"]])
+    #expect(centre.posted == [["Fleet stopped"]])
 }
 
 @Test func withoutTheProblemSwitchAStopIsSilent_AndNeverStartedIsNotAStop() {
@@ -609,7 +609,7 @@ private final class RecordingCentre: NotificationCentre {
     let watcher = NotificationWatcher(centre: centre, kinds: { withProblems }, bundle: english.bundle, locale: english.locale)
     watcher.react(to: running(snapshot()))
     watcher.react(to: .stopped)
-    #expect(centre.posted.map(\.title) == ["Carrier stopped"])
+    #expect(centre.posted.map(\.title) == ["Fleet stopped"])
     #expect(centre.posted.map(\.body) == ["It stopped without being asked. Open the app to start it again."])
 }
 
@@ -653,7 +653,7 @@ private func spanishChatNotifications(from previous: [SessionRow], to new: [Sess
 
 @Test func aProblemAndARefusedRepoNotifyInSpanishAndKeepTheTextsTheyCarry() {
     let stalled = spanishNotifications(from: snapshot(), to: snapshot(problem: "GitHub is stalled"))
-    #expect(stalled == [EpicNotification(title: "Carrier tiene un problema", body: "GitHub is stalled")])
+    #expect(stalled == [EpicNotification(title: "Fleet tiene un problema", body: "GitHub is stalled")])
     let fine = snapshot(watched: [watched("a/b")])
     let withError = spanishNotifications(from: fine, to: snapshot(watched: [watched("a/b", ok: false, error: "Repository not found")]))
     #expect(withError == [EpicNotification(title: "a/b fue rechazado por GitHub", body: "Repository not found")])
@@ -666,7 +666,7 @@ private func spanishChatNotifications(from previous: [SessionRow], to new: [Sess
     let watcher = NotificationWatcher(centre: centre, kinds: { withProblems }, bundle: spanish.bundle, locale: spanish.locale)
     watcher.react(to: running(snapshot()))
     watcher.react(to: .stopped)
-    #expect(centre.posted.map(\.title) == ["Carrier se detuvo"])
+    #expect(centre.posted.map(\.title) == ["Fleet se detuvo"])
     #expect(centre.posted.map(\.body) == ["Se detuvo sin que nadie lo pidiera. Abre la app para iniciarlo de nuevo."])
 }
 

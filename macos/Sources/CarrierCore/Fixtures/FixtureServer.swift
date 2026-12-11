@@ -152,7 +152,9 @@ public final class FixtureServer {
 
     /// `longTranscript`: `events` answers with a made-up transcript of thousands of events instead of the golden file.
     /// `engineRunning`: false is Carrier stopped: nothing listens on the engine's socket, and the host answers alone, as it does (`setWatchedRepos` and `editBehavior` write the file and say `notRunning`).
-    public init(fixtures: String, longTranscript: Bool = false, engineRunning: Bool = true, thisMacSessions: [[String: Any]] = []) throws {
+    /// `noEngineConfig`: Carrier is not set up on this host, so the home has no `engine.json` (`createEngineConfig` makes it) and, as there is nothing to run on, the engine is off.
+    public init(fixtures: String, longTranscript: Bool = false, engineRunning: Bool = true, noEngineConfig: Bool = false, thisMacSessions: [[String: Any]] = []) throws {
+        let engineRunning = engineRunning && noEngineConfig == false
         self.engineRunning = engineRunning
         var data: [String: Data] = [:]
         for (name, file) in Self.files {
@@ -247,7 +249,7 @@ public final class FixtureServer {
         do {
             let places = CarrierPlaces(folder: home)
             try FileManager.default.createDirectory(atPath: places.engineState, withIntermediateDirectories: true)
-            try Data(fixtureConfig.utf8).write(to: URL(fileURLWithPath: places.engineConfig))
+            if noEngineConfig == false { try Data(fixtureConfig.utf8).write(to: URL(fileURLWithPath: places.engineConfig)) }
             try Data(fixtureForgeRegistry.utf8).write(to: URL(fileURLWithPath: home + "/agent-forge.json"))
             try FileManager.default.createDirectory(atPath: places.sessionsState, withIntermediateDirectories: true)
             let sessionsConfig = #"{"agents":{"claude":{"account":"claude"},"codex":{"account":"codex"},"work":{"account":"claude-work"}}}"#

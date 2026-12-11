@@ -27,7 +27,7 @@ extension AppDelegate {
             // `--fixture-hosts` (or `-host-down`, `-host-reading`, which imply it) adds Mac Studio and build-box and gives This Mac sessions of its own to put beside theirs
             let several = ["--fixture-hosts", "--fixture-host-down", "--fixture-host-reading"].contains { CommandLine.arguments.contains($0) }
             let plan = several ? try FixtureHosts.Plan(fixtures: fixtures) : nil
-            let server = try FixtureServer(fixtures: fixtures, longTranscript: CommandLine.arguments.contains("--fixture-long-transcript"), engineRunning: CommandLine.arguments.contains("--fixture-engine-off") == false, thisMacSessions: plan?.thisMac ?? [])
+            let server = try FixtureServer(fixtures: fixtures, longTranscript: CommandLine.arguments.contains("--fixture-long-transcript"), engineRunning: CommandLine.arguments.contains("--fixture-engine-off") == false, noEngineConfig: CommandLine.arguments.contains("--fixture-no-engine-config"), thisMacSessions: plan?.thisMac ?? [])
             setenv("CARRIER_HOME", server.home, 1)
             // the Roles page lists the bots of this registry: names and GitHub App ids, never a key (no picture is fetched under --fixture)
             setenv("AGENT_FORGE_CONFIG", server.home + "/agent-forge.json", 1)

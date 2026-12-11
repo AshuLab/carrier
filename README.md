@@ -50,6 +50,8 @@ carrier init      # guided setup: accounts, profiles, one block per role, repos.
 carrier           # starts Carrier and shows the live panel (Ctrl+C stops it)
 ```
 
+The app makes the same file without a terminal: Fleet (the epic automation) shows a setup of four or five steps when there is no `engine.json` ([how it works](docs/macos/fleet.md)).
+
 `carrier init` asks, in this order:
 
 1. Your AI accounts (it finds the agent CLIs and keeps the accounts you already have).

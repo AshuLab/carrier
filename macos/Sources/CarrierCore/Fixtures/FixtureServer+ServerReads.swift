@@ -55,9 +55,10 @@ extension FixtureServer {
         return SHA256.hash(data: body).prefix(8).map { String(format: "%02x", $0) }.joined()
     }
 
-    func listForgeAgents(_ id: Int) -> Data {
-        guard let data = try? Data(contentsOf: URL(fileURLWithPath: home + "/agent-forge.json")) else { return Self.answer(id, ["agents": [Any](), "registry": "none"]) }
-        guard let file = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return Self.answer(id, ["agents": [Any](), "registry": "unreadable"]) }
+    /// The bots of the scratch registry as the host lists them, and what it found: `found`, `none` for no registry, `unreadable` for a file that is not JSON.
+    func forgeRegistry() -> (agents: [[String: Any]], registry: String) {
+        guard let data = try? Data(contentsOf: URL(fileURLWithPath: home + "/agent-forge.json")) else { return ([], "none") }
+        guard let file = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return ([], "unreadable") }
         let agents = (file["agents"] as? [[String: Any]] ?? []).compactMap { entry -> [String: Any]? in
             guard let name = entry["name"] as? String else { return nil }
             var kept: [String: Any] = ["name": name]
@@ -65,7 +66,12 @@ extension FixtureServer {
             if let appId = entry["appId"] as? String, isGitHubAppId(appId) { kept["appId"] = appId }
             return kept
         }
-        return Self.answer(id, ["agents": agents, "registry": "found"])
+        return (agents, "found")
+    }
+
+    func listForgeAgents(_ id: Int) -> Data {
+        let (agents, registry) = forgeRegistry()
+        return Self.answer(id, ["agents": agents, "registry": registry])
     }
 
     /// Who names each account of the scratch files, in the words of `removeAccount` (`accountUses` of src/config/providers-edit.ts).

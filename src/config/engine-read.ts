@@ -15,7 +15,7 @@ export type EngineConfigDefaults = Pick<EngineConfigView, 'pollIntervalMinutes' 
 /**
  * `engine.json` as the engine would load it now (`getEngineConfig`): the engine's own schema over the defaults, with the accounts of `providers.json` and the projects of `projects.json`, the way `carrier start` does.
  * The engine's schema refuses a wrong value, it never falls back to a default for it, so a file that does not load is refused with `config.problem` (the key path and the kind, as a write refuses it) and nothing is shown that the engine would not run on.
- * A file that is not there is `exists: false` and the built-in defaults, not an error: the app never makes that file.
+ * A file that is not there is `exists: false` and the built-in defaults, not an error: only Fleet's setup makes it (`createEngineConfig`, ADR 0088).
  */
 export function readEngineConfig(folder = carrierHome()): { exists: false; config: EngineConfigDefaults } | { exists: true; config: EngineConfigView } {
   const file = engineConfigPathOf(folder);

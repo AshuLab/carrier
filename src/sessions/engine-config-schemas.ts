@@ -17,6 +17,8 @@ export const listWatchedReposRequest = z.strictObject({ id, cmd: z.literal('list
 // The reads of the engine's config: `engine.json` as the engine loads it, and the bots of the Agent Forge registry on this host (names, labels and app ids only).
 export const getEngineConfigRequest = z.strictObject({ id, cmd: z.literal('getEngineConfig') });
 export const listForgeAgentsRequest = z.strictObject({ id, cmd: z.literal('listForgeAgents') });
+// The reads and the one write of Fleet's first setup (ADR 0088): what the host has to offer the wizard (the `gh` login and the Agent Forge bots), and the creation of `engine.json` from a choice of identity and account per role.
+export const getEngineSetupRequest = z.strictObject({ id, cmd: z.literal('getEngineSetup') });
 export const editBehaviorRequest = z.strictObject({
   id,
   cmd: z.literal('editBehavior'),
@@ -65,7 +67,11 @@ export const editFailoverRequest = z.strictObject({ id, cmd: z.literal('editFail
 export const setLeadReviewerRequest = z.strictObject({ id, cmd: z.literal('setLeadReviewer'), draft: roleChanges.nullable() });
 export const setOrchestratorProfileRequest = z.strictObject({ id, cmd: z.literal('setOrchestratorProfile'), name: field.nullable() });
 export const editSkillsRequest = z.strictObject({ id, cmd: z.literal('editSkills'), role: roleTarget, skills: z.strictObject({ ship: skillValue, fix: skillValue, review: skillValue, publish: skillValue }) });
+// A role of the new file: who it signs as and which account of `providers.json` runs it; the model and the effort are the harness's starting ones, which the host chooses.
+const fleetRole = z.strictObject({ identity, provider: field });
+export const createEngineConfigRequest = z.strictObject({ id, cmd: z.literal('createEngineConfig'), author: fleetRole, reviewer: fleetRole, leadReviewer: fleetRole.optional(), repos: z.array(z.string().max(200)).max(500) });
 export const engineFileRequests = [
+  createEngineConfigRequest,
   editRoleRequest,
   editRepoRoleRequest,
   editPersonaRequest,

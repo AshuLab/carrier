@@ -80,6 +80,7 @@ private func golden(_ name: String) throws -> [String: Any] {
     rows += providersGoldenTable.map { ($0.golden + ".json", nil, $0.request.request) }
     rows.append(("chat-edit-settings.json", nil, goldenChatSettings.request))
     rows += ([("engine-set-watched-repos.json", goldenRepos), ("engine-edit-behavior.json", EngineConfigChange.behavior(goldenBehavior()))] + goldenRoleChanges).map { ($0.0, nil, $0.1.request) }
+    rows += [("engine-create-config.json", goldenCreate), ("engine-create-config-lead.json", goldenCreateWithLead)].map { ($0.0, nil, $0.1.request) }
     var built: Set<String> = []
     for row in rows {
         let file = try golden(row.file)

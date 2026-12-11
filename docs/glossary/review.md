@@ -20,6 +20,7 @@ _Avoid_: nitpick (one kind of observation), comment, blocker (the one that stops
 **Lead reviewer** - The optional role (`leadReviewer`) that reviews last, once, after the reviewers agree, on the head they agreed on and in its own checkout, and gives the pull request its formal approval when it finds no blocker.
 The engine runs it: the epic goes to the stage `lead` and, when the lead completes, to ready for test with the head the lead approved kept beside the head the reviewers agreed on; a head that moves while it reviews repeats its review.
 It has its own skill (`skills.lead`), and the approval it says it submitted is recorded and shown, never required.
+Fleet setup offers it as one switch, off by default ("Use a lead reviewer", optional last review): on, it runs on its own account and signs as an identity of its own in Bots mode; in Me mode, or when that identity is the Author's, it signs as the Author and can only comment.
 When it asks for changes the exchange is between it and the author alone, one lead round at a time, up to `limits.maxLeadRounds`, and then the epic stops in `lead_limit`.
 _Avoid_: tech lead, final reviewer, approver.
 

@@ -9,6 +9,7 @@ The sessions service starts with none of its files and with an `engine.json` tha
 _Avoid_: settings file (there are two files and the preferences), global config.
 
 **Config owner** - The process that reads and writes a config file at the top of the Carrier folder, answers the requests about it (the list of skills, creating one) and applies a change to it at once: the sessions service, for all four files (`engine.json`, `sessions.json`, `projects.json` and `providers.json`), with the engine stopped or running.
+It is also the one that makes `engine.json` when there is none, once, when the app's Fleet setup asks (`createEngineConfig`); it never replaces a file that is there ([0088](../adr/app/0088-the-epic-automation-is-called-fleet-and-the-app-creates-engine-json-through-the-host.md)).
 After a write to `engine.json` it asks the engine to `reload` if one answers; the engine only reads the file and never needs the host.
 A front-end sends the change to the host; when none runs, `carrier config` writes it with the same Node code ([0053](../adr/config/0053-a-carrier-config-file-has-one-owner-process-and-a-front-end-writes-it-through-that-process.md), [0067](../adr/config/0067-the-chat-host-owns-every-config-file-and-the-engine-only-reads-engine-json.md)).
 _Avoid_: writer, config service.

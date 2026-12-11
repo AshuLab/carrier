@@ -139,6 +139,16 @@ public struct SessionsClient: SessionsHost {
 
     public func forgeAgents() async throws -> ForgeAgentsRead { try await link.read("listForgeAgents") }
 
+    /// The host asks `gh` for the login, which has its own 30 seconds, so the wait for the reply is longer than the 5 of the other reads.
+    public func engineSetup() async throws -> EngineSetupRead { try await link.read("getEngineSetup", timeout: 40) }
+
+    /// The host reads each account's models before it writes the file (a local server's list has its own seconds), so the request waits longer; a second one would be refused, as the file is there.
+    public func createEngineConfig(_ request: CreateEngineConfig) async throws -> EngineConfigReply {
+        let target = address()
+        if let configLauncher = await launcher(for: target) { return try await configLauncher.run(request.request, as: EngineConfigReply.self) }
+        return try await sessionsRequest(target, request.command, fields: request.fields, timeout: 40)
+    }
+
     /// To the socket when the host answers; with none running, `carrier config` takes it and writes the file with the same code.
     public func editSessionsSettings(_ changes: SessionsSettingChanges) async throws -> SessionsSettingsSaved {
         let fields = ",\"changes\":\(changes.json)"

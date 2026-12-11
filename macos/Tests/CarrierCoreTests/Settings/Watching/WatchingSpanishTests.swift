@@ -38,7 +38,7 @@ private func running() throws -> PanelSnapshot { try decodeSnapshot(Data(content
         == "Tiene epics (2 en cola, 1 te necesita). Se detienen donde están, intactos, y continúan si vuelves a añadir el repositorio. No se borra nada. Surte efecto de inmediato.")
     #expect(removalText(RepoEpics(), appliesNow: true, bundle: b, locale: l) == "No tiene epics. Puedes volver a añadirlo cuando quieras. Surte efecto de inmediato.")
     #expect(removalText(nil, appliesNow: true, bundle: b, locale: l).hasPrefix("Sus epics, si tiene alguno, se detienen donde están"))
-    #expect(removalText(RepoEpics(), appliesNow: false, bundle: b, locale: l).hasPrefix("No tiene epics. Puedes volver a añadirlo cuando quieras. Carrier lee la lista"))
+    #expect(removalText(RepoEpics(), appliesNow: false, bundle: b, locale: l).hasPrefix("No tiene epics. Puedes volver a añadirlo cuando quieras. Fleet lee la lista"))
     #expect(removalText(some, appliesNow: false, bundle: b, locale: l).hasPrefix("Tiene epics (2 en cola, 1 te necesita)."))
 }
 
@@ -53,7 +53,7 @@ private func running() throws -> PanelSnapshot { try decodeSnapshot(Data(content
     #expect(rows[1].line == "GitHub lo rechazó")
     #expect(rows[2].line == "Aún no se usa")
     #expect(rows[3].line == "Aún sin comprobar")
-    #expect(repoRows(draft: ["a/b"], saved: ["a/b"], snapshot: nil, bundle: b, locale: l)[0].line == "Carrier está detenido")
+    #expect(repoRows(draft: ["a/b"], saved: ["a/b"], snapshot: nil, bundle: b, locale: l)[0].line == "Fleet está detenido")
 }
 
 // MARK: projects to watch
@@ -74,9 +74,9 @@ private func configProblem(_ path: String, _ problem: String) -> Refusal {
 
 @Test func aRefusedFailoverStepIsToldInSpanishWithTheRolesNameAndTheStepsNumber() {
     let banner = refusalBanner(configProblem("failover.roles.author.0", "stepOwnRole"), bundle: b, locale: l)
-    #expect(banner.title == "Carrier no está usando tu última configuración")
+    #expect(banner.title == "Fleet no está usando tu última configuración")
     #expect(banner.detail == "El paso de respaldo 1 de Autor es el mismo proveedor y modelo que el propio Autor, así que no llevaría a ninguna parte.")
-    #expect(banner.consequence == "Carrier conservó la configuración que tenía: lo que guardaste espera hasta que esto se corrija.")
+    #expect(banner.consequence == "Fleet conservó la configuración que tenía: lo que guardaste espera hasta que esto se corrija.")
     #expect(banner.fix == .roles && banner.fixTitle?.hasPrefix("Abrir ") == true)
     #expect(refusalBanner(configProblem("failover.roles.leadReviewer.1", "stepRepeated"), bundle: b, locale: l).detail?.contains("Revisor líder") == true)
     #expect(refusalBanner(configProblem("failover.roles.reviewer.0", "providerNotDeclared"), bundle: b, locale: l).detail?.contains("paso de respaldo 1 de Revisor") == true)
@@ -84,5 +84,5 @@ private func configProblem(_ path: String, _ problem: String) -> Refusal {
 
 @Test func theWordsOfARefusalWithoutACodeAreTheEnginesOwnAndAreNotTranslated() {
     let banner = refusalBanner(.words("x: something"), bundle: b, locale: l)
-    #expect(banner.detail == nil && banner.raw == "x: something" && banner.title == "Carrier no está usando tu última configuración")
+    #expect(banner.detail == nil && banner.raw == "x: something" && banner.title == "Fleet no está usando tu última configuración")
 }

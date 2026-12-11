@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { engineConfigPathOf } from '../config/places.ts';
 import { addProjects, validEngineFile, validEngineRepos } from '../config/testing.ts';
-import { engineRequests } from './engine-requests.ts';
+import { engineRequests, type EngineSetupHost } from './engine-requests.ts';
 import { fakeEngine } from './fake-engine.ts';
 import { sessionsRequest } from './server.ts';
 import { skillRequests } from './skill-requests.ts';
@@ -24,14 +24,18 @@ afterEach(() => {
   rmSync(registry, { recursive: true, force: true });
 });
 
-async function golden(name: string, built: { cmd: string; [field: string]: unknown }, file: object = validEngineFile) {
+// the machine of the setup: a `gh` login, Agent Forge installed, and nothing else to start a model from
+const setupHost: EngineSetupHost = { ghLogin: async () => 'diego', which: () => true, codexModel: () => undefined, codexModels: () => [{ value: 'gpt-5-codex' }], agyModels: () => [], localModels: async () => [] };
+
+/** `file: null` is a folder with no `engine.json`, the one Fleet's setup starts from, and with no engine running either. */
+async function golden(name: string, built: { cmd: string; [field: string]: unknown }, file: object | null = validEngineFile) {
   const folder = mkdtempSync(join(tmpdir(), 'cg-'));
-  const engine = await fakeEngine(folder, 'applied');
+  const engine = file === null ? { close: () => {} } : await fakeEngine(folder, 'applied');
   try {
-    writeFileSync(engineConfigPathOf(folder), JSON.stringify(file));
+    if (file !== null) writeFileSync(engineConfigPathOf(folder), JSON.stringify(file));
     addProjects(folder, [...validEngineRepos, 'new/one']);
     expect(sessionsRequest.safeParse({ id: 1, ...built }).success).toBe(true);
-    const handlers = { ...engineRequests(folder), ...skillRequests(folder) } as Record<string, (request: unknown) => Promise<unknown>>;
+    const handlers = { ...engineRequests(folder, setupHost), ...skillRequests(folder) } as Record<string, (request: unknown) => Promise<unknown>>;
     const json = `${JSON.stringify({ request: built, reply: { ok: true, data: await handlers[built.cmd]!(built) } }, null, 2)}\n`;
     const golden = fileURLToPath(new URL(`../../macos/Tests/Fixtures/${name}.json`, import.meta.url));
     if (process.env.UPDATE_FIXTURES === '1') writeFileSync(golden, json);
@@ -63,6 +67,19 @@ test('the listForgeAgents request and reply equal engine-list-forge-agents.json,
   await golden('engine-list-forge-agents', { cmd: 'listForgeAgents' });
   const json = readFileSync(fileURLToPath(new URL('../../macos/Tests/Fixtures/engine-list-forge-agents.json', import.meta.url)), 'utf8');
   expect(json).not.toMatch(/secret|shh|privateKey/);
+});
+
+test('the getEngineSetup request and reply equal engine-get-setup.json: the login and the bots, with no word of the registry beyond the name, the label and the app id', async () => {
+  await golden('engine-get-setup', { cmd: 'getEngineSetup' }, null);
+  const json = readFileSync(fileURLToPath(new URL('../../macos/Tests/Fixtures/engine-get-setup.json', import.meta.url)), 'utf8');
+  expect(json).not.toMatch(/secret|shh|privateKey/);
+});
+
+test('the createEngineConfig requests, without and with a lead reviewer, and their replies equal engine-create-config.json and engine-create-config-lead.json', async () => {
+  const author = { identity: { kind: 'gh' }, provider: 'claude' };
+  const reviewer = { identity: { kind: 'forge', agent: 'nova' }, provider: 'codex' };
+  await golden('engine-create-config', { cmd: 'createEngineConfig', author, reviewer, repos: ['acme/web'] }, null);
+  await golden('engine-create-config-lead', { cmd: 'createEngineConfig', author, reviewer, leadReviewer: { identity: { kind: 'forge', agent: 'artanis-agent' }, provider: 'agy' }, repos: [] }, null);
 });
 
 test('getEngineConfig changes with the file and not with a restart: its revision is a digest of what it says', async () => {

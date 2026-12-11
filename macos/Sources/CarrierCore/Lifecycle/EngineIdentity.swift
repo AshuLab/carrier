@@ -5,7 +5,7 @@ import Foundation
 
 public struct EngineIdentity: Equatable {
     /// The title of the choice that removes the key
-    public static func defaultTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String { Copy.lifecycleIdentityDefault(bundle: bundle, locale: locale) }
+    public static func defaultTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String { Copy.identitiesReadsAsDefault(bundle: bundle, locale: locale) }
 
     /// The names `profiles` declares, in order
     public let declared: [String]

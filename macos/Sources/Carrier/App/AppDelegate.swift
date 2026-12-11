@@ -262,7 +262,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Coming back from Terminal, where the person may have just installed `carrier`, asks again. `carrier` is looked for on
     /// the disk each time, so a host that could not start for lack of it starts now, without a restart.
     func applicationDidBecomeActive(_ notification: Notification) {
-        Task { @MainActor in await StartController.shared.refreshConfig() }
+        Task { @MainActor in
+            await StartController.shared.refreshConfig()
+            // the `gh` login and the bots may have changed while the app was behind: Fleet's row and setup read them
+            await FleetModel.shared.refresh()
+        }
         if SessionsHostStarter.shared.missing.isEmpty == false { SessionsHostStarter.shared.checkAtOpen() }
     }
 

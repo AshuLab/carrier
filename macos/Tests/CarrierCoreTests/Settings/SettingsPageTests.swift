@@ -2,20 +2,20 @@ import Foundation
 import Testing
 @testable import CarrierCore
 
-@Test func theWorkAndAutomationGroupsHoldWhatTheServerOfThisMacConfigures() {
+@Test func theWorkAndFleetGroupsHoldWhatTheServerOfThisMacConfigures() {
     #expect(SettingsPage.Group.work.heading(bundle: english.bundle, locale: english.locale) == "Work")
     #expect(SettingsPage.Group.work.heading(bundle: spanish.bundle, locale: spanish.locale) == "Trabajo")
-    #expect(SettingsPage.Group.automation.heading(bundle: english.bundle, locale: english.locale) == "Automation")
-    #expect(SettingsPage.Group.automation.heading(bundle: spanish.bundle, locale: spanish.locale) == "Automatización")
+    #expect(SettingsPage.Group.fleet.heading(bundle: english.bundle, locale: english.locale) == "Fleet")
+    #expect(SettingsPage.Group.fleet.heading(bundle: spanish.bundle, locale: spanish.locale) == "Fleet")
     #expect(SettingsPage.pages(in: .work) == [.providers, .sessions, .projects])
-    #expect(SettingsPage.pages(in: .automation) == [.watching, .roles, .identities, .behavior, .engine])
+    #expect(SettingsPage.pages(in: .fleet) == [.watching, .roles, .identities, .behavior])
     #expect(SettingsPage.sessions.detail(bundle: english.bundle, locale: english.locale) == "How sessions start and age out")
     #expect(SettingsPage.identities.title(bundle: english.bundle, locale: english.locale) == "Identities" && SettingsPage.identities.rawValue == "identities" && SettingsPage.identities.icon == .user)
     #expect(SettingsPage.identities.detail(bundle: english.bundle, locale: english.locale) == "The GitHub accounts roles sign as, and where each can sign")
-    #expect(SettingsPage.behavior.detail(bundle: english.bundle, locale: english.locale) == "How Carrier runs epics")
+    #expect(SettingsPage.behavior.detail(bundle: english.bundle, locale: english.locale) == "How Fleet runs epics, and its logs")
     #expect(SettingsPage.roles.title(bundle: english.bundle, locale: english.locale) == "Roles" && SettingsPage.roles.rawValue == "roles")
     #expect(SettingsPage.roles.detail(bundle: english.bundle, locale: english.locale) == "Who works on an epic and where it goes when its tokens run out")
-    #expect(SettingsPage.engine.detail(bundle: english.bundle, locale: english.locale) == "The engine's GitHub identity, folder and logs")
+    #expect(SettingsPage(stored: "engine") == .general)
 }
 
 @Test func remoteHostsAreAloneWithNoHeadingOnTheServersSide() {
@@ -44,10 +44,10 @@ import Testing
 
 @Test func theDividerSeparatesTheServersSideFromTheAppsAndRemoteHostsIsOnTheServers() {
     let above = SettingsPage.Group.allCases.prefix { $0.isServerSide }
-    #expect(Array(above) == [.server, .hosts, .work, .automation])
+    #expect(Array(above) == [.server, .hosts, .work, .fleet])
     #expect(SettingsPage.Group.allCases.drop { $0.isServerSide }.allSatisfy { $0.isServerSide == false })
     let serverSide = SettingsPage.allCases.filter { $0.group.isServerSide }
-    #expect(serverSide == [.server, .servers, .providers, .sessions, .projects, .watching, .roles, .identities, .behavior, .engine])
+    #expect(serverSide == [.server, .servers, .providers, .sessions, .projects, .watching, .roles, .identities, .behavior])
     #expect(SettingsPage.allCases.filter { $0.group.isServerSide == false } == [.general, .appearance, .notifications, .keybindings, .dictation, .keepAwake, .chat, .sidebar, .terminal, .permissions, .about])
 }
 
@@ -61,10 +61,10 @@ import Testing
 }
 
 @Test func theSidebarListsEveryPageOnceInTheOrderOfItsGroups() {
-    #expect(SettingsPage.Group.allCases == [.server, .hosts, .work, .automation, .app, .workspace, .system])
-    #expect(SettingsPage.Group.allCases.map { $0.heading(bundle: english.bundle, locale: english.locale) } == [nil, nil, "Work", "Automation", nil, "Workspace", "System"])
+    #expect(SettingsPage.Group.allCases == [.server, .hosts, .work, .fleet, .app, .workspace, .system])
+    #expect(SettingsPage.Group.allCases.map { $0.heading(bundle: english.bundle, locale: english.locale) } == [nil, nil, "Work", "Fleet", nil, "Workspace", "System"])
     #expect(SettingsPage.allCases == SettingsPage.Group.allCases.flatMap { SettingsPage.pages(in: $0) })
-    #expect(SettingsPage.allCases.count == 21)
+    #expect(SettingsPage.allCases.count == 20)
     #expect(SettingsPage.allCases.allSatisfy { !$0.detail(bundle: english.bundle, locale: english.locale).isEmpty })
     // Projects sits right after Sessions, with an icon the set already has
     let work = SettingsPage.pages(in: .work)
@@ -73,7 +73,7 @@ import Testing
 }
 
 @Test func thePagesOfSettingsThatAreSettingsFormsAreTheOnesMadeOfSimpleRows() {
-    #expect(SettingsPage.allCases.filter(\.usesForm) == [.server, .servers, .providers, .sessions, .watching, .roles, .identities, .behavior, .engine, .general, .appearance, .notifications, .keybindings, .dictation, .keepAwake, .chat, .sidebar, .terminal, .permissions, .about])
+    #expect(SettingsPage.allCases.filter(\.usesForm) == [.server, .servers, .providers, .sessions, .watching, .roles, .identities, .behavior, .general, .appearance, .notifications, .keybindings, .dictation, .keepAwake, .chat, .sidebar, .terminal, .permissions, .about])
 }
 
 @Test func theLastSettingsPageIsSavedByItsIdentifierAndAnEarlierBuildsTitleStillOpensIt() {

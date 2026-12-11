@@ -3,8 +3,9 @@ import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSy
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
+import { symlinkSync } from 'node:fs';
 import { loadConfigFile } from '../terminal/cli/config-file.ts';
-import { ConfigRefused, editBehavior, saveEngineConfig, setWatchedRepos, unwatchRepo, watchedRepos, watchRepo } from './engine-edit.ts';
+import { ConfigRefused, createEngineConfig, editBehavior, saveEngineConfig, setWatchedRepos, unwatchRepo, watchedRepos, watchRepo } from './engine-edit.ts';
 import { engineConfigPathOf, projectsPathOf } from './places.ts';
 import { addProjects, validEngineFile, validEngineRepos } from './testing.ts';
 
@@ -194,5 +195,44 @@ describe('saveEngineConfig', () => {
     expect(refused.code).toBe('config.problem');
     expect(readFileSync(file, 'utf8')).toBe(before);
     expect(readdirSync(folder).sort()).toEqual(['engine.json', 'projects', 'projects.json']); // no temporary file
+  });
+});
+
+describe('createEngineConfig', () => {
+  const fresh = { repos: [{ name: 'acme/web' }], profiles: { gh: { kind: 'gh' } }, orchestratorProfile: 'gh', agents: { author: { profile: 'gh', provider: 'claude', model: 'sonnet' }, reviewer: { profile: 'gh', provider: 'codex', model: 'm' } } };
+  beforeEach(() => rmSync(file));
+
+  test('makes the file, the folder with it, and leaves no temporary file; the engine loads it', () => {
+    const target = join(folder, 'new', 'engine.json');
+    createEngineConfig(fresh, target, folder);
+    expect(JSON.parse(readFileSync(target, 'utf8'))).toEqual(fresh);
+    expect(readdirSync(join(folder, 'new'))).toEqual(['engine.json']);
+    expect(loadConfigFile(target, folder).repos.map((repo) => repo.name)).toEqual(['acme/web']);
+  });
+
+  test('a file that is there is refused as alreadySetUp and stays byte for byte as it was, whatever the new one says', () => {
+    writeFileSync(file, 'not even JSON\n');
+    for (const config of [fresh, { ...fresh, limits: { maxReviews: 0 } }]) {
+      const refused = refusal(() => createEngineConfig(config, file, folder));
+      expect([refused.code, refused.params]).toEqual(['config.problem', { path: '(file)', problem: 'alreadySetUp' }]);
+      expect(readFileSync(file, 'utf8')).toBe('not even JSON\n');
+    }
+    expect(readdirSync(folder).sort()).toEqual(['engine.json', 'projects', 'projects.json']);
+  });
+
+  test('a name taken at the link, which the check of existence did not see (a link to nothing), is refused too', () => {
+    symlinkSync(join(folder, 'nowhere'), file); // a link to nothing is not "there" for the check of existence, and it is for the link
+    const refused = refusal(() => createEngineConfig(fresh, file, folder));
+    expect(refused.params).toEqual({ path: '(file)', problem: 'alreadySetUp' });
+    expect(readdirSync(folder).sort()).toEqual(['engine.json', 'projects', 'projects.json']);
+  });
+
+  test.each([
+    ['a repo that is not a project', { ...fresh, repos: [{ name: 'no/project' }] }, 'repos[0]', 'notAProject'],
+    ['a provider that is not an account', { ...fresh, agents: { ...fresh.agents, author: { ...fresh.agents.author, provider: 'ghost' } } }, 'agents.author.provider', 'invalid'],
+  ])('%s is refused and nothing is written, not even a temporary file', (_what, config, path, kind) => {
+    const refused = refusal(() => createEngineConfig(config, file, folder));
+    expect([refused.code, refused.params]).toEqual(['config.problem', { path, problem: kind }]);
+    expect(readdirSync(folder).sort()).toEqual(['projects', 'projects.json']);
   });
 });

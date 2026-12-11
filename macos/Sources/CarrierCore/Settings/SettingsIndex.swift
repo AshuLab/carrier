@@ -271,6 +271,7 @@ struct IndexBuilder {
             return entries
         case .identities:
             return page(.identities, "who-signs", "identitiesGroupWho", [("who-signs", "identitiesGroupWho", "settingsPageIdentitiesDetail"), ("create-a-bot", "identitiesCreateBotTitle", "settingsIndexIdentitiesCreateABotDetail")])
+                + page(.identities, "github-identity", "identitiesReadsAsGroup", [("orchestratorProfile", "identitiesReadsAsTitle", "settingsIndexEngineOrchestratorProfileDetail")])
                 + page(.identities, "signs-as", "identitiesGroupSignsAs", [("signs-as", "identitiesGroupSignsAs", "settingsIndexIdentitiesSignsAsDetail")])
                 + page(.identities, "open-on-github", "", [("open-on-github", "identitiesOpenOnGitHub", "identitiesOpenOnGitHubDetail")])
         case .watching:
@@ -303,12 +304,6 @@ struct IndexBuilder {
                 ])
         case .servers:
             return page(.servers, "hosts", "serversGroupHosts", [("hosts", "serversGroupHosts", "settingsIndexServersDetail")])
-        case .engine:
-            return page(.engine, "github-identity", "engineGroupGitHub", [("orchestratorProfile", "engineProfileTitle", "settingsIndexEngineOrchestratorProfileDetail")])
-                + page(.engine, "files", "engineGroupFiles", [
-                    ("carrierFolder", "engineFolderTitle", "engineFolderDetail"), ("logs", "engineLogsTitle", "engineLogsDetail"),
-                    ("startLog", "engineStartLogTitle", "engineStartLogDetail"),
-                ])
         case .permissions:
             return page(.permissions, "macos-permissions", "permissionsGroup", [
                 ("microphone", "dictationItemMicrophone", "permissionsMicrophoneDetail"), ("accessibility", "dictationItemAccessibility", "permissionsAccessibilityDetail"),
@@ -330,7 +325,7 @@ struct IndexBuilder {
 }
 
 /// The places that match `query`, best first: every word of it has to be in the title, the group, the page, the description or the keywords (case
-/// and accents ignored); a match in the title goes before one in the group, the page or the sidebar's group of the page (Work, Automation, Workspace, System), and that before one in the description. The same rank keeps
+/// and accents ignored); a match in the title goes before one in the group, the page or the sidebar's group of the page (Work, Fleet, Workspace, System), and that before one in the description. The same rank keeps
 /// the order of the sidebar and of the page. The page's name and its sidebar group's are read in the language of `bundle` and `locale`, the one the entries were built in.
 public func settingsResults(_ query: String, in entries: [SettingsEntry] = settingsIndex, bundle: Bundle? = nil, locale: Locale = .current) -> [SettingsEntry] {
     func fold(_ text: String) -> String { text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil) }

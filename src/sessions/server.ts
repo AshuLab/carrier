@@ -8,7 +8,7 @@ import { openLocalListener } from '../connection/local/listener.ts';
 import { socketPathFits } from '../connection/local/socket-path.ts';
 import { refused, type Hello, type Reply } from '../protocol/messages.ts';
 import { version } from '../protocol/version.ts';
-import { addExtraReviewerRequest, createSkillRequest, editBehaviorRequest, editFailoverRequest, editPersonaRequest, editRepoRoleRequest, editRoleRequest, editSkillsRequest, getEngineConfigRequest, listForgeAgentsRequest, listSkillsRequest, listWatchedReposRequest, removeExtraReviewerRequest, setLeadReviewerRequest, setOrchestratorProfileRequest, setRepoExtraReviewersRequest, setWatchedReposRequest, unwatchProjectRequest, watchProjectRequest } from './engine-config-schemas.ts';
+import { addExtraReviewerRequest, createEngineConfigRequest, createSkillRequest, editBehaviorRequest, editFailoverRequest, editPersonaRequest, editRepoRoleRequest, editRoleRequest, editSkillsRequest, getEngineConfigRequest, getEngineSetupRequest, listForgeAgentsRequest, listSkillsRequest, listWatchedReposRequest, removeExtraReviewerRequest, setLeadReviewerRequest, setOrchestratorProfileRequest, setRepoExtraReviewersRequest, setWatchedReposRequest, unwatchProjectRequest, watchProjectRequest } from './engine-config-schemas.ts';
 import { MAX_SUBSCRIBED_SESSIONS, type ChangeHub, type Subscription } from './changes.ts';
 import { harnessModelsHarnesses } from './harness-models.ts';
 import { plan } from './plan.ts';
@@ -183,6 +183,8 @@ export const sessionsRequest = z.union([
   unwatchProjectRequest,
   listWatchedReposRequest,
   getEngineConfigRequest,
+  getEngineSetupRequest,
+  createEngineConfigRequest,
   listForgeAgentsRequest,
   editBehaviorRequest,
   editRoleRequest,
@@ -314,6 +316,10 @@ export type ChatControls = {
   setProjectsFolder(args: Args<'setProjectsFolder'>): unknown;
   /** `{ rev, exists, config }`: `engine.json` as the engine loads it (the defaults in, no `providers`); `exists: false` with the built-in defaults for a host with no file; refused with `config.problem` for a file the engine would not run on. */
   getEngineConfig(): unknown;
+  /** `{ login?, forge: { installed, registry, agents } }`: what the host offers Fleet's setup, the `gh` login (left out when `gh` has none) and the Agent Forge bots; the accounts and the projects are `providers` and `listProjects`. */
+  getEngineSetup(): Promise<unknown>;
+  /** Makes `engine.json` from a choice of identity and account per role, with the harness's starting model and effort, and answers `{ saved, engine, reason? }` like the writes; refused with `config.problem` and `(file)`/`alreadySetUp` when the file is there, which is never replaced. */
+  createEngineConfig(args: Args<'createEngineConfig'>): Promise<unknown>;
   /** `{ agents, registry }`: the bots of the Agent Forge registry on the host (`name`, `label`, `appId` only) and whether it is `found`, `none` or `unreadable`. */
   listForgeAgents(): unknown;
   /** `{ repos, engineRunning }`: the repos `engine.json` watches, in its order, and whether an engine answers on its socket; refused with `config.problem` for a file that is not there or cannot be read. */
@@ -479,6 +485,10 @@ async function run(request: Exclude<Request, { cmd: 'stop' | 'subscribe' }>, con
       return controls.setProjectsFolder({ folder: request.folder });
     case 'getEngineConfig':
       return controls.getEngineConfig();
+    case 'getEngineSetup':
+      return controls.getEngineSetup();
+    case 'createEngineConfig':
+      return controls.createEngineConfig({ author: request.author, reviewer: request.reviewer, leadReviewer: request.leadReviewer, repos: request.repos });
     case 'listForgeAgents':
       return controls.listForgeAgents();
     case 'listWatchedRepos':

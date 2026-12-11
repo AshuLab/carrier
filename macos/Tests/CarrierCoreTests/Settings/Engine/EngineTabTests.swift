@@ -4,13 +4,13 @@ import Testing
 @Test func nothingMissingIsAGreenBanner() {
     let banner = readinessBanner(missing: [], detecting: false, bundle: english.bundle, locale: english.locale)
     #expect(banner.state == .ready)
-    #expect(banner.title == "Start Carrier is ready")
+    #expect(banner.title == "Start Fleet is ready")
 }
 
 @Test func whatIsMissingIsNamedInTheBanner() {
     #expect(readinessBanner(missing: ["carrier"], detecting: false, bundle: english.bundle, locale: english.locale).state == .missing)
-    #expect(readinessBanner(missing: ["carrier"], detecting: false, bundle: english.bundle, locale: english.locale).title == "Start Carrier needs carrier")
-    #expect(readinessBanner(missing: ["node"], detecting: false, bundle: english.bundle, locale: english.locale).title == "Start Carrier needs node")
+    #expect(readinessBanner(missing: ["carrier"], detecting: false, bundle: english.bundle, locale: english.locale).title == "Start Fleet needs carrier")
+    #expect(readinessBanner(missing: ["node"], detecting: false, bundle: english.bundle, locale: english.locale).title == "Start Fleet needs node")
 }
 
 @Test func whileDetectingTheBannerSaysSoWhateverIsMissing() {

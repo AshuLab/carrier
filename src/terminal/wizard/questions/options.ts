@@ -1,6 +1,7 @@
 import { basename } from 'node:path';
 import { styleText } from 'node:util';
 import { optionNamePattern } from '../../../config/providers.ts';
+import { defaultChoice } from '../../../harnesses/starting-model.ts';
 import type { LocalProvider } from '../../../harnesses/local.ts';
 import type { HarnessName } from '../../../harnesses/names.ts';
 import type { Ui } from '../../prompts/types.ts';
@@ -81,7 +82,7 @@ export async function askRoleProvider(ui: Ui, slot: Block, providers: Providers,
   return ui.select({
     message: `Which account runs the ${roleName(slot)}?`,
     options: names.map((name) => ({ value: name, label: name, hint: providerLine(providers[name]!) })),
-    initialValue: [current, names.find((name) => name !== other)].find((name) => name !== undefined && name in providers) ?? names[0]!,
+    initialValue: defaultChoice(names, other, current),
   });
 }
 

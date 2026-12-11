@@ -2,7 +2,8 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
 import type { Ui } from '../../prompts/types.ts';
-import { antigravityModel, defaultsFor } from './agent.ts';
+import { antigravityModel } from '../../../harnesses/starting-model.ts';
+import { defaultsFor } from './agent.ts';
 import { fakeDeps, fakeMachine, quietUi, roleOf, useTempDir } from '../testing.ts';
 import { runInit } from '../wizard.ts';
 

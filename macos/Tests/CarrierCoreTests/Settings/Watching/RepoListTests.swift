@@ -53,7 +53,7 @@ func anythingElseIsNot(name: String) { #expect(isRepoName(name) == false) }
     #expect(removalText(some, appliesNow: true, bundle: english.bundle, locale: english.locale) == "It has epics (2 queued, 1 needs you). They stop where they are, untouched, and continue if you add the repository again. Nothing is deleted. It takes effect right away.")
     #expect(removalText(RepoEpics(), appliesNow: true, bundle: english.bundle, locale: english.locale) == "It has no epics. You can add it again whenever you want. It takes effect right away.")
     #expect(removalText(nil, appliesNow: true, bundle: english.bundle, locale: english.locale).hasPrefix("Its epics, if it has any, stop where they are"))
-    #expect(removalText(RepoEpics(), appliesNow: false, bundle: english.bundle, locale: english.locale) == "It has no epics. You can add it again whenever you want. Carrier reads the list when it starts.")
+    #expect(removalText(RepoEpics(), appliesNow: false, bundle: english.bundle, locale: english.locale) == "It has no epics. You can add it again whenever you want. Fleet reads the list when it starts.")
 }
 
 @Test func theRowsSayHowEachRepoIs() throws {
@@ -68,7 +68,7 @@ func anythingElseIsNot(name: String) { #expect(isRepoName(name) == false) }
     #expect(rows[3].isNew && rows[3].line.hasPrefix("Not checked yet"))
 
     let stopped = repoRows(draft: ["a/b"], saved: ["a/b"], snapshot: nil, bundle: english.bundle, locale: english.locale)
-    #expect(stopped == [RepoRow(name: "a/b", health: .unknown, line: "Carrier is stopped", epics: nil, isNew: false)])
+    #expect(stopped == [RepoRow(name: "a/b", health: .unknown, line: "Fleet is stopped", epics: nil, isNew: false)])
     #expect(stopped[0].owner == "a" && stopped[0].repo == "b" && stopped[0].gitHubURL?.absoluteString == "https://github.com/a/b")
     #expect(tildePath("/Users/ana/.carrier/engine/repos/a/b", home: "/Users/ana") == "~/.carrier/engine/repos/a/b" && tildePath("/srv/x", home: "/Users/ana") == "/srv/x")
 }
@@ -77,9 +77,9 @@ func anythingElseIsNot(name: String) { #expect(isRepoName(name) == false) }
 
 @Test func theSwitchRowSaysWhatTheHostWatchesAndWhatItsEngineDid() {
     let on = projectWatchRow(repo: "acme/web", repos: ["Acme/Web"], engineRunning: true, outcome: .applied, failure: nil, bundle: english.bundle, locale: english.locale)
-    #expect(on == ProjectWatchRow(isOn: true, canChange: true, detail: "Carrier applies acme/web to the next epic", problem: nil))
+    #expect(on == ProjectWatchRow(isOn: true, canChange: true, detail: "Fleet applies acme/web to the next epic", problem: nil))
     let off = projectWatchRow(repo: "acme/web", repos: ["x/y"], engineRunning: true, outcome: nil, failure: nil, bundle: english.bundle, locale: english.locale)
-    #expect(off.isOn == false && off.canChange && off.detail == "Carrier does not look for epics in acme/web." && off.problem == nil)
+    #expect(off.isOn == false && off.canChange && off.detail == "Fleet does not look for issues marked ready in acme/web." && off.problem == nil)
     // a project with no GitHub origin: off, cannot be changed, and says why
     let local = projectWatchRow(repo: nil, repos: ["x/y"], engineRunning: true, outcome: nil, failure: nil, bundle: english.bundle, locale: english.locale)
     #expect(local.isOn == false && local.canChange == false && local.detail == "Needs a GitHub remote.")
@@ -87,7 +87,7 @@ func anythingElseIsNot(name: String) { #expect(isRepoName(name) == false) }
 
 @Test func aHostWithNoEngineConfigSaysCarrierIsNotSetUpThereAndIsNotAProblem() {
     let row = projectWatchRow(repo: "acme/web", repos: nil, configMissing: true, engineRunning: false, outcome: nil, failure: nil, bundle: english.bundle, locale: english.locale)
-    #expect(row.isOn == false && row.canChange == false && row.problem == nil && row.detail == "Carrier is not set up on this server yet: it has no engine config. Run carrier init on it.")
+    #expect(row.isOn == false && row.canChange == false && row.problem == nil && row.detail == "Fleet is not set up on this server yet. Run carrier init on it.")
     // not being able to say is the orange problem, as before
     let unknown = projectWatchRow(repo: "acme/web", repos: nil, engineRunning: false, outcome: nil, failure: nil, bundle: english.bundle, locale: english.locale)
     #expect(unknown.problem != nil)
@@ -95,21 +95,21 @@ func anythingElseIsNot(name: String) { #expect(isRepoName(name) == false) }
 
 @Test func withTheHostsEngineStoppedTheRowSaysItIsStoppedAndReadsTheListWhenItStarts() {
     let on = projectWatchRow(repo: "acme/web", repos: ["acme/web"], engineRunning: false, outcome: .nobody, failure: nil, bundle: english.bundle, locale: english.locale)
-    #expect(on.detail == "Carrier is stopped. It reads acme/web when it starts." && on.problem == nil)
+    #expect(on.detail == "Fleet is stopped. It reads acme/web when it starts." && on.problem == nil)
     let off = projectWatchRow(repo: "acme/web", repos: [], engineRunning: false, outcome: nil, failure: nil, bundle: english.bundle, locale: english.locale)
-    #expect(off.detail == "Carrier does not look for epics in acme/web. Carrier reads the list when it starts.")
+    #expect(off.detail == "Fleet does not look for issues marked ready in acme/web. Fleet reads the list when it starts.")
 }
 
 @Test func aRefusedChangeOrAnEngineThatKeptItsSettingsIsAnOrangeProblemOnTheRow() {
     let refused = projectWatchRow(repo: "a/web", repos: ["a/web"], engineRunning: true, outcome: .refused(.words("repos.0.name: bad")), failure: nil, bundle: english.bundle, locale: english.locale)
-    #expect(refused.problem == "Saved, but Carrier kept its settings: repos.0.name: bad" && refused.detail == "Not in use: Carrier kept its previous settings")
+    #expect(refused.problem == "Saved, but Fleet kept its settings: repos.0.name: bad" && refused.detail == "Not in use: Fleet kept its previous settings")
     let silent = projectWatchRow(repo: "a/web", repos: ["a/web"], engineRunning: true, outcome: .noAnswer, failure: nil, bundle: english.bundle, locale: english.locale)
-    #expect(silent.problem?.isEmpty == false && silent.detail.hasPrefix("Carrier did not answer"))
+    #expect(silent.problem?.isEmpty == false && silent.detail.hasPrefix("Fleet did not answer"))
     let failed = projectWatchRow(repo: "a/web", repos: [], engineRunning: true, outcome: nil, failure: "other/web has the same folder name as a/web; Solve's worktree paths have no owner", bundle: english.bundle, locale: english.locale)
     #expect(failed.problem?.hasPrefix("other/web has the same folder name") == true)
     let invalid = projectWatchRow(repo: "c/web", repos: ["a/web", "b/web"], engineRunning: true, outcome: nil, failure: nil, bundle: english.bundle, locale: english.locale)
     #expect(invalid.problem == "b/web has the same folder name as a/web; Solve's worktree paths have no owner")
     // a host that could not say what it watches (older than the app): the row cannot be changed and says so
     let unreadable = projectWatchRow(repo: "a/web", repos: nil, engineRunning: false, outcome: nil, failure: nil, bundle: english.bundle, locale: english.locale)
-    #expect(unreadable.canChange == false && unreadable.problem?.hasPrefix("This server could not say what Carrier watches") == true)
+    #expect(unreadable.canChange == false && unreadable.problem?.hasPrefix("This server could not say what Fleet watches") == true)
 }

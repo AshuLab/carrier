@@ -274,3 +274,55 @@ extension FixtureServer {
         }
     }
 }
+
+// `getEngineSetup` and `createEngineConfig` (Fleet's setup, ADR 0088) as the host answers them (src/sessions/engine-requests.ts, src/config/engine-create.ts): the login of the fixture's person and two bots of the scratch registry, and the file made from the setup's choices
+// with the checks the host makes (the file is not there, each account is one of `providers.json`, each repo is a project of the fixture home) and the model each harness starts on. It is the only place that makes an `engine.json` from nothing, and the engine stays off: there was none to run on it.
+
+/// The `gh` login `getEngineSetup` answers.
+public let fixtureGhLogin = "diegog"
+
+extension FixtureServer {
+    func getEngineSetup(_ id: Int) -> Data {
+        let (agents, registry) = forgeRegistry()
+        return Self.answer(id, ["login": fixtureGhLogin, "forge": ["installed": true, "registry": registry, "agents": Array(agents.prefix(2))] as [String: Any]])
+    }
+
+    func createEngineConfig(_ id: Int, _ request: [String: Any]) -> Data {
+        let url = URL(fileURLWithPath: CarrierPlaces(folder: home).engineConfig)
+        func refusal(_ path: String, _ problem: String, _ words: String) -> Data { Self.refused(id, "config.problem", words, ["path": .string(path), "problem": .string(problem)]) }
+        guard let author = request["author"] as? [String: Any], let reviewer = request["reviewer"] as? [String: Any], let repos = request["repos"] as? [String], repos.count <= 500, request["leadReviewer"] == nil || request["leadReviewer"] is [String: Any]
+        else { return Self.refused(id, "request.invalid", "invalid request") }
+        guard FileManager.default.fileExists(atPath: url.path) == false else { return refusal("(file)", "alreadySetUp", "\(url.path) is already there, so nothing was written") }
+        let accounts = (fileObject(CarrierPlaces(folder: home).providers)?["providers"] as? [String: [String: Any]]) ?? [:]
+        let projectRepos = Set((projectsListing()?.projects ?? []).compactMap { ($0["repo"] as? String)?.lowercased() })
+        for (index, name) in repos.enumerated() {
+            if let problem = repoProblem(name, joining: Array(repos[..<index])) {
+                return refusal("repos[\(index)]", isRepoName(name) == false ? "notARepo" : "alreadyWatched", problem)
+            }
+            if projectRepos.contains(name.lowercased()) == false { return refusal("repos[\(index)]", "notAProject", "\(name) is not a project: add it as a project, then turn on its Carrier switch") }
+        }
+        var profiles: [String: Any] = [:]
+        var agents: [String: Any] = [:]
+        for (slot, wire) in [("author", author), ("reviewer", reviewer), ("leadReviewer", request["leadReviewer"] as? [String: Any])] {
+            guard let wire else { continue }
+            guard let identity = wire["identity"] as? [String: Any], let provider = wire["provider"] as? String else { return Self.refused(id, "request.invalid", "invalid request") }
+            guard let account = accounts[provider] else { return refusal("agents.\(slot).provider", "invalid", "\(provider) is not an account of providers.json, so nothing was written") }
+            let (model, effort): (String?, String?) = switch account["harness"] as? String {
+            case "claude": ("claude-sonnet-5-5", "high")
+            case "codex": ("gpt-5", "high")
+            default: (nil, nil)
+            }
+            guard let model else { return refusal("agents.\(slot).model", "empty", "\(provider) has no model to start from, so nothing was written") }
+            let profile = identity["kind"] as? String == "gh" ? "gh" : identity["agent"] as? String ?? ""
+            profiles[profile] = identity
+            var entry: [String: Any] = ["profile": profile, "provider": provider, "model": model]
+            entry["effort"] = effort
+            agents[slot] = entry
+        }
+        let file: [String: Any] = ["repos": repos.map { ["name": $0] }, "profiles": profiles, "orchestratorProfile": (agents["author"] as? [String: Any])?["profile"] ?? "gh", "agents": agents]
+        guard let data = try? JSONSerialization.data(withJSONObject: file, options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]), (try? data.write(to: url, options: .atomic)) != nil else {
+            return Self.refused(id, "request.internal", "internal error")
+        }
+        return Self.answer(id, ["saved": file, "engine": "notRunning"])
+    }
+}

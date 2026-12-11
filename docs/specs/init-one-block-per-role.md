@@ -188,6 +188,6 @@ Testing seams, broadest first, per story:
 
 The running side of the CLI: the panel, `status`, `watch`, the commands' flags per command, help per command, `carrier logs` and `--json`, which are the next brief and start from the audit of the running Carrier.
 Listing the repos with the orchestrator's profile.
-A setup flow in the macOS app, which today only says the engine is not configured and does not name `carrier init`.
+A setup flow in the macOS app, which then only said the engine is not configured and did not name `carrier init`; built later as Fleet's setup ([0088](../adr/app/0088-the-epic-automation-is-called-fleet-and-the-app-creates-engine-json-through-the-host.md)).
 Spanish copy of the wizard, which stays English only.
 Removing accounts from `init`.

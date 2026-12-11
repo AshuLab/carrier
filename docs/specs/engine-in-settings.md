@@ -1,6 +1,6 @@
 # Engine in Settings
 
-Status: implemented (unreleased)
+Status: implemented (unreleased); superseded in part by [0088](../adr/app/0088-the-epic-automation-is-called-fleet-and-the-app-creates-engine-json-through-the-host.md) and the section "Later: Fleet" at the end: the Engine page is gone, its rows are on the Server, Identities and Behavior pages, and the group is called Fleet
 
 ## Problem
 
@@ -63,3 +63,16 @@ Testing seams, story by story:
 ## Out of scope
 
 Defining or creating profiles (identities) from Engine: they are Agent Forge's, and the Agents page lists them. Starting and stopping the engine from Settings, a reload button, and live status of the engine. Detecting `node` and the `PATH` by itself at every start, which is a change of the app's behavior. A per-repo identity for the orchestrator.
+
+## Later: Fleet
+
+What this spec built was spread out again, and the epic automation got a name a person can say. Read the area docs for how it works today ([fleet](../macos/fleet.md), [settings-carrier](../macos/settings-carrier.md#the-engine-page-is-gone), [settings-server](../macos/settings-server.md#what-the-app-chooses)); this is only what changed and why.
+
+- **The name.** On screen the epic automation is Fleet, and the sidebar group of Settings that held this page, Carrier and then Automation, is Fleet ([0088](../adr/app/0088-the-epic-automation-is-called-fleet-and-the-app-creates-engine-json-through-the-host.md)). "Carrier" stays the product, the app and the CLI. Nothing in code is renamed (`engine`, `engine.json`, `carrier start`), and the page, row and key names of this spec are the code's.
+- **The Engine page is merged into the pages that own its rows**, and the page no longer exists. Starting (including "Ask before stopping") and Programs are the app's own choices and went to the Server page; "Carrier acts on GitHub as", now "Fleet reads GitHub as", is the last group of Identities; Files (Carrier folder, Logs, Start log) is the last group of Behavior. The rows, their words in Fleet's terms, their anchors in Settings' search and what each writes are the ones above.
+- **A server with no `engine.json` can be set up from the app.** This spec said the pages show "not set up" and the person runs `carrier init`. Now the Fleet home is a setup wizard (Me: four steps, Bots: five; "Skip the rest" from the second step; the Lead reviewer optional) and each Fleet page of Settings says Fleet is not set up with a button that opens it. The wizard asks the host to make the file (`getEngineSetup`, `createEngineConfig`), which gives each role the model and effort `carrier init` would, and leaves Fleet stopped.
+- **The file is never replaced.** A file that appears while the wizard is open, or that was there, is refused with `alreadySetUp` and left byte for byte as it was; the wizard gives way to the pages.
+- **A host older than the app** does not know the two requests and answers `request.invalid`: the wizard says the sessions service is older and has to be restarted (the notice Settings already shows for that case) and writes nothing. The app does not write the file itself.
+- **Start Carrier** is Start Fleet in the menu and the window, and is still off until the file exists and what it needs is there.
+
+Tests that stood for this spec's page model moved with the rows (`IdentitiesPageTests`, `BehaviorPageTests`, `EnginePageTests` for Starting and Programs); the wizard's are `FleetSetupFlowTests`, `FleetDraftTests`, `FleetCreateTests`, `FleetStateTests` and `FleetFixtureTests`, and the host's `engine-create.test.ts`.

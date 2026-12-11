@@ -63,5 +63,5 @@ private func object(_ data: Data?) -> [String: Any] {
 }
 
 @Test func theOrchestratorChoiceListsTheDefaultFirst() {
-    #expect(EngineIdentity.options(nil, bundle: english.bundle, locale: english.locale).map(\.title) == ["Author's identity"])
+    #expect(EngineIdentity.options(nil, bundle: english.bundle, locale: english.locale).map(\.title) == ["Default"])
 }

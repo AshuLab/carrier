@@ -5,7 +5,7 @@ import Foundation
 public enum SettingsPage: String, CaseIterable, Sendable {
     case server, servers
     case providers, sessions, projects
-    case watching, roles, identities, behavior, engine
+    case watching, roles, identities, behavior
     case general, appearance, notifications, keybindings, dictation, keepAwake = "keep-awake"
     case chat, sidebar, terminal
     case permissions, about
@@ -37,23 +37,22 @@ public enum SettingsPage: String, CaseIterable, Sendable {
         case .watching: Copy.settingsPageWatching(bundle: bundle, locale: locale)
         case .behavior: Copy.settingsPageBehavior(bundle: bundle, locale: locale)
         case .servers: Copy.settingsPageServers(bundle: bundle, locale: locale)
-        case .engine: Copy.settingsPageEngine(bundle: bundle, locale: locale)
         case .permissions: Copy.settingsPagePermissions(bundle: bundle, locale: locale)
         case .about: Copy.settingsPageAbout(bundle: bundle, locale: locale)
         }
     }
 
     /// A group of the sidebar, in its order. The first four are the server's side: the Server tile alone, bigger than the rest since nothing else in the app
-    /// works without it; Remote Hosts under it, the app's own list of the server's other hosts; and Work and Automation, the pages of This Mac's server.
+    /// works without it; Remote Hosts under it, the app's own list of the server's other hosts; and Work and Fleet, the pages of This Mac's server.
     /// A divider follows, and the rest are this app's side (ADR 0080). A group with no heading is the page or pages alone.
     public enum Group: CaseIterable, Sendable {
-        case server, hosts, work, automation, app, workspace, system
+        case server, hosts, work, fleet, app, workspace, system
 
         public func heading(bundle: Bundle? = nil, locale: Locale = .current) -> String? {
             switch self {
             case .server, .hosts, .app: nil
             case .work: Copy.settingsGroupWork(bundle: bundle, locale: locale)
-            case .automation: Copy.settingsGroupAutomation(bundle: bundle, locale: locale)
+            case .fleet: Copy.settingsGroupFleet(bundle: bundle, locale: locale)
             case .workspace: Copy.settingsGroupWorkspace(bundle: bundle, locale: locale)
             case .system: Copy.settingsGroupSystem(bundle: bundle, locale: locale)
             }
@@ -62,7 +61,7 @@ public enum SettingsPage: String, CaseIterable, Sendable {
         /// The group is above the sidebar's divider: the server's side, This Mac's server and the hosts, and not this app's.
         public var isServerSide: Bool {
             switch self {
-            case .server, .hosts, .work, .automation: true
+            case .server, .hosts, .work, .fleet: true
             case .app, .workspace, .system: false
             }
         }
@@ -73,7 +72,7 @@ public enum SettingsPage: String, CaseIterable, Sendable {
         case .server: .server
         case .servers: .hosts
         case .providers, .sessions, .projects: .work
-        case .watching, .roles, .identities, .behavior, .engine: .automation
+        case .watching, .roles, .identities, .behavior: .fleet
         case .general, .appearance, .notifications, .keybindings, .dictation, .keepAwake: .app
         case .chat, .sidebar, .terminal: .workspace
         case .permissions, .about: .system
@@ -84,7 +83,7 @@ public enum SettingsPage: String, CaseIterable, Sendable {
     /// would not hold.
     public var usesForm: Bool {
         switch self {
-        case .server, .providers, .sessions, .roles, .identities, .watching, .behavior, .engine, .general, .appearance, .notifications, .keybindings, .dictation, .keepAwake, .chat, .sidebar, .terminal, .servers, .permissions, .about: true
+        case .server, .providers, .sessions, .roles, .identities, .watching, .behavior, .general, .appearance, .notifications, .keybindings, .dictation, .keepAwake, .chat, .sidebar, .terminal, .servers, .permissions, .about: true
         case .projects: false
         }
     }
@@ -105,7 +104,6 @@ public enum SettingsPage: String, CaseIterable, Sendable {
         case .about: .info
         case .providers: .brain
         case .servers: .server
-        case .engine: .cpu
         case .behavior: .sliders
         case .watching: .inbox
         case .roles: .users
@@ -137,7 +135,6 @@ public enum SettingsPage: String, CaseIterable, Sendable {
         case .watching: Copy.settingsPageWatchingDetail(bundle: bundle, locale: locale)
         case .behavior: Copy.settingsPageBehaviorDetail(bundle: bundle, locale: locale)
         case .servers: Copy.settingsPageServersDetail(bundle: bundle, locale: locale)
-        case .engine: Copy.settingsPageEngineDetail(bundle: bundle, locale: locale)
         case .permissions: Copy.settingsPagePermissionsDetail(bundle: bundle, locale: locale)
         case .about: Copy.settingsPageAboutDetail(bundle: bundle, locale: locale)
         }

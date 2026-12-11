@@ -150,6 +150,11 @@ public protocol SessionsHost {
     func engineConfig() async throws -> EngineConfigRead
     /// The bots of the host's Agent Forge registry, by name, never a key.
     func forgeAgents() async throws -> ForgeAgentsRead
+    /// What Fleet's setup needs of the host besides its accounts, projects and config: its `gh` login and what it found of Agent Forge (docs/adr/0088). The login takes `gh`'s own seconds.
+    func engineSetup() async throws -> EngineSetupRead
+    /// Makes `engine.json` from the setup's choices and answers what the engine did with it (`notRunning` for a file that is new). Refused with `config.problem` (the key path and kind: `(file)` and `alreadySetUp` when the file is there, `repos[0]` and `notAProject`, `agents.author.provider` and `invalid`),
+    /// nothing written then. A host older than the app answers `request.invalid`. Over the socket, through `carrier config` when This Mac's host does not answer.
+    func createEngineConfig(_ request: CreateEngineConfig) async throws -> EngineConfigReply
     /// Changes keys of `sessions.json` and answers the keys as the file now has them; refused with a code and the key path and kind for a value the file's schema
     /// refuses, the file left as it was. Over the socket, through `carrier config` when This Mac's host does not answer.
     func editSessionsSettings(_ changes: SessionsSettingChanges) async throws -> SessionsSettingsSaved

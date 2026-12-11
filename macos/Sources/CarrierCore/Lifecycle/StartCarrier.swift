@@ -103,16 +103,6 @@ public func engineNotConfiguredNotice(configExists: Bool, bundle: Bundle? = nil,
     configExists ? nil : Copy.lifecycleEngineNotConfigured(bundle: bundle, locale: locale)
 }
 
-/// The Start Carrier menu item: it can be pressed only while Carrier is stopped, the engine is configured, the settings are
-/// complete and no start is under way; otherwise the title says what is missing or that it is starting.
-public func startMenuState(state: ConnectionState, starting: Bool, missing: [String], configExists: Bool, bundle: Bundle? = nil, locale: Locale = .current) -> (title: String, enabled: Bool) {
-    if starting { return (Copy.lifecycleStartStarting(bundle: bundle, locale: locale), false) }
-    guard state == .stopped else { return (Copy.lifecycleStart(bundle: bundle, locale: locale), false) }
-    if configExists == false { return (Copy.lifecycleStartNotConfigured(bundle: bundle, locale: locale), false) }
-    if missing.isEmpty { return (Copy.lifecycleStart(bundle: bundle, locale: locale), true) }
-    return (Copy.lifecycleStartMissing(missing: missing.joined(separator: ", "), bundle: bundle, locale: locale), false)
-}
-
 /// Whether opening the app starts Carrier: the person asked for it, the first state the monitor delivered is stopped, Start
 /// Carrier is enabled, it is not `--fixture`, and this launch has not looked yet.
 public func shouldStartOnOpen(enabled: Bool, firstState: ConnectionState, startReady: Bool, fixture: Bool, alreadyTried: Bool) -> Bool {

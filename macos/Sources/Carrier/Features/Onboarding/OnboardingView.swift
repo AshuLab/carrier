@@ -81,15 +81,17 @@ struct OnboardingView: View {
 }
 
 /// A step's room: the column, vertically centered in the window under the title bar, and scrolling only when the window is too short for it.
-private struct OnboardingStage<Content: View>: View {
+/// Fleet's setup is the same stage inside the page, in a narrower column and under the header the page already has (`topInset` 0).
+struct OnboardingStage<Content: View>: View {
+    var columnWidth: CGFloat = 600
+    var topInset = HeaderMetrics.height
     @ViewBuilder let content: Content
-    private static var columnWidth: CGFloat { 600 }
 
     var body: some View {
         GeometryReader { proxy in
             ScrollView {
-                content.frame(width: Self.columnWidth)
-                    .padding(.top, HeaderMetrics.height).padding(.bottom, Tokens.Space.s24)
+                content.frame(width: columnWidth)
+                    .padding(.top, topInset).padding(.bottom, Tokens.Space.s24)
                     .frame(maxWidth: .infinity, minHeight: proxy.size.height)
             }
             .scrollBounceBehavior(.basedOnSize)

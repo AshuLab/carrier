@@ -22,7 +22,7 @@ private let spanish = (bundle: Copy.bundle("es"), locale: Locale(identifier: "es
 
     @Test func theMenuBarReadsInSpanish() {
         let menu = AppDelegate().makeMainMenu(shortcuts: table(), bundle: spanish.bundle, locale: spanish.locale)
-        #expect(menu.items.map(\.title) == ["Carrier", "Archivo", "Edición", "Visualización", "Conversación", "Motor", "Terminal", "Ventana", "Ayuda"])
+        #expect(menu.items.map(\.title) == ["Carrier", "Archivo", "Edición", "Visualización", "Conversación", "Fleet", "Terminal", "Ventana", "Ayuda"])
         #expect(titles(menu, "Carrier") == ["Acerca de Carrier", "Buscar actualizaciones…", "Bienvenido a Carrier…", "Ajustes…", "Servicios", "Ocultar Carrier", "Ocultar otros", "Mostrar todo", "Salir de Carrier"])
         #expect(titles(menu, "Archivo") == ["Nueva sesión", "Sesión siguiente", "Sesión anterior", "Archivar sesión", "Cerrar ventana"])
         #expect(titles(menu, "Edición") == ["Deshacer", "Rehacer", "Cortar", "Copiar", "Pegar", "Seleccionar todo", "Buscar…"])
@@ -39,7 +39,7 @@ private let spanish = (bundle: Copy.bundle("es"), locale: Locale(identifier: "es
 
     @Test func theMenuBarReadsInEnglishAsBefore() {
         let menu = AppDelegate().makeMainMenu(shortcuts: table(), bundle: english.bundle, locale: english.locale)
-        #expect(menu.items.map(\.title) == ["Carrier", "File", "Edit", "View", "Conversation", "Engine", "Terminal", "Window", "Help"])
+        #expect(menu.items.map(\.title) == ["Carrier", "File", "Edit", "View", "Conversation", "Fleet", "Terminal", "Window", "Help"])
         #expect(titles(menu, "Carrier") == ["About Carrier", "Check for Updates…", "Welcome to Carrier…", "Settings…", "Services", "Hide Carrier", "Hide Others", "Show All", "Quit Carrier"])
         #expect(titles(menu, "Window") == ["Minimize", "Zoom", "Bring All to Front"])
         #expect(titles(menu, "Help") == ["Carrier on GitHub"])
@@ -73,10 +73,10 @@ private let spanish = (bundle: Copy.bundle("es"), locale: Locale(identifier: "es
     @Test func theControlsOfTheStatusMenuReadInSpanish() {
         let menu = NSMenu()
         MenuControls(bundle: spanish.bundle, locale: spanish.locale).install(in: menu)
-        #expect(menu.items.map(\.title) == ["Iniciar Carrier", "Pausar la admisión", "Comprobar GitHub ahora", "Detener Carrier"])
+        #expect(menu.items.map(\.title) == ["Iniciar Fleet", "Pausar la admisión", "Comprobar GitHub ahora", "Detener Fleet"])
         let inEnglish = NSMenu()
         MenuControls(bundle: english.bundle, locale: english.locale).install(in: inEnglish)
-        #expect(inEnglish.items.map(\.title) == ["Start Carrier", "Pause intake", "Check GitHub now", "Stop Carrier"])
+        #expect(inEnglish.items.map(\.title) == ["Start Fleet", "Pause intake", "Check GitHub now", "Stop Fleet"])
     }
 
     @Test func theSleepRowAndItsSubmenuReadInSpanish() throws {

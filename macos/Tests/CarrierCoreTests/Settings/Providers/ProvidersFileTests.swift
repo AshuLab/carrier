@@ -395,12 +395,12 @@ private var work: AccountDraft {
 
     await store.add(harness: "agy")
     // the row leaves "Found, not added" once the host is asked again, so the words are the editProblem the accounts show, not the Add button's
-    #expect(store.editProblem == "Saved, but Carrier kept its settings: agents.author.provider: bad" && store.addProblem == nil)
+    #expect(store.editProblem == "Saved, but Fleet kept its settings: agents.author.provider: bad" && store.addProblem == nil)
     #expect(try providers(file).keys.sorted() == ["agy", "claude"])
     // the editor closes on a save that was written; its words are left for the page
     #expect(await store.addAccount(name: "claude-work", harness: "claude", configDir: ""))
     await store.settled()
-    #expect(store.editProblem == "Saved, but Carrier kept its settings: agents.author.provider: bad")
+    #expect(store.editProblem == "Saved, but Fleet kept its settings: agents.author.provider: bad")
     // a later save the engine applied clears it
     host.engine = .applied
     #expect(await store.save(name: "claude-work", draft: work))
@@ -475,7 +475,7 @@ private var work: AccountDraft {
     #expect(await store.addAccount(name: "claude-work", harness: "claude", configDir: ""))
     await store.settled()
     // an engine that is not running is said to be stopped, as a plain note and not as a problem
-    #expect(store.editProblem == nil && store.editNote == "Saved. Carrier is stopped, so it uses the change when it starts.")
+    #expect(store.editProblem == nil && store.editNote == "Saved. Fleet is stopped, so it uses the change when it starts.")
     // a refusal is a problem, an engine that did not answer too, and the next save the engine applied clears both
     host.engine = .refused(.words("agents.author.provider: bad"))
     #expect(await store.save(name: "claude-work", draft: work))
@@ -483,7 +483,7 @@ private var work: AccountDraft {
     #expect(store.editProblem?.hasSuffix("agents.author.provider: bad") == true && store.editNote == nil)
     host.engine = .noAnswer
     #expect(await store.save(name: "claude-work", draft: work))
-    #expect(store.editProblem == "Saved, but Carrier did not answer: it may not have applied it.")
+    #expect(store.editProblem == "Saved, but Fleet did not answer: it may not have applied it.")
     host.engine = .applied
     _ = await store.save(name: "claude-work", draft: work)
     await store.settled()

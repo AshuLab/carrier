@@ -326,7 +326,10 @@ final class WindowController: NSObject, NSWindowDelegate {
         MainActor.assumeIsolated {
             HostConnections.shared.thisMac.client.refreshSessions(archived: false)
             // the service may have just come up: what it says of `engine.json` is asked again
-            Task { await StartController.shared.refreshConfig() }
+            Task {
+                await StartController.shared.refreshConfig()
+                await FleetModel.shared.refresh()
+            }
         }
     }
 

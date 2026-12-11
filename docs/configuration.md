@@ -30,6 +30,7 @@ One process writes each of the four config files, and a front-end (the Mac app) 
 | File | Written by | Requests (of its socket, the `config` requests, `engineConfig`, `skills` and `extraReviewers` for the first rows) |
 |---|---|---|
 | `engine.json` | the sessions service (`engineConfig` and `skills`, with the engine stopped or running) | `setWatchedRepos`, `editBehavior`, `editRole`, `editRepoRole`, `editPersona`, `editFailover`, `setLeadReviewer`, `setOrchestratorProfile`, `editSkills` |
+| `engine.json`, made once | the sessions service (Fleet's first setup in the app) | `createEngineConfig` |
 | `engine.json` | the sessions service (`extraReviewers`, with the engine stopped or running) | `addExtraReviewer`, `removeExtraReviewer`, `setRepoExtraReviewers` |
 | `providers.json` | the sessions service | `setAccounts`, `addAccount`, `editAccount`, `removeAccount`, `setTextGenerator` |
 | `projects.json` | the sessions service | `addProject`, `removeProject`, `updateProject`, `moveProject`, `updateProjectIcon`, `setProjectIconImage`, `updateProjectDefaults`, `updateProjectTags`, `updateProjectActions` |
@@ -37,6 +38,7 @@ One process writes each of the four config files, and a front-end (the Mac app) 
 
 The sessions service also adds a project to `projects.json` by itself when a session or a clone starts in a folder it does not list.
 `carrier init` writes `engine.json` and `providers.json` through the same code.
+The app's Fleet setup makes `engine.json` when there is none, by asking the host (`createEngineConfig`, [ADR 0088](adr/app/0088-the-epic-automation-is-called-fleet-and-the-app-creates-engine-json-through-the-host.md)).
 When the owner is not running, [`carrier config`](cli.md#carrier-config) runs that code itself, so a change never waits for a process to start.
 After the host writes `engine.json` it asks the engine to reload, and answers `applied`, `refused` with the engine's reason (the file is saved) or `notRunning`; `carrier config` does the same when it writes in-process.
 
@@ -45,7 +47,9 @@ Whoever writes, the code does the same:
 - It edits the file's raw JSON, so every key you wrote stays, and it reads the file again just before it writes, so an edit by hand while Carrier runs is not lost.
 - It validates the whole result with the file's strict schema: an unknown key, a wrong type or a result the file would not load is refused with the key path and the kind of problem, and the file is left as it was.
 - It writes a temporary file and renames it over the file, so the file is never half written.
-- `engine.json` must already exist: a request on a missing file is refused, and `carrier init` makes it.
+- `engine.json` must already exist: a request on a missing file is refused, and `carrier init` or the app's Fleet setup makes it.
+- `createEngineConfig` is the only request that makes it, and it never replaces a file that is there: it is refused with `(file)` and `alreadySetUp`, and the file stays as it was.
+  It takes the roles' GitHub profile and account and the repos, and gives each role the model and effort its harness starts on, as `carrier init` does (Claude `sonnet` at `high`); the Orchestrator signs as the Author, and there are no extra reviewers, failover, skills or personas.
 
 For `engine.json` and `providers.json` the reply also says what the engine did with the saved file: it applied it, it kept its settings and says why (the file is saved all the same), or it was not running.
 

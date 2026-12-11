@@ -165,7 +165,7 @@ extension SettingsPage {
     /// The color of the page's tile in the sidebar.
     var tint: Color {
         switch self {
-        case .general, .engine, .keybindings: .gray
+        case .general, .keybindings: .gray
         case .providers: .purple
         case .appearance, .about: .blue
         case .notifications: .red

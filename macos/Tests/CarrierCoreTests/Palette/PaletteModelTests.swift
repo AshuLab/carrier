@@ -28,7 +28,7 @@ private func source(_ order: Int, _ titles: [String]) -> PaletteSource {
 
 @Test func theBoxEmptyListsTheSevenViewsInOrderWithTheKeysTheyHaveToday() {
     let rows = listed("")
-    #expect(rows.map(\.title) == ["Home", "Sessions", "Terminal", "Carrier", "Archive", "Usage", "Settings"])
+    #expect(rows.map(\.title) == ["Home", "Sessions", "Terminal", "Fleet", "Archive", "Usage", "Settings"])
     #expect(rows.map(\.key) == ["⌘1", "⌘2", "⌘3", "⌘4", "⌘5", nil, "⌘,"])
     #expect(rows.map(\.id) == ["view.home", "view.sessions", "view.terminal", "view.carrier", "view.archive", "view.usage", "view.settings"])
     // spaces alone are an empty box too
@@ -37,7 +37,7 @@ private func source(_ order: Int, _ titles: [String]) -> PaletteSource {
 
 @Test func theViewsAreNamedInSpanishAndKeepTheirIdsAndKeys() {
     let rows = listed("", spanish)
-    #expect(rows.map(\.title) == ["Inicio", "Sesiones", "Terminal", "Carrier", "Archivadas", "Uso", "Ajustes"])
+    #expect(rows.map(\.title) == ["Inicio", "Sesiones", "Terminal", "Fleet", "Archivadas", "Uso", "Ajustes"])
     #expect(rows.map(\.id) == listed("").map(\.id))
     #expect(rows.map(\.key) == listed("").map(\.key))
 }
@@ -106,7 +106,7 @@ private func source(_ order: Int, _ titles: [String]) -> PaletteSource {
     #expect(paletteRows("", input: input(english), sources: []).isEmpty)
     // the views are one of them, so another group is added without touching it
     let both = paletteRows("", input: input(english), sources: [viewsSource, source(20, ["Other"])]).map(\.title)
-    #expect(both == ["Home", "Sessions", "Terminal", "Carrier", "Archive", "Usage", "Settings", "Other"])
+    #expect(both == ["Home", "Sessions", "Terminal", "Fleet", "Archive", "Usage", "Settings", "Other"])
 }
 
 @Test func pickingAViewSelectsItAndSettingsOpensTheWindow() {

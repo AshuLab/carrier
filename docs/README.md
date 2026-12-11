@@ -25,6 +25,7 @@ Specs and research are history (each says whether it was built); the area docs s
 - [new-session](macos/new-session.md): Sessions: a new session as a plan, its workspace, worktree and preparation.
 - [chat](macos/chat.md): Chat: the conversation, changing the agent, and the context and limits beside the microphone.
 - [epics](macos/epics.md): Epics: the resume card, the pipeline, slices and findings, and the Agent output.
+- [fleet](macos/fleet.md): Fleet: where it stands (the badge), the setup wizard that makes `engine.json`, what Settings shows with no file, and the old-host and already-exists cases.
 - [projects](macos/projects.md): Projects: the Projects page, a new project, a folder chosen for a session and a project's defaults.
 - [terminal](macos/terminal.md): Terminal: the terminal of the app, Carrier's own.
 - [dictation](macos/dictation.md): Dictation: recognizers, the microphone, the global shortcut and the Dictation page.

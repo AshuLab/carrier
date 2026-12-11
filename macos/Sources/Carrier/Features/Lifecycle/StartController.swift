@@ -54,7 +54,7 @@ final class StartController: ObservableObject {
 
     /// For the self-test: what a press would do, without doing it (it would start the real Carrier).
     func selfTest(state: ConnectionState) -> String {
-        let item = startMenuState(state: state, starting: starting, missing: missing, configExists: configExists)
+        let item = MainActor.assumeIsolated { fleetStartMenuState(connection: state, fleet: FleetModel.shared.state(state), starting: starting) }
         guard item.enabled, let command = startCommand(settings: SetupController.shared.settings, carrier: SetupController.shared.carrier, environment: [:]) else {
             return "start disabled: \(item.title)"
         }
@@ -89,10 +89,10 @@ struct StartCarrierButton: View {
     @ObservedObject private var setup = SetupController.shared
 
     var body: some View {
-        let missing = setup.missing
         VStack(spacing: Tokens.Space.s6) {
             HStack {
-                let blocked = missing.isEmpty == false || start.configExists == false || start.starting
+                // shown while stopped: Fleet can start when no program is missing and `engine.json` is complete (`FleetState.canStart`)
+                let blocked = FleetModel.shared.state(.stopped).canStart == false || start.starting
                 Button { start.start() } label: {
                     Label(Copy.lifecycleStart(), icon: .playFilled).labelStyle(.titleAndIcon).scaledFont(14, weight: .semibold)
                         .foregroundStyle(blocked ? Color.secondary : .white)

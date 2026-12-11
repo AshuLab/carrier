@@ -74,7 +74,7 @@ private let refusedFile = Refusal(code: "config.problem", params: ["path": .stri
     host.engine = .success(engineRead(#"{"pollIntervalMinutes": 2}"#))
     await store.refresh(host: "this-mac", client: host)
     #expect(store.file(host: "this-mac")?.pollIntervalMinutes == 2 && store.configExists(host: "this-mac"))
-    // the host stops answering: the values of the earlier read are not shown, and Start Carrier still knows the file was there
+    // the host stops answering: the values of the earlier read are not shown, and Start Fleet still knows the file was there
     host.engine = .failure(ControlError.closed)
     await store.refresh(host: "this-mac", client: host)
     #expect(store.file(host: "this-mac") == nil && store.read(host: "this-mac").hostIsDown && store.configExists(host: "this-mac"))

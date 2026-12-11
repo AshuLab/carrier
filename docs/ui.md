@@ -68,7 +68,7 @@ A space token is named by its value (`s8` is 8) so that two areas that add the s
 - `tile` (10): the square marks of a provider and an agent, a hovered Roles row and a box on the General page; the 9 that was there is this one.
 - `card` (12): a card and the group of a sheet.
 - `roomy` (14): the corner of the conversation's surface, which has no step next to it to share.
-- `panel` (16): the cards of the starting and running windows, and the icon tiles of the stopped window and the Engine page.
+- `panel` (16): the cards of the starting and running windows, and the icon tiles of the stopped window.
 - `sheet` (18): the approval card of the conversation, drawn at that corner.
 
 **Space** (padding and `spacing:`)
@@ -856,6 +856,18 @@ The rest are small parts of its own layout (the heading, the 30 pt icon tile of 
 - **A command is a field with Copy and Open in Terminal**: the field is a 24 pt box with a quiet fill and monospaced text cut in the middle, with the whole command as its tip; the command is one of the fixed lines of `onboardingToolCommand`, never a value a probe returned.
   A tool with a page to install from (Node.js) has a Download Node.js button with the `externalLink` icon before the field, which opens a fixed address (`onboardingToolLink`).
 
+## Fleet's setup
+
+While there is no `engine.json`, the page of Fleet (the sidebar's section) is a wizard of four steps with Me and five with Bots (`Carrier/Features/Fleet/`), made of the first-run flow's parts: the same slide (`OnboardingStepMotion`) and rise (`onboardingRise`), `OnboardingStage` in a column of 520 pt under the page's own header, `OnboardingHeading` (with `tip`, the ⓘ of its line) and `OnboardingMainButton`.
+It draws three of its own, used by it alone: `FleetStepFrame` (icon, heading, content and footer), `FleetNav` and `FleetChoiceCard` (the radio card of Me and Bots).
+Its rows are `SettingsGroup` and `SettingsTabRow` with `ChoicePopUp`, the Lead reviewer's switch and `InfoTip`.
+
+- **The footer is Back, one main button and "Step n of N"**: Continue and Finish setup are one button of 132 pt, so the word changing moves nothing; Back leaves its room when there is nothing to go back to, and the ⓘ of Finish has the same room on the other side.
+- **"Skip the rest" is a quiet link at the page's bottom right** (`HoverTextButtonStyle`) from the second step until the last, never a second main button.
+- **A state is a mark and a word**: the summary's rows have a tick or an empty circle and say what is missing; a warning of the identities (one account for both roles, the Lead reviewer as the Author) is a caption under the group, with its reason behind an ⓘ.
+- **What Finish came to is a `ProblemNotice`** at the top of the page: orange for a choice the host refused (`fleetNotice`), red when it did not answer; the wizard closes only when the host says there is a file.
+- **Settings' Fleet pages with no `engine.json`** (Watching, Roles, Identities, Behavior) are one `EmptyStateView` with an accent button that opens the setup in the main window.
+
 ## Cards in the feed
 
 One shell for every card that is "a line on top and rows under it": **`.workCard()`** (`WorkCard.swift`), a `primary` fill at 4.5 % under glass, rounded 12.
@@ -994,7 +1006,7 @@ Four kinds. Pick by what the button is, not by taste.
 | Toolbar pill | `ToolbarPillButton`, `AccentGlassPillButton`, `ToolbarGlassIconButton` or `ToolbarSearchField` on `.glassSurface(in: .capsule)`, its item with `sharedBackgroundVisibility(.hidden)` | An action or inline search pill in the window's title bar (Search, Filter, Check again, Stop, New session, New Terminal) or a compact glass pill strip (floating pane controls), plus the sidebar's Update (`UpdatePill`, for the states of a download). An item of the sidebar column's `.toolbar` goes after the window's buttons with `placement: .automatic`; `.navigation` puts it on the detail's side. | `ToolbarPillButton.swift`, `UpdatePill.swift` |
 
 - **A button that does something has an icon** with its words: `Label("Save", icon: .check)`. Used: Save `.check`, Cancel `.close`, Remove `.trash`, Add `.plus`, Check again `.refresh`, Open on GitHub `.externalLink`, Reveal clone `.folder`, Reveal `.folder` and Open `.fileText` (a file), Detect `.refresh`, Use another… `.folderPlus`, Use the Homebrew one `.undo`. Outside a `Menu` give the label `.labelStyle(.titleAndIcon)` when it sits in a text or icon style.
-- **A row that acts on a file or folder** (the Engine page's Files) has a Secondary button, Reveal or Open. While the path is missing the button is disabled and reads "Not created yet" with `.folderQuestion`. Its `.accessibilityLabel` is the verb and the row ("Reveal: Logs"), so VoiceOver can tell three such buttons apart.
+- **A row that acts on a file or folder** (Behavior's Files) has a Secondary button, Reveal or Open. While the path is missing the button is disabled and reads "Not created yet" with `.folderQuestion`. Its `.accessibilityLabel` is the verb and the row ("Reveal: Logs"), so VoiceOver can tell three such buttons apart.
 - **A button that works for a while** (Detect) keeps its label and its size and is disabled while it runs, with a small `ProgressView` beside it that has an `.accessibilityLabel` ("Detecting"); when it ends, the result is announced to VoiceOver. Swapping the label for the spinner makes the row jump and leaves an unnamed button.
 - **A button that asks again is `CheckAgainButton`** (`Carrier/Features/Onboarding/CheckAgainButton.swift`, its states in `CheckPhase`, drawn by the piece `CheckButton`, `CarrierUI/Buttons/CheckButton.swift`, which takes the phase as a value): Check again and Check now, in every place. At rest it has the refresh icon and its words; while it checks the arrows turn and it says "Checking…"; a check the person asked for ends in a green mark that draws itself and "Up to date" (a red cross and "Check failed" when it failed, pass `failed:`), for 3 seconds, and rests. A check the page ran by itself (when it opens) ends at rest, claiming nothing. The four faces share one cell, so the button keeps its size and nothing beside it moves; it is never `.disabled` (that dims it): a click while it runs or shows its result does nothing, and one after a failure tries again. The skin is the place's: `.toolbar` (the item adds the glass), `.capsule` (a row of a form, the default) or `.text` (a page's header). Give it `checking:` from the state that already says so; do not draw a spinner beside it.
 - A form that is a card has its buttons in a row: Remove on the left, then a `Spacer`, then Cancel and Save, with 10 pt more above than the fields have between them. A form that is a screen of the Settings window (the account editor) has none: Save (or Add) is the toolbar's, Remove is the last row of the form and asks first (its ellipsis is that question, an alert), and Cancel is the window's back.

@@ -27,7 +27,11 @@ struct OnboardingToolRowView: View {
                     state
                 }
                 .frame(minHeight: onboardingTileSide)
-                if let command = row.command { OnboardingCommandLine(row: row, command: command) }
+                if let command = row.command {
+                    OnboardingCommandLine(
+                        name: onboardingToolTitle(row.id), command: command, link: onboardingToolLink(row.id, row.status),
+                        openInTerminal: { _ = try onboardingInTerminal(row.id, row.status, opener: WorkspaceTerminalOpener()) })
+                }
             }
         }
         .padding(.vertical, Tokens.Space.s10).frame(minHeight: 46)
@@ -59,19 +63,21 @@ struct OnboardingToolRowView: View {
     }
 }
 
-/// The command in a field with the two ways to run it: the clipboard, and Terminal, which runs it where the person sees it and can type a password.
-private struct OnboardingCommandLine: View {
-    let row: OnboardingToolRow
+/// The command in a field with the two ways to run it: the clipboard, and Terminal, which runs it where the person sees it and can type a password. Fleet's setup shows `gh auth login` the same way.
+struct OnboardingCommandLine: View {
+    /// The tool the command is for, named by the buttons' accessibility labels.
+    let name: String
     let command: String
+    /// The page that installs the tool, opened by a button before the field.
+    var link: URL?
+    let openInTerminal: () throws -> Void
     @State private var copied = false
     @State private var failure: String?
-
-    private var name: String { onboardingToolTitle(row.id) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Tokens.Space.s4) {
             HStack(spacing: Tokens.Space.s6) {
-                if let link = onboardingToolLink(row.id, row.status) {
+                if let link {
                     Button { NSWorkspace.shared.open(link) } label: { Label(Copy.onboardingNodeDownload(), icon: .externalLink) }
                         .accessibilityLabel("\(Copy.onboardingNodeDownload()), \(name)")
                 }
@@ -88,7 +94,7 @@ private struct OnboardingCommandLine: View {
                     }
                 }
                 .accessibilityLabel("\(Copy.onboardingCopy()), \(name)")
-                Button(action: openInTerminal) { Label(Copy.onboardingOpenInTerminal(), icon: .terminal) }
+                Button(action: runInTerminal) { Label(Copy.onboardingOpenInTerminal(), icon: .terminal) }
                     .accessibilityLabel("\(Copy.onboardingOpenInTerminal()), \(name)")
             }
             if let failure { ProblemLine(text: failure) }
@@ -104,9 +110,9 @@ private struct OnboardingCommandLine: View {
         }
     }
 
-    private func openInTerminal() {
+    private func runInTerminal() {
         do {
-            try onboardingInTerminal(row.id, row.status, opener: WorkspaceTerminalOpener())
+            try openInTerminal()
             failure = nil
         } catch {
             NSLog("Carrier: onboarding command in Terminal failed: %@", String(describing: error))

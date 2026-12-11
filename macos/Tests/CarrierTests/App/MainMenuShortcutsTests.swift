@@ -131,9 +131,9 @@ private let spanish = (bundle: Copy.bundle("es"), locale: Locale(identifier: "es
     @Test func theCarrierControlsAreInTheMenuWithoutAKeyAndRunFromIt() throws {
         let (controls, box) = try controls(running: true)
         let menu = AppDelegate().makeMainMenu(shortcuts: table(), controls: controls, bundle: english.bundle, locale: english.locale)
-        let pause = try item(menu, "Engine", "Pause or resume intake")
-        let check = try item(menu, "Engine", "Look for ready epics now")
-        let startStop = try item(menu, "Engine", "Start or stop Carrier")
+        let pause = try item(menu, "Fleet", "Pause or resume intake")
+        let check = try item(menu, "Fleet", "Look for issues marked ready now")
+        let startStop = try item(menu, "Fleet", "Start or stop Fleet")
         #expect([pause, check, startStop].allSatisfy { $0.keyEquivalent == "" && controls.validateMenuItem($0) })
         run(pause)
         run(check)
@@ -145,7 +145,7 @@ private let spanish = (bundle: Copy.bundle("es"), locale: Locale(identifier: "es
         let (controls, box) = try controls(running: true)
         let table = table()
         table.set(KeyCombo(key: "p", modifiers: [.command, .option]), for: .pauseOrResume)
-        let pause = try item(AppDelegate().makeMainMenu(shortcuts: table, controls: controls, bundle: english.bundle, locale: english.locale), "Engine", "Pause or resume intake")
+        let pause = try item(AppDelegate().makeMainMenu(shortcuts: table, controls: controls, bundle: english.bundle, locale: english.locale), "Fleet", "Pause or resume intake")
         #expect(pause.keyEquivalent == "p" && pause.keyEquivalentModifierMask == [.command, .option])
         var snapshot = try decodeSnapshot(Data(contentsOf: fixtures.appendingPathComponent("snapshot.json")))
         snapshot.paused = true
@@ -157,8 +157,8 @@ private let spanish = (bundle: Copy.bundle("es"), locale: Locale(identifier: "es
     @Test func theControlsAreOffWhileCarrierIsStoppedExceptStartOrStop() throws {
         let (controls, box) = try controls(running: false)
         let menu = AppDelegate().makeMainMenu(shortcuts: table(), controls: controls, bundle: english.bundle, locale: english.locale)
-        #expect(controls.validateMenuItem(try item(menu, "Engine", "Pause or resume intake")) == false)
-        #expect(controls.validateMenuItem(try item(menu, "Engine", "Look for ready epics now")) == false)
+        #expect(controls.validateMenuItem(try item(menu, "Fleet", "Pause or resume intake")) == false)
+        #expect(controls.validateMenuItem(try item(menu, "Fleet", "Look for issues marked ready now")) == false)
         #expect(box.sent.isEmpty)
     }
 

@@ -107,7 +107,7 @@ private func launcher(_ runner: FakeRunner) -> CarrierConfigLauncher { CarrierCo
     let refused = try decode(#"{"saved":{"repos":[]},"engine":"refused","reason":{"code":"config.problem","params":{"path":"repos[2]","problem":"notARepo"},"error":"repos.2.name: must be owner/name"}}"#)
     #expect(refused.outcome == .refused(Refusal(code: "config.problem", params: ["path": "repos[2]", "problem": "notARepo"], text: "repos.2.name: must be owner/name")))
     // the host asked the engine to reload and it was there and did not answer
-    let silent = try decode(#"{"saved":{},"engine":"refused","reason":{"code":"providers.engineNoAnswer","params":{},"error":"The engine did not answer, so it may not have applied the change"}}"#)
+    let silent = try decode(#"{"saved":{},"engine":"refused","reason":{"code":"providers.engineNoAnswer","params":{},"error":"Fleet did not answer, so it may not have applied the change"}}"#)
     #expect(silent.outcome == .noAnswer)
 }
 

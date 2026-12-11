@@ -79,7 +79,7 @@ Specs of one area that build on each other are listed oldest first.
 - [agents-in-settings](agents-in-settings.md): the Agents page for the three roles. Implemented (v0.2.0).
 - [updates-in-settings](updates-in-settings.md): the Updates page and Check for Updates. Implemented (v0.3.0).
 - [behavior-in-settings](behavior-in-settings.md): the Behavior page in the Carrier group. Implemented (v0.4.0).
-- [engine-in-settings](engine-in-settings.md): the Engine page in the Carrier group. Implemented (unreleased).
+- [engine-in-settings](engine-in-settings.md): the Engine page in the Carrier group. Implemented (unreleased), superseded in part by ADR 0088: the page is merged into Server, Identities and Behavior, the group is Fleet and the app sets Fleet up.
 - [sessions-in-settings](sessions-in-settings.md): the Sessions page in the Chat group. Implemented (unreleased).
 - [roles-and-identities-in-settings](roles-and-identities-in-settings.md): Agents becomes Roles with every reviewer and the lead, and Identities a page of its own. Implemented (unreleased).
 

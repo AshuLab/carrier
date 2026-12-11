@@ -59,7 +59,7 @@ attachment.tooMany||=count:n
 attachment.unknown||=
 attachment.writeFailed||=
 config.invalid||=
-config.problem|problem|notJson=path:s|notAnObject=path:s|notARepo=path:s|notAProject=path:s|providerNotDeclared=path:s|stepRepeated=path:s|stepOwnRole=path:s|invalidName=|exists=path:s|notWritten=path:s|invalid=path:s|empty=path:s|other=path:s
+config.problem|problem|notJson=path:s|notAnObject=path:s|notARepo=path:s|notAProject=path:s|providerNotDeclared=path:s|stepRepeated=path:s|stepOwnRole=path:s|invalidName=|exists=path:s|notWritten=path:s|invalid=path:s|alreadySetUp=|empty=path:s|other=path:s
 dismiss.notClosed||=
 epic.stop.agentNeedsHuman||=reason:s
 epic.stop.auth||=profile:s detail:s

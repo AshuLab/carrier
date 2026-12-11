@@ -1,0 +1,68 @@
+{
+  "request": {
+    "cmd": "createEngineConfig",
+    "author": {
+      "identity": {
+        "kind": "gh"
+      },
+      "provider": "claude"
+    },
+    "reviewer": {
+      "identity": {
+        "kind": "forge",
+        "agent": "nova"
+      },
+      "provider": "codex"
+    },
+    "leadReviewer": {
+      "identity": {
+        "kind": "forge",
+        "agent": "artanis-agent"
+      },
+      "provider": "agy"
+    },
+    "repos": []
+  },
+  "reply": {
+    "ok": true,
+    "data": {
+      "saved": {
+        "repos": [],
+        "profiles": {
+          "gh": {
+            "kind": "gh"
+          },
+          "nova": {
+            "kind": "forge",
+            "agent": "nova"
+          },
+          "artanis-agent": {
+            "kind": "forge",
+            "agent": "artanis-agent"
+          }
+        },
+        "orchestratorProfile": "gh",
+        "agents": {
+          "author": {
+            "profile": "gh",
+            "provider": "claude",
+            "model": "sonnet",
+            "effort": "high"
+          },
+          "reviewer": {
+            "profile": "nova",
+            "provider": "codex",
+            "model": "gpt-5-codex",
+            "effort": "high"
+          },
+          "leadReviewer": {
+            "profile": "artanis-agent",
+            "provider": "agy",
+            "model": "gemini-4-hydrogen-high"
+          }
+        }
+      },
+      "engine": "notRunning"
+    }
+  }
+}

@@ -13367,6 +13367,10 @@ public enum Copy {
         String(localized: "settingsGroupAutomation", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func settingsGroupFleet(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "settingsGroupFleet", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func settingsGroupWorkspace(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "settingsGroupWorkspace", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -17103,5 +17107,417 @@ public enum Copy {
 
     public static func onboardingStart(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "onboardingStart", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetName(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetName", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetSetupWhoTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetSetupWhoTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetSetupWhoLead(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetSetupWhoLead", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetSetupMeTitle(login: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetSetupMeTitle \(login)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetSetupMeTitleNoLogin(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetSetupMeTitleNoLogin", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetSetupMeDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetSetupMeDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetSetupMeNeedsLogin(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetSetupMeNeedsLogin", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetSetupMeNoLoginOption(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetSetupMeNoLoginOption", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetSetupBotsTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetSetupBotsTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetSetupBotsDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetSetupBotsDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetSetupIdsTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetSetupIdsTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetSetupIdsLead(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetSetupIdsLead", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetSetupIdsAvailable(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetSetupIdsAvailable", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetSetupIdsNotFound(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetSetupIdsNotFound", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetSetupRoleAuthor(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetSetupRoleAuthor", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetSetupRoleAuthorDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetSetupRoleAuthorDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetSetupRoleReviewer(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetSetupRoleReviewer", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetSetupRoleReviewerDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetSetupRoleReviewerDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetSetupLeadSwitch(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetSetupLeadSwitch", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetSetupLeadSwitchDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetSetupLeadSwitchDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetSetupLeadTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetSetupLeadTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetSetupLeadDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetSetupLeadDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetSetupLeadAsAuthor(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetSetupLeadAsAuthor", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetSetupPostsAs(identity: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetSetupPostsAs \(identity)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetSetupBotsCardTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetSetupBotsCardTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetSetupBotsCardAgentForge(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetSetupBotsCardAgentForge", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetSetupBotsCardInstalled(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetSetupBotsCardInstalled", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetSetupBotsCardNotInstalled(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetSetupBotsCardNotInstalled", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetSetupBotsCardCreate(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetSetupBotsCardCreate", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetSetupBotsCardFound(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetSetupBotsCardFound \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetSetupBotsCardCreateButton(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetSetupBotsCardCreateButton", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetSetupBotsCardInstall(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetSetupBotsCardInstall", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetSetupBotsCardGuide(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetSetupBotsCardGuide", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetSetupBotsCardRefresh(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetSetupBotsCardRefresh", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetSetupBotsCardHint(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetSetupBotsCardHint", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetSetupBotsCardEscape(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetSetupBotsCardEscape", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetSetupCreateBotLink(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetSetupCreateBotLink", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetSetupCreateAnotherBotLink(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetSetupCreateAnotherBotLink", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetSetupProviderTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetSetupProviderTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetSetupProviderLead(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetSetupProviderLead", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetSetupProviderLeadOne(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetSetupProviderLeadOne", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetSetupProviderLeadNone(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetSetupProviderLeadNone", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetSetupProviderNoneTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetSetupProviderNoneTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetSetupProviderNoneDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetSetupProviderNoneDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetSetupOpenProviders(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetSetupOpenProviders", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetSetupReposTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetSetupReposTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetSetupReposLead(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetSetupReposLead", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetSetupReposSearch(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetSetupReposSearch", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetSetupReposChosen(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetSetupReposChosen \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetSetupReposNone(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetSetupReposNone", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetSetupSummaryTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetSetupSummaryTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetSetupSummaryLead(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetSetupSummaryLead", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetSetupSummaryLeadNoProvider(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetSetupSummaryLeadNoProvider", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetSetupSummaryIdentity(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetSetupSummaryIdentity", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetSetupSummaryActsAs(identity: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetSetupSummaryActsAs \(identity)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetSetupSummaryActsAsRoles(author: String, reviewer: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetSetupSummaryActsAsRoles \(author) \(reviewer)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetSetupSummaryNeedsLogin(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetSetupSummaryNeedsLogin", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetSetupSummaryProviders(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetSetupSummaryProviders", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetSetupSummaryProvidersDetail(author: String, reviewer: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetSetupSummaryProvidersDetail \(author) \(reviewer)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetSetupSummaryLeadDetail(provider: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetSetupSummaryLeadDetail \(provider)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetSetupSummaryLeadDetailAs(provider: String, identity: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetSetupSummaryLeadDetailAs \(provider) \(identity)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetSetupSummaryRepos(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetSetupSummaryRepos", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetSetupSummaryReposDetail(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetSetupSummaryReposDetail \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetSetupContinue(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetSetupContinue", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetSetupBack(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetSetupBack", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetSetupFinish(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetSetupFinish", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetSetupSkip(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetSetupSkip", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetTipMebots(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetTipMebots", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetTipIds(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetTipIds", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetTipCreatebots(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetTipCreatebots", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetTipWhysep(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetTipWhysep", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetTipOwner(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetTipOwner", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetTipFound(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetTipFound", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetTipSame(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetTipSame", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetTipStarts(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetTipStarts", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetTipLead(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetTipLead", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetTipLeadid(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetTipLeadid", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetTipReady(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetTipReady", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetTipSkip(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetTipSkip", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetTipFinish(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetTipFinish", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetStoppedNoIdentity(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetStoppedNoIdentity", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetStoppedNoRepos(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetStoppedNoRepos", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetInvalidTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetInvalidTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetInvalidDetail(reason: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetInvalidDetail \(reason)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetInvalidDetailNoReason(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetInvalidDetailNoReason", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetNotSetUpTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetNotSetUpTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetNotSetUpDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetNotSetUpDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetNotSetUpAction(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetNotSetUpAction", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetMissingIdentity(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetMissingIdentity", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetMissingRepos(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetMissingRepos", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func lifecycleStartInvalid(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "lifecycleStartInvalid", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetCreateTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetCreateTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetCreateRefusedDetail(reason: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetCreateRefusedDetail \(reason)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetCreateAlreadyTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetCreateAlreadyTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetCreateAlreadyDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetCreateAlreadyDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetSetupReposEmptyTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetSetupReposEmptyTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetSetupReposEmptyDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetSetupReposEmptyDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetSetupOpenProjects(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetSetupOpenProjects", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func identitiesReadsAsGroup(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "identitiesReadsAsGroup", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func identitiesReadsAsTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "identitiesReadsAsTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func identitiesReadsAsDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "identitiesReadsAsDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func identitiesReadsAsDefault(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "identitiesReadsAsDefault", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func identitiesOneIdentityLine(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "identitiesOneIdentityLine", bundle: bundle ?? carrierResources, locale: locale)
     }
 }

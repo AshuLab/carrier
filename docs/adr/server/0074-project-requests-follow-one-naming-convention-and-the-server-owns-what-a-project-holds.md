@@ -1,6 +1,6 @@
 # 0074 - Project requests follow one naming convention, break the old names at once, and the server owns what a project holds
 
-- Status: accepted
+- Status: accepted; amended by [0088](../app/0088-the-epic-automation-is-called-fleet-and-the-app-creates-engine-json-through-the-host.md): the app can set a host up by asking it to create `engine.json`
 - Date: 2026-12-06
 
 ## Context

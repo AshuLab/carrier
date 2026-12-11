@@ -285,6 +285,10 @@ extension FixtureServer {
             return getEngineConfig(id)
         case "listForgeAgents":
             return listForgeAgents(id)
+        case "getEngineSetup":
+            return getEngineSetup(id)
+        case "createEngineConfig":
+            return createEngineConfig(id, request ?? [:])
         case "editSessionsSettings":
             guard let changes = request?["changes"] as? [String: Any] else { break }
             return editSessionsSettings(id, changes)

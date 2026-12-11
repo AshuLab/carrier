@@ -8,7 +8,7 @@ import { WebSocket } from 'ws';
 import { sessionsConfigPathOf, sessionsPlacesOf, engineConfigPathOf, projectsPathOf, providersPathOf } from '../config/places.ts';
 import { validEngineFile, validEngineRepos, addProjects } from '../config/testing.ts';
 import { editSessionsSettings, getSessionsSettings } from './config.ts';
-import { engineRequests } from './engine-requests.ts';
+import { engineRequests, type EngineSetupHost } from './engine-requests.ts';
 import { skillRequests } from './skill-requests.ts';
 import { createSkills } from '../harnesses/skills.ts';
 import { fakeEngine } from './fake-engine.ts';
@@ -40,6 +40,9 @@ afterEach(() => {
 
 // the skill home and the harnesses' folders go under a scratch home, and a harness that counts how often it is asked
 let harnessAsked = 0;
+// the machine of Fleet's setup: a `gh` login and the program of Agent Forge there, and no model to start from but what it names
+let signedIn: string | undefined = 'diego';
+const setupHost: EngineSetupHost = { ghLogin: async () => signedIn, which: (program) => program === 'agent-forge', codexModel: () => undefined, codexModels: () => [{ value: 'gpt-5-codex' }], agyModels: () => [], localModels: async () => [] };
 const userHome = () => join(dir, 'user');
 const harness = () => createSkills({ home: userHome(), folder: home(), now: () => 1_000_000, timeoutMs: 1000, claudeCommands: async () => (harnessAsked++, [{ name: 'ship', description: 'Ship it' }]), codexSkills: async () => ({ data: [{ skills: [] }] }), pluginList: async () => '[]', agyPluginList: async () => '[]', codexSystemSkills: join(dir, 'system') });
 const noClients = { joined: () => {}, left: () => {} };
@@ -144,7 +147,7 @@ const controls = (): ChatControls => ({
   getSessionsSettings: () => getSessionsSettings(home()),
   editSessionsSettings: ({ changes }) => editSessionsSettings(changes, home()),
   ...providersRequests(home()),
-  ...engineRequests(home()),
+  ...engineRequests(home(), setupHost),
   ...skillRequests(home(), harness(), userHome()),
   addProject: (args) => projectEdits.addProject(args, home()),
   removeProject: (args) => projectEdits.removeProject(args, home()),
@@ -832,6 +835,34 @@ test('the reads of the host\'s config files take no field, answer over the wire 
   writeFileSync(join(home(), 'engine.json'), '[1]');
   expect(await c.ask('{"id":4,"cmd":"getEngineConfig"}')).toMatchObject({ ok: false, code: 'config.problem', params: { path: '(file)', problem: 'notAnObject' } });
   expect(await c.ask('{"id":5,"cmd":"listForgeAgents"}')).toMatchObject({ ok: true, data: { agents: expect.any(Array), registry: expect.stringMatching(/found|none|unreadable/) } });
+});
+
+test('getEngineSetup takes no field and says the login, and the bots with no word of the registry beyond their name, label and app id; with no login the key is left out', async () => {
+  await open();
+  const c = await client();
+  expect(await c.ask('{"id":1,"cmd":"getEngineSetup","extra":1}')).toMatchObject({ ok: false, code: 'request.invalid' });
+  const asked = await c.ask('{"id":2,"cmd":"getEngineSetup"}');
+  expect(asked).toMatchObject({ ok: true, data: { login: 'diego', forge: { installed: true, registry: expect.stringMatching(/found|none|unreadable/), agents: expect.any(Array) } } });
+  signedIn = undefined;
+  expect((await c.ask('{"id":3,"cmd":"getEngineSetup"}')).data).not.toHaveProperty('login');
+  signedIn = 'diego';
+});
+
+test('createEngineConfig makes engine.json from the roles it is told, and is refused the second time with the first file as it was', async () => {
+  addProjects(home(), ['acme/web']);
+  const role = { identity: { kind: 'gh' }, provider: 'claude' };
+  await open();
+  const c = await client();
+  // what a client may send: both roles, strict fields, an identity of its two kinds and at most 500 repos
+  for (const bad of [{ author: role, repos: [] }, { author: role, reviewer: role, repos: [], extra: 1 }, { author: { ...role, model: 'x' }, reviewer: role, repos: [] }, { author: { identity: { kind: 'bot' }, provider: 'claude' }, reviewer: role, repos: [] }, { author: role, reviewer: role, repos: Array.from({ length: 501 }, () => 'a/b') }]) {
+    expect(await c.ask(JSON.stringify({ id: 1, cmd: 'createEngineConfig', ...bad }))).toMatchObject({ ok: false, code: 'request.invalid' });
+  }
+  const request = { id: 2, cmd: 'createEngineConfig', author: role, reviewer: { identity: { kind: 'forge', agent: 'nova' }, provider: 'codex' }, repos: ['acme/web'] };
+  expect(await c.ask(JSON.stringify(request))).toMatchObject({ ok: true, data: { saved: { orchestratorProfile: 'gh', repos: [{ name: 'acme/web' }], agents: { author: { profile: 'gh', provider: 'claude', model: 'sonnet', effort: 'high' }, reviewer: { profile: 'nova', provider: 'codex', model: 'gpt-5-codex' } } }, engine: 'notRunning' } });
+  const first = readFileSync(join(home(), 'engine.json'), 'utf8');
+  expect(await c.ask(JSON.stringify({ ...request, id: 3, repos: [] }))).toMatchObject({ ok: false, code: 'config.problem', params: { path: '(file)', problem: 'alreadySetUp' } });
+  expect(readFileSync(join(home(), 'engine.json'), 'utf8')).toBe(first);
+  expect(await c.ask('{"id":4,"cmd":"getEngineConfig"}')).toMatchObject({ ok: true, data: { exists: true, config: { repos: [{ name: 'acme/web' }] } } });
 });
 
 // providers.json (ADR 0053): the five requests of the `config` requests that write it

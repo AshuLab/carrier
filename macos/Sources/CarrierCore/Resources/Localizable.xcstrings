@@ -58,13 +58,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Engine"
+            "value": "Fleet and sessions service"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Motor"
+            "value": "Fleet y servicio de sesiones"
           }
         }
       }
@@ -262,13 +262,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Engine and sessions service"
+            "value": "Fleet and sessions service"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Motor y servicio de sesiones"
+            "value": "Fleet y servicio de sesiones"
           }
         }
       }
@@ -510,13 +510,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Stop Carrier?"
+            "value": "Stop Fleet?"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "¿Detener Carrier?"
+            "value": "¿Detener Fleet?"
           }
         }
       }
@@ -4505,13 +4505,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "How much Carrier writes to its log"
+            "value": "How much Fleet writes to its log"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cuánto escribe Carrier en su registro"
+            "value": "Cuánto escribe Fleet en su registro"
           }
         }
       }
@@ -4607,13 +4607,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Look for ready epics every"
+            "value": "Look for issues marked ready every"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Buscar epics listos cada"
+            "value": "Buscar issues marcados como listos cada"
           }
         }
       }
@@ -14344,13 +14344,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carrier running"
+            "value": "Fleet running"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carrier en marcha"
+            "value": "Fleet en marcha"
           }
         }
       }
@@ -14361,7 +14361,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carrier running · %#@epics@ · %2$lld/%3$lld slots"
+            "value": "Fleet running · %#@epics@ · %2$lld/%3$lld slots"
           },
           "substitutions": {
             "epics": {
@@ -14389,7 +14389,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carrier en marcha · %#@epics@ · %2$lld/%3$lld slots"
+            "value": "Fleet en marcha · %#@epics@ · %2$lld/%3$lld slots"
           },
           "substitutions": {
             "epics": {
@@ -14422,13 +14422,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carrier is stopped"
+            "value": "Fleet is stopped"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carrier está detenido"
+            "value": "Fleet está detenido"
           }
         }
       }
@@ -21419,13 +21419,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carrier is idle"
+            "value": "Fleet is idle"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carrier está inactivo"
+            "value": "Fleet está inactivo"
           }
         }
       }
@@ -21470,13 +21470,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Label an issue solve:epic:ready and Carrier will pick it up."
+            "value": "Label an issue solve:epic:ready and Fleet will pick it up."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Etiqueta un issue con solve:epic:ready y Carrier lo recogerá."
+            "value": "Etiqueta un issue con solve:epic:ready y Fleet lo recogerá."
           }
         }
       }
@@ -21657,13 +21657,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carrier splits the epic into slices before it starts shipping."
+            "value": "Fleet splits the epic into slices before it starts shipping."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carrier divide el epic en slices antes de empezar a entregar."
+            "value": "Fleet divide el epic en slices antes de empezar a entregar."
           }
         }
       }
@@ -21759,13 +21759,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carrier will tell you when something does."
+            "value": "Fleet will tell you when something does."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carrier te avisará cuando algo te necesite."
+            "value": "Fleet te avisará cuando algo te necesite."
           }
         }
       }
@@ -21929,13 +21929,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pick Sessions or Carrier in the sidebar."
+            "value": "Pick Sessions or Fleet in the sidebar."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Elige Sesiones o Carrier en la barra lateral."
+            "value": "Elige Sesiones o Fleet en la barra lateral."
           }
         }
       }
@@ -21963,13 +21963,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ask Carrier again"
+            "value": "Ask Fleet again"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Preguntarle a Carrier otra vez"
+            "value": "Preguntarle a Fleet otra vez"
           }
         }
       }
@@ -22014,13 +22014,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ask before stopping Carrier"
+            "value": "Ask before stopping Fleet"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Preguntar antes de detener Carrier"
+            "value": "Preguntar antes de detener Fleet"
           }
         }
       }
@@ -22371,13 +22371,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "What Carrier wrote while it ran"
+            "value": "What Fleet wrote while it ran"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lo que Carrier escribió mientras funcionaba"
+            "value": "Lo que Fleet escribió mientras funcionaba"
           }
         }
       }
@@ -22575,13 +22575,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "What the engine and the sessions service run with"
+            "value": "What Fleet and the sessions service run with"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Con lo que se ejecutan el motor y el servicio de sesiones"
+            "value": "Con lo que se ejecutan Fleet y el servicio de sesiones"
           }
         }
       }
@@ -22592,13 +22592,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Not found yet, so the engine and the sessions service start from the system's"
+            "value": "Not found yet, so Fleet and the sessions service start from the system’s"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aún no se encontró, así que el motor y el servicio de sesiones parten del PATH del sistema"
+            "value": "Aún no se encontró, así que Fleet y el servicio de sesiones parten del PATH del sistema"
           }
         }
       }
@@ -22626,13 +22626,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Available once the engine is configured"
+            "value": "Available once Fleet is set up"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Disponible cuando el motor esté configurado"
+            "value": "Disponible cuando Fleet esté configurado"
           }
         }
       }
@@ -22643,13 +22643,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carrier acts on GitHub as"
+            "value": "Fleet reads GitHub as"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carrier actúa en GitHub como"
+            "value": "Fleet lee GitHub como"
           }
         }
       }
@@ -22660,13 +22660,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Looking for what Carrier needs"
+            "value": "Looking for what Fleet needs"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Buscando lo que Carrier necesita"
+            "value": "Buscando lo que Fleet necesita"
           }
         }
       }
@@ -22711,13 +22711,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Start Carrier needs %1$@"
+            "value": "Start Fleet needs %1$@"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Iniciar Carrier necesita %1$@"
+            "value": "Iniciar Fleet necesita %1$@"
           }
         }
       }
@@ -22728,13 +22728,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Start Carrier is ready"
+            "value": "Start Fleet is ready"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Iniciar Carrier está listo"
+            "value": "Iniciar Fleet está listo"
           }
         }
       }
@@ -22762,13 +22762,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Saved, but Carrier did not answer: it may not have applied it."
+            "value": "Saved, but Fleet did not answer: it may not have applied it."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Guardado, pero Carrier no respondió: puede que no lo haya aplicado."
+            "value": "Guardado, pero Fleet no respondió: puede que no lo haya aplicado."
           }
         }
       }
@@ -22779,13 +22779,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Saved, but Carrier kept its settings: %1$@"
+            "value": "Saved, but Fleet kept its settings: %1$@"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Guardado, pero Carrier conservó su configuración: %1$@"
+            "value": "Guardado, pero Fleet conservó su configuración: %1$@"
           }
         }
       }
@@ -22796,13 +22796,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Saved. Carrier is stopped, so it uses the change when it starts."
+            "value": "Saved. Fleet is stopped, so it uses the change when it starts."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Guardado. Carrier está detenido, así que usa el cambio cuando arranque."
+            "value": "Guardado. Fleet está detenido, así que usa el cambio cuando arranque."
           }
         }
       }
@@ -22864,13 +22864,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "What the app saw the last time it started Carrier"
+            "value": "What the app saw the last time it started Fleet"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lo que vio la app la última vez que inició Carrier"
+            "value": "Lo que vio la app la última vez que inició Fleet"
           }
         }
       }
@@ -22898,13 +22898,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carrier starts working on ready epics as soon as the app opens"
+            "value": "Fleet starts working on issues marked ready as soon as the app opens"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carrier empieza a trabajar en los epics listos en cuanto se abre la app"
+            "value": "Fleet empieza a trabajar en los issues marcados como listos en cuanto se abre la app"
           }
         }
       }
@@ -22915,13 +22915,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Does nothing until the engine is configured"
+            "value": "Does nothing until Fleet is set up"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No hace nada hasta que el motor esté configurado"
+            "value": "No hace nada hasta que Fleet esté configurado"
           }
         }
       }
@@ -22932,13 +22932,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Start Carrier when the app opens"
+            "value": "Start Fleet when the app opens"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Iniciar Carrier al abrir la app"
+            "value": "Iniciar Fleet al abrir la app"
           }
         }
       }
@@ -26783,13 +26783,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carrier could not resume this epic (%1$@)."
+            "value": "Fleet could not resume this epic (%1$@)."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carrier no pudo reanudar este epic (%1$@)."
+            "value": "Fleet no pudo reanudar este epic (%1$@)."
           }
         }
       }
@@ -26868,13 +26868,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carrier does not know this epic."
+            "value": "Fleet does not know this epic."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carrier no conoce este epic."
+            "value": "Fleet no conoce este epic."
           }
         }
       }
@@ -26953,13 +26953,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carrier is not running."
+            "value": "Fleet is not running."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carrier no está en marcha."
+            "value": "Fleet no está en marcha."
           }
         }
       }
@@ -27337,13 +27337,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carrier stopped and is waiting for you"
+            "value": "Fleet stopped and is waiting for you"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carrier se detuvo y te espera"
+            "value": "Fleet se detuvo y te espera"
           }
         }
       }
@@ -28393,13 +28393,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carrier has not read them from GitHub yet. They appear after its next check."
+            "value": "Fleet has not read them from GitHub yet. They appear after its next check."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carrier aún no los ha leído de GitHub. Aparecen después de su próxima comprobación."
+            "value": "Fleet aún no los ha leído de GitHub. Aparecen después de su próxima comprobación."
           }
         }
       }
@@ -30001,13 +30001,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Stop Carrier"
+            "value": "Stop Fleet"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Detener Carrier"
+            "value": "Detener Fleet"
           }
         }
       }
@@ -30251,6 +30251,1699 @@
           "stringUnit": {
             "state": "translated",
             "value": "¿Puedes reintentar la subida cuando falle y decir qué cambiaste?"
+          }
+        }
+      }
+    },
+    "fleetCreateAlreadyDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Its settings were made while you were here, so nothing was changed."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sus ajustes se crearon mientras estabas aquí, así que no se cambió nada."
+          }
+        }
+      }
+    },
+    "fleetCreateAlreadyTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fleet is already set up"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fleet ya está configurado"
+          }
+        }
+      }
+    },
+    "fleetCreateRefusedDetail %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ Nothing was written."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ No se escribió nada."
+          }
+        }
+      }
+    },
+    "fleetCreateTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fleet wasn’t set up"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fleet no se configuró"
+          }
+        }
+      }
+    },
+    "fleetInvalidDetail %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ It keeps the last good ones."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ Conserva las últimas que funcionaban."
+          }
+        }
+      }
+    },
+    "fleetInvalidDetailNoReason": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It keeps the last good ones."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conserva las últimas que funcionaban."
+          }
+        }
+      }
+    },
+    "fleetInvalidTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fleet can’t read its settings"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fleet no puede leer su configuración"
+          }
+        }
+      }
+    },
+    "fleetMissingIdentity": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub identity"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "identidad de GitHub"
+          }
+        }
+      }
+    },
+    "fleetMissingRepos": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "repositories"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "repositorios"
+          }
+        }
+      }
+    },
+    "fleetName": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fleet"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fleet"
+          }
+        }
+      }
+    },
+    "fleetNotSetUpAction": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set up Fleet"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Configurar Fleet"
+          }
+        }
+      }
+    },
+    "fleetNotSetUpDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set it up to change these settings."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Configúralo para cambiar estos ajustes."
+          }
+        }
+      }
+    },
+    "fleetNotSetUpTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fleet isn’t set up"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fleet no está configurado"
+          }
+        }
+      }
+    },
+    "fleetSetupBack": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Atrás"
+          }
+        }
+      }
+    },
+    "fleetSetupBotsCardAgentForge": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agent Forge"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agent Forge"
+          }
+        }
+      }
+    },
+    "fleetSetupBotsCardCreate": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create a bot"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Crea un bot"
+          }
+        }
+      }
+    },
+    "fleetSetupBotsCardCreateButton": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create in Terminal"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Crear en Terminal"
+          }
+        }
+      }
+    },
+    "fleetSetupBotsCardEscape": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continue with Me for now"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seguir con Yo por ahora"
+          }
+        }
+      }
+    },
+    "fleetSetupBotsCardFound %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld found"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld encontrados"
+          }
+        }
+      }
+    },
+    "fleetSetupBotsCardGuide": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub App guide"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guía de GitHub App"
+          }
+        }
+      }
+    },
+    "fleetSetupBotsCardHint": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One bot is enough, for the Reviewer."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un bot basta, para el Revisor."
+          }
+        }
+      }
+    },
+    "fleetSetupBotsCardInstall": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Install it on the owner"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Instálalo en el propietario"
+          }
+        }
+      }
+    },
+    "fleetSetupBotsCardInstalled": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Installed"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Instalado"
+          }
+        }
+      }
+    },
+    "fleetSetupBotsCardNotInstalled": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not installed"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No instalado"
+          }
+        }
+      }
+    },
+    "fleetSetupBotsCardRefresh": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Refresh the list"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actualiza la lista"
+          }
+        }
+      }
+    },
+    "fleetSetupBotsCardTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create your bots"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Crea tus bots"
+          }
+        }
+      }
+    },
+    "fleetSetupBotsDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Posts as bots, so reviews can approve"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Publica como bots, para que las revisiones puedan aprobar"
+          }
+        }
+      }
+    },
+    "fleetSetupBotsTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bots"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bots"
+          }
+        }
+      }
+    },
+    "fleetSetupContinue": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continue"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continuar"
+          }
+        }
+      }
+    },
+    "fleetSetupCreateAnotherBotLink": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create another bot"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Crear otro bot"
+          }
+        }
+      }
+    },
+    "fleetSetupCreateBotLink": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create a bot"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Crear un bot"
+          }
+        }
+      }
+    },
+    "fleetSetupFinish": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Finish setup"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terminar"
+          }
+        }
+      }
+    },
+    "fleetSetupIdsAvailable": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Available identities"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Identidades disponibles"
+          }
+        }
+      }
+    },
+    "fleetSetupIdsLead": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose the GitHub identity each role acts as."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elige la identidad de GitHub como la que actúa cada rol."
+          }
+        }
+      }
+    },
+    "fleetSetupIdsNotFound": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not found"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No encontrado"
+          }
+        }
+      }
+    },
+    "fleetSetupIdsTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Identity per role"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Identidad por rol"
+          }
+        }
+      }
+    },
+    "fleetSetupLeadAsAuthor": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Lead reviewer works as the Author’s account."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El revisor principal actúa con la cuenta del Autor."
+          }
+        }
+      }
+    },
+    "fleetSetupLeadDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reviews last"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Revisa al final"
+          }
+        }
+      }
+    },
+    "fleetSetupLeadSwitch": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use a lead reviewer"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usar un revisor principal"
+          }
+        }
+      }
+    },
+    "fleetSetupLeadSwitchDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Optional last review"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Última revisión opcional"
+          }
+        }
+      }
+    },
+    "fleetSetupLeadTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lead reviewer"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Revisor principal"
+          }
+        }
+      }
+    },
+    "fleetSetupMeDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Posts under your GitHub login"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Publica con tu login de GitHub"
+          }
+        }
+      }
+    },
+    "fleetSetupMeNeedsLogin": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Needs a gh login first"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Necesita un login de gh primero"
+          }
+        }
+      }
+    },
+    "fleetSetupMeNoLoginOption": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Me · no gh login found"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yo · no se encontró un login de gh"
+          }
+        }
+      }
+    },
+    "fleetSetupMeTitle %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Me · %1$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yo · %1$@"
+          }
+        }
+      }
+    },
+    "fleetSetupMeTitleNoLogin": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Me"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yo"
+          }
+        }
+      }
+    },
+    "fleetSetupOpenProjects": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Projects"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir Proyectos"
+          }
+        }
+      }
+    },
+    "fleetSetupOpenProviders": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Providers"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir Proveedores"
+          }
+        }
+      }
+    },
+    "fleetSetupPostsAs %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Posts as %1$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Publica como %1$@"
+          }
+        }
+      }
+    },
+    "fleetSetupProviderLead": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose which signed-in AI tool each role runs on."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elige en qué herramienta de IA con sesión iniciada corre cada rol."
+          }
+        }
+      }
+    },
+    "fleetSetupProviderLeadNone": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Each role needs a provider you are signed in to."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cada rol necesita un proveedor con sesión iniciada."
+          }
+        }
+      }
+    },
+    "fleetSetupProviderLeadOne": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only one provider is signed in, so every role uses it."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo hay un proveedor con sesión iniciada, así que todos los roles lo usan."
+          }
+        }
+      }
+    },
+    "fleetSetupProviderNoneDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign in to Claude Code, Codex or Antigravity, then check again."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inicia sesión en Claude Code, Codex o Antigravity y vuelve a comprobar."
+          }
+        }
+      }
+    },
+    "fleetSetupProviderNoneTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No provider is signed in"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ningún proveedor tiene sesión iniciada"
+          }
+        }
+      }
+    },
+    "fleetSetupProviderTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Provider per role"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Proveedor por rol"
+          }
+        }
+      }
+    },
+    "fleetSetupReposChosen %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld chosen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld elegidos"
+          }
+        }
+      }
+    },
+    "fleetSetupReposEmptyDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fleet works in projects that have a GitHub repository. Add one, then check again."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fleet trabaja en proyectos que tienen un repositorio de GitHub. Añade uno y vuelve a comprobar."
+          }
+        }
+      }
+    },
+    "fleetSetupReposEmptyTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No repositories to choose from"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No hay repositorios para elegir"
+          }
+        }
+      }
+    },
+    "fleetSetupReposLead": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose where Fleet works on issues marked ready."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elige dónde trabaja Fleet en los issues marcados como listos."
+          }
+        }
+      }
+    },
+    "fleetSetupReposNone": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "None chosen yet"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ninguno elegido aún"
+          }
+        }
+      }
+    },
+    "fleetSetupReposSearch": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search your repositories"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Busca tus repositorios"
+          }
+        }
+      }
+    },
+    "fleetSetupReposTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Repositories"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Repositorios"
+          }
+        }
+      }
+    },
+    "fleetSetupRoleAuthor": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Author"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autor"
+          }
+        }
+      }
+    },
+    "fleetSetupRoleAuthorDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Writes the code"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escribe el código"
+          }
+        }
+      }
+    },
+    "fleetSetupRoleReviewer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reviewer"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Revisor"
+          }
+        }
+      }
+    },
+    "fleetSetupRoleReviewerDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checks the pull request"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Revisa el pull request"
+          }
+        }
+      }
+    },
+    "fleetSetupSkip": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skip the rest"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Omitir el resto"
+          }
+        }
+      }
+    },
+    "fleetSetupSummaryActsAs %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Acts as %1$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actúa como %1$@"
+          }
+        }
+      }
+    },
+    "fleetSetupSummaryActsAsRoles %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Author as %1$@, Reviewer as %2$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autor como %1$@, Revisor como %2$@"
+          }
+        }
+      }
+    },
+    "fleetSetupSummaryIdentity": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub identity"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Identidad de GitHub"
+          }
+        }
+      }
+    },
+    "fleetSetupSummaryLead": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Review your choices; Fleet stays stopped until you start it."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Revisa tus elecciones; Fleet sigue detenido hasta que lo inicies."
+          }
+        }
+      }
+    },
+    "fleetSetupSummaryLeadDetail %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last review on %1$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Última revisión en %1$@"
+          }
+        }
+      }
+    },
+    "fleetSetupSummaryLeadDetailAs %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last review on %1$@ · as %2$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Última revisión en %1$@ · como %2$@"
+          }
+        }
+      }
+    },
+    "fleetSetupSummaryLeadNoProvider": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign in to a provider first."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inicia sesión en un proveedor primero."
+          }
+        }
+      }
+    },
+    "fleetSetupSummaryNeedsLogin": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Needs a gh login"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Necesita un login de gh"
+          }
+        }
+      }
+    },
+    "fleetSetupSummaryProviders": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Providers"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Proveedores"
+          }
+        }
+      }
+    },
+    "fleetSetupSummaryProvidersDetail %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Author on %1$@, Reviewer on %2$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autor en %1$@, Revisor en %2$@"
+          }
+        }
+      }
+    },
+    "fleetSetupSummaryRepos": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Repositories"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Repositorios"
+          }
+        }
+      }
+    },
+    "fleetSetupSummaryReposDetail %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Watching %#@count@"
+          },
+          "substitutions": {
+            "count": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg repository"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg repositories"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vigilando %#@count@"
+          },
+          "substitutions": {
+            "count": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg repositorio"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg repositorios"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "fleetSetupSummaryTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Summary"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resumen"
+          }
+        }
+      }
+    },
+    "fleetSetupWhoLead": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fleet builds and reviews your issues; choose who it acts as."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fleet construye y revisa tus issues; elige como quién actúa."
+          }
+        }
+      }
+    },
+    "fleetSetupWhoTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Identity on GitHub"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Identidad en GitHub"
+          }
+        }
+      }
+    },
+    "fleetStoppedNoIdentity": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No GitHub identity yet"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aún no hay identidad de GitHub"
+          }
+        }
+      }
+    },
+    "fleetStoppedNoRepos": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No repository to watch yet"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aún no hay repositorio que vigilar"
+          }
+        }
+      }
+    },
+    "fleetTipCreatebots": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A bot is a GitHub App. Create it, install it on the owner of your repositories, then register it with agent-forge add; an organization needs one of its owners to install it."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un bot es una GitHub App. Créala, instálala en el propietario de tus repositorios y regístrala con agent-forge add; una organización necesita que uno de sus propietarios la instale."
+          }
+        }
+      }
+    },
+    "fleetTipFinish": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saves your choices with the usual pace and limits. Fleet stays stopped until you start it."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guarda tus elecciones con el ritmo y los límites habituales. Fleet sigue detenido hasta que lo inicies."
+          }
+        }
+      }
+    },
+    "fleetTipFound": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "These come from Agent Forge on this Mac. Only names and App ids are read, never keys."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vienen de Agent Forge en este Mac. Solo se leen nombres e ids de App, nunca claves."
+          }
+        }
+      }
+    },
+    "fleetTipIds": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An identity is the GitHub account that signs what a role posts. A bot must be installed on the owner of every repository it works in."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una identidad es la cuenta de GitHub que firma lo que publica un rol. Un bot debe estar instalado en el propietario de cada repositorio donde trabaja."
+          }
+        }
+      }
+    },
+    "fleetTipLead": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Optional. The Lead reviewer reviews last, for architecture and production readiness."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opcional. El revisor principal revisa al final, la arquitectura y que esté listo para producción."
+          }
+        }
+      }
+    },
+    "fleetTipLeadid": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub won’t let an account approve its own pull request. Choose another identity for the lead to let it approve."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub no deja que una cuenta apruebe su propio pull request. Elige otra identidad para el revisor principal para que pueda aprobar."
+          }
+        }
+      }
+    },
+    "fleetTipMebots": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Me: posts come from your gh login, and reviews can only comment, since GitHub won’t let an account approve its own pull request. Bots: the writer and the reviewer post as separate bots, so reviews can approve."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yo: las publicaciones salen de tu login de gh, y las revisiones solo pueden comentar, porque GitHub no deja que una cuenta apruebe su propio pull request. Bots: quien escribe y quien revisa publican como bots distintos, así que las revisiones pueden aprobar."
+          }
+        }
+      }
+    },
+    "fleetTipOwner": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A bot must be installed on the owner of each repository it works in. Fleet can’t see where a bot is installed, so it can’t check this step."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un bot debe estar instalado en el propietario de cada repositorio donde trabaja. Fleet no puede ver dónde está instalado un bot, así que no puede comprobar este paso."
+          }
+        }
+      }
+    },
+    "fleetTipReady": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An issue is ready when it has the label solve:epic:ready, added once its spec and tickets are prepared. Fleet builds each ready issue as an epic."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un issue está listo cuando tiene la etiqueta solve:epic:ready, que se añade cuando su especificación y sus tickets están preparados. Fleet construye cada issue listo como un epic."
+          }
+        }
+      }
+    },
+    "fleetTipSame": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "With one account for both roles, every post carries a signature such as “Reviewer via Carrier”, and the Reviewer can only comment: GitHub won’t let an account approve its own pull request."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Con una sola cuenta para ambos roles, cada publicación lleva una firma como “Reviewer via Carrier”, y el Revisor solo puede comentar: GitHub no deja que una cuenta apruebe su propio pull request."
+          }
+        }
+      }
+    },
+    "fleetTipSkip": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skips the steps left: saves your choices and the defaults. Fleet stays stopped."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Omite los pasos que faltan: guarda tus elecciones y los valores por defecto. Fleet sigue detenido."
+          }
+        }
+      }
+    },
+    "fleetTipStarts": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A provider is an AI tool you are signed in to, such as Claude Code or Codex. Models start at its default, at High effort; change them in Settings › Roles."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un proveedor es una herramienta de IA con la que tienes sesión iniciada, como Claude Code o Codex. Los modelos empiezan en el suyo por defecto, con esfuerzo Alto; cámbialos en Ajustes › Roles."
+          }
+        }
+      }
+    },
+    "fleetTipWhysep": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "With separate identities the Reviewer can approve. With one account for both it can only comment, since GitHub won’t let an account approve its own pull request."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Con identidades separadas el Revisor puede aprobar. Con una sola cuenta para ambos solo puede comentar, porque GitHub no deja que una cuenta apruebe su propio pull request."
           }
         }
       }
@@ -31183,6 +32876,23 @@
         }
       }
     },
+    "identitiesOneIdentityLine": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Posts come from one identity: you or a bot."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las publicaciones salen de una identidad: tú o un bot."
+          }
+        }
+      }
+    },
     "identitiesOpenIdentity": {
       "extractionState": "manual",
       "localizations": {
@@ -31230,6 +32940,74 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sus instalaciones y permisos están ahí"
+          }
+        }
+      }
+    },
+    "identitiesReadsAsDefault": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Default"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Predeterminada"
+          }
+        }
+      }
+    },
+    "identitiesReadsAsDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Same as the Author"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Igual que el Autor"
+          }
+        }
+      }
+    },
+    "identitiesReadsAsGroup": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fleet reads GitHub as"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fleet lee GitHub como"
+          }
+        }
+      }
+    },
+    "identitiesReadsAsTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Epics and labels"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Epics y etiquetas"
           }
         }
       }
@@ -31665,13 +33443,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carrier running"
+            "value": "Fleet running"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carrier en marcha"
+            "value": "Fleet en marcha"
           }
         }
       }
@@ -32124,13 +33902,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Start Carrier"
+            "value": "Start Fleet"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Iniciar Carrier"
+            "value": "Iniciar Fleet"
           }
         }
       }
@@ -32186,19 +33964,36 @@
         }
       }
     },
+    "lifecycleStartInvalid": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start Fleet (settings can’t be read)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Iniciar Fleet (no se pueden leer sus ajustes)"
+          }
+        }
+      }
+    },
     "lifecycleStartMissing %@": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Start Carrier (missing: %1$@)"
+            "value": "Start Fleet (missing: %1$@)"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Iniciar Carrier (falta: %1$@)"
+            "value": "Iniciar Fleet (falta: %1$@)"
           }
         }
       }
@@ -32209,13 +34004,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Start Carrier (engine not configured)"
+            "value": "Start Fleet (not set up)"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Iniciar Carrier (motor sin configurar)"
+            "value": "Iniciar Fleet (sin configurar)"
           }
         }
       }
@@ -32226,13 +34021,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Starting Carrier…"
+            "value": "Starting Fleet…"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Iniciando Carrier…"
+            "value": "Iniciando Fleet…"
           }
         }
       }
@@ -32447,13 +34242,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Start it to watch your repositories and run agents on the epics that are ready."
+            "value": "Start it to watch your repositories and run agents on issues marked ready."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Inícialo para vigilar tus repositorios y ejecutar agentes en los epics que estén listos."
+            "value": "Inícialo para vigilar tus repositorios y ejecutar agentes en los issues marcados como listos."
           }
         }
       }
@@ -33252,13 +35047,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Engine"
+            "value": "Fleet"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Motor"
+            "value": "Fleet"
           }
         }
       }
@@ -37074,13 +38869,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carrier has a problem"
+            "value": "Fleet has a problem"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carrier tiene un problema"
+            "value": "Fleet tiene un problema"
           }
         }
       }
@@ -37312,13 +39107,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carrier stopped"
+            "value": "Fleet stopped"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carrier se detuvo"
+            "value": "Fleet se detuvo"
           }
         }
       }
@@ -37669,13 +39464,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carrier"
+            "value": "Fleet"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carrier"
+            "value": "Fleet"
           }
         }
       }
@@ -37839,13 +39634,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "GitHub refuses a repo, or Carrier stops by itself"
+            "value": "GitHub refuses a repo, or Fleet stops by itself"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "GitHub rechaza un repo, o Carrier se detiene solo"
+            "value": "GitHub rechaza un repo, o Fleet se detiene solo"
           }
         }
       }
@@ -44993,13 +46788,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Let Carrier watch this project"
+            "value": "Let Fleet watch this project"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deja que Carrier vigile este proyecto"
+            "value": "Deja que Fleet vigile este proyecto"
           }
         }
       }
@@ -46183,13 +47978,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Its folder and its worktrees stay where they are, and so do its sessions. If Carrier watches it, that stays as it is."
+            "value": "Its folder and its worktrees stay where they are, and so do its sessions. If Fleet watches it, that stays as it is."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Su carpeta y sus worktrees se quedan donde están, y sus sesiones también. Si Carrier lo vigila, eso no cambia."
+            "value": "Su carpeta y sus worktrees se quedan donde están, y sus sesiones también. Si Fleet lo vigila, eso no cambia."
           }
         }
       }
@@ -47586,13 +49381,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carrier is not set up on this server yet: it has no engine config. Run carrier init on it."
+            "value": "Fleet is not set up on this server yet. Run carrier init on it."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carrier todavía no está configurado en este servidor: no tiene config del engine. Ejecutá carrier init en él."
+            "value": "Fleet todavía no está configurado en este servidor. Ejecuta carrier init en él."
           }
         }
       }
@@ -47603,13 +49398,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This server could not say what Carrier watches: its sessions service is older than the app or did not answer."
+            "value": "This server could not say what Fleet watches: its sessions service is older than the app or did not answer."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Este servidor no pudo decir qué vigila Carrier: su servicio de sesiones es más antiguo que la app o no respondió."
+            "value": "Este servidor no pudo decir qué vigila Fleet: su servicio de sesiones es más antiguo que la app o no respondió."
           }
         }
       }
@@ -47637,13 +49432,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carrier does not look for epics in %1$@."
+            "value": "Fleet does not look for issues marked ready in %1$@."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carrier no busca epics en %1$@."
+            "value": "Fleet no busca issues marcados como listos en %1$@."
           }
         }
       }
@@ -47654,13 +49449,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carrier does not look for epics in %1$@. Carrier reads the list when it starts."
+            "value": "Fleet does not look for issues marked ready in %1$@. Fleet reads the list when it starts."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carrier no busca epics en %1$@. Carrier lee la lista cuando arranca."
+            "value": "Fleet no busca issues marcados como listos en %1$@. Fleet lee la lista cuando arranca."
           }
         }
       }
@@ -47773,13 +49568,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The engine removes it when the epic ends"
+            "value": "Fleet removes it when the epic ends"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El motor lo elimina cuando termina el epic"
+            "value": "Fleet lo elimina cuando termina el epic"
           }
         }
       }
@@ -56019,13 +57814,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carrier is stopped. A change is used when it starts."
+            "value": "Fleet is stopped. A change is used when it starts."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carrier está detenido. Un cambio se usa cuando arranque."
+            "value": "Fleet está detenido. Un cambio se usa cuando arranque."
           }
         }
       }
@@ -63121,6 +64916,23 @@
         }
       }
     },
+    "settingsGroupFleet": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fleet"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fleet"
+          }
+        }
+      }
+    },
     "settingsGroupSystem": {
       "extractionState": "manual",
       "localizations": {
@@ -63178,13 +64990,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The engine's own update"
+            "value": "Fleet’s own update"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La propia actualización del motor"
+            "value": "La propia actualización de Fleet"
           }
         }
       }
@@ -64742,13 +66554,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "When Carrier last looked at the repository, or why GitHub refused it"
+            "value": "When Fleet last looked at the repository, or why GitHub refused it"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cuándo miró Carrier el repositorio por última vez, o por qué lo rechazó GitHub"
+            "value": "Cuándo miró Fleet el repositorio por última vez, o por qué lo rechazó GitHub"
           }
         }
       }
@@ -64844,13 +66656,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carrier applies %1$@ to the next epic"
+            "value": "Fleet applies %1$@ to the next epic"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carrier aplica %1$@ al próximo epic"
+            "value": "Fleet aplica %1$@ al próximo epic"
           }
         }
       }
@@ -64861,13 +66673,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carrier did not answer: it may not have applied %1$@"
+            "value": "Fleet did not answer: it may not have applied %1$@"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carrier no respondió: puede que no haya aplicado %1$@"
+            "value": "Fleet no respondió: puede que no haya aplicado %1$@"
           }
         }
       }
@@ -64878,13 +66690,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carrier reads %1$@ when it starts"
+            "value": "Fleet reads %1$@ when it starts"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carrier lee %1$@ cuando arranca"
+            "value": "Fleet lee %1$@ cuando arranca"
           }
         }
       }
@@ -64895,13 +66707,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Not in use: Carrier kept its previous settings"
+            "value": "Not in use: Fleet kept its previous settings"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sin usar: Carrier conservó su configuración anterior"
+            "value": "Sin usar: Fleet conservó su configuración anterior"
           }
         }
       }
@@ -64912,13 +66724,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carrier is stopped. It reads %1$@ when it starts."
+            "value": "Fleet is stopped. It reads %1$@ when it starts."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carrier está detenido. Lee %1$@ cuando arranca."
+            "value": "Fleet está detenido. Lee %1$@ cuando arranca."
           }
         }
       }
@@ -65048,13 +66860,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "How Carrier runs epics"
+            "value": "How Fleet runs epics, and its logs"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cómo Carrier ejecuta los epics"
+            "value": "Cómo Fleet ejecuta los epics, y sus registros"
           }
         }
       }
@@ -65660,13 +67472,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The repositories Carrier takes epics from"
+            "value": "The repositories Fleet takes epics from"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Los repositorios de los que Carrier toma epics"
+            "value": "Los repositorios de los que Fleet toma epics"
           }
         }
       }
@@ -65881,13 +67693,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carrier"
+            "value": "Fleet"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carrier"
+            "value": "Fleet"
           }
         }
       }
@@ -65898,13 +67710,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Look for ready epics now"
+            "value": "Look for issues marked ready now"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Buscar epics listos ahora"
+            "value": "Buscar issues marcados como listos ahora"
           }
         }
       }
@@ -65983,13 +67795,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carrier"
+            "value": "Fleet"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carrier"
+            "value": "Fleet"
           }
         }
       }
@@ -66204,13 +68016,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Start or stop Carrier"
+            "value": "Start or stop Fleet"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Iniciar o detener Carrier"
+            "value": "Iniciar o detener Fleet"
           }
         }
       }
@@ -66272,13 +68084,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carrier (⌘4)"
+            "value": "Fleet (⌘4)"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carrier (⌘4)"
+            "value": "Fleet (⌘4)"
           }
         }
       }
@@ -67037,13 +68849,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "How the epics under Carrier are grouped"
+            "value": "How the epics under Fleet are grouped"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cómo se agrupan los epics bajo Carrier"
+            "value": "Cómo se agrupan los epics bajo Fleet"
           }
         }
       }
@@ -81078,6 +82890,23 @@
         }
       }
     },
+    "text.config.problem.alreadySetUp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fleet is already set up here, so nothing was written"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fleet ya está configurado aquí, así que no se escribió nada"
+          }
+        }
+      }
+    },
     "text.config.problem.empty %@": {
       "extractionState": "manual",
       "localizations": {
@@ -83002,13 +84831,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The engine did not answer, so it may not have applied the change"
+            "value": "Fleet did not answer, so it may not have applied the change"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El motor no respondió, así que puede que no haya aplicado el cambio"
+            "value": "Fleet no respondió, así que puede que no haya aplicado el cambio"
           }
         }
       }
@@ -83070,13 +84899,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carrier is stopping, still recovering its epics at start, or cannot act now (its agent profile was rejected), so nothing changed."
+            "value": "Fleet is stopping, still recovering its epics at start, or cannot act now (its agent profile was rejected), so nothing changed."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carrier se está deteniendo, aún recupera sus epics al arrancar o no puede actuar ahora (se rechazó su perfil de agente), así que no cambió nada."
+            "value": "Fleet se está deteniendo, aún recupera sus epics al arrancar o no puede actuar ahora (se rechazó su perfil de agente), así que no cambió nada."
           }
         }
       }
@@ -90962,13 +92791,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carrier is stopped"
+            "value": "Fleet is stopped"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carrier está detenido"
+            "value": "Fleet está detenido"
           }
         }
       }
@@ -90996,13 +92825,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Look for ready epics now"
+            "value": "Look for issues marked ready now"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Buscar epics listos ahora"
+            "value": "Buscar issues marcados como listos ahora"
           }
         }
       }
@@ -91098,13 +92927,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pick a project and Carrier takes its ready epics, runs the author and the reviewer, and leaves them for you to test."
+            "value": "Pick a project and Fleet works on its issues marked ready."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Elige un proyecto y Carrier toma sus epics listos, ejecuta al autor y al revisor, y te los deja para que los pruebes."
+            "value": "Elige un proyecto y Fleet trabaja en sus issues marcados como listos."
           }
         }
       }
@@ -91115,13 +92944,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carrier isn’t watching anything"
+            "value": "Fleet isn’t watching anything"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carrier no está vigilando nada"
+            "value": "Fleet no está vigilando nada"
           }
         }
       }
@@ -92138,13 +93967,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "What Carrier said"
+            "value": "What Fleet said"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lo que dijo Carrier"
+            "value": "Lo que dijo Fleet"
           }
         }
       }
@@ -92155,13 +93984,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carrier kept the settings it had: what you saved waits until this is fixed."
+            "value": "Fleet kept the settings it had: what you saved waits until this is fixed."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carrier conservó la configuración que tenía: lo que guardaste espera hasta que esto se corrija."
+            "value": "Fleet conservó la configuración que tenía: lo que guardaste espera hasta que esto se corrija."
           }
         }
       }
@@ -92240,13 +94069,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carrier is not using your latest settings"
+            "value": "Fleet is not using your latest settings"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carrier no está usando tu última configuración"
+            "value": "Fleet no está usando tu última configuración"
           }
         }
       }
@@ -92274,13 +94103,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "It has no epics. You can add it again whenever you want. Carrier reads the list when it starts."
+            "value": "It has no epics. You can add it again whenever you want. Fleet reads the list when it starts."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No tiene epics. Puedes volver a añadirlo cuando quieras. Carrier lee la lista cuando arranca."
+            "value": "No tiene epics. Puedes volver a añadirlo cuando quieras. Fleet lee la lista cuando arranca."
           }
         }
       }
@@ -92308,13 +94137,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "It has epics (%1$@). They stop where they are, untouched, and continue if you add the repository again. Nothing is deleted. Carrier reads the list when it starts."
+            "value": "It has epics (%1$@). They stop where they are, untouched, and continue if you add the repository again. Nothing is deleted. Fleet reads the list when it starts."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tiene epics (%1$@). Se detienen donde están, intactos, y continúan si vuelves a añadir el repositorio. No se borra nada. Carrier lee la lista cuando arranca."
+            "value": "Tiene epics (%1$@). Se detienen donde están, intactos, y continúan si vuelves a añadir el repositorio. No se borra nada. Fleet lee la lista cuando arranca."
           }
         }
       }
@@ -92342,13 +94171,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Its epics, if it has any, stop where they are, untouched, and continue if you add the repository again. Nothing is deleted. Carrier reads the list when it starts."
+            "value": "Its epics, if it has any, stop where they are, untouched, and continue if you add the repository again. Nothing is deleted. Fleet reads the list when it starts."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sus epics, si tiene alguno, se detienen donde están, intactos, y continúan si vuelves a añadir el repositorio. No se borra nada. Carrier lee la lista cuando arranca."
+            "value": "Sus epics, si tiene alguno, se detienen donde están, intactos, y continúan si vuelves a añadir el repositorio. No se borra nada. Fleet lee la lista cuando arranca."
           }
         }
       }
@@ -92658,13 +94487,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Watching · Carrier is stopped"
+            "value": "Watching · Fleet is stopped"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vigilando · Carrier está detenido"
+            "value": "Vigilando · Fleet está detenido"
           }
         }
       }

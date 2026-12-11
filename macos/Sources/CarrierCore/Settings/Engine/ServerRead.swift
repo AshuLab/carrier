@@ -38,6 +38,8 @@ public struct ForgeAgentsRead: Decodable, Equatable, Sendable {
         public let name: String
         public let label: String?
         public let appId: String?
+
+        public init(name: String, label: String? = nil, appId: String? = nil) { (self.name, self.label, self.appId) = (name, label, appId) }
     }
 
     public let agents: [Agent]

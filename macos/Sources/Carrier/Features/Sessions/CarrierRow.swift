@@ -2,11 +2,12 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// The Carrier section: its name and the engine's state as a pill with the search and the grouping menu, and its slots as bars under
+/// The Fleet section: its name and Fleet's state as a pill with the search and the grouping menu, and its slots as bars under
 /// them, nothing else; the epics follow it. Choosing it shows the Carrier home. Hovering it shows when the next check
-/// is, the uptime and the rate limit.
+/// is, the uptime and the rate limit. Without an `engine.json` it says Stopped and the page is Fleet's setup.
 struct CarrierRow: View {
-    @ObservedObject private var start = StartController.shared
+    /// The programs Fleet needs are part of its state (`FleetModel.state`): the row draws again when they change.
+    @ObservedObject private var setup = SetupController.shared
     let state: ConnectionState?
     let selected: Bool
     /// Folded, the row is its state and slots; unfolded, it also has the search and the grouping menu, and the epics follow.
@@ -20,11 +21,11 @@ struct CarrierRow: View {
     @State private var groupMenu = false
 
     var body: some View {
-        let card = carrierCardState(state, lastTotal: SidebarStore().slotsTotal)
+        let card = FleetModel.shared.state(state).card(state, lastTotal: SidebarStore().slotsTotal)
         let snapshot: PanelSnapshot? = if case .running(let snapshot)? = state { snapshot } else { nil }
         // the hover: running says when the next check is, uptime and rate limit; an incompatible engine says why
         let detail: String? = if let snapshot { Self.hover(snapshot) } else if case .incompatible(let update)? = state { update ?? state?.menuLine() } else { nil }
-        SidebarSectionRow(title: Copy.appName(), icon: .send, selected: selected, keepActions: groupMenu || searching, action: select, actions: {
+        SidebarSectionRow(title: Copy.fleetName(), icon: .send, selected: selected, keepActions: groupMenu || searching, action: select, actions: {
             Text(card.title())
                 .sidebarFont(.detail, weight: .semibold)
                 .foregroundStyle(Self.tint(card.kind))
@@ -48,11 +49,6 @@ struct CarrierRow: View {
                     }
             }
         }, below: {
-            if state == .stopped, let notice = engineNotConfiguredNotice(configExists: start.configExists) {
-                // a line limit, so the height this asks for has a ceiling: measured at no width, wrapped text wants a line per word, and the
-                // foot of the sidebar then asked for more than the window had and pushed the rows above and under it out of sight
-                Text(notice).font(.caption).foregroundStyle(.orange).lineLimit(4).fixedSize(horizontal: false, vertical: true).help(notice)
-            }
             if let slots = card.slots {
                 HStack(spacing: Tokens.Space.s8) {
                     SegmentedProgress(done: slots.busy, total: slots.total, tint: Self.tint(card.kind))

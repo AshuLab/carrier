@@ -202,3 +202,32 @@ public struct WatchedReposSaved: Decodable, Equatable, Sendable {
         outcome = try EngineConfigReply(from: decoder).outcome
     }
 }
+
+/// The reply of `getEngineSetup`: what the host has to offer Fleet's setup that no other read says (the accounts are `providers`, the projects `listProjects` and whether `engine.json` is there `getEngineConfig`).
+public struct EngineSetupRead: Decodable, Equatable, Sendable {
+    /// What the host found of Agent Forge.
+    public struct Forge: Decodable, Equatable, Sendable {
+        public enum Registry: String, Decodable, Sendable {
+            case found, none, unreadable
+
+            /// A state this app does not know (a newer host) reads as `unreadable`.
+            public init(from decoder: Decoder) throws {
+                self = Registry(rawValue: try decoder.singleValueContainer().decode(String.self)) ?? .unreadable
+            }
+        }
+
+        /// The `agent-forge` program is on the host's path.
+        public let installed: Bool
+        public let registry: Registry
+        /// The bots of the registry, by name, never a key.
+        public let agents: [ForgeAgentsRead.Agent]
+
+        public init(installed: Bool, registry: Registry, agents: [ForgeAgentsRead.Agent]) { (self.installed, self.registry, self.agents) = (installed, registry, agents) }
+    }
+
+    /// The host's `gh` login; nil when `gh` is missing or signed out.
+    public let login: String?
+    public let forge: Forge
+
+    public init(login: String?, forge: Forge) { (self.login, self.forge) = (login, forge) }
+}

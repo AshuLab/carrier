@@ -106,29 +106,6 @@ private let homebrew = "/opt/homebrew/bin/carrier"
     #expect(logTail(Data(), bundle: spanish.bundle, locale: spanish.locale) == "(el registro de arranque está vacío)")
 }
 
-@Test func theMenuItemIsEnabledOnlyWhenStoppedAndConfiguredAndCompleteAndNotStarting() {
-    func item(_ state: ConnectionState = .stopped, starting: Bool = false, missing: [String] = [], configExists: Bool = true) -> (title: String, enabled: Bool) {
-        startMenuState(state: state, starting: starting, missing: missing, configExists: configExists, bundle: english.bundle, locale: english.locale)
-    }
-    #expect(item() == ("Start Carrier", true))
-    #expect(item(starting: true).enabled == false)
-    #expect(item(.incompatible(update: nil)).enabled == false)
-    #expect(item(missing: ["carrier"]) == ("Start Carrier (missing: carrier)", false))
-    #expect(item(configExists: false) == ("Start Carrier (engine not configured)", false))
-    #expect(item(missing: ["node"], configExists: false).enabled == false)
-    #expect(item(starting: true).title == "Starting Carrier…")
-}
-
-@Test func theMenuItemSaysItsStateInSpanish() {
-    func item(starting: Bool = false, missing: [String] = [], configExists: Bool = true) -> String {
-        startMenuState(state: .stopped, starting: starting, missing: missing, configExists: configExists, bundle: spanish.bundle, locale: spanish.locale).title
-    }
-    #expect(item() == "Iniciar Carrier")
-    #expect(item(starting: true) == "Iniciando Carrier…")
-    #expect(item(configExists: false) == "Iniciar Carrier (motor sin configurar)")
-    #expect(item(missing: ["node", "PATH"]) == "Iniciar Carrier (falta: node, PATH)")
-}
-
 @Test func noConfigMeansANoticeWithNoActionAndItsAbsenceMeansNone() throws {
     let notice = try #require(engineNotConfiguredNotice(configExists: false, bundle: english.bundle, locale: english.locale))
     #expect(notice == "The engine is not configured: there is no engine.json in the Carrier folder.")

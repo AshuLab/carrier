@@ -8,8 +8,8 @@ import Testing
 
 private let fixtureBots = forgeBots(agents: forgeRegistryAgents(fixtureForgeRegistry), bundle: english.bundle, locale: english.locale)
 
-private func page(_ config: String = fixtureConfig, bots: ForgeBots = fixtureBots) throws -> IdentitiesPage {
-    try identitiesPage(config: settings(config), bots: bots, bundle: english.bundle, locale: english.locale)
+private func page(_ config: String = fixtureConfig, bots: ForgeBots = fixtureBots, failure: String? = nil) throws -> IdentitiesPage {
+    try identitiesPage(config: settings(config), bots: bots, identityFailure: failure, bundle: english.bundle, locale: english.locale)
 }
 
 private func row(_ key: String, in page: IdentitiesPage) throws -> IdentityRow { try #require(page.rows.first { $0.id == key }) }
@@ -113,4 +113,26 @@ private func signs(_ row: IdentityRow) -> [String] { row.signsAs.map { $0.title(
     #expect(reviewer.kind(bundle: spanish.bundle, locale: spanish.locale) == "Un bot de Agent Forge")
     #expect(try row("gh", in: found).title(bundle: spanish.bundle, locale: spanish.locale) == "Tu sesión de gh")
     #expect(SettingsPage.identities.title(bundle: spanish.bundle, locale: spanish.locale) == "Identidades")
+}
+
+// the group "Fleet reads GitHub as": the one row Identities writes, the profile Fleet's orchestrator acts as
+
+@Test func theReadsAsGroupHasTheOneRowAndNoProblemWhenTheFileNamesADeclaredProfileOrNone() throws {
+    let group = try page(#"{"profiles":{"zed":{"kind":"gh"},"bot":{"kind":"gh"}},"orchestratorProfile":"bot"}"#).readsAs
+    #expect(group.id == "github-identity" && group.title == "Fleet reads GitHub as")
+    #expect(group.rows.map(\.id) == [.orchestratorProfile] && group.rows[0].title == "Epics and labels" && group.rows[0].detail == "Same as the Author")
+    #expect(group.rows[0].problem == nil)
+    #expect(try page("{}").readsAs.rows[0].problem == nil)
+}
+
+@Test func aProfileTheFileNamesButDoesNotDeclareIsAProblemOfTheRowAndARefusedSaveIsToo() throws {
+    let json = #"{"profiles":{"bot":{"kind":"gh"}},"orchestratorProfile":"gone"}"#
+    #expect(try page(json).readsAs.rows[0].problem == "“gone” is not in profiles; it is kept until you pick another")
+    #expect(try page(json, failure: "The config file could not be read.").readsAs.rows[0].problem == "The config file could not be read.")
+}
+
+@Test func theReadsAsGroupIsSaidInSpanish() throws {
+    let group = try identitiesPage(config: settings(#"{"profiles":{"bot":{"kind":"gh"}},"orchestratorProfile":"gone"}"#), bots: fixtureBots, bundle: spanish.bundle, locale: spanish.locale).readsAs
+    #expect(group.title == "Fleet lee GitHub como" && group.rows[0].title == "Epics y etiquetas" && group.rows[0].detail == "Igual que el Autor")
+    #expect(group.rows[0].problem == "“gone” no está en profiles; se conserva hasta que elijas otra")
 }

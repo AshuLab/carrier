@@ -147,7 +147,7 @@ private struct RefusingTokens: TokenStore {
         "server.starting.serverStartOnOpen", "server.starting.startOnOpen", "server.starting.confirmStop", "server.programs.carrier", "server.programs.node", "server.programs.path", "server.programs.lookAgain"])
     let spanishEntries = buildSettingsIndex(bundle: spanish.bundle, locale: spanish.locale).filter { $0.page == .server }
     #expect(spanishEntries.map(\.title) == ["Servidor", "Servidor de Carrier", "Sesiones", "Mantener el servidor encendido", "Permitir que otros dispositivos se conecten", "Tailscale", "Sesión remota", "Túnel", "Dirección para agregar", "Comando de prueba", "Token", "Instalada", "Compatibilidad",
-        "Iniciar el servidor de este Mac al abrir la app", "Iniciar Carrier al abrir la app", "Preguntar antes de detener Carrier", "carrier", "node", "PATH", "Buscar las herramientas de nuevo"])
+        "Iniciar el servidor de este Mac al abrir la app", "Iniciar Fleet al abrir la app", "Preguntar antes de detener Fleet", "carrier", "node", "PATH", "Buscar las herramientas de nuevo"])
 }
 
 private func hostRows(_ reach: [UUID: HostReach], appVersion: String = "0.27.0", _ locale: (bundle: Bundle, locale: Locale) = english) -> [RemoteHostRow] {

@@ -1,0 +1,58 @@
+{
+  "request": {
+    "cmd": "createEngineConfig",
+    "author": {
+      "identity": {
+        "kind": "gh"
+      },
+      "provider": "claude"
+    },
+    "reviewer": {
+      "identity": {
+        "kind": "forge",
+        "agent": "nova"
+      },
+      "provider": "codex"
+    },
+    "repos": [
+      "acme/web"
+    ]
+  },
+  "reply": {
+    "ok": true,
+    "data": {
+      "saved": {
+        "repos": [
+          {
+            "name": "acme/web"
+          }
+        ],
+        "profiles": {
+          "gh": {
+            "kind": "gh"
+          },
+          "nova": {
+            "kind": "forge",
+            "agent": "nova"
+          }
+        },
+        "orchestratorProfile": "gh",
+        "agents": {
+          "author": {
+            "profile": "gh",
+            "provider": "claude",
+            "model": "sonnet",
+            "effort": "high"
+          },
+          "reviewer": {
+            "profile": "nova",
+            "provider": "codex",
+            "model": "gpt-5-codex",
+            "effort": "high"
+          }
+        }
+      },
+      "engine": "notRunning"
+    }
+  }
+}

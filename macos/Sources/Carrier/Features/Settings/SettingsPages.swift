@@ -98,6 +98,15 @@ struct SettingsPages: View {
     }
 
     @ViewBuilder private var pageContent: some View {
+        // the pages of the Fleet group change `engine.json`: with none there is nothing to change, and the setup is what makes it
+        if page.group == .fleet, FleetModel.shared.state(state) == .notSet {
+            FleetNotSetUpView()
+        } else {
+            pageBody
+        }
+    }
+
+    @ViewBuilder private var pageBody: some View {
         switch page {
         case .server: ServerTabView(setup: setup)
         case .general: GeneralTabView()
@@ -111,7 +120,6 @@ struct SettingsPages: View {
         case .about: AboutTabView(updater: AppUpdater.shared)
         case .providers: ProvidersTabView(place: navigator.place, go: navigator.go, back: navigator.back, openRoles: { navigator.go(.roles) })
         case .servers: ServersTabView()
-        case .engine: EngineTabView(setup: setup)
         case .behavior: BehaviorTabView(go: navigator.go)
         case .watching: WatchingTabView(place: navigator.place, go: navigator.go, state: state, canReload: canReload, openRoles: { navigator.go(.roles) })
         case .roles: RolesTabView(place: navigator.place, go: navigator.go, state: state)

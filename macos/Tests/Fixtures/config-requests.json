@@ -3,6 +3,7 @@
     "addAccount",
     "addExtraReviewer",
     "addProject",
+    "createEngineConfig",
     "editAccount",
     "editBehavior",
     "editFailover",

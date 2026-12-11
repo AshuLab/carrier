@@ -193,7 +193,10 @@ extension FixtureServer {
                 var events = chatConversations[session]?.events ?? []
                 // a list entry's `fixtureReplies` says what comes after a message of those words (a stop, an error, a compaction), to see it arrive
                 let replies = (listed["fixtureReplies"] as? [String: [[String: Any]]])?[text] ?? []
-                for var event in [["kind": "user", "text": text]] + replies {
+                var said: [String: Any] = ["kind": "user", "text": text]
+                // the tags the message carried, as the host stores them
+                if let references = request?["references"] { said["references"] = references }
+                for var event in [said] + replies {
                     event["id"] = (events.last?["id"] as? Int ?? 0) + 1
                     event["at"] = Int(Date().timeIntervalSince1970 * 1000)
                     event["ago"] = nil

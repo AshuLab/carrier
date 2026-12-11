@@ -9,10 +9,12 @@ private func session(_ id: String, _ title: String, folder: String = "/p/app", a
 }
 
 @Test func aWordThatStartsWithTheSymbolAsksForItsList() {
-    #expect(referenceWord(in: "like #fix", cursor: 9) == ReferenceWord(kind: .session, range: NSRange(location: 5, length: 4), query: "fix"))
-    #expect(referenceWord(in: "@", cursor: 1) == ReferenceWord(kind: .agent, range: NSRange(location: 0, length: 1), query: ""))
+    #expect(referenceWord(in: "like @fix", cursor: 9) == ReferenceWord(range: NSRange(location: 5, length: 4), query: "fix"))
+    #expect(referenceWord(in: "@", cursor: 1) == ReferenceWord(range: NSRange(location: 0, length: 1), query: ""))
     #expect(referenceWord(in: "mail me@host", cursor: 12) == nil)
-    #expect(referenceWord(in: "#fix done", cursor: 9) == nil)
+    #expect(referenceWord(in: "@fix done", cursor: 9) == nil)
+    // `#` is no symbol of the box: an issue number is text
+    #expect(referenceWord(in: "see #1129", cursor: 9) == nil)
 }
 
 @Test func theSessionsOfThisRepositoryComeFirstAndMatchByTitleOrTheStartOfTheId() throws {
@@ -31,22 +33,24 @@ private func session(_ id: String, _ title: String, folder: String = "/p/app", a
 }
 
 @Test func aPickBecomesATagAndTheSendCarriesTheOnesTheTextStillNames() {
-    let fix = MessageReference.session("aaaa1", token: "#Fix")
-    let longer = MessageReference.session("bbbb2", token: "#Fix the bug")
+    let fix = MessageReference.session("aaaa1", token: "@Fix")
+    let longer = MessageReference.session("bbbb2", token: "@Fix the bug")
     let diego = MessageReference.agent("diego", token: "@diego")
-    let taken = inserting(longer, over: referenceWord(in: "see #fi", cursor: 7)!, in: "see #fi")
-    #expect(taken.text == "see #Fix the bug " && taken.cursor == 17)
-    let text = "@diego see #Fix the bug, not #Fixture"
+    let taken = inserting(longer, over: referenceWord(in: "see @fi", cursor: 7)!, in: "see @fi")
+    #expect(taken.text == "see @Fix the bug " && taken.cursor == 17)
+    let text = "@diego see @Fix the bug, not @Fixture"
     #expect(referenceSpans(in: text, among: [fix, longer, diego]).map(\.reference) == [diego, longer])
-    #expect(sentReferences(in: "#Fix and #Fix", picked: [fix, diego]) == [fix])
+    #expect(sentReferences(in: "@Fix and @Fix", picked: [fix, diego]) == [fix])
     // two sessions with one title keep two tags
-    #expect(referenceToken(.session, name: "Fix", target: "cccc3", among: [fix]) == "#Fix (cccc)")
-    #expect(referenceToken(.session, name: "Fix", target: "aaaa1", among: [fix]) == "#Fix")
+    #expect(referenceToken(name: "Fix", target: "cccc3", among: [fix]) == "@Fix (cccc)")
+    #expect(referenceToken(name: "Fix", target: "aaaa1", among: [fix]) == "@Fix")
+    // a session and an agent with one name keep two tags
+    #expect(referenceToken(name: "diego", target: "dddd4", among: [diego]) == "@diego (dddd)")
 }
 
 @Test func aReferenceGoesOnTheWireWithoutTheFieldsItDoesNotHave() throws {
-    let wire = try JSONSerialization.jsonObject(with: Data(referencesJSON([.session("a", token: "#A"), .agent("diego", token: "@diego", effort: "high")]).utf8)) as! [[String: String]]
-    #expect(wire == [["kind": "session", "token": "#A", "sessionId": "a"], ["kind": "agent", "token": "@diego", "agent": "diego", "effort": "high"]])
+    let wire = try JSONSerialization.jsonObject(with: Data(referencesJSON([.session("a", token: "@A"), .agent("diego", token: "@diego", effort: "high")]).utf8)) as! [[String: String]]
+    #expect(wire == [["kind": "session", "token": "@A", "sessionId": "a"], ["kind": "agent", "token": "@diego", "agent": "diego", "effort": "high"]])
 }
 
 @Test func anAgentsTagStartsOnItsDefaultsAndOffersTheLevelsOfTheChosenModel() {

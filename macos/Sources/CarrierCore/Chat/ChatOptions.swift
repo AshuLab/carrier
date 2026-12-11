@@ -146,7 +146,7 @@ public struct Unsent: Equatable, Sendable {
     public var files: [AttachedFile] = []
     /// The message held while the agent answers, which goes when the turn ends.
     public var queued: String?
-    /// What was picked from the `#` and `@` lists, which the draft or the queued message names.
+    /// What was picked from the `@` list, which the draft or the queued message names.
     public var references: [MessageReference] = []
 
     public init(files: [AttachedFile] = [], queued: String? = nil, references: [MessageReference] = []) {

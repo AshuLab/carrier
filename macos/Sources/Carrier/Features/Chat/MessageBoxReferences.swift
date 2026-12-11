@@ -2,7 +2,7 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// A row of the `#` or `@` list.
+/// A row of the `@` list.
 enum ReferenceRow: Identifiable {
     case session(SessionChoice)
     case agent(ChatAgent)
@@ -16,7 +16,7 @@ enum ReferenceRow: Identifiable {
 }
 
 extension MessageBox {
-    /// The `#` or `@` word under the caret; nil in a box that takes no references, and during a walk through the messages sent.
+    /// The `@` word under the caret; nil in a box that takes no references, and during a walk through the messages sent.
     var typedReference: ReferenceWord? {
         guard picked != nil, walk.walking == false, let word = referenceWord(in: text, cursor: cursor) else { return nil }
         // a word that is already a picked tag has nothing left to pick
@@ -24,21 +24,19 @@ extension MessageBox {
         return taken ? nil : word
     }
 
-    /// What that word leads to: the sessions of this repository first, then the others; or the agents that can take the work.
+    /// What that word leads to: the agents that can take the work, then the sessions of this repository, then the others.
     var referenceRows: [ReferenceRow] {
         guard catalog.available, let word = typedReference, closedWord != word else { return [] }
-        switch word.kind {
-        case .session: return sessionChoices(catalog.sessions, current: sessionId, folder: folder, query: word.query).prefix(50).map(ReferenceRow.session)
-        case .agent: return agentChoices(catalog.agents, query: word.query).map(ReferenceRow.agent)
-        }
+        return agentChoices(catalog.agents, query: word.query).map(ReferenceRow.agent)
+            + sessionChoices(catalog.sessions, current: sessionId, folder: folder, query: word.query).prefix(50).map(ReferenceRow.session)
     }
 
     var referenceList: some View {
         let rows = Array(referenceRows.enumerated())
         let sections: [(title: String, rows: [(offset: Int, element: ReferenceRow)])] = [
+            (Copy.chatReferenceAgents(), rows.filter { if case .agent = $0.element { true } else { false } }),
             (Copy.chatReferenceHere(), rows.filter { if case .session(let session) = $0.element { session.here } else { false } }),
             (Copy.chatReferenceElsewhere(), rows.filter { if case .session(let session) = $0.element { session.here == false } else { false } }),
-            (Copy.chatReferenceAgents(), rows.filter { if case .agent = $0.element { true } else { false } }),
         ].filter { $0.rows.isEmpty == false }
         return ScrollViewReader { proxy in
             ScrollView {
@@ -99,9 +97,9 @@ extension MessageBox {
         let reference: MessageReference
         switch row {
         case .session(let session):
-            reference = .session(session.id, token: referenceToken(.session, name: session.title, target: session.id, among: picked.wrappedValue))
+            reference = .session(session.id, token: referenceToken(name: session.title, target: session.id, among: picked.wrappedValue))
         case .agent(let agent):
-            reference = .agent(agent.name, token: referenceToken(.agent, name: agent.name, target: agent.name, among: picked.wrappedValue))
+            reference = .agent(agent.name, token: referenceToken(name: agent.name, target: agent.name, among: picked.wrappedValue))
             Task { await catalog.loadOffer(agent.name) }
         }
         picked.wrappedValue = picked.wrappedValue.filter { $0.token != reference.token } + [reference]

@@ -18,7 +18,7 @@ const textOf = (event: StoredEvent, status: Record<string, 'ok' | 'err'>) =>
 export const sessionRead = defineTool({
   name: 'session_read',
   description:
-    "Reads the stored events of this session, or of another when sessionId names it (one of its children, its parent, or a session the person named with # or this one created), oldest first. view 'messages' (default) lists what the person and the assistant said; 'activity' also lists each tool call as one line, with no output. Reasoning is never returned. " +
+    "Reads the stored events of this session, or of another when sessionId names it (one of its children, its parent, or a session the person named with @ or this one created), oldest first. view 'messages' (default) lists what the person and the assistant said; 'activity' also lists each tool call as one line, with no output. Reasoning is never returned. " +
     `A list holds at most limit events (1 to 100, default 40) after afterPosition (-1, the default, starts at the beginning); each event has a position, its id, and its text cut to ${LIST_TEXT} characters. ` +
     `Call again with afterPosition set to nextPosition until it is null. To read one event whole, pass its id as itemId: it answers ${PART} characters at a time with nextTextOffset, which you pass back as textOffset until it is null.`,
   access: 'readsAsSession',

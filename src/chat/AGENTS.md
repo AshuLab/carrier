@@ -26,7 +26,7 @@ Adding a `chat.json` field: [`src/config/AGENTS.md`](../config/AGENTS.md#adding-
   It opens with `child: true` (Allow and Deny only); its MCP token never gets `act`.
   `cancelChild` (`delegate_cancel`) closes the child's conversation, which frees its slot.
   Other sessions ([spec](../../docs/specs/sessions-an-agent-can-reach.md)): `send` and a plan take `references` (`references.ts`), what the text names beside its words; the stored message keeps the text and them, the agent gets words.
-  A session named with `#` joins the sender's `reaches` column, which is what `related` (so `session_read`), `sendToSession` and `stopSession` check (ADR 0070); one not in it answers as unknown.
+  A session named with `@` joins the sender's `reaches` column, which is what `related` (so `session_read`), `sendToSession` and `stopSession` check (ADR 0070); one not in it answers as unknown.
   `createSession`, `sendToSession` and `stopSession` need a turn the person's message opened (`Turn.byPerson`), so a session driven by another drives none (ADR 0071).
   A created session is a user session through `openPlan`, with `createdBySessionId`; `tellCreator` leaves a notice in the creator when its first turn ends or its preparation fails.
   A message from a session with less permission reopens the receiver lowered and keeps its options in `ownOptions` (`reopenWith`: a live change would leave Codex's session allowances above the lower sandbox, [research](../../docs/research/allowances-after-lowering-a-session.md)); the person's next `send` reopens it with its own.
@@ -36,7 +36,7 @@ Adding a `chat.json` field: [`src/config/AGENTS.md`](../config/AGENTS.md#adding-
 - `text-generator.ts`, `title-prompt.ts`: the text-generator port (`realTextGenerator`, `FakeTextGenerator` in `fake.ts`) and the title prompt.
 - `session-data.ts`, `pull-requests.ts`: the `diff` and `pr` of a `list` row, read in a background sweep ([spec](../../docs/specs/chat-host.md)).
 - `plan.ts`: the plan's request schema and step types.
-- `references.ts`: the `#` and `@` references of a message and the words the agent gets for them.
+- `references.ts`: the `@` references of a message (a session or an agent) and the words the agent gets for them.
 - `shell.ts`: the port a project's actions run through (`realShell`: its own process group, SIGKILL after 3 s); `FakeShell` in `fake.ts`, and no test runs a real command.
 - `runner.ts`: the chat runner port, with `fake.ts` its test double; `claude.ts`, `codex.ts`, `agy.ts`: the Claude, Codex, Antigravity adapters.
   Codex's `usageLimitExceeded` (not retried) is an `error` with `reason: 'usage_limit'` before `turn_end`; `resetsAt` is from `account/rateLimits/read`, else `resetText`.

@@ -113,7 +113,7 @@ public struct ChatEvent: Codable, Equatable {
     public var providerTurnId: String?
     /// True on a `turn_end` a fork can be cut at; nil otherwise.
     public var forkable: Bool?
-    /// What a `user` message names beside its words (`#` and `@`).
+    /// What a `user` message names beside its words (its `@` tags).
     public var references: [MessageReference]?
     /// Set on a `user` message another session sent: who, with the title it had then.
     public var from: SentFrom?

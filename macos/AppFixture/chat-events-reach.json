@@ -6,11 +6,11 @@
       "at": 0,
       "ago": 900000,
       "kind": "user",
-      "text": "Look at how we did it in #Markdown and ask @codex to review it. Which sessions are working?",
+      "text": "Look at how we did it in @Markdown and ask @codex to review it. Which sessions are working?",
       "references": [
         {
           "kind": "session",
-          "token": "#Markdown",
+          "token": "@Markdown",
           "sessionId": "b4000000-0000-4000-8000-000000000008"
         },
         {

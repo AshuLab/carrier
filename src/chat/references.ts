@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-// What a message of the person names beside its words: another session (`#`) or an agent (`@`). The app sends it as data, with the token
+// What a message of the person names beside its words: another session or an agent, each after an `@`. The app sends it as data, with the token
 // it wrote in the text, and the host never parses one out of the words (docs/specs/sessions-an-agent-can-reach.md).
 
 const token = z.string().min(2).max(300);
@@ -18,7 +18,7 @@ export type Reference = z.infer<typeof references>[number];
 const escaped = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /**
- * The message as the agent gets it: each token replaced by words that say what it names, with no leading `@` or `#`, so that no harness reads one as a file
+ * The message as the agent gets it: each token replaced by words that say what it names, with no leading `@`, so that no harness reads one as a file
  * mention or a shortcut of its own. One pass, longest token first: neither a title nor a token that begins like another is replaced twice.
  */
 export function wordsFor(text: string, refs: Reference[], titleOf: (sessionId: string) => string): string {

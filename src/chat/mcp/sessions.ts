@@ -12,8 +12,8 @@ export const sessionsList = defineTool({
   name: 'sessions',
   description:
     'Lists the person\'s other sessions, the most recently active first, each with its id, title, repository, agent, state (idle, working, waiting_approval or preparing) and reachable. ' +
-    'You can read (session_read), write to (session_send) and stop (session_stop) only a reachable one: one the person named with # in this conversation, or one you created. ' +
-    'To reach another, ask the person to name it with #.',
+    'You can read (session_read), write to (session_send) and stop (session_stop) only a reachable one: one the person named with @ in this conversation, or one you created. ' +
+    'To reach another, ask the person to name it with @.',
   access: 'readsAsSession',
   input: z.strictObject({}),
   handler: (_args, { sessionId, sessions }) => ({ sessions: sessions.listSessions(sessionId) }),

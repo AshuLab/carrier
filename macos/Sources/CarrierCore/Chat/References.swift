@@ -1,7 +1,7 @@
 import Foundation
 import Observation
 
-// What a message names beside its words: another session (`#`) or the agent that does the work (`@`). The box writes a token in the text
+// What a message names beside its words, after an `@`: another session or the agent that does the work (files may come after). The box writes a token in the text
 // and keeps what it stands for beside it; the send carries both, and the host never reads one out of the words
 // (docs/specs/sessions-an-agent-can-reach.md).
 
@@ -26,9 +26,8 @@ public struct MessageReference: Codable, Equatable, Hashable, Sendable {
     public var target: String { sessionId ?? agent ?? "" }
 }
 
-/// The word under the caret when it starts with `#` or `@`: its range (UTF-16) and what is typed after the symbol.
+/// The word under the caret when it starts with `@`: its range (UTF-16) and what is typed after the symbol.
 public struct ReferenceWord: Equatable {
-    public let kind: MessageReference.Kind
     public let range: NSRange
     public let query: String
 }
@@ -44,17 +43,11 @@ public func referenceWord(in text: String, cursor: Int) -> ReferenceWord? {
     while start > 0, isBlank(ns.character(at: start - 1)) == false { start -= 1 }
     var end = cursor
     while end < ns.length, isBlank(ns.character(at: end)) == false { end += 1 }
-    guard start < cursor else { return nil }
-    let kind: MessageReference.Kind
-    switch ns.character(at: start) {
-    case 0x23: kind = .session
-    case 0x40: kind = .agent
-    default: return nil
-    }
-    return ReferenceWord(kind: kind, range: NSRange(location: start, length: end - start), query: ns.substring(with: NSRange(location: start + 1, length: cursor - start - 1)))
+    guard start < cursor, ns.character(at: start) == 0x40 else { return nil }
+    return ReferenceWord(range: NSRange(location: start, length: end - start), query: ns.substring(with: NSRange(location: start + 1, length: cursor - start - 1)))
 }
 
-/// A session the `#` list offers.
+/// A session the `@` list offers.
 public struct SessionChoice: Equatable, Identifiable {
     public let id: String
     public let title: String
@@ -68,7 +61,7 @@ public struct SessionChoice: Equatable, Identifiable {
     public var shortId: String { String(id.prefix(4)) }
 }
 
-/// The sessions a typed `#` leads to, by title or the start of the id: those of this repository first, each group the last active first.
+/// The sessions a typed `@` leads to, by title or the start of the id: those of this repository first, each group the last active first.
 /// Not the session being written, nor an archived or child one.
 public func sessionChoices(_ sessions: [ChatSession], current: String?, folder: String?, query: String) -> [SessionChoice] {
     let needle = query.lowercased()
@@ -91,9 +84,9 @@ public func agentChoices(_ agents: [ChatAgent], query: String) -> [ChatAgent] {
     return agents.filter { $0.found && $0.harness != "agy" && (needle.isEmpty || $0.name.lowercased().contains(needle)) }
 }
 
-/// The token a picked target gets: its symbol and name, and the start of its id when another target already has that token.
-public func referenceToken(_ kind: MessageReference.Kind, name: String, target: String, among picked: [MessageReference]) -> String {
-    let token = (kind == .session ? "#" : "@") + name.replacingOccurrences(of: "\n", with: " ")
+/// The token a picked target gets: `@` and its name, and the start of its id when another target already has that token.
+public func referenceToken(name: String, target: String, among picked: [MessageReference]) -> String {
+    let token = "@" + name.replacingOccurrences(of: "\n", with: " ")
     return picked.contains { $0.token == token && $0.target != target } ? "\(token) (\(target.prefix(4)))" : token
 }
 
@@ -165,7 +158,7 @@ public struct AgentTuning: Equatable {
 @MainActor @Observable public final class ReferenceCatalog {
     public static let shared = ReferenceCatalog(host: SocketChatHost())
 
-    /// Whether the host takes references; with one that does not, the box has no `#` or `@` list.
+    /// Whether the host takes references; with one that does not, the box has no `@` list.
     public private(set) var available = false
     public private(set) var sessions: [ChatSession] = []
     public private(set) var agents: [ChatAgent] = []

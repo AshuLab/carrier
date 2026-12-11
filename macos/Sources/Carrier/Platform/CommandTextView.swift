@@ -25,7 +25,7 @@ struct CommandTextView: NSViewRepresentable {
     var minLines: Int
     var maxLines = 10
     var commands: [ChatCommand]
-    /// The references picked from the `#` and `@` lists: each token of the text that names one is its pill.
+    /// The references picked from the `@` list: each token of the text that names one is its pill.
     var pills: [ReferencePill] = []
     /// A click on an agent's pill, and where the pill is in this view.
     var onPill: (ReferencePill, CGRect) -> Void = { _, _ in }

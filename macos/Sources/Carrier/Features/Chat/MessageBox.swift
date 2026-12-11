@@ -25,9 +25,9 @@ struct MessageBox<Selects: View>: View {
     var focus: Binding<Bool>
     /// What the person can invoke by typing a slash and its name (skills and the provider's own commands); empty when there is none to list.
     var commands: [ChatCommand] = []
-    /// What was picked from the `#` and `@` lists; nil for a box that takes none.
+    /// What was picked from the `@` list; nil for a box that takes none.
     var picked: Binding<[MessageReference]>?
-    /// The session being written, which the `#` list leaves out, and its repository's folder, whose sessions it lists first.
+    /// The session being written, which the `@` list leaves out, and its repository's folder, whose sessions it lists first.
     var sessionId: String?
     var folder: String?
     var catalog = ReferenceCatalog.shared
@@ -114,7 +114,7 @@ struct MessageBox<Selects: View>: View {
             if let tuning { tuningPanel(token: tuning.token) }
         }
         // the lists are read when one is first asked for, and again each time: sessions come and go
-        .task(id: word?.kind) {
+        .task(id: word != nil) {
             if word != nil { await catalog.load() }
         }
         // a draft that comes back with tags needs their titles and defaults
@@ -251,7 +251,7 @@ struct MessageBox<Selects: View>: View {
 
     /// The keys of the text that mean something to the list while it is open; Enter takes the marked row, or sends.
     private func handle(_ key: CommandTextView.Key) -> Bool {
-        // one list at a time: a word starts with `/`, `#` or `@`
+        // one list at a time: a word starts with `/` or `@`
         let references = referenceRows
         let count = matches.count + references.count
         func takeMarked() {

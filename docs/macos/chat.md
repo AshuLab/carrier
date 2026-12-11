@@ -124,7 +124,7 @@ Under `--fixture` the session "Reaching other sessions" has every one of these l
 
 ### What is left in the box
 
-What is in a session's box and not sent is still there when the person comes back to the session: the text (with the long pasted texts in it), the dropped files and the message held while a turn is open (`ConversationModel.draft`, `files` and `queued`, kept in `OptionsMemory` as `Unsent`, in memory only like the text; deleting the session forgets them, archiving it does not).
+What is in a session's box and not sent is still there when the person comes back to the session: the text (with the long pasted texts in it, and the `@` tags it names), the dropped files and the message held while a turn is open (`ConversationModel.draft`, `files` and `queued`, kept in `OptionsMemory` as `Unsent`, in memory only like the text; deleting the session forgets them, archiving it does not).
 A message sent while only subagents run goes at once, and one held goes as soon as the turn ends (the subagents may still run), which the poll sees when the session is open again; a poll that ends after its view went away does not send it, so the next view's model is the only one that does.
 The held message carries its files as paths under `chat/pending`, which the host sweeps after a day: one held for longer than that goes with a path that no longer exists (the chips in the box are copied again before they are sent, the held text is not).
 
@@ -147,6 +147,18 @@ A click shows the file in Finder (a folder, in a click on a folder, is opened). 
 ### Code in what the person writes
 
 A `code span` between backticks (`codeSpans(in:)`, the same reading as the agent's messages) is drawn as code in both places. In the box it keeps its backticks, since the text is the plain text the person is writing, and gets the code font, the code colour and the rounded box (`PillTextView.styleCode`, run on each change of the text and of the caret). The backticks show while the caret is in the span or touches it, as the person types the closing one, and otherwise are invisible and as narrow as the air at the end of the box; a backtick deleted takes the look with it. In the bubble of a sent message (`SentMessageText`) it loses the backticks and sits on the box the agent's own code has. Nothing else of Markdown is read in a sent message: a `*` is a `*`; a command inside a span is only code. The bubble is as wide as its text (`MarkdownText(hugs:)`), and a copy has the code and the `/name` of each pill.
+
+### Drafts
+
+One button beside the microphone, or ⌘S, does both things (`PromptDraftButton`).
+With a message in the box (text, its pasted cards included, or files) it puts it aside as a draft and empties the box; the `@` tags its text still names are kept with it and come back as tags.
+With the box empty it opens the list of drafts, newest first: a click brings one back and takes it out of the list; the bin deletes one.
+A small badge on the button, in a faint accent, says how many drafts there are.
+It is one list for the whole app, the box of a new session included, and it is kept between runs (`PromptDrafts`, in the app's user defaults).
+A draft keeps its own copy of each attached file in `app/state/drafts`, because the host sweeps `chat/pending` after a day and deletes a session's files with the session; taking the draft copies it back into `chat/pending`, and the drafts' copy stays when the original no longer exists.
+When a file of the box cannot be kept, nothing is saved: the box stays as it is, the file's chip says why and the Mac beeps.
+Files that are in the box as an `Attached files:` block of the text (a refused send, a queued message taken back to edit) become files of the draft.
+While a dictation is under way, the button and ⌘S only end it, as Enter does.
 
 ### The messages sent, with Up and Down
 

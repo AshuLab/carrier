@@ -153,6 +153,38 @@ public func messageWithAttachments(_ text: String, files: [AttachedFile]) -> Str
     return text + "\n\n" + attachmentsHeading + "\n" + lines.joined(separator: "\n")
 }
 
+/// `text` without the lines of its blocks of attached files, wherever they are, and the paths they listed: a message that came back to the
+/// box can have more text after its block. A line whose path `isThere` refuses stays as text, under its heading, so nothing of it is lost.
+/// What is inside a pasted text or a block of code is not read.
+public func extractAttachments(_ text: String, isThere: (String) -> Bool) -> (text: String, paths: [String]) {
+    let lines = text.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
+    let fenced = pastedBlocks(in: text).map(\.range) + codeBlocks(in: text).map(\.range)
+    // where each line starts, in UTF-16 units
+    let starts = lines.reduce(into: [0]) { $0.append($0[$0.count - 1] + $1.utf16.count + 1) }
+    var kept: [String] = []
+    var paths: [String] = []
+    var index = 0
+    while index < lines.count {
+        let heads = lines[index] == attachmentsHeading && fenced.contains { NSLocationInRange(starts[index], $0) } == false
+        let block = heads ? lines[(index + 1)...].prefix { $0.hasPrefix("- /") }.map { String($0.dropFirst(2)) } : []
+        let found = block.filter(isThere)
+        if found.isEmpty {
+            kept.append(lines[index])
+            index += 1
+            continue
+        }
+        paths += found
+        let left = block.filter { found.contains($0) == false }
+        if left.isEmpty {
+            if kept.last?.isEmpty == true { kept.removeLast() }
+        } else {
+            kept += [attachmentsHeading] + left.map { "- " + $0 }
+        }
+        index += block.count + 1
+    }
+    return paths.isEmpty ? (text, []) : (kept.joined(separator: "\n"), paths)
+}
+
 /// The message as the person wrote it and the paths of the files that came with it; the text itself when it ends with no such block.
 public func splitAttachments(_ text: String) -> (text: String, paths: [String]) {
     let marker = "\n\n" + attachmentsHeading + "\n"

@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- Drafts: ⌘S in the message box puts what you wrote (with its pasted texts and files) aside and empties the box. With the box empty, the same button brings one back, in any session, even after reopening the app.
 - Type `@` in the message box to name an agent or another session: the agent can then read that session, or hand the work to that account with the model and reasoning you pick on its tag.
 - The chat MCP tool `history` is now `session_read`, next to the other tools that reach sessions.
 - Settings > Providers sets the model and reasoning an account starts with.

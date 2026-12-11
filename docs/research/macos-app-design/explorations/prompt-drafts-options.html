@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Prompt drafts — options</title>
+<link rel="stylesheet" href="shared.css">
+<style>
+.d-win{height:660px}
+.d-side-t{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--faint);margin:12px 8px 4px}
+.d-sess{padding:7px 10px;border-radius:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.d-sess.on{background:var(--sel)}
+.d-feed{flex:1;min-height:0;overflow:hidden;padding:10px 40px;display:flex;flex-direction:column;gap:14px;justify-content:flex-end}
+.d-me{align-self:flex-end;background:var(--sel);padding:9px 14px;border-radius:16px;max-width:70%}
+.d-ai{color:var(--dim);max-width:80%}
+.d-foot{padding:10px 40px 18px;position:relative}
+.d-box{background:rgba(0,0,0,.22);border-radius:20px;padding:12px 14px 10px;box-shadow:0 0 0 .5px var(--line) inset}
+body.light .d-box{background:rgba(0,0,0,.05)}
+.d-box textarea{width:100%;height:46px;border:0;background:none;color:var(--text);font:14px/1.45 var(--font);resize:none;outline:0}
+.d-files{display:flex;gap:8px;flex-wrap:wrap}
+.d-files:not(:empty){margin-bottom:10px}
+.d-file{display:flex;gap:7px;align-items:center;background:var(--card2);border-radius:10px;padding:4px 10px 4px 4px;font-size:12px}
+.d-img{width:26px;height:26px;border-radius:7px;flex:none;display:inline-block}
+.d-tools{display:flex;gap:6px;align-items:center}
+.d-btn{border:0;background:none;color:var(--dim);font:inherit;cursor:pointer;height:32px;min-width:32px;border-radius:99px;display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:0 8px}
+.d-btn:hover,.d-btn.on{background:var(--card2);color:var(--text)}
+.d-btn:disabled{opacity:.3;cursor:default;background:none}
+.d-send{background:var(--blue);color:#fff;border:0;width:32px;height:32px;border-radius:50%;font-size:16px}
+.d-pop{position:absolute;right:56px;bottom:68px;width:380px;max-height:340px;overflow:auto;background:var(--bg);border-radius:16px;box-shadow:var(--shadow);padding:6px;z-index:10}
+.d-pop-t{display:flex;justify-content:space-between;padding:6px 10px 4px;font-size:11px;font-weight:600;color:var(--faint);text-transform:uppercase}
+.d-item{display:flex;gap:8px;align-items:flex-start;padding:8px 10px;border-radius:10px;cursor:pointer}
+.d-item:hover{background:var(--card2)}
+.d-item>div{flex:1;min-width:0}
+.d-item p{margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.d-meta{display:flex;gap:5px;align-items:center;margin-top:5px;font-size:11.5px;color:var(--faint)}
+.d-meta .d-img{width:18px;height:18px;border-radius:5px}
+.d-x{border:0;background:none;color:var(--faint);cursor:pointer;font-size:15px;line-height:1;opacity:0}
+.d-item:hover .d-x,.d-x:focus{opacity:1}
+.d-x:hover{color:var(--red)}
+.d-shelf{display:flex;gap:8px;overflow-x:auto;margin-bottom:8px}
+.d-shelf .d-item{width:230px;flex:none;background:var(--card);border-radius:14px;box-shadow:0 0 0 .5px var(--line) inset;font-size:12px}
+.d-shelf p{-webkit-line-clamp:1}
+.d-sidedrafts .d-item{padding:6px 10px;font-size:12px}
+.d-sidedrafts p{-webkit-line-clamp:1}
+.d-sidedrafts{max-height:250px;overflow:auto}
+.d-hide{display:none!important}
+</style></head>
+<body>
+<h1>Prompt drafts — where they live</h1>
+<p class="sub">The same behaviour in the three: <b>⌘S</b> (or the save button) puts text and files aside and empties the box. Click a draft to bring it back; if the box has something, that becomes a draft. One list for the whole app. It works: type, save, restore.</p>
+<div class="bar">
+  <button class="tab" data-v="a">A · Button in the box</button>
+  <button class="tab" data-v="b">B · Shelf over the box</button>
+  <button class="tab" data-v="c">C · Sidebar section</button>
+  <span class="sp"></span>
+  <button class="tog" id="reset">Reset</button>
+  <button class="tog" id="light">Light / dark</button>
+</div>
+
+<div class="win d-win">
+  <div class="lights"><i></i><i></i><i></i></div>
+  <div class="side">
+    <div id="sidedrafts"></div>
+    <div class="d-side-t">Sessions</div>
+    <div class="d-sess on">Fix the update pill</div>
+    <div class="d-sess">Dictation on long audio</div>
+    <div class="d-sess">Terminal tab groups</div>
+    <div class="d-sess">Release 0.9</div>
+  </div>
+  <div class="main">
+    <div class="tb"><h2>Fix the update pill</h2></div>
+    <div class="d-feed">
+      <div class="d-me">The update pill flickers when the download ends.</div>
+      <div class="d-ai">Found it: the progress view is rebuilt when the state changes to ready. I'm keeping one view and animating between both states.</div>
+    </div>
+    <div class="d-foot">
+      <div id="shelf"></div>
+      <div id="pop"></div>
+      <div class="d-box">
+        <div class="d-files" id="files"></div>
+        <textarea id="text" placeholder="Message the agent…"></textarea>
+        <div class="d-tools">
+          <span class="chip">Opus · High</span>
+          <span class="sp"></span>
+          <button class="d-btn" id="list" title="Drafts"></button>
+          <button class="d-btn" id="save" title="Save as draft  ⌘S" aria-label="Save as draft"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2h8v12l-4-3-4 3z"/></svg></button>
+          <button class="d-btn" title="Dictate" aria-label="Dictate"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><rect x="6" y="2" width="4" height="8" rx="2"/><path d="M3.5 8a4.5 4.5 0 0 0 9 0M8 12.5V14"/></svg></button>
+          <button class="d-send" aria-label="Send">↑</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="pros" id="pros"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const img = (name, a, b) => ({ name, bg: `linear-gradient(135deg,${a},${b})` });
+const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const empty = d => d.text.trim() === '' && d.files.length === 0;
+const notes = {
+  a: ['Quiet: no height taken, a count beside the save button, the list in a popover (like the context ring). Same place in a new session.', 'You have to remember they are there; only the count says so.'],
+  b: ['Always in sight, one click to bring one back.', 'Takes height from the conversation, and competes with approvals and the queued message, which also sit over the box.'],
+  c: ['Room for many; reads as a global list, which it is.', 'The sidebar is already busy, the list is far from where you write, and it is gone with the sidebar closed.'],
+};
+let variant = location.hash[1] in notes ? location.hash[1] : 'a';
+let open = location.hash.endsWith('open');
+let box, drafts;
+
+function reset() {
+  box = { text: 'The sidebar jumps when I rename a session, see the two screenshots. Check if it is the same layout bug as before.', files: [img('before.png', '#bf5af2', '#0a84ff'), img('after.png', '#ff9f0a', '#ff453a')] };
+  drafts = [
+    { text: 'Add an export button to the usage page: CSV with one row per day and account.', files: [], when: '2 h ago', from: 'Release 0.9' },
+    { text: 'This is how the empty state should look.', files: [img('empty.png', '#30d158', '#0a84ff')], when: 'yesterday', from: 'Terminal tab groups' },
+  ];
+  render();
+}
+
+const current = () => ({ ...box, when: 'just now', from: 'Fix the update pill' });
+function save() {
+  if (empty(box)) return;
+  drafts.unshift(current());
+  box = { text: '', files: [] };
+  render();
+}
+function use(i) {
+  const [draft] = drafts.splice(i, 1);
+  if (empty(box) === false) drafts.unshift(current());
+  box = draft;
+  open = false;
+  render();
+  $('text').focus();
+}
+
+const item = (d, i) => `<div class="d-item" data-use="${i}" tabindex="0"><div><p>${esc(d.text || d.files.map(f => f.name).join(', '))}</p>
+  <div class="d-meta">${d.files.map(f => `<i class="d-img" style="background:${f.bg}"></i>`).join('')}<span>${d.from} · ${d.when}</span></div></div>
+  <button class="d-x" data-del="${i}" aria-label="Delete draft">×</button></div>`;
+
+function render() {
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.dataset.v === variant));
+  $('text').value = box.text;
+  $('files').innerHTML = box.files.map(f => `<span class="d-file"><i class="d-img" style="background:${f.bg}"></i>${f.name}</span>`).join('');
+  $('save').disabled = empty(box);
+  const any = drafts.length > 0;
+  $('list').classList.toggle('d-hide', variant !== 'a' || any === false);
+  $('list').classList.toggle('on', open);
+  $('list').textContent = `Drafts ${drafts.length}`;
+  $('pop').innerHTML = variant === 'a' && open && any ? `<div class="d-pop"><div class="d-pop-t"><span>Drafts</span><span>⌘S saves</span></div>${drafts.map(item).join('')}</div>` : '';
+  $('shelf').innerHTML = variant === 'b' && any ? `<div class="d-shelf">${drafts.map(item).join('')}</div>` : '';
+  $('sidedrafts').innerHTML = variant === 'c' && any ? `<div class="d-side-t">Drafts</div><div class="d-sidedrafts">${drafts.map(item).join('')}</div>` : '';
+  $('pros').innerHTML = `<div><b>For</b>${notes[variant][0]}</div><div><b>Against</b>${notes[variant][1]}</div>`;
+}
+
+document.addEventListener('click', e => {
+  const del = e.target.closest('[data-del]'), pick = e.target.closest('[data-use]'), tab = e.target.closest('[data-v]');
+  if (del) { drafts.splice(+del.dataset.del, 1); render(); }
+  else if (pick) use(+pick.dataset.use);
+  else if (tab) { variant = tab.dataset.v; open = false; render(); }
+  else if (e.target.closest('#list')) { open = open === false; render(); }
+  else if (open && e.target.closest('.d-pop') === null) { open = false; render(); }
+});
+document.addEventListener('keydown', e => {
+  if ((e.metaKey || e.ctrlKey) && e.key === 's') { e.preventDefault(); save(); }
+  if (e.key === 'Escape' && open) { open = false; render(); }
+  if (e.key === 'Enter' && e.target.dataset.use) use(+e.target.dataset.use);
+});
+$('text').addEventListener('input', e => { box.text = e.target.value; $('save').disabled = empty(box); });
+$('save').addEventListener('click', save);
+$('reset').addEventListener('click', reset);
+$('light').addEventListener('click', () => document.body.classList.toggle('light'));
+reset();
+</script>
+</body></html>

@@ -11,6 +11,7 @@ struct MessageBox<Selects: View>: View {
     @Environment(\.colorScheme) private var scheme
     @Environment(\.textScale) private var textScale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.promptDraftOrigin) var draftOrigin
     @Binding var text: String
     /// The files dropped on the box, which go with the next message as paths under it: the session's, so they are still there when the person comes back to it.
     /// The long texts pasted into it are in `text`, cards in the place they were pasted.
@@ -85,7 +86,7 @@ struct MessageBox<Selects: View>: View {
     private var dictationPresentation: DictationPresentation? { dictation.presentation(for: dictationOwner) }
 
     /// Whether Send may send: not while a dictation listens.
-    private var sendAllowed: Bool { dictationPresentation?.sendEnabled ?? true }
+    var sendAllowed: Bool { dictationPresentation?.sendEnabled ?? true }
 
     /// The word under the caret, while it is a slash and what is typed of a name.
     /// None while a walk through the messages sent is under way: a message that ends in a slash word would open the list under the caret, and Up and Down would move its marker and not the walk.
@@ -158,6 +159,7 @@ struct MessageBox<Selects: View>: View {
                         }
                         .layoutPriority(-1)
                     }
+                    PromptDraftButton(holdsMessage: content.isEmpty == false, save: saveDraft, use: useDraft)
                     if let meter { meter }
                     if let presentation = dictationPresentation {
                         DictationButton(presentation: presentation, level: dictation.level, action: dictate)

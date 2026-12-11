@@ -3818,6 +3818,18 @@ public enum Copy {
         String(localized: "chatRecallOldest", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func chatDraftsTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatDraftsTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatDraftSave(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatDraftSave", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatDraftDelete(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatDraftDelete", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func chatDiffShowLess(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "chatDiffShowLess", bundle: bundle ?? carrierResources, locale: locale)
     }

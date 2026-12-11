@@ -59,6 +59,8 @@ A status that names a later record means that record changed part or all of this
 - [0036](sessions/0036-a-session-delegates-in-every-mode-and-a-child-runs-at-its-parents-permission-level.md) - A session delegates in every mode, and a child runs at its parent's permission level (accepted)
 - [0056](sessions/0056-a-session-is-working-only-while-the-model-acts-and-a-background-process-does-not-hold-it.md) - A session is working only while the model acts, and a background process does not hold it (proposed)
 - [0068](sessions/0068-a-fork-starts-from-the-end-of-a-turn-and-brings-the-files-of-that-turn-from-a-snapshot-kept-in-git.md) - A fork starts from the end of a turn and brings the files of that turn from a snapshot kept in git (proposed)
+- [0069](sessions/0069-an-agent-reaches-another-session-only-when-the-person-named-it.md) - An agent reaches another session only when the person named it (proposed)
+- [0070](sessions/0070-a-session-an-agent-drives-never-does-more-than-the-agent-could.md) - A session an agent drives never does more than the agent could (proposed)
 
 ## projects
 

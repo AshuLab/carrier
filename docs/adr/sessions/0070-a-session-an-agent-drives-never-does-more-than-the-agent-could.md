@@ -1,0 +1,35 @@
+# 0070 - A session an agent drives never does more than the agent could
+
+- Status: proposed
+- Date: 2026-12-11
+
+## Context
+
+The chat MCP is about to create user sessions and send messages to existing ones.
+[0036](0036-a-session-delegates-in-every-mode-and-a-child-runs-at-its-parents-permission-level.md) keeps a child at or under its parent's permission level, and a child never delegates.
+A user session is not a child, so without a rule a session that only reads could ask one in `auto` to write for it, and two sessions could keep writing to each other with nobody there.
+
+## Decision
+
+A session created through the chat MCP has the permission level of the session that created it.
+A message sent through the chat MCP runs the turn it starts at the lower of the sender's level and the receiver's, and the receiver has its own back when the person next writes to it.
+Only a turn that a message of the person started may create a session, send a message or stop one.
+A session that ends its task leaves a notice in its creator's transcript and starts no turn there.
+
+## Alternatives considered
+
+The receiver runs at its own level.
+It is the simplest, and it turns any session in a broader mode into a way around the sender's.
+
+Refusing a message to a session with a broader level.
+It needs no change of mode, and it makes a session in `default` unable to write to most of the others.
+
+A limit on the length of a chain of messages, or on the number of sessions.
+A limit still lets agents work with nobody having asked, and the number is a guess.
+
+## Consequences
+
+A session cannot report back by writing to its creator: the notice and the person are the way.
+The host changes the permission of a session for one turn and has to restore it, also when the turn fails or the host restarts.
+What the person already allowed in the receiver may outlive the lower level, which is open in [the spec](../../specs/sessions-an-agent-can-reach.md).
+Antigravity has no permission levels, so its sessions cannot be created or driven this way.

@@ -1,0 +1,199 @@
+# An agent can reach other sessions
+
+Status: spec
+
+## Problem
+
+The owner has many chat sessions, and each one is closed to the others.
+To reuse how something was solved, they find that session, read it and copy the answer by hand.
+To start another piece of work, see how one is going, tell it something or stop it, they leave the conversation they are in.
+The agent of the session could do all of it for them, and the chat MCP only lets it see itself, its parent and its children ([0033](../adr/sessions/0033-an-agent-delegates-to-another-agent-through-child-sessions-and-every-delegation-asks-the-person.md)).
+
+Delegation has its own gaps.
+`agents` lists each agent's reasoning efforts and `delegate_start` takes none of them.
+A child cannot be cancelled, so one that hangs holds one of the four places.
+A parent that lost its children's ids has no way to list them.
+`capabilities` and `agents` both list the agents.
+And asking for a delegation means writing the agent's name, model and effort in prose.
+
+We know it is solved when the person can write "look at how we fixed it in `#that-session`" and the agent reads it; can ask the agent to open a session, say how the others are going, write to one or stop one; and can hand a task to an account by typing `@` and picking it.
+
+## Solution
+
+There are two symbols in the composer and a set of tools in the chat MCP.
+`#` names a session, `@` names who does the work, and `/` stays for commands.
+[The prototype](../research/macos-app-design/explorations/sessions-an-agent-can-reach.html) is the design source for the two lists, the tags and the lines of the transcript; its replies are made up.
+
+### `#` names a session
+
+Typing `#` lists the other sessions, those of the same repository first ("In this repository", then "Other repositories").
+A row has a session icon with its state in the corner, the title, the repository, the short id and how long ago it was active.
+Typing after the `#` filters by title or by the start of the id.
+Up and Down move, Enter or Tab picks, Escape closes.
+With no match there is no list, so an issue number such as `#1129` stays as text.
+
+The pick puts a **session reference** in the message: a tag with the session icon and the title.
+It holds the session's id and shows its current title, because titles change and repeat.
+In the transcript, clicking it opens that session.
+
+### The `#` is the key
+
+The agent reads, writes to or stops a session only when the person named it with `#` in this conversation, or when this session created it ([0069](../adr/sessions/0069-an-agent-reaches-another-session-only-when-the-person-named-it.md)).
+The access lasts for the rest of the conversation.
+The list of sessions with their titles and states is always visible to the agent, so it can find one by title and ask the person to name it.
+The host enforces this, so "only when I ask" does not rest on the agent obeying.
+
+### `@` names an account
+
+Typing `@` lists the configured chat agents that can take a delegation.
+When `chat.json` lists none, those are the accounts of `providers.json`, so an account named `diego` is `@diego`.
+Each row has the icon and color the person gave the account, its name and its harness.
+
+The pick puts a tag in the message with the account's mark, its name, and the model and effort it will run with, for example "diego, Sonnet, high".
+The tag always starts with the account's default, never with what was picked last time.
+Clicking the tag opens a small panel with the models and the efforts that agent lists, and changes them for that message only.
+An agent with no efforts says so in the panel.
+
+With the tag, "review this change" delegates to that agent, and "open a session and do X" creates the session on it.
+
+### The default model and effort of an account
+
+An account already has a default `model` in `providers.json`, and it gains a default `effort`.
+A chat session or a delegation on an agent takes the model and effort of the call when it names them, else the agent's own in `chat.json`, else the account's, else the harness's.
+Today the chat does not read the account's `model` at all, and this changes that.
+Settings > Providers lets the person choose both for each account.
+
+### The chat MCP creates and drives sessions
+
+The agent can list the sessions with their states, read a reachable one, create one, write to a reachable one and stop it.
+
+A **created session** is a user session and not a child: it is in the sidebar and the person can go on with it.
+It starts in the same repository in its own worktree, or in the same folder when that is not a repository, on the creator's agent unless the person named another.
+At most four sessions that a session created can be working at once.
+
+A **message** to another session shows there with "sent from" and a reference to the sender.
+One that is closed is resumed first.
+One that is working, preparing or waiting for an approval refuses it, and the person decides whether to stop it.
+
+**Stop** ends the turn that is running and leaves the conversation as it is.
+
+When a created session ends its first task, a **notice** appears in the creator's transcript with a reference to it and how it ended.
+No turn starts there.
+
+### Permissions
+
+An agent never gets more than its own permission through another session ([0070](../adr/sessions/0070-a-session-an-agent-drives-never-does-more-than-the-agent-could.md)).
+A created session has the creator's permission level.
+A message to an existing session runs at the lower of the two levels, and the session has its own back when the person next writes to it.
+Only a turn that the person's message started can create, write or stop, so two agents cannot keep each other going.
+Only the person answers an approval, in any session.
+
+### What the transcript shows
+
+Each action is a line that names the session with its reference: "Read", with how many messages, which opens to show them; "Session created", which opens to show repository, agent and task; "Message sent to", with the text; "Stopped".
+A delegation shows "Delegated to" the account, with the model, the effort and whether it is still working.
+Asking how the sessions are going shows a card with one row per session that is not idle, its state, and a click that opens it; one that waits for an approval says so.
+
+### The delegation gaps
+
+`delegate_start` takes an effort, a parent can list its children and cancel one, and `capabilities` no longer lists the agents.
+
+## Scope
+
+1. A delegation that names an effort runs the child at that effort, and one the agent does not list is refused with words.
+2. A parent cancels a child: it stops, and its place among the four is free.
+3. A parent lists its children with their agent and state, without having kept their ids.
+4. `capabilities` answers the current session and the environment; the agents come from `agents` alone.
+5. The person sets a default model and effort on an account, in Settings or in `providers.json`, and chats and delegations on it start with them unless the agent or the call says otherwise.
+6. Typing `@` lists the agents with their account's mark, and picking one puts its tag in the message with the default model and effort.
+7. Clicking the tag changes model and effort for that message.
+8. A message with a tag makes the agent delegate, or create the session, on that agent with that model and effort.
+9. Typing `#` lists sessions as described, filtered by title or id, and shows nothing when none matches.
+10. A session reference shows the icon and the current title in the composer and the transcript, and opens the session when clicked.
+11. The agent reads a session the person referenced; one that was not referenced answers as one that does not exist.
+12. The agent lists the sessions with title, repository and state, and the app draws the answer as a card whose rows open them.
+13. The agent creates a session: in the sidebar, in its own worktree, on the creator's or the named agent, at the creator's level, at most four working.
+14. The agent writes to a reachable session: the turn runs at the lower level, the receiver says who sent it, and a busy one refuses.
+15. A session whose level was lowered has its own back when the person next writes to it.
+16. The agent stops a reachable session.
+17. Create, write and stop are refused in a turn the person's message did not start.
+18. The creator gets a notice when a session it created ends its first task, and no turn starts.
+19. Reading, creating, writing and stopping each show in the transcript as a line with the reference.
+
+## Decisions
+
+### Product calls
+
+These came out of the conversation with the owner and a clickable prototype, and are written here with what lost.
+
+- `#` for sessions and `@` for accounts. `@` for sessions was the first idea, and `&`, `[[` and `>` were weighed against `#`, which reads as an item of a list.
+- Model and effort are changed on the tag after picking. A panel beside the account list, and a list step by step (account, model, effort), both make the person decide on every use what is almost always the default.
+- The default always, not the last choice.
+- The reference is the key. Every session open to every agent lost, because one hostile text would be enough to carry any conversation to another provider.
+- A message runs at the lower of the two levels. Running at the receiver's lets a session that only reads have another one write for it.
+- A notice, not a wake-up. The host would start turns while the person may be typing, which 0033 already turned down for children.
+- A busy session refuses. A queue can come later.
+- One pull request for all of it, built in one session. Three deliveries were proposed and turned down.
+
+### Tools of the chat MCP
+
+| Tool | Access level | What it does |
+| --- | --- | --- |
+| `sessions` | reads as the session | Lists id, title, repository, agent, state and whether this session can reach it |
+| `history` | reads as the session | As today, and also reads a reachable session |
+| `session_create` | acts as the session | Takes the task, and optionally agent, model, effort and a request id |
+| `session_send` | acts as the session | Takes the session id, the message and a request id |
+| `session_stop` | acts as the session | Takes the session id |
+| `delegate_start` | acts as the session | Gains `effort`, checked against what the agent lists, as `model` is |
+| `delegate_list` | reads as the session | The caller's children |
+| `delegate_cancel` | acts as the session | Stops one of the caller's children |
+
+All are pre-approved, as [0036](../adr/sessions/0036-a-session-delegates-in-every-mode-and-a-child-runs-at-its-parents-permission-level.md) has it for the rest.
+A child gets none of the new reach: `sessions` refuses it, and it never has `act`.
+A request id makes a retry after a lost reply answer the same session or message, as in `delegate_start`.
+`instructions.ts` names every new tool, which its test already requires.
+There is no tool that answers an approval, deletes, renames or archives.
+
+### References on the wire
+
+The app sends the references of a message as data beside its text, session ids and agent picks with their model and effort, and the host never parses them out of the words.
+The host records which sessions a conversation can reach, and keeps it across a restart and an agent switch.
+A fork does not inherit it.
+What the agent receives names each reference in words, with the session's id, and with no leading `@` or `#`, so neither harness reads one as a file mention or a shortcut of its own.
+The stored message keeps what the person wrote and its references, which is what the app draws the tags from.
+The app sends them only while the hello lists the capability for it, as for any new request ([checklist](../../src/control/AGENTS.md#adding-a-request-to-a-socket)).
+
+### Permission of a lowered turn
+
+The host lowers the receiver's options before the message with the same rule that lowers a child's (`childOptions`), and restores them before the next message of the person.
+Restoring then, and not when the turn ends, keeps background work of that turn lowered.
+The restore survives a restart of the host.
+
+### Seams
+
+Each story is tested through the seam the repo already has for it.
+
+- Stories 1 to 4, 11 to 18: `createSessions` with `FakeChatRunner`, `FakeGit` and `FakeClock` in `src/chat/sessions.test.ts`, and the tools through the MCP server in `src/chat/mcp.test.ts`.
+- Story 5: `src/config/providers.test.ts` for the schema, `src/chat/sessions.test.ts` for the order of the defaults, and `docs/configuration.md` updated.
+- What each adapter sends for an effort and a lowered permission (1, 14, 15): `src/chat/claude.test.ts` and `src/chat/codex.test.ts`.
+- The wire (8, 10, 19): `src/chat/server.test.ts`, and a fixture in `macos/Tests/Fixtures` read by `CarrierCoreTests`.
+- The lists, their filtering and the tags (6, 7, 9, 10): the logic in `CarrierCore`, beside `ComposerMenuTests`.
+- What is drawn (5, 6, 7, 9, 10, 12, 18, 19): the [`macos-ui-change`](../../macos/AGENTS.md) procedure, with fixtures for each state and `docs/ui.md` updated for the new pieces.
+
+## Out of scope
+
+- Approving another session's permission requests: only the person does.
+- Deleting, renaming or archiving sessions from the chat MCP.
+- A queue of messages for a session that is working.
+- Searching inside the text of all conversations: a session is found by title or id.
+- Driving sessions on Antigravity, which has no permission levels: they can be read.
+- Anything new for child sessions: they still reach their parent only and never delegate.
+- `#` and `@` in `carrier chat`, the terminal client.
+- Tools about the engine's epics.
+
+## Open questions
+
+- A turn lowered to the sender's level: do the allowances the person already gave the receiver "for this session" still let tools run unasked?
+  Both harnesses keep them in the running process, so reopening the conversation at the lower level is expected to drop them, and nobody has tried it.
+  It is tried against the real tools before story 14 is built, and if they survive, the choice goes back to the owner.
+  The rules in the person's own harness settings still apply, as they already do to a child.

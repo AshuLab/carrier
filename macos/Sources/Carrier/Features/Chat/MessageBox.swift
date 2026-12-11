@@ -100,7 +100,7 @@ struct MessageBox<Selects: View>: View {
     /// The text, with the panel of an agent's tag over it.
     private var textArea: some View {
         let references = picked?.wrappedValue ?? []
-        let pills = referencePills(references, catalog: catalog, editable: true)
+        let pills = referencePills(references, catalog: catalog)
         let word = typedReference
         let shownTuning = Binding(get: { tuning != nil }, set: { if $0 == false { tuning = nil } })
         return CommandTextView(

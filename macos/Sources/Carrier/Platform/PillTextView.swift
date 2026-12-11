@@ -101,7 +101,8 @@ final class PillTextView: NSTextView {
     /// The person clicked the name of a block's language to pick another: the block and where the name is.
     var onPickLanguage: ((CodeBlock, NSRect) -> Void)?
 
-    private func pill(at point: NSPoint) -> (pill: ReferencePill, rect: NSRect)? {
+    /// The pill of a reference under `point` and where it is drawn.
+    func pill(at point: NSPoint) -> (pill: ReferencePill, rect: NSRect)? {
         guard let layout = layoutManager, let container = textContainer, let storage = textStorage, storage.length > 0 else { return nil }
         let glyph = layout.glyphIndex(for: point, in: container)
         let rect = layout.boundingRect(forGlyphRange: NSRange(location: glyph, length: 1), in: container)

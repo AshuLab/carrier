@@ -27,12 +27,17 @@ extension PillTextView {
         return nil
     }
 
-    /// The arrow over a button, the text's beam back when the pointer leaves it, and the button lit while the pointer is on it.
+    /// The arrow over a button, the hand over an agent's tag (a click changes its model and reasoning), the text's beam back when the pointer leaves them, and the
+    /// button lit while the pointer is on it.
     func fixCursor(for event: NSEvent) {
-        let found = control(at: convert(event.locationInWindow, from: nil))
+        let point = convert(event.locationInWindow, from: nil)
+        let found = control(at: point)
         if found != nil {
             showsArrow = true
             NSCursor.arrow.set()
+        } else if pill(at: point)?.pill.reference.kind == .agent {
+            showsArrow = true
+            NSCursor.pointingHand.set()
         } else if showsArrow {
             showsArrow = false
             NSCursor.iBeam.set()

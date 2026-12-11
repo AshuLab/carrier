@@ -59,7 +59,7 @@ final class PillAttachment: PlainTextAttachment {
             tint = NSColor(AppTheme.shared.accent)
             icon = IconImages.image(.message, bold: true).tinted(tint)
         }
-        let image = Self.pill(pill.label, font: NSFont.scaled(12, weight: .medium), tint: tint, chevron: pill.editable) { icon }
+        let image = Self.pill(pill.label, font: NSFont.scaled(12, weight: .medium), tint: tint) { icon }
         image.accessibilityDescription = pill.label
         return image
     }
@@ -76,13 +76,11 @@ final class PillAttachment: PlainTextAttachment {
         }
     }
 
-    /// With `chevron`, a small arrow at the end says that a click opens something.
-    private static func pill(_ text: String, font: NSFont, tint: NSColor, chevron: Bool = false, symbol: @escaping () -> NSImage) -> NSImage {
+    private static func pill(_ text: String, font: NSFont, tint: NSColor, symbol: @escaping () -> NSImage) -> NSImage {
         let name = NSAttributedString(string: text, attributes: [.font: font, .foregroundColor: NSColor.labelColor])
         let nameSize = name.size()
         let padding: CGFloat = 7, icon: CGFloat = 12, gap: CGFloat = 5, height: CGFloat = 20
-        let arrow: CGFloat = chevron ? 8 + gap : 0
-        let size = NSSize(width: ceil(padding + icon + gap + nameSize.width + arrow + padding), height: height)
+        let size = NSSize(width: ceil(padding + icon + gap + nameSize.width + padding), height: height)
         return NSImage(size: size, flipped: false) { rect in
             let shape = NSBezierPath(roundedRect: rect.insetBy(dx: 0.5, dy: 0.5), xRadius: 6, yRadius: 6)
             tint.withAlphaComponent(0.2).setFill()
@@ -92,10 +90,6 @@ final class PillAttachment: PlainTextAttachment {
             let fit = NSSize(width: 12, height: 12)
             symbol().draw(in: NSRect(x: padding + (icon - fit.width) / 2, y: (height - fit.height) / 2, width: fit.width, height: fit.height))
             name.draw(at: NSPoint(x: padding + icon + gap, y: (height - nameSize.height) / 2))
-            if chevron {
-                let mark = MainActor.assumeIsolated { IconImages.image(.chevronDown, bold: true).tinted(.secondaryLabelColor) }
-                mark.draw(in: NSRect(x: padding + icon + gap + nameSize.width + gap, y: (height - 8) / 2, width: 8, height: 8))
-            }
             return true
         }
     }
@@ -105,16 +99,14 @@ final class PillAttachment: PlainTextAttachment {
 struct ReferencePill: Equatable {
     let reference: MessageReference
     let label: String
-    /// In the box, where a click on an agent's tag changes its model and reasoning.
-    var editable = false
 }
 
-@MainActor func referencePills(_ references: [MessageReference], catalog: ReferenceCatalog, editable: Bool = false) -> [ReferencePill] {
+@MainActor func referencePills(_ references: [MessageReference], catalog: ReferenceCatalog) -> [ReferencePill] {
     references.map { reference in
         if let agent = reference.agent {
             let summary = catalog.offers[agent].map { AgentTuning(offer: $0, reference: reference).summary } ?? ""
             let name = ProviderIdentityStore.shared.shortName(of: agent)
-            return ReferencePill(reference: reference, label: summary.isEmpty ? name : "\(name)  \(summary)", editable: editable)
+            return ReferencePill(reference: reference, label: summary.isEmpty ? name : "\(name)  \(summary)")
         }
         let title = reference.sessionId.flatMap { catalog.title(of: $0) } ?? String(reference.token.dropFirst())
         return ReferencePill(reference: reference, label: title.count > 48 ? String(title.prefix(47)) + "…" : title)

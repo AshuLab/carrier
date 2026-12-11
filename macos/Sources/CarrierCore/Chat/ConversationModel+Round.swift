@@ -45,8 +45,10 @@ extension ConversationModel {
             } else {
                 try await readSessionFromLists()
             }
-            // only an idle session that is not being prepared (a plan that clones has no folder yet) can have lost its folder
-            let gone = baseFolder.map { reply.state == .idle && reply.preparation == nil && archived == false && folderExists($0) == false } ?? false
+            // only an idle session that is not being prepared (a plan that clones has no folder yet) can have lost its folder; and only a session of This Mac:
+            // the path of another host's session is on that host's disk, which this Mac cannot see (that host refuses a send into a folder it lost)
+            let gone = key.host == ServerChoice.thisMacID
+                ? baseFolder.map { reply.state == .idle && reply.preparation == nil && archived == false && folderExists($0) == false } ?? false : false
             if folderGone != gone { folderGone = gone }
             settleAsleep(first: first)
             changed = changed || reply.streaming != streaming

@@ -696,6 +696,16 @@ private func say(_ id: Int) -> ChatEvent { ChatEvent(id: id, at: id, kind: "assi
     #expect(folderGoneNotice(bundle: english.bundle, locale: english.locale).title.contains("folder was deleted"))
 }
 
+@MainActor @Test func aSessionOfAnotherHostIsNeverJudgedByThisMacsDisk() async {
+    let host = ScriptedHost()
+    host.state = .idle
+    host.baseFolder = "/Users/someone-else/project"
+    // the path is not on this Mac, and that says nothing about the host the session lives on
+    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(host: "2F4C1A9E-0000-4000-8000-000000000001", id: "s"), log: { _ in }, folderExists: { _ in false })
+    await model.poll()
+    #expect(model.folderGone == false)
+}
+
 @MainActor @Test func theFolderNoticeIsOnlyForAnIdleSessionWhoseFolderIsReallyGone() async {
     func read(_ prepare: (ScriptedHost) -> Void, exists: Bool = false) async -> Bool {
         let host = ScriptedHost()

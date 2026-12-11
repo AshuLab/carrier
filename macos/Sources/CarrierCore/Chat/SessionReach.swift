@@ -29,8 +29,7 @@ public struct SessionReach: Equatable {
         // the host cuts a long argument, so the JSON may not close: each field is read by itself
         let sessionId = jsonField("sessionId", in: arg)
         switch tool.dropFirst(Self.prefix.count) {
-        // `history` is what this tool was called before, and what the transcripts already stored say
-        case "session_read", "history":
+        case "session_read":
             guard sessionId != nil else { return nil }
             action = .read
         case "session_create": action = .created

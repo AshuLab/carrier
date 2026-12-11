@@ -78,11 +78,6 @@ private func session(_ id: String, _ title: String, folder: String = "/p/app", a
     #expect(rows.contains { if case .tools = $0 { true } else { false } })
 }
 
-@Test func aReadOfAnOlderTranscriptStillNamesTheSession() {
-    let rows = chatFeed([ChatEvent(id: 1, at: 1, kind: "tool_start", callId: "a", tool: "mcp__carrier-chat__history", arg: #"{"sessionId":"aaaa1"}"#)])
-    #expect(rows.contains { if case .reach(_, let reach) = $0 { reach.action == .read && reach.sessionId == "aaaa1" } else { false } })
-}
-
 @Test func aReadOpensOnWhatWasSaidInTheOtherSession() {
     let reply = #"{"events":[{"kind":"user","text":"fix it"},{"kind":"assistant","text":"Fixed."}],"nextPosition":null}"#
     let rows = chatFeed([

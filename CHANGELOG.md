@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.31.0] - 2026-12-11
+
+Files the agent names are links, Mermaid diagrams are drawn in the conversation, and the message box takes blocks of code. Terminals and failed sessions can notify you, the notifications are clearer and all on by default, and the model panel is much smaller. The Home page is gone.
+
 ### Added
 
 - A file or folder the agent names in its messages (in code or among the words, in tables too) is a link when it exists on this Mac: a click shows it in Finder and ⌘-click opens it. Apps and scripts are only shown, never opened.

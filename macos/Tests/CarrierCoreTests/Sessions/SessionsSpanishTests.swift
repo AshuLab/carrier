@@ -35,7 +35,7 @@ private func row(
 }
 
 @Test func theFiveStatusesAreSaidInSpanish() {
-    #expect(SessionStatus.allCases.map { $0.title(bundle: es.bundle, locale: es.locale) } == ["Te necesita", "Trabajando", "Sin leer", "Inactiva", "Dormida"])
+    #expect(SessionStatus.allCases.map { $0.title(bundle: es.bundle, locale: es.locale) } == ["Te necesita", "Sin leer", "Inactiva", "Dormida", "Trabajando"])
 }
 
 @Test func aPullRequestsChipAndItsSpokenWordsAreSpanish() {
@@ -97,7 +97,7 @@ private func row(
     let states = [row("a", state: .waiting), row("b", state: .working), row("c", unread: true), row("d"), row("e", asleep: true)]
     #expect(
         sessionGroups(states, by: .status, now: now, bundle: es.bundle, locale: es.locale).map(\.title)
-            == ["Te necesita", "Trabajando", "Sin leer", "Inactiva", "Dormida"]
+            == ["Te necesita", "Sin leer", "Inactiva", "Dormida", "Trabajando"]
     )
     #expect(sessionGroups(states, pinned: ["a"], now: now, bundle: es.bundle, locale: es.locale).first?.title == "Fijadas")
 }

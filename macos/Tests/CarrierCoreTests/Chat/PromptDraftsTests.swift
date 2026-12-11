@@ -80,6 +80,62 @@ import Testing
         #expect(drafts.all.first?.files.first?.path.hasPrefix(folder + "/app/state/drafts/") == true)
     }
 
+    private func sweep(_ file: AttachedFile) throws {
+        try FileManager.default.removeItem(at: URL(fileURLWithPath: file.path).deletingLastPathComponent())
+    }
+
+    @Test func aCopyTheHostSweptIsMadeAgainBeforeItIsSaved() throws {
+        defer { clean() }
+        let file = try attached("a.txt")
+        try sweep(file)
+        let drafts = store()
+        #expect(drafts.save(BoxContent(files: [file]), origin: ""))
+        let held = try #require(drafts.all.first?.files.first?.path)
+        #expect(held.hasPrefix(folder + "/app/state/drafts/"))
+        #expect(FileManager.default.fileExists(atPath: held))
+    }
+
+    @Test func aFileThatIsGoneForGoodSavesNothing() throws {
+        defer { clean() }
+        let file = try attached("a.txt")
+        try sweep(file)
+        try FileManager.default.removeItem(atPath: try #require(file.source))
+        #expect(store().save(BoxContent(text: "see this", files: [file]), origin: "") == false)
+        #expect(store().all.isEmpty)
+    }
+
+    @Test func aDraftWhoseOriginalIsGoneCanStillBeHadAfterASweep() throws {
+        defer { clean() }
+        let file = try attached("shot.png")
+        try FileManager.default.removeItem(atPath: try #require(file.source))
+        let drafts = store()
+        drafts.save(BoxContent(files: [file]), origin: "")
+        let draft = try #require(drafts.all.first)
+        let back = try #require(drafts.take(draft.id)?.files.first)
+        try sweep(back)
+        let again = try #require(refreshedCopies([back], carrierFolder: folder).first)
+        #expect(again.problem == nil)
+        #expect(FileManager.default.fileExists(atPath: again.path))
+    }
+
+    @Test func theFilesThatAreThereAreKeptWhenAnotherLineOfTheBlockIsNot() throws {
+        defer { clean() }
+        let file = try attached("shot.png")
+        let text = messageWithAttachments("retry", files: [file]) + "\n- /api/users returns 500"
+        let drafts = store()
+        drafts.save(BoxContent(text: text), origin: "")
+        #expect(drafts.all.first?.files.count == 1)
+        #expect(drafts.all.first?.text == "retry\n\nAttached files:\n- /api/users returns 500")
+    }
+
+    @Test func aListThatCannotBeReadIsPutAside() throws {
+        defer { clean() }
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defaults.set(Data("nope".utf8), forKey: PromptDrafts.key)
+        #expect(store().all.isEmpty)
+        #expect(defaults.data(forKey: PromptDrafts.unreadableKey) == Data("nope".utf8))
+    }
+
     @Test func nothingToSaveMakesNoDraft() {
         defer { clean() }
         #expect(store().save(BoxContent(text: "  \n"), origin: "") == false)

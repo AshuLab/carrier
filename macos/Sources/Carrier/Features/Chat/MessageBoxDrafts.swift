@@ -18,19 +18,25 @@ extension MessageBox {
         return true
     }
 
+    /// Saves what the box holds as a draft; when a file of it cannot be kept, the box stays as it is, the chip says why and the Mac beeps.
+    private func putAside() -> Bool {
+        if PromptDrafts.standard.save(content, origin: draftOrigin) { return true }
+        attachments = refreshedCopies(attachments, carrierFolder: carrier)
+        NSSound.beep()
+        return false
+    }
+
     func saveDraft() {
         if endsDictation() { return }
         endWalk()
-        guard PromptDrafts.standard.save(content, origin: draftOrigin) else { return }
-        fill(BoxContent())
+        if putAside() { fill(BoxContent()) }
     }
 
     func useDraft(_ id: PromptDraft.ID) {
         if endsDictation() { return }
         endWalk()
-        let current = content
         // what the box holds is put aside first; when it cannot be, the draft stays in the list and the box as it is
-        if current.isEmpty == false, PromptDrafts.standard.save(current, origin: draftOrigin) == false { return }
+        if content.isEmpty == false, putAside() == false { return }
         guard let taken = PromptDrafts.standard.take(id) else { return }
         fill(taken)
     }

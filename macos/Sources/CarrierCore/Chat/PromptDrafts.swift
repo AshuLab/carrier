@@ -68,19 +68,22 @@ public struct PromptDraft: Codable, Equatable, Identifiable, Sendable {
     /// Puts `content` aside; false when there is nothing in it, or when a file could not be kept (the box then stays as it is).
     @discardableResult public func save(_ content: BoxContent, origin: String, now: Date = Date()) -> Bool {
         guard content.isEmpty == false else { return false }
+        // a copy the host swept after a day is made again first, as for a send; with one that cannot be had any more, nothing is saved
+        let boxFiles = refreshedCopies(content.files, carrierFolder: carrier)
+        guard lostInRefresh(content.files, boxFiles) == false else { return false }
         // a message that came back to the box (a refused send, a queued one taken back to edit) has its files as lines of the text: they are files again
-        let typed = extractAttachments(content.text) { FileManager.default.fileExists(atPath: $0) }
+        let typed = extractAttachments(content.text) { attachedFile(at: URL(fileURLWithPath: $0), carrierFolder: carrier).problem == nil }
         let inText = typed.paths.map { attachedFile(at: URL(fileURLWithPath: $0), carrierFolder: carrier) }
         var files: [PromptDraft.File] = []
         do {
-            for file in content.files + inText { files.append(try kept(file)) }
+            for file in boxFiles + inText { files.append(try kept(file)) }
         } catch {
             NSLog("Carrier: a draft could not be saved: %@", String(describing: error))
             files.forEach { removeCopy($0.path) }
             return false
         }
         // every file is safe, so the box's own copies can go; one that a sent or queued message also names has no `source` and stays
-        for file in content.files { discardAttachment(file, carrierFolder: carrier) }
+        for file in boxFiles { discardAttachment(file, carrierFolder: carrier) }
         all.insert(PromptDraft(text: typed.text, pastes: content.pastes, files: files, origin: origin, saved: now), at: 0)
         write()
         return true
@@ -106,13 +109,19 @@ public struct PromptDraft: Codable, Equatable, Identifiable, Sendable {
         let temporary = [places.chatPending, places.chatSessions].contains { file.path.hasPrefix($0 + "/") }
         guard temporary, FileManager.default.fileExists(atPath: file.path) else { return PromptDraft.File(path: file.path, source: file.source) }
         let folder = URL(fileURLWithPath: places.appDrafts).appendingPathComponent(UUID().uuidString)
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let copy = folder.appendingPathComponent(file.name)
-        try FileManager.default.copyItem(atPath: file.path, toPath: copy.path)
+        do {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try FileManager.default.copyItem(atPath: file.path, toPath: copy.path)
+        } catch {
+            removeCopy(copy.path)
+            throw error
+        }
         return PromptDraft.File(path: copy.path, source: file.source)
     }
 
-    /// A draft's file back in the box. The drafts' own copy is copied into `pending` as a file just dropped is, and goes once that one is made.
+    /// A draft's file back in the box. The drafts' own copy is copied into `pending` as a file just dropped is, and goes once that one is made,
+    /// unless the original is gone (a dragged screenshot, a recalled message): then it is what a swept copy is made again from, and it stays.
     private func restored(_ file: PromptDraft.File) -> AttachedFile {
         let url = URL(fileURLWithPath: file.path)
         guard isCopy(file.path) else {
@@ -122,8 +131,11 @@ public struct PromptDraft: Codable, Equatable, Identifiable, Sendable {
         }
         // `attachedCopy` names the drafts' copy as the source, which makes the new one the box's own: taking its chip out removes it
         var back = attachedCopy(of: url, carrierFolder: carrier)
-        if let original = file.source { back.source = original }
-        if back.path != file.path { removeCopy(file.path) }
+        if back.path != file.path, let original = file.source, FileManager.default.fileExists(atPath: original) {
+            back.source = original
+            removeCopy(file.path)
+        }
+        // ponytail: nothing removes a copy that stayed; a cleanup is due if they ever add up (Carrier Dev shares the folder and not the list, so it cannot just delete the unlisted ones)
         return back
     }
 

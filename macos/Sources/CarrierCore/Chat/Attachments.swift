@@ -153,23 +153,29 @@ public func messageWithAttachments(_ text: String, files: [AttachedFile]) -> Str
     return text + "\n\n" + attachmentsHeading + "\n" + lines.joined(separator: "\n")
 }
 
-/// `text` without its blocks of attached files, wherever they are, and the paths they listed: a message that came back to the box can have
-/// more text after its block. A block with a path that `isThere` refuses stays as text, so nothing of it is lost.
+/// `text` without the lines of its blocks of attached files, wherever they are, and the paths they listed: a message that came back to the
+/// box can have more text after its block. A line whose path `isThere` refuses stays as text, under its heading, so nothing of it is lost.
 public func extractAttachments(_ text: String, isThere: (String) -> Bool) -> (text: String, paths: [String]) {
-    let lines = text.split(separator: "\n", omittingEmptySubsequences: false)
-    var kept: [Substring] = []
+    let lines = text.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
+    var kept: [String] = []
     var paths: [String] = []
     var index = 0
     while index < lines.count {
         let block = lines[index] == attachmentsHeading ? lines[(index + 1)...].prefix { $0.hasPrefix("- /") }.map { String($0.dropFirst(2)) } : []
-        if block.isEmpty == false, block.allSatisfy(isThere) {
-            if kept.last?.isEmpty == true { kept.removeLast() }
-            paths += block
-            index += block.count + 1
-        } else {
+        let found = block.filter(isThere)
+        if found.isEmpty {
             kept.append(lines[index])
             index += 1
+            continue
         }
+        paths += found
+        let left = block.filter { found.contains($0) == false }
+        if left.isEmpty {
+            if kept.last?.isEmpty == true { kept.removeLast() }
+        } else {
+            kept += [attachmentsHeading] + left.map { "- " + $0 }
+        }
+        index += block.count + 1
     }
     return paths.isEmpty ? (text, []) : (kept.joined(separator: "\n"), paths)
 }

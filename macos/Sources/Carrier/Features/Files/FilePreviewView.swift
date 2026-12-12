@@ -51,7 +51,7 @@ struct FilePreviewView: View {
             VStack(spacing: Tokens.Space.none) {
                 if let problem = model.fileProblem { FilesProblemView(problem: problem, file: true) }
                 if file.cut == true { SectionNotice(icon: .info, text: Copy.explorerFileCut(), buttons: [], compact: true).padding(Tokens.Space.s10) }
-                CodeView(lines: model.lines, monospace: MonospaceStyle.shared.settings).accessibilityLabel(name)
+                CodeView(lines: model.lines, monospace: MonospaceStyle.shared.settings, focus: model.focus).accessibilityLabel(name)
                     // another file starts at its top
                     .id(path)
             }

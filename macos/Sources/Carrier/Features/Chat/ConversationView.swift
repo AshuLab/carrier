@@ -9,6 +9,8 @@ struct ConversationView: View {
     static let layout = "lazy stack, pages of \(ConversationModel.page) events, polled every \(Int(conversationTurnWait * 1000)) ms during a turn, every 2 s idle in front, every 5 s idle behind another app, and about every 30 s while hidden"
     @State private var model: ConversationModel
     @Environment(SessionActions.self) private var actions
+    /// The session's files: the names it holds are asked again when a turn ends.
+    @Environment(\.fileExplorer) private var explorer
     /// The tool groups and calls the person flipped from how the tools show, by id; here and not in each row, which the lazy stack may recreate.
     @State private var flipped: Set<String> = []
     @State private var boxFocused = false
@@ -108,6 +110,8 @@ struct ConversationView: View {
             .onChange(of: model.openSubagent?.header) { _, shown in header = shown }
             .onChange(of: model.subagents, initial: true) { _, list in subagentsList = list }
             .onChange(of: model.processesCard, initial: true) { _, card in processes = card }
+            // the agent may have made the files its messages name by now
+            .onChange(of: model.busy) { was, busy in if was, busy == false { explorer?.links.turnEnded() } }
     }
 
     private var conversation: some View {

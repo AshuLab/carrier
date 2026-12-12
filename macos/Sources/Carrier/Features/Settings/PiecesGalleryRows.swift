@@ -16,6 +16,7 @@ struct PiecesGalleryRows: View {
             GalleryEntry("CodeView") {
                 GalleryState(.normal) { CodeView(lines: PiecesGalleryData.codeLines, monospace: MonospaceSettings()).frame(width: 340, height: 130) }
                 GalleryState(.long) { CodeView(lines: PiecesGalleryData.codeLinesLong, monospace: MonospaceSettings(wrapLongLines: false)).frame(width: 340, height: 140) }
+                GalleryState(.selected) { CodeView(lines: PiecesGalleryData.codeLines, monospace: MonospaceSettings(), focus: LineFocus(line: 3, count: 1)).frame(width: 340, height: 130) }
             }
             GalleryEntry("FileDiffView") {
                 GalleryState(.normal) { FileDiffView(rows: PiecesGalleryData.diffRows, style: .unified, monospace: MonospaceSettings()).frame(width: 340, height: 160) }

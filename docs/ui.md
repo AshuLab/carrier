@@ -410,6 +410,12 @@ Takes: `text` (a binding) and `prompt`.
 States: empty; with text (the clear button); focus (live: the system's focus colour as the ring).
 Use for: the search of a Settings page that is a list (Providers, Projects), in a card-less `SettingsGroup(title: "", card: false)`: a 28 pt glass capsule, the loupe and the text at 13, Escape clears it. Not for: a field of a form (that is `SettingsField`) nor the search of the sidebar (that is `SidebarSearchField`).
 
+### FindBar
+Kind: Fields · File: `macos/Sources/CarrierUI/Fields/FindBar.swift` · Web: `<FindBar>` (`role="search"`)
+Takes: `placeholder` ("Find in README.md"), `query`, `count` (what it says of the matches), `hasMatches`, `focus` (held by the caller, which gives the keyboard to the field when the bar opens), `previous`, `next`, `close`.
+States: empty (nothing typed, no count, the move buttons off); with matches ("2 of 5", the move buttons on; Return goes to the next and ⇧Return to the previous); no results ("No results", the move buttons off). Esc runs `close`.
+Use for: finding a word in what is open, a bar of its own under the tabs of the explorer's preview; it counts and moves, the caller draws the matches (`CodeView`'s `matches`). The count is read to VoiceOver as it changes. Not for: the search of a sidebar section (that is `SidebarSearchField`) or of a Settings list (that is `GlassSearchField`).
+
 ### SidebarSearchField
 Kind: Fields · File: `macos/Sources/CarrierUI/Fields/SidebarSearch.swift` · Web: `<SidebarSearchField>`
 Takes: `placeholder`, `text`, `focus`, `close`.
@@ -430,8 +436,8 @@ Use for: what a section's list says when a search matches nothing, with a button
 
 ### CodeView
 Kind: Rows · File: `macos/Sources/CarrierUI/Rows/CodeView.swift` · Web: `<CodeView>`
-Takes: `lines` (`CodeLine`: its number, its tokens and its width, from `codeLines`), `monospace` (the monospace settings: font, line height, wrap), `focus` (a `LineFocus`: the line a link of the conversation asked for, with a count that moves each time one asks).
-States: normal (numbers, the app's code colours, a line that wraps); a long line (scrolls sideways when the settings say not to wrap; a line over 2,000 characters goes on in rows with no number); at a line (`focus`: the line is scrolled to the middle and drawn on a fill of the accent, as are the rows a long line goes on in; a line the text does not have draws and scrolls nothing).
+Takes: `lines` (`CodeLine`: its number, its tokens and its width, from `codeLines`), `monospace` (the monospace settings: font, line height, wrap), `focus` (a `LineFocus`: the line a link of the conversation asked for, with a count that moves each time one asks), `matches` (`FindMatch`: a row and where in it, from `findMatches`) and `current` (the index of the one the person is on).
+States: normal (numbers, the app's code colours, a line that wraps); a long line (scrolls sideways when the settings say not to wrap; a line over 2,000 characters goes on in rows with no number); at a line (`focus`: the line is scrolled to the middle and drawn on a fill of the accent, as are the rows a long line goes on in; a line the text does not have draws and scrolls nothing); with matches (each drawn on a quiet fill of the accent and the current one on a stronger one, scrolled to the middle each time it changes).
 Use for: the text of a file beside its tree, a row at a time so only what is on screen is laid out; the numbers are not read by VoiceOver and a selection stays within its line. Not for: a block of an agent's message (that is `CodeBlockView`) or a line of output (that is `MonoLines`).
 
 ### FileList

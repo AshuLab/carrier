@@ -24,6 +24,11 @@ struct PiecesGalleryFields: View {
                 GalleryState(.empty) { SidebarSearchSample(text: "") }
                 GalleryState(.normal) { SidebarSearchSample(text: sample(.query)) }
             }
+            GalleryEntry("FindBar") {
+                GalleryState(.empty) { FindBarSample(text: "", count: "", matches: false) }
+                GalleryState(.withMatches) { FindBarSample(text: sample(.query), count: Copy.explorerFindCount(current: 1, total: PiecesGalleryData.codeMatches.count), matches: true) }
+                GalleryState(.noResults) { FindBarSample(text: sample(.query), count: Copy.explorerFindNone(), matches: false) }
+            }
             GalleryEntry("SidebarEmptyBlock", "SidebarNoResults") {
                 GalleryState(.empty) { SidebarEmptyBlock(icon: .archive, title: sample(.title), line: sample(.detail)) { EmptyView() }.frame(width: 240) }
                 GalleryState(.withActions) {
@@ -65,6 +70,18 @@ private struct SidebarSearchSample: View {
 
     var body: some View {
         SidebarSearchField(placeholder: sample(.placeholder), text: $text, focus: $focused, close: {}).frame(width: 240)
+    }
+}
+
+/// The find bar of an open file: the field is the caller's, the count is what it says of the matches.
+private struct FindBarSample: View {
+    @State var text: String
+    let count: String
+    let matches: Bool
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        FindBar(placeholder: Copy.explorerFindIn(name: PiecesGalleryData.file), query: $text, count: count, hasMatches: matches, focus: $focused, previous: {}, next: {}, close: {}).frame(width: 340)
     }
 }
 

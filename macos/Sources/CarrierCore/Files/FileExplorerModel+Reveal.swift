@@ -36,6 +36,7 @@ extension FileExplorerModel {
             openFile = path
         }
         focus = line.map { LineFocus(line: $0, count: (focus?.count ?? 0) + 1) }
+        recordVisit()
         await readFile()
     }
 

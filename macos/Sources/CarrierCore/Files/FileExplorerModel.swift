@@ -348,8 +348,8 @@ import Observation
                 read = picture == nil ? SessionFile(state: .binary, size: read.size) : SessionFile(state: .image, rev: read.rev, size: read.size, mime: read.mime)
             }
             (file, lines, image, fileProblem) = (read, made, picture, nil)
-            // the host knows a change by the digest of the content; a folder with no tracked changes has nothing to say about it
-            if root?.tracked == true, let before, let now = read.rev, before != now { fileChanged = true }
+            // the host knows a change by the digest of the content; a folder with no tracked changes has nothing to say about it, and the Changes tab draws the new diff itself
+            if root?.tracked == true, shownTab == .file, let before, let now = read.rev, before != now { fileChanged = true }
         } catch {
             guard path == openFile, secret == secretAsked else { return }
             fileProblem = FilesProblem.reading(error, atRoot: false)

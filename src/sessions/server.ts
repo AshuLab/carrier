@@ -172,6 +172,7 @@ export const sessionsRequest = z.union([
   // the file explorer's requests (docs/specs/file-explorer.md): read-only, each names a session and a path relative to its folder, '' being the folder
   z.strictObject({ id, cmd: z.literal('sessionRoot'), sessionId }),
   z.strictObject({ id, cmd: z.literal('sessionFolder'), sessionId, path: relativePath, generated: z.boolean().optional() }),
+  z.strictObject({ id, cmd: z.literal('sessionChanges'), sessionId }),
   z.strictObject({ id, cmd: z.literal('sessionFile'), sessionId, path: relativePath, secret: z.boolean().optional() }),
   // the project icon request: the image of a project's icon, which the service keeps (written by `setProjectIconImage` above)
   z.strictObject({ id, cmd: z.literal('getProjectIconImage'), path: folderPath }),
@@ -301,6 +302,8 @@ export type ChatControls = {
   sessionRoot(args: Args<'sessionRoot'>): Promise<unknown>;
   /** `{ entries, truncated, hidden }`: a folder of the session's, at most 2000 entries (`explorer.ts`); refused as `sessionRoot`, with `folder.notDirectory`, `files.absolute`, `files.climbs`, `files.git` or `files.outside`. Neither wakes an agent nor renews a session's idle time. */
   sessionFolder(args: Args<'sessionFolder'>): Promise<unknown>;
+  /** `{ files, total, truncated }`: what differs from the folder before the first message, at most 2000 files (`snapshot.ts`); refused as `sessionRoot`, with `files.notTracked` or `files.changesFailed`. */
+  sessionChanges(args: Args<'sessionChanges'>): Promise<unknown>;
   /** A `FileContent`: a file's text or why it is not drawn (`explorer.ts`); refused with `files.absolute`, `files.climbs`, `files.git` or `files.unreadable`. */
   sessionFile(args: Args<'sessionFile'>): Promise<unknown>;
   /** Live quotas per account and the history of what was used; a `providers.json` that does not match is refused in words. */
@@ -456,6 +459,8 @@ async function run(request: Exclude<Request, { cmd: 'stop' | 'subscribe' }>, con
       return controls.sessionRoot({ sessionId: request.sessionId });
     case 'sessionFolder':
       return controls.sessionFolder({ sessionId: request.sessionId, path: request.path, generated: request.generated });
+    case 'sessionChanges':
+      return controls.sessionChanges({ sessionId: request.sessionId });
     case 'sessionFile':
       return controls.sessionFile({ sessionId: request.sessionId, path: request.path, secret: request.secret });
     case 'beginAttachment':

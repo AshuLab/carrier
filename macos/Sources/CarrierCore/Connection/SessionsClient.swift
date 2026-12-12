@@ -55,7 +55,7 @@ public struct SessionsClient: SessionsHost {
     /// Reads the list now and not at the end of the wait; with `archived`, the archived list too (after an archive, a restore or a delete).
     public func refreshSessions(archived: Bool) { link.refresh(archived: archived) }
 
-    private var link: SessionsLink { links(address()) }
+    var link: SessionsLink { links(address()) }
 
     public func open(plan: SessionPlan) async throws -> String {
         let fields = ",\"plan\":" + plan.wire
@@ -188,25 +188,6 @@ public struct SessionsClient: SessionsHost {
         return try await link.read("listDirectory", fields: ",\"path\":\(jsonString(path))", timeout: 10)
     }
 
-    /// The host runs git in the folder, so the wait for these two is longer than the 5 seconds of the other requests.
-    public func sessionRoot(_ id: String) async throws -> SessionRoot {
-        try await link.read("sessionRoot", fields: ",\"sessionId\":\(jsonString(id))", timeout: 10)
-    }
-
-    public func sessionFolder(_ id: String, path: String, generated: Bool) async throws -> SessionFolder {
-        // the host's own limit (src/sessions/server.ts): at most 4096 characters
-        if path.utf16.count > 4096 { throw ControlError.remote(.folderUnusable) }
-        let fields = ",\"sessionId\":\(jsonString(id)),\"path\":\(jsonString(path))" + (generated ? ",\"generated\":true" : "")
-        return try await link.read("sessionFolder", fields: fields, timeout: 10)
-    }
-
-    public func sessionFile(_ id: String, path: String, secret: Bool) async throws -> SessionFile {
-        // the host's own limit, as `sessionFolder`'s
-        if path.utf16.count > 4096 { throw ControlError.remote(.folderUnusable) }
-        let fields = ",\"sessionId\":\(jsonString(id)),\"path\":\(jsonString(path))" + (secret ? ",\"secret\":true" : "")
-        return try await link.read("sessionFile", fields: fields, timeout: 10)
-    }
-
     /// The version the host's hello said, if it said one.
     public func hostVersion() async throws -> String? { try await link.hostVersion() }
 
@@ -308,7 +289,8 @@ public struct SessionsClient: SessionsHost {
         let fields = ",\"sessionId\":\"\(try wireId(id))\",\"text\":" + jsonString(text) + (command.map { ",\"command\":" + jsonString($0) } ?? "")
             + (references.isEmpty ? "" : ",\"references\":" + referencesJSON(references))
         let target = address()
-        let _: AnyReply = try await sessionsRequest(target, "send", fields: fields)
+        // the first message of a session waits while the host keeps the state of its folder, which reads every file of a repository
+        let _: AnyReply = try await sessionsRequest(target, "send", fields: fields, timeout: 60)
     }
 
     public func interrupt(_ id: String) async throws {

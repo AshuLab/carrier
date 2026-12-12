@@ -4,7 +4,7 @@
     "path": "/Users/dev/carrier",
     "branch": "feat/file-explorer",
     "git": true,
-    "tracked": false
+    "tracked": true
   },
   "folders": {
     "": {
@@ -512,6 +512,94 @@
     },
     "9b8c7d6e-5f4a-4b3c-8d2e-1f0a9b8c7d07": {
       "refusal": "app.sessionsService.notAnswering"
+    },
+    "f6a7b8c9-5d4e-4f10-8b3c-4d5e6f7a8b06": {
+      "tracked": false
+    },
+    "a1000000-0000-4000-8000-000000000009": {
+      "changes": {
+        "files": [],
+        "total": 0,
+        "truncated": false
+      }
+    },
+    "a1000000-0000-4000-8000-00000000000a": {
+      "changes": {
+        "silent": true
+      }
+    },
+    "a1000000-0000-4000-8000-000000000006": {
+      "changes": {
+        "refusal": "files.changesFailed"
+      }
+    },
+    "a1000000-0000-4000-8000-000000000005": {
+      "changes": {
+        "files": [
+          {
+            "path": "package.json",
+            "status": "M",
+            "added": 1,
+            "removed": 1
+          },
+          {
+            "path": "src/sessions/server.ts",
+            "status": "M",
+            "added": 14,
+            "removed": 2
+          }
+        ],
+        "total": 2431,
+        "truncated": true
+      }
     }
+  },
+  "changes": {
+    "files": [
+      {
+        "path": "README.md",
+        "status": "M",
+        "added": 12,
+        "removed": 3
+      },
+      {
+        "path": "docs/old-notes.md",
+        "status": "D",
+        "added": 0,
+        "removed": 41
+      },
+      {
+        "path": "package.json",
+        "status": "M",
+        "added": 1,
+        "removed": 1
+      },
+      {
+        "path": "release.sh",
+        "status": "A",
+        "added": 28,
+        "removed": 0
+      },
+      {
+        "path": "src/sessions/explorer.ts",
+        "status": "A",
+        "added": 137,
+        "removed": 0
+      },
+      {
+        "path": "src/sessions/server.ts",
+        "status": "M",
+        "added": 14,
+        "removed": 2
+      },
+      {
+        "path": "a-very-long-file-name-that-does-not-fit-in-the-panel-at-its-width.test.ts",
+        "status": "U",
+        "added": 4,
+        "removed": 0
+      }
+    ],
+    "total": 7,
+    "truncated": false
   }
 }

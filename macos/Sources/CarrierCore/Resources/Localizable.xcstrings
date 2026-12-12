@@ -30996,6 +30996,23 @@
         }
       }
     },
+    "explorerAllFiles": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All files"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todos"
+          }
+        }
+      }
+    },
     "explorerAllGenerated": {
       "extractionState": "manual",
       "localizations": {
@@ -31094,6 +31111,152 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sin vista previa"
+          }
+        }
+      }
+    },
+    "explorerChanged": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Changed"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cambiados"
+          }
+        }
+      }
+    },
+    "explorerChangedCount %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@count@"
+          },
+          "substitutions": {
+            "count": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg changed"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg changed"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@count@"
+          },
+          "substitutions": {
+            "count": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg cambiado"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg cambiados"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "explorerChangesCut %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only the first %1$lld changed files are shown"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo se muestran los primeros %1$lld archivos cambiados"
+          }
+        }
+      }
+    },
+    "explorerChangesFailedTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The changes could not be read"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudieron leer los cambios"
+          }
+        }
+      }
+    },
+    "explorerChangesLoadingLine": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Asking the host what changed."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preguntando al host qué cambió."
+          }
+        }
+      }
+    },
+    "explorerChangesLoadingTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reading the changes"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leyendo los cambios"
           }
         }
       }
@@ -31472,6 +31635,57 @@
         }
       }
     },
+    "explorerNoChangesLine": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing differs from when the session began."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nada difiere de cuando empezó la sesión."
+          }
+        }
+      }
+    },
+    "explorerNoChangesTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No changes"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin cambios"
+          }
+        }
+      }
+    },
+    "explorerNotTracked": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Changes are not tracked here."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aquí no se siguen los cambios."
+          }
+        }
+      }
+    },
     "explorerOlderDetail": {
       "extractionState": "manual",
       "localizations": {
@@ -31574,6 +31788,40 @@
         }
       }
     },
+    "explorerRowAdded": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "added"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "nuevo"
+          }
+        }
+      }
+    },
+    "explorerRowDeleted": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "deleted"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "borrado"
+          }
+        }
+      }
+    },
     "explorerRowFile %lld": {
       "extractionState": "manual",
       "localizations": {
@@ -31625,6 +31873,23 @@
         }
       }
     },
+    "explorerRowHoldsChanges": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "has changes inside"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tiene cambios dentro"
+          }
+        }
+      }
+    },
     "explorerRowLink %lld": {
       "extractionState": "manual",
       "localizations": {
@@ -31642,6 +31907,23 @@
         }
       }
     },
+    "explorerRowModified": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "modified"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "modificado"
+          }
+        }
+      }
+    },
     "explorerRowReading": {
       "extractionState": "manual",
       "localizations": {
@@ -31655,6 +31937,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Leyendo la carpeta"
+          }
+        }
+      }
+    },
+    "explorerRowUntracked": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "untracked"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "sin seguimiento"
           }
         }
       }
@@ -85736,6 +86035,23 @@
         }
       }
     },
+    "text.files.changesFailed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What changed could not be read"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo leer lo que cambió"
+          }
+        }
+      }
+    },
     "text.files.climbs": {
       "extractionState": "manual",
       "localizations": {
@@ -85766,6 +86082,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "No se lee nada dentro de .git"
+          }
+        }
+      }
+    },
+    "text.files.notTracked": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Changes are not tracked in this folder"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En esta carpeta no se siguen los cambios"
           }
         }
       }

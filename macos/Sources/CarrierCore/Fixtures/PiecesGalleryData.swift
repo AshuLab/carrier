@@ -70,13 +70,18 @@ public enum PiecesGalleryData {
 
     /// A tree of the file explorer: an open folder, a closed one, an ignored file, a link, a name too long for its width, a folder on its way and a cut one.
     public static let fileTree: [FileTreeRow] = [
-        FileTreeRow(path: "src", depth: 0, kind: .folder(open: true)),
-        FileTreeRow(path: "src/sessions", depth: 1, kind: .folder(open: false)),
-        FileTreeRow(path: "src/index.ts", depth: 1, kind: .file),
+        FileTreeRow(path: "src", depth: 0, kind: .folder(open: true), holdsChanges: true),
+        FileTreeRow(path: "src/sessions", depth: 1, kind: .folder(open: false), holdsChanges: true),
+        FileTreeRow(path: "src/index.ts", depth: 1, kind: .file, mark: .modified),
         FileTreeRow(path: ".env.local", depth: 0, kind: .file, ignored: true),
         FileTreeRow(path: "escape", depth: 0, kind: .link),
         FileTreeRow(path: "a-very-long-file-name-that-does-not-fit-in-the-panel.test.ts", depth: 0, kind: .file),
     ]
+    /// The flat list of the changed files, one of each mark, cut.
+    public static let fileTreeChanged: [FileTreeRow] = changedFileRows(SessionChanges(files: [
+        SessionChange(path: "README.md", status: .modified), SessionChange(path: "src/sessions/explorer.ts", status: .added),
+        SessionChange(path: "notes.txt", status: .untracked), SessionChange(path: "docs/old-notes.md", status: .deleted),
+    ], total: 2431, truncated: true))
     public static let fileTreeLoading: [FileTreeRow] = [FileTreeRow(path: "src", depth: 0, kind: .folder(open: true)), FileTreeRow(path: "src", depth: 1, kind: .loading)]
     public static let fileTreeCut: [FileTreeRow] = [FileTreeRow(path: "part-2000.json", depth: 0, kind: .file), FileTreeRow(path: "", depth: 0, kind: .cut(shown: 2000))]
 

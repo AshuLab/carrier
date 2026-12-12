@@ -5,6 +5,7 @@ import { basename, isAbsolute, join, relative, sep } from 'node:path';
 import { createScopedLogger } from '@ashulab/universal-logger';
 import type { Git } from './git.ts';
 import { ChatRefused } from './runner.ts';
+import { changesSince, hasStartState, inRepository, type SessionChanges, type StartState } from './snapshot.ts';
 
 // What the file explorer reads of a session's folder (docs/specs/file-explorer.md, ADR 0091 and 0093). Read-only: every path is relative
 // to the folder and checked before the disk is touched and again on what it resolves to, and no code of the repository runs.
@@ -79,13 +80,25 @@ export async function resolveInside(folder: string, path: string): Promise<{ roo
 }
 
 /** The root of a session: its name and path, and its branch when it is a repository (null on a detached head). */
-export async function sessionRoot(git: Git, folder: string): Promise<SessionRoot> {
+export async function sessionRoot(git: Git, folder: string, start: StartState | null = null): Promise<SessionRoot> {
   const { root } = await resolveInside(folder, '');
   const inside = await git.run(root, ['rev-parse', '--is-inside-work-tree']);
   const repository = inside.ok && inside.out.trim() === 'true';
   const head = repository ? await git.run(root, ['symbolic-ref', '--quiet', '--short', 'HEAD']) : undefined;
-  // `tracked`: a session has no starting state yet, so nothing is marked as changed
-  return { name: basename(folder) || folder, path: folder, branch: head?.ok === true ? head.out.trim() : null, git: repository, tracked: false };
+  const tracked = repository && start !== null && (await hasStartState(git, root, start));
+  return { name: basename(folder) || folder, path: folder, branch: head?.ok === true ? head.out.trim() : null, git: repository, tracked };
+}
+
+/** What changed under the session's folder since it began; git's own words are logged by nobody and answered to nobody. */
+export async function sessionChanges(git: Git, folder: string, sessionId: string, start: StartState | null): Promise<SessionChanges> {
+  const { root } = await resolveInside(folder, '');
+  if (start === null || inRepository(root) === false) throw new ChatRefused('files.notTracked', 'Changes are not tracked in this folder');
+  try {
+    return await changesSince(git, root, sessionId, start);
+  } catch (error) {
+    log.error('what changed in a session folder could not be read', error, { sessionId });
+    throw new ChatRefused('files.changesFailed', 'What changed could not be read');
+  }
 }
 
 /** The names of `folder` that git ignores; null when git cannot say (no repository). */

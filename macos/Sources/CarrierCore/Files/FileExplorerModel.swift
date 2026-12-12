@@ -11,6 +11,8 @@ public enum FilesProblem: Equatable, Sendable {
     case olderHost
     case refused(String)
     case failed(String)
+    /// What changed could not be read; the folder may be.
+    case changesFailed(String)
 
     /// What a failed read says. `atRoot`: it was the session's folder itself that was asked.
     public static func reading(_ error: Error, atRoot: Bool, bundle: Bundle? = nil, locale: Locale = .current) -> FilesProblem {
@@ -20,6 +22,7 @@ public enum FilesProblem: Equatable, Sendable {
         if refusal.has(Refusal.hostNotAnswering.code ?? "") { return .hostDown }
         if atRoot, refusal.has("folder.missing") { return .folderGone }
         let words = refusal.shown(bundle: bundle, locale: locale)
+        if refusal.has("files.changesFailed") { return .changesFailed(words) }
         return ["request.internal", "folder.unreadable", "files.unreadable"].contains(where: refusal.has) ? .failed(words) : .refused(words)
     }
 }
@@ -32,6 +35,9 @@ public enum FilesContent: Equatable, Sendable {
     case empty
     /// Every entry of the folder is a generated one.
     case allGenerated
+    /// Only the changed files were asked for, and they are on their way or there are none.
+    case loadingChanges
+    case noChanges
     /// The tree, under the problem of the last read when there is one.
     case tree
 }
@@ -43,6 +49,10 @@ public enum FilesContent: Equatable, Sendable {
     public private(set) var expanded: Set<String> = []
     public private(set) var problem: FilesProblem?
     public private(set) var showGenerated = false
+    /// What differs from when the session began; nil while it is not read, or not tracked.
+    public private(set) var changes: SessionChanges?
+    /// The filter: only the changed files.
+    public var changedOnly = false
     public var selected: String?
     /// The file the preview shows, what the host said of it and, for one that is text, its rows.
     public private(set) var openFile: String?
@@ -64,9 +74,19 @@ public enum FilesContent: Equatable, Sendable {
         return fileWaysOut(file.state, path: openFile, root: root.path, host: key.host)
     }
 
-    public var rows: [FileTreeRow] { fileTreeRows(folders: folders, expanded: expanded) }
+    public var rows: [FileTreeRow] {
+        if showsChanged { return changes.map(changedFileRows) ?? [] }
+        return fileTreeRows(folders: folders, expanded: expanded, changes: changes?.files ?? [])
+    }
+
+    private var showsChanged: Bool { changedOnly && root?.tracked == true }
 
     public var content: FilesContent {
+        if showsChanged {
+            guard let changes else { return problem.map(FilesContent.problem) ?? .loadingChanges }
+            if changes.files.isEmpty { return problem.map(FilesContent.problem) ?? .noChanges }
+            return .tree
+        }
         guard let listing = folders[""] else { return problem.map(FilesContent.problem) ?? .loading }
         if listing.entries.isEmpty {
             // a problem is alone, never beside an empty state
@@ -91,6 +111,7 @@ public enum FilesContent: Equatable, Sendable {
         problem = nil
         // sorted: a folder before what it holds
         for path in [""] + expanded.sorted() where path.isEmpty || expanded.contains(path) { await read(path) }
+        await readChanges()
         await readFile()
     }
 
@@ -100,6 +121,9 @@ public enum FilesContent: Equatable, Sendable {
         if expanded.remove(path) != nil { return }
         expanded.insert(path)
         await read(path)
+        // a session nothing was said in has no state to count from until its first message
+        if root?.tracked == false, let now = try? await hosts(self.key)?.sessionRoot(self.key.id) { root = now }
+        await readChanges()
     }
 
     public func setShowGenerated(_ on: Bool) async {
@@ -142,6 +166,19 @@ public enum FilesContent: Equatable, Sendable {
         case .select(let path): selected = path
         case .toggle(let path): await toggle(path)
         case .stay: break
+        }
+    }
+
+    private func readChanges() async {
+        guard root?.tracked == true else {
+            changes = nil
+            return
+        }
+        guard let host = hosts(key) else { return }  // the folder's own read says the host is down
+        do {
+            changes = try await host.sessionChanges(key.id)
+        } catch {
+            problem = FilesProblem.reading(error, atRoot: false)
         }
     }
 
@@ -202,7 +239,7 @@ public enum FilesContent: Equatable, Sendable {
         self.problem = problem
         // nothing of a folder that is gone is kept
         if problem == .folderGone {
-            (root, folders) = (nil, [:])
+            (root, folders, changes) = (nil, [:], nil)
             closeFile()
         }
     }

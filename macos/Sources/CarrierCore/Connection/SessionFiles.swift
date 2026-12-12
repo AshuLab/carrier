@@ -66,3 +66,26 @@ public struct SessionFolder: Decodable, Equatable, Sendable {
 
     public init(entries: [SessionEntry], truncated: Bool = false, hidden: Int = 0) { (self.entries, self.truncated, self.hidden) = (entries, truncated, hidden) }
 }
+
+/// One file that differs from the state of the session's folder before its first message.
+public struct SessionChange: Decodable, Equatable, Sendable {
+    /// `A` is one git tracks, `U` one it does not.
+    public enum Status: String, Decodable, Sendable { case modified = "M", added = "A", untracked = "U", deleted = "D" }
+
+    public let path: String
+    public let status: Status
+    /// Lines; 0 for a file that is not text.
+    public let added: Int
+    public let removed: Int
+
+    public init(path: String, status: Status, added: Int = 0, removed: Int = 0) { (self.path, self.status, self.added, self.removed) = (path, status, added, removed) }
+}
+
+/// The reply of `sessionChanges`: the changed files by path, at most what the host answers, and how many there are.
+public struct SessionChanges: Decodable, Equatable, Sendable {
+    public let files: [SessionChange]
+    public let total: Int
+    public let truncated: Bool
+
+    public init(files: [SessionChange], total: Int? = nil, truncated: Bool = false) { (self.files, self.total, self.truncated) = (files, total ?? files.count, truncated) }
+}

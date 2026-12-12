@@ -4,5 +4,6 @@
 extension SessionsHost {
     func sessionRoot(_ id: String) async throws -> SessionRoot { throw ControlError.closed }
     func sessionFolder(_ id: String, path: String, generated: Bool) async throws -> SessionFolder { throw ControlError.closed }
+    func sessionChanges(_ id: String) async throws -> SessionChanges { throw ControlError.closed }
     func sessionFile(_ id: String, path: String, secret: Bool) async throws -> SessionFile { throw ControlError.closed }
 }

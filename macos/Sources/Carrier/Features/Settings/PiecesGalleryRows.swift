@@ -22,6 +22,7 @@ struct PiecesGalleryRows: View {
                 GalleryState(.selected) { tree(PiecesGalleryData.fileTree, selected: "src/index.ts") }
                 GalleryState(.loading) { tree(PiecesGalleryData.fileTreeLoading) }
                 GalleryState(.long) { tree(PiecesGalleryData.fileTreeCut) }
+                GalleryState(.withDetail) { tree(PiecesGalleryData.fileTreeChanged) }
             }
             GalleryEntry("HoverRow") {
                 GalleryState(.normal) { HoverRow(action: {}) { _ in Text(sample(.row)).padding(Tokens.Space.s8) }.frame(width: 240) }

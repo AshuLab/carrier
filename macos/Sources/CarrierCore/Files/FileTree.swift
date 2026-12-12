@@ -9,6 +9,8 @@ public struct FileTreeRow: Identifiable, Equatable, Sendable {
         /// A folder on its way, and one that holds more than the host answers: neither is selected.
         case loading
         case cut(shown: Int)
+        /// More changed files than the host lists; not selected.
+        case changesCut(shown: Int)
     }
 
     /// Relative to the session's folder; for `loading` and `cut`, the folder they speak of.
@@ -17,23 +19,37 @@ public struct FileTreeRow: Identifiable, Equatable, Sendable {
     public let kind: Kind
     /// Git ignores it.
     public let ignored: Bool
+    /// How it differs from when the session began.
+    public let mark: SessionChange.Status?
+    /// A folder with a changed file somewhere under it.
+    public let holdsChanges: Bool
+    /// The folder of a row of a flat list, drawn after its name.
+    public let detail: String?
 
-    public init(path: String, depth: Int, kind: Kind, ignored: Bool = false) { (self.path, self.depth, self.kind, self.ignored) = (path, depth, kind, ignored) }
+    public init(path: String, depth: Int, kind: Kind, ignored: Bool = false, mark: SessionChange.Status? = nil, holdsChanges: Bool = false, detail: String? = nil) {
+        (self.path, self.depth, self.kind, self.ignored, self.mark, self.holdsChanges, self.detail) = (path, depth, kind, ignored, mark, holdsChanges, detail)
+    }
 
     public var name: String { (path as NSString).lastPathComponent }
     public var selectable: Bool {
         switch kind {
         case .folder, .file, .link: true
-        case .loading, .cut: false
+        case .loading, .cut, .changesCut: false
         }
     }
     /// A path never holds a NUL, so a note's id is no entry's.
     public var id: String { selectable ? path : path + "\0note" }
 }
 
-/// The rows of the folders that are expanded, from the root ('') down.
-public func fileTreeRows(folders: [String: SessionFolder], expanded: Set<String>) -> [FileTreeRow] {
+/// The rows of the folders that are expanded, from the root ('') down, with the changed files marked. A deleted one has no entry, so no row.
+public func fileTreeRows(folders: [String: SessionFolder], expanded: Set<String>, changes: [SessionChange] = []) -> [FileTreeRow] {
     var rows: [FileTreeRow] = []
+    let marks = Dictionary(changes.map { ($0.path, $0.status) }, uniquingKeysWith: { first, _ in first })
+    var holding: Set<String> = []
+    for change in changes {
+        var folder = (change.path as NSString).deletingLastPathComponent
+        while folder.isEmpty == false, holding.insert(folder).inserted { folder = (folder as NSString).deletingLastPathComponent }
+    }
     func add(_ folder: String, depth: Int) {
         guard let listing = folders[folder] else {
             rows.append(FileTreeRow(path: folder, depth: depth, kind: .loading))
@@ -43,13 +59,23 @@ public func fileTreeRows(folders: [String: SessionFolder], expanded: Set<String>
             let path = folder.isEmpty ? entry.name : folder + "/" + entry.name
             let open = entry.opens && expanded.contains(path)
             let kind: FileTreeRow.Kind = entry.opens ? .folder(open: open) : entry.kind == .link ? .link : .file
-            rows.append(FileTreeRow(path: path, depth: depth, kind: kind, ignored: entry.ignored))
+            rows.append(FileTreeRow(path: path, depth: depth, kind: kind, ignored: entry.ignored, mark: marks[path], holdsChanges: entry.opens && holding.contains(path)))
             if open { add(path, depth: depth + 1) }
         }
         if listing.truncated { rows.append(FileTreeRow(path: folder, depth: depth, kind: .cut(shown: listing.entries.count))) }
     }
     if folders[""] != nil { add("", depth: 0) }
     return rows
+}
+
+/// The changed files as a flat list by name, each with its folder, and a note when the host lists only some.
+public func changedFileRows(_ changes: SessionChanges) -> [FileTreeRow] {
+    let rows = changes.files.map { change in
+        let folder = (change.path as NSString).deletingLastPathComponent
+        return FileTreeRow(path: change.path, depth: 0, kind: .file, mark: change.status, detail: folder.isEmpty ? nil : folder)
+    }
+    .sorted { ($0.name.lowercased(), $0.path) < ($1.name.lowercased(), $1.path) }
+    return changes.truncated ? rows + [FileTreeRow(path: "", depth: 0, kind: .changesCut(shown: rows.count))] : rows
 }
 
 public enum FileTreeKey: Sendable { case up, down, left, right, home, end, activate }

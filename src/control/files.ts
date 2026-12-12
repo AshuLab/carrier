@@ -50,7 +50,7 @@ export function fact<T>(key: string, read: () => Promise<T | null>, keeps: (valu
 }
 
 /** `git diff --numstat --no-renames -z`: `added<TAB>removed<TAB>path` per record; a binary file counts `-`, taken as 0. */
-function parseNumstat(out: string): Row[] {
+export function parseNumstat(out: string): Row[] {
   return out.split('\0').flatMap((record) => {
     const [, added, removed, path] = /^(\d+|-)\t(\d+|-)\t(.+)$/s.exec(record) ?? [];
     return path === undefined ? [] : [{ path, added: Number(added) || 0, removed: Number(removed) || 0 }];
@@ -58,7 +58,7 @@ function parseNumstat(out: string): Row[] {
 }
 
 // a driver or a textconv the repository configures never runs: it is the repository's code, and it would skew the numbers
-const SAFE_DIFF = ['--no-color', '--no-ext-diff', '--no-textconv', '--no-renames'];
+export const SAFE_DIFF = ['--no-color', '--no-ext-diff', '--no-textconv', '--no-renames'];
 type Range = Pick<Card, 'cwd' | 'range' | 'guard'>;
 const numstat = async (card: Range) => {
   const out = await git(card.cwd, [...card.guard, 'diff', '--numstat', ...SAFE_DIFF, '-z', ...card.range, '--']);
@@ -75,15 +75,18 @@ const rowsOf = (card: Range & { kind?: Card['kind'] }, head: string) =>
  */
 async function guardOf(cwd: string): Promise<string[] | null> {
   const listed = await git(cwd, ['config', '--list', '--name-only']);
-  if (listed === null) return null; // which filters there are is not known: the worktree is not read
-  const keys = listed.split('\n');
+  return listed === null ? null : guardFor(listed.split('\n')); // which filters there are is not known: the worktree is not read
+}
+
+/** The guard for a config that has these keys (`git config --list --name-only`); null when one of its filters cannot be switched off. */
+export function guardFor(keys: string[]): string[] | null {
   const filters = new Set(keys.flatMap((key) => (/^filter\.(.+)\.(?:clean|smudge|process|required)$/i.exec(key)?.[1] ?? [])));
   if ([...filters].some((name) => name.includes('='))) return null; // `-c` splits a key at its first `=`: such a filter cannot be switched off, so the worktree is not read
   return ['-c', 'core.fsmonitor=false', ...[...filters].flatMap((name) => ['clean=', 'smudge=', 'process=', 'required=false'].flatMap((set) => ['-c', `filter.${name}.${set}`]))];
 }
 
 /** An untracked file as `files` counts it: its text, or why it has none. A symlink is not followed: it could point anywhere. */
-async function readUntracked(cwd: string, path: string): Promise<string | 'binary' | 'too-big' | 'gone'> {
+export async function readUntracked(cwd: string, path: string): Promise<string | 'binary' | 'too-big' | 'gone'> {
   try {
     const file = join(cwd, path);
     const stat = lstatSync(file);
@@ -95,7 +98,7 @@ async function readUntracked(cwd: string, path: string): Promise<string | 'binar
     return 'gone'; // between the listing and the read: the agent is working
   }
 }
-const lineCount = (text: string) => text.split('\n').length - 1 + (text.length > 0 && text.endsWith('\n') === false ? 1 : 0);
+export const lineCount = (text: string) => text.split('\n').length - 1 + (text.length > 0 && text.endsWith('\n') === false ? 1 : 0);
 const untrackedPaths = async (card: Card) => ((await git(card.cwd, [...card.guard, 'ls-files', '--others', '--exclude-standard', '-z'])) ?? '').split('\0').filter(Boolean).slice(0, MAX_FILES);
 
 /** New files a lane has not added yet: no diff exists for them, so lines are counted; a binary or big file counts 0. */

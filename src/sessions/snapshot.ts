@@ -1,6 +1,8 @@
-import { existsSync, lstatSync, rmSync } from 'node:fs';
+import { randomUUID } from 'node:crypto';
+import { existsSync, lstatSync, renameSync, rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { createScopedLogger } from '@ashulab/universal-logger';
+import { guardFor, lineCount, parseNumstat, readUntracked, SAFE_DIFF } from '../control/files.ts';
 import type { Git, GitResult } from './git.ts';
 
 // A turn snapshot (docs/specs/session-fork.md, ADR 0068): what a repository held when a turn ended, as a commit on the
@@ -85,6 +87,7 @@ export async function deleteSnapshots(git: Git, folder: string, sessionId: strin
   if (gitDir.ok === false) return void (noRepository(gitDir) || warn('rev-parse', gitDir));
   try {
     rmSync(indexIn(gitDir.out.trim(), sessionId), { force: true });
+    rmSync(startIndexIn(gitDir.out.trim(), sessionId), { force: true });
   } catch (error) {
     log.warn('the snapshot index of a session could not be removed', { sessionId, error: error instanceof Error ? error.message : String(error) });
   }
@@ -95,3 +98,126 @@ export async function deleteSnapshots(git: Git, folder: string, sessionId: strin
     if (deleted.ok === false) warn('update-ref', deleted);
   }
 }
+
+// The starting state (docs/specs/file-explorer.md, ADR 0092): what the folder of a session held before its first message, which is what
+// "changed" is counted from. Kept like a turn snapshot, under the session's refs and with an index of its own, but with or without a commit.
+// The person's index and working tree are only read and none of the repository's code runs: no filter, hook or fsmonitor. With the filters
+// off both sides are the bytes on disk, so a file a filter rewrote and nobody touched is the same on both.
+
+/** `leftOut`: the untracked files over `MAX_UNTRACKED_BYTES` and the repositories inside the folder, from the session's folder; neither is ever a change. */
+export type StartState = { ref: string; leftOut: string[] };
+export type Change = { path: string; status: 'M' | 'A' | 'U' | 'D'; added: number; removed: number };
+export type SessionChanges = { files: Change[]; total: number; truncated: boolean };
+
+export const MAX_CHANGES = 2000;
+/** The first read of every file of a big repository takes a while; the app waits longer than this for the message that asks for it. */
+const ADD_TIMEOUT_MS = 30_000;
+
+const startIndexIn = (gitDir: string, sessionId: string) => join(gitDir, `carrier-start-${sessionId}`);
+const records = (out: string) => out.split('\0').filter(Boolean);
+
+/** git behind the guard, `index` being the one it works on (the person's when none). Throws when git fails or cannot be run safely. */
+async function guarded(git: Git, folder: string) {
+  const listed = await git.run(folder, ['config', '--list', '--name-only']);
+  if (listed.ok === false) throw failure('config', listed);
+  const filters = guardFor(listed.out.split('\n'));
+  if (filters === null) throw new Error('a git filter of this repository cannot be switched off');
+  // writing our own index and ref would run `post-index-change` and `reference-transaction`; `safecrlf` would refuse to add some files
+  const guard = [...filters, '-c', 'core.hooksPath=/dev/null', '-c', 'core.safecrlf=false', '-c', 'diff.autoRefreshIndex=true'];
+  return async (cwd: string, args: string[], { index, env, ...options }: { index?: string; env?: NodeJS.ProcessEnv; input?: string; timeoutMs?: number } = {}) => {
+    const result = await git.run(cwd, [...guard, ...args], { ...options, env: { ...env, ...(index !== undefined && { GIT_INDEX_FILE: index }) } });
+    if (result.ok === false) throw failure(args[0]!, result);
+    return result.out;
+  };
+}
+
+/**
+ * Keeps in `refs/carrier/snapshots/<session>/start` what the repository holds under `folder`: tracked and untracked files, no ignored one and
+ * none of `leftOut`. Null when `folder` is in no repository. Throws when git fails.
+ */
+export async function takeStartState(git: Git, folder: string, sessionId: string): Promise<StartState | null> {
+  const found = await git.run(folder, ['rev-parse', '--show-toplevel', '--absolute-git-dir', '--show-prefix']);
+  if (found.ok === false) {
+    if (noRepository(found)) return null;
+    throw failure('rev-parse', found);
+  }
+  const [top, gitDir, prefix = ''] = found.out.split('\n') as [string, string, string?];
+  const run = await guarded(git, folder);
+  const spec = prefix === '' ? ':/' : `:(literal)${prefix}`;
+  const tracked = await run(top, ['ls-files', '-s', '-z', '--', spec]);
+  const untracked = records(await run(top, ['ls-files', '-o', '--exclude-standard', '-z', '--', spec]));
+  const leftOut = untracked.filter((path) => {
+    const stats = lstatSync(join(top, path), { throwIfNoEntry: false });
+    return path.endsWith('/') || (stats?.isFile() === true && stats.size > MAX_UNTRACKED_BYTES); // `/`: a repository inside
+  });
+  const index = startIndexIn(gitDir, sessionId);
+  const discard = () => [index, `${index}.lock`].forEach((path) => rmSync(path, { force: true }));
+  discard();
+  try {
+    // The paths the person's index has, without what it knows of their files, so every one is read again as it is on disk.
+    await run(top, ['read-tree', '--empty'], { index });
+    if (tracked !== '') await run(top, ['update-index', '-z', '--index-info'], { index, input: tracked });
+    if (tracked !== '' || untracked.length > leftOut.length) await run(top, ['add', '-A', '--', spec, ...leftOut.map((path) => `:(exclude,literal)${path}`)], { index, timeoutMs: ADD_TIMEOUT_MS });
+    const tree = (await run(top, ['write-tree'], { index })).trim();
+    const commit = (await run(top, ['commit-tree', tree, '-m', 'Carrier starting state'], { env: IDENTITY })).trim();
+    const ref = `${REFS}/${sessionId}/start`;
+    await run(top, ['update-ref', ref, commit]);
+    return { ref, leftOut: leftOut.map((path) => path.slice(prefix.length)) };
+  } catch (error) {
+    discard();
+    throw error;
+  }
+}
+
+/**
+ * What differs under `folder` from the starting state: at most `MAX_CHANGES` files by path, relative to `folder`, and how many there are.
+ * `U` is one git does not track, `A` one it tracks. Nothing is written but the session's own index. Throws when git fails.
+ */
+export async function changesSince(git: Git, folder: string, sessionId: string, start: StartState): Promise<SessionChanges> {
+  const run = await guarded(git, folder);
+  const gitDir = (await run(folder, ['rev-parse', '--absolute-git-dir'])).trim();
+  const index = startIndexIn(gitDir, sessionId);
+  // a worktree that came back has a new git folder, without the index: made aside and moved, so two reads at once do not meet on its lock
+  if (existsSync(index) === false) {
+    const fresh = `${index}.${randomUUID()}`;
+    await run(folder, ['read-tree', start.ref], { index: fresh });
+    renameSync(fresh, index);
+  }
+  // a submodule's own files are not looked at: git would run that repository's filters
+  const diff = (format: string) => run(folder, ['diff', format, ...SAFE_DIFF, '--relative', '--ignore-submodules=dirty', '-z', '--', '.'], { index });
+  const statuses = records(await diff('--name-status'));
+  const numbers = new Map(parseNumstat(await diff('--numstat')).map((row) => [row.path, row]));
+  const [before, tracked, others] = (
+    await Promise.all([
+      run(folder, ['ls-files', '-z', '--', '.'], { index }),
+      run(folder, ['ls-files', '-z', '--', '.']),
+      run(folder, ['ls-files', '-o', '--exclude-standard', '-z', '--', '.']),
+    ])
+  ).map(records) as [string[], string[], string[]];
+
+  const known = new Set([...before, ...start.leftOut]);
+  const present = (path: string) => {
+    const stats = lstatSync(join(folder, path), { throwIfNoEntry: false });
+    return stats?.isFile() === true || stats?.isSymbolicLink() === true;
+  };
+  const changed: Pick<Change, 'path' | 'status'>[] = [];
+  for (let i = 0; i < statuses.length; i += 2) changed.push({ path: statuses[i + 1]!, status: statuses[i] === 'D' ? 'D' : 'M' });
+  for (const path of new Set(tracked)) if (known.has(path) === false && present(path)) changed.push({ path, status: 'A' });
+  for (const path of others) if (known.has(path) === false && path.endsWith('/') === false) changed.push({ path, status: 'U' });
+  changed.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
+
+  const files: Change[] = [];
+  // one file at a time, as `files` counts them
+  for (const { path, status } of changed.slice(0, MAX_CHANGES)) {
+    let { added, removed } = numbers.get(path) ?? { added: 0, removed: 0 };
+    if (status === 'A' || status === 'U') {
+      const text = await readUntracked(folder, path);
+      added = text === 'binary' || text === 'too-big' || text === 'gone' ? 0 : lineCount(text);
+    }
+    files.push({ path, status, added, removed });
+  }
+  return { files, total: changed.length, truncated: changed.length > files.length };
+}
+
+/** Whether the starting state is still there to count from: a repository made again has lost it. */
+export const hasStartState = async (git: Git, folder: string, start: StartState) => (await git.run(folder, ['-c', 'core.fsmonitor=false', 'rev-parse', '--verify', '--quiet', `${start.ref}^{commit}`])).ok;

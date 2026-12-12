@@ -72,6 +72,9 @@ private struct FileTreeLine: View {
         case .cut(let shown):
             SectionNotice(icon: .info, text: Copy.explorerCut(count: shown), buttons: [])
                 .padding(.leading, indent + Tokens.Space.s6).padding(.vertical, Tokens.Space.s5)
+        case .changesCut(let shown):
+            SectionNotice(icon: .info, text: Copy.explorerChangesCut(count: shown), buttons: [])
+                .padding(.leading, indent + Tokens.Space.s6).padding(.vertical, Tokens.Space.s5)
         case .folder, .file, .link:
             entry
         }
@@ -89,7 +92,14 @@ private struct FileTreeLine: View {
                 FileIconView(path: open == nil ? row.path : row.path + "/", size: 16).frame(width: 16)
                 Text(row.name).scaledFont(12).lineLimit(1).truncationMode(.middle)
                     .foregroundStyle(row.ignored ? .secondary : .primary)
+                    .layoutPriority(1)
+                if let detail = row.detail { Text(detail).scaledFont(11).foregroundStyle(.secondary).lineLimit(1).truncationMode(.head) }
                 Spacer(minLength: Tokens.Space.none)
+                if let mark = row.mark {
+                    Text(mark.rawValue).scaledFont(11, weight: .semibold).foregroundStyle(color(of: mark)).fixedSize().layoutPriority(2)
+                } else if row.holdsChanges {
+                    Circle().fill(Color(Tokens.Status.attention)).frame(width: 6, height: 6)
+                }
             }
             .padding(.leading, indent + Tokens.Space.s6).padding(.trailing, Tokens.Space.s6).padding(.vertical, Tokens.Space.s4)
             .background(RoundedRectangle(cornerRadius: Tokens.Radius.small).fill(fill))
@@ -112,7 +122,28 @@ private struct FileTreeLine: View {
         return Color.primary.opacity(hovered ? 0.06 : 0)
     }
 
+    private func color(of mark: SessionChange.Status) -> Color {
+        switch mark {
+        case .modified: Color(Tokens.Status.attention)
+        case .added, .untracked: Color(Tokens.Status.done)
+        case .deleted: Color(Tokens.Status.failed)
+        }
+    }
+
     private var spoken: String {
+        var words = [kindSpoken]
+        switch row.mark {
+        case .modified: words.append(Copy.explorerRowModified())
+        case .added: words.append(Copy.explorerRowAdded())
+        case .untracked: words.append(Copy.explorerRowUntracked())
+        case .deleted: words.append(Copy.explorerRowDeleted())
+        case nil: if row.holdsChanges { words.append(Copy.explorerRowHoldsChanges()) }
+        }
+        if let detail = row.detail { words.append(detail) }
+        return words.joined(separator: ", ")
+    }
+
+    private var kindSpoken: String {
         let level = row.depth + 1
         return switch row.kind {
         case .folder(true): Copy.explorerRowFolderOpen(level: level)

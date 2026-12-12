@@ -12,7 +12,12 @@ struct FileExplorerPanel: View {
     var body: some View {
         VStack(spacing: Tokens.Space.none) {
             header
+            if let root = model.root, root.tracked { filter }
             SettingsDivider()
+            if model.root?.tracked == false {
+                SectionNotice(icon: .info, text: Copy.explorerNotTracked(), buttons: [], compact: true)
+                    .padding(.horizontal, Tokens.Space.s14).padding(.top, Tokens.Space.s10).frame(maxWidth: .infinity, alignment: .leading)
+            }
             content.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         }
         // what is read again keeps what it showed
@@ -59,6 +64,15 @@ struct FileExplorerPanel: View {
         .frame(minHeight: 52)
     }
 
+    /// All the files or the changed ones, which the second choice counts.
+    private var filter: some View {
+        SegmentedChoice(
+            options: [(false, Copy.explorerAllFiles(), nil), (true, model.changes.map { Copy.explorerChangedCount(count: $0.total) } ?? Copy.explorerChanged(), nil)],
+            selection: Binding(get: { model.changedOnly }, set: { model.changedOnly = $0 }), fills: true
+        )
+        .padding(.horizontal, Tokens.Space.s10).padding(.bottom, Tokens.Space.s8)
+    }
+
     @ViewBuilder private var content: some View {
         switch model.content {
         case .loading:
@@ -70,6 +84,10 @@ struct FileExplorerPanel: View {
         case .allGenerated:
             SectionNotice(icon: .eyeOff, text: Copy.explorerAllGenerated(), buttons: [.init(Copy.explorerShowGenerated()) { Task { await model.setShowGenerated(true) } }], compact: true)
                 .padding(Tokens.Space.s14).frame(maxWidth: .infinity, alignment: .leading)
+        case .loadingChanges:
+            LoadingStateView(title: Copy.explorerChangesLoadingTitle(), line: Copy.explorerChangesLoadingLine())
+        case .noChanges:
+            EmptyStateView(icon: .check, title: Copy.explorerNoChangesTitle(), line: Copy.explorerNoChangesLine())
         case .tree:
             VStack(spacing: Tokens.Space.none) {
                 if let problem = model.problem { FilesProblemView(problem: problem) }
@@ -115,6 +133,8 @@ struct FilesProblemView: View {
             notice(ProblemNotice(title: Copy.explorerRefusedTitle(), detail: words))
         case .failed(let words):
             notice(ProblemNotice(title: file ? Copy.explorerFileFailedTitle() : Copy.explorerFailedTitle(), detail: words, failed: true))
+        case .changesFailed(let words):
+            notice(ProblemNotice(title: Copy.explorerChangesFailedTitle(), detail: words, failed: true))
         }
     }
 

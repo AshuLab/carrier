@@ -85,7 +85,7 @@ Why it was built and what comes next: the [spec](../specs/file-explorer.md).
 
 It reads the host of the session, so it is the same for a session of This Mac and of a remote host.
 Reading wakes no agent and does not keep a session from closing when idle.
-**What is kept**, for each session, across switching sessions and restarting the app: whether the panel is open, the file, its line, the tab, the width chosen and the folders opened (not Show generated, the filter of changed files, nor whether the panel fills the window: they start over).
+**What is kept**, for each session, across switching sessions and restarting the app: whether the panel is open, the file or the folder listed in the preview, its line, the tab, the width chosen and the folders opened (not Show generated, the filter of changed files, nor whether the panel fills the window: they start over).
 It is read again when the panel opens, so a file that is gone since shows its missing state and a folder that is gone is left closed.
 It is kept in the app's defaults, with the other things kept for a session, and is removed when the session is deleted (an archived session keeps it).
 

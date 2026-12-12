@@ -25,7 +25,7 @@ import Observation
     /// The picture of the open file when it is an image the Mac can decode.
     public private(set) var image: FileImage?
     /// The open item is a folder, whose entries the preview lists.
-    public private(set) var previewsFolder = false
+    public private(set) var previewsFolder = false { didSet { remember() } }
     /// The open folder was asked for and is not there.
     @ObservationIgnored private var folderGone = false
     /// A Markdown file is shown as its text, not drawn.
@@ -63,6 +63,7 @@ import Observation
         isOpen = left.isOpen
         expanded = Set(left.expanded)
         openFile = left.file
+        previewsFolder = left.folder
         selected = left.file
         tab = left.tab
         focus = left.line.map { LineFocus(line: $0, count: 1) }
@@ -71,7 +72,7 @@ import Observation
 
     private func remember() {
         guard remembers else { return }
-        let now = ExplorerMemory(isOpen: isOpen, file: openFile, line: focus?.line, tab: tab, width: width, expanded: expanded.sorted())
+        let now = ExplorerMemory(isOpen: isOpen, file: openFile, folder: previewsFolder, line: focus?.line, tab: tab, width: width, expanded: expanded.sorted())
         guard now != kept else { return }
         kept = now
         memory.saveExplorer(key, now)

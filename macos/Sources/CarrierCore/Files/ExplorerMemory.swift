@@ -5,14 +5,16 @@ import Foundation
 public struct ExplorerMemory: Codable, Equatable, Sendable {
     public var isOpen = false
     public var file: String?
+    /// The open item is a folder, whose entries the preview lists (`FileExplorerModel.previewsFolder`), not a file to read.
+    public var folder = false
     public var line: Int?
     public var tab: FilePreviewTab?
     public var width: Double?
     /// Sorted, so the same folders are the same record.
     public var expanded: [String] = []
 
-    public init(isOpen: Bool = false, file: String? = nil, line: Int? = nil, tab: FilePreviewTab? = nil, width: Double? = nil, expanded: [String] = []) {
-        (self.isOpen, self.file, self.line, self.tab, self.width, self.expanded) = (isOpen, file, line, tab, width, expanded)
+    public init(isOpen: Bool = false, file: String? = nil, folder: Bool = false, line: Int? = nil, tab: FilePreviewTab? = nil, width: Double? = nil, expanded: [String] = []) {
+        (self.isOpen, self.file, self.folder, self.line, self.tab, self.width, self.expanded) = (isOpen, file, folder, line, tab, width, expanded)
     }
 
     /// A record written by another version of the app lacks what that one did not know: each part is read on its own.
@@ -20,6 +22,7 @@ public struct ExplorerMemory: Codable, Equatable, Sendable {
         let values = try decoder.container(keyedBy: CodingKeys.self)
         isOpen = try values.decodeIfPresent(Bool.self, forKey: .isOpen) ?? false
         file = try values.decodeIfPresent(String.self, forKey: .file)
+        folder = try values.decodeIfPresent(Bool.self, forKey: .folder) ?? false
         line = try values.decodeIfPresent(Int.self, forKey: .line)
         tab = try? values.decodeIfPresent(FilePreviewTab.self, forKey: .tab)
         width = try values.decodeIfPresent(Double.self, forKey: .width)

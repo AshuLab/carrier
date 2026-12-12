@@ -64,6 +64,26 @@ private func suite() throws -> (UserDefaults, OptionsMemory, String) {
     #expect(another.isOpen == false && another.openFile == nil && another.width == nil && another.expanded.isEmpty)
 }
 
+@MainActor @Test func aFolderListedInThePreviewIsFoundAsAFolderAndNotAsAMissingFile() async throws {
+    let (defaults, memory, name) = try suite()
+    defer { defaults.removePersistentDomain(forName: name) }
+    let server = try FixtureServer(fixtures: fixtures)
+    defer { server.stop() }
+    let before = explorer(of: server, memory: memory)
+    await before.load()
+    await before.goToFolder("src")
+    #expect(before.previewsFolder && before.openFile == "src")
+
+    let after = explorer(of: server, memory: memory)
+    #expect(after.previewsFolder && after.openFile == "src")
+    await after.load()
+    // the folder's entries, not the file-missing state a read of a folder would give
+    #expect(after.previewsFolder && after.file == nil && after.folderPreview != nil)
+
+    // an old record, from before folders were kept, reads as a file
+    #expect(try JSONDecoder().decode(ExplorerMemory.self, from: Data(#"{"isOpen":true,"file":"a.txt"}"#.utf8)).folder == false)
+}
+
 @MainActor @Test func theTabAndClosingTheFileAreKept() async throws {
     let (defaults, memory, name) = try suite()
     defer { defaults.removePersistentDomain(forName: name) }

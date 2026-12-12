@@ -1,4 +1,5 @@
 import CarrierCore
+import AppKit
 import CarrierUI
 import SwiftUI
 
@@ -60,6 +61,8 @@ struct FileExplorerPanel: View {
             .tooltip(Copy.explorerMore())
             .accessibilityLabel(Copy.explorerMore())
             IconButton(icon: model.isFilled ? .arrowsMinimize : .arrowsMaximize, name: model.isFilled ? Copy.explorerUnfill() : Copy.explorerFill()) {
+                // the conversation goes under the panel, invisible and out of reach: what had the keyboard (the message box, a terminal) must not keep it
+                if model.isFilled == false { NSApp.keyWindow?.makeFirstResponder(nil) }
                 withAnimation(reduceMotion ? nil : .smooth(duration: 0.25)) { model.isFilled.toggle() }
             }
             IconButton(icon: .close, name: Copy.explorerClose(), action: close)

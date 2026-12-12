@@ -8,8 +8,8 @@ import Observation
     public var isOpen = false { didSet { remember() } }
     public private(set) var root: SessionRoot?
     public private(set) var folders: [String: SessionFolder] = [:]
-    public private(set) var expanded: Set<String> = [] { didSet { remember() } }
-    public private(set) var problem: FilesProblem?
+    public internal(set) var expanded: Set<String> = [] { didSet { remember() } }
+    public internal(set) var problem: FilesProblem?
     public private(set) var showGenerated = false
     /// What differs from when the session began; nil while it is not read, or not tracked.
     public private(set) var changes: SessionChanges?
@@ -17,7 +17,7 @@ import Observation
     public var changedOnly = false
     public var selected: String?
     /// The file the preview shows, what the host said of it and, for one that is text, its rows.
-    public private(set) var openFile: String? { didSet { remember() } }
+    public internal(set) var openFile: String? { didSet { remember() } }
     public private(set) var file: SessionFile?
     public private(set) var lines: [CodeLine] = []
     /// Why the last read of the file failed; what was read stays.
@@ -34,6 +34,8 @@ import Observation
     public var tab: FilePreviewTab? { didSet { remember() } }
     /// What the host said of how the open file differs, and why a read of it failed (`FileExplorerModel+Diff.swift`).
     public internal(set) var diff = FileDiffState()
+    /// The content of the open file changed while it was open, and the person has not seen what changed (`showsFileChanged`).
+    public internal(set) var fileChanged = false
     /// The line a link took the open file to, with a count that moves each time a link asks, so the same line asked again is shown again.
     public internal(set) var focus: LineFocus? { didSet { remember() } }
     /// The width the person dragged the panel to; nil leaves it to `explorerWidth`.
@@ -211,45 +213,9 @@ import Observation
     public func closeFile() {
         (openFile, file, lines, fileProblem, secretAsked, focus, tab, diff) = (nil, nil, [], nil, false, nil, nil, FileDiffState())
         find.close()
-        (image, previewsFolder, folderGone, showsSource) = (nil, false, false, false)
+        (image, previewsFolder, folderGone, showsSource, fileChanged) = (nil, false, false, false, false)
     }
 
-    /// A link of the conversation: opens the panel, expands the tree to the file or folder, a generated folder on the way included, and opens a file at its line.
-    public func reveal(_ path: String, line: Int? = nil, folder: Bool = false) async {
-        (isOpen, changedOnly, problem) = (true, false, nil)
-        let names = path.split(separator: "/").map(String.init)
-        var holder = ""
-        var shown = true
-        for name in folder ? names : names.dropLast() {
-            let dir = holder.isEmpty ? name : holder + "/" + name
-            if folders[holder] == nil { await read(holder) }
-            guard let listing = folders[holder] else {
-                shown = false
-                break
-            }
-            if listing.entries.contains(where: { $0.name == name }) == false, showGenerated == false, listing.hidden > 0 {
-                reached.insert(dir)
-                await read(holder)
-            }
-            expanded.insert(dir)
-            await read(dir)
-            // a folder that is not there takes its row out of the tree; the file is asked for all the same, and the preview says why it is not drawn
-            guard folders[dir] != nil else {
-                shown = false
-                break
-            }
-            holder = dir
-        }
-        if shown { selected = path }
-        guard folder == false else { return }
-        if path != openFile || previewsFolder {
-            closeFile()
-            openFile = path
-        }
-        focus = line.map { LineFocus(line: $0, count: (focus?.count ?? 0) + 1) }
-        recordVisit()
-        await readFile()
-    }
 
     /// The person asked for the probable secret that is open.
     public func showSecret() async {
@@ -319,7 +285,7 @@ import Observation
         }
     }
 
-    private func read(_ path: String) async {
+    func read(_ path: String) async {
         guard let host = hosts(key) else {
             problem = .hostDown
             return
@@ -345,13 +311,15 @@ import Observation
         }
     }
 
-    private func readFile() async {
+
+    func readFile() async {
         guard let path = openFile, previewsFolder == false else { return }
         guard let host = hosts(key) else {
             fileProblem = .hostDown
             return
         }
         let secret = secretAsked
+        let before = file?.rev
         do {
             var read = try await host.sessionFile(key.id, path: path, secret: secret)
             var made = lines
@@ -369,6 +337,8 @@ import Observation
             }
             (file, lines, image, fileProblem) = (read, made, picture, nil)
             find.refresh(lines)
+            // the host knows a change by the digest of the content; a folder with no tracked changes has nothing to say about it, and the Changes tab draws the new diff itself
+            if root?.tracked == true, shownTab == .file, let before, let now = read.rev, before != now { fileChanged = true }
         } catch {
             guard path == openFile, secret == secretAsked else { return }
             fileProblem = FilesProblem.reading(error, atRoot: false)

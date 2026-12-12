@@ -204,7 +204,7 @@ async function open({ stop = async () => {}, clients = noClients, send }: { stop
   offersRevNow = 'r1';
   projectsRevNow = 'p1';
   modelsRefusal = undefined;
-  hub = createChangeHub({ clock: realClock, cursorOf: (sessionId) => ofThis.cursors[sessionId], watchedChanged: (sessionIds) => ofThis.watched.push(sessionIds), offersRev: () => offersRevNow, projectsRev: () => projectsRevNow });
+  hub = createChangeHub({ clock: realClock, cursorOf: (sessionId) => ofThis.cursors[sessionId], watchedChanged: (sessionIds) => ofThis.watched.push(sessionIds), watchFiles: () => undefined, offersRev: () => offersRevNow, projectsRev: () => projectsRevNow });
   const server = await startSessionsServer({ stateDir: dir, startedAt: 1234, controls: { ...controls(), ...(send !== undefined && { send }) }, changes: hub, uploads: createAttachmentUploads(home()), stop, clients });
   closers.push(server.close);
 }
@@ -1634,6 +1634,29 @@ describe('subscribe and the notices (ADR 0076)', () => {
     }
   }, 30_000);
 
+  test('a subscribe with fileSessionIds answers like any other, is told of a change of those folders with a line of its own, and a later subscribe that leaves them out stops it', async () => {
+    await open();
+    const c = await client();
+    const id = '3f2b6a52-8f5e-4a63-9d5b-0a1d2c3e4f50';
+    expect(await c.ask(`{"id":1,"cmd":"subscribe","fileSessionIds":["${id}"]}`)).toEqual({ id: 1, ok: true, data: { rev: 0, cursors: {} } });
+    hub.filesChanged(id);
+    expect(await c.next()).toEqual({ event: 'changed', topic: 'files', sessionId: id });
+    expect(await c.ask('{"id":2,"cmd":"subscribe","sessions":true}')).toMatchObject({ id: 2, ok: true });
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    hub.filesChanged(id);
+    expect(await c.ask('{"id":3,"cmd":"list"}')).toMatchObject({ id: 3, ok: true }); // nothing was sent before this reply
+  });
+
+  test('fileSessionIds is a list of session ids, at most 50, and nothing else', async () => {
+    await open();
+    const c = await client();
+    const id = '3f2b6a52-8f5e-4a63-9d5b-0a1d2c3e4f50';
+    for (const bad of ['"x"', '["not-an-id"]', `[${Array.from({ length: 51 }, () => `"${id}"`).join(',')}]`, '[1]']) {
+      expect(await c.ask(`{"id":1,"cmd":"subscribe","fileSessionIds":${bad}}`), bad).toMatchObject({ id: 1, ok: false, code: 'request.invalid' });
+    }
+    expect(await c.ask(`{"id":2,"cmd":"subscribe","fileSessionIds":[]}`)).toMatchObject({ id: 2, ok: true });
+  });
+
   test('offers answers what the controls say, and a subscribe to the offers is told of a change of the revision with a line of its own', async () => {
     await open();
     const c = await client();
@@ -1695,11 +1718,11 @@ describe('subscribe and the notices (ADR 0076)', () => {
 
   test('macos/Tests/Fixtures/chat-live-updates.json is what the service says: its requests are valid and its replies and notices have the shapes of the types', async () => {
     const fixture = JSON.parse(readFileSync(fileURLToPath(new URL('../../macos/Tests/Fixtures/chat-live-updates.json', import.meta.url)), 'utf8'));
-    for (const { request, reply } of [fixture.subscribe, fixture.unsubscribeAll]) {
+    for (const { request, reply } of [fixture.subscribe, fixture.unsubscribeAll, fixture.subscribeFiles]) {
       expect(sessionsRequest.safeParse(request).success).toBe(true);
       expect(Object.keys(reply.data).sort()).toEqual(['cursors', 'rev']);
       expect(Object.values(reply.data.cursors).every((cursor) => Number.isInteger(cursor))).toBe(true);
     }
-    expect(fixture.notices.map((notice: object) => Object.keys(notice).sort())).toEqual([['event', 'rev', 'topic'], ['cursor', 'event', 'sessionId', 'topic']]);
+    expect(fixture.notices.map((notice: object) => Object.keys(notice).sort())).toEqual([['event', 'rev', 'topic'], ['cursor', 'event', 'sessionId', 'topic'], ['event', 'sessionId', 'topic']]);
   });
 });

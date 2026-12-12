@@ -21,6 +21,7 @@ struct FilePreviewView: View {
         VStack(spacing: Tokens.Space.none) {
             header
             if model.hasChangesTab { tabs } else { SettingsDivider() }
+            if model.showsFileChanged { fileChanged }
             if model.find.isOpen, model.copyableText != nil { findBar }
             Group {
                 if model.shownTab == .changes { FileChangesView(model: model, path: path) } else { content }
@@ -55,6 +56,15 @@ struct FilePreviewView: View {
         )
         .padding(.horizontal, Tokens.Space.s10)
         .accessibilityElement(children: .contain).accessibilityLabel(Copy.explorerTabs())
+    }
+
+    /// The open file's content changed under the person; the notice names no one.
+    private var fileChanged: some View {
+        NoticeCard(symbol: .info, tint: .blue, title: Copy.explorerFileChangedTitle()) {
+            Button(Copy.explorerFileChangedDismiss()) { model.dismissFileChanged() }.buttonStyle(NoticeActionStyle(quiet: true))
+            Button(Copy.explorerFileChangedView()) { Task { await model.viewFileChanges() } }.buttonStyle(NoticeActionStyle())
+        }
+        .padding(Tokens.Space.s10)
     }
 
     private var header: some View {

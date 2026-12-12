@@ -148,6 +148,18 @@ public enum Copy {
         String(localized: "explorerFailedTitle", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func explorerFileChangedDismiss(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "explorerFileChangedDismiss", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func explorerFileChangedTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "explorerFileChangedTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func explorerFileChangedView(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "explorerFileChangedView", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func explorerFileCut(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "explorerFileCut", bundle: bundle ?? carrierResources, locale: locale)
     }

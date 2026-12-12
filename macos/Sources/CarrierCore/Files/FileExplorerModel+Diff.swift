@@ -54,6 +54,8 @@ extension FileExplorerModel {
 
     public func selectTab(_ next: FilePreviewTab) async {
         tab = next
+        // whoever reads the changes has seen what the notice says
+        if next == .changes { fileChanged = false }
         await readDiff()
     }
 

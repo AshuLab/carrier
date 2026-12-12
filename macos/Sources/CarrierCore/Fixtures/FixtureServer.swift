@@ -102,6 +102,8 @@ public final class FixtureServer {
     let chatDirectories: [String: [String: Any]]
     /// `chat-explorer.json`: what the file explorer's requests answer.
     let chatExplorer: [String: Any]
+    /// What the tests wrote over a file of the made-up tree (`FixtureServer+Explorer.swift`), by path; read and written with `lock`.
+    var explorerFileEdits: [String: [String: Any]] = [:]
     let chatNames: [String: Any]
     /// The golden `usage` reply, for any filter.
     let chatUsage: [String: Any]

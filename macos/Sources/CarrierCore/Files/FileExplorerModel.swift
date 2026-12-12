@@ -73,6 +73,8 @@ public enum FilesContent: Equatable, Sendable {
     public var tab: FilePreviewTab?
     /// What the host said of how the open file differs, and why a read of it failed (`FileExplorerModel+Diff.swift`).
     public internal(set) var diff = FileDiffState()
+    /// The content of the open file changed while it was open, and the person has not seen what changed (`showsFileChanged`).
+    public internal(set) var fileChanged = false
     /// The line a link took the open file to, with a count that moves each time a link asks, so the same line asked again is shown again.
     public private(set) var focus: LineFocus?
     /// The names the conversation holds that this session's host has.
@@ -178,6 +180,7 @@ public enum FilesContent: Equatable, Sendable {
 
     public func closeFile() {
         (openFile, file, lines, fileProblem, secretAsked, focus, tab, diff) = (nil, nil, [], nil, false, nil, nil, FileDiffState())
+        fileChanged = false
     }
 
     /// A link of the conversation: opens the panel, expands the tree to the file or folder, a generated folder on the way included, and opens a file at its line.
@@ -292,6 +295,7 @@ public enum FilesContent: Equatable, Sendable {
             return
         }
         let secret = secretAsked
+        let before = file?.rev
         do {
             let read = try await host.sessionFile(key.id, path: path, secret: secret)
             var made = lines
@@ -302,6 +306,8 @@ public enum FilesContent: Equatable, Sendable {
             // another file was picked meanwhile: its own read says what it holds
             guard path == openFile, secret == secretAsked else { return }
             (file, lines, fileProblem) = (read, made, nil)
+            // the host knows a change by the digest of the content; a folder with no tracked changes has nothing to say about it
+            if root?.tracked == true, let before, let now = read.rev, before != now { fileChanged = true }
         } catch {
             guard path == openFile, secret == secretAsked else { return }
             fileProblem = FilesProblem.reading(error, atRoot: false)

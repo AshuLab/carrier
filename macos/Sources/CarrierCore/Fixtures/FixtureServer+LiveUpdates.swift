@@ -8,6 +8,8 @@ final class FixtureLive: @unchecked Sendable {
         var ids: Set<String> = []
         var offers = false
         var projects = false
+        /// The sessions whose folders the connection is told changes of (`fileSessionIds`).
+        var files: Set<String> = []
     }
 
     private let lock = NSLock()
@@ -57,6 +59,7 @@ final class FixtureLive: @unchecked Sendable {
     var listeningToSessions: [Int32] { lock.withLock { subscribers.filter(\.value.sessions).map(\.key) } }
     var listeningToOffers: [Int32] { lock.withLock { subscribers.filter(\.value.offers).map(\.key) } }
     func listeners(of id: String) -> [Int32] { lock.withLock { subscribers.filter { $0.value.ids.contains(id) }.map(\.key) } }
+    func listeners(ofFilesOf id: String) -> [Int32] { lock.withLock { subscribers.filter { $0.value.files.contains(id) }.map(\.key) } }
     var history: [Subscription] { lock.withLock { sets } }
     var current: [Subscription] { lock.withLock { Array(subscribers.values) } }
 }
@@ -73,12 +76,16 @@ extension FixtureServer {
     /// revision and the latest event cursor of each of those sessions that exists.
     func subscribeReply(_ id: Int, _ request: [String: Any], on fd: Int32) -> Data {
         let wanted = request["sessionIds"] as? [String] ?? []
-        guard request["sessions"] is Bool || request["sessionIds"] != nil || request["offers"] is Bool || request["projects"] is Bool, wanted.count <= 50 else { return Self.refused(id, "request.invalid", "invalid request") }
+        let files = request["fileSessionIds"] as? [String] ?? []
+        guard request["sessions"] is Bool || request["sessionIds"] != nil || request["offers"] is Bool || request["projects"] is Bool || request["fileSessionIds"] != nil, wanted.count <= 50, files.count <= 50 else {
+            return Self.refused(id, "request.invalid", "invalid request")
+        }
         let projects = request["projects"] as? Bool == true
-        let rev = live.subscribe(fd, FixtureLive.Subscription(sessions: request["sessions"] as? Bool ?? false, ids: Set(wanted), offers: request["offers"] as? Bool == true, projects: projects))
+        let rev = live.subscribe(fd, FixtureLive.Subscription(sessions: request["sessions"] as? Bool ?? false, ids: Set(wanted), offers: request["offers"] as? Bool == true, projects: projects, files: Set(files)))
         let cursors = locked { wanted.reduce(into: [String: Int]()) { cursors, session in
             if chatSessions.contains(where: { $0["id"] as? String == session }) { cursors[session] = chatConversations[session]?.events.last?["id"] as? Int ?? 0 }
         } }
+        editFilesOfExplorer(in: files)
         var reply: [String: Any] = ["rev": rev, "cursors": cursors]
         if projects, let projectsRev = projectsListing()?.rev {
             live.told(projects: projectsRev, to: fd)
@@ -94,6 +101,11 @@ extension FixtureServer {
         guard let object = (try? JSONSerialization.jsonObject(with: request)) as? [String: Any], let cmd = object["cmd"] as? String, Self.changing.contains(cmd) else { return }
         announceSessionsChanged()
         if let session = object["sessionId"] as? String { announceEvents(of: session) }
+    }
+
+    /// Something under the session's folder changed (or its turn ended): a `files` notice with nothing else to every connection subscribed to its files.
+    func announceFilesChanged(of session: String) {
+        notify(live.listeners(ofFilesOf: session), #"{"event":"changed","topic":"files","sessionId":"\#(session)"}"#)
     }
 
     /// `list` shows something else now: a `sessions` notice to every connection subscribed to the list.

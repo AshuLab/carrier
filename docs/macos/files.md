@@ -24,7 +24,15 @@ Why it was built and what comes next: the [spec](../specs/file-explorer.md).
   Ignored files never count, nor does an untracked file over 10 MB that was there before, or a repository inside the folder.
   A folder under a repository counts only what is under it, and a fork counts from the files it was opened with.
   The list has at most 2,000 files and says so when it was cut; the count is the whole.
-  The changes are read when the panel opens and when a folder is opened.
+  The changes are read when the panel opens, when a folder is opened and when the folder changes (see **It follows the folder**).
+- **It follows the folder** while the panel is open: when files change under the session's folder, or the agent's turn ends, the host says so and the panel reads again the root, the folders that are open, the open file and the changes.
+  What it showed stays until the answer arrives, with its scroll and selection, so nothing blinks.
+  A burst of changes (a build, a checkout) is one read each half second at most, and what happens under `.git` or in a generated folder (`node_modules`, `dist`) is not noticed.
+  After a reconnect the panel reads again, as what changed while the host was away was never said.
+  A host that does not push is read only when the person acts.
+- **This file changed**: when the content of the open file changes while it is open, a card over the preview says "This file changed", with **View changes**, which opens the Changes tab, and **Dismiss**.
+  It names no one: it does not say whether the agent, a tool or the person changed it.
+  It is not shown on the Changes tab (which draws the new diff itself), for a file that has no Changes tab, nor in a folder whose changes are not tracked.
 - **A link in the conversation** opens the panel at the file it names, if the panel was closed, expands the tree down to it and shows it in the preview at its line, which is scrolled to the middle and drawn on a fill of the accent (`a.ts:42`).
   A link to a folder expands it in the tree and chooses it.
   A file or folder inside a generated folder that the tree hides (`node_modules`) shows its branch only, with the rest of the generated ones still left out and **Show generated** still off.
@@ -72,16 +80,18 @@ Why it was built and what comes next: the [spec](../specs/file-explorer.md).
 - **A refusal** (a link that leads out of the folder) and **a read that failed** (no permission) say their words over the tree; the folder stays closed.
 
 It reads the host of the session, so it is the same for a session of This Mac and of a remote host.
-Reading wakes no agent and does not keep a session from closing when idle.
+Reading, and following the folder, wake no agent and do not keep a session from closing when idle.
 Whether the panel is open and what is expanded are kept while the app runs, not across restarts.
 
 ## Where it lives in the code
 
 `CarrierCore/Files/` has the model (`FileExplorerModel`) and the tree's rows and keys (`FileTree.swift`), `CodeLines.swift` splits a text into numbered, coloured rows and says the ways out of a file, `CarrierUI/Rows/FileTree.swift` draws the tree, `CarrierUI/Rows/CodeView.swift` the text, `Carrier/Features/Files/FileExplorerPanel.swift` the panel and `FilePreviewView.swift` the preview.
+Following the folder is `FileExplorerModel+Follow.swift` (`follow()`, the "this file changed" state), `SessionsLink+Files.swift` (the subscription to the host's `files` notices) and, in the host, `src/sessions/file-watch.ts` and `changes.ts` ([the notice](../specs/sessions-service.md#change-notices)); the card is in `FilePreviewView.swift`, made of a `NoticeCard`.
 The Changes tab is `FileExplorerModel+Diff.swift` (the tab, the rows and the state of each diff), `CarrierUI/Rows/FileDiffView.swift` (the rows, unified or split, over `DiffRow` and `splitDiffPairs` of the conversation's diff) and `Carrier/Features/Files/FileChangesView.swift`.
 The host answers `sessionRoot`, `sessionFolder`, `sessionFile`, `sessionChanges`, `sessionDiff` and, for the names of a conversation, `sessionLinks` (`src/sessions/explorer.ts`, `diff.ts` and `links.ts`; `FileLinks` asks and remembers, `fileLinkAction` says what a click does, `FileExplorerModel.reveal` opens the file; the state before the first message is kept by `src/sessions/snapshot.ts`, which also diffs a file against it, [the protocol](../specs/sessions-service.md#the-socket)).
-Tests: `FileExplorerTests` and `FileLinkRevealTests` drive the model through `FixtureServer` (the golden `chat-explorer.json`), `FileChangesTabTests` the Changes tab, `FileLinkTests` the links, `explorer.test.ts`, `links.test.ts`, `start-state.test.ts` and `diff.test.ts` the service against real folders and repositories.
+Tests: `FileNoticesTests` drives the model and the subscription against `FixtureServer` and `LiveHost`, `src/sessions/changes.test.ts` the notices and a real watched folder, `FileExplorerTests` and `FileLinkRevealTests` drive the model through `FixtureServer` (the golden `chat-explorer.json`), `FileChangesTabTests` the Changes tab, `FileLinkTests` the links, `explorer.test.ts`, `links.test.ts`, `start-state.test.ts` and `diff.test.ts` the service against real folders and repositories.
 
+Under `--fixture` the host never says a folder changed, so the panel does not move on its own and "this file changed" is not to be seen; the tests drive it (`FixtureServer.changeExplorerFile`).
 Under `--fixture` every session shows one made-up tree, whose files `.env.local` (a secret), `setup.pkg` (an installer), `backup.bin`, `docs/logo.png` (binary), `wallpaper.png` (too large), `empty.txt`, `gone.md`, `escape` (a link out), `server.log` (cut), `locked.txt` (a failed read) and `slow.txt` (on its way: the host never answers it) show each state of the preview, and whose folders `locked`, `moved`, `shared`, `slow` and `large` show a failed read, a folder gone, a refusal, a folder on its way and a cut one.
 With `--fixture Tests/Fixtures`, these sessions show the other states: "Explore the pricing page layout" (empty), "Fix the sidebar order" (all generated), "Wait for CI on the release" (older host), "Write the changelog entry" (folder gone), "Review the diff of the scheduler change" (reading, then not answering) and "Build the dev app" (not answering).
 The tree marks fourteen changed files, and the Changes tab of each shows a state of the diff: `README.md` (several hunks, a long line), `package.json` and `src/sessions/server.ts` (a small diff), `release.sh` (a new file), `docs/old-notes.md` (deleted: its removed lines), `server.log` (cut), `.gitignore` (no changes), `backup.bin` (binary), `AGENTS.md` (too big), `.env.local` (a secret: withheld until asked), `locked.txt` (a diff that could not be read) and `slow.txt` (its diff on its way: the host never answers it); "Fix the flaky login test" (not tracked), "Which database should we use for the cache?" (no changes), "Port the usage chart to the new colors" (changes on their way), "Drop the legacy checkout flow" (changes not read) and "Add dark mode to the landing page" (a cut list) show the states of the changes.

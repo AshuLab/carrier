@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- Onboarding and Settings › Remote Hosts now refer to a remote host as another machine rather than another Mac, since a server can run on Linux too.
+
 ## [0.32.0] - 2026-12-12
 
 The app is a front end of a server: it connects to Carrier servers on other machines (over Tailscale or with a token) and shows the sessions of every host at once. It ships as a signed and notarized disk image with the engine inside it, so it needs neither Homebrew nor Node.js, and the headless server ships as a tarball. Fleet, the epic automation, is set up from the app with no terminal.

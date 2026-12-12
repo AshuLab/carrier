@@ -68,9 +68,9 @@ func eachProblemWithWhatWasTypedIsSaidInWordsInBothLanguages(problem: ServerProb
     let refusal = Refusal.words("bad token")
     #expect(serverCheckProblem(ControlError.remote(refusal), host: "casa", bundle: english.bundle, locale: english.locale) == refusal.shown(bundle: english.bundle, locale: english.locale))
     #expect(serverCheckProblem(ControlError.timeout, host: "casa", bundle: english.bundle, locale: english.locale)
-        == "Can't reach casa. Check that the other Mac is awake and running carrier server, and that the address is right.")
+        == "Can't reach casa. Check that the other machine is awake and running carrier server, and that the address is right.")
     #expect(serverCheckProblem(ControlError.closed, host: "casa", bundle: spanish.bundle, locale: spanish.locale)
-        == "No se puede llegar a casa. Revisa que la otra Mac esté despierta y ejecutando carrier server, y que la dirección sea correcta.")
+        == "No se puede llegar a casa. Revisa que la otra máquina esté despierta y ejecutando carrier server, y que la dirección sea correcta.")
 }
 
 @Test func everyIconOfAServerHasATitleInBothLanguagesAndOnlyTheCarrierMarkHasNoAppIcon() {
@@ -159,7 +159,7 @@ private func hostRows(_ reach: [UUID: HostReach], appVersion: String = "0.27.0",
     #expect(rows.map(\.title) == ["Mac de casa", "Office"])
     #expect(rows.map(\.detail) == ["Connected · ws://100.101.102.103:47770 · 0.27.0", "Cannot reach it · wss://carrier.example.com"])
     #expect(rows.map(\.state) == [.connected, .unreachable] && rows.map(\.tone) == [.good, .bad])
-    #expect(rows.map(\.problem) == [nil, "Is the server running there, and is Tailscale up on both Macs? Try carrier server status on that Mac."])
+    #expect(rows.map(\.problem) == [nil, "Is the server running there, and is Tailscale up on both machines? Try carrier server status on that machine."])
     #expect(remoteHostRows(records: []).isEmpty)
 }
 
@@ -173,7 +173,7 @@ private func hostRows(_ reach: [UUID: HostReach], appVersion: String = "0.27.0",
     let older = row(.connected(version: "0.26.0"))
     #expect(older.state == .older && older.status == "Connected, older than the app" && older.tone == .attention && older.version == "0.26.0")
     #expect(older.detail == "Connected, older than the app · ws://100.101.102.103:47770 · 0.26.0")
-    #expect(older.problem == "Update Carrier on that Mac; an older server may lack some features.")
+    #expect(older.problem == "Update Carrier on that machine; an older server may lack some features.")
     let stopped = row(.sessionsDown)
     #expect(stopped.state == .sessionsDown && stopped.status == "Connected, sessions service not running" && stopped.tone == .attention)
     #expect(stopped.problem?.hasPrefix("The server is up but nothing started its sessions service.") == true)

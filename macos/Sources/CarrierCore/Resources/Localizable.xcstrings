@@ -41225,13 +41225,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Server on another Mac"
+            "value": "Server on another machine"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Servidor en otra Mac"
+            "value": "Servidor en otra máquina"
           }
         }
       }
@@ -60629,13 +60629,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sessions that are working on this Mac will end. Their history is kept. Sessions on other Macs are not touched."
+            "value": "Sessions that are working on this Mac will end. Their history is kept. Sessions on other machines are not touched."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Las sesiones que están trabajando en esta Mac terminarán. Su historial se conserva. Las sesiones de otras Macs no se tocan."
+            "value": "Las sesiones que están trabajando en esta Mac terminarán. Su historial se conserva. Las sesiones de otras máquinas no se tocan."
           }
         }
       }
@@ -60782,13 +60782,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Use the sessions of the Carrier server on another Mac."
+            "value": "Use the sessions of the Carrier server on another machine."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Usa las sesiones del servidor de Carrier de otra Mac."
+            "value": "Usa las sesiones del servidor de Carrier de otra máquina."
           }
         }
       }
@@ -60816,13 +60816,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A Tailscale name or address, with :port if it is not 47770. If this Mac is signed in to the same Tailscale account as the server, no token is needed; otherwise paste the file server.token from the Carrier folder on that Mac (it is kept in the Keychain)."
+            "value": "A Tailscale name or address, with :port if it is not 47770. If this Mac is signed in to the same Tailscale account as the server, no token is needed; otherwise paste the file server.token from the Carrier folder on that machine (it is kept in the Keychain)."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un nombre o dirección de Tailscale, con :puerto si no es 47770. Si esta Mac tiene la misma cuenta de Tailscale que el servidor, no hace falta token; si no, pega el archivo server.token de la carpeta de Carrier de esa Mac (se guarda en el llavero)."
+            "value": "Un nombre o dirección de Tailscale, con :puerto si no es 47770. Si esta Mac tiene la misma cuenta de Tailscale que el servidor, no hace falta token; si no, pega el archivo server.token de la carpeta de Carrier de esa máquina (se guarda en el llavero)."
           }
         }
       }
@@ -60901,13 +60901,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Can't reach %1$@. Check that the other Mac is awake and running carrier server, and that the address is right."
+            "value": "Can't reach %1$@. Check that the other machine is awake and running carrier server, and that the address is right."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No se puede llegar a %1$@. Revisa que la otra Mac esté despierta y ejecutando carrier server, y que la dirección sea correcta."
+            "value": "No se puede llegar a %1$@. Revisa que la otra máquina esté despierta y ejecutando carrier server, y que la dirección sea correcta."
           }
         }
       }
@@ -60952,13 +60952,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Use the sessions and projects of another Mac. If it is on your Tailscale account you only need its address: no token. With no Tailscale, open an SSH tunnel and add it with the token."
+            "value": "Use the sessions and projects of another machine. If it is on your Tailscale account you only need its address: no token. With no Tailscale, open an SSH tunnel and add it with the token."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Usa las sesiones y proyectos de otra Mac. Si está en tu cuenta de Tailscale solo necesitas su dirección: sin token. Sin Tailscale, abre un túnel SSH y agrégala con el token."
+            "value": "Usa las sesiones y proyectos de otra máquina. Si está en tu cuenta de Tailscale solo necesitas su dirección: sin token. Sin Tailscale, abre un túnel SSH y agrégala con el token."
           }
         }
       }
@@ -61020,13 +61020,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "On the other Mac"
+            "value": "On the other machine"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "En la otra Mac"
+            "value": "En la otra máquina"
           }
         }
       }
@@ -61071,13 +61071,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Update Carrier on that Mac; an older server may lack some features."
+            "value": "Update Carrier on that machine; an older server may lack some features."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Actualiza Carrier en esa Mac; un servidor más antiguo puede carecer de algunas funciones."
+            "value": "Actualiza Carrier en esa máquina; un servidor más antiguo puede carecer de algunas funciones."
           }
         }
       }
@@ -61122,13 +61122,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Is the server running there, and is Tailscale up on both Macs? Try carrier server status on that Mac."
+            "value": "Is the server running there, and is Tailscale up on both machines? Try carrier server status on that machine."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "¿Está el servidor en marcha ahí, y Tailscale activo en las dos Macs? Prueba carrier server status en esa Mac."
+            "value": "¿Está el servidor en marcha ahí, y Tailscale activo en las dos máquinas? Prueba carrier server status en esa máquina."
           }
         }
       }
@@ -68434,13 +68434,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The servers of other Macs this app can use"
+            "value": "The servers of other machines this app can use"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Los servidores de otras Macs que la app puede usar"
+            "value": "Los servidores de otras máquinas que la app puede usar"
           }
         }
       }

@@ -13,7 +13,8 @@ public struct NavigationRow<Trailing: View>: View {
     let action: () -> Void
     @ViewBuilder let trailing: Trailing
 
-    public init<Leading: View>(title: String, detail: String, leading: Leading, first: Bool = false, problem: String? = nil, action: @escaping () -> Void, @ViewBuilder trailing: () -> Trailing) {
+    public init<Leading: View>(id: String? = nil, title: String, detail: String, leading: Leading, first: Bool = false, problem: String? = nil, action: @escaping () -> Void, @ViewBuilder trailing: () -> Trailing) {
+        self.id = id
         self.title = title
         self.detail = detail
         self.first = first

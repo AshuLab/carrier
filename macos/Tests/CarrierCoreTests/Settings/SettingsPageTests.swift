@@ -24,8 +24,8 @@ import Testing
     #expect(SettingsPage.servers.rawValue == "servers" && SettingsPage.servers.icon == .server)
     #expect(SettingsPage.servers.title(bundle: english.bundle, locale: english.locale) == "Remote Hosts")
     #expect(SettingsPage.servers.title(bundle: spanish.bundle, locale: spanish.locale) == "Servidores remotos")
-    #expect(SettingsPage.servers.detail(bundle: english.bundle, locale: english.locale) == "The servers of other Macs this app can use")
-    #expect(SettingsPage.servers.detail(bundle: spanish.bundle, locale: spanish.locale) == "Los servidores de otras Macs que la app puede usar")
+    #expect(SettingsPage.servers.detail(bundle: english.bundle, locale: english.locale) == "The servers of other machines this app can use")
+    #expect(SettingsPage.servers.detail(bundle: spanish.bundle, locale: spanish.locale) == "Los servidores de otras máquinas que la app puede usar")
 }
 
 @Test func theAppsSideHoldsWhatTheAppItselfChoosesAndEndsWithPermissionsAndAbout() {

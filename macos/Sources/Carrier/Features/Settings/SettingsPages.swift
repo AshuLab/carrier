@@ -108,7 +108,7 @@ struct SettingsPages: View {
 
     @ViewBuilder private var pageBody: some View {
         switch page {
-        case .server: ServerTabView(setup: setup)
+        case .server: ServerTabView(place: navigator.place, go: navigator.go, setup: setup)
         case .general: GeneralTabView()
         case .appearance: AppearanceTabView()
         case .terminal: TerminalTabView(place: navigator.place, go: navigator.go)

@@ -285,24 +285,30 @@ struct IndexBuilder {
                 ])
                 + page(.watching, "stop-watching", "watchingStopTitle", [("stop-watching", "watchingStopTitle", "settingsIndexWatchingStopWatchingDetail")])
         case .behavior:
-            return behaviorGroups(bundle: bundle, locale: locale).flatMap { group in given(.behavior, group.id, group.title, group.rows.map { ($0.key, $0.title, $0.detail) }) }
+            return page(.behavior, "starting", "engineGroupStarting", [
+                ("startOnOpen", "engineStartOnOpenTitle", "engineStartOnOpenDetail"),
+                ("confirmStop", "engineConfirmStopTitle", "engineConfirmStopDetail"),
+            ]) + behaviorGroups(bundle: bundle, locale: locale).flatMap { group in given(.behavior, group.id, group.title, group.rows.map { ($0.key, $0.title, $0.detail) }) }
         case .server:
-            return page(.server, "status", "serverGroupStatus", [("server", "serverName", "settingsPageServerDetail"), ("sessions", "serverSessionsTitle", "serverSessionsDetail")])
-                + page(.server, "startup", "serverGroupStartup", [("startup-switch", "serverStartupTitle", "serverStartupInfo")])
+            return page(.server, "status", "serverGroupStatus", [("server", "serverName", "settingsPageServerDetail")], keywords: ["server": "settingsIndexServerKeywords"])
+                + page(.server, "startup", "serverGroupStartup", [
+                    ("serverStartOnOpen", "engineServerStartOnOpenTitle", "engineServerStartOnOpenDetail"),
+                    ("startup-switch", "serverStartupTitle", "serverStartupInfo"),
+                ])
                 + page(.server, "share", "serverGroupShare", [("share-switch", "serverShareTitle", "serverShareFooter")])
                 + page(.server, "tailscale", "serverGroupTailscale", [("tailscale-state", "serverShareTailscaleTitle", "serverShareTailscaleFooter")])
                 + page(.server, "ssh", "serverGroupSSH", [("ssh-remote-login", "serverShareRemoteLoginTitle", "serverShareRemoteLoginInfo"), ("ssh-line", "serverShareSSHTitle", ""), ("ssh-address", "serverShareSSHAddressTitle", "serverShareSSHAddressDetail"), ("ssh-test", "serverShareTestTitle", "serverShareTestInfo")])
                 + page(.server, "token", "serverShareTokenTitle", [("token-value", "serverShareTokenTitle", "serverShareTokenDetail")])
-                + page(.server, "version", "serverGroupVersion", [("installed", "serverInstalledTitle", "serverInstalledDetail"), ("compatibility", "serverCompatibilityTitle", "serverCompatibilityDetail")])
-                // the app's own choices about starting This Mac's server and the programs it runs (ADR 0080)
-                + page(.server, "starting", "engineGroupStarting", [
-                    ("serverStartOnOpen", "engineServerStartOnOpenTitle", "engineServerStartOnOpenDetail"),
-                    ("startOnOpen", "engineStartOnOpenTitle", "engineStartOnOpenDetail"),
-                    ("confirmStop", "engineConfirmStopTitle", "engineConfirmStopDetail"),
-                ]) + page(.server, "programs", "engineGroupPrograms", [
-                    ("carrier", "settingsIndexEngineCarrierTitle", "settingsIndexEngineCarrierDetail"), ("node", "settingsIndexEngineNodeTitle", "settingsIndexEngineNodeDetail"), ("path", "settingsIndexEnginePathTitle", "settingsIndexEnginePathDetail"),
-                    ("lookAgain", "engineLookAgainTitle", "settingsIndexEngineLookAgainDetail"),
-                ])
+                + page(.server, "programs", "engineGroupPrograms", [("programs", "engineGroupPrograms", "settingsIndexProgramsDetail")])
+                + page(.server, "programs", "engineGroupPrograms", [
+                    ("carrier", "settingsIndexEngineCarrierTitle", "settingsIndexEngineCarrierDetail"),
+                    ("node", "settingsIndexEngineNodeTitle", "settingsIndexEngineNodeDetail"),
+                    ("git", "settingsIndexProgramsGitTitle", "settingsIndexProgramsGitDetail"),
+                    ("gh", "settingsIndexProgramsGhTitle", "settingsIndexProgramsGhDetail"),
+                ], path: ["programs"])
+                + page(.server, "environment", "engineGroupEnvironment", [
+                    ("path", "settingsIndexEnginePathTitle", "settingsIndexEnginePathDetail"),
+                ], path: ["programs"])
         case .servers:
             return page(.servers, "hosts", "serversGroupHosts", [("hosts", "serversGroupHosts", "settingsIndexServersDetail")])
         case .permissions:

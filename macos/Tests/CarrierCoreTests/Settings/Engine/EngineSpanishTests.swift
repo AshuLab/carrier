@@ -17,32 +17,31 @@ private func programs(
         carrier: carrier, carrierSource: source, carrierVersion: version, setup: SetupSettings(node: node, path: path), nodeVersion: nodeVersion, carrierRuns: runs, versionsRead: read)
 }
 
-private func page(configured: Bool, programs: EnginePrograms = programs()) -> [EngineGroup] {
-    engineGroups(configured: configured, programs: programs, bundle: b, locale: l)
+private func rows(_ programs: EnginePrograms = programs()) -> [EngineRow] {
+    programRows(programs, bundle: b, locale: l)
 }
 
 @Test func theEnginePageSaysItsGroupsAndTheStartingRowsInSpanish() {
-    let groups = page(configured: true)
-    #expect(groups.map(\.title) == ["Inicio y detención", "Programas"])
-    #expect(groups[0].rows.map(\.title) == ["Iniciar el servidor de este Mac al abrir la app", "Iniciar Fleet al abrir la app", "Preguntar antes de detener Fleet"])
-    #expect(groups[0].rows[1].detail == "Fleet empieza a trabajar en los issues marcados como listos en cuanto se abre la app")
-    #expect(groups[0].rows[2].detail == "Solo cuando detenerlo interrumpiría epics en marcha")
-    #expect(page(configured: false)[0].rows[1].detail == "No hace nada hasta que Fleet esté configurado")
+    #expect(serverStartOnOpenRow(bundle: b, locale: l).title == "Iniciar el servidor de este Mac al abrir la app")
+    let starting = fleetStartingRows(configured: true, bundle: b, locale: l)
+    #expect(starting.map(\.title) == ["Iniciar Fleet al abrir la app", "Preguntar antes de detener Fleet"])
+    #expect(starting[0].detail == "Fleet empieza a trabajar en los issues marcados como listos en cuanto se abre la app")
+    #expect(starting[1].detail == "Solo cuando detenerlo interrumpiría epics en marcha")
+    #expect(fleetStartingRows(configured: false, bundle: b, locale: l)[0].detail == "No hace nada hasta que Fleet esté configurado")
 }
 
 @Test func theProgramsSayTheirVersionsAndWhatIsMissingInSpanish() {
-    let rows = page(configured: true)[1].rows
-    #expect(rows[0].detail == "De Homebrew · Versión 1.4.2" && rows[1].detail == "Versión 22.1.0")
-    #expect(rows[2].detail == "Con lo que se ejecutan Fleet y el servicio de sesiones")
-    #expect(rows[3].title == "Buscar las herramientas de nuevo")
-    let reading = page(configured: true, programs: programs(version: nil, nodeVersion: nil, read: false))[1].rows
+    let items = rows()
+    #expect(items[0].detail == "De Homebrew · Versión 1.4.2" && items[1].detail == "Versión 22.1.0")
+    #expect(items[2].detail == "Con lo que se ejecutan Fleet y el servicio de sesiones")
+    let reading = rows(programs(version: nil, nodeVersion: nil, read: false))
     #expect(reading[0].detail == "De Homebrew · Leyendo la versión…" && reading[1].detail == "Leyendo la versión…")
-    let silent = page(configured: true, programs: programs(version: nil, nodeVersion: nil))[1].rows
+    let silent = rows(programs(version: nil, nodeVersion: nil))
     #expect(silent[0].problem == "No respondió a “carrier --version”" && silent[1].problem == "No respondió a “node --version”")
-    let none = page(configured: true, programs: programs(carrier: nil, source: nil, node: "", path: ""))[1].rows
+    let none = rows(programs(carrier: nil, source: nil, node: "", path: ""))
     #expect(none[0].note == "No encontrado" && none[1].note == "No encontrado")
     #expect(none[2].detail == "Aún no se encontró, así que Fleet y el servicio de sesiones parten del PATH del sistema")
-    let own = page(configured: true, programs: programs(source: .own, runs: false))[1].rows[0]
+    let own = rows(programs(source: .own, runs: false))[0]
     #expect(own.detail == "Tu propio carrier · Versión 1.4.2" && own.problem == "No se ejecuta nada en esta ruta" && own.offersDefault == .homebrew)
 }
 

@@ -30,7 +30,7 @@ struct OnboardingDoneStep: View {
     }
 }
 
-/// The app, the servers it talks to and the agents on each: Carrier app, then Server on this Mac and, dashed because it is optional, Server on another Mac, then Agents.
+/// The app, the servers it talks to and the agents on each: Carrier app, then Server on this Mac and, dashed because it is optional, Server on another machine, then Agents.
 private struct OnboardingDiagram: View {
     var body: some View {
         HStack(spacing: Tokens.Space.s8) {

@@ -181,7 +181,8 @@ test('a file read refuses what a folder read refuses', async () => {
 });
 
 test('a probable secret sends nothing until it is asked for, by the name asked or the name it resolves to', async () => {
-  for (const name of ['.env', '.ENV.local', 'server.pem', 'a.key', 'b.p12', 'id_rsa', 'id_ed25519', 'sub/.env.production']) {
+  // a line break in the name does not get a file out of the rule
+  for (const name of ['.env', '.ENV.local', 'server.pem', 'a.key', 'b.p12', 'id_rsa', 'id_ed25519', 'sub/.env.production', 'a\nb.pem', '.env.a\nb']) {
     file(name, 'TOKEN=1');
     expect(await read(name), name).toEqual({ state: 'secret', size: 7 });
     expect(await read(name, true), name).toMatchObject({ state: 'text', text: 'TOKEN=1' });

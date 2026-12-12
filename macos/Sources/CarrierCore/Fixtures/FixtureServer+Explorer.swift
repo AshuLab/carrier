@@ -49,7 +49,7 @@ extension FixtureServer {
         if request["cmd"] as? String == "sessionFile" {
             // a file with no entry of its own is the sample text
             let files = chatExplorer["files"] as? [String: [String: Any]] ?? [:]
-            var content = files[path] ?? files["*"] ?? [:]
+            var content = locked { explorerFileEdits[session + "\0" + path] } ?? files[path] ?? files["*"] ?? [:]
             if let unanswered = explorerNoAnswer(id, content) { return unanswered }
             if request["secret"] as? Bool == true, let shown = content["shown"] as? [String: Any] { content = shown }
             content["shown"] = nil
@@ -72,6 +72,25 @@ extension FixtureServer {
             listing["hidden"] = 0
         }
         return Self.answer(id, listing)
+    }
+
+    /// A file of the made-up tree now holds `text` in `session` (a new `rev`, as a digest of the content is), and the connections subscribed to the files of that session are told something changed, as the host does.
+    func changeExplorerFile(_ path: String, text: String, rev: String, in session: String) {
+        locked { explorerFileEdits[session + "\0" + path] = ["state": "text", "text": text, "cut": false, "rev": rev] }
+        announceFilesChanged(of: session)
+    }
+
+    /// A session that names `editsFile` in `chat-explorer.json` has its host change that file a few seconds after the panel subscribes to the session's files, once, as an agent writing to it would: "this file changed" can be seen under `--fixture`.
+    func editFilesOfExplorer(in sessions: [String]) {
+        for session in sessions {
+            guard let edit = (chatExplorer["sessions"] as? [String: [String: Any]])?[session]?["editsFile"] as? [String: Any], let path = edit["path"] as? String else { continue }
+            guard locked({ explorerFileEdits[session + "\0" + path] == nil }) else { continue }
+            DispatchQueue.global().asyncAfter(deadline: .now() + (edit["after"] as? Double ?? 4)) { [self] in
+                guard locked({ explorerFileEdits[session + "\0" + path] == nil }) else { return }
+                let text = ((chatExplorer["files"] as? [String: [String: Any]])?[path]?["text"] as? String ?? "") + "This line was added while the file was open.\n"
+                changeExplorerFile(path, text: text, rev: "edited", in: session)
+            }
+        }
     }
 
     private func explorerNoAnswer(_ id: Int, _ entry: [String: Any]) -> Data? {

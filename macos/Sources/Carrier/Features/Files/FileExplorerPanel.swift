@@ -23,7 +23,11 @@ struct FileExplorerPanel: View {
             content.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         }
         // what is read again keeps what it showed
-        .task(id: ObjectIdentifier(model)) { await model.load() }
+        .task(id: ObjectIdentifier(model)) {
+            await model.load()
+            // the host says when something changed and the panel reads again; leaving the panel ends it
+            await model.follow()
+        }
         // a host that does not answer is asked again while the panel shows it
         .task(id: hostDown) {
             while hostDown, Task.isCancelled == false {

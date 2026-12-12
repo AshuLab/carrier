@@ -755,6 +755,12 @@
     }
   },
   "sessions": {
+    "a1000000-0000-4000-8000-000000000003": {
+      "editsFile": {
+        "path": "README.md",
+        "after": 4
+      }
+    },
     "c3d4e5f6-2a1b-4c8d-9e0f-1a2b3c4d5e03": {
       "state": "empty"
     },

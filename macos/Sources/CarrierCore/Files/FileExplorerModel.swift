@@ -8,8 +8,8 @@ import Observation
     public var isOpen = false { didSet { remember() } }
     public private(set) var root: SessionRoot?
     public private(set) var folders: [String: SessionFolder] = [:]
-    public private(set) var expanded: Set<String> = [] { didSet { remember() } }
-    public private(set) var problem: FilesProblem?
+    public internal(set) var expanded: Set<String> = [] { didSet { remember() } }
+    public internal(set) var problem: FilesProblem?
     public private(set) var showGenerated = false
     /// What differs from when the session began; nil while it is not read, or not tracked.
     public private(set) var changes: SessionChanges?
@@ -17,7 +17,7 @@ import Observation
     public var changedOnly = false
     public var selected: String?
     /// The file the preview shows, what the host said of it and, for one that is text, its rows.
-    public private(set) var openFile: String? { didSet { remember() } }
+    public internal(set) var openFile: String? { didSet { remember() } }
     public private(set) var file: SessionFile?
     public private(set) var lines: [CodeLine] = []
     /// Why the last read of the file failed; what was read stays.
@@ -34,8 +34,10 @@ import Observation
     public var tab: FilePreviewTab? { didSet { remember() } }
     /// What the host said of how the open file differs, and why a read of it failed (`FileExplorerModel+Diff.swift`).
     public internal(set) var diff = FileDiffState()
+    /// The content of the open file changed while it was open, and the person has not seen what changed (`showsFileChanged`).
+    public internal(set) var fileChanged = false
     /// The line a link took the open file to, with a count that moves each time a link asks, so the same line asked again is shown again.
-    public private(set) var focus: LineFocus? { didSet { remember() } }
+    public internal(set) var focus: LineFocus? { didSet { remember() } }
     /// The width the person dragged the panel to; nil leaves it to `explorerWidth`.
     public var width: Double? { didSet { remember() } }
     /// The panel fills the detail, over the conversation. Not remembered: it is how the person looks at it now.
@@ -46,7 +48,7 @@ import Observation
     /// Whether the person asked for the open file, a probable secret; asked again for the next one.
     @ObservationIgnored private var secretAsked = false
     /// The generated folders a link led into: their branch is in the tree though the filter hides the rest.
-    @ObservationIgnored private var reached: Set<String> = []
+    @ObservationIgnored var reached: Set<String> = []
     @ObservationIgnored let hosts: SessionHosts
     @ObservationIgnored let key: SessionKey
     /// Where the record of this session is kept, and what it holds now; `discard` stops it for a session that was deleted.
@@ -205,44 +207,9 @@ import Observation
 
     public func closeFile() {
         (openFile, file, lines, fileProblem, secretAsked, focus, tab, diff) = (nil, nil, [], nil, false, nil, nil, FileDiffState())
-        (image, previewsFolder, folderGone, showsSource) = (nil, false, false, false)
+        (image, previewsFolder, folderGone, showsSource, fileChanged) = (nil, false, false, false, false)
     }
 
-    /// A link of the conversation: opens the panel, expands the tree to the file or folder, a generated folder on the way included, and opens a file at its line.
-    public func reveal(_ path: String, line: Int? = nil, folder: Bool = false) async {
-        (isOpen, changedOnly, problem) = (true, false, nil)
-        let names = path.split(separator: "/").map(String.init)
-        var holder = ""
-        var shown = true
-        for name in folder ? names : names.dropLast() {
-            let dir = holder.isEmpty ? name : holder + "/" + name
-            if folders[holder] == nil { await read(holder) }
-            guard let listing = folders[holder] else {
-                shown = false
-                break
-            }
-            if listing.entries.contains(where: { $0.name == name }) == false, showGenerated == false, listing.hidden > 0 {
-                reached.insert(dir)
-                await read(holder)
-            }
-            expanded.insert(dir)
-            await read(dir)
-            // a folder that is not there takes its row out of the tree; the file is asked for all the same, and the preview says why it is not drawn
-            guard folders[dir] != nil else {
-                shown = false
-                break
-            }
-            holder = dir
-        }
-        if shown { selected = path }
-        guard folder == false else { return }
-        if path != openFile || previewsFolder {
-            closeFile()
-            openFile = path
-        }
-        focus = line.map { LineFocus(line: $0, count: (focus?.count ?? 0) + 1) }
-        await readFile()
-    }
 
     /// The person asked for the probable secret that is open.
     public func showSecret() async {
@@ -311,7 +278,7 @@ import Observation
         }
     }
 
-    private func read(_ path: String) async {
+    func read(_ path: String) async {
         guard let host = hosts(key) else {
             problem = .hostDown
             return
@@ -337,28 +304,15 @@ import Observation
         }
     }
 
-    /// The generated folders of `path` that a link led into, which the host left out, put in their place among the entries.
-    private func including(reachedIn path: String, _ listing: SessionFolder, host: SessionsHost) async -> SessionFolder {
-        let wanted = Set(reached.compactMap { dir -> String? in
-            let parts = dir.split(separator: "/").map(String.init)
-            return parts.dropLast().joined(separator: "/") == path ? parts.last : nil
-        })
-        guard wanted.isEmpty == false, let all = try? await host.sessionFolder(key.id, path: path, generated: true) else { return listing }
-        let shown = Set(listing.entries.map(\.name))
-        let extra = all.entries.filter { wanted.contains($0.name) && shown.contains($0.name) == false }
-        guard extra.isEmpty == false else { return listing }
-        // the host's order: what opens first, then by name without regard to case
-        let entries = (listing.entries + extra).sorted { ($0.opens ? 0 : 1, $0.name.lowercased(), $0.name) < ($1.opens ? 0 : 1, $1.name.lowercased(), $1.name) }
-        return SessionFolder(entries: entries, truncated: listing.truncated, hidden: listing.hidden - extra.count)
-    }
 
-    private func readFile() async {
+    func readFile() async {
         guard let path = openFile, previewsFolder == false else { return }
         guard let host = hosts(key) else {
             fileProblem = .hostDown
             return
         }
         let secret = secretAsked
+        let before = file?.rev
         do {
             var read = try await host.sessionFile(key.id, path: path, secret: secret)
             var made = lines
@@ -375,6 +329,8 @@ import Observation
                 read = picture == nil ? SessionFile(state: .binary, size: read.size) : SessionFile(state: .image, rev: read.rev, size: read.size, mime: read.mime)
             }
             (file, lines, image, fileProblem) = (read, made, picture, nil)
+            // the host knows a change by the digest of the content; a folder with no tracked changes has nothing to say about it, and the Changes tab draws the new diff itself
+            if root?.tracked == true, shownTab == .file, let before, let now = read.rev, before != now { fileChanged = true }
         } catch {
             guard path == openFile, secret == secretAsked else { return }
             fileProblem = FilesProblem.reading(error, atRoot: false)

@@ -5587,6 +5587,22 @@ describe('live updates: what the service tells a connection that subscribed (ADR
     expect(watched.conversation.closed).toBe(true);
   });
 
+  test('the end of a turn is a files notice to a connection subscribed to that session\'s files, which does not keep the session from closing when idle', async () => {
+    const s = setup();
+    const one = await openOne(s);
+    const notices: ChangeNotice[] = [];
+    const subscription = s.sessions.changes.connect((notice) => notices.push(notice));
+    subscription.replace({ sessions: false, sessionIds: [], fileSessionIds: [one.id] });
+    expect(s.sessions.changes.watched(one.id)).toBe(false);
+    s.sessions.send({ sessionId: one.id, text: 'hello' });
+    one.conversation.emit({ kind: 'turn_end', outcome: 'ok' });
+    await s.clock.advance(1_000);
+    expect(notices).toEqual([{ event: 'changed', topic: 'files', sessionId: one.id }]);
+    await s.clock.advance(2 * IDLE_CLOSE_MS);
+    expect(one.conversation.closed).toBe(true);
+    subscription.close();
+  });
+
   test('a subscription made after the idle time began stops it, and a connection that closes starts it again', async () => {
     const s = setup();
     const one = await openOne(s);

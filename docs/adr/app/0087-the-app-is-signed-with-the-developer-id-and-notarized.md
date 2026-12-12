@@ -62,7 +62,7 @@ So the release order of the app job is: sign the app, make and sign the image, n
 
 **CI holds five secrets, all or none:** `MACOS_CERTIFICATE_P12` and `MACOS_CERTIFICATE_PASSWORD` (the certificate with its private key, base64, and its password) and `NOTARY_API_KEY_P8`, `NOTARY_API_KEY_ID`, `NOTARY_API_ISSUER_ID` (the API key's file in base64, its id and the issuer).
 The certificate goes into a keychain made for the job, with a random password, and the keychain is deleted by a step that runs even when the job fails.
-With no `MACOS_CERTIFICATE_P12` the job signs ad hoc, notarizes nothing and says so as a warning, so a fork or a dry run still passes.
+With no `MACOS_CERTIFICATE_P12` the job signs ad hoc, notarizes nothing and says so as a warning, so a fork or a dry run signs ad hoc without the Apple secrets (the step that signs the disk image for Sparkle still needs `SPARKLE_PRIVATE_KEY`, so a clone with no Sparkle key stops there).
 The certificate without the other secrets is a mistake of the setup and fails at once.
 
 **What a person sees:** the disk image opens and the app runs with no Gatekeeper dialog and no `xattr`.
@@ -92,7 +92,7 @@ Left as a warning for now; the day the secrets are in place, making it an error 
 
 ## Consequences
 
-The Developer ID Application certificate expires in five years.
+The Developer ID Application certificate has a lifetime Apple sets: the one made on 2026-12-11 is valid until 2028-01-10, about thirteen months, so read its `notAfter` date (`security find-certificate -c "Developer ID Application" -p | openssl x509 -noout -dates`) and do not assume years.
 A signed and timestamped app keeps working after that, but the next release cannot be signed until a new certificate replaces `MACOS_CERTIFICATE_P12`.
 The secrets are three things to rotate by hand (the certificate, the API key, and the update key of [0022](../release/0022-the-app-updates-itself-with-sparkle-and-the-engine-through-homebrew.md) that was already one), and the Developer Program is paid every year; if it lapses, new releases can no longer be notarized.
 

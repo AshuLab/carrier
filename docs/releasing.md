@@ -136,5 +136,5 @@ Never paste a certificate, a `.p12`, a `.p8` or a password into a chat, a file o
    `gh workflow run release.yml --ref <branch>` runs the dry run: the log of "Import the signing certificate" says `SIGNING: Developer ID Application`, "Notarize and staple" ends with "notarized and stapled", and nothing is published.
    Without the secrets the same run says `SIGNING: AD HOC, NOT NOTARIZED` as a warning and still passes.
 8. **Keep it going.**
-   The certificate expires in five years and the Developer Program renews every year; put both dates somewhere you will see them.
+   The certificate lasts about thirteen months (the one made on 2026-12-11 expires on 2028-01-10; read its `notAfter` with `security find-certificate -c "Developer ID Application" -p | openssl x509 -noout -dates`) and the Developer Program renews every year; put both dates somewhere you will see them. The first release after the expiry fails at "Import the signing certificate".
    If a key or the `.p12` leaks, revoke the certificate at developer.apple.com or the API key at App Store Connect, and replace the secret.

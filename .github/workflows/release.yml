@@ -16,7 +16,7 @@
 # and the Apple ones of ADR 0087, all or none (docs/releasing.md, "Setting up signing"):
 #   MACOS_CERTIFICATE_P12 (the Developer ID Application certificate with its private key, exported as .p12, base64), MACOS_CERTIFICATE_PASSWORD (the password of that .p12),
 #   NOTARY_API_KEY_P8 (the App Store Connect API key's .p8 file, base64), NOTARY_API_KEY_ID (its key id) and NOTARY_API_ISSUER_ID (the issuer UUID).
-# With no MACOS_CERTIFICATE_P12 the app job signs ad hoc and notarizes nothing, and says so as a warning: a fork and a dry run on a clone still work.
+# With no MACOS_CERTIFICATE_P12 the app job signs ad hoc and notarizes nothing, and says so as a warning: a fork and a dry run on a clone sign ad hoc (the Sparkle step still needs SPARKLE_PRIVATE_KEY).
 name: Release
 
 on:

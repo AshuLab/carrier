@@ -155,6 +155,10 @@ const controls = (): ChatControls => ({
     if (args.path === '..') throw new ChatRefused('files.climbs', 'A path with ".." is not read');
     return { args };
   },
+  sessionLinks: async (args) => {
+    if (args.sessionId === '00000000-0000-4000-8000-000000000000') throw new ChatRefused('session.unknown', 'There is no such session');
+    return { args };
+  },
   usage: async (args) => ({ args }),
   usageOverride: (args) => {
     if (args.model === 'refused') throw new ChatRefused('usage.priceInvalid', 'That price cannot be saved', { model: 'refused' });
@@ -345,8 +349,14 @@ test('the explorer requests name a session and a relative path, strict, and a re
   expect(await c.ask(`{"id":8,"cmd":"sessionFile","sessionId":"${uuid}","path":"a"}`)).toEqual({ id: 8, ok: true, data: { args: { sessionId: uuid, path: 'a' } } });
   expect(await c.ask(`{"id":9,"cmd":"sessionFile","sessionId":"${uuid}","path":".env","secret":true}`)).toEqual({ id: 9, ok: true, data: { args: { sessionId: uuid, path: '.env', secret: true } } });
   expect(await c.ask(`{"id":10,"cmd":"sessionFile","sessionId":"${uuid}","path":".."}`)).toMatchObject({ id: 10, ok: false, code: 'files.climbs' });
+  // a name may be absolute or under `~`, as the agent wrote it
+  expect(await c.ask(`{"id":11,"cmd":"sessionLinks","sessionId":"${uuid}","names":["src/a.ts:42","/etc/hosts","~/notes.md","../x"]}`)).toEqual({ id: 11, ok: true, data: { args: { sessionId: uuid, names: ['src/a.ts:42', '/etc/hosts', '~/notes.md', '../x'] } } });
+  expect(await c.ask(`{"id":12,"cmd":"sessionLinks","sessionId":"00000000-0000-4000-8000-000000000000","names":["a"]}`)).toMatchObject({ id: 12, ok: false, code: 'session.unknown' });
+  const names200 = JSON.stringify(Array.from({ length: 200 }, (_, i) => `f${i}.ts`));
+  expect(await c.ask(`{"id":13,"cmd":"sessionLinks","sessionId":"${uuid}","names":${names200}}`)).toMatchObject({ id: 13, ok: true });
   const invalid = { ok: false, error: 'invalid request', code: 'request.invalid', params: {} };
-  for (const fields of ['"cmd":"sessionChanges"', `"cmd":"sessionChanges","sessionId":"${uuid}","path":""`, '"cmd":"sessionRoot"', '"cmd":"sessionRoot","sessionId":"../x"', `"cmd":"sessionRoot","sessionId":"${uuid}","path":""`, `"cmd":"sessionFolder","sessionId":"${uuid}"`, `"cmd":"sessionFolder","sessionId":"${uuid}","path":"a\\u0000b"`, `"cmd":"sessionFolder","sessionId":"${uuid}","path":"${'x'.repeat(4097)}"`, `"cmd":"sessionFolder","sessionId":"${uuid}","path":"","generated":1`, `"cmd":"sessionFile","sessionId":"${uuid}"`, `"cmd":"sessionFile","sessionId":"${uuid}","path":"a","secret":1`, `"cmd":"sessionFile","sessionId":"${uuid}","path":"a","generated":true`, `"cmd":"sessionFile","sessionId":"${uuid}","path":"a\\u0000b"`]) {
+  const names201 = JSON.stringify(Array.from({ length: 201 }, (_, i) => `f${i}.ts`));
+  for (const fields of [`"cmd":"sessionLinks","sessionId":"${uuid}","names":${names201}`, `"cmd":"sessionLinks","sessionId":"${uuid}","names":[]`, `"cmd":"sessionLinks","sessionId":"${uuid}"`, `"cmd":"sessionLinks","names":["a"]`, `"cmd":"sessionLinks","sessionId":"${uuid}","names":"a"`, `"cmd":"sessionLinks","sessionId":"${uuid}","names":[1]`, `"cmd":"sessionLinks","sessionId":"${uuid}","names":["a\\u0000b"]`, `"cmd":"sessionLinks","sessionId":"${uuid}","names":["${'x'.repeat(4097)}"]`, `"cmd":"sessionLinks","sessionId":"${uuid}","names":["a"],"path":""`, '"cmd":"sessionChanges"', `"cmd":"sessionChanges","sessionId":"${uuid}","path":""`, '"cmd":"sessionRoot"', '"cmd":"sessionRoot","sessionId":"../x"', `"cmd":"sessionRoot","sessionId":"${uuid}","path":""`, `"cmd":"sessionFolder","sessionId":"${uuid}"`, `"cmd":"sessionFolder","sessionId":"${uuid}","path":"a\\u0000b"`, `"cmd":"sessionFolder","sessionId":"${uuid}","path":"${'x'.repeat(4097)}"`, `"cmd":"sessionFolder","sessionId":"${uuid}","path":"","generated":1`, `"cmd":"sessionFile","sessionId":"${uuid}"`, `"cmd":"sessionFile","sessionId":"${uuid}","path":"a","secret":1`, `"cmd":"sessionFile","sessionId":"${uuid}","path":"a","generated":true`, `"cmd":"sessionFile","sessionId":"${uuid}","path":"a\\u0000b"`]) {
     expect(await c.ask(`{"id":5,${fields}}`)).toEqual({ id: 5, ...invalid });
   }
 });

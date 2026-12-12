@@ -1,11 +1,12 @@
 import { execFileSync } from 'node:child_process';
 import { chmodSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { isAbsolute, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import { GENERATED_FOLDERS, MAX_ENTRIES, MAX_IMAGE_BYTES, MAX_TEXT_BYTES, sessionFile, sessionFolder, sessionRoot } from './explorer.ts';
 import { realGit } from './git.ts';
+import { sessionLinks } from './links.ts';
 
 let dir: string;
 let folder: string;
@@ -238,5 +239,16 @@ test('the golden replies of the app have the fields of real ones', async () => {
     expect(Object.keys(reply.shown ?? {}).sort(), path).toEqual(reply.shown === undefined ? [] : fields.get('text'));
     const { shown: _, ...content } = reply;
     expect(Object.keys(content).sort(), path).toEqual(fields.get(reply.state) ?? (reply.state === 'outside' ? fields.get('missing') : fields.get('empty')));
+  }
+  // a link says its name, what it is and whether and where it is; only one with a line says it
+  writeFileSync(join(dir, 'outside.txt'), 'x');
+  const { links } = await sessionLinks(folder, ['src/a:3', 'src', join(dir, 'outside.txt')]);
+  const said = new Set(links.flatMap((link) => Object.keys(link)));
+  expect([...said].sort()).toEqual(['inside', 'kind', 'line', 'name', 'path']);
+  for (const [name, link] of Object.entries<any>(golden.links)) {
+    expect(link.name, name).toBe(name);
+    expect(Object.keys(link).filter((key) => said.has(key) === false), name).toEqual([]);
+    expect(['file', 'folder'], name).toContain(link.kind);
+    expect(link.inside === false ? isAbsolute(link.path) : isAbsolute(link.path) === false, name).toBe(true);
   }
 });

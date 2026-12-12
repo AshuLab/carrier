@@ -702,9 +702,11 @@ test('the explorer reads a live and a closed session without waking its agent or
   expect(await sessions.sessionRoot({ sessionId: id })).toMatchObject({ name: 'work', path: realpathSync(work), git: false, tracked: false });
   expect((await sessions.sessionFolder({ sessionId: id, path: '' })).entries).toEqual([]);
   expect(await sessions.sessionFile({ sessionId: id, path: 'none' })).toEqual({ state: 'missing' });
+  expect(await sessions.sessionLinks({ sessionId: id, names: ['none', '.'] })).toEqual({ links: [{ name: '.', kind: 'folder', inside: true, path: '' }] });
   await clock.advance(1);
   expect(conversation.closed).toBe(true);
   expect((await sessions.sessionFolder({ sessionId: id, path: '' })).entries).toEqual([]);
+  expect((await sessions.sessionLinks({ sessionId: id, names: ['.'] })).links).toHaveLength(1);
   expect(s.claude.conversations).toHaveLength(1);
   expect(sessions.liveCount()).toBe(0);
   expect(rows('sessions')[0].lastActiveAt).toBe(before);

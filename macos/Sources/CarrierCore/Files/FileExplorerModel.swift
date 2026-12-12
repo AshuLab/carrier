@@ -47,6 +47,8 @@ import Observation
     public let find = FileFind()
     /// The names the conversation holds that this session's host has.
     @ObservationIgnored public let links: FileLinks
+    /// The tree's filter by name: what is typed and the files the host found (`FileExplorerModel+Search.swift`).
+    public let filter: FileSearch
 
     /// Whether the person asked for the open file, a probable secret; asked again for the next one.
     @ObservationIgnored private var secretAsked = false
@@ -63,6 +65,7 @@ import Observation
     public init(hosts: @escaping SessionHosts, key: SessionKey, memory: OptionsMemory = .none) {
         (self.hosts, self.key, self.memory) = (hosts, key, memory)
         links = FileLinks(hosts: hosts, key: key)
+        filter = FileSearch(hosts: hosts, key: key)
         let left = memory.loadExplorer(key)
         kept = left
         isOpen = left.isOpen

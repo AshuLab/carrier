@@ -139,7 +139,7 @@ type FileContent =
 `sessionChanges` answers at most 2,000 files, with `total` for the counter.
 `sessionRoot.tracked` is false when there is no git or no starting state, and is what hides the Changes parts.
 `rev` is a digest of the content, which is how the app knows that the open file changed.
-`sessionSearch` searches what the tree shows.
+`sessionSearch` searches what the tree shows with Show generated off: it takes no `generated` field, so the switch does not change what it finds, and a file inside a generated folder is reached by the tree, not by the search.
 `sessionLinks` answers for each name whether it is a file or a folder that exists, inside the root (with its relative path) or outside it (with its absolute path), and its line.
 It is the one request that takes a name that may be absolute or start with `~`, and for a path outside the root it says only that it exists and what it is.
 
@@ -186,7 +186,7 @@ The per-session state of the panel is kept where the app keeps its other per-ses
 ### Big trees
 
 The limits above are the budget: 2,000 entries a folder, 2,000 changed files, 50 search results, 1 MiB of text and 5 MiB of image.
-The slice that builds the listing and the search measures them on this repository and on a tree of 50,000 files, locally and over a remote connection, and records the numbers in the spec of the area.
+The slices that build the listing and the search measure them on this repository and on a tree of 50,000 files, locally and over a remote connection, and record the numbers below.
 
 #### Listing, measured
 
@@ -207,6 +207,31 @@ The tree of 50,000 files is one git repository: a flat folder of 10,000, 100 fol
 Asking git which names it ignores against the index cost 600 ms of that last listing, because `check-ignore` reads the whole index once per name; the service asks the patterns first and the index only about what matches.
 A folder with thousands of ignored files still pays that second pass.
 Loopback leaves out the time of a real network.
+
+#### Search, measured
+
+`sessionSearch`, median of 21 requests on an Apple M2 Max with Node 26, against a sessions service and `carrier server` of a scratch Carrier folder, on the same two trees as the listing (the tree of 50,000 files is the one described above, with the names `flat/item-00001.txt`, `group-01/part-001.ts` and `node_modules/pkg/dep-001.js`).
+The queries are the ones a person types: a name that matches one file, two words that match far more than 50 files (so the answer is cut), words that match nothing, and one letter.
+The machine was shared with other builds, so each figure moved by up to 10 ms between runs of the same query (the median of 21 is one run); read them as "a few tens of milliseconds", not as exact.
+
+| Tree and query | Matches | Unix socket | `carrier server` on loopback | Reply |
+|---|---|---|---|---|
+| this repository, `sessions-service.md` | 1 | 39 ms | 38 ms | 0.1 KB |
+| this repository, `src ts` | 50, cut | 29 ms | 30 ms | 2.6 KB |
+| this repository, `qqqzzz` | 0 | 25 ms | 27 ms | 0.1 KB |
+| this repository, `e` | 50, cut | 27 ms | 27 ms | 4.0 KB |
+| 50,000 files, `item-07342` | 1 | 36 ms | 36 ms | 0.1 KB |
+| 50,000 files, `part ts` | 50, cut | 37 ms | 42 ms | 1.7 KB |
+| 50,000 files, `qqqzzz` | 0 | 42 ms | 37 ms | 0.1 KB |
+| 50,000 files, `e` | 50, cut | 35 ms | 36 ms | 1.6 KB |
+
+The walk is most of it: it reads every folder the tree shows (the 50,000 files are 102 folders read 64 at a time, `node_modules` skipped because git ignores it) and then ranks every path.
+The ranking is where a query differs: `sessions-service.md` matches by letters in order against every path of the repository and cost about 10 ms more than a query whose first letter is nowhere.
+The reply is at most 50 paths, so the wire is never the cost.
+Loopback leaves out the time of a real network, which adds one round trip.
+
+The host answers the requests of a connection one at a time, in the order asked (`replies` in `src/sessions/server.ts`), and there is no abort yet: a slow walk delays the next request on that connection, the listing of a folder the person opens included, until it ends.
+The app asks once typing pauses (150 ms) and drops the answer of words that are no longer the typed ones, but a walk already running is not cancelled.
 
 ### Documentation
 

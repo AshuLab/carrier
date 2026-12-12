@@ -75,6 +75,9 @@ private struct FileTreeLine: View {
         case .changesCut(let shown):
             SectionNotice(icon: .info, text: Copy.explorerChangesCut(count: shown), buttons: [])
                 .padding(.leading, indent + Tokens.Space.s6).padding(.vertical, Tokens.Space.s5)
+        case .searchCut(let shown):
+            SectionNotice(icon: .info, text: Copy.explorerSearchCut(count: shown), buttons: [])
+                .padding(.leading, indent + Tokens.Space.s6).padding(.vertical, Tokens.Space.s5)
         case .folder, .file, .link:
             entry
         }

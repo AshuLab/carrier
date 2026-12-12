@@ -754,6 +754,260 @@
       "path": "/Users/dev/Downloads"
     }
   },
+  "search": {
+    "login": {
+      "matches": [
+        {
+          "path": "src/login/index.ts"
+        },
+        {
+          "path": "src/login/session.ts"
+        },
+        {
+          "path": "src/login/index.test.ts"
+        },
+        {
+          "path": "src/login/session.test.ts"
+        },
+        {
+          "path": "a-very-long-file-name-that-does-not-fit-in-the-panel-at-its-width.test.ts"
+        }
+      ],
+      "truncated": false
+    },
+    "readme": {
+      "matches": [
+        {
+          "path": "README.md"
+        }
+      ],
+      "truncated": false
+    },
+    "env": {
+      "matches": [
+        {
+          "path": ".env.local"
+        }
+      ],
+      "truncated": false
+    },
+    "md": {
+      "matches": [
+        {
+          "path": "docs/ui.md"
+        },
+        {
+          "path": "gone.md"
+        },
+        {
+          "path": "docs/guides/getting-started/index.md"
+        },
+        {
+          "path": "AGENTS.md"
+        },
+        {
+          "path": "README.md"
+        },
+        {
+          "path": "docs/guides/getting-started/a-long-chapter-name-about-setting-up-the-panel.md"
+        }
+      ],
+      "truncated": false
+    },
+    "test": {
+      "matches": [
+        {
+          "path": "src/login/index.test.ts"
+        },
+        {
+          "path": "src/login/session.test.ts"
+        },
+        {
+          "path": "a-very-long-file-name-that-does-not-fit-in-the-panel-at-its-width.test.ts"
+        }
+      ],
+      "truncated": false
+    },
+    "part": {
+      "matches": [
+        {
+          "path": "large/part-0001.json"
+        },
+        {
+          "path": "large/part-0002.json"
+        },
+        {
+          "path": "large/part-0003.json"
+        }
+      ],
+      "truncated": false
+    },
+    "item": {
+      "matches": [
+        {
+          "path": "large/item-01.ts"
+        },
+        {
+          "path": "large/item-02.ts"
+        },
+        {
+          "path": "large/item-03.ts"
+        },
+        {
+          "path": "large/item-04.ts"
+        },
+        {
+          "path": "large/item-05.ts"
+        },
+        {
+          "path": "large/item-06.ts"
+        },
+        {
+          "path": "large/item-07.ts"
+        },
+        {
+          "path": "large/item-08.ts"
+        },
+        {
+          "path": "large/item-09.ts"
+        },
+        {
+          "path": "large/item-10.ts"
+        },
+        {
+          "path": "large/item-11.ts"
+        },
+        {
+          "path": "large/item-12.ts"
+        },
+        {
+          "path": "large/item-13.ts"
+        },
+        {
+          "path": "large/item-14.ts"
+        },
+        {
+          "path": "large/item-15.ts"
+        },
+        {
+          "path": "large/item-16.ts"
+        },
+        {
+          "path": "large/item-17.ts"
+        },
+        {
+          "path": "large/item-18.ts"
+        },
+        {
+          "path": "large/item-19.ts"
+        },
+        {
+          "path": "large/item-20.ts"
+        },
+        {
+          "path": "large/item-21.ts"
+        },
+        {
+          "path": "large/item-22.ts"
+        },
+        {
+          "path": "large/item-23.ts"
+        },
+        {
+          "path": "large/item-24.ts"
+        },
+        {
+          "path": "large/item-25.ts"
+        },
+        {
+          "path": "large/item-26.ts"
+        },
+        {
+          "path": "large/item-27.ts"
+        },
+        {
+          "path": "large/item-28.ts"
+        },
+        {
+          "path": "large/item-29.ts"
+        },
+        {
+          "path": "large/item-30.ts"
+        },
+        {
+          "path": "large/item-31.ts"
+        },
+        {
+          "path": "large/item-32.ts"
+        },
+        {
+          "path": "large/item-33.ts"
+        },
+        {
+          "path": "large/item-34.ts"
+        },
+        {
+          "path": "large/item-35.ts"
+        },
+        {
+          "path": "large/item-36.ts"
+        },
+        {
+          "path": "large/item-37.ts"
+        },
+        {
+          "path": "large/item-38.ts"
+        },
+        {
+          "path": "large/item-39.ts"
+        },
+        {
+          "path": "large/item-40.ts"
+        },
+        {
+          "path": "large/item-41.ts"
+        },
+        {
+          "path": "large/item-42.ts"
+        },
+        {
+          "path": "large/item-43.ts"
+        },
+        {
+          "path": "large/item-44.ts"
+        },
+        {
+          "path": "large/item-45.ts"
+        },
+        {
+          "path": "large/item-46.ts"
+        },
+        {
+          "path": "large/item-47.ts"
+        },
+        {
+          "path": "large/item-48.ts"
+        },
+        {
+          "path": "large/item-49.ts"
+        },
+        {
+          "path": "large/item-50.ts"
+        }
+      ],
+      "truncated": true
+    },
+    "slow": {
+      "silent": true
+    },
+    "locked": {
+      "refusal": "folder.unreadable"
+    },
+    "*": {
+      "matches": [],
+      "truncated": false
+    }
+  },
   "sessions": {
     "a1000000-0000-4000-8000-000000000003": {
       "editsFile": {

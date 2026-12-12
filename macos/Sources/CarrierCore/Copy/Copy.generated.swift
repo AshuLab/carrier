@@ -148,6 +148,18 @@ public enum Copy {
         String(localized: "explorerFailedTitle", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func explorerFilterClear(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "explorerFilterClear", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func explorerFilterNoMatch(query: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "explorerFilterNoMatch \(query)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func explorerFilterPrompt(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "explorerFilterPrompt", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func explorerFileChangedDismiss(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "explorerFileChangedDismiss", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -386,6 +398,22 @@ public enum Copy {
 
     public static func explorerSecretTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "explorerSecretTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func explorerSearchCut(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "explorerSearchCut \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func explorerSearchFailedTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "explorerSearchFailedTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func explorerSearchLoadingLine(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "explorerSearchLoadingLine", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func explorerSearchLoadingTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "explorerSearchLoadingTitle", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func explorerShow(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -16480,7 +16508,7 @@ public enum Copy {
         String(localized: "notificationTestBody", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public enum MenuItem: Sendable { case aboutCarrier; case checkForUpdates; case settings; case services; case hideCarrier; case hideOthers; case showAll; case quitCarrier; case file; case edit; case view; case conversation; case engine; case window; case help; case newSession; case nextSession; case previousSession; case archiveSession; case closeWindow; case undo; case redo; case cut; case copy; case paste; case selectAll; case find; case sessions; case archive; case back; case forward; case commandPalette; case toggleSidebar; case toggleInspector; case enterFullScreen; case focusMessageBox; case stopAgent; case jumpToLatest; case foldTools; case copyAnswer; case toggleTerminal; case showTerminal; case hideTerminal; case focusPreviousPane; case focusNextPane; case selectPreviousTab; case selectNextTab; case minimize; case zoom; case bringAllToFront; case carrierOnGitHub; case openWindow; case welcome }
+    public enum MenuItem: Sendable { case aboutCarrier; case checkForUpdates; case settings; case services; case hideCarrier; case hideOthers; case showAll; case quitCarrier; case file; case edit; case view; case conversation; case engine; case window; case help; case newSession; case nextSession; case previousSession; case archiveSession; case closeWindow; case undo; case redo; case cut; case copy; case paste; case selectAll; case find; case sessions; case archive; case back; case forward; case commandPalette; case quickOpen; case toggleSidebar; case toggleInspector; case enterFullScreen; case focusMessageBox; case stopAgent; case jumpToLatest; case foldTools; case copyAnswer; case toggleTerminal; case showTerminal; case hideTerminal; case focusPreviousPane; case focusNextPane; case selectPreviousTab; case selectNextTab; case minimize; case zoom; case bringAllToFront; case carrierOnGitHub; case openWindow; case welcome }
     public static func menuItem(which: MenuItem, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         switch which {
         case .aboutCarrier: return String(localized: "menuItem.aboutCarrier", bundle: bundle ?? carrierResources, locale: locale)
@@ -16515,6 +16543,7 @@ public enum Copy {
         case .back: return String(localized: "menuItem.back", bundle: bundle ?? carrierResources, locale: locale)
         case .forward: return String(localized: "menuItem.forward", bundle: bundle ?? carrierResources, locale: locale)
         case .commandPalette: return String(localized: "menuItem.commandPalette", bundle: bundle ?? carrierResources, locale: locale)
+        case .quickOpen: return String(localized: "menuItem.quickOpen", bundle: bundle ?? carrierResources, locale: locale)
         case .toggleSidebar: return String(localized: "menuItem.toggleSidebar", bundle: bundle ?? carrierResources, locale: locale)
         case .toggleInspector: return String(localized: "menuItem.toggleInspector", bundle: bundle ?? carrierResources, locale: locale)
         case .enterFullScreen: return String(localized: "menuItem.enterFullScreen", bundle: bundle ?? carrierResources, locale: locale)
@@ -16721,6 +16750,34 @@ public enum Copy {
 
     public static func shortcutPalette(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "shortcutPalette", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func shortcutQuickOpen(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "shortcutQuickOpen", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func quickOpenField(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "quickOpenField", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func quickOpenFooter(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "quickOpenFooter", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func quickOpenHintLine(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "quickOpenHintLine", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func quickOpenHintTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "quickOpenHintTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func quickOpenNoMatchLine(query: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "quickOpenNoMatchLine \(query)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func quickOpenNoMatchTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "quickOpenNoMatchTitle", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func paletteField(bundle: Bundle? = nil, locale: Locale = .current) -> String {

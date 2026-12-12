@@ -8,6 +8,7 @@ struct FileExplorerPanel: View {
     /// Whether the panel holds only one of the tree and the preview.
     let narrow: Bool
     let close: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(spacing: Tokens.Space.none) {
@@ -58,6 +59,9 @@ struct FileExplorerPanel: View {
             .menuStyle(.button).buttonStyle(HoverFillButtonStyle(radius: Tokens.Radius.small)).menuIndicator(.hidden).fixedSize()
             .tooltip(Copy.explorerMore())
             .accessibilityLabel(Copy.explorerMore())
+            IconButton(icon: model.isFilled ? .arrowsMinimize : .arrowsMaximize, name: model.isFilled ? Copy.explorerUnfill() : Copy.explorerFill()) {
+                withAnimation(reduceMotion ? nil : .smooth(duration: 0.25)) { model.isFilled.toggle() }
+            }
             IconButton(icon: .close, name: Copy.explorerClose(), action: close)
         }
         .padding(.leading, Tokens.Space.s14).padding(.trailing, Tokens.Space.s10)

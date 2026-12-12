@@ -164,6 +164,10 @@ public enum Copy {
         String(localized: "explorerFileLoadingTitle", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func explorerFill(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "explorerFill", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func explorerGoneLine(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "explorerGoneLine", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -238,6 +242,10 @@ public enum Copy {
 
     public static func explorerRefusedTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "explorerRefusedTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func explorerResize(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "explorerResize", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func explorerRowAdded(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -322,6 +330,10 @@ public enum Copy {
 
     public static func explorerTree(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "explorerTree", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func explorerUnfill(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "explorerUnfill", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func tokensUsed(tokens: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {

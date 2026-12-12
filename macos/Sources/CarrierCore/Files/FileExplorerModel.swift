@@ -52,10 +52,10 @@ public enum FilesContent: Equatable, Sendable {
 }
 
 @MainActor @Observable public final class FileExplorerModel {
-    public var isOpen = false
+    public var isOpen = false { didSet { remember() } }
     public private(set) var root: SessionRoot?
     public private(set) var folders: [String: SessionFolder] = [:]
-    public private(set) var expanded: Set<String> = []
+    public private(set) var expanded: Set<String> = [] { didSet { remember() } }
     public private(set) var problem: FilesProblem?
     public private(set) var showGenerated = false
     /// What differs from when the session began; nil while it is not read, or not tracked.
@@ -64,17 +64,21 @@ public enum FilesContent: Equatable, Sendable {
     public var changedOnly = false
     public var selected: String?
     /// The file the preview shows, what the host said of it and, for one that is text, its rows.
-    public private(set) var openFile: String?
+    public private(set) var openFile: String? { didSet { remember() } }
     public private(set) var file: SessionFile?
     public private(set) var lines: [CodeLine] = []
     /// Why the last read of the file failed; what was read stays.
     public private(set) var fileProblem: FilesProblem?
     /// The tab the person chose for the open file; nil is the file, or the changes of one that was deleted (`shownTab`).
-    public var tab: FilePreviewTab?
+    public var tab: FilePreviewTab? { didSet { remember() } }
     /// What the host said of how the open file differs, and why a read of it failed (`FileExplorerModel+Diff.swift`).
     public internal(set) var diff = FileDiffState()
     /// The line a link took the open file to, with a count that moves each time a link asks, so the same line asked again is shown again.
-    public private(set) var focus: LineFocus?
+    public private(set) var focus: LineFocus? { didSet { remember() } }
+    /// The width the person dragged the panel to; nil leaves it to `explorerWidth`.
+    public var width: Double? { didSet { remember() } }
+    /// The panel fills the detail, over the conversation. Not remembered: it is how the person looks at it now.
+    public var isFilled = false
     /// The names the conversation holds that this session's host has.
     @ObservationIgnored public let links: FileLinks
 
@@ -84,11 +88,36 @@ public enum FilesContent: Equatable, Sendable {
     @ObservationIgnored private var reached: Set<String> = []
     @ObservationIgnored let hosts: SessionHosts
     @ObservationIgnored let key: SessionKey
+    /// Where the record of this session is kept, and what it holds now; `discard` stops it for a session that was deleted.
+    @ObservationIgnored private let memory: OptionsMemory
+    @ObservationIgnored private var kept: ExplorerMemory
+    @ObservationIgnored private var remembers = true
 
-    public init(hosts: @escaping SessionHosts, key: SessionKey) {
-        (self.hosts, self.key) = (hosts, key)
+    /// The explorer as it was left (`ExplorerMemory`): the folders and the file are read again when the panel opens.
+    public init(hosts: @escaping SessionHosts, key: SessionKey, memory: OptionsMemory = .none) {
+        (self.hosts, self.key, self.memory) = (hosts, key, memory)
         links = FileLinks(hosts: hosts, key: key)
+        let left = memory.loadExplorer(key)
+        kept = left
+        isOpen = left.isOpen
+        expanded = Set(left.expanded)
+        openFile = left.file
+        selected = left.file
+        tab = left.tab
+        focus = left.line.map { LineFocus(line: $0, count: 1) }
+        width = left.width
     }
+
+    private func remember() {
+        guard remembers else { return }
+        let now = ExplorerMemory(isOpen: isOpen, file: openFile, line: focus?.line, tab: tab, width: width, expanded: expanded.sorted())
+        guard now != kept else { return }
+        kept = now
+        memory.saveExplorer(key, now)
+    }
+
+    /// The session was deleted: nothing it does from here on is kept.
+    func discard() { remembers = false }
 
     /// What can be done with the open file when it is not drawn.
     public var waysOut: FileWaysOut {
@@ -326,16 +355,21 @@ public enum FilesContent: Equatable, Sendable {
 /// The explorer of each session, made the first time it is asked for and kept while the app runs.
 @MainActor public final class FileExplorers {
     private let hosts: SessionHosts
+    private let memory: OptionsMemory
     private var models: [SessionKey: FileExplorerModel] = [:]
 
-    public init(hosts: @escaping SessionHosts) { self.hosts = hosts }
+    public init(memory: OptionsMemory = .none, hosts: @escaping SessionHosts) { (self.memory, self.hosts) = (memory, hosts) }
 
     public func model(for key: SessionKey) -> FileExplorerModel {
         if let known = models[key] { return known }
-        let made = FileExplorerModel(hosts: hosts, key: key)
+        let made = FileExplorerModel(hosts: hosts, key: key, memory: memory)
         models[key] = made
         return made
     }
 
-    public func forget(_ key: SessionKey) { models[key] = nil }
+    /// The session left the list, archived or deleted: its model goes, and a deleted one is not kept again (the record is removed by `OptionsMemory.forget`).
+    public func forget(_ key: SessionKey) {
+        models[key]?.discard()
+        models[key] = nil
+    }
 }

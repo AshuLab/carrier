@@ -176,6 +176,10 @@ public enum Copy {
         String(localized: "explorerFileLoadingTitle", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func explorerFolderEmptyLine(name: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "explorerFolderEmptyLine \(name)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func explorerGoneLine(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "explorerGoneLine", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -194,6 +198,34 @@ public enum Copy {
 
     public static func explorerHostDownTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "explorerHostDownTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func explorerImageCaption(width: Int, height: Int, size: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "explorerImageCaption \(width) \(height) \(size)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func explorerListFile(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "explorerListFile", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func explorerListFolder(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "explorerListFolder", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func explorerListLink(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "explorerListLink", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func explorerListModified(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "explorerListModified", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func explorerListName(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "explorerListName", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func explorerListSize(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "explorerListSize", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func explorerLoadingLine(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -246,6 +278,14 @@ public enum Copy {
 
     public static func explorerOutsideTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "explorerOutsideTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func explorerPath(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "explorerPath", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func explorerPathHidden(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "explorerPathHidden", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func explorerRefusedTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -334,6 +374,14 @@ public enum Copy {
 
     public static func explorerTree(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "explorerTree", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func explorerViewPreview(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "explorerViewPreview", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func explorerViewSource(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "explorerViewSource", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func tokensUsed(tokens: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {

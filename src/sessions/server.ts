@@ -309,7 +309,7 @@ export type ChatControls = {
   sessionFolder(args: Args<'sessionFolder'>): Promise<unknown>;
   /** `{ files, total, truncated }`: what differs from the folder before the first message, at most 2000 files (`snapshot.ts`); refused as `sessionRoot`, with `files.notTracked` or `files.changesFailed`. */
   sessionChanges(args: Args<'sessionChanges'>): Promise<unknown>;
-  /** A `FileContent`: a file's text or why it is not drawn (`explorer.ts`); refused with `files.absolute`, `files.climbs`, `files.git` or `files.unreadable`. */
+  /** A `FileContent`: a file's text, an image's bytes or why it is not drawn (`explorer.ts`); refused with `files.absolute`, `files.climbs`, `files.git` or `files.unreadable`. */
   sessionFile(args: Args<'sessionFile'>): Promise<unknown>;
   /** `{ rows, truncated, note }`: how one file differs from the folder before the first message, the rows of the engine's `fileDiff` (`diff.ts`), at most 1000 and 4 MiB; `note` says why there are none (`binary`, `too-big`, `no-changes`, or `secret` for a probable secret until `secret` is true). Refused as `sessionFile` for its path, and with `files.notTracked` or `files.diffFailed`. Neither wakes an agent nor renews a session's idle time. */
   sessionDiff(args: Args<'sessionDiff'>): Promise<unknown>;

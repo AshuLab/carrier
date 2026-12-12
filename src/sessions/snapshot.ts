@@ -44,11 +44,9 @@ export async function takeSnapshot(git: Git, folder: string, sessionId: string, 
   }
   const parent = head.out.trim();
   const index = indexIn(gitDir, sessionId);
-  const run = async (args: string[], env: NodeJS.ProcessEnv = { GIT_INDEX_FILE: index }) => {
-    const result = await git.run(top, args, { env });
-    if (result.ok === false) throw failure(args[0]!, result);
-    return result.out;
-  };
+  // behind the guard of the starting state: a turn ends without the repository's own code running (filter, hook, fsmonitor)
+  const guard = await guarded(git, top);
+  const run = (args: string[], options: { index?: string; env?: NodeJS.ProcessEnv } = { index }) => guard(top, args, options);
   // untracked as the person's own index says it, so this one is read without ours
   const untracked = await run(['ls-files', '-o', '--exclude-standard', '-z'], {});
   const leftOut = untracked.split('\0').filter((path) => {
@@ -60,7 +58,7 @@ export async function takeSnapshot(git: Git, folder: string, sessionId: string, 
     await run(['read-tree', '--reset', parent]);
     await run(['add', '-A', '--', ':/', ...leftOut.map((path) => `:(exclude,literal)${path}`)]);
     const tree = (await run(['write-tree'])).trim();
-    const commit = (await run(['commit-tree', tree, '-p', parent, '-m', 'Carrier turn snapshot'], IDENTITY)).trim();
+    const commit = (await run(['commit-tree', tree, '-p', parent, '-m', 'Carrier turn snapshot'], { env: IDENTITY })).trim();
     const ref = `${REFS}/${sessionId}/${turn}`;
     await run(['update-ref', ref, commit]);
     return { ref, leftOut };

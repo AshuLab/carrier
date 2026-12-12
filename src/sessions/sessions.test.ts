@@ -5689,7 +5689,7 @@ describe('turn snapshots', () => {
     const one = await openOne(s);
     await say(one);
     await say(one);
-    expect(git.calls.filter(({ args }) => args[0] === 'add').at(-1)!.args).toEqual(['add', '-A', '--', ':/', ':(exclude,literal)big file.bin']);
+    expect(git.calls.filter(({ args }) => args.includes('add')).map(({ args }) => args.slice(args.indexOf('add'))).at(-1)).toEqual(['add', '-A', '--', ':/', ':(exclude,literal)big file.bin']);
     expect(s.sessions.events({ sessionId: one.id, limit: 50 }).events.filter((e) => e.kind === 'notice')).toEqual([expect.objectContaining({ code: 'session.notice.leftOutOfSnapshot', params: { file: 'big file.bin' } })]);
   });
 
@@ -6045,7 +6045,7 @@ describe('forking a session', () => {
     await s.sessions.delete({ sessionId: again });
     expect(rowOf(again)).toBeUndefined();
     expect(rowOf(source.id)).toEqual(before);
-    expect(Object.keys(s.repo.snapshots!).filter((ref) => ref.includes(source.id))).toHaveLength(2);
+    expect(Object.keys(s.repo.snapshots!).filter((ref) => ref.includes(source.id) && ref.endsWith('/start') === false)).toHaveLength(2); // the turns' snapshots, not its starting state
   });
 
   test('cancelling a fork that is preparing takes it and its worktree away, with no plan to put back', async () => {

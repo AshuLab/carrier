@@ -45,6 +45,8 @@ extension AppDelegate {
         item(app, t(.aboutCarrier), #selector(showAbout), target: self)
         // the update driver validates the item itself; with no updater (a fixture, `swift run`) nothing answers it and it stays dimmed
         item(app, t(.checkForUpdates), #selector(UpdateDriver.checkForUpdates(_:)), target: MainActor.assumeIsolated { AppUpdater.menuTarget })
+        // the first-run flow again, over the whole window
+        item(app, t(.welcome), #selector(showWelcome), target: self)
         app.addItem(.separator())
         item(app, t(.settings), #selector(openSettings), key: ",", target: self)
         app.addItem(.separator())
@@ -186,6 +188,7 @@ extension AppDelegate {
     }
 
     @objc func showAbout() { WindowController.shared.showAbout() }
+    @objc func showWelcome() { WindowController.shared.showOnboarding() }
     @objc func openSettings() { WindowController.shared.showSettings() }
     @objc func openWindow() { WindowController.shared.open() }
     @objc func newSession() { WindowController.shared.show(.newSession) }

@@ -21,22 +21,24 @@ Work already running keeps what it started with, and a change reaches what start
 - A repo taken out of `repos` has its epics parked as `repo_removed` where they were, its active agent runs stopped (they end interrupted) and no more calls to GitHub; adding it back restores them.
 - A profile removed while a running epic names it stops that epic's next run in `needs-human`, naming the profile; put the profile back and restart the epic.
 
-Still read only at start: the Carrier folder, the `--config` path and the one-instance lock, and updates of Carrier or of the agent CLIs. The chat host is separate and reads its own settings as [Chat configuration](#chat-configuration) says.
+Still read only at start: the Carrier folder, the `--config` path and the one-instance lock, and updates of Carrier or of the agent CLIs. The sessions service is separate and reads its own settings as [Sessions configuration](#sessions-configuration) says.
 
 ## Who writes each file
 
 One process writes each of the four config files, and a front-end (the Mac app) changes one through that process, a request at a time ([ADR 0053](adr/config/0053-a-carrier-config-file-has-one-owner-process-and-a-front-end-writes-it-through-that-process.md)).
 
-| File | Written by | Requests (the `config` capability of its socket, `engineConfig`, `skills` and `extraReviewers` for the first rows) |
+| File | Written by | Requests (of its socket, the `config` requests, `engineConfig`, `skills` and `extraReviewers` for the first rows) |
 |---|---|---|
-| `engine.json` | the chat host (`engineConfig` and `skills`, with the engine stopped or running) | `setWatchedRepos`, `editBehavior`, `editRole`, `editRepoRole`, `editPersona`, `editFailover`, `setLeadReviewer`, `setOrchestratorProfile`, `editSkills` |
-| `engine.json` | the chat host (`extraReviewers`, with the engine stopped or running) | `addExtraReviewer`, `removeExtraReviewer`, `setRepoExtraReviewers` |
-| `providers.json` | the chat host | `setAccounts`, `addAccount`, `editAccount`, `removeAccount`, `setTextGenerator` |
-| `projects.json` | the chat host | `addProject`, `removeProject`, `editProject`, `moveProject`, `editProjectIcon`, `editProjectDefaults`, `editProjectTags`, `setProjectActions` |
-| `chat.json` | the chat host | `editChatSettings`, `setProjectsFolder` |
+| `engine.json` | the sessions service (`engineConfig` and `skills`, with the engine stopped or running) | `setWatchedRepos`, `editBehavior`, `editRole`, `editRepoRole`, `editPersona`, `editFailover`, `setLeadReviewer`, `setOrchestratorProfile`, `editSkills` |
+| `engine.json`, made once | the sessions service (Fleet's first setup in the app) | `createEngineConfig` |
+| `engine.json` | the sessions service (`extraReviewers`, with the engine stopped or running) | `addExtraReviewer`, `removeExtraReviewer`, `setRepoExtraReviewers` |
+| `providers.json` | the sessions service | `setAccounts`, `addAccount`, `editAccount`, `removeAccount`, `setTextGenerator` |
+| `projects.json` | the sessions service | `addProject`, `removeProject`, `updateProject`, `moveProject`, `updateProjectIcon`, `setProjectIconImage`, `updateProjectDefaults`, `updateProjectTags`, `updateProjectActions` |
+| `sessions.json` | the sessions service | `editSessionsSettings`, `setProjectsFolder` |
 
-The chat host also adds a project to `projects.json` by itself when a session or a clone starts in a folder it does not list.
+The sessions service also adds a project to `projects.json` by itself when a session or a clone starts in a folder it does not list.
 `carrier init` writes `engine.json` and `providers.json` through the same code.
+The app's Fleet setup makes `engine.json` when there is none, by asking the host (`createEngineConfig`, [ADR 0088](adr/app/0088-the-epic-automation-is-called-fleet-and-the-app-creates-engine-json-through-the-host.md)).
 When the owner is not running, [`carrier config`](cli.md#carrier-config) runs that code itself, so a change never waits for a process to start.
 After the host writes `engine.json` it asks the engine to reload, and answers `applied`, `refused` with the engine's reason (the file is saved) or `notRunning`; `carrier config` does the same when it writes in-process.
 
@@ -45,11 +47,13 @@ Whoever writes, the code does the same:
 - It edits the file's raw JSON, so every key you wrote stays, and it reads the file again just before it writes, so an edit by hand while Carrier runs is not lost.
 - It validates the whole result with the file's strict schema: an unknown key, a wrong type or a result the file would not load is refused with the key path and the kind of problem, and the file is left as it was.
 - It writes a temporary file and renames it over the file, so the file is never half written.
-- `engine.json` must already exist: a request on a missing file is refused, and `carrier init` makes it.
+- `engine.json` must already exist: a request on a missing file is refused, and `carrier init` or the app's Fleet setup makes it.
+- `createEngineConfig` is the only request that makes it, and it never replaces a file that is there: it is refused with `(file)` and `alreadySetUp`, and the file stays as it was.
+  It takes the roles' GitHub profile and account and the repos, and gives each role the model and effort its harness starts on, as `carrier init` does (Claude `sonnet` at `high`); the Orchestrator signs as the Author, and there are no extra reviewers, failover, skills or personas.
 
 For `engine.json` and `providers.json` the reply also says what the engine did with the saved file: it applied it, it kept its settings and says why (the file is saved all the same), or it was not running.
 
-A file broken by hand is fixed by hand: the engine and the chat host refuse to start on it, and a request on it is refused with the file named, so no writer repairs it.
+A file broken by hand is fixed by hand: the engine and the sessions service refuse to start on it, and a request on it is refused with the file named, so no writer repairs it.
 
 ## The Carrier folder
 
@@ -60,21 +64,21 @@ The top of the folder holds only the files you edit; each process has its own fo
 ```
 <folder>/
   engine.json      the engine's config, this page
-  chat.json        the chat's settings (see Chat configuration), optional
+  sessions.json    the sessions service's settings (see Sessions configuration), optional
   providers.json   the accounts both read (see AI providers)
-  projects.json    the projects you work on, written by the chat host (see Projects)
+  projects.json    the projects you work on, written by the sessions service (see Projects)
   engine/          the engine's own folder
-  chat/            the chat host's own folder: state/, logs/, worktrees/, projects/, pending/, sessions/
+  sessions/        the sessions service's own folder: state/, logs/, worktrees/, projects/, pending/, data/
   app/             the macOS app's own folder: state/, logs/, cache/
 ```
 
-A file dropped in a message is copied to the chat's `pending/<id>/`; when the message is sent the host moves it to `sessions/<session>/attachments/<id>/`, and deleting the session deletes it.
+A file dropped in a message is copied to the sessions service's `pending/<id>/`; when the message is sent the service moves it to `data/<session>/attachments/<id>/`, and deleting the session deletes it.
 A copy never sent is swept from `pending/` after a day.
 
 The app's `state/` has its terminals, dictation history and `drafts/` (the files of the messages saved as drafts), `logs/` its `dictation.log`, and `cache/` the speech models it downloads and the shell setup of its terminals.
 `cache/` is kept out of Time Machine and can be deleted: the shell setup is rewritten at the next start, and the speech models are downloaded again from Settings.
 
-`orchestrator.log` and `chat-host.log` rotate at 10 MB: the full one becomes `.1`, the one before `.2`, and so on, keeping 10 files in all.
+`orchestrator.log` and `sessions-host.log` rotate at 10 MB: the full one becomes `.1`, the one before `.2`, and so on, keeping 10 files in all.
 
 What each part of `engine/` holds:
 
@@ -247,13 +251,13 @@ It is declared in `providers.json` next to the accounts, and one of them is name
 | `textGenerator` | no | The name of the generator in use. It must be a key of `textGenerators`, so a name with none declared, or `""`, is refused. Without it there is no generator. |
 
 An unknown key inside a generator is refused.
-The engine reads these keys with the same schema as the chat host and ignores them; the chat host reports the one in use in its `providers` reply.
+The engine reads these keys with the same schema as the sessions service and ignores them; the sessions service reports the one in use in its `providers` reply.
 A file that does not match stops the engine's start, is refused by `carrier reload` and is answered by the host as a problem, each naming the key.
 
-The strict schema is why the host's hello lists `textGenerators`: a `carrier` that does not list it refuses a file with these keys, so the Mac app writes them only while it is there.
+The strict schema refuses a file with a key it does not know, so a `carrier` of another version refuses these keys.
 
 A session's title is, from first to last, the person's (Rename), the one its provider gives (Claude and Antigravity do, in their first turn; Codex does not), the generator's and the first line of the first message ([0069](adr/agents/0069-a-session-takes-the-title-its-provider-gives-before-the-one-the-text-generator-writes.md)).
-The chat host calls the generator in use to write the titles the provider does not give, in three cases:
+The sessions service calls the generator in use to write the titles the provider does not give, in three cases:
 
 - Automatically, in the background, when the first turn of a session ends well: the title comes from the first message and the first reply, and the person never waits for it.
   A session started by a delegation (a child) keeps its own title.
@@ -266,7 +270,7 @@ The chat host calls the generator in use to write the titles the provider does n
 Each call sends the server a fixed system message and the session's first message and first reply, each cut to 2,000 characters, with no tools, to `/v1/chat/completions` on the server's default port (LM Studio 1234, Ollama 11434).
 It reads `providers.json` at each use, so a change needs no restart, and it makes one call at a time, each with a limit of 30 seconds.
 A call can fail: the server is not running, the model is missing, there is no answer in 30 seconds, or the answer is empty.
-Then the title stays as it was and the cause is in `<folder>/chat/logs/chat-host.log`.
+Then the title stays as it was and the cause is in `<folder>/sessions/logs/sessions-host.log`.
 `regenerateTitle` is refused, with words that say to choose a generator in Providers or what failed.
 `regenerateTitles` is refused only when no generator is chosen (or `providers.json` is invalid); once it has started, a session whose call fails is skipped, logged, and the rest go on.
 
@@ -360,7 +364,7 @@ A resume at `review` or `fix` (`carrier restart --from`) of an epic that stopped
   Each of its entries carries `type`, `name`, `profile`, `provider` and `model`, because nothing is merged.
 - `addExtraReviewer` adds a reviewer from a complete draft (`name`, `type`, identity, `provider`, `model` and an optional `effort`) at the end of the global map, in one write.
   The engine derives the key from the name with the rule above, the same one `carrier init` uses, and refuses the draft naming the field when one is missing, the name is blank, over 40 characters, holds a line break or is another reviewer's (compared without case), the type is not a slug, the identity, the provider or the effort is not one the file knows, or the map already has three.
-  The chat host announces it, with `removeExtraReviewer` and `setRepoExtraReviewers`, in its hello as the capability `extraReviewers`, and answers them with the engine stopped or running.
+  The sessions service answers it, with `removeExtraReviewer` and `setRepoExtraReviewers`, with the engine stopped or running.
 - `removeExtraReviewer` takes the entry of that key out of the global map, with its own `failover` steps, and changes nothing else: the reviewers after it keep their keys and their order, and the profile it used stays in `profiles`, because removing a reviewer removes a persona and not an identity.
   When it was the last one, `extraReviewers` goes out of `agents` and the file reads as one with no extra reviewer.
   A key the file does not hold is refused, naming it, and the file stays as it was.
@@ -500,8 +504,8 @@ What is typed is trimmed and one leading `/` or `$` is dropped when something fo
 An empty value, blanks or `null` clear the stage, and so does a name equal to what the role takes without its own entry (Solve's default, or what the file's global `skills` names, found with the same resolvers the engine uses), so a default never stops an epic because it was typed; where the global `skills.review` names another skill, an extra reviewer given Solve's own name keeps it.
 `none` on `publish` writes `null`, and on any other stage it is refused.
 A stage the role does not run, a lead the file does not have and an extra reviewer key that does not exist are refused naming what was wrong, and a `skills` object or a role entry left empty by a clear is taken out of the file.
-The chat host announces it with the capability `skills` and answers it with the engine stopped or running: after the write it asks the engine to reload and says `applied`, `refused` or `notRunning`.
-The skills the account of a role has, as its harness lists them, are read with `listSkills` (it writes nothing and the chat host answers it; see [the socket's requests](cli.md#carrier-config)), which the Roles page shows as a line under the stage rows.
+The sessions service answers it with the engine stopped or running: after the write it asks the engine to reload and says `applied`, `refused` or `notRunning`.
+The skills the account of a role has, as its harness lists them, are read with `listSkills` (it writes nothing and the sessions service answers it; see [the socket's requests](cli.md#carrier-config)), which the Roles page shows as a line under the stage rows.
 `carrier init` writes the same entries with the same rule (see [`carrier init`](cli.md#carrier-init)): its skill flags and its skills question go through the one rule `editSkills` uses (`storedSkill`), so the file is the same whichever one you used.
 
 Carrier remembers which skills you named at any level (a global one that is Solve's own name counts as not named) and which are Solve's defaults.
@@ -538,9 +542,9 @@ A repo inherits every value from the global `agents` and replaces only what it n
 
 Profile names used in an override must exist in `profiles`, and provider names in `providers.json`.
 
-## Chat configuration
+## Sessions configuration
 
-The chat host and `carrier chat` start from the Carrier folder alone (`~/.carrier`, or `CARRIER_HOME`) and read no engine config. The chat reads `providers.json` in the same folder for its accounts, and nothing else of the engine's. Everything the chat owns is in `<folder>/chat/` (`state/`, `logs/`, `projects/`, `worktrees/`), and its settings are in the optional `<folder>/chat.json`. Every key is optional and so is the file; with neither, the chat uses the defaults below. Unknown keys are errors. A file that is not valid JSON or does not match makes `carrier chat-host` exit with a message that names the file and the key, and the host does not start.
+The sessions service and `carrier chat` start from the Carrier folder alone (`~/.carrier`, or `CARRIER_HOME`) and read no engine config. The sessions service reads `providers.json` in the same folder for its accounts, and nothing else of the engine's. Everything it owns is in `<folder>/sessions/` (`state/`, `logs/`, `projects/`, `worktrees/`), and its settings are in the optional `<folder>/sessions.json`. Every key is optional and so is the file; with neither, the sessions service uses the defaults below. Unknown keys are errors. A file that is not valid JSON or does not match makes `carrier sessions-host` exit with a message that names the file and the key, and the host does not start.
 
 ```json
 {
@@ -556,6 +560,7 @@ The chat host and `carrier chat` start from the Carrier folder alone (`~/.carrie
   "deleteAfterDays": 30,
   "worktreeStart": "remote",
   "idleCloseMinutes": 10,
+  "newSession": { "agent": "claude", "model": "opus", "effort": "high", "access": { "permissionMode": "plan" }, "workIn": "newWorktree" },
   "worktreeCleanup": { "afterPrMerged": true, "afterInactiveDays": 14 }
 }
 ```
@@ -563,20 +568,21 @@ The chat host and `carrier chat` start from the Carrier folder alone (`~/.carrie
 | Key | Default | Meaning |
 |-----|---------|---------|
 | `agents` | `claude` and `codex` | The agents a chat can start with, by name, in the order written, and only those (`{}` means none). `carrier chat` without `--agent` uses the first. See [Chat agents](#chat-agents). Read when the host starts (the accounts they name are read from `providers.json` at each request). |
-| `projectsFolder` | `<folder>/projects` | Where the host puts the repositories it clones (`<owner>/<repo>` inside it). An absolute path, or one starting with `~/`. It may not lie inside `<folder>/engine/` or the chat's own `state/`, `logs/` or `worktrees/`. Read at each request, so a change applies to the next clone with no restart. See [Projects folder](#projects-folder). |
+| `projectsFolder` | `<folder>/projects` | Where the host puts the repositories it clones (`<owner>/<repo>` inside it). An absolute path, or one starting with `~/`. It may not lie inside `<folder>/engine/` or the sessions service's own `state/`, `logs/` or `worktrees/`. Read at each request, so a change applies to the next clone with no restart. See [Projects folder](#projects-folder). |
 | `githubCallTimeoutSeconds` | `30` | A positive whole number: how long a call to GitHub (the repository list, the login) may take. Read when the host starts. |
 | `logLevel` | `info` | `debug`, `info`, `warn` or `error`. Read when the host starts. |
 | `archiveAfterDays` | `15` | Days of no activity after which a session is archived: a positive whole number, or `"never"`. A wrong value (`0`, a negative, a fraction, a text such as `"15"`, `null`) stops the host naming the key. See [The session clock](#the-session-clock). |
 | `deleteAfterDays` | `30` | Days of no activity after which an archived session is deleted, with its worktree and branch: a positive whole number, or `"never"`. It must be greater than `archiveAfterDays` when both are numbers (the error is reported on `deleteAfterDays`); with `"never"` on either side there is no such rule. Same checks as `archiveAfterDays`. See [The session clock](#the-session-clock). |
 | `worktreeStart` | `remote` | Where a new session's worktree is cut from when its plan does not say: `remote` is `origin/<branch>` as of the last fetch, `local` is the local branch. Any other value or type stops the host naming the key. A branch that exists only locally is cut from the local branch either way, and a branch that already carries `origin/` is cut from that ref. A plan's own `worktree.startFrom` wins over it. Read at each plan, so a change applies to the next session with no restart, and a file that is wrong keeps the last value that was good. See [ADR 0037](adr/projects/0037-a-new-worktree-is-cut-from-the-remote-branch-by-default-and-choosing-a-project-fetches-it.md). |
 | `idleCloseMinutes` | `10` | Minutes after which the host closes the agent of an idle session that no request names (reading its events, sending to it and changing its options name it; listing the sessions does not): `10`, `30` or `60`. The session stays in the list as asleep and wakes where it left off with the next message; one that works, waits for an approval or waits for a task it started is never closed for being idle. Any other value or type stops the host naming the key. The host takes a change of the file with no restart, at the next listing of the sessions (the app lists them every few seconds) or hourly clock pass, and uses it from the next time a session is named; a session already waiting keeps the time it was armed with until then. |
+| `newSession` | `{}` | What a session starts with when whoever starts it does not say (ADR 0080, step 4): `agent` (the chat agent, by name), `model`, `effort` (reasoning) and `access` (an object of option ids and values, such as `permissionMode`), which the service applies to a session started with no agent (`carrier chat --workspace` without `--agent`, or a plan with none), and `workIn` (`baseFolder`, the default, or `newWorktree`), which the apps read to open a draft. The agent is the one named when this host lists it and its program is found, else the first whose program is found; its model and reasoning apply only when it is the agent named here, and each value only when that agent offers it (a stale value is dropped, never refused), and anything the client asked for wins. A wrong field in the file is read as its default and is never written back; the rest of the file is kept. Edited with `editSessionsSettings` or `carrier config` (every field is checked there and a wrong one is refused) and read back with `getSessionsSettings`. Read at each request, so a change applies to the next session with no restart. |
 | `worktreeCleanup` | `afterPrMerged: true`, `afterInactiveDays: 14` | When the clock removes the folder of a session's worktree and keeps its branch. The whole folder goes, including every file git ignores (build output and dependencies, but also a local `.env` or config you kept inside the worktree); a folder with uncommitted or untracked files, or whose HEAD is detached, is kept. The rules: `afterPrMerged` (`true` or `false`) once the session's pull request is merged, `afterInactiveDays` (a positive whole number or `"never"`, same checks as `archiveAfterDays`) once the session is archived and has had no activity for that many days (the clock of `archiveAfterDays` and `deleteAfterDays`: it counts from the last activity, not from the archiving). To turn it all off, set `"afterPrMerged": false` and `"afterInactiveDays": "never"`. See [ADR 0042](adr/projects/0042-a-session-worktree-folder-is-cleaned-by-default.md) and [The session clock](#the-session-clock). |
 
-A session never works inside `<folder>/engine/`, nor through a symlink into it. The engine's config has no `chat` section: it rejects one like any unknown key.
+A session never works inside `<folder>/engine/`, nor through a symlink into it. The engine's config has no section for the sessions service: it rejects one like any unknown key.
 
 ### The session clock
 
-The chat host applies the two ages in one pass when it starts and again every hour while it runs, never while it is stopped: a host that was off for 40 days catches up on its next start.
+The sessions service applies the two ages in one pass when it starts and again every hour while it runs, never while it is stopped: a host that was off for 40 days catches up on its next start.
 
 - **Counted from the last activity.** Both ages count from the session's last message or event, not from when it was archived. Restoring a session from the archive counts as activity, so it is not archived again at once.
 - **`"never"`.** `archiveAfterDays: "never"` archives nothing, and with it nothing is deleted by the clock, whatever `deleteAfterDays` says. `deleteAfterDays: "never"` archives but never deletes.
@@ -590,7 +596,7 @@ The reasons are in [ADR 0019](adr/sessions/0019-sessions-age-by-the-clock-and-an
 
 ## Chat agents
 
-A chat (`carrier chat`) starts with one of the agents in `agents`. Each names an [account](#ai-providers) of `providers.json`, and a chat on it runs that account's harness with its login (`configDir`) and its binary (`command`), with the provider's defaults unless the agent says otherwise. Without `agents` in `chat.json` the agents are the accounts of `providers.json`, each named as its account (so `claude-work` is an agent as soon as it is an account, with no restart); without `providers.json` those are `claude` and `codex`.
+A chat (`carrier chat`) starts with one of the agents in `agents`. Each names an [account](#ai-providers) of `providers.json`, and a chat on it runs that account's harness with its login (`configDir`) and its binary (`command`), with the provider's defaults unless the agent says otherwise. Without `agents` in `sessions.json` the agents are the accounts of `providers.json`, each named as its account (so `claude-work` is an agent as soon as it is an account, with no restart); without `providers.json` those are `claude` and `codex`.
 
 A chat applies every key of its account that starts the CLI: `configDir` and `command`, and also `autoCompact`, `idleCompaction` and `launchArgs`, as the engine does. For Claude they reach the SDK as `--autocompact`, `--settings '{"idleCompaction":…}'` and the launch arguments; for Codex, `app-server` starts with `-c model_auto_compact_token_limit=N` and then the launch arguments (a real `codex app-server` honours that pair, which the gated integration test of the Codex adapter checks); for Antigravity, `agy acp` starts with the launch arguments (it has no compaction setting). An account that sets none of them starts the CLI as before. In a chat, a `launchArgs` entry must be a long flag (`--chrome`, `--max-turns 5` or `--max-turns=5`) for Claude; any other entry stops the session from opening, naming its place and not its text. `displayName`, `label`, `icon`, `color` and `enabled` mean nothing to a chat: any declared account may be named by an agent.
 
@@ -607,8 +613,8 @@ An Antigravity chat runs `agy acp`, which asks for what the account's own `toolP
 
 ## Projects
 
-The projects you work on live in `projects.json` in the Carrier folder (`~/.carrier`, or `CARRIER_HOME`), next to `engine.json`, `chat.json` and `providers.json`: [ADR 0041](adr/projects/0041-a-project-is-an-entry-of-projects-json-identified-by-its-folder.md).
-The chat host writes it (the app asks it to, [who writes each file](#who-writes-each-file)) and reads the file again just before it writes, so you can edit it by hand while Carrier runs.
+The projects you work on live in `projects.json` in the Carrier folder (`~/.carrier`, or `CARRIER_HOME`), next to `engine.json`, `sessions.json` and `providers.json`: [ADR 0041](adr/projects/0041-a-project-is-an-entry-of-projects-json-identified-by-its-folder.md).
+The sessions service writes it (the app asks it to, [who writes each file](#who-writes-each-file)) and reads the file again just before it writes, so you can edit it by hand while Carrier runs.
 It is optional: without it there are no projects.
 A file that does not match is reported with the field named and the host does not write over it.
 The host reads it as no projects until you fix it.
@@ -648,13 +654,13 @@ What can be worked out is never stored: the remote, the branch, the worktrees an
 
 ## Projects folder
 
-The projects folder is `<folder>/projects` by default (`~/.carrier/projects`), at the top of the Carrier folder and owned by neither process ([ADR 0062](adr/projects/0062-the-engine-cuts-each-epics-worktree-from-the-projects-own-clone-and-the-projects-folder-is-at-the-top-of-the-carrier-folder.md)); `projectsFolder` in `chat.json` replaces it.
-The Projects page of the app ends with a line that says where new clones go, with a `Change…` that writes `projectsFolder` and keeps every other key of `chat.json`.
-The chat host clones a GitHub repository for a session when the first message is sent (the `clone` step of a plan, or the older `cloneRepo` request).
+The projects folder is `<folder>/projects` by default (`~/.carrier/projects`), at the top of the Carrier folder and owned by neither process ([ADR 0062](adr/projects/0062-the-engine-cuts-each-epics-worktree-from-the-projects-own-clone-and-the-projects-folder-is-at-the-top-of-the-carrier-folder.md)); `projectsFolder` in `sessions.json` replaces it.
+The Projects page of the app ends with a line that says where new clones go, with a `Change…` that writes `projectsFolder` and keeps every other key of `sessions.json`.
+The sessions service clones a GitHub repository for a session when the first message is sent (the `clone` step of a plan).
 It goes to `<projects folder>/<owner>/<repo>`; one already there (a `.git` whose `origin` is that repository) is fetched instead, and anything else at that path stops the request and is left untouched.
 The clone and the fetch use the token of your active `gh` login, handed to git in its environment, so `gh` must be installed and signed in.
 Each git command has ten minutes.
-A new project (the `project` step of a plan the host prepares when the first message is sent, the older `createProject` request, or `newProject` from Settings, which also registers it in `projects.json` with origin `created` and may go under another folder for that one project) is a folder at `<projects folder>/local/<name>` with `git init -b main`; the name is a plain folder name (letters, digits, `_`, `.` and `-`, at most a hundred, not starting with a dot or a dash), one that is taken is refused and nothing is changed.
+A new project (the `project` step of a plan the host prepares when the first message is sent, or `newProject` from Settings, which also registers it in `projects.json` with origin `created` and may go under another folder for that one project) is a folder at `<projects folder>/local/<name>` with `git init -b main`; the name is a plain folder name (letters, digits, `_`, `.` and `-`, at most a hundred, not starting with a dot or a dash), one that is taken is refused and nothing is changed.
 Its branches are listed, without the repository being on your Mac, for the draft's worktree choice (the `repoBranches` request, with the same `gh` login).
 The same host lists your repositories for the app's "My GitHub repositories" step (the `githubRepos` request, thirty a page, with the same `gh` login): every repository that login can read, as owner, collaborator or organisation member, archived and disabled ones left out; it needs no config.
 The Projects page of the app clones into the same folder (or into a parent chosen for that one clone), in the background, and registers the folder in `projects.json` when it ends; it never adds the repository to `engine.json`'s `repos`.

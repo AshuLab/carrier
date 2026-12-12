@@ -83,7 +83,7 @@ final class SystemNotificationCentre: NSObject, NotificationCentre, Notification
             if notification.quiet { content.interruptionLevel = .passive }
             var info: [String: Any] = ["test": notification.isTest, "quiet": notification.quiet, "always": notification.always]
             if let epic = notification.epic { info["repo"] = epic.repo; info["issue"] = epic.issue }
-            if let session = notification.session { info["session"] = session }
+            if let session = notification.session { info["session"] = session.stored }
             if let terminal = notification.terminal, let owner = try? JSONEncoder().encode(terminal.owner) {
                 info["terminalOwner"] = String(decoding: owner, as: UTF8.self)
                 info["terminalPane"] = terminal.pane.uuidString
@@ -121,7 +121,8 @@ final class SystemNotificationCentre: NSObject, NotificationCentre, Notification
                                 withCompletionHandler done: @escaping () -> Void) {
         let info = response.notification.request.content.userInfo
         let epic = (info["repo"] as? String).flatMap { repo in (info["issue"] as? Int).map { EpicRef(repo: repo, issue: $0) } }
-        let session = info["session"] as? String
+        // a notification delivered before sessions had a host carries a bare id, which is a session of This Mac
+        let session = (info["session"] as? String).flatMap { SessionKey(stored: $0) }
         let terminal = (info["terminalOwner"] as? String).flatMap { try? JSONDecoder().decode(TerminalOwner.self, from: Data($0.utf8)) }
             .flatMap { owner in (info["terminalPane"] as? String).flatMap(UUID.init).map { (owner: owner, pane: $0) } }
         DispatchQueue.main.async {

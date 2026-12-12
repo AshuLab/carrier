@@ -19,7 +19,7 @@ struct AccountEditor: View {
     @State private var draft: AccountDraft
     @State private var saved: AccountDraft
     private enum Picking { case icon, color }
-    /// Whether providers.json has this account: what the fields show is read from it, and an account it does not have has nothing to edit.
+    /// Whether the host's providers.json has this account (`providers`): what the fields show is what it says, and an account it does not have has nothing to edit.
     private let inFile: Bool
 
     init(account: ProviderAccount, harness: String, store: ProvidersStore, close: @escaping () -> Void) {
@@ -27,8 +27,7 @@ struct AccountEditor: View {
         self.harness = harness
         self.store = store
         self.close = close
-        let current = (try? ProvidersFile.current().read()).flatMap { $0 }
-        let stored = accountDraft(named: account.name, in: current)
+        let stored = store.draft(of: account.name)
         inFile = stored != nil
         let draft = stored ?? AccountDraft()
         _draft = State(initialValue: draft)
@@ -58,20 +57,13 @@ struct AccountEditor: View {
                     field(Copy.providersDisplayName(), "displayName", Copy.providersDisplayNameDetail(account: account.name), first: true) {
                         TextField("", text: $draft.displayName, prompt: Text(account.name)).accessibilityLabel(Copy.providersDisplayName()).settingsField(width: Self.controlWidth)
                     }
-                    if store.identityEditable {
-                        field(Copy.providersLabel(), "label", Copy.providersLabelDetail()) {
-                            TextField("", text: $draft.label, prompt: Text(account.name)).accessibilityLabel(Copy.providersLabel()).settingsField(width: Self.controlWidth)
-                        }
-                        field(Copy.providersIcon(), "icon", Copy.providersIconDetail()) { pickerButton(.icon) }
-                        field(Copy.providersColor(), "color", Copy.providersColorDetail()) { pickerButton(.color) }
-                    } else {
-                        // the installed carrier would refuse the whole file with these keys in it, so they are not offered until it is updated
-                        SettingsTabRow(title: Copy.providersIdentityTitle(), detail: Copy.providersIdentityOld(), roomy: true) {
-                            Glyph(.refresh).foregroundStyle(.secondary).accessibilityHidden(true)
-                        }
+                    field(Copy.providersLabel(), "label", Copy.providersLabelDetail()) {
+                        TextField("", text: $draft.label, prompt: Text(account.name)).accessibilityLabel(Copy.providersLabel()).settingsField(width: Self.controlWidth)
                     }
+                    field(Copy.providersIcon(), "icon", Copy.providersIconDetail()) { pickerButton(.icon) }
+                    field(Copy.providersColor(), "color", Copy.providersColorDetail()) { pickerButton(.color) }
                 }
-                if store.defaultsEditable { defaultsGroup }
+                defaultsGroup
                 SettingsGroup(title: Copy.providersGroupRuns()) {
                     field(Copy.providersBinaryPath(), "command", Copy.providersBinaryDetail(harness: harness), first: true) {
                         TextField("", text: $draft.command, prompt: Text(Copy.providersBinaryPlaceholder(harness: harness))).accessibilityLabel(Copy.providersBinaryPath()).settingsField(width: Self.controlWidth)
@@ -135,7 +127,7 @@ struct AccountEditor: View {
         .alert(Copy.providersRemoveAlert(account: account.title), isPresented: $confirmingRemove) {
             Button(Copy.providersCancel(), role: .cancel) {}
             Button(Copy.providersRemove(), role: .destructive) {
-                Task { if await store.remove(name: account.name) { ProviderIdentityStore.shared.reload(); close() } }
+                Task { if await store.remove(name: account.name) { HostConnections.shared.thisMac.refreshOffers(); close() } }
             }
         } message: {
             Text(Copy.providersRemoveMessage())
@@ -144,7 +136,8 @@ struct AccountEditor: View {
 
     /// The model and the reasoning level a chat on this account starts with, from what a chat agent on it offers.
     private var defaultsGroup: some View {
-        let catalog = ReferenceCatalog.shared
+        // Providers is This Mac's page
+        let catalog = ReferenceCatalog.of(HostConnections.shared.thisMac.id)
         let agent = catalog.agents.first { ($0.account ?? $0.name) == account.name }?.name
         let tuning = agent.flatMap { name in catalog.offers[name].map { AgentTuning(offer: $0, reference: .agent(name, token: "", model: draft.model.isEmpty ? nil : draft.model)) } }
         return SettingsGroup(title: Copy.providersGroupDefaults()) {
@@ -162,7 +155,6 @@ struct AccountEditor: View {
             }
         }
         .task {
-            await catalog.load()
             if let name = catalog.agents.first(where: { ($0.account ?? $0.name) == account.name })?.name { await catalog.loadOffer(name) }
         }
     }
@@ -183,7 +175,7 @@ struct AccountEditor: View {
         guard inFile else { return saver?.clear(owner) ?? () }
         let draft = draft
         saver?.set(owner, title: Copy.providersSave(), icon: .check, enabled: canSave) {
-            Task { if await store.save(name: account.name, draft: draft) { ProviderIdentityStore.shared.reload(); close() } }
+            Task { if await store.save(name: account.name, draft: draft) { HostConnections.shared.thisMac.refreshOffers(); close() } }
         }
     }
 
@@ -211,7 +203,7 @@ struct AccountEditor: View {
 
     /// The tool's own mark, then each glyph and the first letter, in the color chosen below so the choice is seen as it will look.
     private var iconPicker: some View {
-        let choices: [AccountIcon?] = [nil] + AccountIcon.offered(palette: store.paletteEditable) + stored(draft.icon, in: AccountIcon.offered(palette: store.paletteEditable))
+        let choices: [AccountIcon?] = [nil] + AccountIcon.allCases
         let tint = draft.color?.color ?? Color.primary
         return LazyVGrid(columns: grid, alignment: .leading, spacing: Self.gap) {
             ForEach(choices, id: \.self) { choice in
@@ -226,12 +218,6 @@ struct AccountEditor: View {
             }
         }
         .frame(width: Self.gridWidth, alignment: .leading)
-    }
-
-    /// A value already in the file that this host does not offer (a later icon with an older host) stays on the list, so opening the editor never changes it.
-    private func stored<Value: Equatable>(_ value: Value?, in offered: [Value]) -> [Value?] {
-        guard let value, offered.contains(value) == false else { return [] }
-        return [value]
     }
 
     @ViewBuilder private func iconGlyph(_ choice: AccountIcon?) -> some View {
@@ -252,7 +238,7 @@ struct AccountEditor: View {
     }
 
     private var colorPicker: some View {
-        let choices: [AccountColor?] = [nil] + AccountColor.offered(palette: store.paletteEditable) + stored(draft.color, in: AccountColor.offered(palette: store.paletteEditable))
+        let choices: [AccountColor?] = [nil] + AccountColor.allCases
         return LazyVGrid(columns: grid, alignment: .leading, spacing: Self.gap) {
             ForEach(choices, id: \.self) { swatch($0) }
         }

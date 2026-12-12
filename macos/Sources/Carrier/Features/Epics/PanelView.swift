@@ -70,20 +70,32 @@ struct PanelView: View {
         case .terminal(let id): return terminalStore.standaloneTerminal(id: id)?.title() ?? Copy.epicsPanelTerminal()
         case .archive: return Copy.archiveTitle()
         case .usage: return Copy.sidebarUsage()
+        case .carrier: return Copy.fleetName()
         default: return Copy.appName()
         }
     }
 
+    /// The sessions' order the window uses: the person's choice when there is one, else By host with more than one host (`effectiveSessionSort`).
+    private var effectiveSort: SessionSort {
+        effectiveSessionSort(chosen: AppPreferences().isStored(Preference.sidebarSessionSort) ? sessionSort : nil, hostCount: model.sessions.hosts.count)
+    }
+
+    /// Chooses the order, which is remembered from then on and shared by the sidebar and the Sessions home.
+    private var sortChoice: Binding<SessionSort> { Binding(get: { effectiveSort }, set: { sessionSort = $0 }) }
+
+    /// The filter of the sidebar and the Sessions home, one state held by the model.
+    private var sessionFilter: Binding<SessionFilter> { Binding(get: { model.filter }, set: { model.filter = $0 }) }
+
     /// The row of the session whose conversation is open.
     var openSession: SessionRow? {
-        guard case .session(let id) = model.shell.selection else { return nil }
-        return model.sessions.rows.first { $0.id == id }
+        guard case .session(let key) = model.shell.selection else { return nil }
+        return model.sessions.rows.first { $0.key == key }
     }
 
     var subtitle: String {
         switch model.shell.selection {
         case .carrier: snapshot.map { overviewSubtitle($0, repos: $0.watched?.count ?? $0.repos) } ?? ""
-        case .sessions: sessionsPage(model.sessions.rows, by: sessionSort).subtitle
+        case .sessions: sessionsPage(model.sessions.rows, by: effectiveSort, filter: model.filter, hosts: model.sessions.hosts).subtitle
         case .session: openSession.map(conversationSubtitle) ?? ""
         case .terminals: terminalsSubtitle(count: terminalStore.standaloneTerminals().count)
         case .terminal(let id): terminalStore.standaloneTerminal(id: id)?.subtitle() ?? ""
@@ -100,6 +112,9 @@ struct PanelView: View {
 
     private var layout: LayoutMetrics { LayoutMetrics(cards: cards, border: cardBorder) }
 
+    /// Where Fleet stands: what the detail of the Fleet section shows follows it.
+    private var fleetState: FleetState { FleetModel.shared.state(model.state) }
+
     private var engineRunning: Bool {
         if case .running? = model.state { return true }
         return false
@@ -114,15 +129,15 @@ struct PanelView: View {
         // the sidebar and the detail are our own two columns (`SidebarSplit`), not a `NavigationSplitView`: the system's sidebar paints its own glass and leaves a seam, and the
         // window has one surface under both
         SidebarSplit(shown: shell.sidebarShown, width: SidebarStore().width, resized: { SidebarStore().width = $0 }) {
-            SidebarView(snapshot: snapshot, state: model.state, sessions: model.sessions, terminalStore: terminalStore, selection: $shell.selection, open: $shell.open, groupBy: $groupBy, sessionSort: $sessionSort, collapse: collapse, searchRequest: shell.searchRequest, chooseArchived: shell.chooseArchived, chooseSnoozed: shell.chooseSnoozed, openSettings: { WindowController.shared.showSettings() }, newSessionIn: { path in
-                model.newSession.start(in: path)
+            SidebarView(snapshot: snapshot, state: model.state, sessions: model.sessions, terminalStore: terminalStore, selection: $shell.selection, open: $shell.open, groupBy: $groupBy, sessionSort: sortChoice, sessionFilter: sessionFilter, collapse: collapse, searchRequest: shell.searchRequest, chooseArchived: shell.chooseArchived, chooseSnoozed: shell.chooseSnoozed, openSettings: { WindowController.shared.showSettings() }, newSessionIn: { path, host in
+                model.newSession.start(in: path, host: host)
                 shell.selection = .newSession
             }, newTerminal: createNewTerminal, closeTerminal: closeStandaloneTerminal, closeGroup: closeTerminalGroup)
                 .environment(model.flights)
                 .onChange(of: shell.open) { SidebarStore().open = shell.open }
                 // leaving a session takes what it did as seen; opening one is seen at once, not at the next poll
                 .onChange(of: shell.selection) { old, _ in
-                    if case .session(let id) = old { model.leave(id) } else { model.refreshUnread() }
+                    if case .session(let key) = old { model.leave(key) } else { model.refreshUnread() }
                 }
                 // the + or the menu while the draft is open: it starts over, but what was written stays
                 .onChange(of: shell.newSessionRestarted) { model.newSession.reopen() }
@@ -154,7 +169,7 @@ struct PanelView: View {
                             )
                                 .id("\(epic.subject.repo)#\(epic.subject.issue)")
                         } else if shell.selection == .sessions {
-                            SessionsHomeView(sessions: model.sessions, sort: $sessionSort, newSession: { shell.selection = .newSession }) { shell.selection = .session(id: $0) }
+                            SessionsHomeView(sessions: model.sessions, sort: sortChoice, filter: sessionFilter, newSession: { shell.selection = .newSession }) { shell.selection = .session($0) }
                         } else if shell.selection == .terminals {
                             TerminalsHomeView(
                                 store: terminalStore,
@@ -171,17 +186,22 @@ struct PanelView: View {
                             )
                             .id(id)
                         } else if shell.selection == .archive {
-                            ArchiveView(rows: model.sessions.rows, sort: $archiveSort) { shell.selection = .session(id: $0) }
+                            ArchiveView(rows: model.sessions.rows, sort: $archiveSort) { shell.selection = .session($0) }
                         } else if shell.selection == .usage {
-                            UsageView(store: AppUsage.store)
+                            UsageView(store: HostConnections.shared.thisMac.usage)
                         } else if shell.selection == .newSession {
-                            NewSessionView(model: model.newSession, openHealth: { WindowController.shared.showSettings(.health) }, opened: { shell.selection = .session(id: $0) }, request: shell.conversationRequest)
-                        } else if case .session(let id) = shell.selection {
-                            ConversationView(sessionId: id, draft: model.newSession, request: shell.conversationRequest, subagents: $shell.subagents, header: $shell.subagentHeader, subagentsList: $shell.subagentsList, processes: $shell.processes, forked: { shell.selection = .session(id: $0) }) { plan in
+                            NewSessionView(model: model.newSession, opened: { shell.selection = .session($0) }, request: shell.conversationRequest)
+                        } else if case .session(let key) = shell.selection {
+                            ConversationView(key: key, draft: model.newSession, request: shell.conversationRequest, subagents: $shell.subagents, header: $shell.subagentHeader, subagentsList: $shell.subagentsList, processes: $shell.processes, forked: { shell.selection = .session($0) }) { plan in
                                 model.newSession.restore(plan)
                                 shell.selection = .newSession
-                            }.id(id)
+                            }.id(key)
                                 .environment(\.promptDraftOrigin, openSession?.title ?? "")
+                        } else if shell.selection == .carrier, fleetState == .notSet {
+                            // no `engine.json`: the setup is the page, and the page that follows it is chosen by the file the host then has
+                            FleetSetupView { WindowController.shared.showSettings($0) }
+                        } else if shell.selection == .carrier, fleetState == .invalid {
+                            FleetInvalidView(detail: fleetInvalidDetail(EngineConfigStore.shared.read(host: HostConnections.shared.thisMac.id))) { WindowController.shared.showSettings(.behavior) }
                         } else if case .running(let snapshot)? = model.state {
                             ScrollView {
                                 VStack(alignment: .leading, spacing: Tokens.Space.s24) {
@@ -192,7 +212,7 @@ struct PanelView: View {
                             }
                         } else {
                             // Carrier is not answering (or has not yet): what to do about it
-                            StoppedView(state: model.state, openSettings: { WindowController.shared.showSettings(.engine) })
+                            StoppedView(state: model.state, openSettings: { WindowController.shared.showSettings(.server) })
                         }
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -283,9 +303,9 @@ struct PanelView: View {
         .environment(model.snoozes)
         .onChange(of: focus, initial: true) { model.epics.poller.show(focus) }
         .onChange(of: shell.archiveRequest) {
-            guard let id = shell.archiveRequest?.sessionId else { return }
+            guard let key = shell.archiveRequest?.session else { return }
             // the shortcut has no button to be off: a session that works says why it is not archived, as the buttons do in their tooltip
-            guard let row = model.sessions.rows.first(where: { $0.id == id }) else { return }
+            guard let row = model.sessions.rows.first(where: { $0.key == key }) else { return }
             if let reason = archiveBlock(row) { return tell(reason) }
             Task { if let refusal = await archiveAsking(row, model.actions) { tell(refusal) } }
         }

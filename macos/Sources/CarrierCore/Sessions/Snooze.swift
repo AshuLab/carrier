@@ -86,10 +86,10 @@ public func snoozeBlock(_ row: SessionRow, bundle: Bundle? = nil, locale: Locale
 /// The snoozes that still hold: one stops at its time, when its session is archived, and when its session works or waits (opened and
 /// answered from the Snoozed section, say) since a session that needs the person is not put off. A session the list does not have yet (the
 /// host has not answered) keeps its snooze until its time.
-public func activeSnoozes(_ snoozes: [String: Date], rows: [SessionRow], now: Date) -> [String: Date] {
-    snoozes.filter { id, until in
+public func activeSnoozes(_ snoozes: [SessionKey: Date], rows: [SessionRow], now: Date) -> [SessionKey: Date] {
+    snoozes.filter { key, until in
         guard until > now else { return false }
-        guard let row = rows.first(where: { $0.id == id }) else { return true }
+        guard let row = rows.first(where: { $0.key == key }) else { return true }
         return row.archived == false && snoozeBlock(row) == nil
     }
 }

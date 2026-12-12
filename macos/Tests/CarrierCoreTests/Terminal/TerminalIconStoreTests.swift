@@ -121,13 +121,9 @@ struct TerminalIconStoreTests {
         #expect(FileManager.default.fileExists(atPath: scratch.store.directory.path) == false)
     }
 
-    @Test func theFolderIsTheTerminalIconsOneAndProjectIconsKeepTheirOwnRule() throws {
+    @Test func theFolderIsTheTerminalIconsOne() throws {
         let scratch = try Scratch()
         defer { scratch.end() }
         #expect(scratch.store.directory.path == CarrierPlaces(folder: scratch.root.path).terminalIcons)
-        // a project icon store still takes any image ImageIO reads, at 256 px
-        let projects = ProjectIconStore(folder: scratch.root.path)
-        let name = try projects.save(from: scratch.file("big.gif", imageBytes(.gif, side: 600)))
-        #expect(try size(of: #require(projects.existingURL(for: name))).width == 256)
     }
 }

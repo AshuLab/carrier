@@ -15,6 +15,14 @@ import Testing
         ("blue", Tokens.ProjectColor.blue, Tokens.ProjectColorSwatch.blue, Tokens.ProjectColorText.blue),
         ("purple", Tokens.ProjectColor.purple, Tokens.ProjectColorSwatch.purple, Tokens.ProjectColorText.purple),
         ("pink", Tokens.ProjectColor.pink, Tokens.ProjectColorSwatch.pink, Tokens.ProjectColorText.pink),
+        // the seven a host has besides the eight of a project (`HostColor`)
+        ("mint", Tokens.ProjectColor.mint, Tokens.ProjectColorSwatch.mint, Tokens.ProjectColorText.mint),
+        ("cyan", Tokens.ProjectColor.cyan, Tokens.ProjectColorSwatch.cyan, Tokens.ProjectColorText.cyan),
+        ("indigo", Tokens.ProjectColor.indigo, Tokens.ProjectColorSwatch.indigo, Tokens.ProjectColorText.indigo),
+        ("brown", Tokens.ProjectColor.brown, Tokens.ProjectColorSwatch.brown, Tokens.ProjectColorText.brown),
+        ("gray", Tokens.ProjectColor.gray, Tokens.ProjectColorSwatch.gray, Tokens.ProjectColorText.gray),
+        ("lime", Tokens.ProjectColor.lime, Tokens.ProjectColorSwatch.lime, Tokens.ProjectColorText.lime),
+        ("fuchsia", Tokens.ProjectColor.fuchsia, Tokens.ProjectColorSwatch.fuchsia, Tokens.ProjectColorText.fuchsia),
     ]
     private static let lightGrounds: [UInt32] = [0xececec, 0xffffff]
     private static let darkGrounds: [UInt32] = [0x1e1e1e, 0x2a2a2a]

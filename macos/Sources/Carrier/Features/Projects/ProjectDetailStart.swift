@@ -19,11 +19,10 @@ extension ProjectDetailView {
     /// The same panel as Settings > Sessions: provider, model, reasoning and access. Its first row is "Same as everywhere", which writes nothing.
     var startPicker: some View {
         let own = projectStart
-        let access = NewSessionStart.json(fromAccess: own.access)
         return ModelPickerButton(
             provider: own.agent.isEmpty ? nil : own.agent, model: own.model.isEmpty ? nil : own.model, effort: own.effort,
             accounts: startPickerAccounts(catalog), catalog: catalog, showsAccess: false,
-            accessScales: accessScalesOfStart(catalog: catalog, agent: own.agent.isEmpty ? everywhereAgent : own.agent, access: access),
+            accessScales: accessScalesOfStart(catalog: catalog, agent: own.agent.isEmpty ? everywhereAgent : own.agent, access: own.access),
             chooseAccess: { option, value in
                 var start = namedStart()
                 start.access[option] = value
@@ -49,11 +48,15 @@ extension ProjectDetailView {
             }
             Task { await model.setStart(start, path: row.path) }
         }
-        .task { await catalog.load() }
+        .task {
+            async let read: Void = model.readSessionsDefaults(host: host.server.id)
+            await catalog.load()
+            await read
+        }
     }
 
     /// The project's start with an agent named: one still on "Same as everywhere" takes what that is now (the first provider that can work when
-    /// Settings > Sessions names none), so a reasoning or access level can be set on it.
+    /// the host names none), so a reasoning or access level can be set on it.
     private func namedStart() -> NewSessionStart {
         var start = projectStart
         guard start.agent.isEmpty else { return start }

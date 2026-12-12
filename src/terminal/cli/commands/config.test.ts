@@ -1,13 +1,16 @@
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Readable } from 'node:stream';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { chatConfigPathOf, chatPlacesOf, engineConfigPathOf, projectsPathOf, providersPathOf } from '../../../config/places.ts';
+import { sessionsConfigPathOf, sessionsPlacesOf, engineConfigPathOf, projectsPathOf, providersPathOf } from '../../../config/places.ts';
 import { addProjects, validEngineFile, validEngineRepos } from '../../../config/testing.ts';
-import { fakeEngine } from '../../../chat/fake-engine.ts';
-import { startChatServer, type ChatControls } from '../../../chat/server.ts';
-import { ChatRefused } from '../../../chat/runner.ts';
+import { fakeEngine } from '../../../sessions/fake-engine.ts';
+import { realClock } from '../../../orchestration/clock.ts';
+import { createAttachmentUploads } from '../../../sessions/attachment-uploads.ts';
+import { createChangeHub } from '../../../sessions/changes.ts';
+import { startSessionsServer, type ChatControls } from '../../../sessions/server.ts';
+import { ChatRefused } from '../../../sessions/runner.ts';
 import { ConfigRefused } from '../../../config/engine-edit.ts';
 import { configCommand } from './config.ts';
 
@@ -27,14 +30,14 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const file = () => chatConfigPathOf(folder);
+const file = () => sessionsConfigPathOf(folder);
 const run = (stdin: string) => configCommand(folder, Readable.from([stdin]));
 const printed = () => {
   expect(written).toHaveLength(1);
   expect(written[0]!.endsWith('\n') && written[0]!.indexOf('\n') === written[0]!.length - 1).toBe(true); // one line
   return JSON.parse(written[0]!);
 };
-const request = (changes: object) => JSON.stringify({ cmd: 'editChatSettings', changes });
+const request = (changes: object) => JSON.stringify({ cmd: 'editSessionsSettings', changes });
 
 test('with no host, a request on standard input writes the file and prints the reply as one line, exit 0', async () => {
   mkdirSync(folder, { recursive: true });
@@ -52,22 +55,22 @@ test('a refused change prints the refusal, leaves the file as it was and exits 1
   expect(readFileSync(file(), 'utf8')).toBe(text);
 });
 
-test.each([['not json'], [''], ['{"cmd":"editChatSettings"}'], ['{"cmd":"nope","changes":{}}'], ['{"id":1,"cmd":"editChatSettings","changes":{}}']])('standard input %j exits 2 and writes nothing', async (stdin) => {
+test.each([['not json'], [''], ['{"cmd":"editSessionsSettings"}'], ['{"cmd":"nope","changes":{}}'], ['{"id":1,"cmd":"editSessionsSettings","changes":{}}']])('standard input %j exits 2 and writes nothing', async (stdin) => {
   expect(await run(stdin)).toBe(2);
   expect(printed()).toMatchObject({ ok: false, code: expect.stringMatching(/^request\./) });
   expect(() => readFileSync(file())).toThrow();
 });
 
 async function owner(controls: Partial<ChatControls>) {
-  const stateDir = chatPlacesOf(folder).state;
+  const stateDir = sessionsPlacesOf(folder).state;
   mkdirSync(stateDir, { recursive: true });
-  const server = await startChatServer({ stateDir, startedAt: 1, controls: controls as ChatControls, stop: async () => {}, clients: { joined() {}, left() {} } });
+  const server = await startSessionsServer({ stateDir, startedAt: 1, controls: controls as ChatControls, changes: createChangeHub({ clock: realClock, cursorOf: () => undefined, watchedChanged: () => {}, offersRev: () => '', projectsRev: () => '' }), uploads: createAttachmentUploads(folder), stop: async () => {}, clients: { joined() {}, left() {} } });
   closers.push(server.close);
 }
 
 test('with an owner answering on the socket, it forwards the request, prints the owner\'s reply and writes nothing', async () => {
   const seen: unknown[] = [];
-  await owner({ editChatSettings: ({ changes }) => (seen.push(changes), { saved: { archiveAfterDays: 7, by: 'owner' } }) });
+  await owner({ editSessionsSettings: ({ changes }) => (seen.push(changes), { saved: { archiveAfterDays: 7, by: 'owner' } }) });
   expect(await run(request({ archiveAfterDays: 7 }))).toBe(0);
   expect(seen).toEqual([{ archiveAfterDays: 7 }]);
   expect(printed()).toEqual({ ok: true, data: { saved: { archiveAfterDays: 7, by: 'owner' } } });
@@ -75,12 +78,12 @@ test('with an owner answering on the socket, it forwards the request, prints the
 });
 
 test('the owner\'s refusal is printed with its code and params, exit 1', async () => {
-  await owner({ editChatSettings: () => { throw new ChatRefused('config.problem', 'deleteAfterDays: must be greater than archiveAfterDays', { path: 'deleteAfterDays', problem: 'custom' }); } });
+  await owner({ editSessionsSettings: () => { throw new ChatRefused('config.problem', 'deleteAfterDays: must be greater than archiveAfterDays', { path: 'deleteAfterDays', problem: 'custom' }); } });
   expect(await run(request({ deleteAfterDays: 3 }))).toBe(1);
   expect(printed()).toEqual({ ok: false, error: 'deleteAfterDays: must be greater than archiveAfterDays', code: 'config.problem', params: { path: 'deleteAfterDays', problem: 'custom' } });
 });
 
-// `engine.json`: the same command; the chat host owns it and the engine, which only reloads, is asked after a write (ADR 0067).
+// `engine.json`: the same command; the sessions service owns it and the engine, which only reloads, is asked after a write (ADR 0067).
 const engineFile = () => engineConfigPathOf(folder);
 const engineRequest = (cmd: string, fields: object) => JSON.stringify({ cmd, ...fields });
 
@@ -91,7 +94,30 @@ test('with no engine, setWatchedRepos writes engine.json with the same code, pri
   expect(JSON.parse(readFileSync(engineFile(), 'utf8'))).toEqual({ ...validEngineFile, repos: [validEngineFile.repos[1], { name: 'new/one' }] });
 });
 
-test('listSkills is forwarded to the chat host that answers and its list is printed as it is', async () => {
+test('with no engine, watchProject and unwatchProject write engine.json with the same code and print one line with engine notRunning', async () => {
+  writeFileSync(engineFile(), JSON.stringify(validEngineFile));
+  expect(await run(engineRequest('watchProject', { repo: 'new/one' }))).toBe(0);
+  expect(printed()).toEqual({ ok: true, data: { saved: { repos: [...validEngineFile.repos, { name: 'new/one' }] }, engine: 'notRunning' } });
+  written.length = 0;
+  expect(await run(engineRequest('unwatchProject', { repo: 'AshuLab/carrier' }))).toBe(0);
+  expect(printed()).toEqual({ ok: true, data: { saved: { repos: [validEngineFile.repos[1], { name: 'new/one' }] }, engine: 'notRunning' } });
+  expect(JSON.parse(readFileSync(engineFile(), 'utf8')).repos).toEqual([validEngineFile.repos[1], { name: 'new/one' }]);
+});
+
+test('watchProject of a repo that cannot join the list is refused with its code, exit 1, and nothing is written', async () => {
+  writeFileSync(engineFile(), JSON.stringify(validEngineFile));
+  const text = readFileSync(engineFile(), 'utf8');
+  expect(await run(engineRequest('watchProject', { repo: 'other/Web' }))).toBe(1);
+  expect(printed()).toMatchObject({ ok: false, code: 'config.problem', params: { path: 'repos[2]', problem: 'sameFolderName' } });
+  expect(readFileSync(engineFile(), 'utf8')).toBe(text);
+});
+
+test('listWatchedRepos is not a request of this command: it exits 2', async () => {
+  expect(await run(engineRequest('listWatchedRepos', {}))).toBe(2);
+  expect(printed()).toMatchObject({ ok: false, code: 'request.invalid' });
+});
+
+test('listSkills is forwarded to the sessions service that answers and its list is printed as it is', async () => {
   const listed = { harness: 'claude', account: 'claude', skills: [{ name: 'ship', description: '', origin: 'own', on: true }], approximate: false, at: 9 };
   const seen: unknown[] = [];
   await owner({ listSkills: async ({ role, fresh }) => (seen.push([role, fresh]), listed) });
@@ -100,7 +126,7 @@ test('listSkills is forwarded to the chat host that answers and its list is prin
   expect(printed()).toEqual({ ok: true, data: listed });
 });
 
-test('editSkills is forwarded to the chat host that answers, its reply (with what the engine did) is printed and nothing is written here', async () => {
+test('editSkills is forwarded to the sessions service that answers, its reply (with what the engine did) is printed and nothing is written here', async () => {
   const seen: unknown[] = [];
   await owner({ editSkills: async (args) => (seen.push(args), { saved: {}, engine: 'applied' }) });
   expect(await run(engineRequest('editSkills', { role: 'author', skills: { ship: 'x' } }))).toBe(0);
@@ -125,7 +151,7 @@ test('with no host, listSkills reads engine.json here and a role it does not hol
   expect(printed()).toEqual({ ok: false, error: 'There is no extra reviewer “ghost” in engine.json.', code: 'config.problem', params: { path: 'agents.extraReviewers.ghost', problem: 'noEntry' } });
 });
 
-test('createSkill is forwarded to the chat host that answers and what it made is printed as it is', async () => {
+test('createSkill is forwarded to the sessions service that answers and what it made is printed as it is', async () => {
   const made = { name: 'my-ship', path: '/h/.agents/skills/my-ship', links: [] };
   const seen: unknown[] = [];
   await owner({ createSkill: async (skill) => (seen.push(skill), made) });
@@ -214,7 +240,7 @@ test.each([
   ['editFailover', { role: 'author', first: { provider: 'codex' }, second: null }],
   ['setLeadReviewer', { draft: null }],
   ['setOrchestratorProfile', { name: 'x' }],
-])('with the chat host answering, %s is forwarded to it, its reply is printed and nothing is written here', async (cmd, fields) => {
+])('with the sessions service answering, %s is forwarded to it, its reply is printed and nothing is written here', async (cmd, fields) => {
   const seen: unknown[] = [];
   const reply = { saved: {}, engine: 'notRunning' };
   await owner({ [cmd]: async (args: unknown) => (seen.push(args), reply) });
@@ -248,7 +274,7 @@ test.each([['{"cmd":"setWatchedRepos"}'], ['{"cmd":"editBehavior","changes":{"no
   expect(JSON.parse(readFileSync(engineFile(), 'utf8'))).toEqual(validEngineFile);
 });
 
-test('with the chat host answering on its socket, setWatchedRepos and editBehavior are forwarded to it, its reply (with what the engine did) is printed and nothing is written here', async () => {
+test('with the sessions service answering on its socket, setWatchedRepos and editBehavior are forwarded to it, its reply (with what the engine did) is printed and nothing is written here', async () => {
   const seen: unknown[] = [];
   await owner({ setWatchedRepos: async (args) => (seen.push(args), { saved: { repos: [{ name: 'a/b' }] }, engine: 'applied' }), editBehavior: async (args) => (seen.push(args), { saved: { logLevel: 'debug' }, engine: 'notRunning' }) });
   expect(await run(engineRequest('setWatchedRepos', { repos: ['a/b'] }))).toBe(0);
@@ -261,7 +287,7 @@ test('with the chat host answering on its socket, setWatchedRepos and editBehavi
   expect(printed()).toEqual({ ok: true, data: { saved: { logLevel: 'debug' }, engine: 'notRunning' } });
 });
 
-test('with the chat host answering on its socket, the three extra reviewer requests are forwarded to it, its replies are printed and nothing is written here', async () => {
+test('with the sessions service answering on its socket, the three extra reviewer requests are forwarded to it, its replies are printed and nothing is written here', async () => {
   const sec = { type: 'security', name: 'Sec', profile: 'reviewer-bot', provider: 'claude', model: 'opus' };
   const draft = { name: 'Sec', type: 'security', identity: { kind: 'gh' }, provider: 'claude', model: 'opus' };
   const seen: unknown[] = [];
@@ -304,7 +330,7 @@ test("the host's refusal of a value of engine.json is printed with its code and 
   expect(printed()).toEqual({ ok: false, error: 'Must be 1 or more', code: 'config.problem', params: { path: 'limits.maxReviews', problem: 'tooSmall' } });
 });
 
-// providers.json: the five requests, with no host answering, write the file with the same codes (the table of src/chat/server.test.ts, through standard input)
+// providers.json: the five requests, with no host answering, write the file with the same codes (the table of src/sessions/server.test.ts, through standard input)
 const accountsFile = () => providersPathOf(folder);
 const seedAccounts = (value: unknown) => (mkdirSync(folder, { recursive: true }), writeFileSync(accountsFile(), JSON.stringify(value)));
 const handWritten = { providers: { claude: { harness: 'claude', model: 'mine' }, codex: { harness: 'codex' } }, textGenerators: { hand: { kind: 'ollama', model: 'x' } } };
@@ -317,7 +343,7 @@ test.each([
   [{ cmd: 'setTextGenerator', choice: { server: 'lmstudio', model: 'gemma' } }, { ...handWritten, textGenerators: { hand: handWritten.textGenerators.hand, lmstudio: { kind: 'lmstudio', model: 'gemma' } }, textGenerator: 'lmstudio' }],
 ])('with no host and no engine, %o writes providers.json and prints the saved part with engine notRunning, exit 0', async (request, after) => {
   seedAccounts(handWritten);
-  writeFileSync(chatConfigPathOf(folder), '{"agents":{}}');
+  writeFileSync(sessionsConfigPathOf(folder), '{"agents":{}}');
   expect(await run(JSON.stringify(request))).toBe(0);
   expect(printed()).toMatchObject({ ok: true, data: { engine: 'notRunning' } });
   expect(JSON.parse(readFileSync(accountsFile(), 'utf8'))).toEqual(after);
@@ -380,12 +406,12 @@ type Entries = Record<string, unknown>[];
 test.each([
   ['addProject', { folder: '/w/gamma' }, { added: true, saved: { path: '/w/gamma', name: 'gamma', origin: 'added' } }, (p: Entries) => p[2]],
   ['removeProject', { path: '/w/beta' }, { removed: '/w/beta' }, (p: Entries) => p.map((entry) => entry.path)],
-  ['editProject', { path: '/w/alpha', key: 'name', value: 'Alpha' }, { saved: { ...alpha, name: 'Alpha' } }, (p: Entries) => p[0]],
+  ['updateProject', { path: '/w/alpha', name: 'Alpha', pinned: true }, { saved: { ...alpha, name: 'Alpha', pinned: true } }, (p: Entries) => p[0]],
   ['moveProject', { path: '/w/alpha', folder: '/w/moved' }, { saved: { ...alpha, path: '/w/moved' } }, (p: Entries) => p[0]],
-  ['editProjectIcon', { path: '/w/alpha', changes: { color: null } }, { saved: { ...alpha, icon: { image: 'a.png' } } }, (p: Entries) => p[0]],
-  ['editProjectDefaults', { path: '/w/alpha', changes: { model: null, workIn: 'worktree' } }, { saved: { ...alpha, defaults: { agent: 'claude', workIn: 'worktree' } } }, (p: Entries) => p[0]],
-  ['editProjectTags', { path: '/w/alpha', add: ['B'], remove: ['a'] }, { saved: { ...alpha, tags: ['b'] } }, (p: Entries) => p[0]],
-  ['setProjectActions', { path: '/w/alpha', actions: [{ name: 'Test', command: 'pnpm test', when: 'newWorktree', onFail: 'stop' }] }, { saved: { ...alpha, actions: [{ name: 'Test', command: 'pnpm test', when: 'newWorktree', onFail: 'stop' }] } }, (p: Entries) => p[0]],
+  ['updateProjectIcon', { path: '/w/alpha', changes: { color: null } }, { saved: { ...alpha, icon: { image: 'a.png' } } }, (p: Entries) => p[0]],
+  ['updateProjectDefaults', { path: '/w/alpha', changes: { model: null, workIn: 'worktree' } }, { saved: { ...alpha, defaults: { agent: 'claude', workIn: 'worktree' } } }, (p: Entries) => p[0]],
+  ['updateProjectTags', { path: '/w/alpha', add: ['B'], remove: ['a'] }, { saved: { ...alpha, tags: ['b'] } }, (p: Entries) => p[0]],
+  ['updateProjectActions', { path: '/w/alpha', actions: [{ name: 'Test', command: 'pnpm test', when: 'newWorktree', onFail: 'stop' }] }, { saved: { ...alpha, actions: [{ name: 'Test', command: 'pnpm test', when: 'newWorktree', onFail: 'stop' }] } }, (p: Entries) => p[0]],
 ])('with no host, %s writes projects.json and prints the reply the socket would give, exit 0', async (cmd, fields, data, seen) => {
   seedProjects();
   expect(await run(JSON.stringify({ cmd, ...fields }))).toBe(0);
@@ -394,7 +420,7 @@ test.each([
   expect(after(seen)).toEqual('saved' in data ? data.saved : ['/w/alpha']);
 });
 
-test('with no host, setProjectsFolder writes chat.json and a refused folder leaves it as it was', async () => {
+test('with no host, setProjectsFolder writes sessions.json and a refused folder leaves it as it was', async () => {
   mkdirSync(folder, { recursive: true });
   writeFileSync(file(), '{ "archiveAfterDays": 20 }');
   expect(await run(JSON.stringify({ cmd: 'setProjectsFolder', folder: '/w/all' }))).toBe(0);
@@ -409,20 +435,72 @@ test('with no host, setProjectsFolder writes chat.json and a refused folder leav
 test('a refused change of a project prints its code and the key path and kind, exit 1, and leaves projects.json as it was', async () => {
   seedProjects();
   const text = readFileSync(projectsFile(), 'utf8');
-  expect(await run(JSON.stringify({ cmd: 'editProject', path: '/w/alpha', key: 'name', value: true }))).toBe(1);
-  expect(printed()).toMatchObject({ ok: false, code: 'config.problem', params: { path: 'projects.0.name', problem: 'invalid_type' } });
+  expect(await run(JSON.stringify({ cmd: 'updateProject', path: '/w/alpha', name: ' ' }))).toBe(1);
+  expect(printed()).toMatchObject({ ok: false, code: 'config.problem', params: { path: 'projects.0.name', problem: 'invalid_format' } });
   written.length = 0;
   expect(await run(JSON.stringify({ cmd: 'removeProject', path: '/w/none' }))).toBe(1);
   expect(printed()).toMatchObject({ ok: false, code: 'project.missing', params: { path: '/w/none' } });
   expect(readFileSync(projectsFile(), 'utf8')).toBe(text);
 });
 
-test('a project request the schema refuses exits 2 and writes nothing', async () => {
+test.each([
+  [{ cmd: 'updateProject', path: '/w/alpha' }],
+  [{ cmd: 'updateProject', path: '/w/alpha', origin: 'created' }],
+  [{ cmd: 'editProject', path: '/w/alpha', key: 'name', value: 'x' }],
+  [{ cmd: 'updateProjectIcon', path: '/w/alpha', changes: { image: 'x.png' } }],
+])('a project request the schema refuses, %o, exits 2 and writes nothing', async (asked) => {
   seedProjects();
   const text = readFileSync(projectsFile(), 'utf8');
-  expect(await run(JSON.stringify({ cmd: 'editProject', path: '/w/alpha', key: 'origin', value: 'created' }))).toBe(2);
+  expect(await run(JSON.stringify(asked))).toBe(2);
   expect(printed()).toMatchObject({ ok: false, code: 'request.invalid' });
   expect(readFileSync(projectsFile(), 'utf8')).toBe(text);
+});
+
+test('with no host, setProjectIconImage keeps the image in the sessions folder and points the entry at it, and a refused image keeps nothing', async () => {
+  seedProjects();
+  const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.from('x')]).toString('base64');
+  expect(await run(JSON.stringify({ cmd: 'setProjectIconImage', path: '/w/beta', mime: 'image/png', data: png }))).toBe(0);
+  const name = after((p) => (p[1]!.icon as { image: string }).image) as string;
+  expect(name).toMatch(/^[0-9a-f-]{36}\.png$/);
+  expect(readFileSync(join(sessionsPlacesOf(folder).icons, name))).toEqual(Buffer.from(png, 'base64'));
+  written.length = 0;
+  expect(await run(JSON.stringify({ cmd: 'setProjectIconImage', path: '/w/beta', mime: 'image/jpeg', data: png }))).toBe(1);
+  expect(printed()).toMatchObject({ ok: false, code: 'project.imageNotAllowed' });
+  expect(readdirSync(sessionsPlacesOf(folder).icons)).toEqual([name]);
+});
+
+test('with no host, cleanProjectWorktrees and deleteProjectFolder are refused in words, exit 1, and touch nothing: only the sessions service knows which worktrees are open', async () => {
+  seedProjects();
+  const text = readFileSync(projectsFile(), 'utf8');
+  expect(await run(JSON.stringify({ cmd: 'deleteProjectFolder', path: '/w/alpha' }))).toBe(1);
+  expect(printed()).toMatchObject({ ok: false, code: 'project.needsService' });
+  written.length = 0;
+  expect(await run(JSON.stringify({ cmd: 'cleanProjectWorktrees', folder: '/w/alpha' }))).toBe(1);
+  expect(printed()).toMatchObject({ ok: false, code: 'project.needsService' });
+  expect(readFileSync(projectsFile(), 'utf8')).toBe(text);
+});
+
+test.each([
+  [{ cmd: 'deleteProjectFolder', path: '/w/alpha', force: true }],
+  [{ cmd: 'deleteProjectFolder' }],
+  [{ cmd: 'cleanProjectWorktrees', folder: '/w/alpha', run: true }],
+  [{ cmd: 'previewProjectCleanup', folder: '/w/alpha' }], // a read: no command of this one
+])('%o exits 2: it is not a request of this command', async (asked) => {
+  expect(await run(JSON.stringify(asked))).toBe(2);
+  expect(printed()).toMatchObject({ ok: false, code: 'request.invalid' });
+});
+
+test('with an owner answering, deleteProjectFolder and cleanProjectWorktrees are forwarded as they are and the owner\'s reply is printed', async () => {
+  const seen: unknown[] = [];
+  await owner({
+    deleteProjectFolder: async (args) => (seen.push(args), { deleted: false, blockers: [{ path: '/w/alpha', kind: 'main', reason: 'uncommitted' }] }),
+    cleanProjectWorktrees: async (args) => (seen.push(args), { removed: [], skipped: [] }),
+  });
+  expect(await run(JSON.stringify({ cmd: 'deleteProjectFolder', path: '/w/alpha' }))).toBe(0);
+  expect(printed()).toEqual({ ok: true, data: { deleted: false, blockers: [{ path: '/w/alpha', kind: 'main', reason: 'uncommitted' }] } });
+  written.length = 0;
+  expect(await run(JSON.stringify({ cmd: 'cleanProjectWorktrees', folder: '/w/alpha' }))).toBe(0);
+  expect(seen).toEqual([{ path: '/w/alpha' }, { folder: '/w/alpha' }]);
 });
 
 test('with an owner answering, a project request is forwarded as it is and nothing is written here', async () => {

@@ -16,16 +16,16 @@ Nothing says that a call is taking long.
 Subagents are worse.
 A call to `Agent` is an "other tool" row with the raw JSON of its input, and when three run at once the line shows only the last one that started.
 What a subagent does inside is not shown apart from the main thread.
-The chat adapter (`src/chat/claude.ts`, `translate()`) never reads `parent_tool_use_id` from what the SDK sends, and the SDK's own types say that an assistant message produced inside a subagent carries it, and so does a partial stream event.
+The chat adapter (`src/sessions/claude.ts`, `translate()`) never reads `parent_tool_use_id` from what the SDK sends, and the SDK's own types say that an assistant message produced inside a subagent carries it, and so does a partial stream event.
 So a subagent's text, thoughts and calls arrive as if the main agent had produced them, and its streamed text goes into the main agent's message.
 That is a wrong transcript as well as a gap in what can be seen.
-The chat's `ChatEvent` (`src/chat/runner.ts`) has no field for a parent, and the app's decoding (`ChatConversation.swift`) ignores any it were given.
+The chat's `ChatEvent` (`src/sessions/runner.ts`) has no field for a parent, and the app's decoding (`ChatConversation.swift`) ignores any it were given.
 
 The epic's side is half built.
 The ship parser already reads the agent id and the `task_*` events, and the Agent output tab has the slice card, one per subagent, which opens in place on its calls ([subagent cards](subagent-cards.md)).
 It draws its calls through the same flow items and `ChatToolGroupView` as a session, so it gets whatever the work card gains.
 What it lacks is the live last step of a subagent (the engine drops `task_progress`) and the same way of reading a subagent as the chat will have.
-Subagent UI for the chat was deferred on purpose ([in-app sessions](../research/in-app-sessions.md), [chat host](chat-host.md)), so none of this exists to find; the question was never about discoverability.
+Subagent UI for the chat was deferred on purpose ([in-app sessions](../research/in-app-sessions.md), [sessions service](sessions-service.md)), so none of this exists to find; the question was never about discoverability.
 
 ## Solution
 
@@ -88,7 +88,7 @@ Sessions that predate the change are not backfilled (story 12).
 A cursor page of events may start inside a subagent, and the app handles the cut as `ToolCall(orphanEnd:)` handles a call whose start was before the page.
 
 ```ts
-// src/chat/runner.ts: what ChatEvent gains. `parentCallId` is the call that launched the subagent the event was made in.
+// src/sessions/runner.ts: what ChatEvent gains. `parentCallId` is the call that launched the subagent the event was made in.
 | { kind: 'assistant' | 'reasoning'; text: string; parentCallId?: string }
 | { kind: 'tool_start' | 'tool_end'; callId: string; /* as today */ parentCallId?: string }
 | { kind: 'task'; callId: string; taskId: string; state: 'started' | 'progress' | 'completed' | 'failed' | 'stopped';
@@ -111,7 +111,7 @@ One view component takes flow items from either source: a chat adapter (events t
 A subagent whose start has no end while its session is no longer working shows as stopped, as an unfinished call does.
 
 **Session state.**
-The host keeps the set of running tasks of a session (from `started` until `completed`, `failed` or `stopped`) and sets the session `working` on a `task` start; `touch(...)` in `src/chat/sessions.ts` is where `turn_end` sets idle today.
+The host keeps the set of running tasks of a session (from `started` until `completed`, `failed` or `stopped`) and sets the session `working` on a `task` start; `touch(...)` in `src/sessions/sessions.ts` is where `turn_end` sets idle today.
 A host that restarts has lost its subagents with the process, so on resume a task with no end is shown stopped, by the app's rule above for a start with no end.
 The session goes back to `idle` only when the turn has ended and the set is empty, with one exception the recording of #1041 showed ([chat-subagents](../research/chat-subagents.md)): a background subagent that ends after the turn's `result` is followed by a turn the SDK opens by itself, with no message from the person.
 The adapter treats a `system/init` that arrives while it is not in a turn as the start of that turn and emits `turn_start`, an event of the host's that is never stored.
@@ -121,7 +121,7 @@ When the last task ends the host waits `FOLLOW_UP_MS` for that `turn_start` befo
 **Codex** feeds the same events from its own protocol, thread by thread (a subagent is a thread of its own, joined to its spawn by the thread id): [codex-subagents-and-terminals](../research/codex-subagents-and-terminals.md). Codex sends no `turn_start` when a subagent ends after the turn did, so its adapter opens the turn with the result.
 
 **Stop is a new request.**
-`ChatConversation` gains `stopTask(taskId)`, implemented by the Claude adapter with `Query.stopTask` and by the Codex adapter with `turn/interrupt` of the subagent's thread (a background terminal is `thread/backgroundTerminals/terminate`); the chat host's protocol gains a request for it behind its own capability, so an older host is told apart (`capabilities` in `src/chat/server.ts`).
+`ChatConversation` gains `stopTask(taskId)`, implemented by the Claude adapter with `Query.stopTask` and by the Codex adapter with `turn/interrupt` of the subagent's thread (a background terminal is `thread/backgroundTerminals/terminate`); the sessions service's protocol gains a request for it, like any other (`src/sessions/server.ts`).
 The message box's Stop sends it for each running subagent after the interrupt.
 A `task_notification` with status `stopped` is what ends the row.
 
@@ -137,8 +137,8 @@ The slow threshold is 30 seconds (`ToolCall` knows when it started and the live 
 **Testing seams.**
 - Stories 1 to 5: `ChatConversationTests` and `EpicTranscriptAdapterTests` drive `chatFeed` and the group's title, summary, `doing` and chip kind through events; the chip and amber timer are `ToolGroup` and `ToolCall` values, so they are tested there and not through the view.
   The live line's drawing is covered by one golden in `CarrierTests` (as `CallLineTests` does for a call line).
-- Stories 6, 9 and 11, the host side: `src/chat/claude.test.ts` replays a recording of a real conversation through the adapter with only `query` faked; a new recording with two subagents, one in the background past the turn's end, is the fixture for the adapter.
-  `src/chat/sessions.test.ts` drives the state rule (working until the last task ends, sweep and archive refusals), and `src/chat/server.test.ts` the new request and its capability.
+- Stories 6, 9 and 11, the host side: `src/sessions/claude.test.ts` replays a recording of a real conversation through the adapter with only `query` faked; a new recording with two subagents, one in the background past the turn's end, is the fixture for the adapter.
+  `src/sessions/sessions.test.ts` drives the state rule (working until the last task ends, sweep and archive refusals), and `src/sessions/server.test.ts` the new request and its capability.
 - Stories 7, 8, 10 and 12: `chatFeed` through `ChatConversationTests` with the new `chat-events-*.json` fixtures (`FixtureServer`), including a page that starts inside a subagent and a feed with no link events; the view and its header have goldens in `CarrierTests`, as `SessionHeaderTests` has for the epic's.
 - Story 13: `LanesTests`, `SliceCardTests` and `EpicTranscriptAdapterTests` for the join and the last step; the engine's parser in `src/harnesses/claude.test.ts` against `claude-subagents.fixture.jsonl`, with a `task_progress` line added.
 - The docs ship with the change: `docs/ui.md` (cards in the feed), `docs/macos/sessions.md` and `CHANGELOG.md`, as the `macos-ui-change` skill asks.
@@ -146,7 +146,7 @@ The slow threshold is 30 seconds (`ToolCall` knows when it started and the live 
 ## Out of scope
 
 Writing to a subagent.
-The only route is indirect: the main agent's `SendMessage` tool reaches a subagent launched with a `name`, while it runs, if the main agent chooses to relay it and the tool is allowed in the chat host's configuration.
+The only route is indirect: the main agent's `SendMessage` tool reaches a subagent launched with a `name`, while it runs, if the main agent chooses to relay it and the tool is allowed in the sessions service's configuration.
 That is a second version, as a message box in the subagent's view that sends to the main agent with the context, labelled as such.
 
 The right panel, tabs, subagents in the sidebar and the hover peek.

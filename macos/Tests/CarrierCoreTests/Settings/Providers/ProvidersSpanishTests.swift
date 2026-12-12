@@ -14,16 +14,11 @@ private let golden = testPaths().fixtures.appendingPathComponent("chat-providers
 private let now = 1_794_700_800_000
 
 private func reply(_ json: String? = nil) throws -> HostProviders {
-    try JSONDecoder().decode(HostProviders.self, from: json.map { Data($0.utf8) } ?? Data(contentsOf: golden))
+    let text = json.map { $0.contains("fileExists") ? $0 : $0.replacingOccurrences(of: "{\"accounts\"", with: "{\"fileExists\":true,\"accounts\"") }
+    return try JSONDecoder().decode(HostProviders.self, from: text.map { Data($0.utf8) } ?? Data(contentsOf: golden))
 }
 
-private func page(_ json: String? = nil, config: Data? = nil) throws -> ProvidersPage { providersPage(try reply(json), config: config, chat: Data(#"{"agents":{}}"#.utf8)) }
-
-private let config = Data(#"""
-{"agents": {"author": {"provider": "claude"}, "reviewer": {"provider": "codex"}},
- "repos": [{"name": "acme/web", "agents": {"reviewer": {"provider": "claude-work"}}}],
- "failover": {"roles": {"author": [{"provider": "claude-work"}]}}}
-"""#.utf8)
+private func page(_ json: String? = nil) throws -> ProvidersPage { providersPage(try reply(json)) }
 
 @Test func whoUsesAnAccountIsSaidInSpanish() throws {
     #expect(AccountUse.role(.leadReviewer).text(bundle: b, locale: l) == "Revisor líder")
@@ -31,10 +26,10 @@ private let config = Data(#"""
     #expect(AccountUse.failover(nil).text(bundle: b, locale: l) == "Respaldo, orden por defecto")
     #expect(AccountUse.failover(.author).text(bundle: b, locale: l) == "Respaldo de Autor")
     #expect(AccountUse.chatAgent("work").text(bundle: b, locale: l) == "Agente de chat work")
-    let found = try page(config: config)
-    let work = try #require(found.tools[0].accounts.first { $0.name == "claude-work" })
+    let used = try page(#"{"accounts":[{"name":"claude-work","harness":"claude","found":true,"state":"ready","uses":["Reviewer in acme/web","Failover of Author"]},{"name":"claude","harness":"claude","found":true,"state":"ready","uses":[]}],"unadded":[],"servers":[]}"#)
+    let work = try #require(used.tools[0].accounts.first { $0.name == "claude-work" })
     #expect(work.usedBy(bundle: b, locale: l) == "Lo usan: Revisor en acme/web, Respaldo de Autor")
-    #expect(try #require(try page().tools[0].accounts.first).usedBy(bundle: b, locale: l) == "Aún sin uso")
+    #expect(try #require(used.tools[0].accounts.first { $0.name == "claude" }).usedBy(bundle: b, locale: l) == "Aún sin uso")
 }
 
 @Test func eachStatusOfAToolIsSaidInSpanish() {
@@ -60,9 +55,8 @@ private let config = Data(#"""
 
 @Test func withoutAReplyThePageSaysWhyInSpanish() throws {
     #expect(ProvidersOutcome.unasked.note(bundle: b, locale: l) == "Mirando este Mac…")
-    #expect(ProvidersOutcome.noHost.note(bundle: b, locale: l) == "El host del chat no está en marcha, así que no se miró este Mac. Abre Salud para ver por qué.")
-    #expect(ProvidersOutcome.tooOld.note(bundle: b, locale: l)?.hasPrefix("El host del chat es demasiado antiguo") == true)
-    #expect(ProvidersOutcome.failed("no responde").note(bundle: b, locale: l) == "El host del chat no pudo listar las herramientas de IA: no responde")
+    #expect(ProvidersOutcome.noHost.note(bundle: b, locale: l) == "El servicio de sesiones no está en marcha, así que no se miró este Mac. Arráncalo en Ajustes > Servidor.")
+    #expect(ProvidersOutcome.failed("no responde").note(bundle: b, locale: l) == "El servicio de sesiones no pudo listar las herramientas de IA: no responde")
     let problem = try reply(#"{"accounts":[],"unadded":[],"servers":[],"problem":{"path":"providers.claude.harness","message":"Invalid option","code":"providers.invalid","params":{}}}"#)
     #expect(ProvidersOutcome.reply(problem).note(bundle: b, locale: l)?.hasPrefix("providers.json no es válido, así que no se muestra ninguna cuenta.") == true)
     #expect(ProvidersOutcome.reply(try reply()).note(bundle: b, locale: l) == nil)

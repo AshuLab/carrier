@@ -8,7 +8,8 @@ Specs and research are history (each says whether it was built); the area docs s
 
 - [install](install.md): installing the command and the app, and upgrading or removing them.
 - [cli](cli.md): every command and what the engine does.
-- [configuration](configuration.md): `engine.json`, `providers.json`, `projects.json`, `chat.json`: who writes each file and every key.
+- [server](server.md): the server of a Mac: how it runs, how another device connects (Tailscale, SSH, the token), leaving it up with nobody at the keyboard, and what to check when it does not answer.
+- [configuration](configuration.md): `engine.json`, `providers.json`, `projects.json`, `sessions.json`: who writes each file and every key.
 - [preparing-a-repo](preparing-a-repo.md): what a repository needs before Carrier works on it.
 - [writing-a-skill](writing-a-skill.md): what each stage does, what its skill has to leave for the engine, and how to install a skill of your own.
 - [troubleshooting](troubleshooting.md): what to check when something does not work.
@@ -18,11 +19,13 @@ Specs and research are history (each says whether it was built); the area docs s
 ## The macOS app, by area
 
 - [app-shell](macos/app-shell.md): the app shell: Dock, menu bar item, window, sidebar and file icons, and Updates: the update pill (the About page is in settings).
-- [lifecycle](macos/lifecycle.md): Lifecycle: how the app starts and replaces the engine and the chat host.
-- [sessions](macos/sessions.md): Sessions: the home, the archive and how the app reads the chat host.
+- [onboarding](macos/onboarding.md): Onboarding: the first-run flow that checks the agents, the programs and the permissions, when it shows and how to reopen it.
+- [lifecycle](macos/lifecycle.md): Lifecycle: how the app starts and replaces the engine and the sessions service.
+- [sessions](macos/sessions.md): Sessions: the home, the archive and how the app reads the sessions service.
 - [new-session](macos/new-session.md): Sessions: a new session as a plan, its workspace, worktree and preparation.
 - [chat](macos/chat.md): Chat: the conversation, changing the agent, and the context and limits beside the microphone.
 - [epics](macos/epics.md): Epics: the resume card, the pipeline, slices and findings, and the Agent output.
+- [fleet](macos/fleet.md): Fleet: where it stands (the badge), the setup wizard that makes `engine.json`, what Settings shows with no file, and the old-host and already-exists cases.
 - [projects](macos/projects.md): Projects: the Projects page, a new project, a folder chosen for a session and a project's defaults.
 - [terminal](macos/terminal.md): Terminal: the terminal of the app, Carrier's own.
 - [dictation](macos/dictation.md): Dictation: recognizers, the microphone, the global shortcut and the Dictation page.
@@ -33,7 +36,6 @@ Specs and research are history (each says whether it was built); the area docs s
 - [settings](macos/settings.md): Settings: the window, its sidebar, its search and Sessions, Chat and About.
 - [settings-app](macos/settings-app.md): Settings: General, Providers, Appearance, Notifications, Keybindings and Terminal.
 - [settings-carrier](macos/settings-carrier.md): Settings: Watching, Roles, Identities, Behavior and Engine.
-- [settings-health](macos/settings-health.md): Health: the Health page.
 - [ui](ui.md): how every area looks: the rules of the look, the catalog of the pieces and what only macOS does.
 
 ## Working on Carrier
@@ -70,15 +72,16 @@ Images used by the README: [assets](assets/) (`carrier-logo.png`, `app-overview.
 - [carrier-installs-with-homebrew](specs/carrier-installs-with-homebrew.md): installing the command and the app with Homebrew. Implemented (v0.1.0).
 - [carrier-updates-itself](specs/carrier-updates-itself.md): the app updates itself and brings the engine up to date. Implemented (v0.2.0).
 
-### Chat host
+### Sessions service
 
-- [chat-host](specs/chat-host.md): a process that holds chat sessions with any provider's agent. Implemented (v0.1.0).
+- [sessions-service](specs/sessions-service.md): a process that holds chat sessions with any provider's agent. Implemented (v0.1.0).
+- [server-front-door](specs/server-front-door.md): the app as a front end of a server, local or remote. In progress (draft PR #1827); the hand-off.
 - [session-worktrees](specs/session-worktrees.md): a session can work in its own worktree. Implemented (v0.1.0).
 - [workspace-sources](specs/workspace-sources.md): a new session's folder, repository or new project. Implemented (v0.1.0), superseded in part by session-prepared-on-first-message.
-- [chat-in-the-carrier-folder](specs/chat-in-the-carrier-folder.md): the chat host lives in the Carrier folder and the app starts it. Implemented (v0.1.0).
+- [sessions-in-the-carrier-folder](specs/sessions-in-the-carrier-folder.md): the sessions service lives in the Carrier folder and the app starts it. Implemented (v0.1.0).
 - [session-lifecycle](specs/session-lifecycle.md): sessions are archived and deleted by the clock. Implemented (v0.1.0).
 - [session-prepared-on-first-message](specs/session-prepared-on-first-message.md): a new session is a plan prepared when the first message is sent. Implemented (v0.1.0).
-- [chat-mcp-engine](specs/chat-mcp-engine.md): the chat host serves an MCP to the agents of its sessions. Implemented (unreleased); its exclusion of a tool that sees another session is lifted in part by switch-and-delegate-between-agents, for a parent and its children's `session_read`.
+- [sessions-mcp-engine](specs/sessions-mcp-engine.md): the sessions service serves an MCP to the agents of its sessions. Implemented (unreleased); its exclusion of a tool that sees another session is lifted in part by switch-and-delegate-between-agents, for a parent and its children's `session_read`.
 - [switch-and-delegate-between-agents](specs/switch-and-delegate-between-agents.md): a session changes agent and hands work to other agents. Spec, epic #1024.
 - [delegate-from-any-mode](specs/delegate-from-any-mode.md): a session delegates in any mode, with no approval, and a child runs at its parent's permission level. Spec, epic #1129.
 - [session-titles-from-a-text-generator](specs/session-titles-from-a-text-generator.md): a local model writes the session titles, chosen in Providers. Spec, epic #1196.
@@ -115,12 +118,12 @@ Images used by the README: [assets](assets/) (`carrier-logo.png`, `app-overview.
 
 ### macOS app: settings
 
-- [health-check-in-the-app](specs/health-check-in-the-app.md): the Health tab checks that Carrier has what it needs. Implemented (v0.1.0).
+- [health-check-in-the-app](specs/health-check-in-the-app.md): the app checks that Carrier has what it needs. Implemented (v0.1.0); removed in 2026-12 (the Settings Health page, then the rest by [ADR 0085](adr/app/0085-carrier-no-longer-checks-the-health-of-the-machine-after-the-first-run.md)): the first-run onboarding is where tools are checked.
 - [settings-app-group](specs/settings-app-group.md): Settings gets groups, with an App group and a Legacy group. Implemented (v0.1.3).
 - [providers-in-settings](specs/providers-in-settings.md): the Providers page and `providers.json`. Implemented (v0.2.0).
 - [repos-in-settings](specs/repos-in-settings.md): the Repos page. Implemented (v0.2.0).
 - [projects](specs/projects.md): the Projects page, a project as an entry of `projects.json`, its worktrees and disk, its actions. Spec.
-- [one-clone-per-project](specs/one-clone-per-project.md): one clone per repository shared by the chat and the engine, every folder a project, one sheet to choose where to work. Spec.
+- [one-clone-per-project](specs/one-clone-per-project.md): one clone per repository shared by the sessions service and the engine, every folder a project, one sheet to choose where to work. Spec.
 - [agents-in-settings](specs/agents-in-settings.md): the Agents page for the three roles. Implemented (v0.2.0).
 - [updates-in-settings](specs/updates-in-settings.md): the Updates page and Check for Updates. Implemented (v0.3.0).
 - [behavior-in-settings](specs/behavior-in-settings.md): the Behavior page in the Carrier group. Implemented (v0.4.0).
@@ -175,7 +178,7 @@ Images used by the README: [assets](assets/) (`carrier-logo.png`, `app-overview.
 - [0049 A quota stop wakes up by itself when the provider says the window is back](adr/orchestration/0049-a-quota-stop-wakes-up-by-itself-when-the-provider-says-the-window-is-back.md)
 - [0050 One authentication signal is a technical failure of its epic, and a profile stops when it repeats](adr/agents/0050-one-authentication-signal-is-a-technical-failure-of-its-epic-and-a-profile-stops-when-it-repeats.md)
 
-### Chat host and sessions
+### Sessions service and sessions
 
 - [0012 Sessions and epics are two separate worlds in the app](adr/sessions/0012-sessions-and-epics-are-two-separate-worlds.md)
 - [0013 The chat host is its own process, with transcripts in SQLite and one adapter per provider](adr/sessions/0013-the-chat-host-is-its-own-process-with-an-adapter-per-provider.md)
@@ -227,6 +230,9 @@ Images used by the README: [assets](assets/) (`carrier-logo.png`, `app-overview.
 - [0055 A refusal, and every text Node sends a person, carries a code and its parameters, and its English words are the fallback](adr/design/0055-a-refusal-carries-a-code-and-its-parameters-and-its-english-words-are-the-fallback.md)
 - [0058 Settings splits roles from identities, and a role holds everything it runs with](adr/app/0058-settings-splits-roles-from-identities-and-a-role-holds-everything-it-runs-with.md)
 - [0064 The embedded terminal is Carrier's own, on libghostty-vt, and Ghostty's surface is removed](adr/app/0064-the-embedded-terminal-is-carriers-own-on-libghostty-vt-and-ghostty-is-removed.md)
+- [0083 The first run is a full-window onboarding that marks itself done on skip](adr/app/0083-the-first-run-is-a-full-window-onboarding-that-marks-itself-done-on-skip.md)
+- [0086 The app ships as a dmg with the engine inside and without Node](adr/app/0086-the-app-ships-as-a-dmg-with-the-engine-inside-and-without-node.md)
+- [0087 The app is signed with the Developer ID and notarized](adr/app/0087-the-app-is-signed-with-the-developer-id-and-notarized.md)
 
 ### The Carrier folder and its files
 

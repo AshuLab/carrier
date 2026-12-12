@@ -1,13 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
-import { ChatRefused } from '../chat/runner.ts';
+import { ChatRefused } from '../sessions/runner.ts';
 import type { HarnessName } from '../harnesses/names.ts';
 import { localKinds } from '../harnesses/local.ts';
-import { chatConfigPathOf, engineConfigPathOf, carrierHome, providersPathOf } from './places.ts';
+import { sessionsConfigPathOf, engineConfigPathOf, carrierHome, providersPathOf } from './places.ts';
 import { providersFileSchema } from './providers.ts';
 
-// The writing of `providers.json` (ADR 0053): the chat host answers these requests, and `carrier config` runs the same code when no host does.
+// The writing of `providers.json` (ADR 0053): the sessions service answers these requests, and `carrier config` runs the same code when no host does.
 // Each one reads the raw file again now (a file that is not there is `{}`), changes it, validates the whole result with the file's strict schema and writes it
 // through a temporary file and a rename, so every key the person wrote stays and a refusal leaves the file as it was.
 
@@ -128,23 +128,33 @@ export function editAccount(name: string, changes: AccountChanges, folder = carr
 
 const roleTitles = { author: 'Author', reviewer: 'Reviewer', leadReviewer: 'Lead reviewer' } as const;
 
-/** Who names each account in `engine.json` (a role, a repo's override of one, a failover list, also one that is off) and `chat.json` (a chat agent), in words. A file that is there and cannot be read stops the answer. */
+/** Who names each account in `engine.json` (a role, a repo's override of one, a failover list, also one that is off) and `sessions.json` (a chat agent), in words. A file that is there and cannot be read stops the answer. */
 export function accountUses(folder = carrierHome()): Map<string, string[]> {
   const uses = new Map<string, string[]>();
   const add = (account: unknown, use: string) => typeof account === 'string' && uses.set(account, [...(uses.get(account) ?? []), use]);
   const engine = readObject(engineConfigPathOf(folder), 'engine.json') ?? {};
   const roles = isObject(engine.agents) ? engine.agents : {};
   for (const [role, title] of Object.entries(roleTitles)) add(isObject(roles[role]) && roles[role].provider, title);
+  // an extra reviewer, with its own failover steps, at the top and in a repo
+  const extras = (map: unknown, where: string) => {
+    for (const [key, extra] of Object.entries(isObject(map) ? map : {})) {
+      if (isObject(extra) === false) continue;
+      add(extra.provider, `Extra reviewer ${key}${where}`);
+      for (const step of Array.isArray(extra.failover) ? extra.failover : []) add(isObject(step) && step.provider, `Failover of extra reviewer ${key}${where}`);
+    }
+  };
+  extras(roles.extraReviewers, '');
   for (const repo of Array.isArray(engine.repos) ? engine.repos : []) {
     if (isObject(repo) === false || typeof repo.name !== 'string' || isObject(repo.agents) === false) continue;
     for (const [role, title] of Object.entries(roleTitles)) add(isObject(repo.agents[role]) && repo.agents[role].provider, `${title} in ${repo.name}`);
+    extras(repo.agents.extraReviewers, ` in ${repo.name}`);
   }
   const lists = isObject(engine.failover) && isObject(engine.failover.roles) ? engine.failover.roles : {};
   for (const [role, title] of Object.entries(roleTitles)) {
     for (const step of Array.isArray(lists[role]) ? lists[role] : []) add(isObject(step) && step.provider, `Failover of ${title}`);
   }
-  // without a chat.json (or one with no agents) the chat's agents are `claude` and `codex`, each on the account of its name
-  const chat = readObject(chatConfigPathOf(folder), 'chat.json') ?? {};
+  // without a sessions.json (or one with no agents) the chat's agents are `claude` and `codex`, each on the account of its name
+  const chat = readObject(sessionsConfigPathOf(folder), 'sessions.json') ?? {};
   const agents = isObject(chat.agents) ? chat.agents : { claude: { account: 'claude' }, codex: { account: 'codex' } };
   for (const agent of Object.keys(agents).sort()) add(isObject(agents[agent]) && agents[agent].account, `Chat agent ${agent}`);
   return uses;

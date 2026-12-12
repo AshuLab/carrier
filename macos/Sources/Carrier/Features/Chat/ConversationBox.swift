@@ -12,6 +12,14 @@ struct ConversationBox: View {
     @AppStorage(Preference.appearanceMessageWidth) private var messageWidth
     @AppStorage(Preference.chatShowsContextUsage) private var showsContextUsage
 
+    /// The ring of the session's account, on the usage its own host answered (the account is the one its host runs the agent on); a host the app no longer holds has none.
+    private var contextMeter: AnyView? {
+        guard let connection = HostConnections.shared.connection(for: model.key.host) else { return nil }
+        return AnyView(ContextUsageButton(
+            context: contextUse(model.rows), account: connection.offers?.account(of: model.agent) ?? model.agent, store: connection.usage,
+            hostName: connection.isLocal ? nil : connection.name, busy: model.busy))
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: Tokens.Space.s8) {
             let approvals = pendingApprovals(model.rows)
@@ -38,15 +46,19 @@ struct ConversationBox: View {
             MessageBox(
                 text: $model.draft, attachments: $model.files, placeholder: Copy.chatComposerPlaceholder(), minLines: 2,
                 canSend: model.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false, busy: model.busy,
-                focus: $boxFocused, commands: model.shownCommands, picked: $model.picked, sessionId: model.sessionId, folder: model.baseFolder, dictationOwner: "session:\(model.sessionId)", dictateRequest: dictations,
+                focus: $boxFocused, commands: model.shownCommands, picked: $model.picked, sessionId: model.sessionId, folder: model.baseFolder, dictationOwner: "session:\(model.key.stored)", dictateRequest: dictations,
                 history: { model.rows.compactMap { if case .user(_, let sent) = $0 { sent } else { nil } } + (model.queued.map { [$0] } ?? []) },
-                meter: showsContextUsage ? AnyView(ContextUsageButton(context: contextUse(model.rows), account: model.agent, store: AppUsage.store, busy: model.busy)) : nil,
+                // a file goes up to the session's host, whichever it is; a folder is only a path of this Mac
+                uploads: model.uploads, host: model.key.host,
+                folderRefusal: folderAttachRefusal(host: model.key.host, hostName: HostConnections.shared.connection(for: model.key.host)?.name ?? model.key.host),
+                meter: showsContextUsage ? contextMeter : nil,
                 send: { Task { await model.submit(whileWorking: whileWorking) } }, stop: { Task { await model.stop() } }
             ) {
                 ComposerMenuButton(
+                    host: model.key.host,
                     // the agents the host can switch the session to; with none listed (an older host) the panel shows the session's own
                     providers: model.switchTargets.isEmpty
-                        ? (model.agent.isEmpty ? [] : [ProviderTab(name: model.agent, icon: AgentAccounts.harness(of: model.agent))])
+                        ? (model.agent.isEmpty ? [] : [ProviderTab(name: model.agent, icon: ProviderIdentityStore.shared.harness(of: model.agent, host: model.key.host))])
                         : model.switchTargets.map { ProviderTab(name: $0.name, icon: $0.harness, available: $0.available, note: $0.note()) },
                     agent: model.pendingAgent ?? model.agent, locked: model.canSwitchNow == false,
                     options: model.shownOptions,
@@ -61,7 +73,7 @@ struct ConversationBox: View {
                 if model.refusedText == nil {
                     ProblemNotice(text: refusal.shown())
                 } else {
-                    FailureBannerView(banner: refusalBanner(agent: ProviderIdentityStore.shared.shortName(of: model.agent), reason: refusal), agent: model.agent, copyDetails: false, retry: { Task { await model.retry() } })
+                    FailureBannerView(banner: refusalBanner(agent: ProviderIdentityStore.shared.shortName(of: model.agent, host: model.key.host), reason: refusal), agent: model.agent, host: model.key.host, copyDetails: false, retry: { Task { await model.retry() } })
                 }
             }
         }

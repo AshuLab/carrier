@@ -17,8 +17,8 @@ private func info(
 }
 
 @Test func theSentenceSaysWhereTheSessionWorksInSpanish() {
-    func sentence(_ workspace: WorkspaceInfo?, worktree: (name: String, from: String?)? = nil, gitMissing: Bool = false) -> String {
-        workSentence(folder: "/w/api", workspace: workspace, worktree: worktree, gitMissing: gitMissing, bundle: b, locale: l)
+    func sentence(_ workspace: WorkspaceInfo?, worktree: (name: String, from: String?)? = nil) -> String {
+        workSentence(folder: "/w/api", workspace: workspace, worktree: worktree, bundle: b, locale: l)
     }
     #expect(workSentence(folder: nil, bundle: b, locale: l) == "Trabaja en Elige un espacio de trabajo… en la carpeta base")
     #expect(sentence(nil) == "Trabaja en api en la carpeta base")
@@ -29,8 +29,6 @@ private func info(
     #expect(sentence(info(branch: nil, branches: [])) == "Trabaja en api en la carpeta (proyecto nuevo, aún sin commits: sin worktree)")
     #expect(sentence(info(), worktree: ("brave-marine", "origin/main")) == "Trabaja en api en un worktree nuevo carrier/brave-marine desde origin/main")
     #expect(sentence(info(), worktree: ("brave-marine", nil)) == "Trabaja en api en un worktree nuevo carrier/brave-marine desde …")
-    #expect(sentence(info(), gitMissing: true) == "Trabaja en api en la carpeta (Falta git: sin worktree y sin rama. Mira Salud en Ajustes)")
-    #expect(gitMissingReason(bundle: b, locale: l) == "Falta git: sin worktree y sin rama. Mira Salud en Ajustes")
 }
 
 @Test func theUncommittedFilesAreCountedInSpanishWithTheirPlural() {

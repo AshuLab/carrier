@@ -1,6 +1,6 @@
 import Foundation
 
-// The worktrees group of a project's page (docs/specs/projects.md, Scope 13, docs/specs/worktree-state-in-projects.md): the host's `projectWorktrees` answer and the words of its rows.
+// The worktrees group of a project's page (docs/specs/projects.md, Scope 13, docs/specs/worktree-state-in-projects.md): the host's `listProjectWorktrees` answer and the words of its rows.
 
 /// A worktree of a project as the host lists it: any that git reports for the project's clone and that is still on disk, with its kind and the session whose worktree it is.
 public struct ProjectWorktree: Decodable, Equatable, Identifiable, Sendable {
@@ -51,11 +51,10 @@ public struct ProjectWorktree: Decodable, Equatable, Identifiable, Sendable {
 
     public var id: String { path }
 
-    /// A host that predates the kinds says none, and every worktree it lists is a session's.
     public init(from decoder: Decoder) throws {
         let values = try decoder.container(keyedBy: CodingKeys.self)
         path = try values.decode(String.self, forKey: .path)
-        kind = try values.decodeIfPresent(Kind.self, forKey: .kind) ?? .session
+        kind = try values.decode(Kind.self, forKey: .kind)
         branch = try values.decodeIfPresent(String.self, forKey: .branch)
         session = try values.decodeIfPresent(Session.self, forKey: .session)
         lastActiveAt = try values.decode(Double.self, forKey: .lastActiveAt)
@@ -78,7 +77,7 @@ public struct ProjectWorktree: Decodable, Equatable, Identifiable, Sendable {
     }
 }
 
-/// The reply of `projectWorktrees`: the project's own folder with its branch, then its worktrees.
+/// What `listProjectWorktrees` answers for a folder: the project's own folder with its branch, then its worktrees.
 public struct ProjectWorktrees: Decodable, Equatable, Sendable {
     public struct Main: Decodable, Equatable, Sendable {
         /// What the project's own folder would lose in the Trash.
@@ -86,10 +85,10 @@ public struct ProjectWorktrees: Decodable, Equatable, Sendable {
 
         public let path: String
         public let branch: String?
-        /// What the project's own folder would lose in the Trash: `uncommitted`, `notPushed` (commits no remote holds) or `clean`; nil from a host that does not say.
-        public let state: State?
+        /// What the project's own folder would lose in the Trash or by being deleted: `uncommitted`, `notPushed` (commits no remote holds) or `clean`.
+        public let state: State
 
-        public init(path: String, branch: String?, state: State? = nil) {
+        public init(path: String, branch: String?, state: State = .clean) {
             self.path = path
             self.branch = branch
             self.state = state
@@ -125,14 +124,14 @@ public struct WorktreeRow: Equatable, Identifiable, Sendable {
     public let session: String?
     /// How long since it was last used ("3d"); nil for the main clone.
     public let age: String?
-    /// What is happening to the worktree, in words; nil when nothing is, and for the main clone.
-    public let activity: String?
-    /// What `activity` is said of, for the colour of its chip.
+    /// What is happening to the worktree; nil when nothing is, and for the main clone.
     public let activityKind: ProjectWorktree.Activity?
-    /// Where its work stands, in words; nil for the main clone.
-    public let integration: String?
-    /// What `integration` is said of, for the colour of its chip.
+    /// Where its work stands; nil for the main clone.
     public let integrationKind: ProjectWorktree.Integration?
+    /// The one word of the worktree's chip, from its activity and its integration; nil for the main clone.
+    public let verdict: WorktreeVerdict?
+    /// The facts under the verdict, the activity and the integration in words joined by " · " ("Uncommitted changes · In main"); nil for the main clone.
+    public let facts: String?
     /// The session's saved pull request, whose number opens its page; nil for the main clone and a worktree with none.
     public let pullRequest: ProjectWorktree.PullRequest?
     /// What the folder takes on disk, as the host last measured it; nil when it has not (a worktree made since).
@@ -169,7 +168,7 @@ private func branchWords(_ branch: String?, bundle: Bundle?, locale: Locale) -> 
 public func worktreeRows(
     _ reply: ProjectWorktrees, sizes: [String: Int] = [:], now: Date, format: TimeFormat = .stored(), bundle: Bundle? = nil, locale: Locale = .current
 ) -> [WorktreeRow] {
-    let main = WorktreeRow(id: reply.main.path, branch: branchWords(reply.main.branch, bundle: bundle, locale: locale), kind: nil, session: nil, age: nil, activity: nil, activityKind: nil, integration: nil, integrationKind: nil, pullRequest: nil, bytes: sizes[reply.main.path])
+    let main = WorktreeRow(id: reply.main.path, branch: branchWords(reply.main.branch, bundle: bundle, locale: locale), kind: nil, session: nil, age: nil, activityKind: nil, integrationKind: nil, verdict: nil, facts: nil, pullRequest: nil, bytes: sizes[reply.main.path])
     return [main] + reply.worktrees.map { worktree in
         WorktreeRow(
             id: worktree.path,
@@ -177,10 +176,10 @@ public func worktreeRows(
             kind: worktree.kind,
             session: worktree.kind == .session ? worktree.session.map { $0.title ?? Copy.projectsWorktreeUntitled(bundle: bundle, locale: locale) } ?? Copy.projectsWorktreeNoSession(bundle: bundle, locale: locale) : nil,
             age: timeText(Date(timeIntervalSince1970: worktree.lastActiveAt / 1000), now: now, format: format, bundle: bundle),
-            activity: worktree.activity.map { activityWords($0, bundle: bundle, locale: locale) },
             activityKind: worktree.activity,
-            integration: integrationWords(worktree.integration, bundle: bundle, locale: locale),
             integrationKind: worktree.integration,
+            verdict: WorktreeVerdict(activity: worktree.activity, integration: worktree.integration),
+            facts: [worktree.activity.map { activityWords($0, bundle: bundle, locale: locale) }, integrationWords(worktree.integration, bundle: bundle, locale: locale)].compactMap { $0 }.joined(separator: " · "),
             pullRequest: worktree.pullRequest,
             bytes: sizes[worktree.path]
         )
@@ -205,10 +204,54 @@ private func integrationWords(_ integration: ProjectWorktree.Integration, bundle
     }
 }
 
+/// What a worktree is to the person in one word, from what is happening to it and where its work stands, the first that applies: a session of it is open (in use); it holds uncommitted changes or commits no other branch holds
+/// (unsaved work); its pull request is open (in review); it is merged or in main (safe to remove); its pull request was closed; else it is pushed.
+public enum WorktreeVerdict: Equatable, Sendable, CaseIterable {
+    case inUse, unsavedWork, inReview, safeToRemove, pushed, prClosed
+
+    /// How loud its chip is: the accent for what is going on, orange for what would be lost, green for what is done and grey for the rest.
+    public enum Tone: Equatable, Sendable { case accent, warning, success, neutral }
+
+    public init(activity: ProjectWorktree.Activity?, integration: ProjectWorktree.Integration) {
+        if activity == .sessionOpen {
+            self = .inUse
+        } else if activity == .uncommitted || integration == .notPushed {
+            self = .unsavedWork
+        } else {
+            switch integration {
+            case .prOpen: self = .inReview
+            case .merged, .inMain: self = .safeToRemove
+            case .prClosed: self = .prClosed
+            case .pushed, .notPushed: self = .pushed
+            }
+        }
+    }
+
+    public var tone: Tone {
+        switch self {
+        case .inUse, .inReview: .accent
+        case .unsavedWork: .warning
+        case .safeToRemove: .success
+        case .pushed, .prClosed: .neutral
+        }
+    }
+
+    public func words(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        switch self {
+        case .inUse: Copy.projectsWorktreeVerdictInUse(bundle: bundle, locale: locale)
+        case .unsavedWork: Copy.projectsWorktreeVerdictUnsavedWork(bundle: bundle, locale: locale)
+        case .inReview: Copy.projectsWorktreeVerdictInReview(bundle: bundle, locale: locale)
+        case .safeToRemove: Copy.projectsWorktreeVerdictSafeToRemove(bundle: bundle, locale: locale)
+        case .pushed: Copy.projectsWorktreeVerdictPushed(bundle: bundle, locale: locale)
+        case .prClosed: Copy.projectsWorktreeVerdictPrClosed(bundle: bundle, locale: locale)
+        }
+    }
+}
+
 /// What the host says when a session holds the worktree, which is also why the button is off while it is.
 public func worktreeOpenWords(bundle: Bundle? = nil, locale: Locale = .current) -> String { Copy.projectsWorktreeOpen(bundle: bundle, locale: locale) }
 
-/// The reply of `cleanProjectWorktrees`: the finished worktrees (with a session, Merged or In main) nothing blocks (the ones Clean up removes, or removed) with the bytes each folder holds, and the ones it skips with the reason.
+/// The reply of `previewProjectCleanup` and `cleanProjectWorktrees`: the finished worktrees (with a session, Merged or In main) nothing blocks (the ones Clean up removes, or removed) with the bytes each folder holds, and the ones it skips with the reason.
 public struct ProjectCleanup: Decodable, Equatable, Sendable {
     public struct Removed: Decodable, Equatable, Sendable {
         public let path: String
@@ -223,11 +266,11 @@ public struct ProjectCleanup: Decodable, Equatable, Sendable {
     public struct Skipped: Decodable, Equatable, Sendable {
         public let path: String
         public let reason: String
-        /// The text code and parameters of `reason`; nil from a host that predates the codes.
-        public let code: String?
-        public let params: [String: TextParam]?
+        /// The text code and parameters of `reason`.
+        public let code: String
+        public let params: [String: TextParam]
 
-        public init(path: String, reason: String, code: String? = nil, params: [String: TextParam]? = nil) {
+        public init(path: String, reason: String, code: String, params: [String: TextParam] = [:]) {
             self.path = path
             self.reason = reason
             self.code = code

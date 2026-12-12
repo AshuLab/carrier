@@ -1,0 +1,51 @@
+import { createHash } from 'node:crypto';
+import type { accountColors, accountIcons, Providers } from '../config/providers.ts';
+import type { HarnessName } from '../harnesses/names.ts';
+
+/**
+ * What the host says it offers, which a client keeps for it ([ADR 0079](../../docs/adr/server/0079-a-host-says-its-own-models-and-accounts.md)): the chat agents as `agents` answers them,
+ * the accounts with how each is named and drawn, and the revision of both. It launches no agent and runs no probe, so asking it is cheap.
+ */
+export type OffersReply = {
+  rev: string;
+  agents: { name: string; harness: string; account: string; model?: string; found: boolean }[];
+  accounts: { name: string; harness: HarnessName; found: boolean; displayName?: string; label?: string; icon?: (typeof accountIcons)[number]; color?: (typeof accountColors)[number] }[];
+};
+
+/**
+ * The accounts of `providers.json` as the client draws them: the name each has, whether its binary is found on this host (a chat agent says it for itself, but an account no agent names does not) and its icon, color and label,
+ * nothing the host runs them with.
+ */
+export function accountsOffered(providers: Providers, found: (account: Providers[string]) => boolean): OffersReply['accounts'] {
+  return Object.entries(providers).map(([name, account]) => ({
+    name,
+    harness: account.harness,
+    found: found(account),
+    ...(account.displayName !== undefined && { displayName: account.displayName }),
+    ...(account.label !== undefined && { label: account.label }),
+    ...(account.icon !== undefined && { icon: account.icon }),
+    ...(account.color !== undefined && { color: account.color }),
+  }));
+}
+
+/** The same JSON whatever order the keys were written in. */
+function canonical(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(canonical).join(',')}]`;
+  if (typeof value === 'object' && value !== null) {
+    return `{${Object.entries(value)
+      .filter(([, inner]) => inner !== undefined)
+      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+      .map(([key, inner]) => `${JSON.stringify(key)}:${canonical(inner)}`)
+      .join(',')}}`;
+  }
+  return JSON.stringify(value) ?? 'null';
+}
+
+/**
+ * A short digest of everything that decides what a client keeps about this host: the chat agents (with whether each binary is found), the accounts of `providers.json` whole (the command, the folder and the arguments an agent
+ * is launched with decide the models it lists) and, when the file is wrong, why. It is a digest of content and not a counter, so it is the same after the host restarts when nothing changed, and a client may keep an answer
+ * across its own restarts for as long as it holds.
+ */
+export function contentRevision(content: unknown): string {
+  return createHash('sha256').update(canonical(content)).digest('hex').slice(0, 16);
+}

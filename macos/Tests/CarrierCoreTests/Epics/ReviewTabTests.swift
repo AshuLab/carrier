@@ -97,7 +97,7 @@ private func marks(_ round: ReviewRoundView) -> [String] { (round.steps.first?.b
     let verdict = try #require(card.view.steps.last)
     #expect(verdict.state == .stopped)
     #expect(verdict.title == "Limit reached")
-    #expect(verdict.subtitle == "Carrier stopped and is waiting for you")
+    #expect(verdict.subtitle == "Fleet stopped and is waiting for you")
     #expect(marks(card.view) == ["since R1"])
 }
 

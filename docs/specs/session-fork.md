@@ -9,7 +9,7 @@ Today the only options are to start a new session and explain everything again, 
 
 What they expect from the new session is the conversation up to that point and the files as they were then, in a worktree of their own, so that the two sessions cannot overwrite each other.
 Carrier has neither half: it stores no id of the provider's turns and nothing about what a folder held when a turn ended.
-The sessions and chat host specs left forks and checkpoints out of scope; this spec takes them in, on the terms below.
+The specs of the sessions and of the sessions service left forks and checkpoints out of scope; this spec takes them in, on the terms below.
 
 ## Solution
 
@@ -30,7 +30,7 @@ Codex goes through `thread/fork` with `lastTurnId` and the new `cwd`, with `deve
 What each provider answers and how a fork behaves from another folder is in the [spike](../research/session-fork-spike.md).
 When the native fork fails (a transcript or thread that is gone, a turn the provider does not know) the fork goes on by the handoff of the agent switch ([0032](../adr/sessions/0032-a-session-changes-agent-by-starting-a-new-conversation-and-the-new-agent-reads-the-old-one-through-the-chat-mcp.md)) and the new session says so in a notice.
 
-**The files** come from a turn snapshot ([0068](../adr/sessions/0068-a-fork-starts-from-the-end-of-a-turn-and-brings-the-files-of-that-turn-from-a-snapshot-kept-in-git.md)).
+**The files** come from a turn snapshot ([0082](../adr/sessions/0082-a-fork-starts-from-the-end-of-a-turn-and-brings-the-files-of-that-turn-from-a-snapshot-kept-in-git.md)).
 When an `ok` turn ends in a git repository, the host commits the folder's state from an index file of the session's own into `refs/carrier/snapshots/<session>/<turn>`, parented on the `HEAD` of that moment; an untracked file over 10 MB is left out and the person is told.
 The fork's worktree is a new `carrier/<name>` branch from that `HEAD`, with the snapshot restored on top as uncommitted changes, so it looks like the source did then (what was staged there is not staged here; empty folders do not exist in git).
 It is cut from the repository of the source's folder, whether the source ran in a worktree or in the person's own checkout, and it is a session worktree like any other: it dies with its session ([0014](../adr/projects/0014-a-session-worktree-lives-in-carriers-home-and-dies-with-its-session.md)) and the project's `newWorktree` actions run on it.
@@ -59,24 +59,23 @@ It opens the new session, which is `preparing` while its worktree and conversati
 **Seams.**
 Each story is tested through the seam the repo already has for it, the broadest one that isolates it.
 
-- Stories 1, 2, 3, 4, 5, 6, 7 and 8: `createSessions` with `FakeChatRunner`, `FakeGit` and `FakeClock` in `src/chat/sessions.test.ts`, which already drives open, switch and delete through the real request handlers.
+- Stories 1, 2, 3, 4, 5, 6, 7 and 8: `createSessions` with `FakeChatRunner`, `FakeGit` and `FakeClock` in `src/sessions/sessions.test.ts`, which already drives open, switch and delete through the real request handlers.
   `FakeChatRunner` and `FakeConversation` learn the fork: a runner that forks, one that refuses, one that records what it was asked.
-- The snapshot and the restore (1, 3, 8, 9) are git behavior, so they are also tested with real repositories in temporary folders in `src/chat/git.integration.test.ts` (`CARRIER_IT_GIT=1`): the real index and tree untouched, ignored files absent, a restored worktree with the same `git status --porcelain -uall` as the source over modes, a deletion, a binary, a symlink and a name with spaces, the 10 MB cap, a repository with no commit, and `git gc` keeping a referenced snapshot.
-- What each adapter sends and reads (1, 3, 5): `src/chat/claude.test.ts` and `src/chat/codex.test.ts` with their fake streams (the id of the last assistant message, the turn id, the options of the fork, the refusal on the providers' own errors); one run each in `claude.integration.test.ts` and `codex.integration.test.ts`, with the real CLIs and no network beyond them, forks a two-turn conversation and asks what the first said.
-- The wire (2): the request schema and the capability in `src/chat/server.test.ts`, as for any request ([checklist](../../src/control/AGENTS.md#adding-a-request-to-a-socket)), and a fixture in `macos/Tests/Fixtures` read by `CarrierCoreTests` for the Swift decoding.
+- The snapshot and the restore (1, 3, 8, 9) are git behavior, so they are also tested with real repositories in temporary folders in `src/sessions/git.integration.test.ts` (`CARRIER_IT_GIT=1`): the real index and tree untouched, ignored files absent, a restored worktree with the same `git status --porcelain -uall` as the source over modes, a deletion, a binary, a symlink and a name with spaces, the 10 MB cap, a repository with no commit, and `git gc` keeping a referenced snapshot.
+- What each adapter sends and reads (1, 3, 5): `src/sessions/claude.test.ts` and `src/sessions/codex.test.ts` with their fake streams (the id of the last assistant message, the turn id, the options of the fork, the refusal on the providers' own errors); one run each in `claude.integration.test.ts` and `codex.integration.test.ts`, with the real CLIs and no network beyond them, forks a two-turn conversation and asks what the first said.
+- The wire (2): the request schema in `src/sessions/server.test.ts`, as for any request ([checklist](../../src/control/AGENTS.md#adding-a-request-to-a-socket)), and a fixture in `macos/Tests/Fixtures` read by `CarrierCoreTests` for the Swift decoding.
 - The button, the notice and the opening of the new session (2, 3, 4, 6): the macOS procedure ([`macos-ui-change`](../../macos/AGENTS.md)): fixtures, a smoke check of each state (forkable, not forkable, preparing fork, fork without files) and the doc update.
 
 **Wire.**
-A capability `fork` and a request `fork { sessionId, eventId }`, a strict schema like the others, where `eventId` is the stored `turn_end` event the person forked at; it answers with the new session, which is `preparing`.
+A request `fork { sessionId, eventId }`, a strict schema like the others, where `eventId` is the stored `turn_end` event the person forked at; it answers with the new session, which is `preparing`.
 The `events` answer marks a `turn_end` as `forkable` when its turn has what the fork needs, which is what the app draws the button from.
 A `turn_end` whose snapshot is still being taken is left out of the answer, with what follows it, until the snapshot ends, since a client reads each event once.
-The app writes the request only while the hello lists `fork`.
 
 **Storage.**
 `chat_turns` gains `endEventId`, `providerTurnId` and `snapshot` (the ref, null when none), and `sessions` gains `forkedFromSessionId` and `forkedAtEventId`, by a migration (`pnpm db:generate`).
 A fork's own refs are named by its own id.
 `chat_turns` also keeps `leftOut`, the files the snapshot left out, so the fork says which, and `noCommit`, which marks a turn of a repository with no commit forkable as one outside a repository is.
-The messages of the source up to the turn are copied to the fork as events of kind `inherited`, which `events` never answers: a handoff, a switch of agent, the chat MCP and a fork of the fork read them, also after the source is deleted.
+The messages of the source up to the turn are copied to the fork as events of kind `inherited`, which `events` never answers: a handoff, a switch of agent, the sessions MCP and a fork of the fork read them, also after the source is deleted.
 `sessions.forkPending` holds the conversation and turn to fork while the fork has no conversation of its own: Claude writes nothing until the first message, so each open forks again until then.
 
 **The request** is refused with a code (`session.fork.*`, and the codes any request has) for an unknown session or turn, a turn that is not forkable, a source that is not idle, is preparing or is switching agent, a child and an agent that is not configured any more.
@@ -99,7 +98,7 @@ Restoring is `git restore --source=<snapshot> --staged --worktree :/` followed b
 Cost, measured on the two largest repositories of this machine: 0.05 to 0.08 s with the index kept.
 
 **What is decided elsewhere.**
-The snapshot, the fork's cut at the end of a turn only and while the source is idle, and the fallback to handoff: [0068](../adr/sessions/0068-a-fork-starts-from-the-end-of-a-turn-and-brings-the-files-of-that-turn-from-a-snapshot-kept-in-git.md).
+The snapshot, the fork's cut at the end of a turn only and while the source is idle, and the fallback to handoff: [0082](../adr/sessions/0082-a-fork-starts-from-the-end-of-a-turn-and-brings-the-files-of-that-turn-from-a-snapshot-kept-in-git.md).
 Not verified by the spike and checked in the slice that builds each part: a Claude turn with tools or subagents and a fork after a compaction; the MCP and `developerInstructions` of a Codex fork; repositories of more than 100,000 files, submodules, LFS and autocrlf filters.
 
 ## Out of scope
@@ -111,4 +110,4 @@ Choosing another agent for the fork (the agent switch already does that on the r
 Carrying ignored files into the worktree: the project's `newWorktree` actions do what they do for any new worktree.
 Keeping what was staged.
 Deleting a fork's Codex thread when its session is deleted: Carrier calls neither `thread/delete` nor `thread/archive` for any session today, and a Codex thread cannot be deleted while a fork references it, which is for the change that starts deleting them.
-Anything outside the chat host and the macOS app.
+Anything outside the sessions service and the macOS app.

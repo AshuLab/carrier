@@ -6,17 +6,14 @@ import Testing
 
 private struct Scratch {
     let folder = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("launcher-\(UUID().uuidString)")
-    var config: String { folder.appendingPathComponent("engine.json").path }
-
-    init(config: Bool = true) throws {
+    init() throws {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        if config { try Data("{}".utf8).write(to: URL(fileURLWithPath: self.config)) }
     }
 
-    func command(path: String = "/usr/bin") -> StartCommand {
+    func command(path: String = "/usr/bin", node: String? = nil) -> StartCommand {
         StartCommand(
             program: "/opt/carrier", arguments: ["start"], environment: ["PATH": path], processDir: folder.appendingPathComponent("engine").path,
-            logPath: folder.appendingPathComponent("engine/logs/app-start.log").path, socketPath: folder.appendingPathComponent("control.sock").path)
+            logPath: folder.appendingPathComponent("engine/logs/app-start.log").path, socketPath: folder.appendingPathComponent("control.sock").path, node: node)
     }
 }
 
@@ -41,13 +38,12 @@ private func retry(_ kept: Kept, scratch: Scratch) -> StartRetry {
 }
 
 @Test func aStartDoesNotBeginWithoutEngineJsonOrWithoutACommand() async throws {
-    let missing = try Scratch(config: false)
+    let scratch = try Scratch()
     let runner = FakeProcessRunner(spawns: [.init(exitCode: nil)])
-    let start = CarrierStart(launcher: launcher(runner, FakeSocket(open: true)), configPath: { missing.config })
-    #expect(await start.start(missing.command()) == .notStarted)
-    let present = try Scratch()
-    let other = CarrierStart(launcher: launcher(runner, FakeSocket(open: true)), configPath: { present.config })
-    #expect(await other.start(nil) == .notStarted)
+    // the server says whether it has an engine.json (`getEngineConfig`'s `exists`); the launcher takes that and reads no file
+    let start = CarrierStart(launcher: launcher(runner, FakeSocket(open: true)))
+    #expect(await start.start(scratch.command(), configExists: false) == .notStarted)
+    #expect(await start.start(nil, configExists: true) == .notStarted)
     #expect(runner.spawned.isEmpty)
 }
 
@@ -55,11 +51,11 @@ private func retry(_ kept: Kept, scratch: Scratch) -> StartRetry {
     let scratch = try Scratch()
     let runner = FakeProcessRunner(spawns: [.init(exitCode: nil)])
     let socket = FakeSocket(open: false)
-    let start = CarrierStart(launcher: launcher(runner, socket), configPath: { scratch.config })
-    let first = Task { await start.start(scratch.command()) }
+    let start = CarrierStart(launcher: launcher(runner, socket))
+    let first = Task { await start.start(scratch.command(), configExists: true) }
     while runner.spawned.isEmpty { try await Task.sleep(for: .milliseconds(1)) }
     #expect(start.starting)
-    #expect(await start.start(scratch.command()) == .notStarted)
+    #expect(await start.start(scratch.command(), configExists: true) == .notStarted)
     socket.open(true)
     #expect(await first.value == .up)
     #expect(runner.spawned.count == 1 && start.starting == false)
@@ -102,8 +98,8 @@ private func retry(_ kept: Kept, scratch: Scratch) -> StartRetry {
         func detectShell() async -> Detection? { nil }
     }
     let scratch = try Scratch()
-    let failure = try #require(await CarrierLauncher(runner: Refusing(), socket: FakeSocket(open: false), poll: .milliseconds(1)).launch(scratch.command(), name: "The chat host", bundle: english.bundle, locale: english.locale))
-    #expect(failure.reason.hasPrefix("The chat host could not be started:") && failure.tail == "(the start log is empty)")
+    let failure = try #require(await CarrierLauncher(runner: Refusing(), socket: FakeSocket(open: false), poll: .milliseconds(1)).launch(scratch.command(), name: "The sessions service", bundle: english.bundle, locale: english.locale))
+    #expect(failure.reason.hasPrefix("The sessions service could not be started:") && failure.tail == "(the start log is empty)")
 }
 
 @Test func aMissingToolAsksTheShellAgainAndStartsOnceMoreWithTheCommandItMakes() async throws {
@@ -139,14 +135,38 @@ private func retry(_ kept: Kept, scratch: Scratch) -> StartRetry {
 @Test func aMissingToolIsNotRetriedWithoutAWayToBuildAnotherCommand() async throws {
     let scratch = try Scratch()
     let runner = FakeProcessRunner(spawns: [.init(exitCode: 1, log: "spawn agent-forge ENOENT")], detection: Detection(path: "/new"))
-    let failure = await launcher(runner, FakeSocket(open: false)).launch(scratch.command(), name: "The chat host", bundle: english.bundle, locale: english.locale)
-    #expect(failure?.reason == "The chat host exited with code 1 before it opened its control socket." && runner.shellAsked == 0 && runner.spawned.count == 1)
+    let failure = await launcher(runner, FakeSocket(open: false)).launch(scratch.command(), name: "The sessions service", bundle: english.bundle, locale: english.locale)
+    #expect(failure?.reason == "The sessions service exited with code 1 before it opened its control socket." && runner.shellAsked == 0 && runner.spawned.count == 1)
 }
 
 @Test func aFailedStartSaysItsReasonInSpanish() async throws {
     let scratch = try Scratch()
     let runner = FakeProcessRunner(spawns: [.init(exitCode: 3)])
-    let failure = try #require(await launcher(runner, FakeSocket(open: false)).launch(scratch.command(), name: "El host de chat", bundle: spanish.bundle, locale: spanish.locale))
-    #expect(failure.reason == "El host de chat salió con el código 3 antes de abrir su socket de control.")
+    let failure = try #require(await launcher(runner, FakeSocket(open: false)).launch(scratch.command(), name: "El servicio de sesiones", bundle: spanish.bundle, locale: spanish.locale))
+    #expect(failure.reason == "El servicio de sesiones salió con el código 3 antes de abrir su socket de control.")
     #expect(failure.tail == "(el registro de arranque está vacío)")
+}
+
+@Test func aNodeOlderThanTheEngineRunsOnIsRefusedWithItsVersionAndNothingIsSpawned() async throws {
+    let scratch = try Scratch()
+    let runner = FakeProcessRunner(runs: [.success(ProcessResult(output: "v20.11.1\n", status: 0))], spawns: [.init(exitCode: nil)])
+    let failure = try #require(await launcher(runner, FakeSocket(open: true)).launch(scratch.command(node: "/n/bin/node"), bundle: english.bundle, locale: english.locale))
+    #expect(failure.reason == "Carrier needs Node.js 22 or newer, and the node the app found is 20.11.1 (/n/bin/node). Install a newer one, then press Detect on the Server page in Settings.")
+    #expect(failure.tail.isEmpty)
+    #expect(runner.spawned.isEmpty)
+    #expect(runner.ran.first?.program == "/n/bin/node" && runner.ran.first?.arguments == ["--version"])
+    let spanishFailure = try #require(await launcher(runner, FakeSocket(open: true)).launch(scratch.command(node: "/n/bin/node"), bundle: spanish.bundle, locale: spanish.locale))
+    #expect(spanishFailure.reason.hasPrefix("Carrier necesita Node.js 22 o posterior, y el node que encontró la app es el 20.11.1"))
+}
+
+@Test func aNodeThatIsNewEnoughOrThatDoesNotAnswerLeavesTheStartToGoOn() async throws {
+    let scratch = try Scratch()
+    let fine = FakeProcessRunner(runs: [.success(ProcessResult(output: "v22.0.0\n", status: 0))], spawns: [.init(exitCode: nil)])
+    #expect(await launcher(fine, FakeSocket(open: true)).launch(scratch.command(node: "/n/bin/node")) == nil)
+    #expect(fine.spawned.count == 1)
+    for answer in [ProcessResult(output: "", status: 1), ProcessResult(output: "garbage", status: 0), ProcessResult(output: "", status: 0, timedOut: true)] {
+        let runner = FakeProcessRunner(runs: [.success(answer)], spawns: [.init(exitCode: nil)])
+        #expect(await launcher(runner, FakeSocket(open: true)).launch(scratch.command(node: "/n/bin/node")) == nil)
+        #expect(runner.spawned.count == 1)
+    }
 }

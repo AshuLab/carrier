@@ -53,7 +53,7 @@ public struct SessionChoice: Equatable, Identifiable {
     public let title: String
     /// The name of its repository's folder.
     public let repository: String
-    public let state: ChatSession.State
+    public let state: SessionRecord.State
     public let lastActiveAt: Int
     /// Whether it is in the repository of the session that is being written.
     public let here: Bool
@@ -63,7 +63,7 @@ public struct SessionChoice: Equatable, Identifiable {
 
 /// The sessions a typed `@` leads to, by title or the start of the id: those of this repository first, each group the last active first.
 /// Not the session being written, nor an archived or child one.
-public func sessionChoices(_ sessions: [ChatSession], current: String?, folder: String?, query: String) -> [SessionChoice] {
+public func sessionChoices(_ sessions: [SessionRecord], current: String?, folder: String?, query: String) -> [SessionChoice] {
     let needle = query.lowercased()
     return sessions
         .filter { $0.id != current && $0.archived == false && $0.parentSessionId == nil }
@@ -155,48 +155,52 @@ public struct AgentTuning: Equatable {
     }
 }
 
-/// What the two lists of a box are made of, read from the chat host when one of them is first needed.
+/// What the two lists of a box are made of, for the sessions of one host: an agent reaches the sessions of the host it runs on and no other's, so the sessions and the agents are the ones
+/// that host's connection holds (docs/adr/server/0077), and what an agent offers is asked of that host.
 @MainActor @Observable public final class ReferenceCatalog {
-    public static let shared = ReferenceCatalog(host: SocketChatHost())
+    private static var catalogs: [String: ReferenceCatalog] = [:]
 
-    /// Whether the host takes references; with one that does not, the box has no `@` list.
-    public private(set) var available = false
-    public private(set) var sessions: [ChatSession] = []
-    /// The titles of the archived sessions: a line that names one still says what it is called.
-    public private(set) var archivedTitles: [String: String] = [:]
-    public private(set) var agents: [ChatAgent] = []
+    /// The catalog of a host (its id in the registry), made once.
+    public static func of(_ host: String) -> ReferenceCatalog {
+        if let known = catalogs[host] { return known }
+        let made = ReferenceCatalog(host: host)
+        catalogs[host] = made
+        return made
+    }
+
+    public let host: String
     public private(set) var offers: [String: AgentOffer] = [:]
 
-    private let host: ChatHost
+    private let connections: HostConnections
     private let offerStore: AgentOfferStore
 
-    public init(host: ChatHost, offerStore: AgentOfferStore? = nil) {
+    public init(host: String, connections: HostConnections? = nil, offerStore: AgentOfferStore? = nil) {
         self.host = host
+        self.connections = connections ?? .shared
         self.offerStore = offerStore ?? .shared
     }
 
-    public func load() async {
-        available = (try? await host.capabilities())?.contains(.references) == true
-        guard available else { return }
-        if let listed = try? await host.list(archived: false) { sessions = listed }
-        // a session that was read or created and archived since is not offered in the list, but its title is still its name in a line
-        if let archived = try? await host.list(archived: true) { archivedTitles = Dictionary(archived.compactMap { found in found.title.map { (found.id, $0) } }, uniquingKeysWith: { first, _ in first }) }
-        if let listed = try? await host.agents() { agents = listed }
-        for agent in agents { if let kept = offerStore.offer(agent.name) { offers[agent.name] = kept } }
-    }
+    private var connection: HostConnection? { connections.connection(for: host) }
+    /// The host's sessions as of its last read.
+    public var sessions: [SessionRecord] { connection?.sessions?.active ?? [] }
+    /// The agents the host says it offers.
+    public var agents: [ChatAgent] { connection?.offers?.agents ?? [] }
 
     /// Asks what an agent offers, when a tag or its panel needs it.
     public func loadOffer(_ agent: String) async {
-        if let kept = offerStore.offer(agent) { offers[agent] = kept }
-        if let fresh = try? await offerStore.refresh(agent, host: host) { offers[agent] = fresh }
+        if let kept = offerStore.offer(agent, host: host) { offers[agent] = kept }
+        guard let client = connection?.client else { return }
+        if let fresh = try? await offerStore.refresh(agent, host: host, client: client) { offers[agent] = fresh }
     }
 
-    /// Reads what the tags of `references` still lack: a session's title, an agent's models.
+    /// Reads what the tags of `references` still lack: an agent's models.
     public func fill(_ references: [MessageReference]) async {
-        if references.contains(where: { $0.sessionId.map { title(of: $0) == nil } == true }) { await load() }
         for agent in references.compactMap(\.agent) where offers[agent] == nil { await loadOffer(agent) }
     }
 
-    /// The title the session has now; nil when it is not in the list.
-    public func title(of sessionId: String) -> String? { sessions.first { $0.id == sessionId }?.title ?? archivedTitles[sessionId] }
+    /// The title the session has now; nil when the host does not list it.
+    public func title(of sessionId: String) -> String? {
+        let update = connection?.sessions
+        return (update?.active ?? []).first { $0.id == sessionId }?.title ?? (update?.archived ?? []).first { $0.id == sessionId }?.title
+    }
 }

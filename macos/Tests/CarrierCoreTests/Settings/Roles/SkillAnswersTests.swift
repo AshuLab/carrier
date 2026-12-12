@@ -77,7 +77,7 @@ private let account = list([skill("solve:ship", .solve), skill("team-lint"), ski
 private let config = #"{"profiles": {"a": {"kind": "gh"}}, "agents": {"author": {"profile": "a", "provider": "claude", "model": "m", "skills": {"ship": "my-ship"}}, "reviewer": {"profile": "a", "provider": "claude", "model": "m", "skills": {"review": {"review": "my-review", "publish": null}}}}, "skills": {"fix": "my-fix"}}"#
 
 private func row(_ slot: RoleSlot, _ json: String = config) throws -> RoleRow {
-    let page = try #require(rolesPage(config: Data(json.utf8), providers: nil, bots: ForgeBots(names: []), bundle: english.bundle, locale: english.locale))
+    let page = try rolesPage(config: settings(json), accounts: defaultAccounts, bots: ForgeBots(names: []), bundle: english.bundle, locale: english.locale)
     return try #require(page.rows.first { $0.slot == slot })
 }
 

@@ -6,9 +6,11 @@ import SwiftUI
 /// to show the task or the message. A list of sessions is a card of those that are working now.
 struct SessionReachRow: View {
     let reach: SessionReach
+    /// The host of the session that made the call: the sessions it reaches are that host's.
+    let host: String
     @Environment(\.feedActions) private var actions
     @State private var open = false
-    private var catalog: ReferenceCatalog { .shared }
+    private var catalog: ReferenceCatalog { .of(host) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Tokens.Space.s6) {
@@ -19,10 +21,6 @@ struct SessionReachRow: View {
                     .padding(.leading, Tokens.Space.s20).fixedSize(horizontal: false, vertical: true)
             }
         }
-        // the titles and states are the host's now, read once when the line first shows something it does not know
-        .task(id: reach.sessionId ?? reach.childId) {
-            if reach.action == .listed || reach.childId != nil || reach.sessionId.map({ catalog.title(of: $0) == nil }) == true { await catalog.load() }
-        }
     }
 
     private var line: some View {
@@ -30,7 +28,7 @@ struct SessionReachRow: View {
             Glyph(reach.status == .failed ? .warning : .message, size: 12).foregroundStyle(reach.status == .failed ? AnyShapeStyle(.orange) : AnyShapeStyle(.secondary))
             Text(words).scaledFont(12).foregroundStyle(.secondary)
             if reach.action == .delegated, let agent = reach.agent {
-                AccountMark(account: agent, size: 13)
+                AccountMark(account: agent, host: host, size: 13)
                 Text(agent).scaledFont(12, weight: .semibold)
                 let chosen = [reach.model, reach.effort].compactMap { $0 }.joined(separator: " · ")
                 if chosen.isEmpty == false { Text(chosen).scaledFont(12).foregroundStyle(.secondary) }
@@ -66,7 +64,7 @@ struct SessionReachRow: View {
         reach.childId.flatMap { id in catalog.sessions.flatMap(\.children).first { $0.id == id } }.flatMap { stateWords($0.state) }
     }
 
-    private func stateWords(_ state: ChatSession.State) -> String? {
+    private func stateWords(_ state: SessionRecord.State) -> String? {
         switch state {
         case .working: Copy.chatReachWorking()
         case .waitingApproval: Copy.chatReachWaiting()

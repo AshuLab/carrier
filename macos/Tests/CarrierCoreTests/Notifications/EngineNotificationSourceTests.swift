@@ -94,7 +94,7 @@ private func events(from previous: PanelSnapshot?, to new: PanelSnapshot, langua
 @Test func aProblemNotifiesOnceForEachText() {
     let none = Note.snapshot()
     let stalled = Note.snapshot(problem: "GitHub is stalled")
-    #expect(events(from: none, to: stalled) == [AppNotification(.problem, title: "Carrier has a problem", body: "GitHub is stalled")])
+    #expect(events(from: none, to: stalled) == [AppNotification(.problem, title: "Fleet has a problem", body: "GitHub is stalled")])
     #expect(events(from: stalled, to: stalled).isEmpty)
     #expect(events(from: stalled, to: Note.snapshot(problem: "A profile was rejected")).map(\.body) == ["A profile was rejected"])
     #expect(events(from: stalled, to: none).isEmpty)
@@ -106,7 +106,7 @@ private func events(from previous: PanelSnapshot?, to new: PanelSnapshot, langua
     let refused = Note.snapshot(watched: [Note.watched("a/b", ok: false, error: "Repository not found")])
     #expect(events(from: fine, to: refused) == [AppNotification(.problem, title: "GitHub refused a/b", body: "Repository not found")])
     let withoutError = Note.snapshot(watched: [Note.watched("a/b", ok: false)])
-    #expect(events(from: fine, to: withoutError) == [AppNotification(.problem, title: "GitHub refused a/b", body: "Carrier cannot read it. Check its access.")])
+    #expect(events(from: fine, to: withoutError) == [AppNotification(.problem, title: "GitHub refused a/b", body: "Fleet cannot read it. Check its access.")])
     #expect(events(from: refused, to: refused).isEmpty)
     #expect(events(from: refused, to: fine).isEmpty)
     #expect(events(from: fine, to: refused).count == 1)
@@ -115,13 +115,13 @@ private func events(from previous: PanelSnapshot?, to new: PanelSnapshot, langua
 @Test func aStopTheAppDidNotAskForIsAProblemAndOneItDidAskForIsNot() {
     let engine = source()
     _ = engine.observe(Note.running(Note.snapshot()))
-    #expect(engine.observe(.stopped).events.map(\.title) == ["Carrier stopped unexpectedly"])
+    #expect(engine.observe(.stopped).events.map(\.title) == ["Fleet stopped unexpectedly"])
     #expect(engine.observe(.stopped).events.isEmpty) // already stopped: the retries say nothing more
     _ = engine.observe(Note.running(Note.snapshot()))
     engine.expectStop()
     #expect(engine.observe(.stopped).events.isEmpty)
     _ = engine.observe(Note.running(Note.snapshot()))
-    #expect(engine.observe(.stopped).events.map(\.title) == ["Carrier stopped unexpectedly"])
+    #expect(engine.observe(.stopped).events.map(\.title) == ["Fleet stopped unexpectedly"])
 }
 
 @Test func aStopAskedForThatNeverHappensDoesNotHideACrashLater() {
@@ -130,7 +130,7 @@ private func events(from previous: PanelSnapshot?, to new: PanelSnapshot, langua
     _ = engine.observe(Note.running(Note.snapshot()))
     engine.expectStop(for: 30)
     clock.now = Date(timeIntervalSince1970: 31)
-    #expect(engine.observe(.stopped).events.map(\.title) == ["Carrier stopped unexpectedly"])
+    #expect(engine.observe(.stopped).events.map(\.title) == ["Fleet stopped unexpectedly"])
 }
 
 @Test func aCarrierThatNeverRanIsNotStopped() {
@@ -141,8 +141,8 @@ private func events(from previous: PanelSnapshot?, to new: PanelSnapshot, langua
 
 @Test func aStopTheAppDidNotAskForSaysItsTitleAndBodyInBothLanguages() {
     for (language, title, body) in [
-        (english, "Carrier stopped unexpectedly", "Open Carrier to start it again."),
-        (spanish, "Carrier se detuvo de forma inesperada", "Abre Carrier para iniciarlo de nuevo."),
+        (english, "Fleet stopped unexpectedly", "Open Carrier to start it again."),
+        (spanish, "Fleet se detuvo de forma inesperada", "Abre Carrier para iniciarlo de nuevo."),
     ] {
         let engine = source((language.bundle, language.locale))
         _ = engine.observe(Note.running(Note.snapshot()))
@@ -179,10 +179,10 @@ private let inSpanish = (bundle: spanish.bundle, locale: spanish.locale)
 
 @Test func aProblemAndARefusedRepoNotifyInSpanishAndKeepTheTextsTheyCarry() {
     let stalled = events(from: Note.snapshot(), to: Note.snapshot(problem: "GitHub is stalled"), language: inSpanish)
-    #expect(stalled == [AppNotification(.problem, title: "Carrier tiene un problema", body: "GitHub is stalled")])
+    #expect(stalled == [AppNotification(.problem, title: "Fleet tiene un problema", body: "GitHub is stalled")])
     let fine = Note.snapshot(watched: [Note.watched("a/b")])
     let withError = events(from: fine, to: Note.snapshot(watched: [Note.watched("a/b", ok: false, error: "Repository not found")]), language: inSpanish)
     #expect(withError == [AppNotification(.problem, title: "GitHub rechazó a/b", body: "Repository not found")])
     let withoutError = events(from: fine, to: Note.snapshot(watched: [Note.watched("a/b", ok: false)]), language: inSpanish)
-    #expect(withoutError == [AppNotification(.problem, title: "GitHub rechazó a/b", body: "Carrier no puede leerlo. Revisa su acceso.")])
+    #expect(withoutError == [AppNotification(.problem, title: "GitHub rechazó a/b", body: "Fleet no puede leerlo. Revisa su acceso.")])
 }

@@ -14,11 +14,11 @@ private let base = #"""
 
 @Test func theSamePersonAsAuthorAndReviewerGetsTheSignatureNote() throws {
     let names = ForgeBots(names: bots, note: nil)
-    let shown = try #require(rolesPage(config: Data(base.utf8), providers: nil, bots: names, bundle: english.bundle, locale: english.locale))
+    let shown = try rolesPage(config: settings(base), accounts: defaultAccounts, bots: names, bundle: english.bundle, locale: english.locale)
     #expect(shown.sharedNote == "Author and Reviewer both work as spare: the signature will show it.")
 
     // two profile names for the same bot are one account too
     let twoNames = base.replacingOccurrences(of: #""reviewer": {"profile": "spare""#, with: #""reviewer": {"profile": "again""#)
-    let page = try #require(rolesPage(config: Data(twoNames.utf8), providers: nil, bots: names, bundle: english.bundle, locale: english.locale))
+    let page = try rolesPage(config: settings(twoNames), accounts: defaultAccounts, bots: names, bundle: english.bundle, locale: english.locale)
     #expect(page.sharedNote?.contains("are one account") == true)
 }

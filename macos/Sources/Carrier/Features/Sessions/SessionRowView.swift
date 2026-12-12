@@ -12,6 +12,8 @@ struct SessionRowView: View {
     let row: SessionRow
     /// Outside the workspace order the group is not the workspace, so the second line says it.
     let showsWorkspace: Bool
+    /// The host to say after the place, as a pill: a remote host's, in a list that mixes hosts; nil in This Mac's rows and where a host's own section says it.
+    var host: HostLabel?
     /// Pin and Archive take the age's place while the pointer is on the row. Only the sessions list asks for them: the Archive section draws
     /// this row inside a button, and Settings draws it as a preview.
     var hoverActions = false
@@ -44,6 +46,7 @@ struct SessionRowView: View {
     @State private var ringKept = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.textScale) private var textScale
+    @Environment(\.pieceTheme) private var theme
 
     private var content: SessionRowContent {
         SessionRowContent(
@@ -52,11 +55,11 @@ struct SessionRowView: View {
         )
     }
 
-    private var pinned: Bool { pinnedIds(pinnedStored).contains(row.id) }
+    private var pinned: Bool { pinnedKeys(pinnedStored).contains(row.key) }
 
     private func togglePin() {
-        let ids = pinnedIds(pinnedStored)
-        pinnedStored = storedPins(pinned ? ids.subtracting([row.id]) : ids.union([row.id]))
+        let ids = pinnedKeys(pinnedStored)
+        pinnedStored = storedPins(pinned ? ids.subtracting([row.key]) : ids.union([row.key]))
     }
 
     /// What the host refuses (a session that is working) is told in an alert, as the context menu does.
@@ -66,10 +69,10 @@ struct SessionRowView: View {
 
     /// A session the host cannot restore is told in an alert, as the context menu does.
     private func restore() {
-        Task { if let refusal = await actions.restore(row.id) { tell(refusal) } }
+        Task { if let refusal = await actions.restore(row.key) { tell(refusal) } }
     }
 
-    private func wake() { snoozes?.wake(row.id) }
+    private func wake() { snoozes?.wake(row.key) }
 
     /// Where it works: an icon and its words side by side, as views. Not as one `Text` with the icon inside (`Image(inline:)`): SwiftUI draws
     /// that apart from the row, so while the rows moved (one archived, a state that changed) this line went on its own time, over the title.
@@ -106,6 +109,7 @@ struct SessionRowView: View {
                     if content.place != nil { Text("·").layoutPriority(1) }
                 }
                 if let placed = content.place { place(placed) }
+                if let host { HostPill(icon: hostIconImage(host.icon, side: 10, theme: theme), name: host.name, answering: host.notAnswering == false) }
             }
             .foregroundStyle(.secondary)
         }
@@ -131,7 +135,7 @@ struct SessionRowView: View {
                             .popover(isPresented: $snoozing, arrowEdge: .bottom) {
                                 SnoozeMenu { date in
                                     snoozing = false
-                                    snoozes?.snooze(row.id, until: date)
+                                    snoozes?.snooze(row.key, until: date)
                                 }
                             }
                         hoverButton(.archive, Copy.sessionArchive(), why: archiveBlock(row), archive)
@@ -153,13 +157,13 @@ struct SessionRowView: View {
         HStack(alignment: .top, spacing: SidebarMetrics.inset) {
             if content.showsIcon {
                 ProjectIcon(
-                    base: row.base, name: row.workspace, colorKey: projectColorKey(row.base), working: row.isWorking, background: row.isWorking && row.state != .working,
+                    base: row.base, host: row.host, name: row.workspace, colorKey: projectColorKey(row.base), working: row.isWorking && row.stale == false, background: row.isWorking && row.state != .working && row.stale == false,
                     finished: ringKept && !row.isWorking
                 )
             }
             VStack(alignment: .leading, spacing: roomy ? density.sessionLineGap : SidebarMetrics.lineGap) {
                 HStack(spacing: Tokens.Space.s4) {
-                    RollingTitle(text: titles.title(of: row), waiting: titles.waiting.contains(row.id))
+                    RollingTitle(text: titles.title(of: row), waiting: titles.waiting.contains(row.key))
                         .sidebarFont(.item).fontWeight(row.state == .waiting ? .medium : .regular)
                     Spacer(minLength: 4)
                     ageSlot(content)
@@ -170,14 +174,14 @@ struct SessionRowView: View {
                     Spacer(minLength: 4)
                     // the still mark of the background processes is always here, before the providers; with a third line the providers go down to it
                     if content.processes > 0 { SessionProcessMark(count: content.processes) }
-                    if third == false { ProviderMarks(names: content.providers) }
+                    if third == false { ProviderMarks(names: content.providers, host: row.host) }
                 }
                 .frame(height: Self.detailLine)
                 if third {
                     HStack(spacing: Tokens.Space.s8) {
                         SessionWorkPill(pr: content.pullRequest, diff: content.diff)
                         Spacer(minLength: 4)
-                        ProviderMarks(names: content.providers)
+                        ProviderMarks(names: content.providers, host: row.host)
                     }
                     .frame(height: Self.metaLine)
                 }
@@ -194,6 +198,8 @@ struct SessionRowView: View {
         .onHover { hovered = $0 }
         .sessionContextMenu(row, inWindow: hoverActions)
         .hoverCard { SessionPeekView(card: sessionPeek(row, now: Date())) }
+        // a host that does not answer keeps its rows as they were, dimmed and with no motion
+        .opacity(row.stale ? 0.5 : 1)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label(content))
         // the buttons are drawn on hover only: VoiceOver reaches the same two here
@@ -227,7 +233,8 @@ struct SessionRowView: View {
         }
         let age: String? = row.snoozedUntil.map { Copy.sessionSnoozedBack(when: snoozeWhen($0, now: Date())) } ?? (content.age == nil ? nil : spokenAge(row.updatedAt, now: Date()))
         let work: [String?] = roomy ? [content.pullRequest?.spoken(), content.diff.map { Copy.sessionDiffSpoken(added: $0.added, removed: String($0.removed)) }] : []
-        return ([row.title, state, row.workspace, place] + work + [content.processesSpoken()] + content.providers + [age]).compactMap { $0 }.joined(separator: ", ")
+        let hostName = host.map { Copy.sessionOnHost(name: $0.name) }
+        return ([row.title, state, row.workspace, place, hostName] + work + [content.processesSpoken()] + content.providers + [age]).compactMap { $0 }.joined(separator: ", ")
     }
 }
 
@@ -263,12 +270,14 @@ struct SessionTimeLabel: View {
 /// The providers a session has worked with, as their marks (three at most, then "+n"): the provider's letter where there is no mark.
 struct ProviderMarks: View {
     let names: [String]
+    /// The host that owns the session: its accounts are the ones the marks are drawn from (docs/adr/server/0079).
+    let host: String
     private static let shown = 3
 
     var body: some View {
         HStack(spacing: Tokens.Space.s3) {
             ForEach(names.prefix(Self.shown), id: \.self) { name in
-                AccountMark(account: name, size: 12).help(ProviderIdentityStore.shared.shortName(of: name))
+                AccountMark(account: name, host: host, size: 12).help(ProviderIdentityStore.shared.shortName(of: name, host: host))
             }
             if names.count > Self.shown { Text("+\(names.count - Self.shown)").scaledFont(10, weight: .semibold) }
         }

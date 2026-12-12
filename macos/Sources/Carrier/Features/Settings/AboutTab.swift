@@ -8,7 +8,7 @@ struct AboutTabView: View {
     /// The same updater as the sidebar's pill: an update found keeps Sparkle's session open, so `canCheck` is false until it is taken or dismissed.
     let updater: any Updater
     @AppStorage(Preference.updatesDelayDays) private var delay
-    private var engine: EngineUpdateState { ChatHostStarter.shared.engineUpdate }
+    private var engine: EngineUpdateState { SessionsHostStarter.shared.engineUpdate }
 
     private var version: String {
         let info = Bundle.main.infoDictionary
@@ -62,6 +62,10 @@ struct AboutTabView: View {
                     Button { if let url = browserURL(repositoryURL) { NSWorkspace.shared.open(url) } } label: { Text(Copy.aboutStarButton()) }
                         .buttonStyle(SecondaryCapsuleButtonStyle())
                 }
+                SettingsTabRow(id: "welcome", title: Copy.onboardingWelcomeTitle(), detail: Copy.onboardingWelcomeLead()) {
+                    Button { WindowController.shared.showOnboarding() } label: { Text(Copy.sessionOpen()) }
+                        .buttonStyle(SecondaryCapsuleButtonStyle())
+                }
             }
             SettingsGroup(id: "updates", title: Copy.aboutGroupUpdates()) {
                 SettingsTabRow(title: Copy.aboutRowCarrier(version: version), detail: thisCarrierDetail, first: true) { thisCarrierAction }
@@ -82,16 +86,16 @@ struct AboutTabView: View {
                 }
             }
             SettingsGroup(id: "engine", title: Copy.aboutGroupEngine()) {
-                SettingsTabRow(id: "engine-and-chat-host", title: Copy.aboutRowEngine(), detail: engine.line(), first: true) {
+                SettingsTabRow(id: "engine-and-sessions-host", title: Copy.aboutRowEngine(), detail: engine.line(), first: true) {
                     HStack(spacing: Tokens.Space.s10) {
                         switch engine {
                         case .running: ProgressView().controlSize(.mini).frame(width: 16, height: 16).accessibilityLabel(Copy.updatesUpdating())
                         case .upToDate, .updated: StatusMark(symbol: .check, color: .green, label: Copy.lifecycleEngineUpToDate())
                         case .failed: StatusMark(symbol: .close, color: .orange, label: Copy.aboutEngineFailed())
-                        case .unknown: EmptyView()
+                        case .unknown, .inApp: EmptyView()
                         }
                         if engine.canRetry {
-                            Button { ChatHostStarter.shared.retryUpgrade() } label: { Text(Copy.aboutTryAgain()) }
+                            Button { SessionsHostStarter.shared.retryUpgrade() } label: { Text(Copy.aboutTryAgain()) }
                                 .buttonStyle(SecondaryCapsuleButtonStyle())
                         }
                     }

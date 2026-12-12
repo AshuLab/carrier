@@ -18,6 +18,8 @@ enum FootKind: Hashable { case archive, snoozed }
     struct Placed {
         let frame: CGRect
         let showsWorkspace: Bool
+        /// The host the row said after its place, so its copy is drawn as the row was.
+        var host: HostLabel?
     }
 
     struct Flight: Identifiable {
@@ -27,7 +29,7 @@ enum FootKind: Hashable { case archive, snoozed }
         let kind: FootKind
         /// The row has been let go: until then it is still in the list (hidden under its copy, which shrinks), so nothing under it moves.
         var released = false
-        var id: String { row.id }
+        var id: SessionKey { row.key }
     }
 
     /// The copies in the air. The count of the section they go to waits for each to land.
@@ -36,7 +38,7 @@ enum FootKind: Hashable { case archive, snoozed }
     @ObservationIgnored var onRelease: () -> Void = {}
     /// How many have landed in each section: its row takes the hit on each.
     private(set) var landed: [FootKind: Int] = [:]
-    @ObservationIgnored var frames: [String: Placed] = [:]
+    @ObservationIgnored var frames: [SessionKey: Placed] = [:]
     /// The center of each section's icon, nil while the section is not on screen (it is only there when it has something). It is read while a
     /// copy flies, and the copy follows it: the section may still be coming in when the copy leaves.
     var destinations: [FootKind: CGPoint] = [:]
@@ -51,25 +53,25 @@ enum FootKind: Hashable { case archive, snoozed }
     /// the Home, say, and the list has no room for it) or with Reduce Motion on.
     func fly(_ row: SessionRow, to kind: FootKind, selected: Bool) {
         guard NSWorkspace.shared.accessibilityDisplayShouldReduceMotion == false,
-              let placed = frames[row.id], flying.contains(where: { $0.id == row.id }) == false
+              let placed = frames[row.key], flying.contains(where: { $0.id == row.key }) == false
         else { return }
         flying.append(Flight(row: row, placed: placed, selected: selected, kind: kind))
         Task {
             try? await Task.sleep(for: .seconds(Self.shrink))
-            release(row.id)
+            release(row.key)
             // a copy whose section never shows is let go all the same
             try? await Task.sleep(for: .seconds(Self.duration - 0.04))
-            land(row.id)
+            land(row.key)
         }
     }
 
     /// Whether the row is still in the list under its shrinking copy: it must be drawn as it was, not as archived.
-    func holds(_ id: String) -> Bool { flying.first { $0.id == id }.map { $0.released == false } ?? false }
+    func holds(_ id: SessionKey) -> Bool { flying.first { $0.id == id }.map { $0.released == false } ?? false }
 
     /// How many are on their way to the section, which its count waits for: the ones still shrinking have not left the list yet.
     func arriving(_ kind: FootKind) -> Int { flying.filter { $0.released && $0.kind == kind }.count }
 
-    private func release(_ id: String) {
+    private func release(_ id: SessionKey) {
         guard let index = flying.firstIndex(where: { $0.id == id }) else { return }
         flying[index].released = true
         onRelease()
@@ -77,16 +79,16 @@ enum FootKind: Hashable { case archive, snoozed }
 
     /// The host refused: the row stays, and its copy must not go on. `leaving` is what the person archived and the host has not settled;
     /// a copy whose row is neither there nor listed archived by the host has no archive behind it.
-    func cancelRefused(leaving: Set<String>, hostArchived: Set<String>) {
+    func cancelRefused(leaving: Set<SessionKey>, hostArchived: Set<SessionKey>) {
         flying.removeAll { $0.kind == .archive && leaving.contains($0.id) == false && hostArchived.contains($0.id) == false }
     }
 
     /// A snooze that stopped before its copy landed (its session began to work): the row stays in the list, and its copy must not go on.
-    func cancelSnoozes(keeping ids: Set<String>) {
+    func cancelSnoozes(keeping ids: Set<SessionKey>) {
         flying.removeAll { $0.kind == .snoozed && ids.contains($0.id) == false }
     }
 
-    private func land(_ id: String) {
+    private func land(_ id: SessionKey) {
         guard let flight = flying.first(where: { $0.id == id }) else { return }
         flying.removeAll { $0.id == id }
         landed[flight.kind, default: 0] += 1
@@ -138,7 +140,7 @@ private struct FlyingRow: View {
         let tile = CGSize(width: Self.tileWidth, height: min(Self.tileHeight, frame.height))
         let width = frame.width + (tile.width - frame.width) * shrink
         let height = frame.height + (tile.height - frame.height) * shrink
-        SessionRowView(row: flight.row, showsWorkspace: flight.placed.showsWorkspace, roomy: true)
+        SessionRowView(row: flight.row, showsWorkspace: flight.placed.showsWorkspace, host: flight.placed.host, roomy: true)
             .selectableSidebarRow(selected: flight.selected) {}
             .frame(width: frame.width, height: frame.height, alignment: .topLeading)
             // the card narrows over the row, which keeps its size: what is past the edge is cut, icon last

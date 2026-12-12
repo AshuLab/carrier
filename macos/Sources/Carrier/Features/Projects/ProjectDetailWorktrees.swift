@@ -6,12 +6,12 @@ import SwiftUI
 // The Worktrees and disk group of a project's screen, and what its buttons do: remove a worktree, clean up, delete the project from disk.
 
 extension ProjectDetailView {
-    /// The Worktrees and disk group: the total and a bar, then the main clone and each worktree Carrier made with its size. The worktrees are asked of the host when
+    /// The Worktrees and disk group: the total and a bar, then the main clone and each worktree git lists with its verdict and size, and Finished worktrees last. The worktrees are asked of the host when
     /// the page opens, and so is a fresh measure; the last known figure stays on show meanwhile.
     @ViewBuilder var worktreesGroup: some View {
-        let figure = model.disk[(row.path as NSString).expandingTildeInPath]
-        let measuring = model.measuring.contains((row.path as NSString).expandingTildeInPath)
-        SettingsGroup(title: Copy.projectsWorktreesTitle(), footer: Copy.projectsWorktreesFooter()) {
+        let figure = model.disk[hostFolder(row.path, home: model.home)]
+        let measuring = model.measuring.contains(hostFolder(row.path, home: model.home))
+        SettingsGroup(title: Copy.projectsWorktreesTitle()) {
             if let worktrees {
                 let items = worktreeRows(worktrees, sizes: figure?.parts ?? [:], now: Date())
                 let shares = diskShares(items)
@@ -27,22 +27,19 @@ extension ProjectDetailView {
                         .overlay(alignment: .top) { SettingsDivider() }
                 }
                 ForEach(items) { item in
-                    SettingsTabRow(title: item.branch, detail: item.detail(), mono: true, problem: removeProblems[item.id], wrapsDetail: item.isEngines) {
+                    SettingsTabRow(title: item.branch, detail: [item.detail(), item.facts].compactMap { $0 }.joined(separator: "\n"), mono: true, problem: removeProblems[item.id], wrapsDetail: item.isEngines || item.facts != nil) {
                         HStack(spacing: Tokens.Space.s10) {
-                            // the activity above the integration: both chips and the link keep their width, so the row's words are what gives way at the narrowest window
-                            VStack(alignment: .trailing, spacing: Tokens.Space.s4) {
-                                if let activity = item.activity, let kind = item.activityKind { StatusChip(text: activity, tint: activityTint(kind)).fixedSize() }
-                                HStack(spacing: Tokens.Space.s6) {
-                                    if let integration = item.integration, let kind = item.integrationKind { StatusChip(text: integration, tint: integrationTint(kind)).fixedSize() }
-                                    if let pullRequest = item.pullRequest { PullRequestChip(number: pullRequest.number, dot: nil, url: pullRequest.url) }
-                                }
+                            // the verdict and the pull request keep their width, so the row's words are what gives way at the narrowest window
+                            HStack(spacing: Tokens.Space.s6) {
+                                if let verdict = item.verdict { StatusChip(text: verdict.words(), tint: verdictTint(verdict)).fixedSize() }
+                                if let pullRequest = item.pullRequest { PullRequestChip(number: pullRequest.number, dot: nil, url: pullRequest.url) }
                             }
                             if item.hasRemove {
                                 // the trash alone: the tooltip and the label say what the icon does, so no word sits in the row
                                 Button { Task { await removeWorktree(item.id) } } label: { Glyph(.trash, size: 14).frame(width: 24, height: 24).contentShape(Rectangle()) }
                                     .buttonStyle(HoverFillButtonStyle()).foregroundStyle(.secondary)
-                                    .disabled(item.removeBlockedBy() != nil || removing.contains(item.id))
-                                    .help(item.removeBlockedBy() ?? Copy.projectsRemoveWorktreeHelp())
+                                    .disabled(writes.canChange == false || item.removeBlockedBy() != nil || removing.contains(item.id))
+                                    .help(writes.reason() ?? item.removeBlockedBy() ?? Copy.projectsRemoveWorktreeHelp())
                                     .accessibilityLabel(Copy.projectsRemoveWorktreeLabel(branch: item.branch))
                                     .accessibilityHint(item.removeBlockedBy() ?? "")
                             }
@@ -58,7 +55,7 @@ extension ProjectDetailView {
                     SettingsTabRow(title: Copy.projectsCleanUpTitle(), detail: Copy.projectsCleanUpDetail(words: words)) {
                         Button { confirmingCleanup = true } label: { Text(Copy.projectsCleanUp()) }
                             .buttonStyle(SecondaryCapsuleButtonStyle())
-                            .disabled(removing.isEmpty == false)
+                            .disabled(writes.canChange == false || removing.isEmpty == false).help(writes.reason() ?? "")
                     }
                 }
                 if let cleanUpNote {
@@ -81,21 +78,13 @@ extension ProjectDetailView {
     /// What the alert of Clean up says it takes and leaves.
     var cleanUpQuestionWords: String { Copy.projectsCleanUpQuestionWords() }
 
-    private func activityTint(_ activity: ProjectWorktree.Activity) -> Color {
-        switch activity {
-        case .sessionOpen: theme.accent
-        case .uncommitted: .orange
-        }
-    }
-
-    /// Purple for a merged pull request as everywhere, green for what main already holds, orange for work held nowhere else, blue for a pull request still open, grey for the rest.
-    private func integrationTint(_ integration: ProjectWorktree.Integration) -> Color {
-        switch integration {
-        case .merged: Color(Tokens.PullRequest.merged)
-        case .inMain: .green
-        case .notPushed: .orange
-        case .prOpen: .blue
-        case .prClosed, .pushed: .secondary
+    /// Blue (the accent) for what is going on, orange for work held nowhere else, green for what can go, grey for the rest.
+    private func verdictTint(_ verdict: WorktreeVerdict) -> Color {
+        switch verdict.tone {
+        case .accent: theme.accent
+        case .warning: .orange
+        case .success: .green
+        case .neutral: .secondary
         }
     }
 
@@ -136,7 +125,7 @@ extension ProjectDetailView {
             worktrees = listed
             worktreesProblem = nil
             // measuring what Clean up takes walks the folders, so only a project with a finished worktree asks
-            cleanup = listed.worktrees.hasFinished ? try? await model.cleanUpWorktrees(of: row.path, run: false) : nil
+            cleanup = listed.worktrees.hasFinished ? try? await model.previewCleanUp(of: row.path) : nil
         } catch ControlError.remote(let refusal) {
             worktreesProblem = refusal.shown()
         } catch {
@@ -167,7 +156,7 @@ extension ProjectDetailView {
         removing = Set(cleanup.removed.map(\.path))
         defer { removing = [] }
         do {
-            cleanUpNote = cleanUpReport(try await model.cleanUpWorktrees(of: row.path, run: true))
+            cleanUpNote = cleanUpReport(try await model.cleanUp(of: row.path))
             removeProblems = [:]
         } catch ControlError.remote(let refusal) {
             cleanUpNote = refusal.shown()

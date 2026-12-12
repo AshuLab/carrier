@@ -17,8 +17,7 @@ private let projects = [
 private func input(_ language: Language = english) -> PaletteInput {
     var input = PaletteInput(bundle: language.bundle, locale: language.locale)
     input.projects = projects
-    input.defaultAgent = "claude"
-    input.defaultWorkIn = .baseFolder
+    input.sessionDefaults = [ServerChoice.thisMacID: SessionsDefaults(start: NewSessionStart(agent: "claude"), workIn: .baseFolder)]
     return input
 }
 
@@ -50,7 +49,7 @@ private func projectRows(_ language: Language = english) -> [PaletteRow] {
 @Test func withNoAgentChosenAnywhereThePlanSaysTheFirstThatCanWorkAsSettingsDoes() {
     func agent(_ language: Language) -> String? {
         var bare = input(language)
-        bare.defaultAgent = ""
+        bare.sessionDefaults = [:]
         let row = paletteRows("", input: bare, sources: [newSessionSource])[0]
         guard case .list(let rows)? = row.step?.content, case .message(let message)? = rows.first(where: { $0.title == "docs-site" })?.step?.content else { return nil }
         return message.plan.first { $0.label == Copy.paletteLineAgent(bundle: language.bundle, locale: language.locale) }?.value
@@ -71,25 +70,40 @@ private func projectRows(_ language: Language = english) -> [PaletteRow] {
     #expect(plan("carrier", spanish).first == "Proyecto: carrier")
 }
 
+@Test func aProjectOfAnotherHostStartsWithThatHostsDefaultsAndNotThisMacs() {
+    var other = input()
+    other.projects = [PaletteProject(host: "studio", hostName: "Studio", path: "/srv/api", name: "api", sessions: 0), PaletteProject(host: "build", hostName: "Build", path: "/srv/web", name: "web", sessions: 0)]
+    other.sessionDefaults["studio"] = SessionsDefaults(start: NewSessionStart(agent: "codex"), workIn: .newWorktree)
+    guard case .list(let rows)? = paletteRows("", input: other, sources: [newSessionSource])[0].step?.content else { Issue.record("no projects"); return }
+    func plan(_ title: String) -> [String] {
+        guard case .message(let message)? = rows.first(where: { $0.title == title })?.step?.content else { return [] }
+        return message.plan.dropFirst().map { "\($0.label): \($0.value)" }
+    }
+    #expect(plan("api") == ["Agent: codex", "Works in: A new worktree"])
+    // a host the palette has not read yet has the built-in defaults, not another host's
+    #expect(plan("web") == ["Agent: First that can work", "Works in: The base folder"])
+}
+
 @Test func theFirstMessageStepOpensTheDraftWithTheProjectChosen() {
     var opened: [String] = []
-    let context = PaletteContext(shell: WindowShell(), showSettings: { _, _ in }, startNewSession: { opened.append($0) })
+    let context = PaletteContext(shell: WindowShell(), showSettings: { _, _ in }, startNewSession: { path, host in opened.append("\(host)|\(path)") })
     let step = projectRows().first { $0.title == "carrier" }?.step
     #expect(step?.field == "First message…")
     guard case .message(let message)? = step?.content else { Issue.record("no message step"); return }
     message.openDraft(context)
-    #expect(opened == ["/tmp/code/carrier"])
+    #expect(opened == ["this-mac|/tmp/code/carrier"])
 }
 
 @Test func theFirstMessageStepSendsTheTextForTheProjectAndGivesBackWhatTheDraftSaid() async {
     var asked: [[String]] = []
-    var answer = PaletteStart.started("abc")
-    let context = PaletteContext(shell: WindowShell(), showSettings: { _, _ in }, startSession: { folder, text in asked.append([folder, text]); return answer })
+    let key = SessionKey(host: "this-mac", id: "abc")
+    var answer = PaletteStart.started(key)
+    let context = PaletteContext(shell: WindowShell(), showSettings: { _, _ in }, startSession: { folder, host, text in asked.append([host, folder, text]); return answer })
     guard case .message(let message)? = projectRows().first(where: { $0.title == "carrier" })?.step?.content else { Issue.record("no message step"); return }
-    #expect(await message.send(context, "fix it") == .started("abc"))
+    #expect(await message.send(context, "fix it") == .started(key))
     answer = .refused("Restart the host")
     #expect(await message.send(context, "again") == .refused("Restart the host"))
-    #expect(asked == [["/tmp/code/carrier", "fix it"], ["/tmp/code/carrier", "again"]])
+    #expect(asked == [["this-mac", "/tmp/code/carrier", "fix it"], ["this-mac", "/tmp/code/carrier", "again"]])
     #expect(message.title == "Opens the draft" && message.titleWithText == "Starts a session" && message.starting == "Starting the session…")
     guard case .message(let spanishMessage)? = projectRows(spanish).first?.step?.content else { Issue.record("no message step"); return }
     #expect(spanishMessage.titleWithText == "Inicia una sesión" && spanishMessage.starting == "Iniciando la sesión…")
@@ -104,7 +118,7 @@ private func projectListRows(_ language: Language = english) -> [PaletteRow] {
 @Test func commandReturnOnAProjectRowLeadsToTheFirstMessageOfThatProjectAndReturnStillOpensItsPage() {
     var opened: [(SettingsPage?, SettingsPlace?)] = []
     var drafts: [String] = []
-    let context = PaletteContext(shell: WindowShell(), showSettings: { opened.append(($0, $1)) }, startNewSession: { drafts.append($0) })
+    let context = PaletteContext(shell: WindowShell(), showSettings: { opened.append(($0, $1)) }, startNewSession: { path, _ in drafts.append(path) })
     guard let row = projectListRows().first(where: { $0.title == "carrier" }) else { Issue.record("no project row"); return }
     // Return runs the row as before and opens no step
     #expect(row.step == nil)
@@ -120,10 +134,11 @@ private func projectListRows(_ language: Language = english) -> [PaletteRow] {
 
 @Test func theStepCommandReturnLeadsToStartsTheSessionInTheProjectOfTheRow() async {
     var asked: [[String]] = []
-    let context = PaletteContext(shell: WindowShell(), showSettings: { _, _ in }, startSession: { folder, text in asked.append([folder, text]); return .started("abc") })
+    let key = SessionKey(host: "this-mac", id: "abc")
+    let context = PaletteContext(shell: WindowShell(), showSettings: { _, _ in }, startSession: { folder, _, text in asked.append([folder, text]); return .started(key) })
     guard case .message(let message)? = projectListRows().first(where: { $0.title == "docs-site" })?.create?.content else { Issue.record("no first message step"); return }
     #expect(message.plan.first?.value == "docs-site" && message.plan[1].value == "claude")
-    #expect(await message.send(context, "hello") == .started("abc"))
+    #expect(await message.send(context, "hello") == .started(key))
     #expect(asked == [["/tmp/code/docs-site", "hello"]])
 }
 

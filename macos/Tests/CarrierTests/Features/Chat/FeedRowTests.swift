@@ -8,10 +8,10 @@ import Testing
 
 @MainActor private func row(
     _ row: FeedRow = .agent(id: "e2", text: "Hello", inProgress: false), time: Int? = 1_000, summary: TurnSummary? = nil, pinned: Bool = false,
-    flipped: Set<String> = [], agent: String = "claude", commands: [ChatCommand] = [], offersWayOut: Bool = false,
+    flipped: Set<String> = [], agent: String = "claude", host: String = ServerChoice.thisMacID, commands: [ChatCommand] = [], offersWayOut: Bool = false,
     work: WorkState = WorkState(live: false, waiting: false, since: nil), forkAt: Int? = nil, mention: RowMention? = nil
 ) -> FeedRowView {
-    FeedRowView(row: row, time: time, summary: summary, pinned: pinned, flipped: .constant(flipped), agent: agent, commands: commands, offersWayOut: offersWayOut, work: work, forkAt: forkAt, mention: mention)
+    FeedRowView(row: row, time: time, summary: summary, pinned: pinned, flipped: .constant(flipped), agent: agent, host: host, commands: commands, offersWayOut: offersWayOut, work: work, forkAt: forkAt, mention: mention)
 }
 
 @MainActor @Test func aRowMadeAgainFromTheSameInputsIsTheSameRow() {
@@ -29,6 +29,8 @@ import Testing
     #expect(base != row(summary: TurnSummary(duration: "12s")))
     #expect(base != row(pinned: true))
     #expect(base != row(agent: "codex"))
+    // the same agent of another host is another account: its icon, color and label are that host's
+    #expect(base != row(host: "0b3c7a4e-5d6f-4a1b-8c9d-0e1f2a3b4c5d"))
     #expect(base != row(commands: [command]))
     #expect(base != row(offersWayOut: true))
     #expect(base != row(forkAt: 3))
@@ -50,9 +52,9 @@ import Testing
 // The actions are the same value at every pass of the conversation, so a row that reads them is not invalidated for them: two are the same
 // when they hold the same model. A closure made at each pass would be another one every time.
 @MainActor @Test func theActionsOfTwoPassesOfTheSameConversationAreEqual() {
-    let model = ConversationModel(host: SocketChatHost(), sessionId: "s1")
+    let model = ConversationModel(hosts: { _ in SessionsClient(address: { .unix(path: "/tmp/cc-feed/sessions.sock") }) }, key: SessionKey(thisMac: "s1"))
     #expect(FeedActions(model: model) == FeedActions(model: model))
-    #expect(FeedActions(model: model) != FeedActions(model: ConversationModel(host: SocketChatHost(), sessionId: "s2")))
+    #expect(FeedActions(model: model) != FeedActions(model: ConversationModel(hosts: { _ in SessionsClient(address: { .unix(path: "/tmp/cc-feed/sessions.sock") }) }, key: SessionKey(thisMac: "s2"))))
     #expect(FeedActions(model: nil) == FeedActions(model: nil))
     #expect(EnvironmentValues().feedActions == FeedActions(model: nil))
 }
@@ -60,7 +62,7 @@ import Testing
 // A new stored property of the row has to be placed in one of the two lists below: in `compared` once `==` reads it (and the test above that
 // changes it), or in `notCompared` with the reason it does not need to. A property that is in neither makes this test fail, so it cannot be forgotten.
 @MainActor @Test func everyStoredPropertyOfARowIsComparedOrDeliberatelyLeftOut() {
-    let compared: Set<String> = ["row", "time", "summary", "pinned", "flippedHere", "agent", "commands", "offersWayOut", "work", "forkAt", "mention"]
+    let compared: Set<String> = ["row", "time", "summary", "pinned", "flippedHere", "agent", "host", "commands", "offersWayOut", "work", "forkAt", "mention"]
     // `flipped` is only written to, `flippedHere` is what is compared; the environment, the defaults and the states invalidate the row by themselves
     let notCompared: Set<String> = ["flipped", "actions", "messageTimes", "hovering", "copied", "overCopy", "overFork", "theme"]
     // a property wrapper shows as `_name` (`__name` for a `@State`), so the underscores are dropped

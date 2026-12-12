@@ -2,6 +2,8 @@
 
 Status: implemented (v0.2.0)
 
+Note (2026-12): the repo screen's "Ready for Carrier" group (the four checks, story 6) and its Check again button were removed with the Settings Health page and the doctor in the app; the rest stands.
+
 Source: AshuLab/carrier#765
 
 ## Problem
@@ -89,6 +91,6 @@ Testing seams, story by story, with the ones that exist:
 
 ## Out of scope
 
-The Agents and Behavior pages (Agents has its own epic and replaces the earlier Roles and Identities pages), and the buttons that lead to them. Creating a bot. The setup wizard of the app, which has no engine to list repos with and will need the chat host's `githubRepos` for that. Pausing a repo. Branch protection and the `docs/agents/solve.md` check. A way to type a repo's name by hand in the picker. A new Lead reviewer for one repo.
+The Agents and Behavior pages (Agents has its own epic and replaces the earlier Roles and Identities pages), and the buttons that lead to them. Creating a bot. The setup wizard of the app, which has no engine to list repos with and will need the sessions service's `githubRepos` for that. Pausing a repo. Branch protection and the `docs/agents/solve.md` check. A way to type a repo's name by hand in the picker. A new Lead reviewer for one repo.
 
 Moving the accounts out of `config.json`: that is [0020](../adr/agents/0020-accounts-live-in-a-file-both-processes-read.md), its own epic, which this one comes after, because the Provider field reads `providers.json`. Its role form also writes `effort` and relies on the derived sharing of the Agents epic, so the engine tickets of that epic for them come first. The Providers epic adds a group of its own to the same list of pages, so the two should not be built at the same time.

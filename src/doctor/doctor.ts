@@ -3,7 +3,7 @@ import { createScopedLogger } from '@ashulab/universal-logger';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { socketPathFits } from '../control/server.ts';
+import { socketPathFits } from '../connection/local/socket-path.ts';
 import { notAProject } from '../config/load.ts';
 import { enginePlacesOf } from '../config/places.ts';
 import { cloneOf, projectClone, projectFinder } from '../config/project-origin.ts';

@@ -391,39 +391,20 @@ private let idle = PanelSnapshot(
     #expect(store.toolOutput == .collapsed && store.opensFailedCalls && store.outputLength == .short)
 }
 
-@Test func askingBeforeDeletingASessionIsOnByDefaultSurvivesARelaunchFallsBackAndResetsWithSessions() {
+@Test func askingBeforeDeletingASessionIsOnByDefaultSurvivesARelaunchFallsBackAndResetsWithChat() {
     let name = "delete-\(UUID().uuidString)"
     let first = AppPreferences(defaults: UserDefaults(suiteName: name)!)
     #expect(first.confirmDelete)
     first.confirmDelete = false
     #expect(AppPreferences(defaults: UserDefaults(suiteName: name)!).confirmDelete == false)
-    first.reset(.chat)
-    #expect(first.confirmDelete == false)
+    // it is the app's, so the Reset of Sessions (the server's page) leaves it and the Reset of Chat puts it back
     first.reset(.sessions)
+    #expect(first.confirmDelete == false)
+    first.reset(.chat)
     #expect(first.confirmDelete)
     let defaults = UserDefaults(suiteName: "delete-\(UUID().uuidString)")!
     defaults.set("never", forKey: AppPreferences.confirmDeleteKey)
     #expect(AppPreferences(defaults: defaults).confirmDelete)
-}
-
-@Test func whatANewSessionStartsWithIsReadFromTheSameKeysAsBeforeAndEachPageResetsItsOwn() {
-    let defaults = UserDefaults(suiteName: "start-\(UUID().uuidString)")!
-    #expect(AppPreferences.newSessionAgentKey == "chat.newSession.agent" && AppPreferences.newSessionModelKey == "chat.newSession.model")
-    #expect(AppPreferences.newSessionEffortKey == "chat.newSession.effort" && AppPreferences.newSessionAccessKey == "chat.newSession.access")
-    #expect(AppPreferences.confirmDeleteKey == "chat.confirmDelete")
-    defaults.set("codex", forKey: "chat.newSession.agent")
-    defaults.set("gpt-5", forKey: "chat.newSession.model")
-    defaults.set("high", forKey: "chat.newSession.effort")
-    defaults.set(NewSessionStart.json(fromAccess: ["sandbox": "read-only"]), forKey: "chat.newSession.access")
-    let store = AppPreferences(defaults: defaults)
-    store.sendKey = .commandReturn
-    let chosen = NewSessionStart(agent: "codex", model: "gpt-5", effort: "high", access: ["sandbox": "read-only"])
-    #expect(store.newSessionStart == chosen)
-    store.reset(.chat)
-    #expect(store.newSessionStart == chosen && store.sendKey == .return)
-    store.sendKey = .commandReturn
-    store.reset(.sessions)
-    #expect(store.newSessionStart == NewSessionStart() && store.sendKey == .commandReturn)
 }
 
 @Test func showReasoningIsOnByDefaultSurvivesARelaunchFallsBackAndResetsWithChat() {
@@ -656,21 +637,6 @@ private func speechModel(_ id: String, _ recognizer: RecognizerID) -> SpeechMode
     #expect(store.dictationKeepReady && store.dictationReleaseAfter == 15)
 }
 
-@Test func workInIsTheBaseFolderByDefaultSurvivesARelaunchFallsBackAndResetsWithSessionsOnly() {
-    let name = "workin-\(UUID().uuidString)"
-    let first = AppPreferences(defaults: UserDefaults(suiteName: name)!)
-    #expect(first.workIn == .baseFolder && AppPreferences.workInKey == "chat.newSession.workIn")
-    first.workIn = .newWorktree
-    #expect(AppPreferences(defaults: UserDefaults(suiteName: name)!).workIn == .newWorktree)
-    first.reset(.chat)
-    #expect(first.workIn == .newWorktree)
-    first.reset(.sessions)
-    #expect(first.workIn == .baseFolder)
-    let defaults = UserDefaults(suiteName: "workin-\(UUID().uuidString)")!
-    defaults.set("somewhere", forKey: AppPreferences.workInKey)
-    #expect(AppPreferences(defaults: defaults).workIn == .baseFolder)
-}
-
 @Test func theLookOfTheWindowHasItsDefaultsKeepsWhatWasChosenAndResetsWithAppearance() {
     let name = "layout-\(UUID().uuidString)"
     let defaults = UserDefaults(suiteName: name)!
@@ -854,12 +820,7 @@ private let todaysKeys: [KeyRow] = [
     row(Preference.chatDiffStyle, "chat.diffStyle", DiffStyle(rawValue: "unified")!, .chat),
     row(Preference.chatOutputLength, "chat.outputLength", 20, .chat),
     row(Preference.chatShowReasoning, "chat.showReasoning", true, .chat),
-    row(Preference.chatConfirmDelete, "chat.confirmDelete", true, .sessions),
-    row(Preference.chatNewSessionAgent, "chat.newSession.agent", "", .sessions),
-    row(Preference.chatNewSessionModel, "chat.newSession.model", "", .sessions),
-    row(Preference.chatNewSessionEffort, "chat.newSession.effort", "", .sessions),
-    row(Preference.chatNewSessionAccess, "chat.newSession.access", "", .sessions),
-    row(Preference.chatNewSessionWorkIn, "chat.newSession.workIn", WorkIn(rawValue: "baseFolder")!, .sessions),
+    row(Preference.chatConfirmDelete, "chat.confirmDelete", true, .chat),
     row(Preference.notifyNeedsYou, "notify.needsYou", true, .notifications),
     row(Preference.notifyReadyForTest, "notify.readyForTest", true, .notifications),
     row(Preference.notifyProblem, "notify.problem", true, .notifications),
@@ -872,6 +833,7 @@ private let todaysKeys: [KeyRow] = [
     row(Preference.notifyQuiet, "notify.quiet", false, .notifications),
     row(Preference.notifyQuietStart, "notify.quietStart", 1320, .notifications),
     row(Preference.notifyQuietEnd, "notify.quietEnd", 480, .notifications),
+    row(Preference.notifyMutedHosts, "notify.mutedHosts", "", nil),
     row(Preference.dictationEnabled, "dictation.enabled", true, .dictation),
     row(Preference.dictationCleanupEnabled, "dictation.cleanup.enabled", false, .dictation),
     optionalRow(Preference.dictationCleanupServer, "dictation.cleanup.server", .dictation, sample: CleanupServer(rawValue: "ollama")!),
@@ -908,6 +870,7 @@ private let todaysKeys: [KeyRow] = [
     row(Preference.awakeNotify, "awake.notify", true, .keepAwake),
     optionalRow(Preference.awakeShortcut, "awake.shortcut", .keepAwake, sample: "sample"),
     row(Preference.updatesDelayDays, "updates.delayDays", 0, nil),
+    row(Preference.serverStartOnOpen, "server.startOnOpen", true, nil),
     row(Preference.engineStartOnOpen, "engine.startOnOpen", false, nil),
     row(Preference.engineCarrier, "engine.carrier", "", nil),
     mapRow(Preference.shellSetup, "shellSetup", nil),
@@ -1005,6 +968,10 @@ private let todaysKeys: [KeyRow] = [
     row(Preference.sidebarArchiveListSort, "sidebar.archiveListSort", SessionSort(rawValue: "age")!, .sidebar),
     row(Preference.sidebarPinned, "sidebar.pinned", "", nil),
     row(Preference.sidebarSnoozed, "sidebar.snoozed", "", nil),
+    row(Preference.sidebarFoldedHosts, "sidebar.foldedHosts", "", nil),
+    row(Preference.sidebarHiddenHosts, "sidebar.hiddenHosts", "", nil),
+    row(Preference.sidebarHostColors, "sidebar.hostColors", "", nil),
+    row(Preference.sidebarHostStyle, "sidebar.hostStyle", HostStyle(rawValue: "header")!, .sidebar),
     row(Preference.sidebarRowIcon, "sidebar.row.icon", true, .sidebar),
     row(Preference.sidebarRowBranch, "sidebar.row.branch", true, .sidebar),
     row(Preference.sidebarRowProviders, "sidebar.row.providers", true, .sidebar),

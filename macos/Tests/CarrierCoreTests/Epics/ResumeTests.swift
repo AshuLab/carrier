@@ -127,7 +127,7 @@ private func connect(_ engine: FixtureEngine) throws -> ControlClient {
     #expect(ResumeRefusal.allCases.map(\.rawValue) == ["epic.unknown", "resume.notStopped", "github.unavailable", "resume.didNotRestart"])
     // the engine's own words are not what the card reads: these differ from today's, and the code decides
     #expect(ResumeRefusal.allCases.map { resumeFailureWords(.refused(Refusal(code: $0.rawValue, text: "other words for \($0.rawValue)")), bundle: english.bundle, locale: english.locale) } == [
-        "Carrier does not know this epic.",
+        "Fleet does not know this epic.",
         "This epic is not stopped, so there is nothing to resume.",
         "GitHub did not answer, so nothing was resumed. Try again.",
         "The label is back on the issue, but the epic did not start within thirty seconds. The next check will take it.",
@@ -135,10 +135,10 @@ private func connect(_ engine: FixtureEngine) throws -> ControlClient {
 }
 
 @Test func aRefusalWithNoKnownCodeGetsAGenericLineAndTheOtherResultsTheirOwn() {
-    #expect(resumeFailureWords(.refused(Refusal(code: "request.internal", text: "internal error")), bundle: english.bundle, locale: english.locale) == "Carrier could not resume this epic (internal error).")
+    #expect(resumeFailureWords(.refused(Refusal(code: "request.internal", text: "internal error")), bundle: english.bundle, locale: english.locale) == "Fleet could not resume this epic (internal error).")
     // an engine that predates the codes sends the words only, and the words of a code decide nothing
-    #expect(resumeFailureWords(.refused(.words("unknown epic")), bundle: english.bundle, locale: english.locale) == "Carrier could not resume this epic (unknown epic).")
-    #expect(resumeFailureWords(.stopped, bundle: english.bundle, locale: english.locale) == "Carrier is not running.")
+    #expect(resumeFailureWords(.refused(.words("unknown epic")), bundle: english.bundle, locale: english.locale) == "Fleet could not resume this epic (unknown epic).")
+    #expect(resumeFailureWords(.stopped, bundle: english.bundle, locale: english.locale) == "Fleet is not running.")
     #expect(resumeFailureWords(.unsupported, bundle: english.bundle, locale: english.locale) == "This Carrier cannot resume epics. Update it.")
     #expect(resumeFailureWords(.resumed, bundle: english.bundle, locale: english.locale) == nil)
 }

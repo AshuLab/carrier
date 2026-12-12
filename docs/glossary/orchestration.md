@@ -2,6 +2,12 @@
 
 **Carrier** - Application that discovers ready epics and coordinates implementation, review and fix agents until the final PR is ready for test or it reports that human intervention is needed. Agent Forge manages the identities and their authentication; Solve provides the skills. The name is inspired by the StarCraft ship that deploys multiple interceptors.
 
+**Fleet** - What a person reads on screen for Carrier's epic automation: the engine, its `engine.json`, its pages in Settings, its section of the sidebar and the setup that makes the file. The product stays Carrier; nothing in code, on the sockets or in the CLI is renamed (`engine`, `engine.json`, `carrier start`), so older records and docs that say "the engine" or "the Carrier switch" mean Fleet. See [0088](../adr/app/0088-the-epic-automation-is-called-fleet-and-the-app-creates-engine-json-through-the-host.md).
+_Avoid_: engine (in text a person reads; fine for the process and the code), automation (the old name of its Settings group), Carrier (the product, the app and the CLI).
+
+**Fleet badge** - The one word of a capsule that says where Fleet stands, in the sidebar row, the Fleet home and the Start Fleet item: Running, Idle or Paused (the engine answers with no problem), Problem (it answers with one, or the file is one it would not load), Stopped (it is not running, whatever is in the way of starting it) or Connecting, in grey, while the app has not heard from it. A host with no `engine.json` has no badge of its own: it is Stopped, and the page says Fleet is not set up. The app computes it from `FleetState`.
+_Avoid_: status, pill (that is its shape).
+
 **Ready for test** - The final PR has a conclusive review with no blockers and repo checks confirmed by the agents on the same commit. In a repo without CI, the review and the test evidence reported by the skills are enough, and that absence is recorded. Diego still has to test it and decide the merge.
 _Avoid_: approved for merge, delivered, epic finished.
 
@@ -26,7 +32,7 @@ _Avoid_: process success/failure, CLI state.
 **Human intervention** - State of an epic that is stopped (`carrier:status:needs-human`) by `needs_human`, timeout, exhausted limit, inconclusive review or authentication error. Diego resolves it outside Carrier; Carrier takes it back only when he puts `solve:epic:ready` on the issue again.
 _Avoid_: error, failure, pause.
 
-**Control socket** - Local channel (a Unix socket, `engine/state/control.sock` in the Carrier folder) a running Carrier opens so another process can watch it and drive it: the snapshot and the agent's output come out, and pause, check now and stop go in. The macOS app is a client of it. See [0005](../adr/app/0005-engine-independent-of-the-macos-app.md).
+**Control socket** - Local channel (a Unix socket, `engine/state/control.sock` in the Carrier folder) a running Carrier opens so another process can watch it and drive it: the snapshot and the agent's output come out, and pause, check now and stop go in. The macOS app is a client of it. It is the engine's [local connection](server.md); from another machine the same protocol arrives through the server's remote connection. See [0005](../adr/app/0005-engine-independent-of-the-macos-app.md).
 _Avoid_: API, daemon, IPC.
 
 **Slice progress** - How many of an epic's slices (its sub-issues) are closed out of the total, read from GitHub on every poll, when the agent runs a command that changes the slices, and once a minute for live epics. The list behind the count is kept in SQLite as a cache of GitHub, never as authority ([0008](../adr/orchestration/0008-slices-are-kept-in-sqlite-as-a-cache-of-github.md)); the agent running `ship` works the slices inside its own session.

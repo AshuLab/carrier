@@ -10,7 +10,7 @@ import Testing
     #expect(inlinePath("src/app/config.local") == .file(extension: "local"))
     #expect(inlinePath("scripts/build") == .file(extension: nil))
     #expect(inlinePath("docs/") == .folder)
-    #expect(inlinePath("~/.carrier/chat/") == .folder)
+    #expect(inlinePath("~/.carrier/sessions/") == .folder)
 
     for code in ["", "/", "v1.2", "e.g.", "foo.bar", "pnpm test", "git status -sb", "GET /pendings/section", "foo()", "https://a.com/b.md", "elegibles - firmaron", "ls"] {
         #expect(inlinePath(code) == nil, "\(code) is not a path")

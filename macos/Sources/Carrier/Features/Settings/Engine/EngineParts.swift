@@ -44,15 +44,15 @@ struct StatusDot: View {
     }
 }
 
-/// The buttons of the `carrier` row: choose another one (a path as chosen; a `.ts` or `.js` one runs under `node`), and go back to the Homebrew one.
+/// The buttons of the `carrier` row: choose another one (a path as chosen; a `.ts` or `.js` one runs under `node`), and go back to the one the app finds by itself.
 struct CarrierChoice: View {
     @ObservedObject var setup: SetupController
-    let offersHomebrew: Bool
+    let offersDefault: CarrierSource?
 
     var body: some View {
         HStack(spacing: Tokens.Space.s8) {
-            if offersHomebrew {
-                Button { setup.carrierOverride = "" } label: { Text(Copy.engineUseHomebrew()) }
+            if let offersDefault {
+                Button { setup.carrierOverride = "" } label: { Text(offersDefault == .embedded ? Copy.engineUseEmbedded() : Copy.engineUseHomebrew()) }
                     .buttonStyle(SecondaryCapsuleButtonStyle())
             }
             Button { choose() } label: { Text(Copy.engineUseAnother()) }

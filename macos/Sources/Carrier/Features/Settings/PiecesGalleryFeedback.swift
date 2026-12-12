@@ -12,6 +12,11 @@ struct PiecesGalleryFeedback: View {
                 GalleryState(.warning) { banner(.orange, copy: false, retry: true) }
                 GalleryState(.record) { banner(.red, copy: true, retry: false) }
             }
+            GalleryEntry("SkeletonRow", "SkeletonBar") {
+                GalleryState(.loading) {
+                    SettingsTabCard { ForEach(0..<2, id: \.self) { SkeletonRow(variant: $0).padding(.horizontal, Tokens.Space.s14) } }.frame(width: 420)
+                }
+            }
             GalleryEntry("EmptyStateView", "EmptyStateActionStyle") {
                 GalleryState(.empty) { EmptyStateView(icon: .archive, title: sample(.title), line: sample(.detail)).frame(width: 320, height: 210) }
                 GalleryState(.withActions) {
@@ -19,6 +24,12 @@ struct PiecesGalleryFeedback: View {
                 }
                 GalleryState(.withIcon) {
                     EmptyStateView(icon: .archive, title: sample(.title), line: sample(.detail), action: (sample(.action), {}), actionIcon: .plus, actionStyle: .accentGlass).frame(width: 320, height: 250)
+                }
+                GalleryState(.small) {
+                    EmptyStateView(icon: .archive, title: sample(.title), line: sample(.detail), action: (sample(.action), {}), compact: true).frame(width: 420)
+                }
+                GalleryState(.danger) {
+                    EmptyStateView(icon: .cloudOff, title: sample(.title), line: sample(.detail), compact: true, tint: .red).frame(width: 420)
                 }
             }
             GalleryEntry("LoadingStateView") {

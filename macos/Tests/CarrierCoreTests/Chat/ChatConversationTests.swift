@@ -337,7 +337,7 @@ private func call(_ id: Int, _ tool: String, _ arg: String = "", output: [String
         let event = try JSONDecoder().decode(ChatEvent.self, from: Data(#"{"id":1,"at":0,"kind":"notice","text":"words","code":"session.notice.\#(code)"}"#.utf8))
         return chatFeed([event], bundle: english.bundle, locale: english.locale).last
     }
-    let known: [(String, HostNotice)] = [
+    let known: [(String, SessionNotice)] = [
         ("conversationLost", .conversationLost), ("mcpNotStarted", .toolsUnavailable), ("mcpNotUsed", .toolsUnavailable), ("startedFromFetched", .olderStart),
         ("startedFromLocal", .olderStart), ("projectNotAdded", .projectNotAdded), ("actionsNotRun", .actionsNotRun), ("actionWentOn", .actionWentOn),
     ]
@@ -448,7 +448,7 @@ private func call(_ id: Int, _ tool: String, _ arg: String = "", output: [String
 @Test func theClientAsksEventsByCursorFromTheFixtureHost() async throws {
     let server = try FixtureServer(fixtures: fixtures)
     defer { server.stop() }
-    let host = SocketChatHost(socketPath: { server.chatSocketPath })
+    let host = SessionsClient(socketPath: { server.sessionsSocketPath })
     let finished = "c3d4e5f6-2a1b-4c8d-9e0f-1a2b3c4d5e03"
     let first = try await host.events(finished, after: 0, limit: 5)
     #expect(first.events.map(\.id) == [1, 2, 3, 4, 5] && first.cursor == 5)
@@ -474,7 +474,7 @@ private func call(_ id: Int, _ tool: String, _ arg: String = "", output: [String
 @Test func theFixtureHostRecordsAnAnswerAndRefusesOneThatIsNotPendingOrNotAChoice() async throws {
     let server = try FixtureServer(fixtures: fixtures)
     defer { server.stop() }
-    let host = SocketChatHost(socketPath: { server.chatSocketPath })
+    let host = SessionsClient(socketPath: { server.sessionsSocketPath })
     let waiting = "8a2e4b6d-1c3f-4d57-8e9a-0b1c2d3e4f02"
     await #expect(throws: ControlError.remote(Refusal(code: "session.approval.choiceUnknown", text: "That is not one of the choices"))) { try await host.answer(waiting, approval: "b1", choice: "maybe") }
     await #expect(throws: ControlError.remote(Refusal(code: "session.approval.notPending", text: "That approval is not pending: it is unknown or was already answered"))) { try await host.answer(waiting, approval: "zz", choice: "accept") }
@@ -486,7 +486,7 @@ private func call(_ id: Int, _ tool: String, _ arg: String = "", output: [String
 @Test func theLongConversationBehindTheFlagIsServedInPagesAndMakesAFeed() async throws {
     let server = try FixtureServer(fixtures: fixtures, longTranscript: true)
     defer { server.stop() }
-    let model = await ConversationModel(host: SocketChatHost(socketPath: { server.chatSocketPath }), sessionId: "5d1f7c3a-0b6e-4a52-9a1d-3c7e8b2f4a01")
+    let model = await ConversationModel(hosts: { _ in SessionsClient(socketPath: { server.sessionsSocketPath }) }, key: SessionKey(thisMac: "5d1f7c3a-0b6e-4a52-9a1d-3c7e8b2f4a01"))
     await model.poll()
     #expect(await model.cursor == 3500)
     // a message, the two calls as one row, an answer and the turn's end: four rows a round
@@ -496,12 +496,12 @@ private func call(_ id: Int, _ tool: String, _ arg: String = "", output: [String
 @Test func theConversationModelKnowsWhatTheAgentWaitsForFromTheHostsList() async throws {
     let server = try FixtureServer(fixtures: fixtures)
     defer { server.stop() }
-    let host = SocketChatHost(socketPath: { server.chatSocketPath })
+    let host = SessionsClient(socketPath: { server.sessionsSocketPath })
     // the fixture's session whose turn ended while a build runs, and one that waits for nothing
-    let building = await ConversationModel(host: host, sessionId: "9b8c7d6e-5f4a-4b3c-8d2e-1f0a9b8c7d07")
+    let building = await ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "9b8c7d6e-5f4a-4b3c-8d2e-1f0a9b8c7d07"))
     await building.poll()
     #expect(await building.background.map(\.name) == ["pnpm build", "pnpm test", "Review the diff"])
-    let idle = await ConversationModel(host: host, sessionId: "5d1f7c3a-0b6e-4a52-9a1d-3c7e8b2f4a01")
+    let idle = await ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "5d1f7c3a-0b6e-4a52-9a1d-3c7e8b2f4a01"))
     await idle.poll()
     #expect(await idle.background.isEmpty)
 }
@@ -509,15 +509,15 @@ private func call(_ id: Int, _ tool: String, _ arg: String = "", output: [String
 @Test func aPollOverTheSocketAsksTheHostForEventsAndForNoList() async throws {
     let server = try FixtureServer(fixtures: fixtures)
     defer { server.stop() }
-    let host = SocketChatHost(socketPath: { server.chatSocketPath })
+    let host = SessionsClient(socketPath: { server.sessionsSocketPath })
     // the fixture's session that waits for a build, and an archived one
     for id in ["9b8c7d6e-5f4a-4b3c-8d2e-1f0a9b8c7d07", "d4e5f6a7-3b2c-4d9e-8f1a-2b3c4d5e6f04"] {
-        let model = await ConversationModel(host: host, sessionId: id)
+        let model = await ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: id))
         await model.poll()
         await model.poll()
     }
-    #expect(server.chatRequests["list"] == nil && server.chatRequests["events"] == 4)
-    let archived = await ConversationModel(host: host, sessionId: "d4e5f6a7-3b2c-4d9e-8f1a-2b3c4d5e6f04")
+    #expect(server.sessionsRequests["list"] == nil && server.sessionsRequests["events"] == 4)
+    let archived = await ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "d4e5f6a7-3b2c-4d9e-8f1a-2b3c4d5e6f04"))
     await archived.poll()
     #expect(await archived.archived)
     #expect(await archived.live == false)
@@ -549,12 +549,11 @@ private func call(_ id: Int, _ tool: String, _ arg: String = "", output: [String
 @MainActor @Test func aTaskCanBeStoppedByItselfAndAnInterruptWithNoTurnStopsThemAll() async throws {
     let server = try FixtureServer(fixtures: fixtures)
     defer { server.stop() }
-    let host = SocketChatHost(socketPath: { server.chatSocketPath })
+    let host = SessionsClient(socketPath: { server.sessionsSocketPath })
     let session = "9b8c7d6e-5f4a-4b3c-8d2e-1f0a9b8c7d07"
-    #expect(try await host.capabilities().contains(.stopTask))
-    let model = ConversationModel(host: host, sessionId: session)
+    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: session))
     await model.poll()
-    #expect(model.canStopTask && model.background.count == 3)
+    #expect(model.background.count == 3)
     await model.stopTask("b2")
     await model.poll()
     #expect(model.background.map(\.id) == ["b1", "b3"] && model.refusal == nil)
@@ -569,7 +568,7 @@ private func call(_ id: Int, _ tool: String, _ arg: String = "", output: [String
 
 // MARK: the model
 
-private final class ScriptedHost: ChatHost, @unchecked Sendable {
+private final class ScriptedHost: SessionsHost, @unchecked Sendable {
     var events: [ChatEvent] = []
     var streaming = ""
     var failing: Error?
@@ -585,14 +584,12 @@ private final class ScriptedHost: ChatHost, @unchecked Sendable {
     var refusing: ControlError?
     var sent: [String] = []
     var resumed = 0
-    var preparation: ChatSession.Preparation?
+    var preparation: SessionRecord.Preparation?
     var progress: String?
     var retried = 0
     var cancelled = 0
     var refusePreparation: ControlError?
     var cancelPlan: SessionPlan? = SessionPlan(agent: "claude", folder: "/x", text: "hello")
-    /// What the hello of the host lists; a host that predates `stopTask` leaves it out.
-    var capabilities: Set<ControlClient.Capability> = [.stopTask]
     var forks: [Int] = []
     var refusingFork: ControlError?
     func fork(_ id: String, at eventId: Int) async throws -> String {
@@ -605,7 +602,7 @@ private final class ScriptedHost: ChatHost, @unchecked Sendable {
     /// The tasks `stopTask` refuses, by id, when the others stop.
     var refusingTasks: [String: ControlError] = [:]
     /// The state the host reports with its events; nil leaves the model's as it was (idle).
-    var state: ChatSession.State?
+    var state: SessionRecord.State?
     /// Whether the host says a turn is open with its events; nil is an older host that does not say.
     var turn: Bool?
     /// The folder the summary of `events` says the session works from.
@@ -635,11 +632,11 @@ private final class ScriptedHost: ChatHost, @unchecked Sendable {
     func fetch(_ folder: String, ifStale: Bool) async throws -> WorkspaceInfo { WorkspaceInfo(folder: folder, git: false) }
     func suggestName(_ folder: String) async throws -> String { "" }
     func checkName(_ folder: String, _ name: String) async throws -> NameCheck { NameCheck(valid: true, free: true) }
-    func list(archived: Bool) async throws -> [ChatSession] {
+    func list(archived: Bool) async throws -> [SessionRecord] {
         listed.append(archived)
         guard archived == archivedSession else { return [] }
         let json = #"{"id":"s","agent":"claude","harness":"claude","folder":"/x","state":"idle","createdAt":1,"lastActiveAt":1,"archived":\#(archived),"live":\#(live && archived == false)}"#
-        return [try JSONDecoder().decode(ChatSession.self, from: Data(json.utf8))]
+        return [try JSONDecoder().decode(SessionRecord.self, from: Data(json.utf8))]
     }
     /// What the summary of an `events` reply says of the session, when the host does: as it is, an archived session that was resumed says `live`.
     private var facts: SessionFacts? {
@@ -655,7 +652,6 @@ private final class ScriptedHost: ChatHost, @unchecked Sendable {
     func setOption(_ id: String, option: String, value: String) async throws {}
     func archive(_ id: String, _ archived: Bool) async throws {}
     func delete(_ id: String) async throws {}
-    func capabilities() async throws -> Set<ControlClient.Capability> { capabilities }
     func stopTask(_ id: String, task: String) async throws {
         stopped.append("\(id) \(task)")
         if let refusingStopTask { throw refusingStopTask }
@@ -688,7 +684,7 @@ private func say(_ id: Int) -> ChatEvent { ChatEvent(id: id, at: id, kind: "assi
 @MainActor @Test func thePollAsksByCursorInPagesOfAtMost200AndStopsAtANonFullPage() async {
     let host = ScriptedHost()
     host.events = (1...450).map(say)
-    let model = ConversationModel(host: host, sessionId: "s", log: { _ in })
+    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in })
     await model.poll()
     #expect(host.asked.map(\.after) == [0, 200, 400] && host.asked.allSatisfy { $0.limit == 200 })
     #expect(model.cursor == 450 && model.rows.count == 450 && model.loaded)
@@ -709,7 +705,7 @@ private func say(_ id: Int) -> ChatEvent { ChatEvent(id: id, at: id, kind: "assi
     host.state = .idle
     host.live = false
     host.baseFolder = "/projects/gone"
-    let model = ConversationModel(host: host, sessionId: "s", log: { _ in }, folderExists: { $0 != "/projects/gone" })
+    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in }, folderExists: { $0 != "/projects/gone" })
     await model.poll()
     #expect(model.folderGone)
     model.draft = "hello"
@@ -720,12 +716,22 @@ private func say(_ id: Int) -> ChatEvent { ChatEvent(id: id, at: id, kind: "assi
     #expect(folderGoneNotice(bundle: english.bundle, locale: english.locale).title.contains("folder was deleted"))
 }
 
+@MainActor @Test func aSessionOfAnotherHostIsNeverJudgedByThisMacsDisk() async {
+    let host = ScriptedHost()
+    host.state = .idle
+    host.baseFolder = "/Users/someone-else/project"
+    // the path is not on this Mac, and that says nothing about the host the session lives on
+    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(host: "2F4C1A9E-0000-4000-8000-000000000001", id: "s"), log: { _ in }, folderExists: { _ in false })
+    await model.poll()
+    #expect(model.folderGone == false)
+}
+
 @MainActor @Test func theFolderNoticeIsOnlyForAnIdleSessionWhoseFolderIsReallyGone() async {
     func read(_ prepare: (ScriptedHost) -> Void, exists: Bool = false) async -> Bool {
         let host = ScriptedHost()
         host.baseFolder = "/projects/gone"
         prepare(host)
-        let model = ConversationModel(host: host, sessionId: "s", log: { _ in }, folderExists: { _ in exists })
+        let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in }, folderExists: { _ in exists })
         await model.poll()
         return model.folderGone
     }
@@ -745,7 +751,7 @@ private func say(_ id: Int) -> ChatEvent { ChatEvent(id: id, at: id, kind: "assi
     let host = ScriptedHost()
     host.state = .idle
     host.baseFolder = "/projects/app"
-    let model = ConversationModel(host: host, sessionId: "s", log: { _ in }, folderExists: { _ in true })
+    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in }, folderExists: { _ in true })
     await model.poll()
     model.draft = "hello"
     await model.submit()
@@ -756,7 +762,7 @@ private func say(_ id: Int) -> ChatEvent { ChatEvent(id: id, at: id, kind: "assi
     let host = ScriptedHost()
     host.events = [ChatEvent(id: 1, at: 1, kind: "user", text: "hi")]
     host.streaming = "Hel"
-    let model = ConversationModel(host: host, sessionId: "s", log: { _ in })
+    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in })
     await model.poll()
     #expect(texts(model.rows) == ["user: hi", "agent…: Hel"])
     host.streaming = "Hello there"
@@ -772,12 +778,12 @@ private func say(_ id: Int) -> ChatEvent { ChatEvent(id: id, at: id, kind: "assi
     let host = ScriptedHost()
     host.events = [say(1)]
     var logged: [String] = []
-    let model = ConversationModel(host: host, sessionId: "s", log: { logged.append($0) })
+    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { logged.append($0) })
     await model.poll()
     host.failing = ControlError.closed
     await model.poll()
     await model.poll()
-    #expect(model.failure == "The chat host is not answering" && model.rows.count == 1 && logged.count == 1)
+    #expect(model.failure == "The sessions service is not answering" && model.rows.count == 1 && logged.count == 1)
     host.failing = nil
     host.events.append(say(2))
     await model.poll()
@@ -791,7 +797,7 @@ private func say(_ id: Int) -> ChatEvent { ChatEvent(id: id, at: id, kind: "assi
     func record(viewing: Viewing, host: ScriptedHost, rounds: Int, between: @MainActor @escaping (Int) -> Void = { _ in }) async -> [Double] {
         var seconds: [Double] = []
         let model = ConversationModel(
-            host: host, sessionId: "s", sleep: { duration in
+            hosts: { _ in host }, key: SessionKey(thisMac: "s"), sleep: { duration in
                 seconds.append(Double(duration.components.seconds) + Double(duration.components.attoseconds) / 1e18)
                 if seconds.count == rounds { throw CancellationError() }
                 between(seconds.count)
@@ -838,7 +844,7 @@ private func say(_ id: Int) -> ChatEvent { ChatEvent(id: id, at: id, kind: "assi
     viewing.update(appActive: true, windowShown: true, asleep: false, lowPower: false, pace: PollPace())
     var seconds: [Double] = []
     let model = ConversationModel(
-        host: host, sessionId: "s", sleep: { duration in
+        hosts: { _ in host }, key: SessionKey(thisMac: "s"), sleep: { duration in
             seconds.append(Double(duration.components.seconds) + Double(duration.components.attoseconds) / 1e18)
             if seconds.count == 3 { host.failing = nil }
             if seconds.count == 5 { throw CancellationError() }
@@ -863,7 +869,7 @@ private func say(_ id: Int) -> ChatEvent { ChatEvent(id: id, at: id, kind: "assi
 @MainActor @Test func cancellingRunEndsItAtOnceEvenInTheLongWaitOfAHiddenWindow() async {
     let host = ScriptedHost()
     // not told it is on screen, it is hidden: the wait is the pause of 30 seconds, in the model's own nap
-    let model = ConversationModel(host: host, sessionId: "s", log: { _ in }, viewing: Viewing())
+    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in }, viewing: Viewing())
     let running = Task { await model.run() }
     while host.asked.isEmpty { await Task.yield() }
     try? await Task.sleep(for: .milliseconds(50))
@@ -876,7 +882,7 @@ private func say(_ id: Int) -> ChatEvent { ChatEvent(id: id, at: id, kind: "assi
 
 @MainActor @Test func aSendCutsTheWaitOfAnIdleSessionShortSoTheTurnIsReadAtOnce() async {
     let host = ScriptedHost()
-    let model = ConversationModel(host: host, sessionId: "s", log: { _ in }, viewing: Viewing())
+    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in }, viewing: Viewing())
     #expect(model.nap.wakes == 0)
     model.draft = "hello"
     await model.submit()
@@ -887,7 +893,7 @@ private func say(_ id: Int) -> ChatEvent { ChatEvent(id: id, at: id, kind: "assi
     let host = ScriptedHost()
     let viewing = Viewing()
     let pace = PollPace()
-    let model = ConversationModel(host: host, sessionId: "s", sleep: { _ in try await Task.sleep(for: .seconds(3600)) }, log: { _ in }, viewing: viewing)
+    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), sleep: { _ in try await Task.sleep(for: .seconds(3600)) }, log: { _ in }, viewing: viewing)
     // not running: nobody watches, so nobody wakes it
     viewing.update(appActive: true, windowShown: true, asleep: false, lowPower: false, pace: pace)
     #expect(model.nap.wakes == 0)
@@ -914,7 +920,7 @@ private func say(_ id: Int) -> ChatEvent { ChatEvent(id: id, at: id, kind: "assi
     let host = ScriptedHost()
     host.background = [BackgroundTask(id: "b", kind: "local_bash", description: "pnpm build")]
     host.events = [ChatEvent(id: 1, at: 1, kind: "user", text: "hi")]
-    let model = ConversationModel(host: host, sessionId: "s", log: { _ in })
+    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in })
     await model.poll()
     await model.poll()
     #expect(host.listed.isEmpty)
@@ -930,7 +936,7 @@ private func say(_ id: Int) -> ChatEvent { ChatEvent(id: id, at: id, kind: "assi
     let host = ScriptedHost()
     host.archivedSession = true
     host.events = [ChatEvent(id: 1, at: 1, kind: "user", text: "hi")]
-    let model = ConversationModel(host: host, sessionId: "s", log: { _ in })
+    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in })
     await model.poll()
     #expect(host.listed.isEmpty && model.archived && model.live == false && model.agent == "claude" && model.background.isEmpty)
 }
@@ -942,7 +948,7 @@ private func say(_ id: Int) -> ChatEvent { ChatEvent(id: id, at: id, kind: "assi
     host.live = true
     host.background = [BackgroundTask(id: "b", kind: "local_bash", description: "pnpm build")]
     host.events = [ChatEvent(id: 1, at: 1, kind: "user", text: "hi")]
-    let model = ConversationModel(host: host, sessionId: "s", log: { _ in })
+    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in })
     await model.poll()
     #expect(host.listed.isEmpty && model.archived && model.live == false && model.background.isEmpty && model.asleep == false)
 }
@@ -951,11 +957,11 @@ private func say(_ id: Int) -> ChatEvent { ChatEvent(id: id, at: id, kind: "assi
     let host = ScriptedHost()
     host.live = false
     host.events = [ChatEvent(id: 1, at: 1, kind: "user", text: "hi")]
-    let closed = ConversationModel(host: host, sessionId: "s", log: { _ in })
+    let closed = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in })
     await closed.poll()
     #expect(closed.asleep)
     host.state = .preparing
-    let preparing = ConversationModel(host: host, sessionId: "s", log: { _ in })
+    let preparing = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in })
     await preparing.poll()
     #expect(preparing.asleep == false && host.listed.isEmpty)
 }
@@ -968,11 +974,11 @@ private let review = BackgroundTask(id: "a1", kind: "local_agent", description: 
     let host = ScriptedHost()
     host.events = [ChatEvent(id: 1, at: 1, kind: "user", text: "hi")]
     host.background = [build]
-    let model = ConversationModel(host: host, sessionId: "s", log: { _ in })
+    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in })
     await model.poll()
     // one process: it runs, and each row has its Stop
     let one = model.processesCard
-    #expect(one?.running.map(\.id) == ["p1"] && one?.canStop == true && one?.counts == BackgroundCounts(running: 1, finished: 0))
+    #expect(one?.running.map(\.id) == ["p1"] && one?.counts == BackgroundCounts(running: 1, finished: 0))
     #expect(one?.spoken(bundle: english.bundle, locale: english.locale) == "Processes, 1 running, 0 ended")
     // several: the line has Stop all
     host.background = [build, watch]
@@ -1009,7 +1015,7 @@ private let strayProcess = BackgroundTask(id: "b3", kind: "local_bash", descript
     host.events = scopedEvents
     host.state = .working
     host.background = [mainProcess, subagentProcess, strayProcess]
-    let model = ConversationModel(host: host, sessionId: "s", log: { _ in })
+    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in })
     await model.poll()
     // the conversation: the main agent's subagent and processes (a process whose launcher is no subagent the events show is its own), none of the nested ones
     #expect(model.subagents.subagents.map(\.id) == ["s1"])
@@ -1032,7 +1038,7 @@ private let strayProcess = BackgroundTask(id: "b3", kind: "local_bash", descript
     let host = ScriptedHost()
     host.events = [ChatEvent(id: 1, at: 1, kind: "user", text: "hi"), ChatEvent(id: 2, at: 2, kind: "process", text: "swift build", taskId: "p1", state: "stopped", ms: 5, taskType: "local_bash")]
     host.background = [mainProcess]
-    let model = ConversationModel(host: host, sessionId: "s", log: { _ in })
+    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in })
     await model.poll()
     #expect(model.busy == false && model.working == false)
     #expect(model.processesCard?.counts == BackgroundCounts(running: 1, finished: 1))
@@ -1050,7 +1056,7 @@ private let strayProcess = BackgroundTask(id: "b3", kind: "local_bash", descript
     let host = ScriptedHost()
     host.events = scopedEvents + [ChatEvent(id: 7, at: 1_600, kind: "task", callId: "s1", taskId: "t-s1", state: "completed", ms: 400)]
     host.background = [mainProcess]
-    let model = ConversationModel(host: host, sessionId: "s", log: { _ in })
+    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in })
     await model.poll()
     // a process event is not drawn in the conversation
     #expect(model.rows.allSatisfy { if case .tools(_, let group) = $0 { group.calls.isEmpty } else { true } })
@@ -1073,29 +1079,18 @@ private let strayProcess = BackgroundTask(id: "b3", kind: "local_bash", descript
     let host = ScriptedHost()
     host.events = scopedEvents + [ChatEvent(id: 7, at: 1_600, kind: "task", text: "Second", callId: "s2", taskId: "t-s2", state: "started", agentType: "Explore")]
     host.state = .working
-    let model = ConversationModel(host: host, sessionId: "s", log: { _ in })
+    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in })
     await model.poll()
-    #expect(model.subagents.hostStops)
     await model.stopSubagents()
     // the main agent's two, not the one s1 launched, and no interrupt
     #expect(host.stopped == ["s t-s1", "s t-s2"] && host.interrupts == 0)
-}
-
-@MainActor @Test func aHostWithoutStopTaskGetsTheProcessesCardWithNoStop() async {
-    let host = ScriptedHost()
-    host.capabilities = []
-    host.events = [ChatEvent(id: 1, at: 1, kind: "user", text: "hi")]
-    host.background = [build, watch]
-    let model = ConversationModel(host: host, sessionId: "s", log: { _ in })
-    await model.poll()
-    #expect(model.processesCard?.canStop == false && model.processesCard?.running.count == 2)
 }
 
 @MainActor @Test func stopOnARowStopsThatProcessAndStopAllStopsEachOfThemWithoutAnInterrupt() async {
     let host = ScriptedHost()
     host.events = [ChatEvent(id: 1, at: 1, kind: "user", text: "hi")]
     host.background = [build, watch, review]
-    let model = ConversationModel(host: host, sessionId: "s", log: { _ in })
+    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in })
     await model.poll()
     await model.stopTask("p2")
     #expect(host.stopped == ["s p2"])
@@ -1109,7 +1104,7 @@ private let strayProcess = BackgroundTask(id: "b3", kind: "local_bash", descript
     host.events = [ChatEvent(id: 1, at: 1, kind: "user", text: "hi")]
     host.background = [build, watch]
     host.refusingTasks["p1"] = ControlError.remote(Refusal(code: "session.task.notRunning", text: "That task is not running"))
-    let model = ConversationModel(host: host, sessionId: "s", log: { _ in })
+    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in })
     await model.poll()
     await model.stopProcesses()
     // the first is refused and the second stops: the second's success does not take the banner of the first away
@@ -1124,7 +1119,7 @@ private let strayProcess = BackgroundTask(id: "b3", kind: "local_bash", descript
     let host = ScriptedHost()
     host.summaryHasLive = false
     host.events = [ChatEvent(id: 1, at: 1, kind: "user", text: "hi")]
-    let model = ConversationModel(host: host, sessionId: "s", log: { _ in })
+    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in })
     await model.poll()
     #expect(host.listed == [false] && model.live && model.agent == "claude")
     host.archivedSession = true
@@ -1136,7 +1131,7 @@ private let strayProcess = BackgroundTask(id: "b3", kind: "local_bash", descript
     let host = ScriptedHost()
     host.live = false
     host.events = try golden("stopped").events
-    let model = ConversationModel(host: host, sessionId: "s", log: { _ in })
+    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in })
     await model.poll()
     #expect(model.live == false && model.agent == "claude")
     await model.continueTurn()
@@ -1151,7 +1146,7 @@ private let strayProcess = BackgroundTask(id: "b3", kind: "local_bash", descript
     host.live = false
     host.refusing = .remote(.words("Claude is not logged in; run \"claude\" once to log in"))
     host.events = [ChatEvent(id: 1, at: 1, kind: "user", text: "hello")]
-    let model = ConversationModel(host: host, sessionId: "s", log: { _ in })
+    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in })
     await model.poll()
     model.draft = "hello again"
     await model.submit()
@@ -1252,7 +1247,7 @@ private func actionStep(_ id: Int, _ name: String, _ when: String, _ status: Str
     let host = ScriptedHost()
     host.preparation = .running
     host.events = [step(1, "agent", "done"), step(2, "message", "done"), say(3), step(4, "worktree", "running")]
-    let model = ConversationModel(host: host, sessionId: "s", log: { _ in })
+    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in })
     await model.poll()
     #expect(model.steps.map(\.line) == ["Making the worktree…"])
     host.events += [step(5, "worktree", "done"), actionStep(6, "Install", "newWorktree", "running")]
@@ -1270,7 +1265,7 @@ private func actionStep(_ id: Int, _ name: String, _ when: String, _ status: Str
 
 @MainActor @Test func theModelKeepsTheStepsWhileTheHostPreparesAndDropsThemWhenTheAgentAnswers() async {
     let host = ScriptedHost()
-    let model = ConversationModel(host: host, sessionId: "s", log: { _ in })
+    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in })
     host.preparation = .running
     host.state = .preparing
     host.progress = "Receiving objects: 10%"
@@ -1290,7 +1285,7 @@ private func actionStep(_ id: Int, _ name: String, _ when: String, _ status: Str
 
 @MainActor @Test func theFirstMessageShowsUntilTheHostRecordsItSoAFailedStepKeepsTheText() async {
     let host = ScriptedHost()
-    let model = ConversationModel(host: host, sessionId: "s", log: { _ in })
+    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in })
     model.show(firstMessage: "hello")
     #expect(model.rows == [.user(id: "first-message", text: "hello")])
     host.preparation = .failed
@@ -1306,7 +1301,7 @@ private func actionStep(_ id: Int, _ name: String, _ when: String, _ status: Str
     let host = ScriptedHost()
     host.preparation = .failed
     host.events = [step(1, "agent", "failed", "claude is not logged in")]
-    let model = ConversationModel(host: host, sessionId: "s", log: { _ in })
+    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in })
     await model.poll()
     #expect(model.preparation == .failed && model.steps.map(\.status) == [.failed])
     host.events.append(step(2, "agent", "running"))
@@ -1319,7 +1314,7 @@ private func actionStep(_ id: Int, _ name: String, _ when: String, _ status: Str
     let host = ScriptedHost()
     host.preparation = .running
     host.refusePreparation = .remote(.words("This session is not in a failed preparation, so there is nothing to try again"))
-    let model = ConversationModel(host: host, sessionId: "s", log: { _ in })
+    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in })
     await model.poll()
     await model.retryPreparation()
     #expect(model.preparationRefusal == "This session is not in a failed preparation, so there is nothing to try again" && model.preparation == .running)
@@ -1332,7 +1327,7 @@ private func actionStep(_ id: Int, _ name: String, _ when: String, _ status: Str
     let host = ScriptedHost()
     host.preparation = .running
     host.cancelPlan = nil
-    let model = ConversationModel(host: host, sessionId: "s", log: { _ in })
+    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in })
     #expect(await model.cancelPreparation() == nil)
     #expect(host.cancelled == 1 && model.preparationRefusal == nil)
 }
@@ -1341,7 +1336,7 @@ private func actionStep(_ id: Int, _ name: String, _ when: String, _ status: Str
     let host = ScriptedHost()
     host.preparation = .running
     host.cancelPlan = SessionPlan(agent: "claude", folder: "/w/api", branch: "feat/x", text: "build it")
-    let model = ConversationModel(host: host, sessionId: "s", log: { _ in })
+    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in })
     let plan = await model.cancelPreparation()
     #expect(host.cancelled == 1 && plan == host.cancelPlan && model.preparationRefusal == nil)
 }
@@ -1352,7 +1347,7 @@ private func actionStep(_ id: Int, _ name: String, _ when: String, _ status: Str
 @MainActor private func scrolls(follows: Bool, atEnd: Bool) async -> Int {
     let host = ScriptedHost()
     host.events = [say(1)]
-    let model = ConversationModel(host: host, sessionId: "s", log: { _ in })
+    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in })
     await model.poll()
     (model.followsOutput, model.atEnd) = (follows, atEnd)
     let before = model.scrolls
@@ -1377,7 +1372,7 @@ private func actionStep(_ id: Int, _ name: String, _ when: String, _ status: Str
 @MainActor @Test func aPollThatBringsNothingNewDoesNotScroll() async {
     let host = ScriptedHost()
     host.events = [say(1)]
-    let model = ConversationModel(host: host, sessionId: "s", log: { _ in })
+    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in })
     await model.poll()
     let before = model.scrolls
     await model.poll()
@@ -1387,7 +1382,7 @@ private func actionStep(_ id: Int, _ name: String, _ when: String, _ status: Str
 @MainActor @Test func theTextBeingWrittenCountsAsNewOutput() async {
     let host = ScriptedHost()
     host.events = [say(1)]
-    let model = ConversationModel(host: host, sessionId: "s", log: { _ in })
+    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in })
     await model.poll()
     let before = model.scrolls
     host.streaming = "Hel"
@@ -1399,7 +1394,7 @@ private func actionStep(_ id: Int, _ name: String, _ when: String, _ status: Str
     let host = ScriptedHost()
     host.events = [ChatEvent(id: 1, at: 1_000, kind: "user", text: "hi"), ChatEvent(id: 2, at: 2_000, kind: "assistant", text: "hello"), ChatEvent(id: 3, at: 3_000, kind: "turn_end")]
     host.streaming = "more"
-    let model = ConversationModel(host: host, sessionId: "s", log: { _ in })
+    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in })
     await model.poll()
     #expect(model.times == ["e1": 1_000, "e2": 2_000, "e3": 3_000])  // a turn that ended has its time too: a `/clear`'s cut is its row
     #expect(model.times["streaming"] == nil)
@@ -1624,7 +1619,7 @@ private func compact(_ id: Int, trigger: String? = "manual", before: Double? = n
 @MainActor @Test func aHostThatSendsNoReasoningLeavesTheConversationAsItWas() async {
     let host = ScriptedHost()
     host.events = [ChatEvent(id: 1, at: 1, kind: "user", text: "go"), ChatEvent(id: 2, at: 2, kind: "assistant", text: "done")]
-    let model = ConversationModel(host: host, sessionId: "s", log: { _ in })
+    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in })
     await model.poll()
     #expect(texts(model.rows) == ["user: go", "agent: done"] && model.failure == nil)
 }
@@ -1638,25 +1633,23 @@ private final class Asked: @unchecked Sendable {
     }
 }
 
-/// The `events` request a host that lists `capabilities` got.
-private func eventsRequest(capabilities: [String]) async throws -> String {
+/// The `events` request a host got.
+private func eventsRequest() async throws -> String {
     let asked = Asked()
-    let listed = capabilities.map { "\"\($0)\"" }.joined(separator: ",")
     let server = TestServer { connection in
-        connection.send("{\"event\":\"hello\",\"protocol\":1,\"pid\":0,\"startedAt\":0,\"capabilities\":[\(listed)]}\n")
+        connection.send("{\"event\":\"hello\",\"protocol\":1,\"pid\":0,\"startedAt\":0}\n")
         guard let line = connection.readLine() else { return }
         asked.value = line
         connection.send("{\"id\":1,\"ok\":true,\"data\":{\"events\":[],\"cursor\":0,\"streaming\":\"\"}}\n")
     }
     defer { server.stop() }
-    let host = SocketChatHost(socketPath: { server.path })
+    let host = SessionsClient(socketPath: { server.path })
     _ = try await host.events(UUID().uuidString, after: 0, limit: 50)
     return asked.value
 }
 
-@Test func theAppAsksForReasoningOnlyOfAHostThatListsIt() async throws {
-    #expect(try await eventsRequest(capabilities: ["events", "reasoning"]).contains("\"reasoning\":true"))
-    #expect(try await eventsRequest(capabilities: ["events"]).contains("reasoning") == false)
+@Test func theAppAsksForReasoning() async throws {
+    #expect(try await eventsRequest().contains("\"reasoning\":true"))
 }
 
 @Test func hiddenShowsNoToolRowsAndTheOthersStay() {
@@ -1757,9 +1750,9 @@ private func answered(_ json: String) throws -> ChatEvent { try JSONDecoder().de
 }
 
 @Test func aRequestThatTimedOutIsNotSaidToBeSomethingTheHostSentThatWasNotUnderstood() {
-    #expect(ConversationModel.words(ControlError.timeout) == "The chat host took too long to answer")
-    #expect(ConversationModel.words(ControlError.badLine) == "The chat host sent something that was not understood")
-    #expect(ConversationModel.words(ControlError.closed) == "The chat host is not answering")
+    #expect(ConversationModel.words(ControlError.timeout) == "The sessions service took too long to answer")
+    #expect(ConversationModel.words(ControlError.badLine) == "The sessions service sent something that was not understood")
+    #expect(ConversationModel.words(ControlError.closed) == "The sessions service is not answering")
 }
 
 @Test func aTableOfPipesIsOneBlockWithItsAlignmentsAndItsRowsCompleted() {
@@ -2052,7 +2045,7 @@ private func task(_ id: Int, _ at: Int, _ call: String, _ state: String, text: S
 @Test func theFixtureHostServesThreeParallelSubagentsOneEndingAfterTheTurnAndOneThatNeverEnds() async throws {
     let server = try FixtureServer(fixtures: fixtures)
     defer { server.stop() }
-    let host = SocketChatHost(socketPath: { server.chatSocketPath })
+    let host = SessionsClient(socketPath: { server.sessionsSocketPath })
     let session = "a7b8c9d0-6e5f-4a21-9c4d-5e6f7a8b9c07"
     let reply = try await host.events(session, after: 0, limit: 200)
     let rows = chatFeed(reply.events, bundle: english.bundle, locale: english.locale)
@@ -2187,7 +2180,7 @@ private func flow(_ work: SubagentWork?) -> [String] {
     let host = ScriptedHost()
     host.state = .working
     host.events = Array(subagentTurn[..<6])
-    let model = ConversationModel(host: host, sessionId: "s", log: { _ in })
+    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in })
     await model.poll()
     #expect(model.openSubagent == nil)
     model.show(subagent: "c1")
@@ -2203,14 +2196,14 @@ private func flow(_ work: SubagentWork?) -> [String] {
 
 // MARK: stopping a subagent
 
-@Test func aRunningSubagentsHeaderOffersStopOnlyWhileItRunsAndOnlyAHostThatListsItAndATaskToStopIt() {
-    func header(_ state: SubagentStatus, task: String? = "t1", host: Bool = true, epic: String? = nil) -> SubagentHeader {
-        SubagentHeader(title: "T", type: "Explore", state: state, startedAt: 0, durationMs: nil, epic: epic, taskId: task, hostStops: host)
+@Test func aRunningSubagentsHeaderOffersStopOnlyWhileItRunsAndATaskToStopIt() {
+    func header(_ state: SubagentStatus, task: String? = "t1", epic: String? = nil) -> SubagentHeader {
+        SubagentHeader(title: "T", type: "Explore", state: state, startedAt: 0, durationMs: nil, epic: epic, taskId: task)
     }
     #expect(header(.running).canStop)
     #expect(header(.running, epic: "Epic").canStop == false)
     for ended in [SubagentStatus.completed, .failed, .stopped] { #expect(header(ended).canStop == false) }
-    #expect(header(.running, host: false).canStop == false && header(.running, task: nil).canStop == false)
+    #expect(header(.running, task: nil).canStop == false)
     #expect(subagentWork(in: subagentTurn, call: "c1", bundle: english.bundle, locale: english.locale)?.header.taskId == "t1")
 }
 
@@ -2218,7 +2211,7 @@ private func flow(_ work: SubagentWork?) -> [String] {
     let host = ScriptedHost()
     host.state = .working
     host.events = Array(subagentTurn[..<6])
-    let model = ConversationModel(host: host, sessionId: "s", log: { _ in })
+    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in })
     await model.poll()
     model.show(subagent: "c1")
     #expect(model.openSubagent?.header.canStop == true)
@@ -2235,37 +2228,23 @@ private func flow(_ work: SubagentWork?) -> [String] {
     #expect(host.stopped == ["s t1"], "an ended subagent is not asked to stop again")
 }
 
-@MainActor @Test func aHostThatDoesNotListStopTaskGetsNoStopAndNoRequest() async {
-    let host = ScriptedHost()
-    host.state = .working
-    host.capabilities = [.interrupt, .send, .events]
-    host.events = Array(subagentTurn[..<6])
-    let model = ConversationModel(host: host, sessionId: "s", log: { _ in })
-    await model.poll()
-    model.show(subagent: "c1")
-    #expect(model.openSubagent?.header.state == .running && model.openSubagent?.header.canStop == false)
-    await model.stopOpenSubagent()
-    #expect(host.stopped.isEmpty)
-}
-
 @MainActor @Test func aRefusedStopLeavesTheViewAsItWasAndTheNextPollTellsHowItStands() async {
     let host = ScriptedHost()
     host.state = .working
     host.events = Array(subagentTurn[..<6])
     host.refusingStopTask = .remote(.words("That subagent is not running"))
-    let model = ConversationModel(host: host, sessionId: "s", log: { _ in })
+    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in })
     await model.poll()
     model.show(subagent: "c1")
     await model.stopOpenSubagent()
     #expect(host.stopped == ["s t1"] && model.openSubagent?.header.state == .running && model.refusal == nil)
 }
 
-@Test func theFixtureHostListsStopTaskAndStopsARunningSubagentOnlyOnce() async throws {
+@Test func theFixtureHostStopsARunningSubagentOnlyOnce() async throws {
     let server = try FixtureServer(fixtures: fixtures)
     defer { server.stop() }
-    let host = SocketChatHost(socketPath: { server.chatSocketPath })
+    let host = SessionsClient(socketPath: { server.sessionsSocketPath })
     let id = "a7b8c9d0-6e5f-4a21-9c4d-5e6f7a8b9c07"
-    #expect(try await host.capabilities().contains(.stopTask))
     await #expect(throws: ControlError.remote(Refusal(code: "session.task.notRunning", text: "That task is not running"))) { try await host.stopTask(id, task: "t2") } // finished
     await #expect(throws: ControlError.remote(Refusal(code: "session.task.notRunning", text: "That task is not running"))) { try await host.stopTask(id, task: "nope") }
     try await host.stopTask(id, task: "t3")
@@ -2277,7 +2256,7 @@ private func flow(_ work: SubagentWork?) -> [String] {
 @Test func theFixtureHostServesTheSubagentViewWithItsBriefItsThoughtItsMessageAndItsNestedSubagent() async throws {
     let events = try golden("subagents").events
     let work = subagentWork(in: events, call: "a1", bundle: english.bundle, locale: english.locale)
-    #expect(work?.header.title == "Find subagent code in chat host" && work?.header.state == .completed)
+    #expect(work?.header.title == "Find subagent code in sessions service" && work?.header.state == .completed)
     #expect(work?.brief?.hasPrefix("Read the chat adapter in src/chat/claude.ts") == true && work?.brief?.contains("\nReport file paths") == true)
     #expect(flow(work) == [
         "tools: Explored | 1 search | ", "message: translate() never reads parent_tool_use_id.",
@@ -2355,7 +2334,7 @@ private func launched(_ call: String, at: Int, id: Int) -> [ChatEvent] {
     let host = ScriptedHost()
     host.events = launched("a1", at: 10, id: 1) + [ChatEvent(id: 3, at: 60, kind: "turn_end", outcome: "ok")]
     host.state = .working
-    let model = ConversationModel(host: host, sessionId: "s", log: { _ in })
+    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in })
     await model.poll()
     #expect(group(model.rows).subagents.map(\.status) == [.running])
     // no new event, only the state: the feed is drawn again
@@ -2368,21 +2347,11 @@ private func launched(_ call: String, at: Int, id: Int) -> [ChatEvent] {
     let host = ScriptedHost()
     host.state = .working
     host.events = launched("a1", at: 10, id: 1) + launched("a2", at: 20, id: 3) + launched("a3", at: 30, id: 5) + [task(7, 40, "a3", "completed")]
-    let model = ConversationModel(host: host, sessionId: "s", log: { _ in })
+    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in })
     await model.poll()
     await model.stop()
     #expect(host.interrupts == 1)
-    #expect(host.stopped == ["s t-a1", "s t-a2"])
-    // a host that cannot stop a subagent only gets the interrupt
-    let older = ScriptedHost()
-    older.capabilities = [.interrupt, .send, .events]
-    older.state = .working
-    older.events = launched("a1", at: 10, id: 1)
-    let other = ConversationModel(host: older, sessionId: "s", log: { _ in })
-    await other.poll()
-    await other.stop()
-    #expect(older.interrupts == 1 && older.stopped.isEmpty)
-}
+    #expect(host.stopped == ["s t-a1", "s t-a2"])}
 
 @Test func theEverythingGoldenHasEveryKindOfRowAndTheQuestionGoldenAsksTwoQuestions() throws {
     let all = try golden("everything")
@@ -2404,7 +2373,7 @@ private final class Flag: @unchecked Sendable { var raised = false }
 @MainActor private func modelOfALongSession() async -> (model: ConversationModel, host: ScriptedHost) {
     let host = ScriptedHost()
     host.events = longChatEvents(rounds: 715)
-    let model = ConversationModel(host: host, sessionId: "s", log: { _ in })
+    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in })
     await model.poll()
     return (model, host)
 }
@@ -2440,7 +2409,7 @@ private final class Flag: @unchecked Sendable { var raised = false }
     let host = ScriptedHost()
     let (gate, open) = AsyncStream<Void>.makeStream()
     host.hold = { for await _ in gate {} }
-    let model = ConversationModel(host: host, sessionId: "s", log: { _ in })
+    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in })
     // the round `run()` starts, held inside `events` with the cursor at 0
     let first = Task { await model.poll() }
     while host.asked.isEmpty { await Task.yield() }
@@ -2457,7 +2426,7 @@ private final class Flag: @unchecked Sendable { var raised = false }
 @MainActor @Test func aReplyBehindTheCursorNeitherMovesItBackNorAddsOldEvents() async {
     let host = ScriptedHost()
     host.events = (1...3).map(say)
-    let model = ConversationModel(host: host, sessionId: "s", log: { _ in })
+    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in })
     await model.poll()
     #expect(model.cursor == 3 && model.rows.count == 3)
     host.rewind = true
@@ -2468,7 +2437,7 @@ private final class Flag: @unchecked Sendable { var raised = false }
 @MainActor @Test func aHostThatKeepsAnsweringAFullPageOfOldEventsDoesNotKeepTheRoundReading() async {
     let host = ScriptedHost()
     host.events = (1...200).map(say)
-    let model = ConversationModel(host: host, sessionId: "s", log: { _ in })
+    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in })
     await model.poll()
     #expect(model.cursor == 200)
     let before = host.asked.count
@@ -2483,7 +2452,7 @@ private final class Flag: @unchecked Sendable { var raised = false }
     let host = ScriptedHost()
     host.state = .working
     host.events = [say(1)]
-    let model = ConversationModel(host: host, sessionId: "s", log: { _ in })
+    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in })
     await model.poll()
     model.draft = "next"
     await model.submit()
@@ -2501,12 +2470,12 @@ private final class Flag: @unchecked Sendable { var raised = false }
 @MainActor @Test func aSessionOffersTheOtherAgentsAndChangesToThePickedOneWithTheNextMessageNotBefore() async throws {
     let server = try FixtureServer(fixtures: fixtures)
     defer { server.stop() }
-    let host = SocketChatHost(socketPath: { server.chatSocketPath })
+    let host = SessionsClient(socketPath: { server.sessionsSocketPath })
 
     // an idle claude session: the panel lists the host's agents (the one not found is listed, off)
-    let idle = ConversationModel(host: host, sessionId: "c3d4e5f6-2a1b-4c8d-9e0f-1a2b3c4d5e03")
+    let idle = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "c3d4e5f6-2a1b-4c8d-9e0f-1a2b3c4d5e03"))
     await idle.poll()
-    #expect(idle.canSwitchAgent && idle.canSwitchNow)
+    #expect(idle.canSwitchNow)
     #expect(idle.switchTargets.map(\.name) == ["claude", "codex", "claude-beta"] && idle.switchTargets.map(\.available) == [true, true, false])
     // its own agent is no pick; another is only picked: the session keeps its agent, and the panel does not list options it cannot know yet
     idle.chooseAgent("claude")
@@ -2523,7 +2492,7 @@ private final class Flag: @unchecked Sendable { var raised = false }
     #expect(idle.agent == "codex" && idle.pendingAgent == nil && idle.refusal == nil && idle.optionRefusal == nil)
 
     // an agent the host refuses stops the message, says why in words, keeps the text in the box and stays picked
-    let refused = ConversationModel(host: host, sessionId: "c3d4e5f6-2a1b-4c8d-9e0f-1a2b3c4d5e03")
+    let refused = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "c3d4e5f6-2a1b-4c8d-9e0f-1a2b3c4d5e03"))
     await refused.poll()
     refused.chooseAgent("claude-beta")
     refused.draft = "go on"
@@ -2531,7 +2500,7 @@ private final class Flag: @unchecked Sendable { var raised = false }
     #expect(refused.refusal?.text.contains("claude-beta") == true && refused.draft == "go on" && refused.pendingAgent == "claude-beta")
 
     // one that works takes no pick: the panel's tabs are off while it answers
-    let working = ConversationModel(host: host, sessionId: "5d1f7c3a-0b6e-4a52-9a1d-3c7e8b2f4a01")
+    let working = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "5d1f7c3a-0b6e-4a52-9a1d-3c7e8b2f4a01"))
     await working.poll()
     working.chooseAgent("codex")
     #expect(working.agent == "claude" && working.pendingAgent == nil)
@@ -2540,8 +2509,7 @@ private final class Flag: @unchecked Sendable { var raised = false }
 @MainActor @Test func theTagsOfAMessageGoWithItAndAWordTypedLikeOneLaterIsPlainText() async throws {
     let server = try FixtureServer(fixtures: fixtures)
     defer { server.stop() }
-    let host = SocketChatHost(socketPath: { server.chatSocketPath })
-    let model = ConversationModel(host: host, sessionId: "c3d4e5f6-2a1b-4c8d-9e0f-1a2b3c4d5e03")
+    let model = ConversationModel(hosts: { _ in SessionsClient(socketPath: { server.sessionsSocketPath }) }, key: SessionKey(thisMac: "c3d4e5f6-2a1b-4c8d-9e0f-1a2b3c4d5e03"))
     await model.poll()
     model.picked = [.agent("codex", token: "@codex", model: "gpt", effort: "high")]
     model.draft = "@codex go on"
@@ -2578,35 +2546,27 @@ private func asked(_ id: Int) -> ChatEvent { ChatEvent(id: id, at: id, kind: "us
     #expect(forkPoints(in: events) == ["e7": 10])
 }
 
-@MainActor @Test func forkIsOfferedOnlyWhileTheSessionIsIdleAndTheHostListsIt() async {
+@MainActor @Test func forkIsOfferedOnlyWhileTheSessionIsIdle() async {
     let host = ScriptedHost()
     host.events = [asked(1), say(2)]
-    host.capabilities = [.fork]
     host.state = .idle
-    let model = ConversationModel(host: host, sessionId: "s", log: { _ in })
+    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in })
     await model.poll()
     // the host holds the end of a turn back while it takes its snapshot: idle with no mark yet offers nothing
     #expect(model.offeredForks.isEmpty)
     host.events.append(ended(3, forkable: true))
     await model.poll()
     #expect(model.offeredForks == ["e2": 3])
-    for state in [ChatSession.State.working, .waitingApproval, .preparing] {
+    for state in [SessionRecord.State.working, .waitingApproval, .preparing] {
         host.state = state
         await model.poll()
         #expect(model.offeredForks.isEmpty)
     }
-
-    let older = ScriptedHost()
-    older.events = host.events
-    older.state = .idle
-    let without = ConversationModel(host: older, sessionId: "s", log: { _ in })
-    await without.poll()
-    #expect(without.offeredForks.isEmpty)
 }
 
 @MainActor @Test func forkingTellsTheNewSessionAndARefusalIsSaidInWords() async {
     let host = ScriptedHost()
-    let model = ConversationModel(host: host, sessionId: "s", log: { _ in })
+    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in })
     var opened: [String] = []
     model.onForked = { opened.append($0) }
     host.refusingFork = .remote(.words("This session cannot be forked at that turn"))
@@ -2625,7 +2585,7 @@ private func asked(_ id: Int) -> ChatEvent { ChatEvent(id: id, at: id, kind: "us
     host.preparation = .running
     host.state = .preparing
     host.cancelPlan = nil
-    let model = ConversationModel(host: host, sessionId: "s", log: { _ in })
+    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in })
     await model.poll()
     #expect(model.preparingFork)
     #expect(preparationOutline(model.steps, sendsMessage: false).map(\.step) == ["restore", "agent"])

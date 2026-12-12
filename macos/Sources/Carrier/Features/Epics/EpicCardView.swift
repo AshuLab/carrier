@@ -23,7 +23,8 @@ struct EpicCardView: View {
                 }
             }
             if card.facts.isEmpty == false {
-                CardFactsGrid(facts: card.facts)
+                // an epic is run by This Mac's engine, and so is the account it ran on
+                CardFactsGrid(facts: card.facts, host: HostConnections.shared.thisMac.id)
             }
             if let timeline = card.timeline {
                 Text(timeline).scaledFont(11.5).foregroundStyle(.tertiary)

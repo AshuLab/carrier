@@ -155,6 +155,13 @@ public enum Tokens {
         public static let blue = SchemePair<UInt32>(light: 0x4867a3, dark: 0x4867a3)
         public static let purple = SchemePair<UInt32>(light: 0x7e4ea3, dark: 0x7e4ea3)
         public static let pink = SchemePair<UInt32>(light: 0xa34e81, dark: 0xa34e81)
+        public static let mint = SchemePair<UInt32>(light: 0x468c6d, dark: 0x468c6d)
+        public static let cyan = SchemePair<UInt32>(light: 0x468099, dark: 0x468099)
+        public static let indigo = SchemePair<UInt32>(light: 0x554ea3, dark: 0x554ea3)
+        public static let brown = SchemePair<UInt32>(light: 0x80644a, dark: 0x80644a)
+        public static let gray = SchemePair<UInt32>(light: 0x6e6e6e, dark: 0x6e6e6e)
+        public static let lime = SchemePair<UInt32>(light: 0x61853d, dark: 0x61853d)
+        public static let fuchsia = SchemePair<UInt32>(light: 0xa24ea3, dark: 0xa24ea3)
     }
 
     public enum ProjectColorSwatch {
@@ -166,6 +173,13 @@ public enum Tokens {
         public static let blue = SchemePair<UInt32>(light: 0x2974ff, dark: 0x4f8dff)
         public static let purple = SchemePair<UInt32>(light: 0x9245ff, dark: 0xa86bff)
         public static let pink = SchemePair<UInt32>(light: 0xf2399a, dark: 0xff62b4)
+        public static let mint = SchemePair<UInt32>(light: 0x0e8f59, dark: 0x49d69b)
+        public static let cyan = SchemePair<UInt32>(light: 0x1286b8, dark: 0x4fc5f7)
+        public static let indigo = SchemePair<UInt32>(light: 0x4d3ff2, dark: 0x857aff)
+        public static let brown = SchemePair<UInt32>(light: 0x996236, dark: 0xcc8e5c)
+        public static let gray = SchemePair<UInt32>(light: 0x757575, dark: 0x9a9a9a)
+        public static let lime = SchemePair<UInt32>(light: 0x539412, dark: 0x87d638)
+        public static let fuchsia = SchemePair<UInt32>(light: 0xd835db, dark: 0xfc66ff)
     }
 
     public enum ProjectColorText {
@@ -177,6 +191,13 @@ public enum Tokens {
         public static let blue = SchemePair<UInt32>(light: 0x2f446c, dark: 0xa6bff4)
         public static let purple = SchemePair<UInt32>(light: 0x56356e, dark: 0xd3aef4)
         public static let pink = SchemePair<UInt32>(light: 0x683253, dark: 0xf4a8d2)
+        public static let mint = SchemePair<UInt32>(light: 0x1f4534, dark: 0x95e8c2)
+        public static let cyan = SchemePair<UInt32>(light: 0x254654, dark: 0x93d2ed)
+        public static let indigo = SchemePair<UInt32>(light: 0x332f61, dark: 0xbcb7f7)
+        public static let brown = SchemePair<UInt32>(light: 0x4a3725, dark: 0xedc8a6)
+        public static let gray = SchemePair<UInt32>(light: 0x363636, dark: 0xd4d4d4)
+        public static let lime = SchemePair<UInt32>(light: 0x374c22, dark: 0xa7d975)
+        public static let fuchsia = SchemePair<UInt32>(light: 0x5c2d5d, dark: 0xf3abf5)
     }
 
     public enum PullRequest {

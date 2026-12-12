@@ -6,6 +6,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     var statusItem: NSStatusItem?
     private let header = StatusHeaderView()
     var fixtureServer: FixtureServer?
+    /// The other hosts of `--fixture-hosts`, stopped at quit.
+    var fixtureHosts: FixtureHosts?
     /// Start on open looks once, at the first state the engine link delivers (main thread).
     private var triedStartOnOpen = false
     /// The combinations the main menu was built with (MainMenu.swift).
@@ -27,11 +29,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         Signposts.launch.endInterval("updater", updating)
         installMainMenu()
         followColorScheme()
+        // what the person marked of a session (seen, pinned, snoozed) is kept by the session's key, host and id: the old bare ids are This Mac's, rewritten before anything reads them (docs/adr/server/0077)
+        if Self.selfTestPath() == nil { SessionKey.upgradeStoredKeys() }
         BackgroundPresetFollower.shared.start()
         // before anything reads the socket path: the fake engine's home becomes CARRIER_HOME
         if let fixtures = Self.fixturesPath() { startFixtureMode(fixtures) } else {
             // before the models and the terminal shim are written in it
             prepareAppCache(CarrierPlaces())
+            // before any client asks where the sessions service is: the servers the person added, and the one in use
+            if Self.selfTestPath() == nil {
+                ServerRegistry.shared.use(file: StateFile(fileURL: URL(fileURLWithPath: CarrierPlaces().servers), label: "servers"), tokens: KeychainTokenStore())
+            }
             // Apple's recognizer, which the box's microphone needs: it appears once the system has said which languages it supports; FluidAudio's and Whisper's follow
             Task {
                 Signposts.launch.emitEvent("recognizers task")
@@ -44,6 +52,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 }
             }
         }
+        // after the servers the person added are known: every host is read from now on, each through its own connection (docs/adr/server/0075); a self-test reads none
+        if Self.selfTestPath() == nil { HostConnections.shared.start() }
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         IconController.install(on: item)
         // a self-test or a smoke run keeps nothing awake and takes no key of the Mac
@@ -51,7 +61,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             KeepAwakeController.shared.onChange = { IconController.shared?.setAwake($0.holds) }
             KeepAwakeController.shared.start()
         }
-        if isDevBuild { NSApp.dockTile.badgeLabel = "DEV" }
+        if isDevBuild { NSApp.dockTile.badgeLabel = dockBadgeLabel(count: 0, devBuild: true) }
 
         let menu = NSMenu()
         menu.delegate = EpicMenuSection.shared
@@ -96,7 +106,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: nil, queue: .main) { [weak self] _ in
             // every write to user defaults lands here: the events count them
             Signposts.render.emitEvent("defaults changed")
-            AppNotifications.hub.refreshBadge()
+            AppNotifications.refreshSessions()
             // the Keybindings page writes user defaults: the menu carries the new keys at once
             self?.rebuildMainMenuIfShortcutsChanged()
         }
@@ -104,16 +114,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let underSelfTest = CommandLine.arguments.contains("--selftest")
         SetupController.shared.detectIfFirstLaunch {
             guard underSelfTest == false else { return }
-            // once the host answers (or was just started), ask how the machine is
-            ChatHostStarter.shared.checkAtOpen { answers in
-                WindowController.shared.chatHostChecked()
-                // what each provider offers is read and kept now, so the first draft lists it at once
-                if answers { Task { @MainActor in await AgentOfferStore.shared.warm(host: SocketChatHost()) } }
+            SessionsHostStarter.shared.checkAtOpen { answers in
+                WindowController.shared.sessionsHostChecked()
+                // what each provider offers is read and kept by each host's own connection when the host connects (HostConnection.offers), so the first draft lists it at once
                 Task { @MainActor in
-                    await AppHealth.store.check(.open)
-                    await AppHealth.providers.createFileIfMissing()
+                    await ThisMacStores.providers.createFileIfMissing()
                     // with a file there it did not ask: ask now, so the Providers page opens with its tools already listed
-                    if case .unasked = AppHealth.providers.outcome { await AppHealth.providers.load() }
+                    if case .unasked = ThisMacStores.providers.outcome { await ThisMacStores.providers.load() }
                 }
             }
         }
@@ -184,12 +191,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 self.startOnOpen(firstState: state)
             }
         }
-        watchChatSessions()
-        // a project's name and icon show in the sidebar and its cards, so the file is followed for the life of the app (ponytail: a slow poll of a small file)
+        watchSessions()
+        // a project's name and icon show in the sidebar and its cards, so This Mac's file is followed for the life of the app: on the host's notices and a slow safety read, or every 3 seconds for a service that does not say when its projects change
         Task { @MainActor in
             WindowController.shared.followProjects()
-            await ProjectsModel.shared.follow(every: .seconds(3))
+            WindowController.shared.followHosts()
+            await ProjectsModel.thisMac.follow(every: .seconds(3))
         }
+        // the remote hosts' lists, which the sidebar's tiles and the palette draw from: read on each host's notices, or every 15 seconds for a host that does not say them
+        Task { @MainActor in await ProjectsHostsModel.shared.followRemotes() }
         // the app lives on with its window closed, so a timer here is enough for the reminders
         let reminders = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { _ in AppNotifications.hub.remind() }
         // a reminder is not due to the second: the system may fold this wake-up into others
@@ -216,24 +226,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    /// The chat sessions notify with the window closed, so they are read for the life of the app, beside the engine's monitor. A host
-    /// that does not answer (not started yet, or stopped) is not an event: the link tells it once, and the last list is kept and the next answer is compared to it.
-    private func watchChatSessions() {
-        let host = SocketChatHost()
-        Task.detached {
-            for await update in await host.sessionUpdates() {
-                guard update.stale == false else {
-                    // a host that is not there works on nothing: its last list must not keep the Mac awake
-                    await MainActor.run { KeepAwakeController.shared.sessions(working: 0) }
-                    continue
-                }
-                let rows = sessionRows(update.active)
-                await MainActor.run {
-                    AppNotifications.react(toSessions: rows)
-                    StatusMenuGroups.shared.react(toSessions: rows)
-                    KeepAwakeController.shared.sessions(working: rows.filter(\.isWorking).count)
-                }
-            }
+    /// The chat sessions notify with the window closed, so they are read for the life of the app, beside the engine's monitor. The menu, the notifications, the Dock badge and the reminders take the sessions of every host (docs/adr/server/0078),
+    /// each host on its own memory in the watcher; the list of a host that does not answer is not an event: its last list is kept, counts toward nothing, and the next answer is compared to it. A host removed or given a new address
+    /// is told by `AllSessions` at once, and the watcher forgets it then. What each change does is `SessionsPipeline` (tested with fakes); this only connects the real pieces.
+    /// The Mac's keep-awake is fed by This Mac's sessions alone, (`keepAwakeWorking`): a session working on another host never holds this Mac awake.
+    private func watchSessions() {
+        Task { @MainActor in
+            let pipeline = SessionsPipeline(
+                snapshot: { SessionsPipeline.Snapshot(rows: AllSessions.shared.active, labels: AllSessions.shared.labels) },
+                // the status menu follows every host, a host that does not answer keeping its last rows (flagged, so they do not count as waiting)
+                menu: { StatusMenuGroups.shared.react(toSessions: $0, hosts: $1) },
+                keepAwake: { KeepAwakeController.shared.sessions(working: $0) },
+                // every host notifies, counts in the Dock badge and is reminded, each on its own memory; a host that does not answer, is gone or has a new address is told to the watcher too
+                attention: { AppNotifications.react(toSessions: $0, hosts: $1) }
+            )
+            await pipeline.run(AllSessions.shared.updates())
         }
     }
 
@@ -241,21 +248,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func startOnOpen(firstState state: ConnectionState) {
         let tried = triedStartOnOpen
         triedStartOnOpen = true
-        guard shouldStartOnOpen(
-            enabled: AppPreferences().value(Preference.engineStartOnOpen), firstState: state,
-            startReady: StartController.shared.missing.isEmpty && StartController.shared.refreshConfig(), fixture: fixtureServer != nil, alreadyTried: tried
-        ) else { return }
-        StartController.shared.start()
+        Task { @MainActor in
+            // whether the server has an `engine.json` is its answer, asked now
+            let exists = await StartController.shared.refreshConfig()
+            guard shouldStartOnOpen(
+                enabled: AppPreferences().value(Preference.engineStartOnOpen), firstState: state,
+                startReady: StartController.shared.missing.isEmpty && exists, fixture: fixtureServer != nil, alreadyTried: tried
+            ) else { return }
+            StartController.shared.start()
+        }
     }
 
-    /// Coming back from Terminal, where the person may have just logged in or installed `carrier`, asks again. `carrier` is looked for on
+    /// Coming back from Terminal, where the person may have just installed `carrier`, asks again. `carrier` is looked for on
     /// the disk each time, so a host that could not start for lack of it starts now, without a restart.
     func applicationDidBecomeActive(_ notification: Notification) {
-        if ChatHostStarter.shared.missing.isEmpty {
-            Task { @MainActor in await AppHealth.store.check(.active) }
-        } else {
-            ChatHostStarter.shared.checkAtOpen { _ in Task { @MainActor in await AppHealth.store.check(.active) } }
+        Task { @MainActor in
+            await StartController.shared.refreshConfig()
+            // the `gh` login and the bots may have changed while the app was behind: Fleet's row and setup read them
+            await FleetModel.shared.refresh()
         }
+        if SessionsHostStarter.shared.missing.isEmpty == false { SessionsHostStarter.shared.checkAtOpen() }
     }
 
     // A menu bar app keeps running with no windows.
@@ -280,7 +292,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationWillTerminate(_ notification: Notification) {
-        MainActor.assumeIsolated { CarrierTerminalStore.sharedIfInitialized?.teardownAll() }
+        MainActor.assumeIsolated {
+            HostConnections.shared.stop()
+            CarrierTerminalStore.sharedIfInitialized?.teardownAll()
+        }
         fixtureServer?.stop()
+        fixtureHosts?.stop()
     }
 }

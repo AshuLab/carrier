@@ -42,8 +42,8 @@ extension CarrierTerminalStore {
         )
         return persistMutation {
             let tab = registry.openTab(owner: owner, spec: spec, activate: activate)
-            if case .session(let sessionId) = owner {
-                missingSessionsInPreviousPoll.remove(sessionId)
+            if case .session(let key) = owner {
+                missingSessionsInPreviousPoll.remove(key)
             }
             return tab
         }
@@ -266,23 +266,38 @@ extension CarrierTerminalStore {
         }
     }
 
-    /// Reconciles live session terminals with an authoritative list from the chat host,
-    /// pruning only sessions missing from two consecutive authoritative snapshots.
-    func reconcileKnownSessions(_ knownSessionIds: Set<String>) {
-        missingSessionsInPreviousPoll = missingSessionsInPreviousPoll.subtracting(knownSessionIds)
-        let activeSessionIds = Set(registry.workspaces.compactMap { workspace -> String? in
-            guard case .session(let id) = workspace.owner else { return nil }
-            return id
+    /// Reconciles live session terminals with the list of one host's sessions service, pruning only sessions of that host missing from two consecutive lists that were read in full. A list
+    /// that is stale or was not read in full (`HostSessions.canPrune`) says nothing of what is gone, so a host that does not answer never makes the terminals of its sessions go; the
+    /// terminals of another host's sessions are not looked at.
+    func reconcileKnownSessions(_ list: HostSessions) {
+        guard list.canPrune else { return }
+        reconcileKnownSessions(Set(list.rows.map(\.id)), host: list.host)
+    }
+
+    func reconcileKnownSessions(_ ids: Set<String>, host: String) {
+        let knownSessions = Set(ids.map { SessionKey(host: host, id: $0) })
+        missingSessionsInPreviousPoll = missingSessionsInPreviousPoll.subtracting(knownSessions)
+        let activeSessionIds = Set(registry.workspaces.compactMap { workspace -> SessionKey? in
+            guard case .session(let key) = workspace.owner, key.host == host else { return nil }
+            return key
         })
-        let missingNow = activeSessionIds.subtracting(knownSessionIds)
+        let missingNow = activeSessionIds.subtracting(knownSessions)
         let confirmedMissing = missingNow.intersection(missingSessionsInPreviousPoll)
         missingSessionsInPreviousPoll = missingNow.subtracting(confirmedMissing)
         guard confirmedMissing.isEmpty == false else { return }
-        pruneSessions(keeping: Set(activeSessionIds).subtracting(confirmedMissing))
+        pruneSessions(keeping: allSessionKeys.subtracting(confirmedMissing))
     }
 
-    func pruneSessions(keeping knownSessionIds: Set<String>) {
-        let removedPaneIds = registry.pruneSessions(keeping: knownSessionIds)
+    /// The key of every session that has terminals, of every host.
+    private var allSessionKeys: Set<SessionKey> {
+        Set(registry.workspaces.compactMap { workspace -> SessionKey? in
+            guard case .session(let key) = workspace.owner else { return nil }
+            return key
+        })
+    }
+
+    func pruneSessions(keeping knownSessions: Set<SessionKey>) {
+        let removedPaneIds = registry.pruneSessions(keeping: knownSessions)
         guard removedPaneIds.isEmpty == false else { return }
         persistMutation {
             for paneId in removedPaneIds {

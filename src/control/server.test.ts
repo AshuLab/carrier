@@ -9,7 +9,7 @@ import { DismissRefused } from '../orchestration/dismiss-refused.ts';
 import { RecoverRefused } from '../orchestration/recover-refused.ts';
 import { ReloadRefused } from '../orchestration/reload-refused.ts';
 import { ResumeRefused } from '../orchestration/resume-refused.ts';
-import { request, socketPathFits, startControlServer } from './server.ts';
+import { request, startControlServer } from './server.ts';
 
 let dir: string;
 let sockets: Socket[];
@@ -479,7 +479,7 @@ test('reload with any field is refused as an invalid request, without reaching t
   expect(reload).not.toHaveBeenCalled();
 });
 
-// ADR 0067: the chat host owns the config files and the skills, so the engine's socket does not know their requests, and its hello lists none of their capabilities.
+// ADR 0067: the sessions service owns the config files and the skills, so the engine's socket does not know their requests, and its hello lists none of their capabilities.
 const moved = [
   { cmd: 'setWatchedRepos', repos: ['acme/web'] },
   { cmd: 'editBehavior', changes: { logLevel: 'debug' } },
@@ -496,12 +496,12 @@ const moved = [
   { cmd: 'listSkills', role: 'author' },
   { cmd: 'createSkill', name: 'my-ship', description: 'd', instructions: 'i' },
 ];
-test.each(moved)('$cmd is refused as an invalid request, the engine does not answer what the chat host does', async (moved) => {
+test.each(moved)('$cmd is refused as an invalid request, the engine does not answer what the sessions service does', async (moved) => {
   await open();
   expect(await (await client()).ask(JSON.stringify({ id: 4, ...moved }))).toEqual({ id: 4, ok: false, error: 'invalid request', code: 'request.invalid', params: {} });
 });
 
-test('the hello lists reload and none of the capabilities of what moved to the chat host', async () => {
+test('the hello lists reload and none of the capabilities of what moved to the sessions service', async () => {
   await open();
   const { hello } = await client();
   expect(hello.capabilities).toContain('reload');
@@ -726,12 +726,6 @@ const folderOf = (socketBytes: number, fill: string) => {
   const pad = Math.ceil((socketBytes - suffix - dir.length - 1) / Buffer.byteLength(fill));
   return join(dir, fill.repeat(pad));
 };
-
-test('the path fits up to 103 bytes, counted in bytes and not in characters', () => {
-  expect(socketPathFits('a'.repeat(103))).toEqual({ fits: true, bytes: 103 });
-  expect(socketPathFits('a'.repeat(104))).toEqual({ fits: false, bytes: 104 });
-  expect(socketPathFits('é'.repeat(52))).toEqual({ fits: false, bytes: 104 }); // 52 characters
-});
 
 test.each([
   ['a long Carrier folder', 'x', 120],

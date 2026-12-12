@@ -7,6 +7,8 @@ import SwiftUI
 /// the reasoning and the access.
 struct ComposerMenuButton: View {
     @Environment(\.pieceTheme) private var theme
+    /// The host whose agents the panel lists: the session's host, or the draft's host for a new session (docs/adr/server/0079).
+    let host: String
     let providers: [ProviderTab]
     let agent: String
     /// The provider cannot change now (a session that is answering, or one whose host cannot switch): the other tabs are off.
@@ -24,9 +26,9 @@ struct ComposerMenuButton: View {
     @State private var pendingModel: String?
 
     private var menu: ComposerMenu { composerMenu(options) }
-    private var icon: String { providers.first { $0.name == agent }?.icon ?? AgentAccounts.harness(of: agent) }
+    private var icon: String { providers.first { $0.name == agent }?.icon ?? ProviderIdentityStore.shared.harness(of: agent, host: host) }
     /// The account's label, said before the model in the pill.
-    private var label: String? { ProviderIdentityStore.shared.identity(of: agent).label }
+    private var label: String? { ProviderIdentityStore.shared.identity(of: agent, host: host).label }
 
     var body: some View {
         Button { open.toggle() } label: { pill }
@@ -41,7 +43,7 @@ struct ComposerMenuButton: View {
 
     private var pill: some View {
         HStack(spacing: Tokens.Space.s8) {
-            AccountMark(account: agent, icon: icon)
+            AccountMark(account: agent, host: host, icon: icon)
             // the dot is its own element so it sits the same distance from the word on each side
             HStack(spacing: Tokens.Space.s5) {
                 if let label {
@@ -70,7 +72,7 @@ struct ComposerMenuButton: View {
 
     private var panelContent: some View {
         VStack(spacing: Tokens.Space.none) {
-            AccountTabs(tabs: providers, shown: agent, locked: locked) { name in if name != agent { chooseAgent(name) } }
+            AccountTabs(tabs: providers, host: host, shown: agent, locked: locked) { name in if name != agent { chooseAgent(name) } }
             if menu.models.isEmpty {
                 Text(emptyNote).scaledFont(12).foregroundStyle(.secondary).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity).padding(Tokens.Space.s20).keepsPanelWidth()

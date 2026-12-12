@@ -1,8 +1,8 @@
 import Foundation
 
 // The five requests of the `config` capability that write `providers.json` (docs/specs/macos-app-as-the-base-for-a-web-front-end.md, section 6; ADR 0053).
-// Node's code writes the file and asks the engine to read it; the reply says what the engine did. They go over the socket when the chat host's hello lists `config`
-// and to `carrier config` otherwise, as `editChatSettings` does (ConfigRequests.swift).
+// Node's code writes the file and asks the engine to read it; the reply says what the engine did. They go over the socket when the sessions service's hello lists `config`
+// and to `carrier config` otherwise, as `editSessionsSettings` does (ConfigRequests.swift).
 
 /// An account found by detection that the file does not have yet.
 public struct DetectedAccount: Equatable {
@@ -81,10 +81,7 @@ extension AccountDraft {
             "autoCompact": autoCompact.isEmpty ? NSNull() : (Int(autoCompact) as Any? ?? autoCompact),
             "launchArgs": arguments.isEmpty ? NSNull() : arguments,
         ]
-        if writesDefaults {
-            result["model"] = text(model)
-            result["effort"] = text(effort)
-        }
+        for (key, value) in writtenDefaults { result[key] = text(value) }
         switch idle {
         case .useDefault: result["idleCompaction"] = NSNull()
         case .never: result["idleCompaction"] = false

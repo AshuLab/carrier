@@ -3,7 +3,7 @@ import Foundation
 import ImageIO
 import UniformTypeIdentifiers
 
-/// Errors returned when saving a chosen image into the app's `project-icons` folder.
+/// Errors returned when saving a chosen image into the app's `terminal-icons` folder, or making one fit what a host keeps as a project's icon.
 public enum ProjectIconStoreError: Error, LocalizedError, Equatable, Sendable {
     case unreadableImage
     case encodingFailed
@@ -11,6 +11,8 @@ public enum ProjectIconStoreError: Error, LocalizedError, Equatable, Sendable {
     case unsupportedType
     /// An upload over the store's size limit.
     case tooLarge
+    /// A picture that no size and encoding the app tries brings under what a host keeps as a project's icon.
+    case tooDetailed
 
     public var errorDescription: String? { words() }
 
@@ -21,12 +23,12 @@ public enum ProjectIconStoreError: Error, LocalizedError, Equatable, Sendable {
         case .encodingFailed: Copy.projectsImageNotPng(bundle: bundle, locale: locale)
         case .unsupportedType: Copy.terminalIconNotAllowed(bundle: bundle, locale: locale)
         case .tooLarge: Copy.terminalIconTooLarge(bundle: bundle, locale: locale)
+        case .tooDetailed: Copy.projectsImageTooDetailed(bundle: bundle, locale: locale)
         }
     }
 }
 
-/// Manages the copied, reduced PNGs for project icons inside `<carrierFolder>/app/project-icons/` (docs/specs/projects.md, ADR 0041), and with
-/// another folder, size and `Upload` rule the ones of the terminal list (`app/terminal-icons/`, ADR 0061).
+/// Manages the copied, reduced PNGs of the terminal list's icons inside `<carrierFolder>/app/terminal-icons/` (ADR 0061). A project's icon image is the host's (`ProjectIconImages`).
 public struct ProjectIconStore: Sendable, Equatable {
     public static let maxPixelSize: Int = 256
 
@@ -39,7 +41,7 @@ public struct ProjectIconStore: Sendable, Equatable {
     public let directory: URL
     /// The longest side a stored image keeps.
     public let pixelSize: Int
-    /// nil takes any image ImageIO reads, as project icons do.
+    /// nil takes any image ImageIO reads, as a store with no rule does.
     public let upload: Upload?
     /// What draws an SVG upload, which only the machine can; without it an SVG is unreadable.
     public let svg: (any SVGRasteriser)?
@@ -54,14 +56,6 @@ public struct ProjectIconStore: Sendable, Equatable {
     /// The same folder, size and rule: what draws an SVG is not part of what a store is.
     public static func == (lhs: ProjectIconStore, rhs: ProjectIconStore) -> Bool {
         lhs.directory == rhs.directory && lhs.pixelSize == rhs.pixelSize && lhs.upload == rhs.upload
-    }
-
-    public init(folder: String) {
-        self.init(directory: URL(fileURLWithPath: CarrierPlaces(folder: folder).projectIcons, isDirectory: true))
-    }
-
-    public static func current() -> ProjectIconStore {
-        ProjectIconStore(folder: currentCarrierFolder())
     }
 
     /// The terminal list's icons: PNG, JPEG, SVG or WebP up to 1 MB, scaled to 64 px.
@@ -94,7 +88,7 @@ public struct ProjectIconStore: Sendable, Equatable {
         return url
     }
 
-    /// Reads `sourceURL`, scales it down to at most `maxPixelSize` on its longest side, writes a PNG with a random name into `project-icons`,
+    /// Reads `sourceURL`, scales it down to at most `maxPixelSize` on its longest side, writes a PNG with a random name into the store's folder,
     /// deletes `previous` if given, and returns the new file name.
     @discardableResult
     public func save(from sourceURL: URL, replacing previous: String? = nil, fileManager: FileManager = .default) throws -> String {
@@ -108,7 +102,7 @@ public struct ProjectIconStore: Sendable, Equatable {
         return try writePNG(try Self.pngData(from: image, maxPixelSize: pixelSize), replacing: previous, fileManager: fileManager)
     }
 
-    /// Scales `image` down to at most `maxPixelSize` on its longest side, writes a PNG with a random name into `project-icons`, deletes
+    /// Scales `image` down to at most `maxPixelSize` on its longest side, writes a PNG with a random name into the store's folder, deletes
     /// `previous` if given, and returns the new file name.
     @discardableResult
     public func save(cgImage image: CGImage, replacing previous: String? = nil, fileManager: FileManager = .default) throws -> String {
@@ -116,7 +110,7 @@ public struct ProjectIconStore: Sendable, Equatable {
         return try writePNG(data, replacing: previous, fileManager: fileManager)
     }
 
-    /// Removes the copied image named `fileName` if it is inside `project-icons`; a missing file is ignored.
+    /// Removes the copied image named `fileName` if it is inside the store's folder; a missing file is ignored.
     public func delete(_ fileName: String?, fileManager: FileManager = .default) {
         guard let url = fileURL(for: fileName) else { return }
         try? fileManager.removeItem(at: url)

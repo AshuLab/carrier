@@ -39,7 +39,7 @@ import SwiftUI
         }
     }
 
-    /// The picture of the person's own `gh` login, for the roles that run as them. The chat host knows the login (it reads it for the repository list), the
+    /// The picture of the person's own `gh` login, for the roles that run as them. The sessions service knows the login (it reads it for the repository list), the
     /// picture is the public one of that account. Same rules as a bot's: once per run, a failure is tried again after ten minutes, nothing is shown as an error.
     func fetchUser() {
         let key = "gh login"
@@ -49,8 +49,8 @@ import SwiftUI
         Task {
             defer { inflight.remove(key) }
             do {
-                let host = SocketChatHost()
-                guard try await host.capabilities().contains(.githubRepos), let login = try await host.githubRepos(page: 1).login,
+                let host = HostConnections.shared.thisMac.client
+                guard let login = try await host.githubRepos(page: 1).login,
                       isGithubLogin(login), let url = URL(string: "https://avatars.githubusercontent.com/\(login)?s=192")
                 else { return failed(key, "the host does not say the login") }
                 if let image = try await Self.picture(url) { userImage = image } else { failed(key, "it is not a usable picture") }
@@ -124,7 +124,8 @@ struct RoleAvatar: View {
 
     private func corner(_ account: String) -> some View {
         let diameter = max(14, size * 0.42)
-        return AccountMark(account: account, icon: icon, size: diameter * 0.58)
+        // the roles are This Mac's server's (docs/adr/server/0080), and so are the accounts they run on
+        return AccountMark(account: account, host: HostConnections.shared.thisMac.id, icon: icon, size: diameter * 0.58)
             .foregroundStyle(.primary)
             .frame(width: diameter, height: diameter)
             .avatarCornerDisc()

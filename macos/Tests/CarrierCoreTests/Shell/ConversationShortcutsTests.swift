@@ -84,7 +84,7 @@ private func openGroups(_ rows: [FeedRow], flipped: Set<String>) -> [Bool] {
 
 @Test func theConversationActionsAreRequestsOfTheOpenConversation() {
     let shell = WindowShell()
-    shell.selection = .session(id: "s1")
+    shell.selection = .session(SessionKey(thisMac: "s1"))
     shell.perform(.conversation(.focusBox))
     #expect(shell.conversationRequest == ConversationRequest(action: .focusBox, count: 1))
     shell.perform(.conversation(.focusBox))
@@ -113,15 +113,15 @@ private func openGroups(_ rows: [FeedRow], flipped: Set<String>) -> [Bool] {
 
 @Test func theStopsAndClearsOfTheListsAreRequestsOfTheOpenConversationAndTheProcessesGoWithTheSession() {
     let shell = WindowShell()
-    shell.selection = .session(id: "s1")
-    shell.processes = ProcessesCard([BackgroundTask(id: "p1", kind: "local_bash", description: "pnpm dev", agentWork: false)], canStop: true)
+    shell.selection = .session(SessionKey(thisMac: "s1"))
+    shell.processes = ProcessesCard([BackgroundTask(id: "p1", kind: "local_bash", description: "pnpm dev", agentWork: false)])
     shell.perform(.conversation(.stopTask("p1")))
     #expect(shell.conversationRequest == ConversationRequest(action: .stopTask("p1"), count: 1))
     shell.perform(.conversation(.stopProcesses))
     #expect(shell.conversationRequest == ConversationRequest(action: .stopProcesses, count: 2))
     // choosing the open session again leaves them: its conversation is not made anew and would not push them again
-    shell.selection = .session(id: "s1")
+    shell.selection = .session(SessionKey(thisMac: "s1"))
     #expect(shell.processes != nil)
-    shell.selection = .session(id: "s2")
+    shell.selection = .session(SessionKey(thisMac: "s2"))
     #expect(shell.processes == nil)
 }

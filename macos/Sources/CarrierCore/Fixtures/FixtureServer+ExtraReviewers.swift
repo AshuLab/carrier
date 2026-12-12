@@ -83,7 +83,7 @@ extension FixtureServer {
             case .effort(let effort): entry["effort"] = effort
             }
         }
-        let fields = roleFields(entry).normalized()
+        let fields = roleFields(Self.typed(entry, EngineSettings.Agent.self)).normalized()
         if fields.profile == nil || fields.provider == nil || fields.model == nil {
             return fields.model == nil ? "The model cannot be empty." : "\(title) needs an identity, a provider and a model."
         }
@@ -218,7 +218,7 @@ extension FixtureServer {
                         "profile": text("profile") ?? "", "provider": text("provider") ?? "", "model": text("model") ?? "",
                     ]
                     entry["effort"] = text("effort")
-                    let problems = roleFields(entry).normalized().problems(profiles: Array((file["profiles"] as? [String: Any] ?? [:]).keys), accounts: accounts, bundle: english.bundle, locale: english.locale)
+                    let problems = roleFields(Self.typed(entry, EngineSettings.Agent.self)).normalized().problems(profiles: Array((file["profiles"] as? [String: Any] ?? [:]).keys), accounts: accounts, bundle: english.bundle, locale: english.locale)
                     if problems.isEmpty == false { throw Refused(words: problems.joined(separator: " ")) }
                     checked[key] = entry
                 }

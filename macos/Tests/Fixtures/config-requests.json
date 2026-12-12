@@ -1,19 +1,16 @@
 {
-  "chat": [
+  "sessions": [
     "addAccount",
     "addExtraReviewer",
     "addProject",
+    "createEngineConfig",
     "editAccount",
     "editBehavior",
-    "editChatSettings",
     "editFailover",
     "editPersona",
-    "editProject",
-    "editProjectDefaults",
-    "editProjectIcon",
-    "editProjectTags",
     "editRepoRole",
     "editRole",
+    "editSessionsSettings",
     "editSkills",
     "moveProject",
     "removeAccount",
@@ -22,10 +19,17 @@
     "setAccounts",
     "setLeadReviewer",
     "setOrchestratorProfile",
-    "setProjectActions",
+    "setProjectIconImage",
     "setProjectsFolder",
     "setRepoExtraReviewers",
     "setTextGenerator",
-    "setWatchedRepos"
+    "setWatchedRepos",
+    "unwatchProject",
+    "updateProject",
+    "updateProjectActions",
+    "updateProjectDefaults",
+    "updateProjectIcon",
+    "updateProjectTags",
+    "watchProject"
   ]
 }

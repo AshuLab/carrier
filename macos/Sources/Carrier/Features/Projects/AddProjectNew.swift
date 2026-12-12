@@ -1,4 +1,3 @@
-import AppKit
 import CarrierCore
 import CarrierUI
 import SwiftUI
@@ -9,7 +8,7 @@ extension AddProjectSheet {
     /// The form of New project…: a name (a plain folder name) and where it is made, `<projects folder>/local/<name>` with Choose… for this one only. Create asks the
     /// host to make the folder and register it, then closes the sheet and opens the project's page; a name whose folder is there is refused with the reason and nothing is written.
     var newProjectForm: some View {
-        let reason = form.problem(taken: model.isTaken)
+        let reason = form.problem(check: nameCheck)
         return VStack(spacing: Tokens.Space.none) {
             VStack(alignment: .leading, spacing: Tokens.Space.s14) {
                 HStack(spacing: Tokens.Space.s12) {
@@ -21,6 +20,10 @@ extension AddProjectSheet {
                         Text(Copy.projectsNewTitle()).scaledFont(16, weight: .semibold)
                         Text(mode.actsAtOnce ? Copy.projectsNewDetailSettings() : Copy.projectsNewDetailNewSession()).scaledFont(12).foregroundStyle(.secondary)
                     }
+                }
+                VStack(alignment: .leading, spacing: Tokens.Space.s6) {
+                    Text(Copy.projectsNewOn()).sectionLabel()
+                    hostLine
                 }
                 VStack(alignment: .leading, spacing: Tokens.Space.s6) {
                     Text(Copy.projectsName()).sectionLabel()
@@ -36,14 +39,14 @@ extension AddProjectSheet {
                 VStack(alignment: .leading, spacing: Tokens.Space.s6) {
                     Text(mode.actsAtOnce ? Copy.projectsNewCreateIn() : Copy.projectsNewWillCreateIn()).sectionLabel()
                     HStack(spacing: Tokens.Space.s8) {
-                        Text(abbreviatedSheetPath(form.folder))
+                        Text(abbreviatedSheetPath(form.folder, home: model.home))
                             .scaledFont(11, design: .monospaced)
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
                             .truncationMode(.middle)
                             .help(form.folder)
                         if mode.actsAtOnce {
-                            Button(Copy.projectsChooseEllipsis(), action: chooseNewProjectParent)
+                            Button(Copy.projectsChooseEllipsis()) { browse(.newProjectParent, from: form.parent) }
                                 .buttonStyle(SecondaryCapsuleButtonStyle())
                                 .accessibilityLabel(Copy.projectsNewChooseWhere())
                         }
@@ -71,16 +74,32 @@ extension AddProjectSheet {
                     .keyboardShortcut(.cancelAction)
                 Button(mode.actsAtOnce ? Copy.projectsCreate() : Copy.projectsUseThisProject(), action: createProject)
                     .buttonStyle(PrimaryCapsuleButtonStyle())
-                    .disabled(form.canCreate(taken: model.isTaken) == false || making)
+                    .disabled(form.canCreate(check: nameCheck) == false || making)
             }
             .padding(.horizontal, Tokens.Space.s20)
             .padding(.vertical, Tokens.Space.s12)
         }
         .onAppear { nameFocused = true }
+        // the host's listing of the folder says whether the name is taken, once typing pauses and again when the folder changes
+        .task(id: form.folder) { await checkName() }
+    }
+
+    /// Asks the host whether `<parent>/local/<name>` is taken: the name is `checking` at once, and the answer of a name that was typed over since is dropped.
+    private func checkName() async {
+        let name = form.name
+        guard name.isEmpty == false, projectNameProblem(name) == nil else {
+            nameCheck = .idle
+            return
+        }
+        nameCheck = .checking
+        try? await Task.sleep(for: .milliseconds(300))
+        guard Task.isCancelled == false else { return }
+        let found = await model.checkNewProjectName(name, into: form.parent)
+        if Task.isCancelled == false { nameCheck = found }
     }
 
     private func createProject() {
-        guard form.canCreate(taken: model.isTaken), making == false else { return }
+        guard form.canCreate(check: nameCheck), making == false else { return }
         if let newSession {
             newSession.choose(newProject: form.name)
             dismiss()
@@ -102,24 +121,5 @@ extension AddProjectSheet {
                 problem = hostNotRunningWords()
             }
         }
-    }
-
-    /// The folder panel for the folder this one project is made in (the default is left as it is); refused for a folder inside Carrier's own.
-    private func chooseNewProjectParent() {
-        let panel = NSOpenPanel()
-        panel.canChooseFiles = false
-        panel.canChooseDirectories = true
-        panel.canCreateDirectories = true
-        panel.allowsMultipleSelection = false
-        panel.directoryURL = URL(fileURLWithPath: form.parent)
-        panel.prompt = Copy.projectsChoose()
-        panel.message = Copy.projectsNewPanelMessage()
-        guard panel.runModal() == .OK, let url = panel.url else { return }
-        if let refusal = projectsFolderRefusal(url.path, carrierFolder: currentCarrierFolder()) {
-            problem = refusal.shown()
-            return
-        }
-        problem = nil
-        form.chosenParent = url.path
     }
 }

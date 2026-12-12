@@ -18,7 +18,9 @@ private struct Rig {
     }
 
     func engine(_ snapshot: PanelSnapshot) { hub.feed(engine, Note.running(snapshot)) }
-    func chat(_ sessions: [SessionRow]) { hub.feed(chat, sessions) }
+    func chat(_ sessions: [SessionRow]) {
+        hub.feed(chat, ChatUpdate(change: HostSessions(host: ServerChoice.thisMacID, read: true, active: sessions), hosts: [HostLabel(id: ServerChoice.thisMacID, name: "This Mac")]))
+    }
 }
 
 private final class BadgeBox { var value = -1 }

@@ -30,8 +30,6 @@ public struct SubagentsList: Equatable {
     public static let empty = SubagentsList(subagents: [])
 
     public private(set) var subagents: [Subagent]
-    /// Whether the host lists `stopTask`, set by the model: with it a running row has a Stop, and the list a Stop all with more than one running.
-    public var hostStops = false
 
     public init(subagents: [Subagent]) {
         self.subagents = subagents

@@ -5,7 +5,7 @@ import Foundation
 ///
 /// Only what the person typed is kept: the pasted texts and the paths of the files that went with a message are left out (a pasted log can be any size,
 /// and the host sweeps a file's copy after a day), and a message longer than `longest` is not kept at all, as a cut one would come back as another message.
-/// The list is state the app keeps and not a setting, like the per-session keys of `SessionKey`, so it is not one of `design/preferences.json`.
+/// The list is state the app keeps and not a setting, like the per-session keys of `SessionMemoryKind`, so it is not one of `design/preferences.json`.
 public struct NewSessionPrompts: Sendable {
     public static let key = "chat.newSessionPrompts"
     public static let limit = 50

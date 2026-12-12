@@ -1,8 +1,8 @@
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-import type { ChatAgent } from '../chat/config.ts';
-import type { ChatDb } from '../chat/db.ts';
-import { ChatRefused } from '../chat/runner.ts';
+import type { ChatAgent } from '../sessions/config.ts';
+import type { SessionsDb } from '../sessions/db.ts';
+import { ChatRefused } from '../sessions/runner.ts';
 import { providersPathOf } from '../config/places.ts';
 import { providersProblem, readProvidersFile, type Providers } from '../config/providers.ts';
 import { enginePlacesOf } from '../config/places.ts';
@@ -22,7 +22,7 @@ export type UsageOverrideArgs =
 export interface UsageDeps {
   ports: UsagePorts;
   history: Omit<HistoryPorts, 'clock'>;
-  db: ChatDb;
+  db: SessionsDb;
   /** The Carrier folder: `providers.json` and the engine's database are read from it. */
   folder: string;
   /** The chat's agents now, to tell which account a chat session ran on. */
@@ -40,12 +40,12 @@ function accountsOf(providers: Providers): { account: string; displayName?: stri
 }
 
 /**
- * What `usage` and `usageOverride` answer from the chat host: live quotas per account of `providers.json` and the history of what was
+ * What `usage` and `usageOverride` answer from the sessions service: live quotas per account of `providers.json` and the history of what was
  * used, from the folders each account's CLI writes (its own config folder, else the environment's, else the CLI's default).
  */
 export function createUsage({ ports, history: historyPorts, db, folder, agents, env, home = homedir() }: UsageDeps) {
   const quotas = createQuotas(ports);
-  const history = createHistory({ ...historyPorts, clock: ports.clock }, { chat: db, engineDbFile: enginePlacesOf(folder).db });
+  const history = createHistory({ ...historyPorts, clock: ports.clock }, { db, engineDbFile: enginePlacesOf(folder).db });
   const overrides = createPriceOverrides(db, () => ports.clock.now());
 
   const rootsOf = (providers: Providers): HistoryRoots => {

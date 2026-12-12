@@ -1,16 +1,17 @@
 #!/usr/bin/env node
 // The release's appcast, written and checked (docs/specs/carrier-updates-itself.md, "The release"). Node only, plus macOS's plutil and xmllint.
-//   write <app> <zip> <signature> <out>   the one-item appcast for the zip, versions read from the app that was zipped
-//   check <appcast> <app> <zip>           fails unless the appcast agrees with the app inside the zip and with the key
-// There is one appcast per architecture. The architecture is read from the app's binary, which must hold exactly one: arm64 is `Carrier-<version>.zip` (appcast.xml),
-// x86_64 is `Carrier-<version>-intel.zip` (appcast-intel.xml, its name is the workflow's).
+//   write <app> <dmg> <signature> <out>   the one-item appcast for the disk image, versions read from the app that is inside it
+//   check <appcast> <app> <dmg>           fails unless the appcast agrees with the app inside the disk image and with the key
+// <app> is the Carrier.app the workflow copied out of the mounted disk image, so what is read is what a person gets. Sparkle 2 takes a .dmg as the enclosure (ADR 0086).
+// There is one appcast per architecture. The architecture is read from the app's binary, which must hold exactly one: arm64 is `Carrier-<version>.dmg` (appcast.xml),
+// x86_64 is `Carrier-<version>-intel.dmg` (appcast-intel.xml, its name is the workflow's).
 // `check` reads the private key from SPARKLE_PRIVATE_KEY (base64 of the 32-byte seed, what `sign_update --ed-key-file` takes). It is never printed.
 import { execFileSync } from 'node:child_process';
 import { createPrivateKey, createPublicKey, verify } from 'node:crypto';
 import { readFileSync, statSync, writeFileSync } from 'node:fs';
 
 const REPO = 'AshuLab/carrier';
-// what the binary says -> the zip's suffix and the hardwareRequirements of its item. Sparkle knows only the `arm64` requirement (an Intel Mac ignores it under Rosetta),
+// what the binary says -> the disk image's suffix and the hardwareRequirements of its item. Sparkle knows only the `arm64` requirement (an Intel Mac ignores it under Rosetta),
 // so the Intel item has none: its feed is a file of its own, which only the Intel app reads (SUFeedURL).
 const ARCHS = { arm64: { suffix: '', hardware: 'arm64' }, x86_64: { suffix: '-intel', hardware: '' } };
 const PKCS8_ED25519_SEED = Buffer.from('302e020100300506032b657004220420', 'hex');
@@ -34,9 +35,9 @@ function arch(app) {
   return found;
 }
 
-const zipName = (short, built) => `Carrier-${short}${ARCHS[built].suffix}.zip`;
+const dmgName = (short, built) => `Carrier-${short}${ARCHS[built].suffix}.dmg`;
 
-function write([app, zip, signature, out]) {
+function write([app, dmg, signature, out]) {
   const short = plist(app, 'CFBundleShortVersionString');
   const built = arch(app);
   const hardware = ARCHS[built].hardware === '' ? '' : `      <sparkle:hardwareRequirements>${ARCHS[built].hardware}</sparkle:hardwareRequirements>\n`;
@@ -49,7 +50,7 @@ function write([app, zip, signature, out]) {
       <sparkle:version>${plist(app, 'CFBundleVersion')}</sparkle:version>
       <sparkle:shortVersionString>${short}</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>${plist(app, 'LSMinimumSystemVersion')}</sparkle:minimumSystemVersion>
-${hardware}      <enclosure url="https://github.com/${REPO}/releases/download/v${short}/${zipName(short, built)}" length="${statSync(zip).size}" type="application/octet-stream" sparkle:edSignature="${signature}"/>
+${hardware}      <enclosure url="https://github.com/${REPO}/releases/download/v${short}/${dmgName(short, built)}" length="${statSync(dmg).size}" type="application/octet-stream" sparkle:edSignature="${signature}"/>
     </item>
   </channel>
 </rss>
@@ -57,7 +58,7 @@ ${hardware}      <enclosure url="https://github.com/${REPO}/releases/download/v$
   writeFileSync(out, xml);
 }
 
-function check([appcast, app, zip]) {
+function check([appcast, app, dmg]) {
   const xmllint = (args) => {
     try {
       return execFileSync('xmllint', [...args, appcast], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
@@ -83,8 +84,8 @@ function check([appcast, app, zip]) {
   expect('sparkle:shortVersionString', xpath(named('shortVersionString')), short);
   expect('sparkle:minimumSystemVersion', xpath(named('minimumSystemVersion')), plist(app, 'LSMinimumSystemVersion'));
   expect('sparkle:hardwareRequirements', xpath(named('hardwareRequirements')), ARCHS[built].hardware);
-  expect('enclosure url', xpath(enclosure('url')), `https://github.com/${REPO}/releases/download/v${short}/${zipName(short, built)}`);
-  expect('enclosure length', xpath(enclosure('length')), String(statSync(zip).size));
+  expect('enclosure url', xpath(enclosure('url')), `https://github.com/${REPO}/releases/download/v${short}/${dmgName(short, built)}`);
+  expect('enclosure length', xpath(enclosure('length')), String(statSync(dmg).size));
 
   const secret = (process.env.SPARKLE_PRIVATE_KEY ?? '').trim();
   if (secret === '') fail('SPARKLE_PRIVATE_KEY is not set');
@@ -95,7 +96,7 @@ function check([appcast, app, zip]) {
   expect('the public key derived from SPARKLE_PRIVATE_KEY', derived, plist(app, 'SUPublicEDKey'));
 
   const signature = Buffer.from(xpath(enclosure('edSignature')), 'base64');
-  if (!verify(null, readFileSync(zip), publicKey, signature)) mismatches.push('the enclosure signature does not verify for the zip with the derived public key');
+  if (!verify(null, readFileSync(dmg), publicKey, signature)) mismatches.push('the enclosure signature does not verify for the disk image with the derived public key');
 
   if (mismatches.length > 0) fail(mismatches.join('\n'));
   console.log(`appcast ok: ${short}, build ${plist(app, 'CFBundleVersion')}, public key ${derived}`);
@@ -104,4 +105,4 @@ function check([appcast, app, zip]) {
 const [command, ...args] = process.argv.slice(2);
 if (command === 'write' && args.length === 4) write(args);
 else if (command === 'check' && args.length === 3) check(args);
-else fail('usage: appcast.mjs write <app> <zip> <signature> <out> | check <appcast> <app> <zip>');
+else fail('usage: appcast.mjs write <app> <dmg> <signature> <out> | check <appcast> <app> <dmg>');

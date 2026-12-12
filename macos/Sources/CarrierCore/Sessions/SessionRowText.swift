@@ -23,24 +23,17 @@ public struct RoleIdentities: Equatable {
 
     private init() {}
 
-    /// Only a bot of Agent Forge is a name: a `gh` profile is the person's login, which the config does not hold. No file, or one that is
-    /// not a JSON object, names nobody.
-    public init(config: Data?) {
-        guard let config, let file = (try? JSONSerialization.jsonObject(with: config)) as? [String: Any] else { return }
-        let profiles = file["profiles"] as? [String: Any] ?? [:]
-        let agents = file["agents"] as? [String: Any] ?? [:]
-        for (key, value) in profiles {
-            guard let profile = value as? [String: Any] else { continue }
-            if profile["kind"] as? String == "forge", let bot = profile["agent"] as? String { bots[key] = bot }
-            if profile["kind"] as? String == "gh" { logins.insert(key) }
+    /// Only a bot of Agent Forge is a name: a `gh` profile is the person's login, which the config does not hold. No file names nobody.
+    public init(config: EngineSettings?) {
+        guard let config else { return }
+        for (key, profile) in config.profiles {
+            if profile.kind == "forge", let bot = profile.agent { bots[key] = bot }
+            if profile.kind == "gh" { logins.insert(key) }
         }
-        for name in ["author", "reviewer"] {
-            guard let role = agents[name] as? [String: Any] else { continue }
-            let profile = (role["profile"] as? String).flatMap { profiles[$0] as? [String: Any] }
-            roles[name] = Role(
-                profile: profile?["kind"] as? String == "forge" ? profile?["agent"] as? String : nil,
-                model: role["model"] as? String, effort: role["effort"] as? String
-            )
+        for (name, role) in [("author", config.agents.author), ("reviewer", config.agents.reviewer)] {
+            guard let role else { continue }
+            let profile = role.profile.flatMap { config.profiles[$0] }
+            roles[name] = Role(profile: profile?.kind == "forge" ? profile?.agent : nil, model: role.model, effort: role.effort)
         }
     }
 

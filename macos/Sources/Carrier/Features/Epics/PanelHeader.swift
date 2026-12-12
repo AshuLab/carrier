@@ -43,7 +43,7 @@ extension PanelView {
             IconButton(icon: .sidebarRight, name: Copy.epicsToolbarInspectorHelp(), pressed: shell.inspectorShown, large: true) { withAnimation(.smooth(duration: 0.25)) { shell.toggleInspector() } }
         }
         if let session = openSession {
-            let drawerOpen = shell.isTerminalDrawerOpen(for: .session(session.id))
+            let drawerOpen = shell.isTerminalDrawerOpen(for: .session(session.key))
             // the capsule grows in when the first subagent or process shows up, instead of appearing at once
             Group {
                 if let open = shell.subagentHeader {
@@ -54,13 +54,15 @@ extension PanelView {
                 }
             }
             .animation(reduceMotion ? nil : .smooth(duration: 0.25), value: SessionHeaderCluster.shows(shell, subagent: shell.subagentHeader))
-            ToolbarGlassIconButton(icon: .squareTerminal, active: drawerOpen, tall: true, name: drawerOpen ? Copy.epicsToolbarHideTerminal() : Copy.epicsToolbarOpenTerminal(path: abbreviatedTerminalPath(session.folder))) {
+            let terminal = sessionTerminalAvailable(host: session.host)
+            ToolbarGlassIconButton(icon: .squareTerminal, active: drawerOpen, tall: true, name: terminalButtonName(terminal, drawerOpen: drawerOpen, folder: session.folder)) {
                 toggleSessionTerminal(for: session)
             }
+            .disabled(terminal != .available)
             .glassSurface(in: .capsule)
         }
         if shell.selection == .usage {
-            CheckAgainButton(skin: .toolbar, checking: AppUsage.store.isRefreshing, failed: AppUsage.store.error != nil) { AppUsage.refresher.checkAgain() }
+            CheckAgainButton(skin: .toolbar, checking: HostConnections.shared.thisMac.usage.isRefreshing, failed: HostConnections.shared.thisMac.usage.error != nil) { AppUsage.refresher.checkAgain() }
                 .help(Copy.epicsToolbarCheckUsageHelp())
         }
         if let snapshot, shell.selection == .carrier {
@@ -77,6 +79,12 @@ extension PanelView {
             ToolbarPillButton(title: Copy.epicsToolbarStop(), icon: .stopFilled, iconTint: .red) { MenuControls.shared.stopCarrier() }
                 .help(Copy.epicsToolbarStopCarrier())
         }
+    }
+
+    /// What the terminal button says: why it is off, or what it hides or opens.
+    private func terminalButtonName(_ terminal: SessionTerminal, drawerOpen: Bool, folder: String) -> String {
+        if case .unavailable(let reason) = terminal { return reason }
+        return drawerOpen ? Copy.epicsToolbarHideTerminal() : Copy.epicsToolbarOpenTerminal(path: abbreviatedTerminalPath(folder))
     }
 
     /// The sidebar's button: over the sidebar's top row or the detail's header, right after the window's buttons, in the same place with the sidebar shown or hidden

@@ -1,0 +1,128 @@
+import { type AnySQLiteColumn, index, integer, real, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
+import type { ForkPlan, Plan } from './plan.ts';
+
+export const sessionStates = ['working', 'waiting_approval', 'idle', 'preparing'] as const;
+
+/** `first_line`: the first line of the first message; `provider`: the title the agent's own provider gave; `generated`: the text generator's; `renamed`: the person's. */
+export const titleSources = ['first_line', 'provider', 'generated', 'renamed'] as const;
+
+/** A user session: one conversation with a provider's agent in a folder. */
+export const sessions = sqliteTable(
+  'sessions',
+  {
+    id: text().primaryKey(),
+    agent: text().notNull(), // the configured agent's name
+    harness: text({ enum: ['claude', 'codex', 'agy'] }).notNull(),
+    folder: text().notNull(), // where the agent runs: the base folder, or the worktree when there is one
+    workspaceKind: text({ enum: ['folder', 'worktree'] }).notNull().default('folder'),
+    worktreeBranch: text(), // the four below are set for a worktree session only
+    worktreeFrom: text(), // the branch it was cut from, as `workspace` listed it
+    worktreeBase: text(), // the folder it was made from
+    worktreePath: text(),
+    title: text(),
+    titleSource: text({ enum: titleSources }), // where the title came from; null for a row from before it was kept, which `titleSourceOf` reads by a rule
+    options: text({ mode: 'json' }).$type<Record<string, string>>(),
+    plan: text({ mode: 'json' }).$type<Plan | ForkPlan>(), // what the host is preparing, or failed to: a plan until the agent answers its first message, a fork's until its agent is open
+    nativeId: text(), // the provider's id for the conversation, to resume it
+    state: text({ enum: sessionStates }).notNull().default('idle'),
+    pid: integer(), // of the live agent process, null when closed
+    pgid: integer(),
+    command: text(), // what that process was started with, so a sweep knows it is still the agent
+    createdAt: integer().notNull(), // ms since epoch
+    lastActiveAt: integer().notNull(),
+    archived: integer({ mode: 'boolean' }).notNull().default(false),
+    keptAt: integer(), // ms since epoch: when the clock's delete spared this archived session for unsaved work; null otherwise
+    prRepo: text(), // `owner/name` of the pull request the session is linked to; the five below are null until one is found, and stay once it is
+    prNumber: integer(),
+    prUrl: text(),
+    prState: text({ enum: ['open', 'draft', 'merged', 'closed'] }),
+    prChecks: text({ enum: ['passing', 'failing', 'pending'] }),
+    prCheckedAt: integer(), // ms since epoch: when GitHub last said how it is; a merged or closed one is not asked again
+    parentSessionId: text().references((): AnySQLiteColumn => sessions.id), // set for a child session, started by a delegation of that session
+    delegationRequestId: text(), // the `requestId` of the `delegate_start` that made this child, so a retry returns it; never in a summary
+    forkedFromSessionId: text(), // set for a fork: its source, which may be deleted since
+    forkedAtEventId: integer(), // the source's `turn_end` event it was cut at
+    forkPending: text({ mode: 'json' }).$type<{ nativeId: string | null; turnId: string }>(), // what to fork from at each open, until the fork has a conversation of its own
+    reaches: text({ mode: 'json' }).$type<string[]>(), // the sessions this one may read and drive: the ones the person named in it and the ones it created (ADR 0089)
+    createdBySessionId: text(), // set for a session another one created, which may be deleted since
+    creatorRequestId: text(), // the `requestId` of the `session_create` that made it, so a retry returns it
+    ownOptions: text({ mode: 'json' }).$type<Record<string, string>>(), // the options to go back to, while a message from another session has them lowered (ADR 0090)
+  },
+  (table) => [uniqueIndex('sessions_delegation_request').on(table.parentSessionId, table.delegationRequestId)],
+);
+
+/**
+ * What was said and done in a session, already redacted and bounded (`transcript.ts`). The id is the cursor of the `events`
+ * request. A `delta` is never stored. `data` holds the event's fields other than its kind.
+ */
+export const chatEvents = sqliteTable(
+  'chat_events',
+  {
+    id: integer().primaryKey({ autoIncrement: true }),
+    sessionId: text().notNull().references(() => sessions.id),
+    at: integer().notNull(), // ms since epoch
+    kind: text().notNull(),
+    data: text({ mode: 'json' }).$type<Record<string, unknown>>().notNull(),
+  },
+  (table) => [index('chat_events_session').on(table.sessionId, table.id)],
+);
+
+/** One row per finished turn, so statistics can be built later without touching the transcripts. */
+export const chatTurns = sqliteTable(
+  'chat_turns',
+  {
+    id: integer().primaryKey({ autoIncrement: true }),
+    sessionId: text().notNull().references(() => sessions.id),
+    startedAt: integer().notNull(),
+    harness: text({ enum: ['claude', 'codex', 'agy'] }), // who ran it, as the session had them when it ended, so a later switch of agent leaves them
+    agent: text(),
+    nativeId: text(), // the provider's conversation that ran it
+    model: text(),
+    outcome: text({ enum: ['ok', 'interrupted', 'error'] }).notNull(),
+    durationMs: integer().notNull(),
+    toolCalls: integer().notNull(),
+    usage: text({ mode: 'json' }).$type<Record<string, number>>(), // as the provider gave it
+    endEventId: integer(), // the `chat_events` id of its stored `turn_end`
+    snapshot: text(), // the ref of its turn snapshot; null when none was taken
+    noCommit: integer({ mode: 'boolean' }), // set when there was nothing to take a snapshot of: not a repository, or one with no commit
+    leftOut: text({ mode: 'json' }).$type<string[]>(), // the untracked files over the size cap its snapshot does not have
+    providerTurnId: text(), // the provider's own id of it, what a fork is cut at; null when it gave none
+  },
+  (table) => [index('chat_turns_session').on(table.sessionId)],
+);
+
+export const priceOverrideModes = ['zero', 'alias', 'custom'] as const;
+
+export const usageScanKinds = ['claude', 'codex'] as const;
+
+/** What the usage history read of a CLI's log, so a restarted host reads only what was appended (`src/usage/history.ts`). */
+export const usageScanFiles = sqliteTable('usage_scan_files', {
+  path: text().primaryKey(),
+  kind: text({ enum: usageScanKinds }).notNull(),
+  version: integer().notNull(), // the parser's: a row of another one is read again from the start
+  size: integer().notNull(),
+  mtimeMs: real().notNull(), // fractional, as stat gives it
+  offset: integer().notNull(),
+  guard: text().notNull(),
+  state: text({ mode: 'json' }).$type<unknown>().notNull(),
+});
+
+/** What the person said a model costs, keyed by the normalized model id; it wins over the built-in price table. */
+export const usagePriceOverrides = sqliteTable('usage_price_overrides', {
+  model: text().primaryKey(),
+  mode: text({ enum: priceOverrideModes }).notNull(),
+  aliasModel: text(), // alias: the catalog model whose price applies
+  inputUsdPerMillion: real(), // custom: a null cached or cache write rate falls back to the input rate
+  cachedInputUsdPerMillion: real(),
+  cacheWriteUsdPerMillion: real(),
+  outputUsdPerMillion: real(),
+  updatedAt: integer().notNull(), // ms since epoch
+});
+
+/** What a project takes on disk, as the host last measured it (`disk.ts`): a cache, so losing the file only means measuring again. */
+export const projectSizes = sqliteTable('project_sizes', {
+  folder: text().primaryKey(), // the project's folder, as the app asked for it
+  bytes: integer().notNull(), // its main clone and its worktrees together
+  parts: text({ mode: 'json' }).$type<Record<string, number>>().notNull(), // bytes of each folder measured, by path
+  measuredAt: integer().notNull(), // ms since epoch
+});

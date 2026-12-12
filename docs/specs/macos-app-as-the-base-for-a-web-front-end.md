@@ -5,7 +5,7 @@ Status: spec
 ## Problem
 
 Carrier reaches only people on a Mac, because the only front-end that does everything is the macOS app.
-Diego wants a web front-end next, so Carrier can be used from a browser on Linux, where the engine and the chat host already run (the verify, pack and npm jobs of the release are Linux), and the product also lacks a baseline every product has: it cannot be translated.
+Diego wants a web front-end next, so Carrier can be used from a browser on Linux, where the engine and the sessions service already run (the verify, pack and npm jobs of the release are Linux), and the product also lacks a baseline every product has: it cannot be translated.
 The macOS app works well and building it went well; nothing hurts while it is the only front-end.
 The cost shows the moment a second front-end has to reproduce it, because what the web would need is kept only in Swift and scattered:
 
@@ -33,7 +33,7 @@ We know it is done, and the web front-end can start, when all of these hold, eve
 
 The macOS app and the contract around it are reorganized so that what a front-end needs exists once, in a form a second front-end takes as it is, without changing what a person sees or can do.
 It has five parts: the contract (text codes, and config written by Node), one source for the look, the words and the preferences (`design/`), the structure of the app (layers, areas, pieces, platform adapters), the docs, and the checks that keep all of it true.
-All of it lands while no other change is made to the app, the engine or the chat host; the order of the work is at the end of this section.
+All of it lands while no other change is made to the app, the engine or the sessions service; the order of the work is at the end of this section.
 
 [The structure map](../research/macos-app-structure-map.md) is the companion of this spec: the tree folder by folder, every one of the 363 Swift files with its new folder, the pieces hidden in screens, the 34 files over 400 lines, the views that reach the machine, the config the app writes today and the refusals by file.
 
@@ -72,7 +72,7 @@ A file the map put in the wrong folder moves to the right one, and the map is co
 A test file named after no source file (53 of them) goes to the folder of the area it tests.
 
 The tests find their fixtures and the sources by climbing a fixed number of folders from `#filePath` (52 uses in 43 files), and two of them scan a folder without its subfolders (`SettingsIndexDriftTests`, `NoHandSetFontSizeTests`), so a move would break the first kind and let the second pass while scanning nothing.
-Before anything moves, each test target gets one helper that finds `Tests/Fixtures`, `Sources` and the repository root from any depth, every `#filePath` climb uses it, the scanning tests walk subfolders and assert a minimum of files scanned (as `ChatHostTests` does), and `IconMotionTests` stops naming `Sources/Carrier/IconController.swift`.
+Before anything moves, each test target gets one helper that finds `Tests/Fixtures`, `Sources` and the repository root from any depth, every `#filePath` climb uses it, the scanning tests walk subfolders and assert a minimum of files scanned (as `SessionsHostTests` does), and `IconMotionTests` stops naming `Sources/Carrier/IconController.swift`.
 
 ### 2. Platform adapters, and views that do not reach the machine
 
@@ -134,7 +134,7 @@ Every text Node sends a person carries a text code and its parameters beside its
 **Refusals.**
 
 ```ts
-// src/chat/runner.ts
+// src/sessions/runner.ts
 export type TextParams = Record<string, string | number>;
 export class ChatRefused extends Error {
   code: string;
@@ -167,17 +167,17 @@ The reply keeps today's shape and adds two keys, so an app that predates the cod
 - A config problem (`ReloadRefused`, and the refusals of §6) gives the key path and the kind of problem as parameters (`{ path: 'repos[2]', problem: 'notARepo' }`), so the Watching banner points at the field without its regex.
 
 **The other texts.**
-Each field that carries a person's text keeps its words and gains a sibling `code` and `params`: a doctor check's `detail` and `fix` (`src/doctor/doctor.ts`, `fixes.ts`, about 25 details), a chat notice (9 in `sessions.ts`), a preparation step's `detail` (29 `stepEvent` and `failStep`), the reason an epic needs a human (15 `toNeedsHuman`; its kind is already a code), a provider's `problem` (`src/chat/providers.ts`) and a usage `message` (`src/usage`).
+Each field that carries a person's text keeps its words and gains a sibling `code` and `params`: a doctor check's `detail` and `fix` (`src/doctor/doctor.ts`, `fixes.ts`, about 25 details), a chat notice (9 in `sessions.ts`), a preparation step's `detail` (29 `stepEvent` and `failStep`), the reason an epic needs a human (15 `toNeedsHuman`; its kind is already a code), a provider's `problem` (`src/sessions/providers.ts`) and a usage `message` (`src/usage`).
 What is stored before it is shown stores its code too: a failed preparation step, a clone's `error`, a notice and a cleanup's `skipped.reason` in the chat's events, so a text read back later is still translatable; an event stored before this change has no code and shows its words.
-The chat's `health` request already answers codes (`ToolState`) and stays.
+The chat's `health` request answered codes (`ToolState`); it was removed in 2026-12 ([ADR 0085](../adr/app/0085-carrier-no-longer-checks-the-health-of-the-machine-after-the-first-run.md)).
 
 **Who reads a text to decide.**
 Code that branches on what a text says branches on its code: in the app `Resume.swift` (`ResumeRefusal`'s raw values are the engine's words), `isRepoNotVisible` (`ProjectSheet`), `signInLine` (`ChatConversation`), `WatchingList.refusalBanner`, the doctor checks named by text (`RepoChecks`, `HealthRows`) and the usage messages matched by text (`UsagePage`); in Node `control/epic.ts` (`startsWith('review limit')`) and `orchestration/engine.ts`; in the CLI `status`, `recover` and `restart`.
-The chat MCP passes the words to the agents as today, and the CLI prints the words.
+The sessions MCP passes the words to the agents as today, and the CLI prints the words.
 
 **In Swift.**
 `ControlError.remote(String)` becomes `ControlError.remote(Refusal)`, with `code: String?`, `params: [String: TextParam]` and `text: String`, decoded in `ControlClient` (its one decoding place) with `code` and `params` optional.
-The app's own refusals (about 22 in `ChatHost`, 5 in `ControlRequests`, the copies of Node's in `WorkspaceSources`) get codes of their own, and `FixtureServer`'s `refused()` (27 uses) answers codes like Node.
+The app's own refusals (about 22 in `SessionsHost`, 5 in `ControlRequests`, the copies of Node's in `WorkspaceSources`) get codes of their own, and `FixtureServer`'s `refused()` (27 uses) answers codes like Node.
 The app shows `Copy.text(code, params)` when the catalog has the code (copy key `text.<code>`) and the words otherwise.
 About 91 reply assertions in the Node tests and 113 `ControlError.remote` expectations in the Swift tests change shape with it.
 
@@ -203,35 +203,35 @@ sequenceDiagram
   end
 ```
 
-- When the process that reads the file answers on its socket (the engine for `engine.json`; the chat host for `chat.json`, `projects.json` and `providers.json`), the request goes there.
+- When the process that reads the file answers on its socket (the engine for `engine.json`; the sessions service for `sessions.json`, `projects.json` and `providers.json`), the request goes there.
 - When it does not, the app runs `carrier config` (the `carrier` it starts Carrier with) with the same request, without its `id`, as one line of JSON on standard input; the command forwards it to the socket if one answers by then, and otherwise writes the file itself with the same code, and prints the reply as one line of JSON; it exits 0 when it saved, 1 when it refused, 2 when it could not run.
 - `carrier init` writes through the same code.
 - The writing code edits the file's raw JSON, not the loaded config (`loadConfig` mixes in the defaults): it reads the file again just before writing, applies the change, validates the whole result with the file's strict schema, writes a temporary file and renames it, and answers the saved part of the file.
 - For `engine.json` and `providers.json` the reply also says what the engine did: `engine: "applied"`, `engine: "refused"` with the engine's reason as a text code, or `engine: "notRunning"`; the pages keep showing it as they show `reloadWords` today.
 - A page that saves on each keystroke (Behavior) keeps its pause before it sends the change.
 - Saving a project becomes asynchronous where `ProjectsModel` writes synchronously today; removing a project deletes the app's copy of its icon after the reply says it was removed.
-- Removing an account checks that no role of `engine.json` and no agent of `chat.json` names it (`accountUses` today), so the host reads `engine.json` for that check just before it writes `providers.json`.
+- Removing an account checks that no role of `engine.json` and no agent of `sessions.json` names it (`accountUses` today), so the host reads `engine.json` for that check just before it writes `providers.json`.
 - A file broken by hand is fixed by hand: the engine and the host refuse to start on it, as today.
 
 The requests replace today's Swift writes one to one; each takes what the Swift function it replaces takes, and refuses what that function refused, with the same words, now with a code.
 
 | Owner | Request | Replaces (Swift, `CarrierCore/` unless noted) |
 | --- | --- | --- |
-| chat host | `addProject { folder }` | `applyingProjectAdd` |
-| chat host | `removeProject { path }` | `applyingProjectRemoval` |
-| chat host | `editProject { path, key, value }` | `applyingProjectEdit`, `applyingProjectObjectEdit` |
-| chat host | `moveProject { path, folder }` | `applyingProjectLocation` |
-| chat host | `editProjectIcon { path, changes }` | `applyingProjectIconEdit` |
-| chat host | `editProjectDefaults { path, changes }` | `applyingProjectDefaultsEdit` |
-| chat host | `editProjectTags { path, add, remove }` | `applyingProjectTagsEdit` (its `transform` becomes the two lists) |
-| chat host | `setProjectActions { path, actions }` | `applyingProjectActions` |
-| chat host | `setProjectsFolder { folder }` | `applyingProjectsFolder` with `writeCurrentChatConfig` |
-| chat host | `editChatSettings { changes }` | the `chat.json` write of `Carrier/SessionsTab.swift` |
-| chat host | `setAccounts { accounts }` | `applyingAccounts` (`ProvidersPage`) |
-| chat host | `addAccount { account }` | `applyingNewAccount` (`ProvidersPage`) |
-| chat host | `editAccount { name, changes }` | `ProvidersEdit.applyingEdit` (`ProvidersPage`, `Carrier/ProvidersEditor.swift`) |
-| chat host | `removeAccount { name }` | `applyingRemoval` (`ProvidersPage`), with the `accountUses` check |
-| chat host | `setTextGenerator { choice }` | `applyingTextGenerator` |
+| sessions service | `addProject { folder }` | `applyingProjectAdd` |
+| sessions service | `removeProject { path }` | `applyingProjectRemoval` |
+| sessions service | `updateProject { path, name?, pinned?, hidden? }` | `applyingProjectEdit`, `applyingProjectObjectEdit` |
+| sessions service | `moveProject { path, folder }` | `applyingProjectLocation` |
+| sessions service | `updateProjectIcon { path, changes }` | `applyingProjectIconEdit` |
+| sessions service | `updateProjectDefaults { path, changes }` | `applyingProjectDefaultsEdit` |
+| sessions service | `updateProjectTags { path, add, remove }` | `applyingProjectTagsEdit` (its `transform` becomes the two lists) |
+| sessions service | `updateProjectActions { path, actions }` | `applyingProjectActions` |
+| sessions service | `setProjectsFolder { folder }` | `applyingProjectsFolder` with `writeCurrentSessionsConfig` |
+| sessions service | `editSessionsSettings { changes }` | the `sessions.json` write of `Carrier/SessionsTab.swift` |
+| sessions service | `setAccounts { accounts }` | `applyingAccounts` (`ProvidersPage`) |
+| sessions service | `addAccount { account }` | `applyingNewAccount` (`ProvidersPage`) |
+| sessions service | `editAccount { name, changes }` | `ProvidersEdit.applyingEdit` (`ProvidersPage`, `Carrier/ProvidersEditor.swift`) |
+| sessions service | `removeAccount { name }` | `applyingRemoval` (`ProvidersPage`), with the `accountUses` check |
+| sessions service | `setTextGenerator { choice }` | `applyingTextGenerator` |
 | engine | `setWatchedRepos { repos }` | the `saveConfig` of `Carrier/WatchingTab.swift` and of `ProjectWatch` (`NewSession` watches a project through it) |
 | engine | `editBehavior { changes }` | the `saveConfig` of `Carrier/BehaviorTab.swift` |
 | engine | `editRole { role, changes }` | `saveGlobalRole` |
@@ -249,10 +249,10 @@ z.strictObject({ id, cmd: z.literal('moveProject'), path: folderPath, folder: fo
 ```
 
 All the requests of one socket are behind one capability, `config`, as the `projects` capability already covers several requests; that keeps the hello lists, `ControlClient.Capability`, `FixtureServer`'s lists and `capabilities.json` from being edited by every request.
-The app sends them only when the hello lists `config`, and uses `carrier config` otherwise; the app, the engine and the chat host are released together, so the app keeps no write of its own to fall back on.
+The app sends them only when the hello lists `config`, and uses `carrier config` otherwise; the app, the engine and the sessions service are released together, so the app keeps no write of its own to fall back on.
 Each request still follows the rest of the checklist in [`src/control/AGENTS.md`](../../src/control/AGENTS.md#adding-a-request-to-a-socket) (schema, handler, fakes, golden reply, Swift request and reply, `FixtureServer` handler, docs).
 
-Once the app uses the requests, the Swift writers go: `saveConfig`, `writeCurrentConfig`, `writeCurrentChatConfig`, `ProvidersFile.write` and the `applying...` functions, with their tests (`ProvidersFileTests`, `RepoRoleSaveTests`, `ProjectsListTests`, `ProjectsFileTests`, `SessionAgesTests`, `LeadReviewerSwitchTests` and others lose their writer cases).
+Once the app uses the requests, the Swift writers go: `saveConfig`, `writeCurrentConfig`, `writeCurrentSessionsConfig`, `ProvidersFile.write` and the `applying...` functions, with their tests (`ProvidersFileTests`, `RepoRoleSaveTests`, `ProjectsListTests`, `ProjectsFileTests`, `SessionAgesTests`, `LeadReviewerSwitchTests` and others lose their writer cases).
 What the app still reads, and the checks its forms run while the person types, stay: `readProjects` and the `parse` and `problems` behind it, `EngineConfig(json:)` and `.problems`, `ProvidersEdit.draftProblems` and `nameProblem`, `repoProblem` and `reposProblem`, `RoleFields.problems`.
 `ContractTests` read the side the app reads today; they gain the side it sends: each request the app builds, as its golden says, is accepted by Node.
 `FixtureServer` keeps writing a scratch Carrier folder under `--fixture`, and answers the new requests like the real ones.
@@ -402,7 +402,7 @@ The translations are the one exception to "all repo content is in English", and 
 - The docs name Swift files by their bare name about 181 times in 27 files, and by their full path 14 times (`src/control/AGENTS.md`, `src/config/AGENTS.md`); each mention is updated to the file's new place in the change that moves it, and the two real links (`docs/specs/usage-and-limits.md`, `docs/specs/session-titles-from-a-text-generator.md`) too.
 - `docs/README.md` (new) is the index: every doc, grouped by area, with a line each.
 - `macos/AGENTS.md` follows the new tree, area by area; it is at 9,993 of the 10,000 bytes `agent-context.sh` allows a folder's `AGENTS.md`, so it moves its per-area detail to the area docs it already points at rather than growing.
-- `CONTRIBUTING.md`'s repository structure shows `design/`; `AGENTS.md` names the translations as the one exception to English and points at `docs/ui.md`; `src/control/AGENTS.md` and `docs/specs/chat-host.md` list the text codes, the new requests and `carrier config`; `docs/configuration.md` and `docs/cli.md` say who writes each file and how.
+- `CONTRIBUTING.md`'s repository structure shows `design/`; `AGENTS.md` names the translations as the one exception to English and points at `docs/ui.md`; `src/control/AGENTS.md` and `docs/specs/sessions-service.md` list the text codes, the new requests and `carrier config`; `docs/configuration.md` and `docs/cli.md` say who writes each file and how.
 - Of what a view does with the machine, only the global dictation's paste goes behind a protocol; the views that copy a text to the pasteboard keep doing it (Diego, 2026-11-24).
 - A piece "knows no domain type" means it names no type declared under the area folders of `CarrierCore`; shell and theme types such as `AppIcon` and `IconSet` are allowed.
 - The terminal needs no surface protocol: its Ghostty files already live in `Platform/`, and the part left to move is the terminal opener.
@@ -472,14 +472,14 @@ The pure move changes only files under `macos/Sources` and `macos/Tests`, so it 
 1. The Swift tests find their fixtures, the sources and the repository root from any folder depth, and the tests that scan a folder walk its subfolders and fail when they scan fewer files than a minimum.
 2. Every Swift file is in its folder of the new tree, with no code changed by the move, and the tests mirror it.
 3. `check-structure.sh` runs in the app's CI job, starting with the rules the tree already meets.
-4. A chat host refusal carries a text code and its parameters beside its English words; every `ChatRefused` in `src/` has a code that matches `textCode`.
+4. A sessions service refusal carries a text code and its parameters beside its English words; every `ChatRefused` in `src/` has a code that matches `textCode`.
 5. An engine refusal (`ResumeRefused`, `RecoverRefused`, `ReloadRefused`) and every fixed error of both sockets carry a code; a config problem carries its key path and kind as parameters.
 6. A doctor check's detail and fix, a chat notice, a preparation step's detail, the reason an epic needs a human, a provider's problem and a usage message carry a code and parameters; the ones stored in the chat's events keep their code when read back.
 7. The app decodes `code` and `params`, shows the copy of a known code in the person's language and the English words for an unknown one, and decides by code wherever it decided by words (`Resume`, `isRepoNotVisible`, `signInLine`, the Watching banner, the doctor's and usage's checks); the CLI decides by code too.
 8. Every config request of a socket is behind its `config` capability, and `carrier config` takes any of them, forwarding to the owner when it answers and writing the file with the same code when it does not.
-9. Every change the app makes to `projects.json` goes through the chat host or `carrier config`, and the app writes the file no more.
-10. Every change the app makes to `providers.json` (set, add, edit and remove an account, the text generator) goes through the chat host or `carrier config`, and the reply says what the engine did with it.
-11. Every change the app makes to `chat.json` goes through the chat host or `carrier config`.
+9. Every change the app makes to `projects.json` goes through the sessions service or `carrier config`, and the app writes the file no more.
+10. Every change the app makes to `providers.json` (set, add, edit and remove an account, the text generator) goes through the sessions service or `carrier config`, and the reply says what the engine did with it.
+11. Every change the app makes to `sessions.json` goes through the sessions service or `carrier config`.
 12. Every change the app makes to `engine.json` (watched repos, behavior, roles, repo roles, persona, failover, lead reviewer, orchestrator profile) goes through the engine or `carrier config`, works while Carrier is stopped, and the reply says whether the engine applied it.
 13. `carrier init` writes `engine.json` and `providers.json` through the same code.
 14. The Swift code that only served writing config is gone; the checks the forms run while typing stay; `ContractTests` check that what the app sends is what Node accepts.
@@ -501,7 +501,7 @@ The pure move changes only files under `macos/Sources` and `macos/Tests`, so it 
 30. `Carrier/UI/` is the `CarrierUI` target, and a piece that names a type of an area does not compile.
 31. `docs/ui.md` holds the rules of the look and the catalog of every piece.
 32. Every app area has its doc under `docs/macos/`, `docs/README.md` indexes every doc by area, and every mention of a Swift file in the docs names its new place.
-33. `AGENTS.md`, `macos/AGENTS.md` (within its byte budget), `CONTRIBUTING.md`, `src/control/AGENTS.md`, `docs/specs/chat-host.md`, `docs/configuration.md` and `docs/cli.md` follow the new tree, the codes, the requests, `carrier config` and who writes each file.
+33. `AGENTS.md`, `macos/AGENTS.md` (within its byte budget), `CONTRIBUTING.md`, `src/control/AGENTS.md`, `docs/specs/sessions-service.md`, `docs/configuration.md` and `docs/cli.md` follow the new tree, the codes, the requests, `carrier config` and who writes each file.
 34. `check-structure.sh` runs in CI with every rule of §9 on, and passes.
 
 ## Decisions
@@ -530,16 +530,16 @@ Testing seams, by story:
 | 1 | the tests themselves | the helper finds `Tests/Fixtures` from a test file two folders deeper than today; `SettingsIndexDriftTests` and `NoHandSetFontSizeTests` fail when they scan fewer files than their minimum |
 | 2 | `swift build`, `swift test` | the same tests pass with the same count; no other test |
 | 3, 24, 25, 34 | no unit test: `check-structure.sh` in CI is the test | |
-| 4 | `src/chat/server.test.ts`, its refusal tables | a refused request answers `error`, `code` and `params`; the codes thrown in the server tests all match `textCode` |
+| 4 | `src/sessions/server.test.ts`, its refusal tables | a refused request answers `error`, `code` and `params`; the codes thrown in the server tests all match `textCode` |
 | 4, 5, 6 | a golden list, `macos/Tests/Fixtures/text-codes.json`, written by `UPDATE_FIXTURES=1 pnpm test` | every code with an example of its params; it is the list the app's copy keys are checked against |
 | 5 | `src/control/server.test.ts`, its refusal tables | each engine refusal and each fixed error answers its code; a `ReloadRefused` for a bad repo answers its `path` and `problem` |
-| 6 | the tests of `src/doctor`, `src/chat/sessions.test.ts`, `src/chat/providers` and `src/usage` | each such text has its code and params; a preparation step that failed, read back from a scratch chat database, still has its code |
+| 6 | the tests of `src/doctor`, `src/sessions/sessions.test.ts`, `src/sessions/providers` and `src/usage` | each such text has its code and params; a preparation step that failed, read back from a scratch sessions database, still has its code |
 | 7 | `ControlClientTests`, and the tests of `Resume`, `ProjectSheet`, `ChatConversation`, `WatchingList`, `RepoChecks`, `HealthRows`, `UsagePage` (CarrierCoreTests) | a reply with a code throws `ControlError.remote` with it; one without, as before, throws it with the words; each decision follows the code, with words that differ from today's |
 | 7 | the CLI's tests (`status`, `recover`, `restart`) | the CLI's words come from the code |
 | 7, 28 | `ContractTests` | every code in `text-codes.json` has `text.<code>` in the English and Spanish catalogs |
 | 8, 13 | the tests of the config writing module and of `carrier config` (`src/terminal/cli/commands`) | with a scratch Carrier folder and no socket, a request writes the file and prints the reply; with a fake owner answering, it forwards and writes nothing; a refused change leaves the file as it was; `carrier init` writes through it |
-| 9-12 | `src/chat/server.test.ts`, `src/control/server.test.ts` and the writing module's tests (`src/config/projects.test.ts` and its siblings) | each request: the file after it, its keys as the person wrote them, a value the schema refuses refused with its code, the reply with `engine` where it applies; the golden reply in `macos/Tests/Fixtures` |
-| 9-12 | `ChatHostTests`, `ControlRequestsTests`, `FixtureServerTests` | each request is encoded as its golden says, sent to the socket when the hello lists `config` and to `carrier config` (through `ProcessRunner`) otherwise, and answered by the fixture server |
+| 9-12 | `src/sessions/server.test.ts`, `src/control/server.test.ts` and the writing module's tests (`src/config/projects.test.ts` and its siblings) | each request: the file after it, its keys as the person wrote them, a value the schema refuses refused with its code, the reply with `engine` where it applies; the golden reply in `macos/Tests/Fixtures` |
+| 9-12 | `SessionsHostTests`, `ControlRequestsTests`, `FixtureServerTests` | each request is encoded as its golden says, sent to the socket when the hello lists `config` and to `carrier config` (through `ProcessRunner`) otherwise, and answered by the fixture server |
 | 14 | `ContractTests` | each request the app builds is accepted by Node's schema; the writer tests go with the writers |
 | 15, 19 | `design/generate.test.ts` (vitest) | a table of sources the subset accepts and refuses, with the error; the generated Swift and TypeScript for a small source, as inline snapshots; the TypeScript side of `fixtures.json` |
 | 16 | `ThemeTests` (CarrierCoreTests, existing) | every theme in light and dark gives the same `ThemeSurfaces` as today's `switch`, value for value; each semantic colour resolves to today's value |

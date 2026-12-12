@@ -22,8 +22,8 @@ private let spanish = (bundle: Copy.bundle("es"), locale: Locale(identifier: "es
 
     @Test func theMenuBarReadsInSpanish() {
         let menu = AppDelegate().makeMainMenu(shortcuts: table(), bundle: spanish.bundle, locale: spanish.locale)
-        #expect(menu.items.map(\.title) == ["Carrier", "Archivo", "Edición", "Visualización", "Conversación", "Motor", "Terminal", "Ventana", "Ayuda"])
-        #expect(titles(menu, "Carrier") == ["Acerca de Carrier", "Buscar actualizaciones…", "Ajustes…", "Servicios", "Ocultar Carrier", "Ocultar otros", "Mostrar todo", "Salir de Carrier"])
+        #expect(menu.items.map(\.title) == ["Carrier", "Archivo", "Edición", "Visualización", "Conversación", "Fleet", "Terminal", "Ventana", "Ayuda"])
+        #expect(titles(menu, "Carrier") == ["Acerca de Carrier", "Buscar actualizaciones…", "Bienvenido a Carrier…", "Ajustes…", "Servicios", "Ocultar Carrier", "Ocultar otros", "Mostrar todo", "Salir de Carrier"])
         #expect(titles(menu, "Archivo") == ["Nueva sesión", "Sesión siguiente", "Sesión anterior", "Archivar sesión", "Cerrar ventana"])
         #expect(titles(menu, "Edición") == ["Deshacer", "Rehacer", "Cortar", "Copiar", "Pegar", "Seleccionar todo", "Buscar…"])
         #expect(titles(menu, "Visualización") == [
@@ -39,8 +39,8 @@ private let spanish = (bundle: Copy.bundle("es"), locale: Locale(identifier: "es
 
     @Test func theMenuBarReadsInEnglishAsBefore() {
         let menu = AppDelegate().makeMainMenu(shortcuts: table(), bundle: english.bundle, locale: english.locale)
-        #expect(menu.items.map(\.title) == ["Carrier", "File", "Edit", "View", "Conversation", "Engine", "Terminal", "Window", "Help"])
-        #expect(titles(menu, "Carrier") == ["About Carrier", "Check for Updates…", "Settings…", "Services", "Hide Carrier", "Hide Others", "Show All", "Quit Carrier"])
+        #expect(menu.items.map(\.title) == ["Carrier", "File", "Edit", "View", "Conversation", "Fleet", "Terminal", "Window", "Help"])
+        #expect(titles(menu, "Carrier") == ["About Carrier", "Check for Updates…", "Welcome to Carrier…", "Settings…", "Services", "Hide Carrier", "Hide Others", "Show All", "Quit Carrier"])
         #expect(titles(menu, "Window") == ["Minimize", "Zoom", "Bring All to Front"])
         #expect(titles(menu, "Help") == ["Carrier on GitHub"])
     }
@@ -73,10 +73,10 @@ private let spanish = (bundle: Copy.bundle("es"), locale: Locale(identifier: "es
     @Test func theControlsOfTheStatusMenuReadInSpanish() {
         let menu = NSMenu()
         MenuControls(bundle: spanish.bundle, locale: spanish.locale).install(in: menu)
-        #expect(menu.items.map(\.title) == ["Iniciar Carrier", "Pausar la admisión", "Comprobar GitHub ahora", "Detener Carrier"])
+        #expect(menu.items.map(\.title) == ["Iniciar Fleet", "Pausar la admisión", "Comprobar GitHub ahora", "Detener Fleet"])
         let inEnglish = NSMenu()
         MenuControls(bundle: english.bundle, locale: english.locale).install(in: inEnglish)
-        #expect(inEnglish.items.map(\.title) == ["Start Carrier", "Pause intake", "Check GitHub now", "Stop Carrier"])
+        #expect(inEnglish.items.map(\.title) == ["Start Fleet", "Pause intake", "Check GitHub now", "Stop Fleet"])
     }
 
     @Test func theSleepRowAndItsSubmenuReadInSpanish() throws {
@@ -114,20 +114,22 @@ private let spanish = (bundle: Copy.bundle("es"), locale: Locale(identifier: "es
 
     /// The groups, rebuilt into a menu that has the anchor the Sleep row gives; what they are fed from is the test's own.
     private func groups(
-        _ language: (bundle: Bundle, locale: Locale), waiting rows: [SessionRow] = [], terminals: [StandaloneTerminalSummary] = [], entries: [DictationEntry] = [], keepsText: Bool = true
+        _ language: (bundle: Bundle, locale: Locale), waiting rows: [SessionRow] = [], hosts: [HostLabel] = [], muted: [String] = [], terminals: [StandaloneTerminalSummary] = [],
+        entries: [DictationEntry] = [], keepsText: Bool = true
     ) -> [NSMenuItem] {
         let suite = "status-groups-\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suite)!
         defaults.removePersistentDomain(forName: suite)
         let preferences = AppPreferences(defaults: defaults)
         preferences.dictationKeepText = keepsText
+        for host in muted { preferences.setMuted(true, host: host, among: hosts) }
         let groups = StatusMenuGroups()
         (groups.bundle, groups.locale) = (language.bundle, language.locale)
         groups.terminals = { terminals }
         groups.seen = { SessionSeen() }
         groups.entries = { entries }
         groups.preferences = { preferences }
-        groups.react(toSessions: rows)
+        groups.react(toSessions: rows, hosts: hosts)
         let menu = NSMenu()
         let anchor = NSMenuItem(title: "anchor", action: nil, keyEquivalent: "")
         anchor.tag = StatusMenuGroups.anchorTag
@@ -144,6 +146,19 @@ private let spanish = (bundle: Copy.bundle("es"), locale: Locale(identifier: "es
         #expect(titles(groups(spanish, waiting: waiting(2))).first == "Sesiones · 2 te necesitan")
         #expect(titles(groups(spanish, terminals: registry(terminals: 2))).contains("Terminales · 2"))
         #expect(titles(groups(spanish, terminals: registry(terminals: 1))).contains("Terminales · 1"))
+    }
+
+    @Test func aMutedHostsSessionsAreListedButNotCountedInTheHeader() {
+        let hosts = [HostLabel(id: ServerChoice.thisMacID, name: "This Mac"), HostLabel(id: "studio", name: "Mac Studio")]
+        var remote = waiting(2)
+        for index in remote.indices { remote[index] = SessionRow(id: "r\(index)", host: "studio", title: "Remote \(index)", workspace: "w", agent: "a", state: .waiting, updatedAt: Date(timeIntervalSince1970: 0), archived: false) }
+        let all = waiting(1) + remote
+        #expect(titles(groups(english, waiting: all, hosts: hosts)).first == "Sessions · 3 need you")
+        let muted = groups(english, waiting: all, hosts: hosts, muted: ["studio"])
+        #expect(titles(muted).first == "Sessions · 1 need you", "only the unmuted hosts' waiting sessions count")
+        #expect(titles(muted).filter { $0.hasPrefix("Remote") }.count == 2, "the list itself is unchanged: the muted host's sessions are still there")
+        #expect(titles(groups(spanish, waiting: all, hosts: hosts, muted: ["studio"])).first == "Sesiones · 1 te necesita")
+        #expect(titles(groups(english, waiting: all, hosts: hosts, muted: [ServerChoice.thisMacID])).first == "Sessions · 3 need you", "This Mac cannot be muted")
     }
 
     @Test func theHeadersOfTheGroupsReadInEnglishAsBefore() {

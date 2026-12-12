@@ -24,31 +24,42 @@ extension MessageBox {
                         NSLog("Carrier: a dropped picture could not be read: %@", String(describing: error))
                         return
                     }
-                    Task { @MainActor in
-                        _ = attach([file])
-                        try? FileManager.default.removeItem(at: file.deletingLastPathComponent())
-                    }
+                    // the file goes up from the folder it was written to, which is removed once it has
+                    Task { @MainActor in _ = attach([file], then: { try? FileManager.default.removeItem(at: file.deletingLastPathComponent()) }) }
                 }
             }
         }
         return taken
     }
 
-    /// Dropped files become chips, the ones already there kept once. Only what is a file of the Mac counts, and each is copied into Carrier's own
-    /// folder at once, so the message keeps its file when the original is moved or deleted.
-    func attach(_ urls: [URL]) -> Bool {
-        let fresh = urls.filter(\.isFileURL).filter { url in attachments.contains { $0.source == url.standardizedFileURL.path } == false }.map { attachedCopy(of: $0, carrierFolder: carrier) }
-        guard fresh.isEmpty == false else { return false }
+    /// Dropped files become chips, the ones already there kept once, and each goes to the host of the session at once (`AttachmentUploads`), so the message keeps its file when the original is moved or deleted.
+    /// A folder is no upload, only its path: a host that is not This Mac cannot read it, so it is refused in words.
+    func attach(_ urls: [URL]) -> Bool { attach(urls, then: nil) }
+
+    func attach(_ urls: [URL], then cleanup: (@Sendable () -> Void)?) -> Bool {
+        var urls = urls.filter(\.isFileURL)
+        if let refusal = folderRefusal, urls.contains(where: \.isFolder) {
+            attachNotice = refusal
+            urls.removeAll(where: \.isFolder)
+            if urls.isEmpty {
+                cleanup?()
+                return true
+            }
+        }
         endWalk()
-        withAnimation(.smooth(duration: 0.2)) { attachments += fresh }
+        var taken = false
+        withAnimation(.smooth(duration: 0.2)) { taken = uploads.attach(urls, cleanup: cleanup) }
+        guard taken else {
+            cleanup?()
+            return false
+        }
         focus.wrappedValue = true
         return true
     }
 
     func discard(_ file: AttachedFile) {
         endWalk()
-        withAnimation(.smooth(duration: 0.2)) { attachments.removeAll { $0.id == file.id } }
-        discardAttachment(file, carrierFolder: carrier)
+        withAnimation(.smooth(duration: 0.2)) { uploads.remove(file) }
     }
 
     /// What the box says while files are over it.
@@ -64,4 +75,8 @@ extension MessageBox {
         .allowsHitTesting(false)
         .transition(.opacity)
     }
+}
+
+private extension URL {
+    var isFolder: Bool { (try? resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true }
 }

@@ -1,0 +1,22 @@
+{
+  "request": {
+    "cmd": "unwatchProject",
+    "repo": "ACME/web"
+  },
+  "reply": {
+    "ok": true,
+    "data": {
+      "saved": {
+        "repos": [
+          {
+            "name": "AshuLab/carrier",
+            "skills": {
+              "ship": "ship"
+            }
+          }
+        ]
+      },
+      "engine": "applied"
+    }
+  }
+}

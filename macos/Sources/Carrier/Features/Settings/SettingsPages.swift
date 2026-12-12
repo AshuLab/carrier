@@ -5,7 +5,7 @@ import SwiftUI
 
 // The detail of the Settings window: the chosen page in a scroll of its own.
 
-/// How wide the pages of rows are, whatever the window: the same for every page that is a column (`SettingsPage.isColumn`).
+/// How wide the pages of rows are, whatever the window: the same for every page.
 let settingsColumnWidth: CGFloat = 760
 
 /// The chosen page in a scroll of its own; its title is the window's toolbar. The readiness banner shows over every page while something is
@@ -22,10 +22,10 @@ struct SettingsPages: View {
     @Binding var title: SettingsTitle?
     @ObservedObject var setup: SetupController = .shared
     @State private var highlight: String?
-    /// The width the page has, to center a column in it.
+    /// The width the page has, to center the column in it.
     @State private var width: CGFloat = 0
     private var page: SettingsPage { navigator.page }
-    private var inset: CGFloat { navigator.place.isColumn ? max(0, (width - settingsColumnWidth) / 2) : 0 }
+    private var inset: CGFloat { max(0, (width - settingsColumnWidth) / 2) }
 
     var body: some View {
         ScrollViewReader { proxy in
@@ -46,7 +46,7 @@ struct SettingsPages: View {
                     }
                 }
             }
-            // a page that is a column is centered by margins of its scroll view, not by narrowing the view: the scroll bar stays at the edge of the
+            // the page is centered by margins of its scroll view, not by narrowing the view: the scroll bar stays at the edge of the
             // window and what scrolls under the toolbar reaches both sides of it
             .contentMargins(.horizontal, inset, for: .scrollContent)
             .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { width = $0 }
@@ -73,9 +73,9 @@ struct SettingsPages: View {
     }
 
     /// The readiness banner and what detecting said belong to the pages where it is fixed, not to every page.
-    private var showsReadiness: Bool { (page == .engine || page == .health) && (banner.state != .ready || setup.message != nil) }
+    private var showsReadiness: Bool { page == .server && (banner.state != .ready || setup.message != nil) }
     /// An older host left running because a session is working is said on every page: what it cannot answer is refused with the same words.
-    private var restartNotice: ChatHostNotice? { settingsRestartNotice(restartAdvised: ChatHostStarter.shared.restartAdvised) }
+    private var restartNotice: SessionsHostNotice? { settingsRestartNotice(restartAdvised: SessionsHostStarter.shared.restartAdvised) }
     private var showsNotices: Bool { restartNotice != nil || showsReadiness }
     private var banner: ReadinessBanner { readinessBanner(missing: setup.missing, detecting: setup.detecting) }
 
@@ -98,7 +98,17 @@ struct SettingsPages: View {
     }
 
     @ViewBuilder private var pageContent: some View {
+        // the pages of the Fleet group change `engine.json`: with none there is nothing to change, and the setup is what makes it
+        if page.group == .fleet, FleetModel.shared.state(state) == .notSet {
+            FleetNotSetUpView()
+        } else {
+            pageBody
+        }
+    }
+
+    @ViewBuilder private var pageBody: some View {
         switch page {
+        case .server: ServerTabView(setup: setup)
         case .general: GeneralTabView()
         case .appearance: AppearanceTabView()
         case .terminal: TerminalTabView(place: navigator.place, go: navigator.go)
@@ -109,15 +119,14 @@ struct SettingsPages: View {
         case .keepAwake: KeepAwakeTabView()
         case .about: AboutTabView(updater: AppUpdater.shared)
         case .providers: ProvidersTabView(place: navigator.place, go: navigator.go, back: navigator.back, openRoles: { navigator.go(.roles) })
-        case .engine: EngineTabView(setup: setup)
+        case .servers: ServersTabView()
         case .behavior: BehaviorTabView(go: navigator.go)
         case .watching: WatchingTabView(place: navigator.place, go: navigator.go, state: state, canReload: canReload, openRoles: { navigator.go(.roles) })
         case .roles: RolesTabView(place: navigator.place, go: navigator.go, state: state)
         case .identities: IdentitiesTabView(place: navigator.place, go: navigator.go)
         case .sessions: SessionsTabView()
-        case .projects: ProjectsTabView(place: navigator.place, go: navigator.go, sessions: sessions, state: state, canReload: canReload)
+        case .projects: ProjectsTabView(place: navigator.place, go: navigator.go, sessions: sessions, state: state)
         case .notifications: NotificationsTabView(centre: SystemNotificationCentre.shared, reader: SystemNotificationCentre.shared, openPermissions: { navigator.go(.permissions) })
-        case .health: HealthTabView(state: state)
         case .permissions: PermissionsTabView()
         }
     }

@@ -20,7 +20,7 @@ public struct SessionReach: Equatable {
     public internal(set) var childId: String?
     public internal(set) var status: CallStatus = .running
 
-    private static let prefix = "mcp__carrier-chat__"
+    private static let prefix = "mcp__carrier-sessions__"
 
     /// Nil for any other call, and for a `session_read` that reads the session itself.
     init?(start event: ChatEvent) {

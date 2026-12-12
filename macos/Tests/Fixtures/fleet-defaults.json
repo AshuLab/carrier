@@ -1,0 +1,191 @@
+[
+  {
+    "name": "one account and no bot: everything is shared",
+    "accounts": [
+      {
+        "name": "claude",
+        "harness": "claude"
+      }
+    ],
+    "bots": [],
+    "login": "diego",
+    "expect": {
+      "authorProvider": "claude",
+      "reviewerProvider": "claude",
+      "leadProvider": "claude",
+      "authorIdentity": "gh",
+      "reviewerIdentity": "gh",
+      "leadIdentity": "gh"
+    }
+  },
+  {
+    "name": "two accounts and no bot: the Reviewer is on the other account",
+    "accounts": [
+      {
+        "name": "claude",
+        "harness": "claude"
+      },
+      {
+        "name": "codex",
+        "harness": "codex"
+      }
+    ],
+    "bots": [],
+    "login": "diego",
+    "expect": {
+      "authorProvider": "claude",
+      "reviewerProvider": "codex",
+      "leadProvider": "claude",
+      "authorIdentity": "gh",
+      "reviewerIdentity": "gh",
+      "leadIdentity": "gh"
+    }
+  },
+  {
+    "name": "the order of providers.json decides the Author",
+    "accounts": [
+      {
+        "name": "codex",
+        "harness": "codex"
+      },
+      {
+        "name": "claude",
+        "harness": "claude"
+      }
+    ],
+    "bots": [],
+    "login": null,
+    "expect": {
+      "authorProvider": "codex",
+      "reviewerProvider": "claude",
+      "leadProvider": "codex",
+      "authorIdentity": "gh",
+      "reviewerIdentity": "gh",
+      "leadIdentity": "gh"
+    }
+  },
+  {
+    "name": "three accounts: the lead is not the Reviewer",
+    "accounts": [
+      {
+        "name": "claude",
+        "harness": "claude"
+      },
+      {
+        "name": "codex",
+        "harness": "codex"
+      },
+      {
+        "name": "agy",
+        "harness": "agy"
+      }
+    ],
+    "bots": [],
+    "login": "diego",
+    "expect": {
+      "authorProvider": "claude",
+      "reviewerProvider": "codex",
+      "leadProvider": "claude",
+      "authorIdentity": "gh",
+      "reviewerIdentity": "gh",
+      "leadIdentity": "gh"
+    }
+  },
+  {
+    "name": "one bot: the Author is the bot and the Reviewer the login",
+    "accounts": [
+      {
+        "name": "claude",
+        "harness": "claude"
+      },
+      {
+        "name": "codex",
+        "harness": "codex"
+      }
+    ],
+    "bots": [
+      "nova"
+    ],
+    "login": "diego",
+    "expect": {
+      "authorProvider": "claude",
+      "reviewerProvider": "codex",
+      "leadProvider": "claude",
+      "authorIdentity": "forge:nova",
+      "reviewerIdentity": "gh",
+      "leadIdentity": "forge:nova"
+    }
+  },
+  {
+    "name": "two bots: the Author the first, the Reviewer the second",
+    "accounts": [
+      {
+        "name": "claude",
+        "harness": "claude"
+      },
+      {
+        "name": "codex",
+        "harness": "codex"
+      }
+    ],
+    "bots": [
+      "artanis-agent",
+      "nova"
+    ],
+    "login": "diego",
+    "expect": {
+      "authorProvider": "claude",
+      "reviewerProvider": "codex",
+      "leadProvider": "claude",
+      "authorIdentity": "forge:artanis-agent",
+      "reviewerIdentity": "forge:nova",
+      "leadIdentity": "forge:artanis-agent"
+    }
+  },
+  {
+    "name": "a local account counts as an account",
+    "accounts": [
+      {
+        "name": "claude",
+        "harness": "claude"
+      },
+      {
+        "name": "ollama-claude",
+        "harness": "claude",
+        "provider": "ollama"
+      }
+    ],
+    "bots": [],
+    "login": "diego",
+    "expect": {
+      "authorProvider": "claude",
+      "reviewerProvider": "ollama-claude",
+      "leadProvider": "claude",
+      "authorIdentity": "gh",
+      "reviewerIdentity": "gh",
+      "leadIdentity": "gh"
+    }
+  },
+  {
+    "name": "one account and two bots, no login known",
+    "accounts": [
+      {
+        "name": "codex",
+        "harness": "codex"
+      }
+    ],
+    "bots": [
+      "a",
+      "b"
+    ],
+    "login": null,
+    "expect": {
+      "authorProvider": "codex",
+      "reviewerProvider": "codex",
+      "leadProvider": "codex",
+      "authorIdentity": "forge:a",
+      "reviewerIdentity": "forge:b",
+      "leadIdentity": "forge:a"
+    }
+  }
+]

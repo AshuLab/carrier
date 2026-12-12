@@ -2,13 +2,13 @@ import Foundation
 import Testing
 @testable import CarrierCore
 
-// `editChatSettings` and the `config` capability (docs/specs/macos-app-as-the-base-for-a-web-front-end.md, section 6): the request is what the golden file says, it goes to the
-// socket when the hello lists `config` and to `carrier config` (through a `ProcessRunner`) otherwise.
+// `editSessionsSettings` (docs/specs/macos-app-as-the-base-for-a-web-front-end.md, section 6): the request is what the golden file says, it goes to the
+// socket when a host answers it and to `carrier config` (through a `ProcessRunner`) otherwise.
 
 private let fixtures = testPaths().fixtures
 
-private func hello(_ capabilities: String) -> String {
-    "{\"event\":\"hello\",\"protocol\":1,\"pid\":42,\"startedAt\":1000,\"version\":\"x\",\"capabilities\":[\(capabilities)]}\n"
+private func hello() -> String {
+    "{\"event\":\"hello\",\"protocol\":1,\"pid\":42,\"startedAt\":1000,\"version\":\"x\"}\n"
 }
 
 private func golden() throws -> (request: [String: Any], reply: [String: Any]) {
@@ -19,9 +19,10 @@ private func golden() throws -> (request: [String: Any], reply: [String: Any]) {
 }
 
 /// What the golden request's changes are, as the Sessions page builds them: ages 7 and Never, a local start, and the default idle time (removed).
-let goldenChatSettings = ChatSettingChanges(
-    ChatSettingChanges.ages(SessionAges(archive: .days(7), delete: .never)).values
-        .merging(ChatSettingChanges.worktreeStart(.local).values) { $1 }.merging(ChatSettingChanges.idleClose(.tenMinutes).values) { $1 })
+let goldenChatSettings = SessionsSettingChanges(
+    SessionsSettingChanges.ages(SessionAges(archive: .days(7), delete: .never)).values
+        .merging(SessionsSettingChanges.worktreeStart(.local).values) { $1 }.merging(SessionsSettingChanges.idleClose(.tenMinutes).values) { $1 }
+        .merging(SessionsSettingChanges.newSession(NewSessionStart(agent: "claude", model: "opus", effort: "high", access: ["permissionMode": "plan"]), workIn: .newWorktree).values) { $1 })
 
 private func object(_ text: String) throws -> NSDictionary {
     try #require(JSONSerialization.jsonObject(with: Data(text.utf8)) as? NSDictionary)
@@ -53,19 +54,19 @@ private let launched = ProcessCommand(program: "/usr/local/bin/carrier", argumen
 private func launcher(_ runner: FakeRunner, command: ProcessCommand? = launched) -> CarrierConfigLauncher { CarrierConfigLauncher(runner: runner) { command } }
 
 @Test func theSessionsPageBuildsItsChangesWithTheDefaultsRemoved() throws {
-    #expect(ChatSettingChanges.ages(SessionAges()).values == ["archiveAfterDays": .remove, "deleteAfterDays": .remove])
-    #expect(ChatSettingChanges.ages(SessionAges(archive: .never, delete: .days(40))).values == ["archiveAfterDays": .text("never"), "deleteAfterDays": .days(40)])
-    #expect(ChatSettingChanges.worktreeStart(.remote).values == ["worktreeStart": .remove] && ChatSettingChanges.worktreeStart(.local).values == ["worktreeStart": .text("local")])
-    #expect(ChatSettingChanges.idleClose(.tenMinutes).values == ["idleCloseMinutes": .remove] && ChatSettingChanges.idleClose(.oneHour).values == ["idleCloseMinutes": .days(60)])
+    #expect(SessionsSettingChanges.ages(SessionAges()).values == ["archiveAfterDays": .remove, "deleteAfterDays": .remove])
+    #expect(SessionsSettingChanges.ages(SessionAges(archive: .never, delete: .days(40))).values == ["archiveAfterDays": .text("never"), "deleteAfterDays": .days(40)])
+    #expect(SessionsSettingChanges.worktreeStart(.remote).values == ["worktreeStart": .remove] && SessionsSettingChanges.worktreeStart(.local).values == ["worktreeStart": .text("local")])
+    #expect(SessionsSettingChanges.idleClose(.tenMinutes).values == ["idleCloseMinutes": .remove] && SessionsSettingChanges.idleClose(.oneHour).values == ["idleCloseMinutes": .days(60)])
     let wanted = try #require(try golden().request["changes"] as? NSDictionary)
     #expect(try object(goldenChatSettings.json) == wanted)
 }
 
-@Test func theRequestIsTheGoldenOneAndTheSocketGetsItWhenTheHelloListsConfig() async throws {
+@Test func theRequestIsTheGoldenOneAndTheSocketGetsIt() async throws {
     let (request, reply) = try golden()
     let asked = Asked()
     let server = TestServer { connection in
-        connection.send(hello("\"config\""))
+        connection.send(hello())
         guard let line = connection.readLine(), let id = (try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any])?["id"] as? Int else { return }
         asked.add(line)
         var answer = reply
@@ -74,7 +75,7 @@ private func launcher(_ runner: FakeRunner, command: ProcessCommand? = launched)
     }
     defer { server.stop() }
     let runner = FakeRunner(.success(ProcessResult(output: "", status: 0)))
-    let saved = try await SocketChatHost(socketPath: { server.path }, configLauncher: launcher(runner)).editChatSettings(goldenChatSettings)
+    let saved = try await SessionsClient(socketPath: { server.path }, configLauncher: launcher(runner)).editSessionsSettings(goldenChatSettings)
     let line = try #require(asked.all.first)
     var sent = try #require(JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any])
     #expect(sent.removeValue(forKey: "id") != nil)
@@ -85,27 +86,20 @@ private func launcher(_ runner: FakeRunner, command: ProcessCommand? = launched)
 
 @Test func aRefusalOfTheSocketKeepsItsCodeAndTheKeyPathAndKind() async throws {
     let server = TestServer { connection in
-        connection.send(hello("\"config\""))
+        connection.send(hello())
         guard let id = connection.readRequestId() else { return }
         connection.send("{\"id\":\(id),\"ok\":false,\"error\":\"idleCloseMinutes: must be 10, 30 or 60 (minutes)\",\"code\":\"config.problem\",\"params\":{\"path\":\"idleCloseMinutes\",\"problem\":\"invalid_union\"}}\n")
     }
     defer { server.stop() }
     let refusal = Refusal(code: "config.problem", params: ["path": "idleCloseMinutes", "problem": "invalid_union"], text: "idleCloseMinutes: must be 10, 30 or 60 (minutes)")
-    await #expect(throws: ControlError.remote(refusal)) { _ = try await SocketChatHost(socketPath: { server.path }).editChatSettings(.idleClose(.oneHour)) }
+    await #expect(throws: ControlError.remote(refusal)) { _ = try await SessionsClient(socketPath: { server.path }).editSessionsSettings(.idleClose(.oneHour)) }
 }
 
-@Test func aHostThatDoesNotListConfigIsNotSentTheRequestAndCarrierConfigGetsItOnStandardInput() async throws {
+@Test func withNoHostCarrierConfigGetsTheGoldenRequestOnStandardInput() async throws {
     let (request, reply) = try golden()
-    var asked = false
-    let older = TestServer { connection in
-        connection.send(hello("\"projects\""))
-        asked = connection.readRequestId() != nil
-    }
-    defer { older.stop() }
     let output = String(decoding: try JSONSerialization.data(withJSONObject: reply), as: UTF8.self) + "\n"
     let runner = FakeRunner(.success(ProcessResult(output: output, status: 0)))
-    let saved = try await SocketChatHost(socketPath: { older.path }, configLauncher: launcher(runner)).editChatSettings(goldenChatSettings)
-    #expect(asked == false)
+    let saved = try await SessionsClient(socketPath: { "/tmp/cc-none-\(UUID().uuidString.prefix(8)).sock" }, configLauncher: launcher(runner)).editSessionsSettings(goldenChatSettings)
     let command = try #require(runner.ran.first)
     #expect(runner.ran.count == 1 && command.program == launched.program && command.arguments == ["config"] && command.environment == launched.environment)
     let input = try #require(command.input)
@@ -116,28 +110,28 @@ private func launcher(_ runner: FakeRunner, command: ProcessCommand? = launched)
 
 @Test func withNoHostRunningCarrierConfigGetsTheRequestToo() async throws {
     let runner = FakeRunner(.success(ProcessResult(output: "{\"ok\":true,\"data\":{\"saved\":{\"worktreeStart\":\"local\"}}}\n", status: 0)))
-    let saved = try await SocketChatHost(socketPath: { "/tmp/cc-none-\(UUID().uuidString.prefix(8)).sock" }, configLauncher: launcher(runner)).editChatSettings(.worktreeStart(.local))
+    let saved = try await SessionsClient(socketPath: { "/tmp/cc-none-\(UUID().uuidString.prefix(8)).sock" }, configLauncher: launcher(runner)).editSessionsSettings(.worktreeStart(.local))
     #expect(saved.saved == ["worktreeStart": "local"] && runner.ran.count == 1)
 }
 
 @Test func aRefusalOfCarrierConfigIsTheSameRefusalAndExitTwoOrAnythingElseIsNotRun() async throws {
     let refusal = "{\"ok\":false,\"error\":\"deleteAfterDays: must be greater than archiveAfterDays\",\"code\":\"config.problem\",\"params\":{\"path\":\"deleteAfterDays\",\"problem\":\"custom\"}}\n"
-    func host(_ result: Result<ProcessResult, Error>, command: ProcessCommand? = launched) -> SocketChatHost {
-        SocketChatHost(socketPath: { "/tmp/cc-none-\(UUID().uuidString.prefix(8)).sock" }, configLauncher: launcher(FakeRunner(result), command: command))
+    func host(_ result: Result<ProcessResult, Error>, command: ProcessCommand? = launched) -> SessionsClient {
+        SessionsClient(socketPath: { "/tmp/cc-none-\(UUID().uuidString.prefix(8)).sock" }, configLauncher: launcher(FakeRunner(result), command: command))
     }
     let words = "deleteAfterDays: must be greater than archiveAfterDays"
     await #expect(throws: ControlError.remote(Refusal(code: "config.problem", params: ["path": "deleteAfterDays", "problem": "custom"], text: words))) {
-        _ = try await host(.success(ProcessResult(output: refusal, status: 1))).editChatSettings(.ages(SessionAges(archive: .days(30), delete: .days(10))))
+        _ = try await host(.success(ProcessResult(output: refusal, status: 1))).editSessionsSettings(.ages(SessionAges(archive: .days(30), delete: .days(10))))
     }
     // standard input that was not a request, a program that printed nothing, one that could not start, and no carrier to run
     await #expect(throws: ControlError.remote(Refusal(code: "request.invalid", text: "invalid request"))) {
-        _ = try await host(.success(ProcessResult(output: "{\"ok\":false,\"error\":\"invalid request\",\"code\":\"request.invalid\"}\n", status: 2))).editChatSettings(.idleClose(.oneHour))
+        _ = try await host(.success(ProcessResult(output: "{\"ok\":false,\"error\":\"invalid request\",\"code\":\"request.invalid\"}\n", status: 2))).editSessionsSettings(.idleClose(.oneHour))
     }
-    await #expect(throws: ControlError.remote(.configNotRun)) { _ = try await host(.success(ProcessResult(output: "", status: 0, timedOut: true))).editChatSettings(.idleClose(.oneHour)) }
-    await #expect(throws: ControlError.remote(.configNotRun)) { _ = try await host(.failure(CocoaError(.fileNoSuchFile))).editChatSettings(.idleClose(.oneHour)) }
-    await #expect(throws: ControlError.remote(.carrierNotFound)) { _ = try await host(.success(ProcessResult(output: "", status: 0)), command: nil).editChatSettings(.idleClose(.oneHour)) }
-    await #expect(throws: ControlError.remote(.hostLacks("editChatSettings"))) {
-        _ = try await SocketChatHost(socketPath: { "/tmp/cc-none-\(UUID().uuidString.prefix(8)).sock" }).editChatSettings(.idleClose(.oneHour))
+    await #expect(throws: ControlError.remote(.configNotRun)) { _ = try await host(.success(ProcessResult(output: "", status: 0, timedOut: true))).editSessionsSettings(.idleClose(.oneHour)) }
+    await #expect(throws: ControlError.remote(.configNotRun)) { _ = try await host(.failure(CocoaError(.fileNoSuchFile))).editSessionsSettings(.idleClose(.oneHour)) }
+    await #expect(throws: ControlError.remote(.carrierNotFound)) { _ = try await host(.success(ProcessResult(output: "", status: 0)), command: nil).editSessionsSettings(.idleClose(.oneHour)) }
+    await #expect(throws: ControlError.closed) {
+        _ = try await SessionsClient(socketPath: { "/tmp/cc-none-\(UUID().uuidString.prefix(8)).sock" }).editSessionsSettings(.idleClose(.oneHour))
     }
 }
 
@@ -150,4 +144,14 @@ private func launcher(_ runner: FakeRunner, command: ProcessCommand? = launched)
     #expect(script?.program == "/opt/node/bin/node" && script?.arguments == ["/src/main.ts", "config"] && script?.environment["CARRIER_HOME"] == "/Users/x/.carrier")
     #expect(carrierConfigCommand(settings: SetupSettings(), carrier: "/src/main.ts", environment: [:]) == nil)
     #expect(carrierConfigCommand(settings: settings, carrier: nil, environment: [:]) == nil)
+}
+
+@Test func aRemoteHostThatCannotTakeAConfigRequestIsRefusedAndNeverWrittenForOnThisMac() async throws {
+    // `carrier config` writes the files of This Mac: a remote host that does not answer must not have its edit land there
+    let runner = FakeRunner(.success(ProcessResult(output: #"{"id":1,"ok":true,"data":{"saved":{}}}"# + "\n", status: 0)))
+    let remote = ServiceAddress.webSocket(url: URL(string: "ws://127.0.0.1:1/sessions")!, token: "")
+    let client = SessionsClient(address: { remote }, configLauncher: launcher(runner))
+    await #expect(throws: ControlError.closed) { _ = try await client.editSessionsSettings(.worktreeStart(.local)) }
+    await #expect(throws: ControlError.closed) { _ = try await client.changeProviders(.removeAccount(name: "a")) }
+    #expect(runner.ran.isEmpty)
 }

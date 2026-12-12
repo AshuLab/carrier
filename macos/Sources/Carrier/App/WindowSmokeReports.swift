@@ -13,9 +13,9 @@ extension WindowController {
         if let (repo, issue) = first { model.shell.selection = .epic(repo: repo, issue: issue) }
     }
 
-    /// For `--smoke-window`: selects the first session the chat host lists, so its conversation is on screen.
+    /// For `--smoke-window`: selects the first session the sessions service lists, so its conversation is on screen.
     func selectFirstSession() {
-        if let first = model.sessions.rows.first(where: { $0.archived == false }) { model.shell.selection = .session(id: first.id) }
+        if let first = model.sessions.rows.first(where: { $0.archived == false }) { model.shell.selection = .session(first.key) }
     }
 
     /// For `--smoke-window`: selects the Archive page.
@@ -29,11 +29,11 @@ extension WindowController {
     }
 
     /// For `--smoke-window`, after `selectFirstSession`: how the conversation is laid out (read from the constants the view uses) and
-    /// what the model makes of the first session's events, which it asks the chat host for as the view does.
+    /// what the model makes of the first session's events, which it asks the sessions service for as the view does.
     @MainActor func chatStructure() async -> String {
         var lines = ["chat transcript: \(ConversationView.layout)"]
-        if case .session(let id) = model.shell.selection {
-            let conversation = ConversationModel(host: SocketChatHost(), sessionId: id)
+        if case .session(let key) = model.shell.selection {
+            let conversation = ConversationModel(hosts: { HostConnections.shared.client(for: $0) }, key: key)
             let start = Date()
             await conversation.poll()
             let took = Int(Date().timeIntervalSince(start) * 1000)
@@ -45,14 +45,16 @@ extension WindowController {
         return lines.joined(separator: "\n")
     }
 
-    /// For `--smoke-window`: shows the draft of a new session and says what it offers, as the view reads it from the chat host.
+    /// For `--smoke-window`: shows the draft of a new session and says what it offers, as the view reads it from the sessions service.
     @MainActor func newSessionStructure() async -> String {
         model.shell.selection = .newSession
         await model.newSession.load()
         let draft = model.newSession
         var lines = ["new session: \"\(draft.sentence)\", agents \(draft.agents.map { choice in choice.note().map { "\(choice.name) (\($0))" } ?? choice.name }), agent \(draft.agent ?? "none")"]
         // the worktree half, for the first project: what the host says it is, then the sentence in a new worktree
-        if let folder = ProjectsModel.shared.rows.first(where: { $0.status == .ready })?.path {
+        // the projects are the draft's host's, as the sheet lists them
+        let hostProjects = draft.projects
+        if let folder = hostProjects?.rows.first(where: { $0.status == .ready })?.path {
             await draft.choose(folder: folder)
             lines.append("new session folder: \"\(draft.sentence)\", warning \(draft.warning ?? "none"), worktree \(draft.offersWorktree ? "offered" : "not offered")")
             await draft.useWorktree(true)
@@ -63,17 +65,23 @@ extension WindowController {
             }
         }
         // the sheet New session opens: what it lists (the projects that are not hidden, then the person's repositories that are not projects) and what choosing fills
-        draft.openPicker()
-        var github = ProjectSheetGithub(defaultParent: draft.projectsPath)
-        github.watched = draft.watched
-        let known = ProjectsModel.shared.rows
-        func sheet(_ query: String) -> ProjectSheetState { projectSheetState(mode: .newSession, query: query, projects: known, github: github) }
+        await draft.openPicker()
+        let github = ProjectSheetGithub(defaultParent: draft.projectsPath)
+        let known = hostProjects?.rows ?? []
+        func sheet(_ query: String) -> ProjectSheetState { projectSheetState(mode: .newSession, query: query, projects: known, github: github, home: draft.home) }
         lines.append("new session sheet: \(sheet("").sections.map { "\($0.title ?? "result") \($0.items.count)" }), projects \(known.filter { $0.hidden == false }.map(\.name)), folder \(draft.projectsPath)")
-        // a repository (one the host lists, then one it does not) only fills the plan; nothing is cloned and the repository is watched unless the person said no
+        // the card the sheet draws for each host that could not be read: its kind, title and button
+        var cards: [String] = []
+        for row in AddProjectSheet.hostRowsNow() {
+            let problem = row.id == draft.hostId ? hostProjects?.hostReadProblem : await AddProjectSheet.read(row).problem
+            if let problem { cards.append("\(row.title): \(problem.kind) \"\(problem.title())\" button \"\(problem.actionTitle())\"") }
+        }
+        lines.append("new session sheet host problems: \(cards.isEmpty ? "none" : cards.joined(separator: "; "))")
+        // a repository (one the host lists, then one it does not) only fills the plan; nothing is cloned
         for text in ["https://github.com/AshuLab/web", "AshuLab/api", "AshuLab/nope"] {
             guard let result = sheet(text).firstResult else { continue }
             await draft.choose(result)
-            lines.append("new session repo \(text): \(result.destination?.line ?? "none"), \"\(draft.sentence)\", branches \(draft.picker(query: "")?.local.map(\.name) ?? []), problem \(draft.workspaceProblem ?? "none"), worktree \(draft.offersWorktree ? "offered" : "not offered"), \(draft.sendSteps.count) send steps, watching \(draft.watching)")
+            lines.append("new session repo \(text): \(result.destination?.line ?? "none"), \"\(draft.sentence)\", branches \(draft.picker(query: "")?.local.map(\.name) ?? []), problem \(draft.workspaceProblem ?? "none"), worktree \(draft.offersWorktree ? "offered" : "not offered"), \(draft.sendSteps.count) send steps")
         }
         // New project: only the plan is filled (the draft then offers no worktree)
         draft.choose(newProject: "my-idea")
@@ -99,7 +107,13 @@ extension WindowController {
         lines.append(MainActor.assumeIsolated { columnsReport(window) })
         lines.append("window chrome: \(window.toolbar == nil ? "no toolbar" : "TOOLBAR PRESENT"), \(trafficLightsReport(window))")
         lines.append("sessions: \(model.sessions.rows.count) rows, \(archivedCount(model.sessions.rows)) archived, groups \(sessionGroups(model.sessions.rows).map(\.title))")
-        let home = sessionsPage(model.sessions.rows, by: SidebarStore().sessionSort)
+        // the sidebar's list as it is built: the hosts, the order and each host's section
+        let store = SidebarStore(), hosts = model.sessions.hosts
+        let sort = store.effectiveSessionSort(hostCount: hosts.count)
+        let layout = sidebarSessions(model.sessions.rows, hosts: hosts, by: sort, pinned: store.pinned, folded: store.foldedHosts, hidden: store.hiddenHosts)
+        let sections = layout.hosts.map { "\($0.host.name) [\($0.host.status)] \($0.rows.count) sessions\($0.folded ? " folded" : ", \($0.groups.map(\.title))")\($0.attention ? ", needs you dot" : "")" }
+        lines.append("sidebar hosts: \(hosts.count), by \(sort.rawValue), pinned \(layout.pinned?.rows.count ?? 0), hidden \(layout.hidden.count), strips \(layout.notAnswering.map(\.name)), sections \(sections)")
+        let home = sessionsPage(model.sessions.rows, by: sort, hosts: hosts)
         lines.append("sessions home: \(home.subtitle.isEmpty ? "no count" : home.subtitle), \(home.emptyState?.title() ?? "listed")")
         lines.append("transcript: \(SessionSectionsView.layout)")
         let events = longTranscriptEvents(rounds: 556)

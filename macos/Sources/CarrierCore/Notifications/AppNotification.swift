@@ -7,7 +7,8 @@ import Foundation
 public enum NotificationSubject: Equatable {
     case none
     case epic(EpicRef)
-    case session(String)
+    /// A session of any host, by its key (docs/adr/server/0077).
+    case session(SessionKey)
     /// A pane of a terminal, of a session or of an epic.
     case terminal(owner: TerminalOwner, pane: UUID)
 }
@@ -79,7 +80,7 @@ public struct AppNotification: Equatable {
     public var isTest: Bool { kind == .test }
     public var always: Bool { kind.showsInFront }
     public var epic: EpicRef? { if case .epic(let epic) = subject { epic } else { nil } }
-    public var session: String? { if case .session(let id) = subject { id } else { nil } }
+    public var session: SessionKey? { if case .session(let id) = subject { id } else { nil } }
     public var terminal: (owner: TerminalOwner, pane: UUID)? { if case .terminal(let owner, let pane) = subject { (owner, pane) } else { nil } }
 }
 

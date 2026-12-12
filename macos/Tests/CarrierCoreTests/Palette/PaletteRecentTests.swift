@@ -39,7 +39,7 @@ private func freshDefaults() -> UserDefaults {
 }
 
 @Test func theOpenSessionOrTerminalAddsItsActionsToTheSuggestions() {
-    #expect(groups([], selection: .session(id: "a"))[0].rows.map(\.title) == ["New session", "New terminal", "Stop agent", "Focus the message box", "Copy last answer"])
+    #expect(groups([], selection: .session(SessionKey(thisMac: "a")))[0].rows.map(\.title) == ["New session", "New terminal", "Stop agent", "Focus the message box", "Copy last answer"])
     let terminal = openTerminal()
     #expect(
         groups([], selection: .terminal(id: terminal.id), terminals: terminal.sections)[0].rows.map(\.title)
@@ -48,7 +48,7 @@ private func freshDefaults() -> UserDefaults {
 
 @Test func theLastThingsComeFirstMostRecentFirstThenTheSuggestions() {
     let terminal = openTerminal()
-    let listed = groups(["view.settings", "session.b", "terminal.\(terminal.id.uuidString)", "view.sessions"], terminals: terminal.sections)
+    let listed = groups(["view.settings", "session.this-mac/b", "terminal.\(terminal.id.uuidString)", "view.sessions"], terminals: terminal.sections)
     #expect(listed.map(\.title) == ["Recent", "Suggested"])
     #expect(listed[0].rows.map(\.title) == ["Settings", "Write docs", "shell", "Sessions"])
     #expect(listed[1].rows.map(\.title) == ["New session", "New terminal"])
@@ -62,10 +62,10 @@ private func freshDefaults() -> UserDefaults {
 }
 
 @Test func aSessionOrTerminalThatIsGoneDropsOutAndSoDoesAnActionOfAViewThatIsNotOpen() {
-    let listed = groups(["session.gone", "terminal.\(UUID().uuidString)", "terminal.rename", "session.stopAgent", "session.a", "view.sessions"])
+    let listed = groups(["session.gone", "terminal.\(UUID().uuidString)", "terminal.rename", "session.stopAgent", "session.this-mac/a", "view.sessions"])
     #expect(listed[0].rows.map(\.title) == ["Fix login", "Sessions"])
     // the action comes back while its view is open
-    #expect(groups(["session.stopAgent"], selection: .session(id: "a"))[0].rows.map(\.title) == ["Stop agent"])
+    #expect(groups(["session.stopAgent"], selection: .session(SessionKey(thisMac: "a")))[0].rows.map(\.title) == ["Stop agent"])
 }
 
 @Test func theFirstGroupIsCappedAtAFewRowsAndTheLiveOnesAreNotPushedOutByDeadOnes() {

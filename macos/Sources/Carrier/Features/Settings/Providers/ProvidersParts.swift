@@ -154,7 +154,8 @@ struct AccountTile: View {
     let icon: String
 
     var body: some View {
-        AccountMark(account: account, icon: icon, size: 22)
+        // the Providers page is This Mac's (docs/adr/server/0079)
+        AccountMark(account: account, host: HostConnections.shared.thisMac.id, icon: icon, size: 22)
             .frame(width: 38, height: 38).background(RoundedRectangle(cornerRadius: Tokens.Radius.tile, style: .continuous).fill(Color.primary.opacity(0.07)))
             .accessibilityHidden(true)
     }

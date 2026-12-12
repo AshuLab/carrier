@@ -1,6 +1,6 @@
 # 0067 - The chat host owns every config file of the Carrier folder, and the engine only reads `engine.json`
 
-- Status: proposed
+- Status: proposed; amended by [0088](../app/0088-the-epic-automation-is-called-fleet-and-the-app-creates-engine-json-through-the-host.md): the host also makes `engine.json`, once, when the app's Fleet setup asks
 - Date: 2026-12-03
 
 ## Context
@@ -8,7 +8,7 @@
 [0053](0053-a-carrier-config-file-has-one-owner-process-and-a-front-end-writes-it-through-that-process.md) made the engine the owner of `engine.json` and the chat host the owner of `chat.json`, `projects.json` and `providers.json`, and has a front-end ask the owner on its socket, or run `carrier config` when no owner answers.
 That settled writing with the engine stopped, but a front-end also learns what it may show from the owner's hello: the app reads `skills`, `skillList`, `skillCreate`, `extraReviewers` and `reload` from the engine's.
 With the engine stopped there is no hello, every one of those is false, and Settings falls back without a word to the screens that existed before them: a text field where there is a picker, no way to write a skill, no list of what the harness finds.
-Validation is not part of that hole: `carrier doctor --json` runs as a process of its own, works with the engine stopped, and the app runs it when Watching or Health opens.
+Validation is not part of that hole: `carrier doctor --json` runs as a process of its own, works with the engine stopped.
 But nothing runs it unless the person opens one of those pages, so a repo of `engine.json` that is not a project of `projects.json` was first seen when the engine refused to start.
 
 The engine stopped is a normal state, not an accident: a person leaves it off to spend no tokens and start no agents, and a new person configures everything before the first start.
@@ -27,7 +27,7 @@ The engine's socket keeps what only a running engine can answer: the epics, thei
 After the host writes `engine.json` it sends `reload` to the engine when one answers and reports what it did (applied, refused with the reason, or not running), as 0053 asks of the owner.
 The engine reads the file when it starts and on `reload`, and does not need the host: `carrier start` works on a machine with no app, and `carrier config` still writes through the same code and reloads the engine when no host answers (a first run, no app).
 
-An `engine.json` that does not pass its schema never stops the host from starting: Settings shows it as a problem, in the Health page with the checks of the doctor, and the person fixes it there.
+An `engine.json` that does not pass its schema never stops the host from starting: Settings shows it as a problem on the page that reads it, and the person fixes it there.
 The engine still refuses to start on one.
 
 Settings shows the same controls whatever runs.

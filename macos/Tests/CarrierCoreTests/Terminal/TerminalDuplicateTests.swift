@@ -74,7 +74,7 @@ struct TerminalDuplicateTests {
         var registry = TerminalRegistry()
         let terminal = UUID()
         registry.openTab(owner: .terminal(terminal), spec: TerminalLaunchSpec(workingDirectory: "/tmp"))
-        registry.openTab(owner: .session("s1"), spec: TerminalLaunchSpec(workingDirectory: "/tmp"))
+        registry.openTab(owner: .session(SessionKey(thisMac: "s1")), spec: TerminalLaunchSpec(workingDirectory: "/tmp"))
         let before = registry
         #expect(registry.duplicateTerminal(UUID()) == nil)
         #expect(registry.duplicateTerminal(terminal, as: terminal) == nil)

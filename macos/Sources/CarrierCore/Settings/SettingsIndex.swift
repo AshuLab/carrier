@@ -226,6 +226,8 @@ struct IndexBuilder {
                 ("diff-style", "chatSettingsDiffStyle", "chatSettingsDiffStyleDetail"), ("output-length", "chatSettingsOutputLength", "chatSettingsOutputLengthDetail"),
                 ("show-reasoning", "chatSettingsShowReasoning", "settingsIndexChatShowReasoningDetail"), ("message-width", "chatSettingsMessageWidth", "chatSettingsMessageWidthDetail"), ("message-text-size", "chatSettingsTextSize", "settingsIndexChatMessageTextSizeDetail"),
                 ("line-spacing", "chatSettingsLineSpacing", "settingsIndexChatLineSpacingDetail"), ("message-spacing", "chatSettingsMessageSpacing", "chatSettingsMessageSpacingDetail"),
+            ]) + page(.chat, "sessions", "chatSettingsSessions", [
+                ("ask-before-deleting-a-session", "chatSettingsAskBeforeDeleting", "chatSettingsAskBeforeDeletingDetail"),
             ])
         case .sessions:
             return page(.sessions, "new-sessions", "sessionsSettingsNewSessions", [("starts-with", "sessionsSettingsStartsWith", "sessionsSettingsStartsWithDetail"), ("work-in", "sessionsSettingsWorkIn", "sessionsSettingsWorkInDetail"),
@@ -234,7 +236,6 @@ struct IndexBuilder {
                     ("sleep-after", "sessionsSettingsSleepAfter", "settingsIndexSessionsSleepAfterDetail"),
                 ], keywords: ["sleep-after": "settingsIndexSessionsSleepAfterKeywords"]) + page(.sessions, "archive-and-delete", "sessionsSettingsArchiveAndDelete", [
                     ("archive-after", "sessionsSettingsArchiveAfter", "sessionsSettingsArchiveAfterDetail"), ("delete-after", "sessionsSettingsDeleteAfter", "sessionsSettingsDeleteAfterDetail"),
-                    ("ask-before-deleting-a-session", "sessionsSettingsAskBeforeDeleting", "sessionsSettingsAskBeforeDeletingDetail"),
                 ]) + page(.sessions, "with-these-ages", "sessionsSettingsWithTheseAges", [("with-these-ages", "sessionsSettingsWithTheseAges", "settingsIndexSessionsWithTheseAgesDetail")])
         case .projects:
             // the list and each project's screen are per-project, so their rows are not statically indexed: the page is found by its name and its line
@@ -242,7 +243,7 @@ struct IndexBuilder {
         case .sidebar:
             return page(.sidebar, "order", "sidebarSettingsOrder", [
                 ("group-epics-by", "sidebarGroupEpicsBy", "sidebarSettingsGroupEpicsByDetail"), ("sort-sessions", "sessionsSort", "sidebarSettingsSortSessionsDetail"),
-                ("sort-the-archive", "sidebarSettingsSortArchive", "sidebarSettingsSortArchiveDetail"),
+                ("host-color", "sidebarSettingsHostStyle", "sidebarSettingsHostStyleDetail"), ("sort-the-archive", "sidebarSettingsSortArchive", "sidebarSettingsSortArchiveDetail"),
             ]) + page(.sidebar, "session-rows", "sidebarSettingsSessionRows", [
                 ("project-icon", "sidebarSettingsProjectIcon", "sidebarSettingsProjectIconDetail"), ("branch", "sidebarSettingsBranch", "sidebarSettingsBranchDetail"),
                 ("pull-request", "sidebarSettingsPullRequest", "settingsIndexSidebarPullRequestDetail"), ("lines-changed", "sidebarSettingsLinesChanged", "settingsIndexSidebarLinesChangedDetail"),
@@ -271,13 +272,12 @@ struct IndexBuilder {
             return entries
         case .identities:
             return page(.identities, "who-signs", "identitiesGroupWho", [("who-signs", "identitiesGroupWho", "settingsPageIdentitiesDetail"), ("create-a-bot", "identitiesCreateBotTitle", "settingsIndexIdentitiesCreateABotDetail")])
+                + page(.identities, "github-identity", "identitiesReadsAsGroup", [("orchestratorProfile", "identitiesReadsAsTitle", "settingsIndexEngineOrchestratorProfileDetail")])
                 + page(.identities, "signs-as", "identitiesGroupSignsAs", [("signs-as", "identitiesGroupSignsAs", "settingsIndexIdentitiesSignsAsDetail")])
-                + page(.identities, "can-sign-in", "identitiesGroupCanSign", [("can-sign-in", "identitiesGroupCanSign", "settingsIndexIdentitiesCanSignInDetail")])
                 + page(.identities, "open-on-github", "", [("open-on-github", "identitiesOpenOnGitHub", "identitiesOpenOnGitHubDetail")])
         case .watching:
             return page(.watching, "repositories", "watchingGroupRepositories", [("repositories", "watchingGroupRepositories", "settingsPageWatchingDetail")])
                 + page(.watching, "status", "watchingGroupStatus", [("epics", "watchingEpics", "settingsIndexWatchingEpicsDetail"), ("last-check", "watchingLastCheck", "settingsIndexWatchingLastCheckDetail")])
-                + page(.watching, "ready-for-carrier", "watchingGroupReady", [("ready-for-carrier", "watchingGroupReady", "settingsIndexWatchingReadyForCarrierDetail")])
                 + page(.watching, "who-works-here", "watchingGroupWho", [("who-works-here", "watchingGroupWho", "settingsIndexWatchingWhoWorksHereDetail")])
                 + page(.watching, "more-reviewers-here", "watchingGroupMore", [("more-reviewers-here", "watchingGroupMore", "settingsIndexWatchingMoreReviewersDetail")])
                 + page(.watching, "repository", "watchingGroupRepository", [
@@ -286,46 +286,54 @@ struct IndexBuilder {
                 + page(.watching, "stop-watching", "watchingStopTitle", [("stop-watching", "watchingStopTitle", "settingsIndexWatchingStopWatchingDetail")])
         case .behavior:
             return behaviorGroups(bundle: bundle, locale: locale).flatMap { group in given(.behavior, group.id, group.title, group.rows.map { ($0.key, $0.title, $0.detail) }) }
-        case .engine:
-            return page(.engine, "starting", "engineGroupStarting", [
-                ("startOnOpen", "engineStartOnOpenTitle", "engineStartOnOpenDetail"),
-                ("confirmStop", "engineConfirmStopTitle", "engineConfirmStopDetail"),
-            ]) + page(.engine, "programs", "engineGroupPrograms", [
-                ("carrier", "settingsIndexEngineCarrierTitle", "settingsIndexEngineCarrierDetail"), ("node", "settingsIndexEngineNodeTitle", "settingsIndexEngineNodeDetail"), ("path", "settingsIndexEnginePathTitle", "settingsIndexEnginePathDetail"),
-                ("lookAgain", "engineLookAgainTitle", "settingsIndexEngineLookAgainDetail"),
-            ]) + page(.engine, "github-identity", "engineGroupGitHub", [("orchestratorProfile", "engineProfileTitle", "settingsIndexEngineOrchestratorProfileDetail")])
-                + page(.engine, "files", "engineGroupFiles", [
-                    ("carrierFolder", "engineFolderTitle", "engineFolderDetail"), ("logs", "engineLogsTitle", "engineLogsDetail"),
-                    ("startLog", "engineStartLogTitle", "engineStartLogDetail"),
+        case .server:
+            return page(.server, "status", "serverGroupStatus", [("server", "serverName", "settingsPageServerDetail"), ("sessions", "serverSessionsTitle", "serverSessionsDetail")])
+                + page(.server, "startup", "serverGroupStartup", [("startup-switch", "serverStartupTitle", "serverStartupInfo")])
+                + page(.server, "share", "serverGroupShare", [("share-switch", "serverShareTitle", "serverShareFooter")])
+                + page(.server, "tailscale", "serverGroupTailscale", [("tailscale-state", "serverShareTailscaleTitle", "serverShareTailscaleFooter")])
+                + page(.server, "ssh", "serverGroupSSH", [("ssh-remote-login", "serverShareRemoteLoginTitle", "serverShareRemoteLoginInfo"), ("ssh-line", "serverShareSSHTitle", ""), ("ssh-address", "serverShareSSHAddressTitle", "serverShareSSHAddressDetail"), ("ssh-test", "serverShareTestTitle", "serverShareTestInfo")])
+                + page(.server, "token", "serverShareTokenTitle", [("token-value", "serverShareTokenTitle", "serverShareTokenDetail")])
+                + page(.server, "version", "serverGroupVersion", [("installed", "serverInstalledTitle", "serverInstalledDetail"), ("compatibility", "serverCompatibilityTitle", "serverCompatibilityDetail")])
+                // the app's own choices about starting This Mac's server and the programs it runs (ADR 0080)
+                + page(.server, "starting", "engineGroupStarting", [
+                    ("serverStartOnOpen", "engineServerStartOnOpenTitle", "engineServerStartOnOpenDetail"),
+                    ("startOnOpen", "engineStartOnOpenTitle", "engineStartOnOpenDetail"),
+                    ("confirmStop", "engineConfirmStopTitle", "engineConfirmStopDetail"),
+                ]) + page(.server, "programs", "engineGroupPrograms", [
+                    ("carrier", "settingsIndexEngineCarrierTitle", "settingsIndexEngineCarrierDetail"), ("node", "settingsIndexEngineNodeTitle", "settingsIndexEngineNodeDetail"), ("path", "settingsIndexEnginePathTitle", "settingsIndexEnginePathDetail"),
+                    ("lookAgain", "engineLookAgainTitle", "settingsIndexEngineLookAgainDetail"),
                 ])
-        case .health:
-            return page(.health, "this-mac", "healthThisMac", [("this-mac", "healthThisMac", "settingsIndexHealthThisMacDetail")])
-                + page(.health, "carrier", "appName", [("chat-host", "healthChatHost", "settingsIndexHealthChatHostDetail"), ("engine", "healthEngine", "settingsIndexHealthEngineDetail")])
-                + page(.health, "engine-setup", "healthEngineSetup", [("engine-setup", "healthEngineSetup", "settingsIndexHealthEngineSetupDetail")])
+        case .servers:
+            return page(.servers, "hosts", "serversGroupHosts", [("hosts", "serversGroupHosts", "settingsIndexServersDetail")])
         case .permissions:
             return page(.permissions, "macos-permissions", "permissionsGroup", [
                 ("microphone", "dictationItemMicrophone", "permissionsMicrophoneDetail"), ("accessibility", "dictationItemAccessibility", "permissionsAccessibilityDetail"),
                 ("notifications", "settingsPageNotifications", "permissionsNotificationsDetail"),
+            ]) + page(.permissions, "agent-permissions", "onboardingPermissionsGroupAgents", [
+                // the details are one-liners of a select message, which a search cannot read as words
+                ("full-disk-access", "permissionsFullDiskAccess", ""), ("screen-recording", "permissionsScreenRecording", ""),
             ])
         case .about:
-            return page(.about, "about", "aboutGroupAbout", [("star-carrier-on-github", "aboutStarTitle", "aboutStarDetail")])
+            return page(.about, "about", "aboutGroupAbout", [
+                ("star-carrier-on-github", "aboutStarTitle", "aboutStarDetail"), ("welcome", "onboardingWelcomeTitle", "onboardingWelcomeLead"),
+            ])
                 + page(.about, "updates", "aboutGroupUpdates", [
                     ("check-by-itself", "aboutRowCheck", "aboutRowCheckDetail"),
                     ("install-by-itself", "aboutRowInstall", "aboutRowInstallDetail"), ("update-delay", "aboutRowDelay", "settingsIndexAboutUpdateDelayDetail"),
-                ]) + page(.about, "engine", "aboutGroupEngine", [("engine-and-chat-host", "aboutRowEngine", "settingsIndexAboutEngineAndChatHostDetail")])
+                ]) + page(.about, "engine", "aboutGroupEngine", [("engine-and-sessions-host", "aboutRowEngine", "settingsIndexAboutEngineAndSessionsServiceDetail")])
         }
     }
 }
 
 /// The places that match `query`, best first: every word of it has to be in the title, the group, the page, the description or the keywords (case
-/// and accents ignored); a match in the title goes before one in the group or the page, and that before one in the description. The same rank keeps
-/// the order of the sidebar and of the page. The page's name is read in the language of `bundle` and `locale`, the one the entries were built in.
+/// and accents ignored); a match in the title goes before one in the group, the page or the sidebar's group of the page (Work, Fleet, Workspace, System), and that before one in the description. The same rank keeps
+/// the order of the sidebar and of the page. The page's name and its sidebar group's are read in the language of `bundle` and `locale`, the one the entries were built in.
 public func settingsResults(_ query: String, in entries: [SettingsEntry] = settingsIndex, bundle: Bundle? = nil, locale: Locale = .current) -> [SettingsEntry] {
     func fold(_ text: String) -> String { text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil) }
     let words = fold(query).split(whereSeparator: \.isWhitespace).map(String.init)
     guard words.isEmpty == false else { return [] }
     func rank(_ entry: SettingsEntry) -> Int? {
-        let title = fold(entry.title), place = fold(entry.group + " " + entry.page.title(bundle: bundle, locale: locale)), detail = fold(entry.detail + " " + entry.keywords)
+        let title = fold(entry.title), place = fold(entry.group + " " + entry.page.title(bundle: bundle, locale: locale) + " " + (entry.page.group.heading(bundle: bundle, locale: locale) ?? "")), detail = fold(entry.detail + " " + entry.keywords)
         guard words.allSatisfy({ title.contains($0) || place.contains($0) || detail.contains($0) }) else { return nil }
         if words.allSatisfy({ title.contains($0) }) { return 0 }
         if words.allSatisfy({ title.contains($0) || place.contains($0) }) { return 1 }

@@ -7,8 +7,8 @@ import Testing
 
 private let fixtures = testPaths().fixtures
 
-private func hello(_ capabilities: String) -> String {
-    "{\"event\":\"hello\",\"protocol\":1,\"pid\":42,\"startedAt\":1000,\"version\":\"x\",\"capabilities\":[\(capabilities)]}\n"
+private func hello() -> String {
+    "{\"event\":\"hello\",\"protocol\":1,\"pid\":42,\"startedAt\":1000,\"version\":\"x\"}\n"
 }
 
 private func golden(_ name: String) throws -> (request: [String: Any], reply: [String: Any]) {
@@ -76,12 +76,12 @@ private func launcher(_ runner: FakeRunner) -> CarrierConfigLauncher { CarrierCo
     }
 }
 
-@Test func theSocketGetsEachRequestWhenTheHelloListsConfigAndTheReplyTellsWhatTheEngineDid() async throws {
+@Test func theSocketGetsEachRequestAndTheReplyTellsWhatTheEngineDid() async throws {
     for row in providersGoldenTable {
         let (request, reply) = try golden(row.golden)
         let asked = Asked()
         let server = TestServer { connection in
-            connection.send(hello("\"config\""))
+            connection.send(hello())
             guard let line = connection.readLine(), let id = (try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any])?["id"] as? Int else { return }
             asked.add(line)
             var answer = reply
@@ -90,7 +90,7 @@ private func launcher(_ runner: FakeRunner) -> CarrierConfigLauncher { CarrierCo
         }
         defer { server.stop() }
         let runner = FakeRunner(.success(ProcessResult(output: "", status: 0)))
-        let saved = try await SocketChatHost(socketPath: { server.path }, configLauncher: launcher(runner)).changeProviders(row.request)
+        let saved = try await SessionsClient(socketPath: { server.path }, configLauncher: launcher(runner)).changeProviders(row.request)
         let first = try #require(asked.all.first)
         var sent = try #require(JSONSerialization.jsonObject(with: Data(first.utf8)) as? [String: Any])
         #expect(sent.removeValue(forKey: "id") != nil)
@@ -101,19 +101,12 @@ private func launcher(_ runner: FakeRunner) -> CarrierConfigLauncher { CarrierCo
     }
 }
 
-@Test func aHostThatDoesNotListConfigIsNotAskedAndCarrierConfigGetsTheRequestOnStandardInput() async throws {
+@Test func withNoHostCarrierConfigGetsEachProvidersRequestOnStandardInput() async throws {
     for row in providersGoldenTable {
         let (request, reply) = try golden(row.golden)
-        var asked = false
-        let older = TestServer { connection in
-            connection.send(hello("\"projects\""))
-            asked = connection.readRequestId() != nil
-        }
-        defer { older.stop() }
         let output = String(decoding: try JSONSerialization.data(withJSONObject: reply), as: UTF8.self) + "\n"
         let runner = FakeRunner(.success(ProcessResult(output: output, status: 0)))
-        let saved = try await SocketChatHost(socketPath: { older.path }, configLauncher: launcher(runner)).changeProviders(row.request)
-        #expect(asked == false)
+        let saved = try await SessionsClient(socketPath: { "/tmp/cc-none-\(UUID().uuidString.prefix(8)).sock" }, configLauncher: launcher(runner)).changeProviders(row.request)
         let command = try #require(runner.ran.first)
         #expect(runner.ran.count == 1 && command.program == launched.program && command.arguments == ["config"] && command.environment == launched.environment)
         let input = try #require(command.input)
@@ -124,7 +117,7 @@ private func launcher(_ runner: FakeRunner) -> CarrierConfigLauncher { CarrierCo
 
 @Test func withNoHostRunningCarrierConfigGetsAProvidersRequestToo() async throws {
     let runner = FakeRunner(.success(ProcessResult(output: "{\"ok\":true,\"data\":{\"saved\":{},\"engine\":\"notRunning\"}}\n", status: 0)))
-    let saved = try await SocketChatHost(socketPath: { "/tmp/cc-none-\(UUID().uuidString.prefix(8)).sock" }, configLauncher: launcher(runner)).changeProviders(.removeAccount(name: "a"))
+    let saved = try await SessionsClient(socketPath: { "/tmp/cc-none-\(UUID().uuidString.prefix(8)).sock" }, configLauncher: launcher(runner)).changeProviders(.removeAccount(name: "a"))
     #expect(saved.outcome == .nobody && runner.ran.count == 1)
 }
 
@@ -132,20 +125,20 @@ private func launcher(_ runner: FakeRunner) -> CarrierConfigLauncher { CarrierCo
     let words = "claude is used by Author, Chat agent claude, so it stays. Point those at another account first."
     let refusal = Refusal(code: "account.inUse", params: ["name": "claude", "uses": "Author, Chat agent claude"], text: words)
     let server = TestServer { connection in
-        connection.send(hello("\"config\""))
+        connection.send(hello())
         guard let id = connection.readRequestId() else { return }
         connection.send("{\"id\":\(id),\"ok\":false,\"error\":\"\(words)\",\"code\":\"account.inUse\",\"params\":{\"name\":\"claude\",\"uses\":\"Author, Chat agent claude\"}}\n")
     }
     defer { server.stop() }
-    await #expect(throws: ControlError.remote(refusal)) { _ = try await SocketChatHost(socketPath: { server.path }).changeProviders(.removeAccount(name: "claude")) }
+    await #expect(throws: ControlError.remote(refusal)) { _ = try await SessionsClient(socketPath: { server.path }).changeProviders(.removeAccount(name: "claude")) }
     let printed = "{\"ok\":false,\"error\":\"\(words)\",\"code\":\"account.inUse\",\"params\":{\"name\":\"claude\",\"uses\":\"Author, Chat agent claude\"}}\n"
     let runner = FakeRunner(.success(ProcessResult(output: printed, status: 1)))
     await #expect(throws: ControlError.remote(refusal)) {
-        _ = try await SocketChatHost(socketPath: { "/tmp/cc-none-\(UUID().uuidString.prefix(8)).sock" }, configLauncher: launcher(runner)).changeProviders(.removeAccount(name: "claude"))
+        _ = try await SessionsClient(socketPath: { "/tmp/cc-none-\(UUID().uuidString.prefix(8)).sock" }, configLauncher: launcher(runner)).changeProviders(.removeAccount(name: "claude"))
     }
     // no carrier to run and no host: said in words, never written
-    await #expect(throws: ControlError.remote(.hostLacks("removeAccount"))) {
-        _ = try await SocketChatHost(socketPath: { "/tmp/cc-none-\(UUID().uuidString.prefix(8)).sock" }).changeProviders(.removeAccount(name: "claude"))
+    await #expect(throws: ControlError.closed) {
+        _ = try await SessionsClient(socketPath: { "/tmp/cc-none-\(UUID().uuidString.prefix(8)).sock" }).changeProviders(.removeAccount(name: "claude"))
     }
 }
 
@@ -159,5 +152,22 @@ private func launcher(_ runner: FakeRunner) -> CarrierConfigLauncher { CarrierCo
     #expect(try saved(#"{"saved":{},"engine":"refused","engineReason":{"error":"The engine did not answer","code":"providers.engineNoAnswer","params":{}}}"#).outcome == .noAnswer)
     #expect(try saved(#"{"saved":{},"engine":"refused"}"#).outcome == .noAnswer)
     #expect(try saved(#"{"saved":{},"engine":"restarting"}"#).outcome == .unsupported)
-    #expect(reloadWords(kept, bundle: english.bundle, locale: english.locale) == "Saved, but Carrier kept its settings: repos.0 must be owner/name")
+    #expect(reloadWords(kept, bundle: english.bundle, locale: english.locale) == "Saved, but Fleet kept its settings: repos.0 must be owner/name")
+}
+
+@Test func anAccountsDefaultsAreWrittenWhenFilledAndRemovedOnlyWhenTheFileHadThem() throws {
+    func account(_ extra: String) throws -> AccountDraft {
+        let reply = try JSONDecoder().decode(HostProviders.self, from: Data("{\"fileExists\":true,\"accounts\":[{\"name\":\"work\",\"harness\":\"claude\",\"found\":true,\"state\":\"ready\"\(extra)}],\"unadded\":[],\"servers\":[]}".utf8))
+        return AccountDraft(account: reply.accounts[0])
+    }
+    var had = try account(",\"model\":\"opus\",\"effort\":\"high\"")
+    #expect(had.writtenDefaults == ["model": "opus", "effort": "high"])
+    // emptied: the request says so, which removes the key
+    had.model = ""
+    #expect(had.writtenDefaults == ["model": "", "effort": "high"])
+    // a file that never had them gets no key, so a host's strict schema and the golden requests stay as they were
+    var none = try account("")
+    #expect(none.writtenDefaults.isEmpty)
+    none.effort = "low"
+    #expect(none.writtenDefaults == ["effort": "low"])
 }

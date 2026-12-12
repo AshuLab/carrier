@@ -98,18 +98,18 @@ private func observe(path: String, waits: Int) -> (states: [ConnectionState], in
 
 @Test func theMenuLineSaysWhatCarrierIsDoing() throws {
     let snapshot = try decodeSnapshot(fixture())
-    #expect(ConnectionState.stopped.menuLine(bundle: english.bundle, locale: english.locale) == "Carrier is stopped")
+    #expect(ConnectionState.stopped.menuLine(bundle: english.bundle, locale: english.locale) == "Fleet is stopped")
     #expect(ConnectionState.incompatible(update: nil).menuLine(bundle: english.bundle, locale: english.locale) == "Carrier is an incompatible version")
-    #expect(ConnectionState.running(snapshot).menuLine(bundle: english.bundle, locale: english.locale) == "Carrier running · \(snapshot.epics.count) epics · 2/3 slots")
+    #expect(ConnectionState.running(snapshot).menuLine(bundle: english.bundle, locale: english.locale) == "Fleet running · \(snapshot.epics.count) epics · 2/3 slots")
 }
 
 @Test func theMenuLineAndHeadingReadInSpanish() throws {
     var snapshot = try decodeSnapshot(fixture())
     snapshot.paused = false
-    #expect(ConnectionState.stopped.menuLine(bundle: spanish.bundle, locale: spanish.locale) == "Carrier está detenido")
+    #expect(ConnectionState.stopped.menuLine(bundle: spanish.bundle, locale: spanish.locale) == "Fleet está detenido")
     #expect(ConnectionState.incompatible(update: nil).menuLine(bundle: spanish.bundle, locale: spanish.locale) == "Carrier es de una versión incompatible")
-    #expect(ConnectionState.running(snapshot).menuLine(bundle: spanish.bundle, locale: spanish.locale) == "Carrier en marcha · \(snapshot.epics.count) epics · 2/3 slots")
-    #expect(ConnectionState.running(snapshot).menuStatus(bundle: spanish.bundle, locale: spanish.locale).title == "Carrier en marcha")
+    #expect(ConnectionState.running(snapshot).menuLine(bundle: spanish.bundle, locale: spanish.locale) == "Fleet en marcha · \(snapshot.epics.count) epics · 2/3 slots")
+    #expect(ConnectionState.running(snapshot).menuStatus(bundle: spanish.bundle, locale: spanish.locale).title == "Fleet en marcha")
     #expect(ConnectionState.running(snapshot).menuStatus(bundle: spanish.bundle, locale: spanish.locale).detail == "\(snapshot.epics.count) epics · 2/3 slots")
     snapshot.paused = true
     #expect(ConnectionState.running(snapshot).menuStatus(bundle: spanish.bundle, locale: spanish.locale).title == "Admisión en pausa")
@@ -122,7 +122,7 @@ private func observe(path: String, waits: Int) -> (states: [ConnectionState], in
     snapshot.epics = snapshot.epics.map { var epic = $0; epic.status = .running; return epic }
     #expect(ConnectionState.stopped.menuStatus(bundle: english.bundle, locale: english.locale).tone == .stopped)
     #expect(ConnectionState.incompatible(update: nil).menuStatus(bundle: english.bundle, locale: english.locale).tone == .attention)
-    #expect(ConnectionState.running(snapshot).menuStatus(bundle: english.bundle, locale: english.locale).title == "Carrier running")
+    #expect(ConnectionState.running(snapshot).menuStatus(bundle: english.bundle, locale: english.locale).title == "Fleet running")
     #expect(ConnectionState.running(snapshot).menuStatus(bundle: english.bundle, locale: english.locale).tone == .running)
     snapshot.paused = true
     #expect(ConnectionState.running(snapshot).menuStatus(bundle: english.bundle, locale: english.locale).title == "Intake paused")

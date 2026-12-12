@@ -3,13 +3,11 @@ import Testing
 @testable import CarrierCore
 
 @Test func theAgesAreTheFilesAndTheDefaultsWhenItHasNoneOrHasAWrongOne() {
-    func ages(_ json: String?) -> SessionAges { sessionAges(chatJSON: json.map { Data($0.utf8) }) }
-    #expect(ages(nil) == SessionAges(archive: .days(15), delete: .days(30)))
-    #expect(ages("{}") == SessionAges())
+    func ages(_ json: String) -> SessionAges { sessionsSettingsRead(json).ages }
+    #expect(ages("{}") == SessionAges(archive: .days(15), delete: .days(30)))
     #expect(ages(#"{"archiveAfterDays":7,"deleteAfterDays":"never"}"#) == SessionAges(archive: .days(7), delete: .never))
     #expect(ages(#"{"archiveAfterDays":"never"}"#) == SessionAges(archive: .never, delete: .days(30)))
     for wrong in [#"0"#, #"-1"#, #"1.5"#, #""15""#, "null"] { #expect(ages(#"{"archiveAfterDays":\#(wrong)}"#) == SessionAges(), Comment(rawValue: wrong)) }
-    #expect(ages("nope") == SessionAges() && ages("[1]") == SessionAges())
 }
 
 @Test func theFieldsSayWhyAValueIsRefusedAndNeverOnEitherSideHasNoComparison() {
@@ -75,11 +73,10 @@ private func line(_ ages: SessionAges, on year: Int, _ month: Int, _ day: Int, u
 }
 
 @Test func theStartIsTheFilesAndRemoteWhenItHasNoneOrAWrongOne() {
-    func start(_ json: String?) -> WorktreeStart { worktreeStart(chatJSON: json.map { Data($0.utf8) }) }
-    #expect(start(nil) == .remote && start("{}") == .remote)
+    func start(_ json: String) -> WorktreeStart { sessionsSettingsRead(json).defaults.worktreeStart }
+    #expect(start("{}") == .remote)
     #expect(start(#"{"worktreeStart":"local"}"#) == .local && start(#"{"worktreeStart":"remote"}"#) == .remote)
     for wrong in [#""Local""#, #""origin""#, "1", "null", "true", "[]"] { #expect(start(#"{"worktreeStart":\#(wrong)}"#) == .remote, Comment(rawValue: wrong)) }
-    #expect(start("nope") == .remote && start("[1]") == .remote)
 }
 
 @Test func theStartRowIsOffWithTheReasonWhileWorkInIsTheBaseFolder() {

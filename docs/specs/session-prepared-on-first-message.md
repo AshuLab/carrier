@@ -22,7 +22,7 @@ The draft is a plan and the host prepares it, as [0018](../adr/sessions/0018-a-n
 
 **The checkout.** It follows what the person picked whenever the workspace is a git repository. A repository just cloned and a worktree are Carrier's own, so they always follow the pick. A folder that already existed follows it too, unless it has uncommitted changes: then the `checkout` step fails with the reason, because Carrier never takes the branch from under unsaved work, and the person can save the work and try again. The draft says beforehand that the folder's branch will change, and when the folder has uncommitted changes that this step will fail.
 
-**Watching.** "Let Carrier watch the repo I choose" stays as a choice in the plan. The app adds the repository to the engine's `repos` when the `message` step is done, never before, and says Carrier applies it now or will listen from the next start, depending on whether the engine lists `reload`. Deleting the session undoes neither the clone nor the watch.
+**Watching.** Choosing a repository does not make it watched: watching is the switch on the project's page. Deleting the session does not undo the clone.
 
 **The older host.** The host lists a capability `plan` in its hello for the `open` that carries a plan and for the two requests below, and `repoBranches` for the branches. The `open` that exists, a folder and a worktree, keeps working for an older app. An app that finds a host without `plan` does not offer the new draft: it says the host is older and to restart it, as the Health tab does, since the app already replaces an old idle host. The old eager path in the app is deleted, not kept. The requests `cloneRepo` and `createProject` stay for older apps; the app stops calling them.
 
@@ -38,7 +38,7 @@ What lost, besides what 0018 lists: a draft that keeps its side effects when an 
 6. As a person, the branch I picked is the one checked out; if the folder already existed and has uncommitted changes the draft warns me beforehand and the step fails with the reason instead of changing my branch.
 7. As a person, when a step fails I read why, my message is still there, and Try again repeats only what did not finish; it is still so after the host restarts.
 8. As a person, Cancel while preparing stops the running step, leaves no half clone, deletes the session with its worktree, and gives me back the draft with my text.
-9. As a person, a repository I let Carrier watch is added to the engine's `repos` only when the agent has answered, and a clone stays in the projects folder when I delete the session.
+9. As a person, a clone stays in the projects folder when I delete the session, and the repository is not made watched.
 10. As a person, a new project is created when I send, not when I choose it, and offers no worktree.
 11. As a person, a session whose preparation failed and was left alone is archived and deleted by the clock like any other.
 12. As a person reading the docs, I find that New session does nothing until the first message, what the steps are and what Try again and Cancel do.
@@ -74,16 +74,16 @@ type StepEvent = { kind: 'step'; step: Step; status: 'running' | 'done' | 'faile
 
 The session row gains `plan` (the plan as stored, with the text, cleared when the `message` step is done; the migration is generated with `pnpm db:generate`), and the state `preparing`; its summary says `preparation: 'running' | 'failed' | null`. The host's `Git.run` gains an `onProgress` callback for the clone, and `cloneRepo` takes the signal of each preparation as one more waiter, as it already does for a request, so two preparations of the same repository share one clone and the clone stops only when nobody waits for it. The `repoBranches` request uses the person's `gh` login and the same listing port as `githubRepos`.
 
-The lifecycle epic also adds a migration to `chat.db`: the two are built one after the other, the lifecycle first, or their migrations collide.
+The lifecycle epic also adds a migration to `sessions.db`: the two are built one after the other, the lifecycle first, or their migrations collide.
 
 Testing seams, per story:
 
-- 1 and 2: `NewSessionTests` with the fake host those tests use: the draft is blank after `load()` and after a send, ✕ clears the workspace, and choosing a repository or a project makes no write to the engine's config (the app has no `cloneRepo` or `createProject` call any more, and `ChatHostTests` fails if a request of that name is written in its sources).
+- 1 and 2: `NewSessionTests` with the fake host those tests use: the draft is blank after `load()` and after a send, ✕ clears the workspace, and choosing a repository or a project makes no write to the engine's config (the app has no `cloneRepo` or `createProject` call any more, and `SessionsHostTests` fails if a request of that name is written in its sources).
 - 3, 5, 6, 7, 8, 10 and 11: `createSessions` in `sessions.test.ts` with the fake clock, `FakeGit` and the fake runner those tests use: the steps recorded for each kind of plan, a failure at each step and the retry that reuses what was done, the dirty and the clean folder at the checkout, a cancel in the middle of a clone and of the worktree, a session preparing when the host stops, the old `open` unchanged, and that a failed session reads `idle` and not live. This is the broadest seam and carries most of the behaviour.
 - 4: `projects.test.ts` with a `FakeGit` that feeds progress lines: the allowlist, the rate and a fetch instead of a clone.
 - 5 (branches): `projects.test.ts` or `github-repos.test.ts` for `repoBranches` with the fake GitHub port.
 - The requests: `server.test.ts` for the strict union, with the values above, and the hello's `plan` and `repoBranches` capabilities.
-- 3, 7 and 8 (the app): the pure function that turns step events into the rows of the list, in `ChatConversationTests` or beside `TranscriptItems`; the model's send, retry and cancel, and the plan coming back to the draft, in `NewSessionTests`; the decoding of `step` events and `preparation` in `ChatHostTests`. The views have no automated test.
+- 3, 7 and 8 (the app): the pure function that turns step events into the rows of the list, in `ChatConversationTests` or beside `TranscriptItems`; the model's send, retry and cancel, and the plan coming back to the draft, in `NewSessionTests`; the decoding of `step` events and `preparation` in `SessionsHostTests`. The views have no automated test.
 - 9: `NewSessionTests` with the fake config writer: nothing is written before the `message` step is done, and the repository is written once after it.
 - 12: no tests, docs.
 

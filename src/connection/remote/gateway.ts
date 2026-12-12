@@ -1,0 +1,180 @@
+import { createHash, timingSafeEqual } from 'node:crypto';
+import { existsSync } from 'node:fs';
+import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
+import { connect, type Socket } from 'node:net';
+import type { Duplex } from 'node:stream';
+import { createScopedLogger } from '@ashulab/universal-logger';
+import { WebSocketServer, type WebSocket } from 'ws';
+import type { ListenAddress } from '../access/address.ts';
+
+const log = createScopedLogger('gateway');
+
+// The server's remote connection: a WebSocket a client on another machine opens, which this joins to the engine's or the sessions service's own Unix socket.
+// A client on the same machine never comes through here: it opens the Unix socket itself. What flows after the join is that service's protocol, untouched:
+// one JSON message per text frame here, one line on the socket.
+//
+//   GET  /info              the server's identity: {"protocol":1,"serverId":"...","version":"...","services":{"engine":true,"sessions":false}}
+//   GET  /engine or /sessions  upgrades to a WebSocket joined to that service; its own hello is the first message
+//
+// Every request carries `Authorization: Bearer <token>`. A wrong or missing token is a 401 with no body, whatever else is wrong with the request;
+// a browser (a request with an Origin) is refused with a 403, since a page must never be able to drive this machine; a service with no socket is a 503.
+
+const MAX_CONNECTIONS = 64;
+// the most a request line may weigh on the longest of the services' sockets (MAX_LINE_BYTES of the sessions service in src/sessions/server.ts, 1 MiB): a `send` of 64,000 characters is 192,000 bytes of
+// UTF-8 and more once JSON-escaped, so a smaller frame cap would close the connection (1009) before the service could refuse it with its own code. The engine's socket is stricter (16 KiB) and answers for itself.
+const MAX_MESSAGE_BYTES = 1024 * 1024;
+const HEARTBEAT_MS = 30_000;
+const BUFFER_HIGH = 1024 * 1024;
+const BUFFER_LOW = 256 * 1024;
+
+export const serviceNames = ['engine', 'sessions'] as const;
+export type ServiceName = (typeof serviceNames)[number];
+/** Each service's Unix socket. */
+export type ServiceSockets = Record<ServiceName, string>;
+
+const digest = (value: string) => createHash('sha256').update(value).digest();
+
+const serviceOf = (path: string): ServiceName | null => {
+  const name = path.slice(1);
+  return (serviceNames as readonly string[]).includes(name) ? (name as ServiceName) : null;
+};
+
+/** Joins to the service's socket; null when nothing answers there (the service is not running). */
+function reach(path: string): Promise<Socket | null> {
+  return new Promise((resolve) => {
+    const upstream = connect(path);
+    upstream.once('connect', () => resolve(upstream));
+    upstream.once('error', () => {
+      upstream.destroy();
+      resolve(null);
+    });
+  });
+}
+
+const refuseUpgrade = (socket: Duplex, status: string) => {
+  socket.end(`HTTP/1.1 ${status}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`);
+};
+
+export async function startGateway({ address, token, serverId, version, sockets, start, identity, heartbeatMs = HEARTBEAT_MS }: { address: ListenAddress; token: string; serverId: string; version: string; sockets: ServiceSockets; start?: Partial<Record<ServiceName, () => Promise<void>>>; identity?: (remoteAddress: string | undefined) => Promise<boolean>; heartbeatMs?: number }): Promise<{ port: number; close: () => void }> {
+  const expected = digest(token);
+  const upstreams = new Set<Socket>();
+  const starting: Partial<Record<ServiceName, Promise<void>>> = {};
+
+  /** The token, or (when the server was given a way to tell) a device that is the owner's own, with no token at all. */
+  const authorized = async (request: IncomingMessage) => {
+    const header = request.headers.authorization ?? '';
+    if (header.startsWith('Bearer ') && timingSafeEqual(digest(header.slice('Bearer '.length)), expected)) return true;
+    return identity === undefined ? false : identity(request.socket.remoteAddress);
+  };
+
+  const wss = new WebSocketServer({ noServer: true, maxPayload: MAX_MESSAGE_BYTES, perMessageDeflate: false });
+
+  /** One WebSocket and one Unix connection, each ending the other. */
+  const join = (client: WebSocket, upstream: Socket) => {
+    upstreams.add(upstream);
+    let alive = true;
+    client.on('pong', () => void (alive = true));
+    // a client that stops answering is gone: ending it ends the service's connection, which is how a half-open one never lingers
+    const beat = setInterval(() => {
+      if (alive === false) return client.terminate();
+      alive = false;
+      client.ping();
+    }, heartbeatMs);
+    const end = () => {
+      clearInterval(beat);
+      upstreams.delete(upstream);
+      upstream.destroy();
+    };
+    client.once('close', end);
+    client.on('error', (error) => log.debug('gateway client error', error));
+    upstream.on('error', (error) => log.debug('gateway upstream error', error));
+    upstream.once('close', () => {
+      clearInterval(beat);
+      upstreams.delete(upstream);
+      client.close(1001, 'service closed');
+    });
+
+    // the service's lines go out one per text frame
+    upstream.setEncoding('utf8');
+    let pending = '';
+    const sent = () => {
+      if (client.bufferedAmount < BUFFER_LOW) upstream.resume();
+    };
+    upstream.on('data', (chunk: string) => {
+      pending += chunk;
+      for (let at = pending.indexOf('\n'); at >= 0; at = pending.indexOf('\n')) {
+        client.send(pending.slice(0, at), sent);
+        pending = pending.slice(at + 1);
+      }
+      if (client.bufferedAmount > BUFFER_HIGH) upstream.pause(); // a slow client does not make the host's replies pile up here
+    });
+
+    // the client's frames come in one per line
+    client.on('message', (data, isBinary) => {
+      if (isBinary) return client.close(1003, 'text frames only');
+      const text = data.toString('utf8');
+      if (text.includes('\n')) return client.close(1008, 'one message per frame');
+      upstream.write(`${text}\n`);
+    });
+  };
+
+  const server = createServer((request: IncomingMessage, response: ServerResponse) => void (async () => {
+    const finish = (status: number, body?: unknown) => {
+      response.writeHead(status, body === undefined ? { 'Content-Length': 0 } : { 'Content-Type': 'application/json' });
+      response.end(body === undefined ? undefined : JSON.stringify(body));
+    };
+    if (request.headers.origin !== undefined) return finish(403);
+    if ((await authorized(request)) === false) return finish(401);
+    if (request.method !== 'GET' || new URL(request.url ?? '/', 'http://x').pathname !== '/info') return finish(404);
+    finish(200, { protocol: 1, serverId, version, services: { engine: existsSync(sockets.engine), sessions: existsSync(sockets.sessions) } });
+  })().catch((error) => {
+    log.error('gateway request failed', error);
+    if (response.headersSent === false) response.writeHead(500, { 'Content-Length': 0 });
+    response.end();
+  }));
+
+  server.on('upgrade', (request: IncomingMessage, socket: Duplex, head: Buffer) => {
+    socket.on('error', (error) => log.debug('gateway connection error', error));
+    void (async () => {
+      if (request.headers.origin !== undefined) return refuseUpgrade(socket, '403 Forbidden');
+      if ((await authorized(request)) === false) {
+        log.warn(`client refused (wrong or missing token, and not the owner's own device): ${request.socket.remoteAddress ?? '?'}`);
+        return refuseUpgrade(socket, '401 Unauthorized');
+      }
+      const service = serviceOf(new URL(request.url ?? '/', 'http://x').pathname);
+      if (service === null) return refuseUpgrade(socket, '404 Not Found');
+      let upstream = await reach(sockets[service]);
+      // a service that is not running is started when a client asks for it (one start at a time), so a server with nobody at the other end does not answer 503 for good
+      if (upstream === null && start?.[service] !== undefined) {
+        starting[service] ??= start[service]!()
+          .catch((error) => log.warn(`could not start the ${service} service`, error))
+          .finally(() => delete starting[service]);
+        await starting[service];
+        upstream = await reach(sockets[service]);
+      }
+      if (upstream === null) return refuseUpgrade(socket, '503 Service Unavailable');
+      upstream.on('error', () => {}); // until the join takes over
+      if (socket.destroyed) return void upstream.destroy();
+      wss.handleUpgrade(request, socket, head, (client) => join(client, upstream));
+    })().catch((error) => {
+      log.error('gateway upgrade failed', error);
+      socket.destroy();
+    });
+  });
+
+  server.maxConnections = MAX_CONNECTIONS;
+  server.on('error', (error) => log.error('gateway error', error));
+  await new Promise<void>((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(address.port, address.host, resolve);
+  });
+  const bound = server.address();
+  return {
+    port: typeof bound === 'object' && bound !== null ? bound.port : address.port,
+    close: () => {
+      server.close();
+      for (const client of wss.clients) client.terminate();
+      for (const upstream of upstreams) upstream.destroy();
+    },
+  };
+}

@@ -30,7 +30,7 @@ import Testing
 }
 
 private func projectRowList(_ json: String) throws -> [ProjectRow] {
-    projectRows(try readProjects(Data(json.utf8)), remote: { $0 == "/a/app" ? "acme/app" : nil })
+    testRows(try readProjects(Data(json.utf8)), remote: { $0 == "/a/app" ? "acme/app" : nil })
 }
 
 @Test func theIdentityUsesTheProjectsNameColourMarkAndImageOrFallsBackToTheFolders() throws {
@@ -43,7 +43,7 @@ private func projectRowList(_ json: String) throws -> [ProjectRow] {
     """#)
 
     let chosen = projectIdentity(path: NSHomeDirectory() + "/work/carrier", in: projects)
-    #expect(chosen.tile == ProjectTile(name: "Carrier App", color: .named(.teal), content: .mark(.bolt), image: "c.png"))
+    #expect(chosen.tile == ProjectTile(name: "Carrier App", color: .named(.teal), content: .mark(.bolt), image: ProjectIconImageRef(path: "~/work/carrier", name: "c.png")))
     #expect(chosen.title == "Carrier App")
 
     let colorOnly = projectIdentity(path: "/a/notes", in: projects)
@@ -64,7 +64,7 @@ private func projectRowList(_ json: String) throws -> [ProjectRow] {
 
 @Test func anEpicsRepositoryTakesTheIdentityOfTheProjectWhoseOriginItIs() throws {
     let projects = try projectRowList(#"{"projects":[{"path":"/a/app","origin":"added","name":"The App","icon":{"color":"blue","image":"a.png"}}]}"#)
-    #expect(projectIdentity(repo: "Acme/App", in: projects)?.tile == ProjectTile(name: "The App", color: .named(.blue), content: .initials("TA"), image: "a.png"))
+    #expect(projectIdentity(repo: "Acme/App", in: projects)?.tile == ProjectTile(name: "The App", color: .named(.blue), content: .initials("TA"), image: ProjectIconImageRef(path: "/a/app", name: "a.png")))
     #expect(projectIdentity(repo: "acme/other", in: projects) == nil)
     #expect(projectIdentity(repo: "acme/app", in: []) == nil)
 }

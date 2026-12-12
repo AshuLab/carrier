@@ -1,8 +1,8 @@
 import Foundation
 import Observation
 
-// The sheet that creates a skill for a stage (docs/macos/settings-carrier.md, "Skills"; ADR 0066): three steps, how it fits, writing it and a summary, and `Create and use` only at the end. The chat host writes the skill
-// (`createSkill`, src/chat/skill-create.ts, announced as `skillCreate`) and the app only draws the form, checks the name as it is typed and chooses the skill for the stage once the account's list holds it.
+// The sheet that creates a skill for a stage (docs/macos/settings-carrier.md, "Skills"; ADR 0066): three steps, how it fits, writing it and a summary, and `Create and use` only at the end. The sessions service writes the skill
+// (`createSkill`, src/sessions/skill-create.ts, announced as `skillCreate`) and the app only draws the form, checks the name as it is typed and chooses the skill for the stage once the account's list holds it.
 
 /// What `createSkill` answers: the skill's name and folder, and what became of each link into a harness. One link failing does not undo the skill nor the others.
 public struct SkillCreatedReply: Decodable, Equatable, Sendable {
@@ -20,10 +20,12 @@ public struct SkillCreatedReply: Decodable, Equatable, Sendable {
     public let links: [Link]
 }
 
-extension ControlClient {
-    /// Asks the chat host to write the skill. nil, with nothing sent, when the host does not announce `skillCreate` (a host older than the app); a name or text it refuses, or a place that is taken, throws `.remote` with the host's words and nothing is written.
-    public func createSkill(name: String, description: String, instructions: String) throws -> SkillCreatedReply? {
-        try request("createSkill", requires: .skillCreate, fields: ",\"name\":\(jsonString(name)),\"description\":\(jsonString(description)),\"instructions\":\(jsonString(instructions))", as: SkillCreatedReply.self)
+extension SessionsClient {
+    /// Asks this client's host to write the skill. A name or text it refuses, or a place that is taken, throws `.remote` with the host's words and nothing is written.
+    public func createSkill(name: String, description: String, instructions: String) async throws -> SkillCreatedReply {
+        try await sessionsRequest(
+            address(), "createSkill",
+            fields: ",\"name\":\(jsonString(name)),\"description\":\(jsonString(description)),\"instructions\":\(jsonString(instructions))", timeout: 30)
     }
 }
 
@@ -34,7 +36,7 @@ public enum SkillNameProblem: Equatable, Sendable {
     case empty, badStart, badCharacters, tooLong, taken
 }
 
-/// What the chat host refuses for a created skill's name (`createdSkillName` of src/chat/skill-create.ts: `/^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$/`): one to 64 characters, a letter or digit first, then letters, digits, `_`, `.` or `-`.
+/// What the sessions service refuses for a created skill's name (`createdSkillName` of src/sessions/skill-create.ts: `/^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$/`): one to 64 characters, a letter or digit first, then letters, digits, `_`, `.` or `-`.
 /// It walks the characters and is no regular expression on purpose: `$` matches before a final newline in Swift, so a name followed by a newline would pass; here a newline, like a space, is not a character a name may hold, and no text is trimmed.
 /// `taken` is the names the account's list holds, which the engine refuses too (it looks in folders, so it can refuse more).
 public func skillNameProblem(_ name: String, taken: [String] = []) -> SkillNameProblem? {
@@ -47,7 +49,7 @@ public func skillNameProblem(_ name: String, taken: [String] = []) -> SkillNameP
     return taken.contains { $0.caseInsensitiveCompare(name) == .orderedSame } ? .taken : nil
 }
 
-/// What the chat host's socket takes for a skill's text (`createSkillRequest` of src/chat/engine-config-schemas.ts): up to 64 characters of name, 1024 of description and 12000 of instructions, counted as JavaScript counts them.
+/// What the sessions service's socket takes for a skill's text (`createSkillRequest` of src/sessions/engine-config-schemas.ts): up to 64 characters of name, 1024 of description and 12000 of instructions, counted as JavaScript counts them.
 let skillNameLimit = 64
 let skillDescriptionLimit = 1024
 let skillInstructionsLimit = 12_000
@@ -87,7 +89,7 @@ public struct SkillHint: Equatable, Identifiable, Sendable {
         case working
         /// the engine refused the name or the text, in its words; the person is back on the second step with what was typed and nothing was written
         case refused(String)
-        /// the host could not be asked, did not answer or is older than the app (the words say to restart it)
+        /// the host could not be asked or did not answer
         case failed(String)
         /// the skill was written, and the account's list does not hold it: which links failed, and nothing was chosen
         case notListed(path: String, failedLinks: [SkillCreatedReply.Link])
@@ -98,15 +100,15 @@ public struct SkillHint: Equatable, Identifiable, Sendable {
     }
 
     public struct Actions {
-        /// writes the skill (`createSkill`); nil when the host does not announce it (a host older than the app)
-        public var create: @Sendable (_ name: String, _ description: String, _ instructions: String) async throws -> SkillCreatedReply?
+        /// writes the skill (`createSkill`)
+        public var create: @Sendable (_ name: String, _ description: String, _ instructions: String) async throws -> SkillCreatedReply
         /// asks for a fresh list of the role's account and says what it holds
         public var list: @MainActor () async -> SkillListState?
         /// chooses the skill for the stage, as a typed name is written
         public var choose: @MainActor (_ name: String) async -> RoleSave
 
         public init(
-            create: @escaping @Sendable (String, String, String) async throws -> SkillCreatedReply?, list: @escaping @MainActor () async -> SkillListState?,
+            create: @escaping @Sendable (String, String, String) async throws -> SkillCreatedReply, list: @escaping @MainActor () async -> SkillListState?,
             choose: @escaping @MainActor (String) async -> RoleSave
         ) {
             (self.create, self.list, self.choose) = (create, list, choose)
@@ -207,7 +209,7 @@ public struct SkillHint: Equatable, Identifiable, Sendable {
 
     public var hintsMentioned: Int { hints.filter(\.mentioned).count }
 
-    /// The file as the chat host writes it (`createSkill`): the name and the description (as a JSON string) in the front matter, then the instructions.
+    /// The file as the sessions service writes it (`createSkill`): the name and the description (as a JSON string) in the front matter, then the instructions.
     public var file: String {
         let encoder = JSONEncoder()
         encoder.outputFormatting = .withoutEscapingSlashes
@@ -230,15 +232,8 @@ public struct SkillHint: Equatable, Identifiable, Sendable {
         guard step == .create, canContinue, outcome != .working else { return }
         outcome = .working
         do {
-            guard let reply = try await actions.create(name, description, instructions) else {
-                outcome = .failed(Copy.rolesNewUnsupported())
-                return
-            }
-            created = reply
+            created = try await actions.create(name, description, instructions)
             await settle()
-        } catch ControlError.remote(let refusal) where refusal.code == Refusal.configNeedsNewerHost.code {
-            // the host cannot write skills: nothing typed is wrong, so the person stays on the last step with the words that say to restart it
-            outcome = .failed(refusal.shown())
         } catch ControlError.remote(let refusal) {
             outcome = .refused(refusal.shown())
             step = .write
@@ -273,23 +268,8 @@ public struct SkillHint: Equatable, Identifiable, Sendable {
         }
     }
 
-    /// The app's request: the chat host's socket, one connection for each request, off the cooperative pool; a host older than the app throws `.configNeedsNewerHost`.
-    public static func socketCreate(socketPath: @escaping @Sendable () -> String = { chatSocketPath() }) -> @Sendable (String, String, String) async throws -> SkillCreatedReply? {
-        { name, description, instructions in
-            try await withCheckedThrowingContinuation { answer in
-                skillCreateQueue.async {
-                    answer.resume(with: Result {
-                        guard let client = ControlClient.connect(path: socketPath(), timeout: 30) else { throw ControlError.closed }
-                        defer { client.close() }
-                        _ = try client.supportedHello()
-                        // a host that does not list `skillCreate` is older than the app: it is sent nothing and refused in the words that say to restart it
-                        guard let reply = try client.createSkill(name: name, description: description, instructions: instructions) else { throw ControlError.remote(.configNeedsNewerHost) }
-                        return reply
-                    })
-                }
-            }
-        }
+    /// The app's request: the sessions service of the host `host` gives (the host of the Settings page), one connection for each request.
+    public static func hostCreate(host: @escaping @Sendable () async -> SessionsClient) -> @Sendable (String, String, String) async throws -> SkillCreatedReply {
+        { name, description, instructions in try await host().createSkill(name: name, description: description, instructions: instructions) }
     }
 }
-
-private let skillCreateQueue = DispatchQueue(label: "carrier.skill-create", qos: .userInitiated, attributes: .concurrent)

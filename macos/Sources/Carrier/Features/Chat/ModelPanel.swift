@@ -54,6 +54,8 @@ struct AccountTabs: View {
     @Environment(\.pieceTheme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let tabs: [ProviderTab]
+    /// The host whose accounts these are: their marks and names are that host's (docs/adr/server/0079).
+    let host: String
     let shown: String?
     var marked: String?
     /// The provider cannot change now: the other tabs are off.
@@ -89,7 +91,7 @@ struct AccountTabs: View {
             ForEach(tabs) { tab in
                 let on = tab.name == shown
                 let enabled = tab.available && (locked == false || on)
-                AccountTabButton(tab: tab, on: on, hovering: hovered == tab.name && enabled, marked: tab.name == marked, line: line, fills: fills, showsName: allNames || on, hoverLine: hoverLine, onHover: { hovered = $0 ? tab.name : (hovered == tab.name ? nil : hovered) }) { select(tab.name) }
+                AccountTabButton(tab: tab, host: host, on: on, hovering: hovered == tab.name && enabled, marked: tab.name == marked, line: line, fills: fills, showsName: allNames || on, hoverLine: hoverLine, onHover: { hovered = $0 ? tab.name : (hovered == tab.name ? nil : hovered) }) { select(tab.name) }
                     .id(tab.name).disabled(enabled == false).opacity(enabled ? (tab.faint ? 0.4 : 1) : 0.3)
             }
         }
@@ -102,6 +104,7 @@ private func tabLine(_ color: Color) -> some View {
 
 private struct AccountTabButton: View {
     let tab: ProviderTab
+    let host: String
     let on: Bool
     let hovering: Bool
     let marked: Bool
@@ -112,12 +115,12 @@ private struct AccountTabButton: View {
     let onHover: (Bool) -> Void
     let action: () -> Void
 
-    private var shortName: String { ProviderIdentityStore.shared.shortName(of: tab.name) }
+    private var shortName: String { ProviderIdentityStore.shared.shortName(of: tab.name, host: host) }
 
     var body: some View {
         Button(action: action) {
             HStack(spacing: Tokens.Space.s5) {
-                AccountMark(account: tab.name, icon: tab.icon, size: 16)
+                AccountMark(account: tab.name, host: host, icon: tab.icon, size: 16)
                 if showsName { Text(shortName).scaledFont(11.5, weight: on ? .semibold : .regular).lineLimit(1).fixedSize() }
             }
             .foregroundStyle(on ? Color.primary : Color.secondary)

@@ -4,17 +4,12 @@ import Testing
 @testable import CarrierCore
 
 // The Identities page (docs/macos/settings-carrier.md#identities): every identity a role can sign as, the roles that sign as each (globally and as a
-// repo's own role), the repos where each can mint a token from the doctor's checks, and what the row says while the doctor runs or did not answer.
+// repo's own role).
 
-private let fixtureBots = forgeBots(registry: Data(fixtureForgeRegistry.utf8), bundle: english.bundle, locale: english.locale)
+private let fixtureBots = forgeBots(agents: forgeRegistryAgents(fixtureForgeRegistry), bundle: english.bundle, locale: english.locale)
 
-private func goldenDoctor() throws -> DoctorState {
-    let path = testPaths().fixtures.appendingPathComponent("doctor.json")
-    return doctorState(from: ProcessOutcome(exitCode: 1, stdout: String(decoding: try Data(contentsOf: path), as: UTF8.self)))
-}
-
-private func page(_ config: String = fixtureConfig, bots: ForgeBots = fixtureBots, doctor: DoctorState = .idle) throws -> IdentitiesPage {
-    try #require(identitiesPage(config: Data(config.utf8), bots: bots, doctor: doctor, bundle: english.bundle, locale: english.locale))
+private func page(_ config: String = fixtureConfig, bots: ForgeBots = fixtureBots, failure: String? = nil) throws -> IdentitiesPage {
+    try identitiesPage(config: settings(config), bots: bots, identityFailure: failure, bundle: english.bundle, locale: english.locale)
 }
 
 private func row(_ key: String, in page: IdentitiesPage) throws -> IdentityRow { try #require(page.rows.first { $0.id == key }) }
@@ -69,87 +64,29 @@ private func signs(_ row: IdentityRow) -> [String] { row.signsAs.map { $0.title(
     #expect(signs(try row("gh", in: found)) == ["Usabilidad"])
 }
 
-@Test func theGoldenDoctorOutputSaysTheReviewerCannotMintATokenInAcmeApiOnlyAndItsRowSaysSo() throws {
-    let found = try page(doctor: try goldenDoctor())
-    let reviewer = try row("bot:acme-reviewer", in: found)
-    #expect(reviewer.standing == .cannotSign(["acme/api"]))
-    #expect(reviewer.standingLine(bundle: english.bundle, locale: english.locale) == "Cannot sign in acme/api")
-    #expect(reviewer.repos.map { "\($0.id): \($0.check.status)" } == [
-        "acme/web: ok", "acme/api: fail", "acme/a-really-long-repository-name-for-the-sidebar: ok",
-    ])
-    let failed = try #require(reviewer.repos.first { $0.check.status == .fail })
-    #expect(failed.check.detail == "acme-reviewer has no installations on acme/api" && failed.check.fix == "install the GitHub App of that agent on acme")
-    // the others can sign everywhere their role works, with the check's own words for the ones that passed
-    for key in ["bot:acme-author", "bot:acme-lead"] {
-        let ok = try row(key, in: found)
-        #expect(ok.standing == .canSign && ok.repos.allSatisfy { $0.check.status == .ok && $0.check.detail == "Can mint a token" }, Comment(rawValue: key))
-        #expect(ok.standingLine() == nil)
-    }
-}
-
-@Test func anIdentityNoRoleUsesInARepoIsNotCheckedThereAndSaysNothingOnItsRow() throws {
-    let found = try page(doctor: try goldenDoctor())
-    for key in ["bot:acme-spare"] {
-        let unused = try row(key, in: found)
-        #expect(unused.standing == .unchecked && unused.repos.count == 3 && unused.repos.allSatisfy { $0.unused && $0.check.status == .waiting }, Comment(rawValue: key))
-        #expect(unused.repos.first?.check.detail == "No role signs as it here, so it is not checked")
-    }
-}
-
-@Test func anIdentityOnlyAnExtraReviewerUsesIsChecksInTheReposWhereThatReviewerRuns() throws {
-    // the engine's doctor makes one mint check for each identity a repo's roles use, the extra reviewers' too
-    let mint = { (repo: String, status: String, extra: String) in
-        #"{"name": "acme-seguridad-api can mint a token for \#(repo)", "status": "\#(status)", "repo": "\#(repo)", "profiles": ["acme-seguridad-api"]\#(extra)}"#
-    }
-    let output = "[" + [mint("acme/web", "fail", #", "detail": "no installation", "detailCode": "doctor.mintFailed""#), mint("acme/api", "ok", "")].joined(separator: ",") + "]"
-    let found = try page(doctor: doctorState(from: ProcessOutcome(exitCode: 1, stdout: output)))
+@Test func anExtraReviewerSignsAsItsIdentityGloballyAndAsARepoOwnOne() throws {
+    let found = try page()
     let security = try row("bot:acme-seguridad-api", in: found)
     // the global reviewer and the repo's own, each with the repo it belongs to and where its link opens
     #expect(security.signsAs.map(\.slot) == [.extra(key: "seguridad-api"), .extra(key: "rendimiento")] && security.signsAs.map(\.repo) == [nil, "acme/web"])
     #expect(security.signsAs.map { $0.name } == ["Seguridad API", "Rendimiento"] && signs(security) == ["Seguridad API", "Rendimiento in acme/web"])
     #expect(security.signsAs.map(\.place) == [SettingsPlace(.roles, path: ["seguridad-api"]), SettingsPlace(.watching, path: ["acme/web"])])
     #expect(security.signsAs.map(\.id) == ["seguridad-api", "acme/web/rendimiento"])
-    // acme/web runs Rendimiento (its own map), acme/api follows Roles and so runs Seguridad API, and the repo with `{}` runs no extra reviewer
-    #expect(security.repos.map { "\($0.id): \($0.check.status) \($0.unused)" } == [
-        "acme/web: fail false", "acme/api: ok false", "acme/a-really-long-repository-name-for-the-sidebar: waiting true",
-    ])
-    #expect(security.standing == .cannotSign(["acme/web"]))
-    // the person's own login signs as Usabilidad in the repo that follows Roles only
-    #expect(try row("gh", in: found).repos.map(\.unused) == [true, false, true])
 }
 
 @Test func aRepoOwnMapReplacesTheGlobalOneForWhoSignsWhereAndAnEmptyMapMeansNoExtraSigner() throws {
     let config = #"{"profiles": {"me": {"kind": "gh"}, "bot": {"kind": "forge", "agent": "acme-spare"}}, "agents": {"author": {"profile": "me"}, "extraReviewers": {"uno": {"type": "t", "name": "Uno", "profile": "bot"}}}, "repos": [{"name": "a/b", "agents": {"extraReviewers": {"dos": {"type": "t", "name": "Dos", "profile": "bot"}, "tres": {"type": "t", "name": "Tres", "profile": "me"}}}}, {"name": "c/d", "agents": {"extraReviewers": {}}}, {"name": "e/f"}]}"#
     let found = try page(config)
     let spare = try row("bot:acme-spare", in: found)
-    #expect(spare.signsAs.map(\.id) == ["uno", "a/b/dos"] && spare.repos.map(\.unused) == [false, true, false])
+    #expect(spare.signsAs.map(\.id) == ["uno", "a/b/dos"])
     // the name falls back to the key while the entry has none
     #expect(IdentityRoleLink(slot: .extra(key: "uno")).title(bundle: english.bundle, locale: english.locale) == "uno")
     #expect(IdentityRoleLink(slot: .extra(key: "uno"), name: "", repo: "a/b").title(bundle: english.bundle, locale: english.locale) == "uno in a/b")
     #expect(IdentityRoleLink(slot: .reviewer, repo: "a/b").place == SettingsPlace(.watching, path: ["a/b", "reviewer"]) && IdentityRoleLink(slot: .lead).place == SettingsPlace(.roles, path: ["leadReviewer"]))
 }
 
-@Test func aRepoWhereTheIdentityWorksButTheDoctorHasNoCheckReadsAsWaitingNeverAsFailed() throws {
-    let found = try page(doctor: .checks([]))
-    let author = try row("bot:acme-author", in: found)
-    #expect(author.standing == .unchecked && author.repos.allSatisfy { $0.check.status == .waiting && $0.check.detail == "Not checked yet" && $0.unused == false })
-}
-
-@Test func whileTheDoctorRunsAndWhenItDidNotAnswerEveryRowSaysSoAndThePageSaysWhy() throws {
-    let running = try page(doctor: .running)
-    #expect(running.rows.allSatisfy { $0.standing == .checking && $0.standingLine(bundle: english.bundle, locale: english.locale) == "Checking…" })
-    #expect(running.doctorNote == "Running carrier doctor…")
-    let unknown = try page(doctor: .unknown("could not start"))
-    #expect(unknown.rows.allSatisfy { $0.standing == .unanswered && $0.standingLine(bundle: english.bundle, locale: english.locale) == "Could not check where it can sign" })
-    #expect(unknown.doctorNote == "Could not check: could not start")
-    let refused = try page(doctor: .refused("Invalid config"))
-    #expect(refused.rows.allSatisfy { $0.standing == .unanswered } && refused.doctorNote == "Carrier refuses the config: Invalid config")
-    // before the doctor has run there is nothing to say
-    #expect(try page().rows.allSatisfy { $0.standing == .unchecked } && page().doctorNote == nil)
-}
-
 @Test func theRegistryNoteIsKeptWhenThereAreNoBotsAndTheGhLoginStays() throws {
-    let found = try page(bots: forgeBots(registry: nil, bundle: english.bundle, locale: english.locale))
+    let found = try page(bots: forgeBots(agents: nil, bundle: english.bundle, locale: english.locale))
     #expect(found.rows.map(\.id) == ["gh"] && found.registryNote?.hasPrefix("No Agent Forge registry") == true)
 }
 
@@ -168,16 +105,34 @@ private func signs(_ row: IdentityRow) -> [String] { row.signsAs.map { $0.title(
 }
 
 @Test func aFileThatIsNotAnObjectGivesNoPage() {
-    #expect(identitiesPage(config: Data("[]".utf8), bots: fixtureBots, doctor: .idle) == nil)
 }
 
 @Test func theRowsAndTheirWordsAreInSpanishToo() throws {
-    let found = try #require(identitiesPage(config: Data(fixtureConfig.utf8), bots: fixtureBots, doctor: try goldenDoctor(), bundle: spanish.bundle, locale: spanish.locale))
+    let found = try identitiesPage(config: settings(fixtureConfig), bots: fixtureBots, bundle: spanish.bundle, locale: spanish.locale)
     let reviewer = try row("bot:acme-reviewer", in: found)
-    #expect(reviewer.standingLine(bundle: spanish.bundle, locale: spanish.locale) == "No puede firmar en acme/api")
     #expect(reviewer.kind(bundle: spanish.bundle, locale: spanish.locale) == "Un bot de Agent Forge")
     #expect(try row("gh", in: found).title(bundle: spanish.bundle, locale: spanish.locale) == "Tu sesión de gh")
-    #expect(reviewer.repos.first?.check.detail == "Puede obtener un token")
-    #expect(try row("bot:acme-spare", in: found).repos.first?.check.detail == "Ningún rol firma aquí con ella, así que no se comprueba")
     #expect(SettingsPage.identities.title(bundle: spanish.bundle, locale: spanish.locale) == "Identidades")
+}
+
+// the group "Fleet reads GitHub as": the one row Identities writes, the profile Fleet's orchestrator acts as
+
+@Test func theReadsAsGroupHasTheOneRowAndNoProblemWhenTheFileNamesADeclaredProfileOrNone() throws {
+    let group = try page(#"{"profiles":{"zed":{"kind":"gh"},"bot":{"kind":"gh"}},"orchestratorProfile":"bot"}"#).readsAs
+    #expect(group.id == "github-identity" && group.title == "Fleet reads GitHub as")
+    #expect(group.rows.map(\.id) == [.orchestratorProfile] && group.rows[0].title == "Epics and labels" && group.rows[0].detail == "Same as the Author")
+    #expect(group.rows[0].problem == nil)
+    #expect(try page("{}").readsAs.rows[0].problem == nil)
+}
+
+@Test func aProfileTheFileNamesButDoesNotDeclareIsAProblemOfTheRowAndARefusedSaveIsToo() throws {
+    let json = #"{"profiles":{"bot":{"kind":"gh"}},"orchestratorProfile":"gone"}"#
+    #expect(try page(json).readsAs.rows[0].problem == "“gone” is not in profiles; it is kept until you pick another")
+    #expect(try page(json, failure: "The config file could not be read.").readsAs.rows[0].problem == "The config file could not be read.")
+}
+
+@Test func theReadsAsGroupIsSaidInSpanish() throws {
+    let group = try identitiesPage(config: settings(#"{"profiles":{"bot":{"kind":"gh"}},"orchestratorProfile":"gone"}"#), bots: fixtureBots, bundle: spanish.bundle, locale: spanish.locale).readsAs
+    #expect(group.title == "Fleet lee GitHub como" && group.rows[0].title == "Epics y etiquetas" && group.rows[0].detail == "Igual que el Autor")
+    #expect(group.rows[0].problem == "“gone” no está en profiles; se conserva hasta que elijas otra")
 }

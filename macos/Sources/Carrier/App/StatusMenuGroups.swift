@@ -3,7 +3,7 @@ import CarrierCore
 
 /// The groups of the status menu under the epics: Sessions, then Terminals and Dictation. Each is a section header and its rows, put before the
 /// Sleep row (the anchor) and rebuilt each time the menu opens, so a closed menu costs nothing and what it says is never stale. They are fed
-/// what the app already keeps alive (the session list `watchChatSessions` polls, the terminals' store, the dictation history), never fetched.
+/// what the app already keeps alive (the session list `watchSessions` polls, the terminals' store, the dictation history), never fetched.
 @MainActor final class StatusMenuGroups: NSObject, NSMenuItemValidation {
     static let shared = StatusMenuGroups()
 
@@ -13,6 +13,7 @@ import CarrierCore
     private static let tag = 0x5347
 
     private var sessions: [SessionRow] = []
+    private var hosts: [HostLabel] = []
     /// The language of the rows' words: the app's, and a test's own.
     var bundle: Bundle?
     var locale = Locale.current
@@ -22,8 +23,11 @@ import CarrierCore
     var entries: () -> [DictationEntry] = { DictationController.shared.records.entries }
     var preferences: () -> AppPreferences = { AppPreferences() }
 
-    /// The latest list of the chat host's sessions, from the app's own poll.
-    func react(toSessions rows: [SessionRow]) { sessions = rows }
+    /// The latest list of the sessions of every host, from the app's own polls, and how each host stands.
+    func react(toSessions rows: [SessionRow], hosts: [HostLabel] = []) {
+        sessions = rows
+        self.hosts = hosts
+    }
 
     func rebuild(_ menu: NSMenu) {
         for item in menu.items where item.tag == Self.tag { menu.removeItem(item) }
@@ -44,8 +48,9 @@ import CarrierCore
         _ = seen.apply(to: &rows, viewing: nil)
         // a snoozed session is not listed here either, as it is not in the sidebar
         let snoozed = activeSnoozes(SidebarStore().snoozed, rows: rows, now: Date())
-        for index in rows.indices { rows[index].snoozedUntil = snoozed[rows[index].id] }
-        let waiting = rows.filter { $0.state == .waiting && $0.archived == false }.count
+        for index in rows.indices { rows[index].snoozedUntil = snoozed[rows[index].key] }
+        // what a host that does not answer last said is no news, and a muted host says nothing: its rows are listed below but not counted
+        let waiting = sessionsNeedingYou(rows, hosts: hosts, mutedStored: preferences().mutedHostIds).count
         let (shown, more) = menuSessions(rows)
         var items = [NSMenuItem.sectionHeader(title: Copy.statusSessionsHeader(waiting: waiting, bundle: bundle, locale: locale))]
         items += shown.map(sessionItem)
@@ -70,13 +75,15 @@ import CarrierCore
         case .unread: ("circle.fill", .systemGreen)
         case .idle, .asleep: ("circle", nil)
         }
-        let item = rowItem(row.title, secondary: row.workspace, symbol: symbol, color: color, action: #selector(openSession(_:)))
-        item.representedObject = row.id
+        // a session of another host says it, once there is more than one
+        let host = hosts.count > 1 && row.host != ServerChoice.thisMacID ? hosts.first { $0.id == row.host }?.name : nil
+        let item = rowItem(row.title, secondary: [row.workspace, host].compactMap { $0 }.joined(separator: " · "), symbol: symbol, color: color, action: #selector(openSession(_:)))
+        item.representedObject = row.key.stored
         return item
     }
 
     @objc private func openSession(_ item: NSMenuItem) {
-        if let id = item.representedObject as? String { WindowController.shared.open(session: id) }
+        if let key = (item.representedObject as? String).flatMap({ SessionKey(stored: $0) }) { WindowController.shared.open(session: key) }
     }
 
     @objc private func newSession() { WindowController.shared.show(.newSession) }

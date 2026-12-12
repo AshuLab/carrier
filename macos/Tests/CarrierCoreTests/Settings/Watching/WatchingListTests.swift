@@ -41,7 +41,7 @@ private func project(_ name: String, repo: String?, clone: ProjectClone? = nil, 
     #expect(choices[1].reason == "other/web has the same folder name as acme/web; Solve's worktree paths have no owner")
 }
 
-/// The banner reads the refusal's code and its `path` and `problem`; the words are only what "What Carrier said" shows, so they differ here from the engine's.
+/// The banner reads the refusal's code and its `path` and `problem`; the words are only what "What Fleet said" shows, so they differ here from the engine's.
 private func configProblem(_ path: String, _ problem: String, _ text: String = "any words at all") -> Refusal {
     Refusal(code: "config.problem", params: ["path": .string(path), "problem": .string(problem)], text: text)
 }
@@ -49,7 +49,7 @@ private func configProblem(_ path: String, _ problem: String, _ text: String = "
 @Test func aRefusedFailoverStepIsToldByItsParamsAndSentToAgents() {
     let own = configProblem("failover.roles.author.0", "stepOwnRole", "Invalid config /h/.carrier/engine.json: unrelated words")
     let banner = bannerFor(own)
-    #expect(banner.title == "Carrier is not using your latest settings")
+    #expect(banner.title == "Fleet is not using your latest settings")
     #expect(banner.detail == "The Author's failover step 1 is the same provider and model as the Author itself, so it would move nowhere.")
     #expect(banner.raw == "failover.roles.author.0: the step is the role's own provider and model, so it would move nowhere" && banner.fix == .roles && banner.fixTitle == "Open Roles")
     #expect(bannerFor(configProblem("failover.roles.leadReviewer.1", "stepRepeated")).detail == "The Lead reviewer's failover step 2 repeats another step of its list.")

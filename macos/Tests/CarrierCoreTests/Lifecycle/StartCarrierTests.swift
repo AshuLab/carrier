@@ -93,7 +93,7 @@ private let homebrew = "/opt/homebrew/bin/carrier"
 
 @Test func theFailureTextsSayWhatHappenedInSpanish() {
     #expect(startFailureText(.exited(2), bundle: spanish.bundle, locale: spanish.locale) == "Carrier salió con el código 2 antes de abrir su socket de control.")
-    #expect(startFailureText(.noSocket, name: "El host de chat", bundle: spanish.bundle, locale: spanish.locale) == "El host de chat no abrió su socket de control en 15 segundos. Puede que siga en marcha.")
+    #expect(startFailureText(.noSocket, name: "El servicio de sesiones", bundle: spanish.bundle, locale: spanish.locale) == "El servicio de sesiones no abrió su socket de control en 15 segundos. Puede que siga en marcha.")
 }
 
 @Test func theTailOfTheLogIsItsLastLinesAndAnErrorCarrierPrintedIsInIt() {
@@ -104,29 +104,6 @@ private let homebrew = "/opt/homebrew/bin/carrier"
 @Test func anEmptyLogSaysSo() {
     #expect(logTail(Data(), bundle: english.bundle, locale: english.locale) == "(the start log is empty)")
     #expect(logTail(Data(), bundle: spanish.bundle, locale: spanish.locale) == "(el registro de arranque está vacío)")
-}
-
-@Test func theMenuItemIsEnabledOnlyWhenStoppedAndConfiguredAndCompleteAndNotStarting() {
-    func item(_ state: ConnectionState = .stopped, starting: Bool = false, missing: [String] = [], configExists: Bool = true) -> (title: String, enabled: Bool) {
-        startMenuState(state: state, starting: starting, missing: missing, configExists: configExists, bundle: english.bundle, locale: english.locale)
-    }
-    #expect(item() == ("Start Carrier", true))
-    #expect(item(starting: true).enabled == false)
-    #expect(item(.incompatible(update: nil)).enabled == false)
-    #expect(item(missing: ["carrier"]) == ("Start Carrier (missing: carrier)", false))
-    #expect(item(configExists: false) == ("Start Carrier (engine not configured)", false))
-    #expect(item(missing: ["node"], configExists: false).enabled == false)
-    #expect(item(starting: true).title == "Starting Carrier…")
-}
-
-@Test func theMenuItemSaysItsStateInSpanish() {
-    func item(starting: Bool = false, missing: [String] = [], configExists: Bool = true) -> String {
-        startMenuState(state: .stopped, starting: starting, missing: missing, configExists: configExists, bundle: spanish.bundle, locale: spanish.locale).title
-    }
-    #expect(item() == "Iniciar Carrier")
-    #expect(item(starting: true) == "Iniciando Carrier…")
-    #expect(item(configExists: false) == "Iniciar Carrier (motor sin configurar)")
-    #expect(item(missing: ["node", "PATH"]) == "Iniciar Carrier (falta: node, PATH)")
 }
 
 @Test func noConfigMeansANoticeWithNoActionAndItsAbsenceMeansNone() throws {
@@ -172,4 +149,13 @@ private let homebrew = "/opt/homebrew/bin/carrier"
     #expect(toolNotFoundText("gh", shellAnswered: false, bundle: english.bundle, locale: english.locale) == "gh was not found, and the shell gave no answer when asked for its PATH again. Press Detect in Settings to try once more.")
     #expect(toolNotFoundText("agent-forge", bundle: spanish.bundle, locale: spanish.locale) == "agent-forge tampoco está en el PATH de tu shell, que se acaba de leer de nuevo. Instálalo, o añade su carpeta al PATH de tu shell, y vuelve a iniciar.")
     #expect(toolNotFoundText("gh", shellAnswered: false, bundle: spanish.bundle, locale: spanish.locale) == "No se encontró gh, y el shell no respondió cuando se le pidió de nuevo su PATH. Pulsa Detectar en Ajustes para intentarlo otra vez.")
+}
+
+@Test func theCommandsCarryTheNodeTheAppFoundSoALauncherCanRefuseAnOldOne() throws {
+    let engine = try #require(startCommand(settings: complete, carrier: "/opt/homebrew/bin/carrier", environment: [:], home: "/h"))
+    #expect(engine.node == "/n/bin/node")
+    let host = try #require(startSessionsHostCommand(settings: complete, carrier: "/opt/homebrew/bin/carrier", environment: [:], home: "/h"))
+    #expect(host.node == "/n/bin/node")
+    let none = try #require(startCommand(settings: SetupSettings(node: "", path: "/usr/bin"), carrier: "/opt/homebrew/bin/carrier", environment: [:], home: "/h"))
+    #expect(none.node == nil)
 }

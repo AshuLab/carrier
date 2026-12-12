@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  What Carrier.app asks of the hardened runtime, given to the app's main executable only by macos/sign-app.sh and only when a real identity signs it (ADR 0087).
+  The app is not sandboxed, so there is no `com.apple.security.app-sandbox` and none of the sandbox's own entitlements (network, files).
+  Everything this app does that needs no entitlement, and why:
+  - Accessibility (the global dictation's paste, `AXIsProcessTrusted`, a CGEvent for Cmd+V): a TCC permission the person grants in System Settings, never an entitlement.
+  - Apple Events / automation: the app sends none (no NSAppleScript, no `osascript`, no Scripting Bridge: `grep` finds only make-dmg.sh, which is a build script), so no `automation.apple-events`.
+  - Starting processes (the person's Node with the engine, `zsh`, `brew`, `tccutil`): the hardened runtime restricts how a process loads code into itself, not which programs it starts.
+  - JIT, unsigned executable memory, DYLD environment variables: the app compiles nothing at run time. CoreML (FluidAudio, WhisperKit) and SpeechAnalyzer run in the system's own services.
+  - Library validation stays ON (no `disable-library-validation`): the only library the app loads that is not Apple's is Sparkle.framework, which sign-app.sh signs with the same identity, so with the same Team ID.
+    The engine's native addon (better-sqlite3's .node) is not loaded by this app at all: the person's own Node loads it, in its own process, under Node's own rules.
+  - Sparkle's Downloader.xpc keeps whatever entitlements it ships with (the preserve-metadata option of sign-app.sh, as Sparkle's own documentation orders; today they are none), and no helper is given this file.
+-->
+<plist version="1.0">
+<dict>
+  <!-- Dictation records through the microphone (MicrophoneCapture, AVCaptureDevice). Without this, the hardened runtime gives the app silence and no prompt; NSMicrophoneUsageDescription (build-app.sh) is the text of the prompt. -->
+  <key>com.apple.security.device.audio-input</key>
+  <true/>
+</dict>
+</plist>

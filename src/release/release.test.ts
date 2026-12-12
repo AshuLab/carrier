@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process';
-import { chmodSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { createPrivateKey, createPublicKey, generateKeyPairSync, sign } from 'node:crypto';
+import { chmodSync, copyFileSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -83,25 +84,161 @@ describe('release.yml, the two architectures', () => {
   const text = (name: string) => (app?.steps ?? []).find((step) => step.name === name)?.text ?? '';
 
   it('builds the app once for Apple Silicon and once for Intel, each named by its suffix', () => {
-    expect(workflow).toMatch(/matrix:\n\s+include:\n\s+- arch: arm64\n\s+suffix: ""\n\s+- arch: x86_64\n\s+suffix: "-intel"/);
+    expect(workflow).toMatch(/matrix:\n\s+include:\n\s+- arch: arm64\n\s+suffix: ""\n\s+engine: arm64\n\s+- arch: x86_64\n\s+suffix: "-intel"\n\s+engine: x64/);
     expect(workflow).toContain("CARRIER_ARCH: ${{ matrix.arch == 'x86_64' && 'x86_64' || '' }}");
     expect(workflow).toContain('name: app-${{ matrix.arch }}');
   });
 
-  it('checks that the zip holds the architecture it is named for, before it is signed', () => {
+  it('checks that the disk image holds the architecture it is named for, before it is signed', () => {
     const names = (app?.steps ?? []).map((step) => step.name);
-    expect(text('Check the zip')).toContain('lipo -archs check/Carrier.app/Contents/MacOS/Carrier');
-    expect(names.indexOf('Check the zip')).toBeLessThan(names.indexOf('Sign the zip'));
+    expect(text('Check the disk image')).toContain('lipo -archs check/Carrier.app/Contents/MacOS/Carrier');
+    expect(names.indexOf('Check the disk image')).toBeLessThan(names.indexOf('Sign the disk image'));
   });
 
-  it('puts both zips, their checksums, both dSYMs and both appcasts on the Release, and both shas in the cask', () => {
+  it('checks the app inside the disk image: its signature, the engine in it, and no Node, no claude-agent-sdk platform package and only its own native module', () => {
+    const check = text('Check the disk image');
+    expect(check).toContain('codesign --verify --deep --strict mount/Carrier.app');
+    expect(check).toContain('Contents/Resources/engine');
+    expect(check).toContain("find mount/Carrier.app -name 'claude-agent-sdk-*'");
+    expect(check).toContain('-type f -name node');
+    expect(check).toContain('darwin-$ENGINE_ARCH.node');
+    expect(check).toContain('test "$(readlink mount/Applications)" = /Applications');
+  });
+
+  it('signs the app with sign-app.sh in a step of its own, before the disk image', () => {
+    const names = (app?.steps ?? []).map((step) => step.name);
+    expect(text('Sign the app')).toContain('./macos/sign-app.sh macos/Carrier.app');
+    expect(text('Sign the app'), 'no inline codesign: the order of signing lives in one script').not.toMatch(/^\s*codesign /m);
+    expect(names.indexOf('Import the signing certificate')).toBeLessThan(names.indexOf('Sign the app'));
+    expect(names.indexOf('Sign the app')).toBeLessThan(names.indexOf('Disk image'));
+  });
+
+  it('imports the certificate into a keychain made for the job, with a random password, and deletes it even when the job fails', () => {
+    const names = (app?.steps ?? []).map((step) => step.name);
+    const imported = text('Import the signing certificate');
+    for (const secret of ['MACOS_CERTIFICATE_P12', 'MACOS_CERTIFICATE_PASSWORD', 'NOTARY_API_KEY_P8', 'NOTARY_API_KEY_ID', 'NOTARY_API_ISSUER_ID']) {
+      expect(imported).toContain(`\${{ secrets.${secret} }}`);
+    }
+    expect(imported).toContain('openssl rand');
+    expect(imported).toContain('security create-keychain');
+    expect(imported).toContain('::add-mask::');
+    expect(imported).toContain('set +x');
+    expect(workflow.replace(/^ *#.*$/gm, ''), 'nothing turns tracing on').not.toMatch(/set -[a-z]*x|bash -x/);
+    const cleanup = (app?.steps ?? []).find((step) => step.name === 'Delete the signing keychain');
+    expect(cleanup?.text).toContain('if: always()');
+    expect(cleanup?.text).toContain('security delete-keychain');
+    expect(names.indexOf('Delete the signing keychain')).toBeGreaterThan(names.indexOf('Check the appcast'));
+  });
+
+  it('keeps signing ad hoc, loudly, when there is no certificate secret, so a fork and a dry run still work', () => {
+    const imported = text('Import the signing certificate');
+    expect(imported).toContain('if [ -z "$MACOS_CERTIFICATE_P12" ]');
+    expect(imported).toContain('::warning title=Signing ad hoc::');
+    expect(imported).toContain('AD HOC, NOT NOTARIZED');
+    expect(imported, 'the certificate without the notary secrets is a mistake, not a fallback').toContain('the Apple secrets are all or none');
+    expect(text('Notarize and staple')).toContain('::warning title=Not notarized::');
+  });
+
+  it('notarizes the disk image with the API key, staples it, and only then makes the checksum and the Sparkle signature', () => {
+    const names = (app?.steps ?? []).map((step) => step.name);
+    const notarize = text('Notarize and staple');
+    expect(notarize).toContain('./macos/notarize.sh "out/Carrier-$VERSION$SUFFIX.dmg"');
+    expect(notarize).toContain('CARRIER_NOTARY_KEY_PATH');
+    expect(notarize).toContain('trap \'rm -f "$KEY_PATH"\' EXIT');
+    expect(notarize).not.toMatch(/--password|--apple-id/);
+    expect(names.indexOf('Disk image')).toBeLessThan(names.indexOf('Notarize and staple'));
+    // stapling changes the file, so what is computed over it comes after
+    expect(names.indexOf('Notarize and staple')).toBeLessThan(names.indexOf('Checksum'));
+    expect(names.indexOf('Notarize and staple')).toBeLessThan(names.indexOf('Check the disk image'));
+    expect(names.indexOf('Notarize and staple')).toBeLessThan(names.indexOf('Sign the disk image'));
+    expect(text('Disk image'), 'the checksum is not made before the stapling').not.toContain('shasum');
+    expect(text('Checksum')).toContain('shasum -a 256 "Carrier-$VERSION$SUFFIX.dmg"');
+    // the Sparkle signature is over the file as it is published, so it is made on the stapled disk image and last
+    expect(names.indexOf('Checksum')).toBeLessThan(names.indexOf('Sign the disk image'));
+    expect(text('Sign the disk image')).toContain('"out/Carrier-$VERSION$SUFFIX.dmg"');
+    expect(names.indexOf('Sign the disk image')).toBeLessThan(names.indexOf('Appcast'));
+  });
+
+  it('checks what Gatekeeper says of a notarized image and that the app has the hardened runtime and no exception', () => {
+    const check = text('Check the disk image');
+    expect(check).toContain('xcrun stapler validate');
+    expect(check).toContain('spctl -a -t open --context context:primary-signature -vv');
+    expect(check).toContain('spctl -a -vv mount/Carrier.app');
+    expect(check).toContain('(runtime)');
+    expect(check).toContain('com.apple.security.cs.');
+  });
+
+  it('packs the server tarballs for the four platform and architecture pairs, and checks them', () => {
+    const server = jobs['server'];
+    const pack = (server?.steps ?? []).find((step) => step.name === 'Pack')?.text ?? '';
+    expect(pack).toContain('for TARGET in darwin-arm64 darwin-x64 linux-x64 linux-arm64; do');
+    expect(pack).toContain('scripts/pack-server.sh --platform "${TARGET%-*}" --arch "${TARGET#*-}" --out "out/carrier-server-$VERSION-$TARGET.tar.gz"');
+    expect((server?.steps ?? []).map((step) => step.name)).toContain('Check the tarballs');
+    expect(server?.needs).toEqual(['pack']);
+  });
+
+  it('puts both disk images, their checksums, both dSYMs, the four server tarballs with their checksums and both appcasts on the Release, and both shas in the cask', () => {
     const steps = release?.steps ?? [];
     const draft = steps.find((step) => step.name === 'GitHub Release as a draft')?.text ?? '';
-    for (const file of ['Carrier-$VERSION.zip', 'Carrier-$VERSION-intel.zip', 'Carrier-$VERSION.zip.sha256', 'Carrier-$VERSION-intel.zip.sha256', 'Carrier-$VERSION.dSYM.zip', 'Carrier-$VERSION-intel.dSYM.zip']) {
+    const server = ['darwin-arm64', 'darwin-x64', 'linux-arm64', 'linux-x64'].flatMap((target) => [`carrier-server-$VERSION-${target}.tar.gz`, `carrier-server-$VERSION-${target}.tar.gz.sha256`]);
+    for (const file of ['Carrier-$VERSION.dmg', 'Carrier-$VERSION-intel.dmg', 'Carrier-$VERSION.dmg.sha256', 'Carrier-$VERSION-intel.dmg.sha256', 'Carrier-$VERSION.dSYM.zip', 'Carrier-$VERSION-intel.dSYM.zip', ...server]) {
       expect(draft).toContain(`"out/${file}"`);
     }
+    expect(draft, 'the app is a disk image and no zip').not.toMatch(/Carrier-\$VERSION(-intel)?\.zip/);
     expect(steps.find((step) => step.name === 'Attach the appcasts')?.text).toContain('out/appcast.xml out/appcast-intel.xml');
     expect(steps.find((step) => step.name === 'Cask')?.text).toContain('cask.mjs release cask/carrier.rb "$VERSION" "$ARM_SHA256" "$INTEL_SHA256"');
+  });
+});
+
+// appcast.mjs reads an app with macOS's plutil and lipo, so its test runs where they are, with Node's own binary as the app's one-architecture executable.
+const lipoArchs = (() => {
+  try {
+    return execFileSync('lipo', ['-archs', process.execPath], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+  } catch {
+    return '';
+  }
+})();
+
+describe.skipIf(lipoArchs !== 'arm64' && lipoArchs !== 'x86_64')('appcast.mjs', () => {
+  const suffix = lipoArchs === 'arm64' ? '' : '-intel';
+  const { privateKey } = generateKeyPairSync('ed25519');
+  const seed = Buffer.from(privateKey.export({ format: 'der', type: 'pkcs8' })).subarray(-32);
+  const publicKey = createPublicKey(createPrivateKey({ key: privateKey.export({ format: 'pem', type: 'pkcs8' }) })).export({ format: 'der', type: 'spki' }).subarray(-32).toString('base64');
+
+  // a Carrier.app with the plist keys the script reads, and a disk image (any bytes) signed with the key
+  function fixture() {
+    const dir = mkdtempSync(join(tmpdir(), 'appcast-'));
+    const app = join(dir, 'Carrier.app');
+    mkdirSync(join(app, 'Contents/MacOS'), { recursive: true });
+    copyFileSync(process.execPath, join(app, 'Contents/MacOS/Carrier'));
+    const plist = { CFBundleShortVersionString: '1.2.3', CFBundleVersion: '45', LSMinimumSystemVersion: '26.0', SUPublicEDKey: publicKey };
+    writeFileSync(
+      join(app, 'Contents/Info.plist'),
+      `<?xml version="1.0" encoding="UTF-8"?>\n<plist version="1.0"><dict>${Object.entries(plist).map(([key, value]) => `<key>${key}</key><string>${value}</string>`).join('')}</dict></plist>\n`,
+    );
+    const dmg = join(dir, `Carrier-1.2.3${suffix}.dmg`);
+    writeFileSync(dmg, 'not really a disk image');
+    const signature = sign(null, readFileSync(dmg), privateKey).toString('base64');
+    return { dir, app, dmg, signature, appcast: join(dir, 'appcast.xml') };
+  }
+  const run = (args: string[]) => execFileSync(process.execPath, [join(scripts, 'appcast.mjs'), ...args], { env: { ...process.env, SPARKLE_PRIVATE_KEY: seed.toString('base64') }, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+
+  it('writes the enclosure as the disk image of the app\'s architecture', () => {
+    const { app, dmg, signature, appcast } = fixture();
+    run(['write', app, dmg, signature, appcast]);
+    const xml = readFileSync(appcast, 'utf8');
+    expect(xml).toContain(`url="https://github.com/AshuLab/carrier/releases/download/v1.2.3/Carrier-1.2.3${suffix}.dmg"`);
+    expect(xml).toContain(`length="${readFileSync(dmg).length}"`);
+    expect(xml).not.toContain('.zip');
+  });
+
+  it('checks an appcast it wrote against the app, the disk image and the key, and refuses another disk image', () => {
+    const { app, dmg, signature, appcast, dir } = fixture();
+    run(['write', app, dmg, signature, appcast]);
+    expect(run(['check', appcast, app, dmg])).toContain('appcast ok: 1.2.3');
+    const other = join(dir, 'other.dmg');
+    writeFileSync(other, 'a different disk image');
+    expect(() => run(['check', appcast, app, other])).toThrow(/length|signature/);
   });
 });
 
@@ -112,6 +249,11 @@ describe('macos-bundle.yml, the pull request check of the bundle', () => {
     expect(bundle).toContain('name: Bundle (arm64)');
     expect(bundle).toContain('name: Bundle (x86_64)');
     expect(bundle).toContain('CARRIER_ARCH: x86_64');
+  });
+
+  it('builds the disk image once, so a change to make-dmg.sh fails before a release', () => {
+    expect(bundle).toContain('./macos/make-dmg.sh macos/Carrier.app');
+    expect(bundle).toContain("'macos/make-dmg.sh'");
   });
 });
 
@@ -208,7 +350,7 @@ end
   version "1.0.0"
   sha256 "${'0'.repeat(64)}"
 
-  url "https://github.com/AshuLab/carrier/releases/download/v#{version}/Carrier-#{version}.zip"
+  url "https://github.com/AshuLab/carrier/releases/download/v#{version}/Carrier-#{version}.dmg"
   name "Carrier"
 
   depends_on formula: "carrier"
@@ -219,10 +361,10 @@ end
 end
 `;
 
-    it('gives each architecture its own zip and checksum', () => {
+    it('gives each architecture its own disk image and checksum', () => {
       const out = release(flat);
-      expect(out).toContain('  version "1.2.3"\n\n  on_arm do\n    sha256 "' + arm + '"\n    url "https://github.com/AshuLab/carrier/releases/download/v#{version}/Carrier-#{version}.zip"\n  end\n');
-      expect(out).toContain('  on_intel do\n    sha256 "' + intel + '"\n    url "https://github.com/AshuLab/carrier/releases/download/v#{version}/Carrier-#{version}-intel.zip"\n  end\n\n  name "Carrier"');
+      expect(out).toContain('  version "1.2.3"\n\n  on_arm do\n    sha256 "' + arm + '"\n    url "https://github.com/AshuLab/carrier/releases/download/v#{version}/Carrier-#{version}.dmg"\n  end\n');
+      expect(out).toContain('  on_intel do\n    sha256 "' + intel + '"\n    url "https://github.com/AshuLab/carrier/releases/download/v#{version}/Carrier-#{version}-intel.dmg"\n  end\n\n  name "Carrier"');
     });
 
     it('drops the Apple Silicon only requirement and keeps the rest', () => {

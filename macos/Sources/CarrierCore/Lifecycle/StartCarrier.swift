@@ -7,7 +7,7 @@ import Foundation
 public let startTimeout: TimeInterval = 15
 
 /// What the shell spawns: `carrier ...` (or `node <carrier> ...` for a script) with the engine's PATH and `CARRIER_HOME`, its output going to `logPath`. `processDir` is the
-/// user-only folder the log's folder lives in (the engine's `engine/`, the chat host's `chat/`).
+/// user-only folder the log's folder lives in (the engine's `engine/`, the sessions service's `sessions/`).
 public struct StartCommand: Equatable, Sendable {
     public let program: String
     public let arguments: [String]
@@ -15,6 +15,8 @@ public struct StartCommand: Equatable, Sendable {
     public let processDir: String
     public let logPath: String
     public let socketPath: String
+    /// The `node` the app found, which runs it or is first on its `PATH`; nil when none was found. The launcher refuses to start under one that is too old (`nodeVersion`).
+    public var node: String? = nil
 
     public var logsDir: String { (logPath as NSString).deletingLastPathComponent }
 }
@@ -38,7 +40,7 @@ public func startCommand(settings: SetupSettings, carrier: String?, environment:
     let run = carrierProgram(carrier: carrier, node: settings.node, arguments: [])
     return StartCommand(
         program: run.program, arguments: run.arguments, environment: environment,
-        processDir: places.engine, logPath: places.engineStartLog, socketPath: places.controlSocket
+        processDir: places.engine, logPath: places.engineStartLog, socketPath: places.controlSocket, node: settings.node.isEmpty ? nil : settings.node
     )
 }
 
@@ -99,16 +101,6 @@ public func logTail(_ log: Data, lines: Int = 30, bundle: Bundle? = nil, locale:
 /// It has no action: the config is made by the native setup wizard, which is its own epic.
 public func engineNotConfiguredNotice(configExists: Bool, bundle: Bundle? = nil, locale: Locale = .current) -> String? {
     configExists ? nil : Copy.lifecycleEngineNotConfigured(bundle: bundle, locale: locale)
-}
-
-/// The Start Carrier menu item: it can be pressed only while Carrier is stopped, the engine is configured, the settings are
-/// complete and no start is under way; otherwise the title says what is missing or that it is starting.
-public func startMenuState(state: ConnectionState, starting: Bool, missing: [String], configExists: Bool, bundle: Bundle? = nil, locale: Locale = .current) -> (title: String, enabled: Bool) {
-    if starting { return (Copy.lifecycleStartStarting(bundle: bundle, locale: locale), false) }
-    guard state == .stopped else { return (Copy.lifecycleStart(bundle: bundle, locale: locale), false) }
-    if configExists == false { return (Copy.lifecycleStartNotConfigured(bundle: bundle, locale: locale), false) }
-    if missing.isEmpty { return (Copy.lifecycleStart(bundle: bundle, locale: locale), true) }
-    return (Copy.lifecycleStartMissing(missing: missing.joined(separator: ", "), bundle: bundle, locale: locale), false)
 }
 
 /// Whether opening the app starts Carrier: the person asked for it, the first state the monitor delivered is stopped, Start

@@ -1,9 +1,9 @@
 {
   "sessionId": "b8c9d0e1-7f6a-4b32-9d5e-6f7a8b9c0d08",
   "events": [
-    { "id": 1, "at": 0, "ago": 480000, "kind": "user", "text": "Audit the chat host and test runner, then fix what fails." },
-    { "id": 2, "at": 0, "ago": 420000, "kind": "tool_start", "callId": "l1-a1", "tool": "Agent", "arg": "{\"description\":\"Inspect chat host socket\",\"subagent_type\":\"Explore\"}" },
-    { "id": 3, "at": 0, "ago": 419000, "kind": "task", "callId": "l1-a1", "taskId": "l1-t1", "state": "started", "agentType": "Explore", "text": "Inspect chat host socket" },
+    { "id": 1, "at": 0, "ago": 480000, "kind": "user", "text": "Audit the sessions service and test runner, then fix what fails." },
+    { "id": 2, "at": 0, "ago": 420000, "kind": "tool_start", "callId": "l1-a1", "tool": "Agent", "arg": "{\"description\":\"Inspect sessions service socket\",\"subagent_type\":\"Explore\"}" },
+    { "id": 3, "at": 0, "ago": 419000, "kind": "task", "callId": "l1-a1", "taskId": "l1-t1", "state": "started", "agentType": "Explore", "text": "Inspect sessions service socket" },
     { "id": 4, "at": 0, "ago": 418000, "kind": "tool_start", "callId": "l1-a2", "tool": "Agent", "arg": "{\"description\":\"Check schema migration\",\"subagent_type\":\"general-purpose\"}" },
     { "id": 5, "at": 0, "ago": 417000, "kind": "task", "callId": "l1-a2", "taskId": "l1-t2", "state": "started", "agentType": "general-purpose", "text": "Check schema migration" },
     { "id": 6, "at": 0, "ago": 350000, "kind": "task", "callId": "l1-n1", "taskId": "l1-t3", "state": "started", "agentType": "Explore", "text": "Read protocol framing", "parentCallId": "l1-a1" },

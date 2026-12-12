@@ -17,6 +17,8 @@ struct FeedRowView: View, Equatable {
     @Binding var flipped: Set<String>
     let flippedHere: Set<String>
     let agent: String
+    /// The host that owns the session the row is drawn for: the account `agent` runs on is that host's (docs/adr/server/0079).
+    let host: String
     /// What the session lists, to show the commands a message names as pills.
     let commands: [ChatCommand]
     /// Whether this is the stopped or failed turn the person can still act on: Continue and Try again show only there.
@@ -34,15 +36,15 @@ struct FeedRowView: View, Equatable {
     @State private var overCopy = false
     @State private var overFork = false
 
-    init(row: FeedRow, time: Int?, summary: TurnSummary?, pinned: Bool, flipped: Binding<Set<String>>, agent: String, commands: [ChatCommand], offersWayOut: Bool, work: WorkState, forkAt: Int? = nil, mention: RowMention? = nil) {
-        (self.row, self.time, self.summary, self.pinned, self.agent, self.commands, self.offersWayOut, self.work, self.forkAt, self.mention) = (row, time, summary, pinned, agent, commands, offersWayOut, work, forkAt, mention)
+    init(row: FeedRow, time: Int?, summary: TurnSummary?, pinned: Bool, flipped: Binding<Set<String>>, agent: String, host: String, commands: [ChatCommand], offersWayOut: Bool, work: WorkState, forkAt: Int? = nil, mention: RowMention? = nil) {
+        (self.row, self.time, self.summary, self.pinned, self.agent, self.host, self.commands, self.offersWayOut, self.work, self.forkAt, self.mention) = (row, time, summary, pinned, agent, host, commands, offersWayOut, work, forkAt, mention)
         _flipped = flipped
         flippedHere = flippedKeys(of: row.id, in: flipped.wrappedValue)
     }
 
     // everything the body draws from; `actions`, `messageTimes` and the other states and defaults of the row invalidate it by themselves
     static func == (a: Self, b: Self) -> Bool {
-        a.row == b.row && a.time == b.time && a.summary == b.summary && a.pinned == b.pinned && a.flippedHere == b.flippedHere && a.agent == b.agent
+        a.row == b.row && a.time == b.time && a.summary == b.summary && a.pinned == b.pinned && a.flippedHere == b.flippedHere && a.agent == b.agent && a.host == b.host
             && a.commands == b.commands && a.offersWayOut == b.offersWayOut && a.work == b.work && a.forkAt == b.forkAt && a.mention == b.mention
     }
 
@@ -54,16 +56,16 @@ struct FeedRowView: View, Equatable {
             VStack(alignment: .trailing, spacing: Tokens.Space.s8) {
                 if let from = mention?.from {
                     Button { actions.open(from.sessionId) } label: {
-                        Label(Copy.chatReferenceSentFrom(title: ReferenceCatalog.shared.title(of: from.sessionId) ?? from.title), icon: .message).labelStyle(.titleAndIcon).scaledFont(12).lineLimit(1)
+                        Label(Copy.chatReferenceSentFrom(title: ReferenceCatalog.of(host).title(of: from.sessionId) ?? from.title), icon: .message).labelStyle(.titleAndIcon).scaledFont(12).lineLimit(1)
                     }
                     .buttonStyle(.plain).foregroundStyle(.secondary).help(Copy.chatReferenceOpen())
                 }
-                if attached.paths.isEmpty == false { SentAttachments(paths: attached.paths).padding(.bottom, Tokens.Space.s3) }
+                if attached.paths.isEmpty == false { SentAttachments(paths: attached.paths, host: host).padding(.bottom, Tokens.Space.s3) }
                 // what was typed and the texts pasted into it, in the order they were written
                 ForEach(Array(messageParts(attached.text).enumerated()), id: \.offset) { _, part in
                     switch part {
                     case .typed(let words):
-                        SentMessageText(text: words, commands: commands, references: mention?.references ?? [], openSession: { actions.open($0) })
+                        SentMessageText(text: words, commands: commands, host: host, references: mention?.references ?? [], openSession: { actions.open($0) })
                             .padding(.horizontal, Tokens.Space.s14).padding(.vertical, Tokens.Space.s8)
                             .glassSurface(.regular.tint(theme.accent.opacity(0.1)), flat: theme.accent.opacity(0.16), in: RoundedRectangle(cornerRadius: Tokens.Radius.panel))
                     case .pasted(let pasted):
@@ -102,24 +104,24 @@ struct FeedRowView: View, Equatable {
                 }
             }
         case .reach(_, let reach):
-            SessionReachRow(reach: reach)
+            SessionReachRow(reach: reach, host: host)
         case .forked(_, let from, let turn, let filesRewound):
             ContextCutDivider(glyph: .gitBranch, title: Copy.chatForkedTitle(), notes: [from, Copy.chatForkedTurn(turn: turn)],
                               detail: filesRewound ? nil : Copy.chatForkedWithoutFiles(), tint: filesRewound ? nil : .orange, arrives: arrives)
         case .notice(_, .conversationLost, let text):
-            ContextCutDivider(glyph: .warning, title: HostNotice.conversationLost.title(), detail: text, tint: .orange, arrives: arrives)
+            ContextCutDivider(glyph: .warning, title: SessionNotice.conversationLost.title(), detail: text, tint: .orange, arrives: arrives)
         case .notice(_, let notice, let text):
             NoticeCard(symbol: .exclamation, tint: .orange, title: notice.title(), detail: text) { EmptyView() }
         case .switched(_, let switched), .switching(_, let switched):
             // one branch for both: the divider that was working is the same view when the host has recorded it, so its spinner turns into the arrow in place
-            AgentSwitchDivider(switched: switched, working: { if case .switching = row { true } else { false } }())
+            AgentSwitchDivider(switched: switched, host: host, working: { if case .switching = row { true } else { false } }())
         case .cleared(_, let freed):
-            ContextCutDivider(glyph: .brush, title: Copy.chatClearedTitle(), notes: [clearedFreedText(freed)].compactMap { $0 }, detail: clearedDetail(agent: ProviderIdentityStore.shared.shortName(of: agent)), arrives: arrives)
+            ContextCutDivider(glyph: .brush, title: Copy.chatClearedTitle(), notes: [clearedFreedText(freed)].compactMap { $0 }, detail: clearedDetail(agent: ProviderIdentityStore.shared.shortName(of: agent, host: host)), arrives: arrives)
         case .compacted(_, let cut):
             ContextCutDivider(glyph: cut.error == nil ? .arrowsMinimize : .warning, title: cut.title(), notes: [cut.sizes(), cut.saved].compactMap { $0 },
-                              detail: cut.detail(agent: ProviderIdentityStore.shared.shortName(of: agent)), tint: cut.error == nil ? nil : .red, arrives: arrives)
+                              detail: cut.detail(agent: ProviderIdentityStore.shared.shortName(of: agent, host: host)), tint: cut.error == nil ? nil : .red, arrives: arrives)
         case .error(_, let text):
-            ContextCutDivider(glyph: .warning, title: failedTurnBanner(agent: ProviderIdentityStore.shared.shortName(of: agent), error: text).title, tint: .red,
+            ContextCutDivider(glyph: .warning, title: failedTurnBanner(agent: ProviderIdentityStore.shared.shortName(of: agent, host: host), error: text).title, tint: .red,
                               action: offersWayOut ? CutAction(glyph: .refresh, title: Copy.pieceTryAgain(), run: actions.retry) : nil, error: text, arrives: arrives)
         case .stopped:
             ContextCutDivider(glyph: .stopFilled, title: Copy.chatStoppedTurn(), tint: .orange,
@@ -154,10 +156,10 @@ extension FeedRowView {
         return HStack(spacing: Tokens.Space.s10) {
             if let model = summary.shortModel {
                 // an account that was given an icon, a color or a label says so here; one with none shows the model alone, as it always did
-                let identity = ProviderIdentityStore.shared.identity(of: agent)
+                let identity = ProviderIdentityStore.shared.identity(of: agent, host: host)
                 HStack(spacing: Tokens.Space.s5) {
                     if identity != .none {
-                        AccountMark(account: agent, size: 11)
+                        AccountMark(account: agent, host: host, size: 11)
                         if let label = identity.label {
                             Text(label).fontWeight(.semibold)
                             Text("·")
@@ -278,7 +280,15 @@ private struct FeedActionsKey: EnvironmentKey { static let defaultValue = FeedAc
 /// The folder the open session works from, so a file the agent names with a relative path can be found and be a link.
 private struct WorkingFolderKey: EnvironmentKey { static let defaultValue: String? = nil }
 
+/// The host the open session lives on: its files are on that host, so only a session of This Mac has links to files.
+private struct WorkingHostKey: EnvironmentKey { static let defaultValue = ServerChoice.thisMacID }
+
 extension EnvironmentValues {
+    var workingHost: String {
+        get { self[WorkingHostKey.self] }
+        set { self[WorkingHostKey.self] = newValue }
+    }
+
     var workingFolder: String? {
         get { self[WorkingFolderKey.self] }
         set { self[WorkingFolderKey.self] = newValue }

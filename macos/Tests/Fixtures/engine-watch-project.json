@@ -1,0 +1,33 @@
+{
+  "request": {
+    "cmd": "watchProject",
+    "repo": "new/one"
+  },
+  "reply": {
+    "ok": true,
+    "data": {
+      "saved": {
+        "repos": [
+          {
+            "name": "AshuLab/carrier",
+            "skills": {
+              "ship": "ship"
+            }
+          },
+          {
+            "name": "acme/web",
+            "agents": {
+              "author": {
+                "model": "opus"
+              }
+            }
+          },
+          {
+            "name": "new/one"
+          }
+        ]
+      },
+      "engine": "applied"
+    }
+  }
+}

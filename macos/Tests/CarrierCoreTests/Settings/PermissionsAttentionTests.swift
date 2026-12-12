@@ -40,3 +40,17 @@ private let delivery = NotificationDelivery(style: .banners, soundOn: true)
     #expect(SettingsPage.permissions.title(bundle: spanish.bundle, locale: spanish.locale) == "Permisos")
     #expect(SettingsPage(stored: "permissions") == .permissions)
 }
+
+@Test func theTwoPermissionsForTheAgentsAreAChipOrNothingAndNeverAnAttention() {
+    #expect(AgentPermission.allowed.answer == .allowed)
+    #expect(AgentPermission.notAllowed.answer == .notAllowed)
+    // a probe that could not tell is no chip, not a guess
+    #expect(AgentPermission.unknown.answer == nil)
+    #expect(PermissionKind.allCases.count == 3)
+}
+
+@Test func theAgentRowsAreSearchableOnThePermissionsAndAboutPages() {
+    let rows = settingsIndex.filter { $0.page == .permissions }.map(\.rowID)
+    #expect(rows.contains("full-disk-access") && rows.contains("screen-recording"))
+    #expect(settingsIndex.contains { $0.page == .about && $0.rowID == "welcome" })
+}

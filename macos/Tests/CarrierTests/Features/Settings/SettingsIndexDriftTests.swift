@@ -29,7 +29,7 @@ import Testing
         "", "Details", "Label, icon and color", "Name", "Config folder", "Days", "Add account", "Carrier \\(version)",
         "Where it runs", "Advanced", "Remove account", "Accounts", "Models", "Version", "Signed out", "Use in a role", "Found on this Mac", "Sign-ins and quotas", "Look at this Mac again", "In use", "Choosing is not available",
         "A session you stop using today", "Identity", "New sessions here", "Show when starting a session", "Agent", "Base branch", "Icon", "Tags", "Folder", "Folder not found", "Remote", "Remove",
-        "New worktree", "After clone", "Command", "If it fails", "Worktrees and disk", "Worktrees", "Total", "Clean up", "Last clean up", "Let Carrier watch this project",
+        "New worktree", "After clone", "Command", "If it fails", "Worktrees and disk", "Worktrees", "Total", "Clean up", "Last clean up", "Let Fleet watch this project",
         "Reset to Roles", "Left alone", "Actions", "Most dictations in a day", "Most words in a day", "Longest dictation", "Longest streak", "\\(metric.title) per day",
     ]
 
@@ -43,12 +43,12 @@ import Testing
     }
 
     /// The identifiers the views carry: the one a row or a group is given (`id: "..."`) or anchored with, and the ones the models that a page is
-    /// drawn from give (a shortcut's, a behavior row's, a role's and its stages', an engine row's, a dictation screen's, a health row's).
+    /// drawn from give (a shortcut's, a behavior row's, a role's and its stages', an engine row's, a dictation screen's).
     private static func drawnIdentifiers() throws -> Set<String> {
         let views = try viewsText()
         let core = try text(of: "CarrierCore")
         // a view (or the helper of a page that draws rows) given the identifier as its first argument, and the model groups and rows that carry one
-        let carriers = "\(rowViews)|soundRow|row|HealthRow|HealthSection|BehaviorGroup|EngineGroup|toggleRow|sliderRow|colorRow|TerminalSliderRow|TerminalColorPickRow|TerminalVariablesRow"
+        let carriers = "\(rowViews)|soundRow|row|BehaviorGroup|EngineGroup|toggleRow|sliderRow|colorRow|TerminalSliderRow|TerminalColorPickRow|TerminalVariablesRow"
         let literal = try matches(#"\b(?:\#(carriers))\(\s*id:\s*"([^"]+)""#, in: views + core) + matches(#"settingsAnchored\("([^"]+)""#, in: views)
         let models = ShortcutCommand.allCases.map(\.rawValue) + behaviorGroups().flatMap { $0.rows.map(\.key) } + AgentRole.allCases.flatMap { [$0.rawValue] + $0.stages().map(\.id) }
             + EngineRowID.allCases.map(\.rawValue) + DictationScreen.allCases.map(\.rawValue)

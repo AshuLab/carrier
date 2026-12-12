@@ -5,23 +5,12 @@ import Foundation
 
 public let roleEfforts = ["low", "medium", "high", "xhigh", "max"]
 
-/// The accounts of `providers.json` (ADR 0020), or the three default accounts when the file is not there.
-public func declaredAccounts(providersJSON: Data?) -> [String] {
-    guard let providersJSON, let file = (try? JSONSerialization.jsonObject(with: providersJSON)) as? [String: Any],
-          let declared = file["providers"] as? [String: Any]
-    else { return ["claude", "codex", "agy"] }
-    return declared.keys.sorted()
-}
+/// The accounts of the host's `providers.json` (ADR 0020), as `providers` lists them (the default accounts when the file is not there); none while the host has not answered.
+public func declaredAccounts(_ reply: HostProviders?) -> [String] { reply?.accounts.map(\.name).sorted() ?? [] }
 
-/// The icon of each account of `providers.json`, by the harness it runs (the three default accounts when the file is not there). An account with
-/// no `harness` key is taken for the harness it is named after.
-public func accountIcons(providersJSON: Data?) -> [String: String] {
-    guard let providersJSON, let file = (try? JSONSerialization.jsonObject(with: providersJSON)) as? [String: Any],
-          let declared = file["providers"] as? [String: Any]
-    else { return ["claude": "claude", "codex": "codex", "agy": "antigravity"] }
-    return declared.reduce(into: [:]) { icons, entry in
-        icons[entry.key] = providerIconName(harness: (entry.value as? [String: Any])?["harness"] as? String ?? entry.key)
-    }
+/// The icon of each account of the host's `providers.json`, by the harness it runs.
+public func accountIcons(_ reply: HostProviders?) -> [String: String] {
+    (reply?.accounts ?? []).reduce(into: [:]) { icons, account in icons[account.name] = providerIconName(harness: account.harness) }
 }
 
 extension RoleFields {

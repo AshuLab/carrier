@@ -25,7 +25,7 @@ import Testing
 
 @Test func aNotificationKnowsWhatItOpens() {
     #expect(AppNotification(.epicNeedsYou, title: "t", body: "b", subject: .epic(EpicRef(repo: "a/b", issue: 1))).epic == EpicRef(repo: "a/b", issue: 1))
-    #expect(AppNotification(.chatDone, title: "t", body: "b", subject: .session("s")).session == "s")
+    #expect(AppNotification(.chatDone, title: "t", body: "b", subject: .session(SessionKey(thisMac: "s"))).session == SessionKey(thisMac: "s"))
     #expect(AppNotification(.problem, title: "t", body: "b").epic == nil)
     #expect(AppNotification(.test, title: "t", body: "b").isTest)
 }

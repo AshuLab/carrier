@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, linkSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import type { TextParams } from '../orchestration/text-params.ts';
 import { defaults, loadConfig } from './load.ts';
@@ -29,7 +29,7 @@ export const refuse = (path: string, kind: string, words: string) => new ConfigR
 
 export const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 
-/** The file as the person has it; one that is not there, is not JSON or is not an object is refused and left as it is: the app never makes the engine's config. */
+/** The file as the person has it; one that is not there, is not JSON or is not an object is refused and left as it is: an edit never makes the file, only `createEngineConfig` does (ADR 0088). */
 export function readObject(file: string): Record<string, unknown> {
   let current: unknown;
   try {
@@ -81,10 +81,31 @@ export function saveEngineConfig(config: Record<string, unknown>, file: string, 
   write(file, config, folder, false);
 }
 
+/**
+ * The host makes the engine's config when the person sets Fleet up in the app (ADR 0088): checked whole like every other write (the repos must be projects), then made with no way to replace a file that is there.
+ * The temporary file is linked to its name, which fails when the name is taken, so a file another process made between the check and the link is refused too and never overwritten.
+ */
+export function createEngineConfig(config: Record<string, unknown>, file: string, folder: string) {
+  const taken = () => refuse('(file)', 'alreadySetUp', `${file} is already there, so nothing was written`);
+  if (existsSync(file)) throw taken();
+  checkedConfig(config, folder);
+  mkdirSync(dirname(file), { recursive: true });
+  const temporary = `${file}.${process.pid}.${randomUUID()}.tmp`;
+  try {
+    writeFileSync(temporary, `${JSON.stringify(config, null, 2)}\n`, { flag: 'wx' });
+    linkSync(temporary, file);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'EEXIST') throw taken();
+    throw error;
+  } finally {
+    rmSync(temporary, { force: true });
+  }
+}
+
 const folderOf = (name: string) => name.split('/').pop()!.toLowerCase();
 
 /** The first thing the engine would refuse in the list, in list order; an empty list is fine (nothing is watched yet). */
-function reposProblem(names: string[]) {
+export function reposProblem(names: string[]) {
   names.forEach((name, index) => {
     const path = `repos[${index}]`;
     const earlier = names.slice(0, index);
@@ -104,6 +125,25 @@ export function setWatchedRepos(repos: string[], file: string, folder: string): 
   const next = { ...current, repos: repos.map((name) => kept.find((entry) => entry.name === name) ?? { name }) };
   write(file, next, folder);
   return { saved: { repos: next.repos } };
+}
+
+const sameRepo = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+
+/** The watched repos of `engine.json`, in its order; a file that is not there, is not JSON or is not an object is refused as every write of it is. */
+export function watchedRepos(file: string): string[] {
+  const { repos } = readObject(file);
+  return Array.isArray(repos) ? repos.flatMap((entry) => (isObject(entry) && typeof entry.name === 'string' ? [entry.name] : [])) : [];
+}
+
+/** Adds `repo` to the watched ones, after the others and under the rules of the whole list (the folder name must not be one already watched); one already watched, however its case, is written as it was. Read and write run with no wait between, so no other request of this process comes between them. */
+export function watchRepo(repo: string, file: string, folder: string): { saved: { repos: unknown[] } } {
+  const names = watchedRepos(file);
+  return setWatchedRepos(names.some((name) => sameRepo(name, repo)) ? names : [...names, repo], file, folder);
+}
+
+/** Takes `repo` (whatever its case) out of the watched ones, keeping every other repo as it is; one that is not watched leaves the file as it was. */
+export function unwatchRepo(repo: string, file: string, folder: string): { saved: { repos: unknown[] } } {
+  return setWatchedRepos(watchedRepos(file).filter((name) => sameRepo(name, repo) === false), file, folder);
 }
 
 /** The values Behavior edits, named as in the file; a value left out is not changed. */

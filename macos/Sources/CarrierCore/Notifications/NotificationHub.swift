@@ -19,13 +19,20 @@ public final class NotificationHub {
     private let policy: NotificationPolicy
     private let setBadge: (Int) -> Void
     private let now: () -> Date
+    /// How reminders due at once are put together before they are posted (a host that comes back with many waiting says it once).
+    private let grouping: ([AppNotification]) -> [AppNotification]
     /// What waits for a person, by the source that said it, so a source's next answer replaces its last.
     private var waiting: [ObjectIdentifier: [WaitingItem]] = [:]
+    /// What each source asked to keep the clocks of (`Reading.keeping`).
+    private var keeping: [ObjectIdentifier: [String]] = [:]
     /// When each item that needs attention (by key) last notified, or was first seen needing it.
     private var lastNotified: [String: Date] = [:]
 
-    public init(centre: NotificationCentre, policy: NotificationPolicy = NotificationPolicy(), setBadge: @escaping (Int) -> Void = { _ in }, now: @escaping () -> Date = Date.init) {
+    public init(centre: NotificationCentre, policy: NotificationPolicy = NotificationPolicy(), setBadge: @escaping (Int) -> Void = { _ in }, now: @escaping () -> Date = Date.init,
+        grouping: @escaping ([AppNotification]) -> [AppNotification] = { $0 }
+    ) {
         self.centre = centre
+        self.grouping = grouping
         self.policy = policy
         self.setBadge = setBadge
         self.now = now
@@ -53,6 +60,7 @@ public final class NotificationHub {
     public func feed<Source: NotificationSource>(_ source: Source, _ input: Source.Input) {
         let observation = source.observe(input)
         waiting[ObjectIdentifier(source)] = observation.waiting
+        keeping[ObjectIdentifier(source)] = observation.keeping
         refreshBadge()
         post(observation.events)
         track()
@@ -70,7 +78,7 @@ public final class NotificationHub {
         let due = remindersDue(needing: Set(needing.keys), lastNotified: lastNotified, every: policy.reminder(), now: now())
         guard due.isEmpty == false else { return }
         for key in due { lastNotified[key] = now() }
-        post(due.compactMap { needing[$0] })
+        post(grouping(due.compactMap { needing[$0] }))
     }
 
     /// What still needs attention now, by key, for the kinds that remind and are on.
@@ -86,7 +94,8 @@ public final class NotificationHub {
     /// same call.
     private func track() {
         let needing = needing()
-        lastNotified = lastNotified.filter { needing[$0.key] != nil }
+        let kept = keeping.values.joined()
+        lastNotified = lastNotified.filter { entry in needing[entry.key] != nil || kept.contains { entry.key.hasPrefix($0) } }
         for key in needing.keys where lastNotified[key] == nil { lastNotified[key] = now() }
     }
 }

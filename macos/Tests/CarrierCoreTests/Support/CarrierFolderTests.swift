@@ -24,17 +24,17 @@ import Testing
 
 @Test func theTopHoldsTheEditedFilesAndEachProcessSplitsItsFolderByLifecycle() {
     let places = CarrierPlaces(folder: "/h")
-    #expect([places.engineConfig, places.chatConfig, places.providers, places.projects] == ["/h/engine.json", "/h/chat.json", "/h/providers.json", "/h/projects.json"])
+    #expect([places.engineConfig, places.sessionsConfig, places.providers, places.projects] == ["/h/engine.json", "/h/sessions.json", "/h/providers.json", "/h/projects.json"])
     #expect(places.projectsFolder == "/h/projects")
     #expect([places.engineLogs, places.engineStartLog, places.controlSocket] == ["/h/engine/logs", "/h/engine/logs/app-start.log", "/h/engine/state/control.sock"])
-    #expect([places.chatSocket, places.chatStartLog, places.chatWorktrees, places.chatPending] == [
-        "/h/chat/state/chat.sock", "/h/chat/logs/app-start.log", "/h/chat/worktrees", "/h/chat/pending",
+    #expect([places.sessionsSocket, places.sessionsStartLog, places.sessionsWorktrees, places.sessionsPending] == [
+        "/h/sessions/state/sessions.sock", "/h/sessions/logs/app-start.log", "/h/sessions/worktrees", "/h/sessions/pending",
     ])
     #expect([places.terminals, places.dictations, places.dictationStatistics, places.dictationAudio] == [
         "/h/app/state/terminals.json", "/h/app/state/dictations.jsonl", "/h/app/state/dictation-statistics.json", "/h/app/state/audio",
     ])
-    #expect([places.dictationLog, places.speechModels, places.terminalShell, places.projectIcons, places.backgrounds] == [
-        "/h/app/logs/dictation.log", "/h/app/cache/models", "/h/app/cache/terminal-shell", "/h/app/project-icons", "/h/app/backgrounds",
+    #expect([places.dictationLog, places.speechModels, places.terminalShell, places.sessionsIcons, places.backgrounds] == [
+        "/h/app/logs/dictation.log", "/h/app/cache/models", "/h/app/cache/terminal-shell", "/h/sessions/project-icons", "/h/app/backgrounds",
     ])
 }
 

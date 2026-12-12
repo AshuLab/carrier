@@ -12,7 +12,7 @@ private let json = """
 """
 
 private func rows(_ language: (bundle: Bundle, locale: Locale)) throws -> [RoleRow] {
-    try #require(rolesPage(config: Data(json.utf8), providers: nil, bots: ForgeBots(names: []), bundle: language.bundle, locale: language.locale)).rows
+    try rolesPage(config: settings(json), accounts: defaultAccounts, bots: ForgeBots(names: []), bundle: language.bundle, locale: language.locale).rows
 }
 
 @Test(arguments: [english, spanish]) func everyKindOfStageHasItsThreeBoxesAndOnlyTheMiddleOneIsWritten(language: (bundle: Bundle, locale: Locale)) {

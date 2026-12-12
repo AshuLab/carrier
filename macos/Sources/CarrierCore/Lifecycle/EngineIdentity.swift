@@ -5,18 +5,17 @@ import Foundation
 
 public struct EngineIdentity: Equatable {
     /// The title of the choice that removes the key
-    public static func defaultTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String { Copy.lifecycleIdentityDefault(bundle: bundle, locale: locale) }
+    public static func defaultTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String { Copy.identitiesReadsAsDefault(bundle: bundle, locale: locale) }
 
     /// The names `profiles` declares, in order
     public let declared: [String]
-    /// `orchestratorProfile` as the file has it; nil when it is left out
+    /// `orchestratorProfile` when it is not the author's profile; nil when it is left out or the same as the author's
     public let current: String?
 
-    /// nil when `config` is not a JSON object.
-    public init?(config: Data) {
-        guard let file = (try? JSONSerialization.jsonObject(with: config)) as? [String: Any] else { return nil }
-        declared = (file["profiles"] as? [String: Any] ?? [:]).keys.sorted()
-        current = file["orchestratorProfile"] as? String
+    public init(config: EngineSettings) {
+        declared = config.profiles.keys.sorted()
+        // the server fills in the author's profile when the file leaves the key out (ADR 0021), so the same name reads as the default: both run as that profile, and choosing the default takes the key out
+        current = config.orchestratorProfile == config.agents.author?.profile ? nil : config.orchestratorProfile
     }
 
     /// The profile the file names without declaring it: it stays on the list, so opening the page never changes it.

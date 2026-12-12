@@ -22,6 +22,17 @@ public func resolveWorkingDirectory(
     return fallback
 }
 
+/// Whether a session has a terminal: terminals are local-only, so a session of another host has none (its folder is a path on that host, not on this Mac).
+public enum SessionTerminal: Equatable {
+    case available
+    /// What to say next to the disabled control.
+    case unavailable(reason: String)
+}
+
+public func sessionTerminalAvailable(host: String, bundle: Bundle? = nil, locale: Locale = .current) -> SessionTerminal {
+    host == ServerChoice.thisMacID ? .available : .unavailable(reason: Copy.epicsToolbarTerminalThisMacOnly(bundle: bundle, locale: locale))
+}
+
 /// Policy gate for terminal link activation (the terminal's `onOpenLink`).
 public func isAllowedTerminalURL(_ raw: String) -> Bool {
     let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)

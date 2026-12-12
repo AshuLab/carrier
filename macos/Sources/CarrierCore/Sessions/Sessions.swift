@@ -1,7 +1,7 @@
 import Foundation
 
 // The Sessions half of the sidebar as plain values (docs/specs/sidebar-home-sessions-carrier.md, Decisions). The sessions epic
-// feeds them from the chat host (ChatSessions.swift). The views map them one to one.
+// feeds them from the sessions service (SessionRows.swift). The views map them one to one.
 
 public enum SessionState: Hashable {
     case working, waiting, idle, done
@@ -30,75 +30,6 @@ public enum SessionStatus: CaseIterable, Hashable {
     }
 }
 
-/// The lines a session changed, counted by git on this Mac.
-public struct SessionDiff: Equatable, Decodable, Sendable {
-    public var added: Int
-    public var removed: Int
-
-    public init(added: Int, removed: Int) { (self.added, self.removed) = (added, removed) }
-}
-
-/// A pull request's state on GitHub, and how its checks went (nil when it has none).
-public enum PullRequestState: String, Equatable, Decodable, Sendable { case open, draft, merged, closed }
-public enum PullRequestChecks: String, Equatable, Decodable, Sendable { case passing, failing, pending }
-
-/// The pull request of the branch a session works on.
-public struct SessionPullRequest: Equatable, Decodable, Sendable {
-    public var number: Int
-    public var url: String
-    public var state: PullRequestState
-    public var checks: PullRequestChecks?
-
-    public init(number: Int, url: String, state: PullRequestState, checks: PullRequestChecks? = nil) { (self.number, self.url, self.state, self.checks) = (number, url, state, checks) }
-}
-
-extension SessionPullRequest {
-    /// How its chip is tinted: green while it is open (and its checks are not failing), red when its checks fail, purple once merged, quiet
-    /// for a draft or a closed one.
-    public enum Tone: Equatable { case open, failing, merged, quiet }
-
-    public var tone: Tone {
-        switch state {
-        case .merged: .merged
-        case .closed, .draft: .quiet
-        case .open: checks == .failing ? .failing : .open
-        }
-    }
-
-    /// What its chip says: "#983 · Draft", "#412 · ✓", "#979 · CI ✕", "#412 · CI running", "#88 · Merged"; the number alone while it is open and has no checks.
-    public func chipText(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        switch state {
-        case .merged: Copy.sessionPrMerged(number: String(number), bundle: bundle, locale: locale)
-        case .closed: Copy.sessionPrClosed(number: String(number), bundle: bundle, locale: locale)
-        case .draft: Copy.sessionPrDraft(number: String(number), bundle: bundle, locale: locale)
-        case .open:
-            switch checks {
-            case .passing?: Copy.sessionPrPassing(number: String(number), bundle: bundle, locale: locale)
-            case .failing?: Copy.sessionPrFailing(number: String(number), bundle: bundle, locale: locale)
-            case .pending?: Copy.sessionPrPending(number: String(number), bundle: bundle, locale: locale)
-            case nil: "#\(number)"
-            }
-        }
-    }
-
-    /// For VoiceOver: "Pull request 412, open, checks passing".
-    public func spoken(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        let kind: Copy.SessionPrSpoken = switch state {
-        case .open: .open
-        case .draft: .draft
-        case .merged: .merged
-        case .closed: .closed
-        }
-        let checks: String? = switch checks {
-        case .passing?: Copy.sessionPrChecksPassing(bundle: bundle, locale: locale)
-        case .failing?: Copy.sessionPrChecksFailing(bundle: bundle, locale: locale)
-        case .pending?: Copy.sessionPrChecksPending(bundle: bundle, locale: locale)
-        case nil: nil
-        }
-        return [Copy.sessionPrSpoken(state: kind, number: String(number), bundle: bundle, locale: locale), checks].compactMap { $0 }.joined(separator: ", ")
-    }
-}
-
 /// What the line under a session's title on the Sessions home says.
 public enum SessionHomeStatus: Equatable {
     case waitingForYou
@@ -114,7 +45,10 @@ public enum SessionHomeStatus: Equatable {
 }
 
 public struct SessionRow: Equatable {
+    /// The id its host gave it: unique for that host only, so anything that tells sessions apart across hosts uses `key`.
     public var id: String
+    /// The host that owns it, `ServerChoice.id`.
+    public var host: String
     public var title: String
     /// The folder's name.
     public var workspace: String
@@ -164,9 +98,17 @@ public struct SessionRow: Equatable {
     public var childrenWaiting: Int
     /// Where the lists place it while it works: the time its turn began, held still (`WorkingOrder`), and nil otherwise, when its last activity does.
     public var orderedAt: Date?
+    /// Its host did not answer at the last read: this is the row it last gave, drawn dimmed, and its state is not told as current (docs/adr/server/0078). The app sets it, the host does not know.
+    public var stale = false
+
+    /// What names it across hosts (docs/adr/server/0077).
+    public var key: SessionKey { SessionKey(host: host, id: id) }
 
     /// Whether the lists show it as a session of the list: not archived and not put off for later.
     public var listed: Bool { archived == false && snoozedUntil == nil }
+
+    /// Listed, waiting for an approval and not the last row of a host that does not answer: the one rule of the waiting counts, the Dock badge and the reminders.
+    public var needsPerson: Bool { state == .waiting && listed && stale == false }
 
     /// What the lists order and bucket the session by.
     public var sortedAt: Date { orderedAt ?? updatedAt }
@@ -212,13 +154,14 @@ public struct SessionRow: Equatable {
     }
 
     public init(
-        id: String, title: String, workspace: String, agent: String, state: SessionState, updatedAt: Date, archived: Bool = false, snoozedUntil: Date? = nil, branch: String? = nil, branchFrom: String? = nil,
+        id: String, host: String = ServerChoice.thisMacID, title: String, workspace: String, agent: String, state: SessionState, updatedAt: Date, archived: Bool = false, snoozedUntil: Date? = nil, branch: String? = nil, branchFrom: String? = nil,
         folder: String = "", base: String? = nil, providers: [String] = [], titled: Bool = true, kept: Bool = false, deleteAt: Date? = nil,
         lastMessage: String? = nil, turns: Int = 0, model: String? = nil, reportsActivity: Bool = false, asleep: Bool = false, unread: Bool = false,
         diff: SessionDiff? = nil, pullRequest: SessionPullRequest? = nil, background: [BackgroundTask] = [], orderedAt: Date? = nil,
         failure: SessionStop? = nil, childrenWaiting: Int = 0
     ) {
         self.id = id
+        self.host = host
         self.title = title
         self.workspace = workspace
         self.agent = agent
@@ -248,17 +191,17 @@ public struct SessionRow: Equatable {
 /// once. A new turn (the agent works again after it was idle or only waited for what it started) begins again, so the row's clock counts
 /// that turn alone (`SessionRow.workingSince`).
 public struct WorkingOrder: Equatable {
-    private var began: [String: Date] = [:]
-    private var working: Set<String> = []
+    private var began: [SessionKey: Date] = [:]
+    private var working: Set<SessionKey> = []
 
     public init() {}
 
     /// Sets `orderedAt` of the rows that work and forgets the sessions that stopped or went.
     public mutating func apply(to rows: inout [SessionRow]) {
-        var next: [String: Date] = [:]
-        var nextWorking: Set<String> = []
+        var next: [SessionKey: Date] = [:]
+        var nextWorking: Set<SessionKey> = []
         for index in rows.indices where rows[index].archived == false {
-            let id = rows[index].id
+            let id = rows[index].key
             // a session that waits for the person keeps the place it had, and one that was never seen working has none to keep
             guard rows[index].isWorking || (rows[index].state == .waiting && began[id] != nil) else { continue }
             let turn = rows[index].state == .working
@@ -277,12 +220,24 @@ public struct SessionGroup: Equatable {
     public var rows: [SessionRow]
 }
 
-/// What the Sessions half reads. The + is always on: a draft that finds no chat host starts it.
+/// What the Sessions half reads. The + is always on: a draft that finds no sessions service starts it.
 public struct Sessions: Equatable {
     public var rows: [SessionRow] = []
+    /// The hosts the rows come from, This Mac first (`AllSessions.labels`). With one the window shows no trace of hosts.
+    public var hosts: [HostLabel] = []
 
-    public init(rows: [SessionRow] = []) {
+    public init(rows: [SessionRow] = [], hosts: [HostLabel] = []) {
         self.rows = rows
+        self.hosts = hosts
+    }
+
+    /// Whether the app has more than one host: only then does a window say anything about hosts.
+    public var multipleHosts: Bool { hosts.severalHosts }
+
+    /// The host of a row to draw as a pill after its place: only a remote host's, and only with more than one host (This Mac is "here").
+    public func pill(for row: SessionRow) -> HostLabel? {
+        guard multipleHosts, row.host != ServerChoice.thisMacID else { return nil }
+        return hosts.first { $0.id == row.host }
     }
 
     /// How many sessions are open, every one that is not archived or snoozed: the badge on the Sessions row.
@@ -291,12 +246,12 @@ public struct Sessions: Equatable {
     /// The accessible name of that badge: "1 open session", "5 open sessions".
     public func openLabel(bundle: Bundle? = nil, locale: Locale = .current) -> String { Copy.sessionOpenLabel(count: open, bundle: bundle, locale: locale) }
 
-    /// How many listed sessions wait for the person: archived and snoozed ones are not counted.
-    public var waiting: Int { rows.filter { $0.state == .waiting && $0.listed }.count }
+    /// How many listed sessions wait for the person: archived and snoozed ones are not counted, nor the rows of a host that does not answer, whose last state is no news.
+    public var waiting: Int { rows.filter(\.needsPerson).count }
 }
 
-/// How the Sessions list is ordered.
-public enum SessionSort: String, CaseIterable { case workspace, age, status }
+/// How the Sessions list is ordered. `host` is a section for each host (`sidebarSessions`) and is only offered, and only taken, while there is more than one host (`effectiveSessionSort`).
+public enum SessionSort: String, CaseIterable { case host, workspace, age, status }
 
 /// The sessions in the order `by` gives. By workspace: one group per workspace ordered by name ignoring case. By age: Today,
 /// Yesterday, Last 7 days and Older, counted from the start of today in `calendar`. By state: Needs you, Unread, Idle, Asleep and
@@ -304,17 +259,23 @@ public enum SessionSort: String, CaseIterable { case workspace, age, status }
 /// non-empty `query` keeps the groups of that order, filtered to the rows whose title, workspace or agent contain it ignoring case.
 /// The `pinned` rows leave their groups for a "Pinned" one first.
 public func sessionGroups(
-    _ rows: [SessionRow], by sort: SessionSort = .workspace, query: String = "", pinned: Set<String> = [], now: Date = Date(), calendar: Calendar = .current,
+    _ rows: [SessionRow], by sort: SessionSort = .workspace, query: String = "", pinned: Set<SessionKey> = [], hosts: [HostLabel] = [], now: Date = Date(), calendar: Calendar = .current,
     bundle: Bundle? = nil, locale: Locale = .current
 ) -> [SessionGroup] {
-    let active = matching(rows.filter(\.listed), query)
-    let pins = newestFirst(Copy.sessionGroupPinned(bundle: bundle, locale: locale), active.filter { pinned.contains($0.id) })
-    let listed = active.filter { pinned.contains($0.id) == false }
-    return (pins.map { [$0] } ?? []) + ordered(listed, by: sort, now: now, calendar: calendar, bundle: bundle, locale: locale)
+    let active = matching(rows.filter(\.listed), query, hosts: hosts)
+    let pins = newestFirst(Copy.sessionGroupPinned(bundle: bundle, locale: locale), active.filter { pinned.contains($0.key) })
+    let listed = active.filter { pinned.contains($0.key) == false }
+    return (pins.map { [$0] } ?? []) + ordered(listed, by: sort, hosts: hosts, now: now, calendar: calendar, bundle: bundle, locale: locale)
 }
 
-private func ordered(_ listed: [SessionRow], by sort: SessionSort, now: Date, calendar: Calendar, bundle: Bundle?, locale: Locale) -> [SessionGroup] {
+func ordered(_ listed: [SessionRow], by sort: SessionSort, hosts: [HostLabel] = [], now: Date, calendar: Calendar, bundle: Bundle?, locale: Locale) -> [SessionGroup] {
     switch sort {
+    case .host:
+        // one group for each host, in the order the hosts are listed; a row of a host that is not listed goes last, under its id
+        let known = Set(hosts.map(\.id))
+        let named = hosts.compactMap { host in newestFirst(host.name, listed.filter { $0.host == host.id }) }
+        let rest = Dictionary(grouping: listed.filter { known.contains($0.host) == false }, by: \.host).sorted { $0.key < $1.key }.compactMap { newestFirst($0.key, $0.value) }
+        return named + rest
     case .workspace:
         return Dictionary(grouping: listed, by: \.workspace)
             .compactMap { newestFirst($0.key, $0.value) }
@@ -330,18 +291,13 @@ private func ordered(_ listed: [SessionRow], by sort: SessionSort, now: Date, ca
 /// one group per workspace, newest first, empty groups left out. A non-empty `query` keeps the groups, filtered to the rows whose
 /// title, workspace or agent contain it ignoring case.
 public func archivedGroups(
-    _ rows: [SessionRow], by sort: SessionSort = .age, query: String = "", now: Date = Date(), calendar: Calendar = .current,
+    _ rows: [SessionRow], by sort: SessionSort = .age, query: String = "", hosts: [HostLabel] = [], now: Date = Date(), calendar: Calendar = .current,
     bundle: Bundle? = nil, locale: Locale = .current
 ) -> [SessionGroup] {
-    ordered(matching(rows.filter(\.archived), query), by: sort, now: now, calendar: calendar, bundle: bundle, locale: locale)
+    ordered(matching(rows.filter(\.archived), query, hosts: hosts), by: sort, hosts: hosts, now: now, calendar: calendar, bundle: bundle, locale: locale)
 }
 
-func matching(_ rows: [SessionRow], _ query: String) -> [SessionRow] {
-    let query = query.trimmingCharacters(in: .whitespacesAndNewlines)
-    return rows.filter { query.isEmpty || [$0.title, $0.workspace, $0.agent].contains { $0.localizedCaseInsensitiveContains(query) } }
-}
-
-private func newestFirst(_ title: String, _ rows: [SessionRow]) -> SessionGroup? {
+func newestFirst(_ title: String, _ rows: [SessionRow]) -> SessionGroup? {
     rows.isEmpty ? nil : SessionGroup(title: title, rows: rows.sorted { $0.sortedAt > $1.sortedAt })
 }
 
@@ -365,9 +321,9 @@ public func archivedCount(_ rows: [SessionRow]) -> Int { rows.filter(\.archived)
 /// The sessions put off for later, soonest back first, in the groups of the day they come back (Today, Tomorrow, Later); empty groups left
 /// out. A snoozed session that is archived is in the Archive and not here. A non-empty `query` filters as the Archive's does.
 public func snoozedGroups(
-    _ rows: [SessionRow], query: String = "", now: Date = Date(), calendar: Calendar = .current, bundle: Bundle? = nil, locale: Locale = .current
+    _ rows: [SessionRow], query: String = "", hosts: [HostLabel] = [], now: Date = Date(), calendar: Calendar = .current, bundle: Bundle? = nil, locale: Locale = .current
 ) -> [SessionGroup] {
-    let snoozed = matching(rows.filter { $0.archived == false && $0.snoozedUntil != nil }, query).sorted { ($0.snoozedUntil ?? .distantFuture) < ($1.snoozedUntil ?? .distantFuture) }
+    let snoozed = matching(rows.filter { $0.archived == false && $0.snoozedUntil != nil }, query, hosts: hosts).sorted { ($0.snoozedUntil ?? .distantFuture) < ($1.snoozedUntil ?? .distantFuture) }
     let today = calendar.startOfDay(for: now)
     let tomorrow = calendar.date(byAdding: .day, value: 1, to: today) ?? today
     let later = calendar.date(byAdding: .day, value: 2, to: today) ?? tomorrow

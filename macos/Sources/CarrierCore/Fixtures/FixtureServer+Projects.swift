@@ -1,6 +1,6 @@
 import Foundation
 
-// What the fixture host does for the nine project requests of the `config` capability: it changes the `projects.json` and `chat.json` of the scratch Carrier folder, answering as the real
+// What the fixture host does for the nine project requests of the `config` capability: it changes the `projects.json` and `sessions.json` of the scratch Carrier folder, answering as the real
 // host does (docs/specs/macos-app-as-the-base-for-a-web-front-end.md, section 6). This is the only Swift code that writes them.
 
 extension ProjectsChange {
@@ -15,21 +15,28 @@ extension ProjectsChange {
                 return .remove
             }
         }
+        /// A member that is a string, `null` or not there.
+        func field(_ source: [String: Any], _ key: String) -> FieldChange<String> {
+            guard let value = source[key] else { return .keep }
+            return (value as? String).map(FieldChange.set) ?? .clear
+        }
         switch cmd {
         case "addProject": guard let folder else { return nil }; self = .add(folder: folder)
         case "removeProject": guard let path else { return nil }; self = .remove(path: path)
-        case "editProject":
-            guard let path, let key = request["key"] as? String, let value = request["value"] else { return nil }
-            if let text = value as? String { self = .edit(path: path, key: key, value: .text(text)) } else if let flag = value as? Bool { self = .edit(path: path, key: key, value: .flag(flag)) } else { self = .edit(path: path, key: key, value: .remove) }
+        case "updateProject":
+            guard let path, request["name"] != nil || request["pinned"] != nil || request["hidden"] != nil else { return nil }
+            self = .update(path: path, name: field(request, "name"), pinned: request["pinned"] as? Bool, hidden: request["hidden"] as? Bool)
         case "moveProject": guard let path, let folder else { return nil }; self = .move(path: path, folder: folder)
-        case "editProjectIcon": guard let path, let changes = values("changes") else { return nil }; self = .editIcon(path: path, changes: changes)
-        case "editProjectDefaults": guard let path, let changes = values("changes") else { return nil }; self = .editDefaults(path: path, changes: changes)
-        case "editProjectTags":
+        case "updateProjectIcon":
+            guard let path, let changes = request["changes"] as? [String: Any] else { return nil }
+            self = .updateIcon(path: path, color: field(changes, "color"), mark: field(changes, "mark"), clearImage: changes["image"] != nil)
+        case "updateProjectDefaults": guard let path, let changes = values("changes") else { return nil }; self = .updateDefaults(path: path, changes: changes)
+        case "updateProjectTags":
             guard let path, let add = request["add"] as? [String], let remove = request["remove"] as? [String] else { return nil }
-            self = .editTags(path: path, add: add, remove: remove)
-        case "setProjectActions":
+            self = .updateTags(path: path, add: add, remove: remove)
+        case "updateProjectActions":
             guard let path, let items = request["actions"] as? [[String: Any]] else { return nil }
-            self = .setActions(path: path, actions: projectActions(from: items))
+            self = .updateActions(path: path, actions: projectActions(from: items))
         case "setProjectsFolder": guard let folder else { return nil }; self = .setFolder(folder)
         default: return nil
         }
@@ -82,14 +89,21 @@ func applyProjectsChange(_ change: ProjectsChange, home: String) -> (data: [Stri
         case .remove(let path):
             try fixtureEditProjects(home: home) { $0.remove(at: try index(path, in: $0)) }
             return (["removed": path], nil)
-        case .edit(let path, let key, let value):
+        case .update(let path, let name, let pinned, let hidden):
+            // a blank name is the host's refusal, as its schema has it; the others are as `updateProject` writes them: a false flag takes its key out
+            if case .set(let text) = name, normalizedProjectName(text) == nil {
+                let field = "projects.\(((try? ProjectsFile(folder: home).read()) ?? []).firstIndex { $0.path == path } ?? 0).name"
+                return refused("config.problem", "projects.json: \(field) must not be blank", ["path": .string(field), "problem": "invalid_format"])
+            }
             try fixtureEditProjects(home: home) { projects in
                 let at = try index(path, in: projects)
-                switch value {
-                case .text(let text): projects[at][key] = text
-                case .flag(let flag): projects[at][key] = flag
-                case .map, .remove: projects[at][key] = nil
+                switch name {
+                case .keep: break
+                case .set(let text): projects[at]["name"] = normalizedProjectName(text)
+                case .clear: projects[at]["name"] = nil
                 }
+                if let pinned { projects[at]["pinned"] = pinned ? true : nil }
+                if let hidden { projects[at]["hidden"] = hidden ? true : nil }
             }
             return (["saved": entry(path)], nil)
         case .move(let path, let folder):
@@ -101,20 +115,24 @@ func applyProjectsChange(_ change: ProjectsChange, home: String) -> (data: [Stri
                 projects[at]["path"] = folder
             }
             return (["saved": entry(folder)], nil)
-        case .editIcon(let path, let changes):
-            try editObject("icon", path: path, changes.mapValues { value -> Any? in if case .text(let text) = value { return text }; return nil })
+        case .updateIcon(let path, let color, let mark, let clearImage):
+            var changes: [String: Any?] = [:]
+            // a nil value takes its key out, so it is put with `updateValue`: assigning nil through the subscript would leave the key out of `changes`
+            if color != .keep { changes.updateValue(color.json as? String, forKey: "color") }
+            if mark != .keep { changes.updateValue(mark.json as? String, forKey: "mark") }
+            if clearImage { changes.updateValue(nil, forKey: "image") }
+            try editObject("icon", path: path, changes)
             return (["saved": entry(path)], nil)
-        case .editDefaults(let path, let changes):
+        case .updateDefaults(let path, let changes):
             try editObject("defaults", path: path, changes.mapValues { value -> Any? in
                 switch value {
                 case .text(let text): return text
                 case .map(let map): return map
-                case .flag(let flag): return flag
                 case .remove: return nil
                 }
             })
             return (["saved": entry(path)], nil)
-        case .editTags(let path, let add, let remove):
+        case .updateTags(let path, let add, let remove):
             let removed = Set(normalizedProjectTags(remove))
             try fixtureEditProjects(home: home) { projects in
                 let at = try index(path, in: projects)
@@ -122,7 +140,7 @@ func applyProjectsChange(_ change: ProjectsChange, home: String) -> (data: [Stri
                 projects[at]["tags"] = next.isEmpty ? nil : next
             }
             return (["saved": entry(path)], nil)
-        case .setActions(let path, let actions):
+        case .updateActions(let path, let actions):
             let encoded = actions.compactMap(encodedProjectAction)
             guard encoded.count == actions.count else {
                 // The first blank field the host's schema meets: `projects.<index>.actions.<n>.name` (then `command`), kind `invalid_format`.
@@ -137,16 +155,16 @@ func applyProjectsChange(_ change: ProjectsChange, home: String) -> (data: [Stri
             return (["saved": entry(path)], nil)
         case .setFolder(let folder):
             if let refusal = projectsFolderRefusal(folder, carrierFolder: home) { return (nil, refusal) }
-            let url = URL(fileURLWithPath: CarrierPlaces(folder: home).chatConfig)
-            var chat: [String: Any] = [:]
+            let url = URL(fileURLWithPath: CarrierPlaces(folder: home).sessionsConfig)
+            var sessionsFile: [String: Any] = [:]
             if let current = try? Data(contentsOf: url) {
                 guard let object = (try? JSONSerialization.jsonObject(with: current)) as? [String: Any] else {
-                    return refused("config.problem", "chat.json is not a JSON object, so it was not changed", ["path": "(file)", "problem": "notAnObject"])
+                    return refused("config.problem", "sessions.json is not a JSON object, so it was not changed", ["path": "(file)", "problem": "notAnObject"])
                 }
-                chat = object
+                sessionsFile = object
             }
-            chat["projectsFolder"] = folder
-            try JSONSerialization.data(withJSONObject: chat, options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]).write(to: url, options: .atomic)
+            sessionsFile["projectsFolder"] = folder
+            try JSONSerialization.data(withJSONObject: sessionsFile, options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]).write(to: url, options: .atomic)
             return (["saved": ["projectsFolder": folder]], nil)
         }
     } catch ProjectsFileError.invalid(let found) {

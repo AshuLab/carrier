@@ -19,13 +19,13 @@ private func listed(_ carrier: PaletteCarrier, _ language: (bundle: Bundle, loca
 
 @Test func whileCarrierRunsThePaletteListsItsControlsAndTheAppActionsWithNoKeys() {
     let rows = listed(.running(paused: false))
-    #expect(rows.map(\.title) == ["Pause intake", "Check GitHub now", "Stop Carrier", "Keep the Mac awake for one hour", "Dictate now", "Switch light and dark theme"])
+    #expect(rows.map(\.title) == ["Pause intake", "Check GitHub now", "Stop Fleet", "Keep the Mac awake for one hour", "Dictate now", "Switch light and dark theme"])
     #expect(rows.map(\.key) == Array(repeating: nil, count: 6))
 }
 
 @Test func theControlsFollowTheEnginesState() {
-    #expect(listed(.running(paused: true)).prefix(3).map(\.title) == ["Resume intake", "Check GitHub now", "Stop Carrier"])
-    #expect(listed(.stopped).map(\.title).prefix(2) == ["Start Carrier", "Keep the Mac awake for one hour"])
+    #expect(listed(.running(paused: true)).prefix(3).map(\.title) == ["Resume intake", "Check GitHub now", "Stop Fleet"])
+    #expect(listed(.stopped).map(\.title).prefix(2) == ["Start Fleet", "Keep the Mac awake for one hour"])
     #expect(listed(.stopped).count == 4)
     #expect(listed(.running(paused: false)).map(\.id).contains("carrier.startOrStop"))
     #expect(listed(.stopped).map(\.id).contains("carrier.startOrStop"))
@@ -33,9 +33,9 @@ private func listed(_ carrier: PaletteCarrier, _ language: (bundle: Bundle, loca
 
 @Test func theyAreNamedInSpanish() {
     #expect(listed(.running(paused: false), spanish).map(\.title) == [
-        "Pausar la admisión", "Comprobar GitHub ahora", "Detener Carrier", "Mantener el Mac despierto durante una hora", "Dictar ahora", "Cambiar entre el tema claro y el oscuro",
+        "Pausar la admisión", "Comprobar GitHub ahora", "Detener Fleet", "Mantener el Mac despierto durante una hora", "Dictar ahora", "Cambiar entre el tema claro y el oscuro",
     ])
-    #expect(listed(.stopped, spanish).first?.title == "Iniciar Carrier")
+    #expect(listed(.stopped, spanish).first?.title == "Iniciar Fleet")
 }
 
 @Test func aKeyTheCarrierControlsHaveInTheTableIsShown() {

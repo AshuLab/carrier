@@ -20,7 +20,7 @@ private func scratch() throws -> String {
 
 @Test func theListHasAgentForgeAddAndNothingElse() throws {
     #expect(try forgeCommand("add") == ["agent-forge", "add"])
-    #expect(fixScript(try forgeCommand("add"), path: "/tmp/carrier-X.command") == "#!/bin/zsh -il\nrm -f -- '/tmp/carrier-X.command'\n'agent-forge' 'add'\n")
+    #expect(forgeScript(try forgeCommand("add"), path: "/tmp/carrier-X.command") == "#!/bin/zsh -il\nrm -f -- '/tmp/carrier-X.command'\n'agent-forge' 'add'\n")
 }
 
 /// Anything outside the list, as a registry, the config or the host could hand back, is refused and nothing is written or opened.
@@ -39,18 +39,15 @@ func aVerbOutsideTheListIsRefused(verb: String) {
     let url = try createBotInTerminal(opener: opener, directory: directory)
     #expect(opener.opened == [url])
     #expect(url.deletingLastPathComponent().path == directory && url.pathExtension == "command" && url.lastPathComponent.hasPrefix("carrier-"))
-    #expect(opener.texts == [fixScript(["agent-forge", "add"], path: url.path)])
+    #expect(opener.texts == [forgeScript(["agent-forge", "add"], path: url.path)])
     #expect((try FileManager.default.attributesOfItem(atPath: url.path)[.posixPermissions] as? Int) == 0o700)
 }
 
-/// Whatever the registry or the config holds, the script is the same: nothing read from them is part of the command.
+/// Whatever the registry holds, the script is the same: nothing read from it is part of the command.
 @Test func theScriptDoesNotDependOnTheRegistry() throws {
     let directory = try scratch()
     defer { try? FileManager.default.removeItem(atPath: directory) }
-    let hostile = #"{"agents": [{"name": "x'; touch PWNED; '"}, {"name": "$(touch PWNED)"}]}"#
-    let registry = directory + "/agents.json"
-    try hostile.write(toFile: registry, atomically: true, encoding: .utf8)
-    let names = forgeBots(registry: currentForgeRegistry(environment: ["AGENT_FORGE_CONFIG": registry], home: "/nowhere")).names
+    let names = forgeBots(agents: #"[{"name": "x'; touch PWNED; '"}, {"name": "$(touch PWNED)"}]"#).names
     #expect(names.count == 2)
     let opener = RecordingOpener()
     let url = try createBotInTerminal(opener: opener, directory: directory)
@@ -77,18 +74,10 @@ func aVerbOutsideTheListIsRefused(verb: String) {
     #expect(try String(contentsOfFile: ran, encoding: .utf8).split(separator: "\n").map(String.init) == [bin + "/agent-forge", "add"])
 }
 
-/// A bot made in Terminal shows at the next activation, which reads the registry again (`RolesTabView.load`).
+/// A bot made in Terminal shows at the next activation, which asks the host's registry again (`RolesTabView.refresh`).
 @Test func aBotAddedBetweenTwoActivationsIsListedByTheNext() throws {
-    let directory = try scratch()
-    defer { try? FileManager.default.removeItem(atPath: directory) }
-    let registry = directory + "/agents.json"
-    let environment = ["AGENT_FORGE_CONFIG": registry]
-    let config = Data(#"{"profiles": {}, "agents": {}}"#.utf8)
-    func activate() throws -> RolesPage {
-        try #require(rolesPage(config: config, providers: nil, bots: forgeBots(registry: currentForgeRegistry(environment: environment, home: "/nowhere"))))
-    }
-    try #"{"agents": [{"name": "acme-author"}]}"#.write(toFile: registry, atomically: true, encoding: .utf8)
-    #expect(try activate().bots.names == ["acme-author"])
-    try #"{"agents": [{"name": "acme-author"}, {"name": "acme-new"}]}"#.write(toFile: registry, atomically: true, encoding: .utf8)
-    #expect(try activate().bots.names == ["acme-author", "acme-new"])
+    let config = settings(#"{"profiles": {}, "agents": {}}"#)
+    func activate(_ agents: String) -> RolesPage { rolesPage(config: config, accounts: defaultAccounts, bots: forgeBots(agents: agents)) }
+    #expect(activate(#"[{"name": "acme-author"}]"#).bots.names == ["acme-author"])
+    #expect(activate(#"[{"name": "acme-author"}, {"name": "acme-new"}]"#).bots.names == ["acme-author", "acme-new"])
 }

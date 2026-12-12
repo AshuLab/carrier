@@ -8,28 +8,16 @@ import Observation
     public private(set) var addProblem: String?
     /// Why the last Add account, edit or Remove did not write the file, in words naming the field; nil when it did or none was made.
     public private(set) var editProblem: String?
-    /// What the engine answered to the last write when that is a plain fact and not a problem (an older engine reads the file when it starts); nil when it applied it or none was made.
+    /// What the engine answered to the last write when that is a plain fact and not a problem; nil when it applied it or none was made.
     public private(set) var editNote: String?
     /// An Add is being written and the engine asked: its button waits for the answer, so a second click does not add twice. Save and Remove close at once.
     public private(set) var busy = false
-    /// Whether the host knows the `label`, `icon` and `color` of an account (its hello lists `accountIdentity`). An older `carrier` refuses a
-    /// `providers.json` that has them, accounts and all, so the editor does not offer them and writes none until it does.
-    public private(set) var identityEditable = false
-    /// Whether the host also knows the later icons and colors (`accountPalette`); an `accountIdentity` host refuses a file with one.
-    public private(set) var paletteEditable = false
-    /// Whether the host takes an account's default model and reasoning level.
-    public private(set) var defaultsEditable = false
-    /// Whether the host knows `textGenerators` (its hello lists it). An older `carrier` refuses a `providers.json` with the keys, so none is written until it does.
-    public private(set) var generatorEditable = false
-    /// Whether the host can title earlier sessions in the background (`regenerateTitles` in its hello).
-    public private(set) var canRegenerateTitles = false
     /// True while `regenerateTitles` is waiting for the host's answer.
     public private(set) var retitling = false
     /// What the last `regenerateTitles` answered, or nil before it ran or after leaving or changing the generator.
     public private(set) var retitleOutcome: RetitleOutcome?
 
-    @ObservationIgnored private let host: ChatHost
-    @ObservationIgnored private let file: () -> ProvidersFile
+    @ObservationIgnored private let host: SessionsHost
     @ObservationIgnored private let log: (String) -> Void
     @ObservationIgnored private let status: ReloadStatus
     /// The language the words the store says are in: the app's, and a test's own.
@@ -38,14 +26,13 @@ import Observation
     /// The look at the host after a write.
     @ObservationIgnored private var follow: Task<Void, Never>?
 
-    /// `file` is looked up at each use, so the Carrier folder is the one the app has then; the app only reads it (a change is a request to `host`, ADR 0053).
+    /// `host` is This Mac's server: the Providers page is its page, and it says what its `providers.json` holds (`providers`, docs/adr/server/0080); a change is a request to it (ADR 0053).
     public init(
-        host: ChatHost, file: @escaping () -> ProvidersFile = ProvidersFile.current,
+        host: SessionsHost,
         log: @escaping (String) -> Void = { FileHandle.standardError.write(Data("carrier: \($0)\n".utf8)) },
         status: ReloadStatus? = nil, bundle: Bundle? = nil, locale: Locale = .current
     ) {
         self.host = host
-        self.file = file
         self.log = log
         self.status = status ?? .shared
         self.bundle = bundle
@@ -54,12 +41,12 @@ import Observation
 
     /// When the app opens: with no `providers.json`, asks for one account per harness the host found, named after it. With a file there it asks for nothing, so an account that was removed stays removed; with nothing found
     /// it asks for nothing either (an empty file would leave the roles' default accounts undeclared), and a host that cannot answer is not guessed at.
+    /// Always This Mac's server: the file it looks for is This Mac's, whichever host the app is looking at, and a remote host's accounts are written by whoever edits that host, never here (docs/adr/server/0080).
     public func createFileIfMissing() async {
-        guard file().exists == false else { return }
         await load()
-        guard case .reply(let reply) = outcome, reply.problem == nil else { return }
+        guard case .reply(let reply) = outcome, reply.problem == nil, reply.fileExists == false else { return }
         let found = reply.accounts.filter(\.found).map { DetectedAccount(name: $0.name, harness: $0.harness) }
-        guard found.isEmpty == false, file().exists == false else { return }
+        guard found.isEmpty == false else { return }
         do {
             let saved = try await host.changeProviders(.setAccounts(found))
             status.record(saved.outcome)
@@ -114,10 +101,16 @@ import Observation
         return Copy.providersWriteFailed(bundle: bundle, locale: locale)
     }
 
+    /// The editor's fields of the account `name`, as the host says its `providers.json` has them; nil when the host has no such file or account, and the editor then writes nothing.
+    public func draft(of name: String) -> AccountDraft? {
+        guard case .reply(let reply) = outcome, reply.fileExists, let account = reply.accounts.first(where: { $0.name == name }) else { return nil }
+        return AccountDraft(account: account)
+    }
+
     /// A quiet line when another account of `harness` already has this config folder, which makes it the same login and not a new one; nil otherwise.
     public func sharedFolderNote(configDir: String, harness: String, except name: String? = nil) -> String? {
-        let json = (try? file().read()).flatMap { $0 }
-        return accountSharingFolder(configDir: configDir, harness: harness, except: name, in: json).map { Copy.providersSharedFolder(name: $0, bundle: bundle, locale: locale) }
+        guard case .reply(let reply) = outcome else { return nil }
+        return accountSharingFolder(configDir: configDir, harness: harness, except: name, among: reply.accounts).map { Copy.providersSharedFolder(name: $0, bundle: bundle, locale: locale) }
     }
 
     /// The Add account of a tool: a new account with a name and, when given, a config folder.
@@ -127,9 +120,7 @@ import Observation
 
     /// The editor's Save: the fields written to the account, an emptied one removing its key.
     @discardableResult public func save(name: String, draft: AccountDraft) async -> Bool {
-        var draft = draft
-        draft.writesDefaults = defaultsEditable
-        return await change("save \(name)", .editAccount(name: name, draft: draft))
+        await change("save \(name)", .editAccount(name: name, draft: draft))
     }
 
     /// Remove: refused, naming who, while a role, a repo override, a failover list or a chat agent names the account.
@@ -137,19 +128,14 @@ import Observation
         await change("remove \(name)", .removeAccount(name: name))
     }
 
-    /// Choose the text generator (a model of a local server), or clear the choice with nil; written only while the host lists `textGenerators`.
+    /// Choose the text generator (a model of a local server), or clear the choice with nil.
     @discardableResult public func chooseTextGenerator(_ choice: (server: String, model: String)?) async -> Bool {
-        guard generatorEditable else {
-            editProblem = Copy.providersNoGenerators(bundle: bundle, locale: locale)
-            return false
-        }
         retitleOutcome = nil
         return await change("choose a text generator", .setTextGenerator(choice.map { TextGeneratorChoice(server: $0.server, model: $0.model) }), showAtOnce: true)
     }
 
-    /// Asks the host to title earlier sessions whose title is still their first line, in the background. Only sent while the host lists `regenerateTitles`.
+    /// Asks the host to title earlier sessions whose title is still their first line, in the background.
     public func regenerateTitles() async {
-        guard canRegenerateTitles else { return }
         retitling = true
         retitleOutcome = nil
         defer { retitling = false }
@@ -179,28 +165,9 @@ import Observation
     public func settled() async { await follow?.value }
 
     public func load() async {
-        let capabilities: Set<ControlClient.Capability>
-        do { capabilities = try await host.capabilities() } catch {
-            identityEditable = false
-            paletteEditable = false
-            defaultsEditable = false
-            generatorEditable = false
-            canRegenerateTitles = false
-            retitleOutcome = nil
-            outcome = .noHost
-            return
-        }
-        identityEditable = capabilities.contains(.accountIdentity)
-        paletteEditable = capabilities.contains(.accountPalette)
-        defaultsEditable = capabilities.contains(.accountDefaults)
-        generatorEditable = capabilities.contains(.textGenerators)
-        canRegenerateTitles = capabilities.contains(.regenerateTitles)
-        if canRegenerateTitles == false { retitleOutcome = nil }
-        guard capabilities.contains(.providers) else {
-            outcome = .tooOld
-            return
-        }
         do { outcome = .reply(try await host.providers()) } catch {
+            if case ControlError.closed = error { outcome = .noHost; return }
+            if case ControlError.timeout = error { outcome = .noHost; return }
             let reason = ConversationModel.words(error)
             log("providers: \(reason)")
             outcome = .failed(reason)

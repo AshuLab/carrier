@@ -41,4 +41,6 @@ They are released by the system when the app quits or dies, and need no password
   The system does not say when another app already holds a key, so a default could look like it works and not.
   None is chosen for the person; when the system does refuse the keys (Carrier's own Dictation holds them, say) the page says so, and Dictation's keys and these cannot be the same.
 - **The screen is off the assertion by default.** An agent needs the Mac awake, not the display; holding the display costs more power.
+- **Whose work holds the Mac.** The keep awake is the app's and is per Mac: it is taken on this Mac only, so only this Mac's work should count.
+  The chat sessions counted are This Mac's own, whichever server is in use, and another host's never count (see [keep-awake](../macos/keep-awake.md#the-rules); done with the several-hosts work, [server-front-door](server-front-door.md)). The sessions service holds no power assertion, so a server keeps itself awake only where it runs.
 - **Not built:** triggers by app (hold while a given app runs), schedules, and holding with the lid closed.

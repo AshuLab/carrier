@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Samples one running Carrier app and, when given, a chat host and its children: CPU and energy from `top`, the idle wake-ups and the
+# Samples one running Carrier app and, when given, a sessions service and its children: CPU and energy from `top`, the idle wake-ups and the
 # context switches a second, the app's footprint, and the host's process tree with its RSS. It only reads: it never signals a process.
 # Pass PIDs you captured or the person gave you; never look one up by name (the installed Carrier's processes have the same names).
-# usage: perf-sample.sh <app-pid> [chat-host-pid] [seconds=30]
+# usage: perf-sample.sh <app-pid> [sessions-host-pid] [seconds=30]
 set -euo pipefail
-app=${1:?usage: perf-sample.sh <app-pid> [chat-host-pid] [seconds]}
+app=${1:?usage: perf-sample.sh <app-pid> [sessions-host-pid] [seconds]}
 host=${2:-}
 seconds=${3:-30}
 [[ "$seconds" =~ ^[1-9][0-9]*$ ]] || { echo "error: seconds must be a whole number above 0" >&2; exit 1; }
@@ -25,7 +25,7 @@ else
 fi
 footprint "$app" 2>/dev/null | grep -m 1 "Footprint" || echo "footprint: not available"
 if [[ -n "$host" ]]; then
-  echo "## chat host $host and its children"
+  echo "## sessions service $host and its children"
   ps -A -o pid=,ppid=,rss=,comm= | awk -v root="$host" '
     { pid[NR] = $1; ppid[NR] = $2; rss[NR] = $3; $1 = $2 = $3 = ""; comm[NR] = $0 }
     END {

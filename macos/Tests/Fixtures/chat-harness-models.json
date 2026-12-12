@@ -1,0 +1,20 @@
+{
+  "request": { "id": 16, "cmd": "harnessModels", "harness": "agy" },
+  "reply": {
+    "id": 16,
+    "ok": true,
+    "data": {
+      "harness": "agy",
+      "models": [
+        { "id": "gemini-4-argon-low", "label": "Gemini 4 Argon (Low)" },
+        { "id": "gemini-4-argon-high", "label": "Gemini 4 Argon (High)" },
+        { "id": "gpt-oss-120b-medium", "label": "GPT-OSS 120B (Medium)" }
+      ]
+    }
+  },
+  "refusals": [
+    { "id": 16, "ok": false, "error": "No account of agy on this host has its program", "code": "models.noAccount", "params": { "harness": "agy" } },
+    { "id": 16, "ok": false, "error": "The models of agy could not be listed", "code": "models.failed", "params": { "harness": "agy" } },
+    { "id": 16, "ok": false, "error": "The models of agy could not be listed: its program did not answer in time", "code": "models.timedOut", "params": { "harness": "agy" } }
+  ]
+}

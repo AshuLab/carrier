@@ -1,7 +1,7 @@
 # Antigravity (`agy`) in the chat
 
 > Spike from 2026-12-09.
-> Answers how the chat host can run a session on Antigravity as it does on Claude and Codex (`src/chat/agy.ts`).
+> Answers how the chat host can run a session on Antigravity as it does on Claude and Codex (`src/sessions/agy.ts`).
 > Everything below was run against `agy` 1.5.27 in a scratch folder, with the cheapest model.
 > The second half reads how T3 Code (`packages/provider-acp`, `apps/server/src/provider/acp/Antigravity*`) drives the same protocol.
 
@@ -97,4 +97,4 @@ None of it is needed for a first version; the first, second and third are the ne
 - Delegation: agy's permission modes are not on Carrier's scale (ADR 0036), so a session on it does not delegate.
 - Attachments other than text, and the native questions of agy.
 - An error that agy reports as an ordinary end of turn (a 429, an expired token in the middle of a turn).
-- A test of the whole adapter against the real `agy`: it ran by hand (open, models, a turn with a command, deny, stop, resume, an unknown id); `src/chat/agy.test.ts` replays what agy answered.
+- A test of the whole adapter against the real `agy`: it ran by hand (open, models, a turn with a command, deny, stop, resume, an unknown id); `src/sessions/agy.test.ts` replays what agy answered.

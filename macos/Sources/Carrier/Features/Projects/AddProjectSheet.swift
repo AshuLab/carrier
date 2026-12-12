@@ -7,16 +7,13 @@ import UniformTypeIdentifiers
 /// The shared sheet for choosing a folder or project (docs/specs/projects.md, "Add project"): one search/path field, the projects and then
 /// the person's repositories that are not projects, a pasted GitHub address or a search over the repositories (cloned with the host, the list showing the clone), drag and drop,
 /// keyboard navigation, Open a folder… and New project…, which swaps the sheet for a form (a name and where it is made). Driven by `ProjectSheetMode`:
-/// in Settings a choice acts at once; in New session (`newSession` is the draft) a choice only fills its plan, and nothing is cloned or written until the
-/// first message is sent.
+/// in Settings (Add project, which is This Mac's) a choice acts at once; in New session (`newSession` is the draft) a choice only fills its plan, and nothing is cloned or written until the
+/// first message is sent, on the host the draft starts on (`projectSheetHosts`).
 struct AddProjectSheet: View {
     @Environment(\.pieceTheme) var theme
     let mode: ProjectSheetMode
-    let model: ProjectsModel
     var openProject: (String) -> Void = { _ in }
     var newSession: NewSessionModel?
-    /// Opens the Health tab of Settings, for the reason `gh` gives when it blocks the repositories.
-    var openHealth: () -> Void = {}
 
     @Environment(\.dismiss) var dismiss
     @State var query = ""
@@ -26,36 +23,73 @@ struct AddProjectSheet: View {
     @State var problem: String?
     @State private var dropping = false
     /// The sessions the host lists, active and archived, for when a session last worked in each project.
-    @State private var sessions: [SessionRow] = []
+    @State var sessions: [SessionRow] = []
     @State var github = ProjectSheetGithub(defaultParent: "")
-    /// The `repos` of the engine's config, for the eye of a watched project; nil when the file cannot be read.
-    @State private var watchedRepos: [String]?
     @State var checkTask: Task<Void, Never>?
-    @State var capabilities: Set<ControlClient.Capability> = []
     /// True while the person's repositories are being read from GitHub.
     @State var loadingRepos = false
     @State var creating = false
+    /// Set while the sheet shows the folder browser instead of the list or the New project… form.
+    @State var browsing: FolderBrowsing?
     @State var form = NewProjectForm(defaultParent: "")
+    /// What the host's listing says of the name typed in the New project… form.
+    @State var nameCheck: NewProjectNameCheck = .idle
     @State var making = false
-    @State private var loadedOnce = false
+    /// Counts the times the draft's host was changed in the sheet, so the sheet reads the new one again.
+    @State var hostEpoch = 0
+    /// Whether the list shows the projects of every host (the default) or only the one the sheet acts on.
+    @State var showAll = true
+    /// What the other hosts said of their projects, by host id.
+    @State var others: [String: OtherHost] = [:]
+    @State var addingHost = false
     @FocusState private var fieldFocused: Bool
     @FocusState var nameFocused: Bool
-    /// The listed row Tab has reached: it becomes the chosen one, so its destination line opens and stays while Tab goes on to Change… and the switch.
+    /// The listed row Tab has reached: it becomes the chosen one, so its destination line opens and stays while Tab goes on to Change….
     @FocusState var focusedRowId: String?
+
+    /// The projects of the host the sheet acts on: This Mac's in Add project, the draft's host's in New session.
+    var model: ProjectsModel { mode == .settings ? ProjectsModel.thisMac : (newSession?.projects ?? ProjectsModel.thisMac) }
+
+    /// The projects folder of the host the sheet acts on: the draft's when it has read it, else the model's.
+    var defaultParent: String {
+        guard let newSession, newSession.projectsPath.isEmpty == false else { return model.projectsPath }
+        return newSession.projectsPath
+    }
 
     private var state: ProjectSheetState {
         var known = github
-        known.defaultParent = newSession?.projectsPath ?? model.projectsPath
-        known.watched = newSession?.watched
-        let projects = projectsWithUnpushed(
-            projectsWithWatched(projectsWithDisk(projectsWithLastActive(model.rows, sessions: sessions), figures: model.disk), repos: newSession?.watched ?? watchedRepos),
-            folders: model.unpushed)
-        return projectSheetState(mode: mode, query: query, projects: projects, github: known)
+        known.defaultParent = defaultParent
+        let projects = projectsWithUnpushed(projectsWithDisk(projectsWithLastActive(model.rows, sessions: sessions, home: model.home), figures: model.disk, home: model.home), folders: model.unpushed, home: model.home)
+        let own = projectSheetState(mode: mode, query: query, projects: projects, github: known, home: model.home)
+        return showAll ? own.appending(otherSections) : own
     }
 
     var body: some View {
-        Group { if creating { newProjectForm } else { chooser } }
-            .windowSheetSize(maxWidth: 700)
+        Group {
+            if let browsing { browser(browsing) } else if creating { newProjectForm } else { chooser }
+        }
+        .windowSheetSize(maxWidth: 800)
+        .sheet(isPresented: $addingHost) {
+            AddRemoteHostSheet { addedHost() }.themed()
+        }
+        // read once for the sheet and again when the draft's host is changed in it: New project… and the folder browser swap the chooser out, and what was read stays
+        .task(id: hostEpoch) {
+            // the model and the client are the acting host's: This Mac's in Add project, so nothing here asks another host (the draft reloads itself when its host changes)
+            let host = actingHost
+            async let ready: Void = model.refresh()
+            async let othersRead: Void = loadOtherHosts()
+            await newSession?.openPicker()
+            await ready
+            guard let client else { return await othersRead }
+            // the worktrees are read apart, one project after another, and a row says what asks for the person when its project's are
+            async let unpushed: Void = model.refreshUnpushed()
+            let active = (try? await client.list(archived: false)) ?? []
+            let archived = (try? await client.list(archived: true)) ?? []
+            sessions = sessionRows(active + archived, host: host)
+            await loadRepositories(client)
+            await unpushed
+            await othersRead
+        }
     }
 
     private var chooser: some View {
@@ -64,22 +98,25 @@ struct AddProjectSheet: View {
             VStack(spacing: Tokens.Space.none) {
                 VStack(alignment: .leading, spacing: Tokens.Space.s14) {
                     header
-                    TextField("", text: $query, prompt: Text(mode.fieldPlaceholder()))
-                        .settingsField(icon: .search, focused: $fieldFocused)
-                        .autocorrectionDisabled()
-                        .writingToolsBehavior(.disabled)
-                        .accessibilityLabel(mode.title())
-                        .onSubmit {
-                            if let item = highlightedOrFirst(in: current) {
-                                activate(item)
+                    HStack(spacing: Tokens.Space.s10) {
+                        TextField("", text: $query, prompt: Text(mode.fieldPlaceholder()))
+                            .settingsField(icon: .search, focused: $fieldFocused)
+                            .autocorrectionDisabled()
+                            .writingToolsBehavior(.disabled)
+                            .accessibilityLabel(mode.title())
+                            .onSubmit {
+                                if let item = highlightedOrFirst(in: current) {
+                                    activate(item)
+                                }
                             }
-                        }
-                        .onKeyPress(.downArrow) { move(1, in: current, proxy: proxy) }
-                        .onKeyPress(.upArrow) { move(-1, in: current, proxy: proxy) }
-                        .onKeyPress(.escape) {
-                            dismiss()
-                            return .handled
-                        }
+                            .onKeyPress(.downArrow) { move(1, in: current, proxy: proxy) }
+                            .onKeyPress(.upArrow) { move(-1, in: current, proxy: proxy) }
+                            .onKeyPress(.escape) {
+                                dismiss()
+                                return .handled
+                            }
+                        hostSelect
+                    }
                     if loadingRepos {
                         HStack(spacing: Tokens.Space.s6) {
                             ProgressView().controlSize(.small)
@@ -91,14 +128,6 @@ struct AddProjectSheet: View {
                         ProblemLine(text: problem)
                     } else if let notice = current.notice {
                         ProblemLine(text: notice, announces: false)
-                    }
-                    if let gh = newSession?.ghState, gh.blocks {
-                        HealthFixButton(tool: .gh, state: gh)
-                        Button(Copy.projectsOpenHealth()) {
-                            dismiss()
-                            openHealth()
-                        }
-                        .buttonStyle(.link).scaledFont(12)
                     }
                 }
                 .padding(.horizontal, Tokens.Space.s24)
@@ -114,7 +143,8 @@ struct AddProjectSheet: View {
                 footer
             }
             .overlay { if dropping { dropVeil } }
-            .onDrop(of: [.fileURL], isTargeted: $dropping) { handleDrop($0) }
+            // a folder dragged from Finder is a folder of this Mac: only the server that is this Mac can use it
+            .onDrop(of: model.hostIsHere ? [.fileURL] : [], isTargeted: $dropping) { handleDrop($0) }
             .onAppear {
                 fieldFocused = true
                 highlightedId = current.firstResult?.id
@@ -137,21 +167,6 @@ struct AddProjectSheet: View {
                 dismiss()
                 return .handled
             }
-            .task {
-                // Back from New project… shows the chooser again: what was read stays
-                guard loadedOnce == false else { return }
-                loadedOnce = true
-                let host = SocketChatHost()
-                watchedRepos = watchedRepoNames()
-                newSession?.openPicker()
-                // the worktrees are read apart, one project after another, and a row says what asks for the person when its project's are
-                async let unpushed: Void = model.refreshUnpushed()
-                let active = (try? await host.list(archived: false)) ?? []
-                let archived = (try? await host.list(archived: true)) ?? []
-                sessions = sessionRows(active + archived)
-                await loadRepositories(host)
-                await unpushed
-            }
         }
     }
 
@@ -172,21 +187,20 @@ struct AddProjectSheet: View {
 
     private var footer: some View {
         HStack(spacing: Tokens.Space.s12) {
-            Button(action: openFolderPanel) {
+            Button { browse(.openFolder(mode)) } label: {
                 Label(Copy.projectsOpenFolder(), icon: .folderPlus).labelStyle(.titleAndIcon)
             }
             .buttonStyle(SecondaryCapsuleButtonStyle())
             .keyboardShortcut("o", modifiers: .command)
             .help(Copy.projectsOpenFolderHelp())
-            if mode.actsAtOnce || newSession?.hostCreates == true {
-                Button(Copy.projectsNewProjectEllipsis()) {
-                    form = NewProjectForm(defaultParent: newSession?.projectsPath ?? model.projectsPath)
-                    problem = nil
-                    creating = true
-                }
-                .buttonStyle(SecondaryCapsuleButtonStyle())
-                .help(mode.actsAtOnce ? Copy.projectsNewProjectHelpSettings() : Copy.projectsNewProjectHelpNewSession())
+            Button(Copy.projectsNewProjectEllipsis()) {
+                form = NewProjectForm(defaultParent: defaultParent)
+                nameCheck = .idle
+                problem = nil
+                creating = true
             }
+            .buttonStyle(SecondaryCapsuleButtonStyle())
+            .help(mode.actsAtOnce ? Copy.projectsNewProjectHelpSettings() : Copy.projectsNewProjectHelpNewSession())
             Spacer(minLength: 8)
             Button(Copy.projectsCancel()) { dismiss() }
                 .buttonStyle(SecondaryCapsuleButtonStyle())
@@ -217,6 +231,10 @@ struct AddProjectSheet: View {
 
     func activate(_ item: ProjectSheetResult) {
         guard item.isEnabled else { return }
+        if item.host != nil {
+            openOnOtherHost(item)
+            return
+        }
         if item.isMissing {
             locate(item)
             return
@@ -244,7 +262,7 @@ struct AddProjectSheet: View {
         Task { if await model.locate(path: item.path, to: folder) == false { problem = model.failure } }
     }
 
-    private func addFolder(_ path: String) {
+    func addFolder(_ path: String) {
         problem = nil
         if let newSession {
             dismiss()
@@ -260,17 +278,6 @@ struct AddProjectSheet: View {
                 problem = model.failure ?? model.problems.first?.text() ?? Copy.projectsDropCannotAdd()
             }
         }
-    }
-
-    private func openFolderPanel() {
-        let panel = NSOpenPanel()
-        panel.canChooseFiles = false
-        panel.canChooseDirectories = true
-        panel.allowsMultipleSelection = false
-        panel.prompt = mode.openPanelPrompt()
-        panel.message = mode.openPanelMessage()
-        guard panel.runModal() == .OK, let url = panel.url else { return }
-        addFolder(url.path)
     }
 
     private func handleDrop(_ providers: [NSItemProvider]) -> Bool {
@@ -304,7 +311,7 @@ struct AddProjectSheet: View {
             return
         }
         Task {
-            let outcome = await applyDroppedProjectPaths(paths) { path in
+            let outcome = await applyDroppedProjectPaths(paths, home: model.home) { path in
                 let result = await model.add(folder: path)
                 return (result, model.failure ?? model.problems.first?.text())
             }

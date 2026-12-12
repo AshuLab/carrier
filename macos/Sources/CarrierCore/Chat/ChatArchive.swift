@@ -1,7 +1,7 @@
 import Foundation
 
 // The Archive page (docs/specs/sessions-in-the-app.md, "Archive"): what it lists and says as plain values, the menu of a session row,
-// the questions it asks, and what archiving, restoring, deleting and clearing do through the chat host.
+// the questions it asks, and what archiving, restoring, deleting and clearing do through the sessions service.
 
 /// How the Archive is ordered. The host does not say when a session was archived (it only archives an idle one), so "date archived"
 /// is the session's last activity.
@@ -12,7 +12,7 @@ public enum ArchiveSort: String, CaseIterable { case dateArchived, project }
 public struct ArchivePage: Equatable {
     public var subtitle: String
     public var groups: [SessionGroup]
-    public var notes: [String: String] = [:]
+    public var notes: [SessionKey: String] = [:]
     public var emptyState: EmptyState?
     public var canClear: Bool
 }
@@ -59,7 +59,7 @@ public func archivePage(
         ? Copy.sessionsResultCount(count: shown, bundle: bundle, locale: locale)
         : archived.isEmpty ? "" : Copy.sessionsCount(count: archived.count, bundle: bundle, locale: locale)
     let empty: EmptyState? = groups.isEmpty ? (archived.isEmpty ? .nothingArchived : .noSessionsMatch) : nil
-    let notes = Dictionary(uniqueKeysWithValues: archived.compactMap { row in archiveNote(row, now: now, bundle: bundle, locale: locale).map { (row.id, $0) } })
+    let notes = Dictionary(uniqueKeysWithValues: archived.compactMap { row in archiveNote(row, now: now, bundle: bundle, locale: locale).map { (row.key, $0) } })
     return ArchivePage(subtitle: subtitle, groups: groups, notes: notes, emptyState: empty, canClear: archived.isEmpty == false)
 }
 
@@ -231,12 +231,12 @@ public func newSessionTitle(_ row: SessionRow, bundle: Bundle? = nil, locale: Lo
 }
 
 /// The context menu of a session row in the sidebar, on the Sessions home and in the Archive, as sections the view separates with a
-/// divider: Stop (while it works) and Pin; Rename and, while the host lists `regenerateTitle` (`canRegenerateTitle`), Regenerate title; Open in Terminal, Copy (path, branch name, session id) and, where the
+/// divider: Stop (while it works) and Pin; Rename and Regenerate title; Open in Terminal, Copy (path, branch name, session id) and, where the
 /// view can filter (`canFilter`, the home), Filter by the workspace; Archive (Restore for an archived one) and Delete (off while it works or waits).
 /// `context` adds what only some views can do: Mark as unread, New session on its branch and Project settings.
 /// An archived session is not listed in the groups, so it has no Pin and no Snooze (a snoozed one has Bring back in its place).
 public func sessionMenu(
-    _ row: SessionRow, pinned: Bool = false, canFilter: Bool = false, canRegenerateTitle: Bool = false, context: SessionMenuContext = SessionMenuContext(),
+    _ row: SessionRow, pinned: Bool = false, canFilter: Bool = false, context: SessionMenuContext = SessionMenuContext(),
     now: Date = Date(), calendar: Calendar = .current, bundle: Bundle? = nil, locale: Locale = .current
 ) -> [[SessionMenuItem]] {
     var copies = [SessionMenuItem(Copy.sessionMenuPath(bundle: bundle, locale: locale), "folder", .copy(row.folder))]
@@ -282,10 +282,11 @@ public func sessionMenu(
         open.append(SessionMenuItem(newSessionTitle(row, bundle: bundle, locale: locale), row.branch == nil ? "plus" : "arrow.triangle.branch", .newSession(base: row.base, branch: row.branch)))
     }
     if context.projectKnown { open.append(SessionMenuItem(Copy.sessionMenuProjectSettings(bundle: bundle, locale: locale), "gearshape", .openProject(base: row.base))) }
-    open += [
-        SessionMenuItem(Copy.sessionMenuOpenInTerminal(bundle: bundle, locale: locale), "terminal", .openInTerminal(path: row.folder)),
-        SessionMenuItem(Copy.sessionMenuCopy(bundle: bundle, locale: locale), "doc.on.doc", nil, children: copies),
-    ]
+    // the folder is a path on the row's host: Terminal opens it on this Mac only
+    if row.host == ServerChoice.thisMacID {
+        open.append(SessionMenuItem(Copy.sessionMenuOpenInTerminal(bundle: bundle, locale: locale), "terminal", .openInTerminal(path: row.folder)))
+    }
+    open.append(SessionMenuItem(Copy.sessionMenuCopy(bundle: bundle, locale: locale), "doc.on.doc", nil, children: copies))
     if canFilter {
         open.append(SessionMenuItem(Copy.sessionMenuFilterBy(workspace: row.workspace, bundle: bundle, locale: locale), "line.3.horizontal.decrease", .filterWorkspace(row.workspace)))
     }
@@ -295,8 +296,10 @@ public func sessionMenu(
             : SessionMenuItem(Copy.sessionArchive(bundle: bundle, locale: locale), "archivebox", .archive, disabledReason: archiveBlock(row, bundle: bundle, locale: locale)),
         SessionMenuItem(Copy.sessionMenuDelete(bundle: bundle, locale: locale), "trash", .delete, destructive: true, disabledReason: deleteBlock(row, bundle: bundle, locale: locale)),
     ]
-    var title = [SessionMenuItem(Copy.sessionMenuRename(bundle: bundle, locale: locale), "pencil", .rename)]
-    if canRegenerateTitle { title.append(SessionMenuItem(Copy.sessionMenuRegenerateTitle(bundle: bundle, locale: locale), "sparkles", .regenerateTitle)) }
+    let title = [
+        SessionMenuItem(Copy.sessionMenuRename(bundle: bundle, locale: locale), "pencil", .rename),
+        SessionMenuItem(Copy.sessionMenuRegenerateTitle(bundle: bundle, locale: locale), "sparkles", .regenerateTitle),
+    ]
     return [
         control,
         title,

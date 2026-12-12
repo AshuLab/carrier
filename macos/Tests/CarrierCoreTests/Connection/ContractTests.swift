@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import CarrierCore
 
-// The two contracts with the engine that fail silently: a capability name the app does not know (the feature never shows)
+// The two contracts with the engine that fail silently: a capability name of the engine the app does not know (the feature never shows)
 // and a config default or rule that differs from the engine's. The TypeScript tests write the files
 // (src/control/capabilities-contract.test.ts, src/config/engine-config-contract.test.ts); UPDATE_FIXTURES=1 rewrites them.
 
@@ -12,27 +12,25 @@ private func golden(_ name: String) throws -> [String: Any] {
     try #require(JSONSerialization.jsonObject(with: Data(contentsOf: fixtures.appendingPathComponent(name))) as? [String: Any])
 }
 
-@Test func everyCapabilityAHostAnnouncesIsACaseTheAppKnows() throws {
+@Test func everyCapabilityTheEngineAnnouncesIsACaseTheAppKnows() throws {
     let file = try golden("capabilities.json")
-    let announced = (file["engine"] as? [String] ?? []) + (file["chat"] as? [String] ?? [])
+    let announced = file["engine"] as? [String] ?? []
     #expect(announced.isEmpty == false)
-    #expect(announced.filter { ControlClient.Capability(rawValue: $0) == nil } == [])
-    #expect(ControlClient.Capability.allCases.filter { announced.contains($0.rawValue) == false } == [])
+    #expect(announced.filter { Capability(rawValue: $0) == nil } == [])
+    #expect(Capability.allCases.filter { announced.contains($0.rawValue) == false } == [])
 }
 
-@Test func theFixtureServerAnnouncesOnlyNamesTheAppKnows() throws {
+@Test func theFixtureEngineAnnouncesOnlyNamesTheAppKnows() throws {
     let server = try FixtureServer(fixtures: fixtures.path)
     defer { server.stop() }
-    for hello in [server.hello, server.chatHello] {
-        let names = try #require(JSONSerialization.jsonObject(with: hello) as? [String: Any])["capabilities"] as? [String] ?? []
-        #expect(names.isEmpty == false)
-        #expect(names.filter { ControlClient.Capability(rawValue: $0) == nil } == [])
-    }
+    let names = try #require(JSONSerialization.jsonObject(with: server.hello) as? [String: Any])["capabilities"] as? [String] ?? []
+    #expect(names.isEmpty == false)
+    #expect(names.filter { Capability(rawValue: $0) == nil } == [])
 }
 
 @Test func theAppHasTheEnginesConfigDefaults() throws {
     let defaults = try JSONSerialization.data(withJSONObject: try #require(try golden("engine-config.json")["defaults"]))
-    #expect(EngineConfig(json: defaults) == EngineConfig())
+    #expect(EngineConfig(file: settings(defaults)) == EngineConfig())
 }
 
 @Test func theAppRefusesWhatTheEngineRefuses() throws {
@@ -42,7 +40,7 @@ private func golden(_ name: String) throws -> [String: Any] {
         let field = try #require(item["field"] as? String), valid = try #require(item["valid"] as? Bool)
         let path = field.split(separator: ".").map(String.init)
         let file: [String: Any] = path.count == 1 ? [path[0]: item["value"]!] : [path[0]: [path[1]: item["value"]!]]
-        let config = EngineConfig(json: try JSONSerialization.data(withJSONObject: file))
+        let config = EngineConfig(file: settings(try JSONSerialization.data(withJSONObject: file)))
         #expect((config.problems()[path.last!] == nil) == valid, "\(field) = \(item["value"]!)")
     }
 }
@@ -75,13 +73,14 @@ private func golden(_ name: String) throws -> [String: Any] {
     }
 }
 
-// The requests that change a config file (ADR 0053): `config-requests.json` lists those of the chat host (src/chat/config-requests.test.ts, which also checks that each has a golden its
+// The requests that change a config file (ADR 0053): `config-requests.json` lists those of the sessions service (src/sessions/config-requests.test.ts, which also checks that each has a golden its
 // schema accepts), and each one the app builds is encoded as its golden says. A request in the list that the app does not build, or one it builds without a golden, fails here.
-@Test func everyConfigRequestOfTheChatHostIsEncodedAsItsGoldenSays() throws {
+@Test func everyConfigRequestOfTheSessionsHostIsEncodedAsItsGoldenSays() throws {
     var rows: [(file: String, key: String?, request: Data)] = projectsGoldenChanges.map { ("chat-edit-projects.json", $0.name, $0.change.request) }
     rows += providersGoldenTable.map { ($0.golden + ".json", nil, $0.request.request) }
     rows.append(("chat-edit-settings.json", nil, goldenChatSettings.request))
     rows += ([("engine-set-watched-repos.json", goldenRepos), ("engine-edit-behavior.json", EngineConfigChange.behavior(goldenBehavior()))] + goldenRoleChanges).map { ($0.0, nil, $0.1.request) }
+    rows += [("engine-create-config.json", goldenCreate), ("engine-create-config-lead.json", goldenCreateWithLead)].map { ($0.0, nil, $0.1.request) }
     var built: Set<String> = []
     for row in rows {
         let file = try golden(row.file)
@@ -91,8 +90,10 @@ private func golden(_ name: String) throws -> [String: Any] {
         #expect(encoded == request as NSDictionary, Comment(rawValue: "\(row.file) \(row.key ?? "")"))
         built.insert(try #require(request["cmd"] as? String))
     }
+    // the requests the client builds from fields of its own (`ProjectsHostWireTests`, which compares each to its golden)
+    built.formUnion(["setProjectIconImage", "watchProject", "unwatchProject"])
     let listed = try golden("config-requests.json")
-    let all = Set(listed["chat"] as? [String] ?? [])
+    let all = Set(listed["sessions"] as? [String] ?? [])
     #expect(all.isEmpty == false && built == all, "built \(built.subtracting(all).sorted()), not built \(all.subtracting(built).sorted())")
 }
 

@@ -14,7 +14,7 @@ Delete the lines that do not apply.
 
 - [ ] `pnpm typecheck` and `pnpm test` pass (CI runs them too)
 - [ ] A line under Unreleased in `CHANGELOG.md` if a user can see the change (if not, label the PR `no-changelog`)
-- [ ] A config schema changed (`src/config/schema.ts`, `src/config/providers.ts`, `src/chat/config.ts`): `docs/configuration.md` is updated
+- [ ] A config schema changed (`src/config/schema.ts`, `src/config/providers.ts`, `src/sessions/config.ts`): `docs/configuration.md` is updated
 - [ ] A storage schema changed: the migration from `pnpm db:generate` is committed, and a new table file is in the list in `drizzle.config.ts`
 - [ ] A prompt changed: the snapshots are updated (`pnpm test -u`) and `src/prompts/result.ts` stays in step with `src/execution/caller-result.ts`
 - [ ] Something in `design/` changed: `pnpm design` was run and its generated files are committed

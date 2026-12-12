@@ -1,0 +1,15 @@
+{
+  "request": {
+    "cmd": "listWatchedRepos"
+  },
+  "reply": {
+    "ok": true,
+    "data": {
+      "repos": [
+        "AshuLab/carrier",
+        "acme/web"
+      ],
+      "engineRunning": true
+    }
+  }
+}

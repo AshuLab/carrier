@@ -52,7 +52,7 @@ final class PillAttachment: PlainTextAttachment {
         let tint: NSColor
         let icon: NSImage
         if let agent = pill.reference.agent {
-            let look = accountMarkLook(of: agent, identity: ProviderIdentityStore.shared.identity(of: agent), icon: nil)
+            let look = ProviderIdentityStore.shared.markLook(of: agent, icon: nil, host: pill.host)
             tint = NSColor(look.color?.color ?? AppTheme.shared.accent)
             icon = mark(look, tint: tint)
         } else {
@@ -99,17 +99,19 @@ final class PillAttachment: PlainTextAttachment {
 struct ReferencePill: Equatable {
     let reference: MessageReference
     let label: String
+    /// The host whose account an agent's tag names, which gives its mark and colour.
+    let host: String
 }
 
-@MainActor func referencePills(_ references: [MessageReference], catalog: ReferenceCatalog) -> [ReferencePill] {
+@MainActor func referencePills(_ references: [MessageReference], catalog: ReferenceCatalog, host: String) -> [ReferencePill] {
     references.map { reference in
         if let agent = reference.agent {
             let summary = catalog.offers[agent].map { AgentTuning(offer: $0, reference: reference).summary } ?? ""
-            let name = ProviderIdentityStore.shared.shortName(of: agent)
-            return ReferencePill(reference: reference, label: summary.isEmpty ? name : "\(name)  \(summary)")
+            let name = ProviderIdentityStore.shared.shortName(of: agent, host: host)
+            return ReferencePill(reference: reference, label: summary.isEmpty ? name : "\(name)  \(summary)", host: host)
         }
         let title = reference.sessionId.flatMap { catalog.title(of: $0) } ?? String(reference.token.dropFirst())
-        return ReferencePill(reference: reference, label: title.count > 48 ? String(title.prefix(47)) + "…" : title)
+        return ReferencePill(reference: reference, label: title.count > 48 ? String(title.prefix(47)) + "…" : title, host: host)
     }
 }
 

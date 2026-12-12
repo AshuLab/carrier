@@ -61,8 +61,6 @@ import SwiftUI
 
     /// `page` nil keeps the one it was left on; `place` is a screen of a page; `parent` is the main window, which a first Settings window centers over.
     func show(_ page: SettingsPage?, place: SettingsPlace? = nil, model: PanelModel, over parent: NSWindow? = nil) {
-        // opening the window asks the doctor once, for the Health row's mark; asking for another page of a window already open does not
-        if shouldRunSettingsDoctor(windowShown: isShown) { runSettingsDoctor() }
         if let place { navigator.go(place) } else if let page { navigator.go(page) }
         let window = window ?? makeWindow(model: model, over: parent)
         self.window = window
@@ -102,8 +100,8 @@ import SwiftUI
         return NSSize(width: max(frameSize.width, least.width), height: max(frameSize.height, least.height))
     }
 
-    /// What the person fixed here is what the chat host needs: look again when they are done.
-    func windowWillClose(_ notification: Notification) { ChatHostStarter.shared.checkAtOpen() }
+    /// What the person fixed here is what the sessions service needs: look again when they are done.
+    func windowWillClose(_ notification: Notification) { SessionsHostStarter.shared.checkAtOpen() }
 }
 
 /// The window's content: the sidebar and, in the detail, the chosen page under the toolbar.
@@ -207,7 +205,7 @@ struct SettingsRoot: View {
         // the size of a Text with no font of its own, so it follows the text size too
         .scaledFont(13)
         // the search finds the providers and accounts of this Mac, which only the host knows
-        .task { await AppHealth.providers.load() }
+        .task { await ThisMacStores.providers.load() }
         // a problem appears while the person looks elsewhere: say it to VoiceOver too
         .onChange(of: headerNote) { _, note in
             if let note, note.tone == .problem, note.announces { AccessibilityNotification.Announcement(note.text).post() }

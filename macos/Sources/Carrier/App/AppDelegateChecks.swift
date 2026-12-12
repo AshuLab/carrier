@@ -24,19 +24,33 @@ extension AppDelegate {
     /// Starts the fake engine and points the app at it; with no fixtures to serve the app exits rather than show a stopped Carrier.
     func startFixtureMode(_ fixtures: String) {
         do {
-            let server = try FixtureServer(fixtures: fixtures, longTranscript: CommandLine.arguments.contains("--fixture-long-transcript"), announcesSkills: CommandLine.arguments.contains("--fixture-older-host") == false, announcesSkillList: CommandLine.arguments.contains("--fixture-older-host") == false, announcesConfig: CommandLine.arguments.contains("--fixture-older-host") == false, engineRunning: CommandLine.arguments.contains("--fixture-engine-off") == false)
+            // `--fixture-hosts` (or `-host-down`, `-host-reading`, which imply it) adds Mac Studio and build-box and gives This Mac sessions of its own to put beside theirs
+            let several = ["--fixture-hosts", "--fixture-host-down", "--fixture-host-reading"].contains { CommandLine.arguments.contains($0) }
+            let plan = several ? try FixtureHosts.Plan(fixtures: fixtures) : nil
+            let server = try FixtureServer(fixtures: fixtures, longTranscript: CommandLine.arguments.contains("--fixture-long-transcript"), engineRunning: CommandLine.arguments.contains("--fixture-engine-off") == false, noEngineConfig: CommandLine.arguments.contains("--fixture-no-engine-config"), thisMacSessions: plan?.thisMac ?? [])
             setenv("CARRIER_HOME", server.home, 1)
             // the Roles page lists the bots of this registry: names and GitHub App ids, never a key (no picture is fetched under --fixture)
             setenv("AGENT_FORGE_CONFIG", server.home + "/agent-forge.json", 1)
             fixtureServer = server
             // what the person has seen and pinned is the app's own: the sessions the list marks start unread (never seen) and pinned
             var seen = SessionSeen.stored()
-            seen.markUnread(server.unreadSessionIds)
+            seen.markUnread(server.unreadSessionIds.map { SessionKey(thisMac: $0) })
             seen.store()
-            SidebarStore().pinned = Set(server.pinnedSessionIds)
+            var pinned = Set(server.pinnedSessionIds.map { SessionKey(thisMac: $0) })
+            var snoozed = Dictionary(uniqueKeysWithValues: server.snoozedSessionIds.map { (SessionKey(thisMac: $0), Date(timeIntervalSinceNow: 7200)) })
+            if let plan {
+                let hosts = try FixtureHosts(plan: plan, registry: .shared, down: CommandLine.arguments.contains("--fixture-host-down"), reading: CommandLine.arguments.contains("--fixture-host-reading"))
+                fixtureHosts = hosts
+                seen.markUnread(hosts.unread)
+                seen.store()
+                pinned.formUnion(hosts.pinned)
+                SidebarStore().hostColors = hosts.colors
+                for key in hosts.snoozed { snoozed[key] = Date(timeIntervalSinceNow: 7200) }
+            }
+            SidebarStore().pinned = pinned
+            if snoozed.isEmpty == false { SidebarStore().snoozed = snoozed }
             // no terminal exists under --fixture: the list starts empty, so none is ever read from the real Carrier folder
             MainActor.assumeIsolated {
-                if CommandLine.arguments.contains("--fixture-older-host") { ChatHostStarter.shared.adviseRestartForFixture() }
                 CarrierTerminalStore.shared.registry = TerminalRegistry()
                 CarrierTerminalStore.shared.sidebar = TerminalSidebarLayout()
             }
@@ -104,21 +118,9 @@ extension AppDelegate {
             ("stop Carrier", { MenuControls.shared.selfTest(.stop) }),
             ("activation policy accessory", { "\(NSApp.activationPolicy() == .accessory)" }),
             ("setup", { SetupController.shared.summary }),
+            // `--onboarding` opens on the flow; any other scripted run is treated as having seen it
+            ("onboarding at launch", { WindowController.shared.onboardingStatus }),
             ("open settings", { WindowController.shared.showSettings(); return WindowController.shared.settingsStatus }),
-            // the doctor that opening the window asked for has answered a second later: its failed checks are the Health row's mark
-            ("settings health mark", { MainActor.assumeIsolated {
-                let state = AppHealth.doctor.state
-                // the fixture's doctor says acme/api is not a project, with the fixture's engine as stopped as any: the doctor is a process of its own, and the row is marked
-                if CommandLine.arguments.contains("--fixture") {
-                    let marked = state.healthBadge(missing: 0) > 0, found: Bool
-                    if case .checks(let checks) = state { found = checks.contains { $0.name == "acme/api is a project" && $0.status == .fail } } else { found = false }
-                    if marked == false || found == false {
-                        FileHandle.standardError.write(Data("carrier: selftest: the Health row is not marked for acme/api, which is not a project (\(state))\n".utf8))
-                        exit(1)
-                    }
-                }
-                return "failed=\(state.failedCount) badge=\(state.healthBadge(missing: 0))"
-            } }),
             ("close settings", { WindowController.shared.closeSettings(); return WindowController.shared.settingsStatus }),
             ("app windows open", { "\(NSApp.windows.filter { $0.isVisible && $0.level != .statusBar }.count)" }),
             ("quit enabled", {
@@ -129,6 +131,9 @@ extension AppDelegate {
             ("open window", { WindowController.shared.open(); return WindowController.shared.status }),
             ("close window", { WindowController.shared.close(); return WindowController.shared.status }),
             ("reopen window", { WindowController.shared.open(); return WindowController.shared.status }),
+            // the menu's Welcome to Carrier… and the Skip for now that ends it, as a click would
+            ("show onboarding", { WindowController.shared.showOnboarding(); return WindowController.shared.onboardingStatus }),
+            ("skip onboarding", { WindowController.shared.skipOnboarding(); return WindowController.shared.onboardingStatus }),
             ("rings, window open", { MainActor.assumeIsolated { RingHostView.summary } }),
             ("rings, window closed", { WindowController.shared.close(); return MainActor.assumeIsolated { RingHostView.summary } }),
             ("choose About Carrier", { self.chooseAbout() }),
@@ -152,23 +157,23 @@ extension AppDelegate {
                 })
             }
             // and the screen of each role of the Roles page, the extra reviewers of the file included (a fixture has two)
-            let extraKeys = (currentConfig().map { rolesSearchEntries(config: $0) } ?? []).map(\.rowID)
+            let extraKeys = ((try? EngineSettings(json: Data(fixtureConfig.utf8))).map { rolesSearchEntries(config: $0) } ?? []).map(\.rowID)
             let roles: [(String, () -> String)] = (AgentRole.allCases.map(\.rawValue) + extraKeys).map { name in
                 ("settings roles \(name)", {
                     WindowController.shared.showSettings(place: SettingsPlace(.roles, path: [name])); return WindowController.shared.settingsStatus
                 })
             }
-            // and the screen of the first project and its actions, when the Carrier folder has one (a fixture does)
-            let projects: [(String, () -> String)] = ((try? ProjectsFile.current().read()) ?? []).prefix(1).flatMap { project in
-                [
-                    ("settings projects screen", {
-                        WindowController.shared.showSettings(place: SettingsPlace(.projects, path: [project.path])); return WindowController.shared.settingsStatus
-                    }),
-                    ("settings projects actions", {
-                        WindowController.shared.showSettings(place: SettingsPlace(.projects, path: [project.path, ProjectsTabView.actionsPath])); return WindowController.shared.settingsStatus
-                    }),
-                ]
+            // and the screen of the first project and its actions, when the host lists one (a fixture does): the step reads the list when it runs, a few seconds in, after the host has answered
+            func firstProject(_ place: @escaping (String) -> SettingsPlace) -> () -> String {
+                {
+                    guard let project = MainActor.assumeIsolated({ ProjectsModel.thisMac.rows.first }) else { return "no project listed" }
+                    WindowController.shared.showSettings(place: place(project.path)); return WindowController.shared.settingsStatus
+                }
             }
+            let projects: [(String, () -> String)] = [
+                ("settings projects screen", firstProject { SettingsPlace.project($0) }),
+                ("settings projects actions", firstProject { SettingsPlace.project($0, actions: true) }),
+            ]
             steps.insert(contentsOf: pages + screens + terminal + roles + projects, at: opened + 1)
         }
         write("start")

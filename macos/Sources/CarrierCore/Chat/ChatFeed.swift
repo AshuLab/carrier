@@ -143,7 +143,7 @@ public func chatFeed(
             if let switched = event.switched { rows.append(.switched(id: id, switched)) }
             else if let forked = forkedRow(id: id, event) { rows.append(forked) }
             else if let text = event.shown(event.text, bundle: bundle, locale: locale) {
-                rows.append(HostNotice(code: event.code).map { .notice(id: id, $0, text: text) } ?? .line(id: id, text: text))
+                rows.append(SessionNotice(code: event.code).map { .notice(id: id, $0, text: text) } ?? .line(id: id, text: text))
             }
         default:
             continue

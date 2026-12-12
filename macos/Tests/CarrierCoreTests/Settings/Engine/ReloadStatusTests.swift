@@ -39,7 +39,7 @@ private final class GatedEngine: @unchecked Sendable {
     #expect(status.pending)
     await answered(status)
     #expect(engine.calls == 1 && status.outcome == .refused(.words("limits.maxReviews: bad")))
-    #expect(status.words(bundle: english.bundle, locale: english.locale) == "Saved, but Carrier kept its settings: limits.maxReviews: bad")
+    #expect(status.words(bundle: english.bundle, locale: english.locale) == "Saved, but Fleet kept its settings: limits.maxReviews: bad")
 }
 
 @MainActor @Test func theAnswerToAnOlderSaveIsDroppedWhenANewerOneWasMade() async throws {
@@ -74,7 +74,7 @@ private final class GatedEngine: @unchecked Sendable {
 }
 
 @MainActor @Test func aStoppedEngineIsSaidToBeStoppedAndAnOlderOneOrOneThatAppliedItSaysNothing() {
-    #expect(reloadWords(.nobody, bundle: english.bundle, locale: english.locale) == "Saved. Carrier is stopped, so it uses the change when it starts.")
+    #expect(reloadWords(.nobody, bundle: english.bundle, locale: english.locale) == "Saved. Fleet is stopped, so it uses the change when it starts.")
     #expect(reloadWords(.applied, bundle: english.bundle, locale: english.locale) == nil && reloadWords(.unsupported, bundle: english.bundle, locale: english.locale) == nil)
     #expect(reloadWords(.noAnswer, bundle: english.bundle, locale: english.locale)?.contains("did not answer") == true)
 }
@@ -84,7 +84,7 @@ private final class GatedEngine: @unchecked Sendable {
     let status = ReloadStatus(reload: engine.reload)
     await status.ask().value
     #expect(status.outcome == .nobody && status.isProblem == false)
-    #expect(status.words(bundle: english.bundle, locale: english.locale) == "Saved. Carrier is stopped, so it uses the change when it starts.")
+    #expect(status.words(bundle: english.bundle, locale: english.locale) == "Saved. Fleet is stopped, so it uses the change when it starts.")
     // the host's reply to a write while the engine is off is the same answer
     status.record(.applied)
     #expect(status.words(bundle: english.bundle, locale: english.locale) == nil)

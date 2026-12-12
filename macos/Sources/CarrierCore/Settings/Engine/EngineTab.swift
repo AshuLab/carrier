@@ -1,7 +1,7 @@
 import Foundation
 
 // The readiness banner of Settings (docs/specs/macos-app-redesign.md, story 30) as plain values. `node` and the `PATH` come from the shell, and
-// `carrier` from Homebrew or the one the person chose under Programs on the Engine page.
+// `carrier` from Homebrew or the one the person chose under Programs on the Server page.
 
 public struct ReadinessBanner: Equatable {
     public enum State: Equatable { case ready, missing, detecting }

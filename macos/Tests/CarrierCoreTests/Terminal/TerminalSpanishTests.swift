@@ -187,43 +187,43 @@ private func ask(
 }
 
 @Test func aSessionRemovalAsksBeforeClosingItsTerminalsInSpanish() {
-    let archive = ask(.owners([.session("s")]), [process("Dev server", ["a", "b", "c", "d", "e"])], kind: .archive)
+    let archive = ask(.owners([.session(SessionKey(thisMac: "s"))]), [process("Dev server", ["a", "b", "c", "d", "e"])], kind: .archive)
     #expect(archive == Question(
         title: "¿Archivar la sesión con la terminal en ejecución «Dev server»?",
         message: "Comandos aún en ejecución: a, b, c y 2 más. Archivar esta sesión cerrará su terminal y finalizará los comandos.",
         confirm: "Archivar"
     ))
-    let delete = ask(.owners([.session("s"), .session("t")]), [process("a", ["x"]), process("b", ["y"])], kind: .delete)
+    let delete = ask(.owners([.session(SessionKey(thisMac: "s")), .session(SessionKey(thisMac: "t"))]), [process("a", ["x"]), process("b", ["y"])], kind: .delete)
     #expect(delete == Question(
         title: "¿Eliminar la sesión con 2 terminales en ejecución?",
         message: "Comandos aún en ejecución: x, y. Eliminar estas sesiones cerrará sus terminales y finalizará los comandos.",
         confirm: "Eliminar"
     ))
-    let clear = ask(.owners([.session("s")]), [process("a", ["vite"])], kind: .clear)
+    let clear = ask(.owners([.session(SessionKey(thisMac: "s"))]), [process("a", ["vite"])], kind: .clear)
     #expect(clear == Question(
         title: "¿Eliminar las sesiones archivadas con una terminal en ejecución?",
         message: "Aún se está ejecutando un comando: vite. Eliminar estas sesiones cerrará sus terminales y finalizará el comando.",
         confirm: "Eliminar todas"
     ))
-    let clearNone = ask(.owners([.session("s")]), [], kind: .clear, error: "x")
+    let clearNone = ask(.owners([.session(SessionKey(thisMac: "s"))]), [], kind: .clear, error: "x")
     #expect(clearNone.title == "¿Eliminar las sesiones archivadas?")
     #expect(clearNone.message == "No se pudieron verificar los comandos en ejecución. Eliminar estas sesiones cerrará sus terminales y puede finalizar comandos activos.")
-    let close = ask(.owner(.session("s")), [process("a", ["vite"])])
+    let close = ask(.owner(.session(SessionKey(thisMac: "s"))), [process("a", ["vite"])])
     #expect(close == Question(
         title: "¿Cerrar la terminal de la sesión con la terminal en ejecución «a»?",
         message: "Aún se está ejecutando un comando: vite. Cerrar su terminal finalizará el comando.",
         confirm: "Cerrar"
     ))
-    let closeMany = ask(.owner(.session("s")), [process("a", ["x"]), process("b", ["y"])])
+    let closeMany = ask(.owner(.session(SessionKey(thisMac: "s"))), [process("a", ["x"]), process("b", ["y"])])
     #expect(closeMany.title == "¿Cerrar las terminales de la sesión con 2 terminales en ejecución?")
     #expect(closeMany.message == "Comandos aún en ejecución: x, y. Cerrar sus terminales finalizará los comandos.")
-    let unverified = ask(.owner(.session("s")), [], error: "x")
+    let unverified = ask(.owner(.session(SessionKey(thisMac: "s"))), [], error: "x")
     #expect(unverified.title == "¿Cerrar la terminal de la sesión?")
     #expect(unverified.message == "No se pudieron verificar los comandos en ejecución. Cerrar sus terminales puede finalizar comandos activos.")
-    let archiveUnverified = ask(.owners([.session("s")]), [], kind: .archive, error: "x")
+    let archiveUnverified = ask(.owners([.session(SessionKey(thisMac: "s"))]), [], kind: .archive, error: "x")
     #expect(archiveUnverified.title == "¿Archivar la sesión?")
     #expect(archiveUnverified.message == "No se pudieron verificar los comandos en ejecución. Archivar esta sesión cerrará sus terminales y puede finalizar comandos activos.")
-    let deleteUnverified = ask(.owners([.session("s")]), [], kind: .delete, error: "x")
+    let deleteUnverified = ask(.owners([.session(SessionKey(thisMac: "s"))]), [], kind: .delete, error: "x")
     #expect(deleteUnverified.message == "No se pudieron verificar los comandos en ejecución. Eliminar esta sesión cerrará sus terminales y puede finalizar comandos activos.")
     // the one of the plurals the owners' sentences use
     #expect(Copy.terminalConfirmTerminals(count: 1, bundle: b, locale: l) == "su terminal")

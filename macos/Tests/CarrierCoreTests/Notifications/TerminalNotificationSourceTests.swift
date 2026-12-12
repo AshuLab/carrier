@@ -57,6 +57,6 @@ private func source(_ clock: TestClock = TestClock(), language: (bundle: Bundle,
 }
 
 @Test func aSessionOrAnEpicTerminalIsToldToo() {
-    let session = TerminalOwner.session("s1")
+    let session = TerminalOwner.session(SessionKey(thisMac: "s1"))
     #expect(source().observe(input("done", owner: session)).events.map(\.subject) == [.terminal(owner: session, pane: pane)])
 }

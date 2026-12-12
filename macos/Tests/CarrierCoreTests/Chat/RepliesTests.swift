@@ -187,11 +187,6 @@ private func epicJSON(_ extra: String) -> String {
 }
 
 @Test func theTextsNodeSendsDecodeTheirCodeAndParamsAndAGoldenWrittenBeforeTheCodesStillDecodes() throws {
-    let check: DoctorCheck = try decode(#"{"name":"x","status":"fail","detail":"d","detailCode":"doctor.mintFailed","detailParams":{"error":"d","n":2},"fix":"f","fixCode":"doctor.fix.skill","fixParams":{"skill":"s"}}"#)
-    #expect(check.detailCode == "doctor.mintFailed" && check.detailParams == ["error": "d", "n": 2] && check.fixCode == "doctor.fix.skill" && check.fixParams == ["skill": "s"])
-    let oldCheck: DoctorCheck = try decode(#"{"name":"x","status":"fail","detail":"d","fix":"f"}"#)
-    #expect(oldCheck.detailCode == nil && oldCheck.detailParams == nil && oldCheck.fixCode == nil && oldCheck.detail == "d")
-
     let notice: ChatEvent = try decode(#"{"id":1,"at":0,"kind":"notice","text":"t","code":"session.notice.actionWentOn","params":{"reason":"r"}}"#)
     #expect(notice.code == "session.notice.actionWentOn" && notice.params == ["reason": "r"])
     let oldNotice: ChatEvent = try decode(#"{"id":1,"at":0,"kind":"notice","text":"t"}"#)
@@ -214,7 +209,7 @@ private func epicJSON(_ extra: String) -> String {
 
     let skipped: ProjectCleanup.Skipped = try decode(#"{"path":"/p","reason":"r","code":"worktree.uncommitted","params":{}}"#)
     #expect(skipped.code == "worktree.uncommitted")
-    #expect(try decode(#"{"path":"/p","reason":"r"}"# as String, as: ProjectCleanup.Skipped.self).code == nil)
+    #expect(throws: DecodingError.self) { try decode(#"{"path":"/p","reason":"r"}"# as String, as: ProjectCleanup.Skipped.self) }
 }
 
 // the golden the host's test checks its own `fork` reply against (src/chat/sessions.test.ts)

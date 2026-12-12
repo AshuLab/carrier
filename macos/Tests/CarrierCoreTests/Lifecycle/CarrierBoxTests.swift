@@ -12,7 +12,7 @@ private func load(_ name: String, _ change: (inout PanelSnapshot) -> Void = { _ 
 
 @Test func aRunningCarrierShowsUptimeNextCheckAndIntake() throws {
     let box = carrierBox(try load("snapshot.json") { $0.problem = nil; $0.paused = false }, bundle: english.bundle, locale: english.locale)
-    #expect(box.title == "Carrier running")
+    #expect(box.title == "Fleet running")
     #expect(box.uptime == "up 1m")
     #expect(box.problem == nil)
     #expect(box.rows.first == .init(label: "Next check", value: "in 1m"))
@@ -73,7 +73,7 @@ private func load(_ name: String, _ change: (inout PanelSnapshot) -> Void = { _ 
 
 @Test func theCarrierBoxSaysItsWordsInSpanish() throws {
     let box = carrierBox(try load("snapshot.json"), bundle: spanish.bundle, locale: spanish.locale)
-    #expect(box.title == "Carrier en marcha")
+    #expect(box.title == "Fleet en marcha")
     #expect(box.rows[0].label == "Próxima revisión")
     #expect(box.rows[1] == .init(label: "Límite de uso de GitHub (perfil orchestrator)", value: "4.812 / 5.000 · se restablece en 30s"))
     #expect(box.intake.value == "En pausa" && box.intake.actionTitle == "Reanudar")

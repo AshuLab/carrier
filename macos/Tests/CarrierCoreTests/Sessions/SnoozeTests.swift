@@ -74,36 +74,55 @@ private func row(
 
 // MARK: what is kept
 
+private func key(_ id: String) -> SessionKey { SessionKey(thisMac: id) }
+
 @Test func theStoredSnoozesRoundTripAndTolerateJunk() {
-    let snoozes = ["b": date(2027, 1, 22, 9, 0), "a": date(2027, 1, 21, 20, 0)]
+    let snoozes = [key("b"): date(2027, 1, 22, 9, 0), SessionKey(host: "h", id: "a"): date(2027, 1, 21, 20, 0)]
     let stored = storedSnoozes(snoozes)
-    #expect(stored.hasPrefix("a="), "sorted by id so the same snoozes are the same string")
+    #expect(stored.hasPrefix("h/a="), "sorted by key so the same snoozes are the same string")
     #expect(snoozedUntil(stored) == snoozes)
     #expect(snoozedUntil("").isEmpty)
-    #expect(snoozedUntil("nonsense,x=,=5,ok=100") == ["ok": Date(timeIntervalSince1970: 100)])
+    #expect(snoozedUntil("nonsense,x=,=5,ok=100") == [key("ok"): Date(timeIntervalSince1970: 100)])
+}
+
+@Test func aSnoozeStoredBeforeSessionsHadAHostIsThisMacsAndTheTwoHostsDoNotShareOne() {
+    #expect(snoozedUntil("a=100,h/a=200") == [key("a"): Date(timeIntervalSince1970: 100), SessionKey(host: "h", id: "a"): Date(timeIntervalSince1970: 200)])
+    #expect(storedSnoozes(snoozedUntil("a=100")) == "this-mac/a=100", "written back in the new form")
 }
 
 @Test func aHandEditedValueThatIsNotATimeIsSkippedAndNeverTrapsOnTheWriteBack() {
     // `inf`, `nan` and a number too big for an Int read as numbers: writing them back would trap
     let parsed = snoozedUntil("a=inf,b=nan,c=1e30,d=-inf,ok=100")
-    #expect(parsed == ["ok": Date(timeIntervalSince1970: 100)])
-    #expect(storedSnoozes(parsed) == "ok=100")
+    #expect(parsed == [key("ok"): Date(timeIntervalSince1970: 100)])
+    #expect(storedSnoozes(parsed) == "this-mac/ok=100")
 }
 
 @Test func aSnoozeEndsAtItsTime() {
-    let held = activeSnoozes(["a": now.addingTimeInterval(60), "b": now.addingTimeInterval(-1), "c": now], rows: [row("a"), row("b"), row("c")], now: now)
-    #expect(Set(held.keys) == ["a"])
+    let held = activeSnoozes([key("a"): now.addingTimeInterval(60), key("b"): now.addingTimeInterval(-1), key("c"): now], rows: [row("a"), row("b"), row("c")], now: now)
+    #expect(Set(held.keys) == [key("a")])
 }
 
 @Test func aSnoozeEndsWhenItsSessionWorksWaitsOrIsArchived() {
     let later = now.addingTimeInterval(3600)
-    let snoozes = ["idle": later, "working": later, "waiting": later, "archived": later]
+    let snoozes = [key("idle"): later, key("working"): later, key("waiting"): later, key("archived"): later]
     let rows = [row("idle"), row("working", state: .working), row("waiting", state: .waiting), row("archived", archived: true)]
-    #expect(Set(activeSnoozes(snoozes, rows: rows, now: now).keys) == ["idle"])
+    #expect(Set(activeSnoozes(snoozes, rows: rows, now: now).keys) == [key("idle")])
 }
 
 @Test func aSnoozeOfASessionTheListDoesNotHaveYetIsKept() {
-    #expect(activeSnoozes(["unknown": now.addingTimeInterval(60)], rows: [], now: now).keys.contains("unknown"))
+    #expect(activeSnoozes([key("unknown"): now.addingTimeInterval(60)], rows: [], now: now).keys.contains(key("unknown")))
+}
+
+@Test func aSnoozeBelongsToTheSessionOfItsHostWhenTwoHostsShareAnId() {
+    let later = now.addingTimeInterval(3600)
+    var other = row("a")
+    other.host = "h"
+    // the list is of host `h`: This Mac's `a`, which it does not list, keeps its snooze, and `h`'s `a` is snoozed until its own time
+    let held = activeSnoozes([key("a"): later, SessionKey(host: "h", id: "a"): later], rows: [other], now: now)
+    #expect(Set(held.keys) == [key("a"), SessionKey(host: "h", id: "a")])
+    var working = other
+    working.state = .working
+    #expect(Set(activeSnoozes([key("a"): later, SessionKey(host: "h", id: "a"): later], rows: [working], now: now).keys) == [key("a")])
 }
 
 // MARK: who can be snoozed

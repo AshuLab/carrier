@@ -2,7 +2,7 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// An open session's conversation: the feed of the person's messages and the agent's, newest at the bottom. It polls the chat host
+/// An open session's conversation: the feed of the person's messages and the agent's, newest at the bottom. It polls the sessions service
 /// while it is on screen: the task ends, and with it the polling, when the person selects something else.
 struct ConversationView: View {
     /// The smoke check reports how the feed is laid out from these.
@@ -38,8 +38,8 @@ struct ConversationView: View {
     private let draft: NewSessionModel?
     /// Told with the plan the host gave back when a preparation was cancelled, so the app can show the draft with it.
     private let cancelled: (SessionPlan) -> Void
-    /// Told the id of the session a fork of this one made.
-    private let forked: (String) -> Void
+    /// Told the key of the session a fork of this one made (on the same host).
+    private let forked: (SessionKey) -> Void
     /// The last shortcut that asked something of the conversation (focus the box, the latest message, fold the tools, copy the answer).
     private let request: ConversationRequest?
     /// The subagent views open over the conversation, the window's (`WindowShell.subagents`): the last one is shown. The header says of it
@@ -51,8 +51,8 @@ struct ConversationView: View {
     @Binding private var processes: ProcessesCard?
 
     init(
-        sessionId: String, draft: NewSessionModel? = nil, request: ConversationRequest? = nil, subagents: Binding<[String]> = .constant([]),
-        header: Binding<SubagentHeader?> = .constant(nil), subagentsList: Binding<SubagentsList> = .constant(.empty), processes: Binding<ProcessesCard?> = .constant(nil), forked: @escaping (String) -> Void = { _ in }, cancelled: @escaping (SessionPlan) -> Void = { _ in }
+        key: SessionKey, draft: NewSessionModel? = nil, request: ConversationRequest? = nil, subagents: Binding<[String]> = .constant([]),
+        header: Binding<SubagentHeader?> = .constant(nil), subagentsList: Binding<SubagentsList> = .constant(.empty), processes: Binding<ProcessesCard?> = .constant(nil), forked: @escaping (SessionKey) -> Void = { _ in }, cancelled: @escaping (SessionPlan) -> Void = { _ in }
     ) {
         self.draft = draft
         self.request = request
@@ -64,8 +64,10 @@ struct ConversationView: View {
         self.forked = forked
         // a model made at every pass over the parent's body is wasted work: the events count them
         Signposts.render.emitEvent("ConversationModel init")
-        let model = ConversationModel(host: SocketChatHost(), sessionId: sessionId, memory: .userDefaults, offers: .shared)
-        model.onQuotaError = { AppUsage.refresher.limitHit() }
+        let model = ConversationModel(hosts: { HostConnections.shared.client(for: $0) }, key: key, memory: .userDefaults, offers: .shared)
+        // the quota that ran out is the session's host's: that host's usage is asked again, This Mac's included
+        let usage = HostConnections.shared.connection(for: key.host)?.usage
+        model.onQuotaError = { if let usage { Task { await usage.load(refresh: true) } } }
         _model = State(initialValue: model)
     }
 
@@ -91,8 +93,9 @@ struct ConversationView: View {
                     .background(Color.themeWindow)
                 }
             }
-            .environment(\.feedActions, FeedActions(model: model, opens: forked))
+            .environment(\.feedActions, FeedActions(model: model, opens: { forked(SessionKey(host: model.key.host, id: $0)) }))
             .environment(\.workingFolder, model.folder)
+            .environment(\.workingHost, model.key.host)
             .onChange(of: subagents, initial: true) { before, stack in
                 model.show(subagent: stack.last)
                 if stack.isEmpty == false {
@@ -118,21 +121,14 @@ struct ConversationView: View {
                             Task {
                                 let fork = model.preparingFork
                                 if let plan = await model.cancelPreparation() {
-                                    actions.changed()
+                                    actions.changed(model.key)
                                     cancelled(plan)
                                 } else if fork, model.preparationRefusal == nil {
-                                    await actions.deletedByHost(model.sessionId)
+                                    await actions.deletedByHost(model.key)
                                 }
                             }
                         })
                         .transition(.opacity.combined(with: .scale(scale: 0.98, anchor: .top)))
-                    }
-                    if let note = draft?.watchNotes[model.sessionId] {
-                        if note.failed {
-                            ProblemLine(text: note.text, size: 11).textSelection(.enabled)
-                        } else {
-                            Label(note.text, icon: .eye).scaledFont(11).foregroundStyle(.secondary).textSelection(.enabled)
-                        }
                     }
                     let open = openOutcome(model.rows)
                     let (feed, closing) = shown
@@ -149,7 +145,7 @@ struct ConversationView: View {
                     let forks = model.offeredForks
                     ForEach(feed) { row in
                         FeedRowView(
-                            row: row, time: model.times[row.id], summary: closing[row.id], pinned: row.id == pinnedAnswer, flipped: $flipped, agent: agents[row.id] ?? model.agent, commands: model.shownCommands, offersWayOut: row.id == open && model.refusedText == nil,
+                            row: row, time: model.times[row.id], summary: closing[row.id], pinned: row.id == pinnedAnswer, flipped: $flipped, agent: agents[row.id] ?? model.agent, host: model.key.host, commands: model.shownCommands, offersWayOut: row.id == open && model.refusedText == nil,
                             work: WorkState(live: row.id == working, waiting: waiting, since: began), forkAt: forks[row.id],
                             // the message just sent has its tags before the host's event comes with them
                             mention: model.mentions[row.id] ?? (row.id == "outgoing" || row.id == "first-message" ? RowMention(references: model.sentTags) : nil)
@@ -225,8 +221,8 @@ struct ConversationView: View {
         .scaledFont(13)
         .task {
             model.onForked = { id in
-                actions.changed()
-                forked(id)
+                actions.changed(model.key)
+                forked(SessionKey(host: model.key.host, id: id))
             }
             if let first = draft?.takeFirstMessage(of: model.sessionId) { model.show(firstMessage: first) }
             await model.run()
@@ -272,7 +268,7 @@ struct ConversationView: View {
     private var archivedBox: some View {
         VStack(alignment: .leading, spacing: Tokens.Space.s8) {
             // two lines at most: with no limit this detail made the whole window lay out taller than it is, the notice below its edge
-            ArchivedSessionNotice(resume: { Task { if let refusal = await actions.restore(model.sessionId) { tell(refusal) } } })
+            ArchivedSessionNotice(resume: { Task { if let refusal = await actions.restore(model.key) { tell(refusal) } } })
             // an archived session can still be forked, and has no box under which to say why it was not
             if let refusal = model.refusal { ProblemNotice(text: refusal.shown()) }
         }

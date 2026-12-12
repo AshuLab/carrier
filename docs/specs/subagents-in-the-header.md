@@ -51,7 +51,7 @@ Tapping a row opens the subagent view, as the row of the conversation did, and t
 
 ## Decisions
 
-The host change is in the `task` case of `boundEvent` (`src/chat/transcript.ts`): `summary` is cleaned and cut at `chatCaps.message`, like an assistant message, and the adapter's `task()` (`src/chat/claude.ts`) reads `m.summary` for `completed`, `failed` and `stopped`. The event is stored as JSON, so there is no migration. The Swift `ChatEvent` gets `summary: String?`, and `Subagent` keeps it as `report`.
+The host change is in the `task` case of `boundEvent` (`src/sessions/transcript.ts`): `summary` is cleaned and cut at `chatCaps.message`, like an assistant message, and the adapter's `task()` (`src/sessions/claude.ts`) reads `m.summary` for `completed`, `failed` and `stopped`. The event is stored as JSON, so there is no migration. The Swift `ChatEvent` gets `summary: String?`, and `Subagent` keeps it as `report`.
 
 The model that builds the list lives in `CarrierCore/Chat` with no SwiftUI (`subagentsList(in:scope:)`): a subagent is the main agent's when it is in a `ToolGroup` of `chatFeed` and a subagent's when its `parentCallId` is that subagent's call (one whose launcher the events do not show is the main agent's); the list is in start order, split into the running ones and the finished ones, the last to end first, with the counts of the segment (`BackgroundCounts`).
 

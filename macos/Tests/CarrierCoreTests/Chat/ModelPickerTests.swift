@@ -6,7 +6,7 @@ import Testing
 
 private func reply(_ accounts: [(String, String, String)]) throws -> HostProviders {
     let rows = accounts.map { #"{"name":"\#($0.0)","harness":"\#($0.1)","found":true,"state":"\#($0.2)"}"# }.joined(separator: ",")
-    return try JSONDecoder().decode(HostProviders.self, from: Data(#"{"accounts":[\#(rows)],"unadded":[],"servers":[]}"#.utf8))
+    return try JSONDecoder().decode(HostProviders.self, from: Data(#"{"fileExists":true,"accounts":[\#(rows)],"unadded":[],"servers":[]}"#.utf8))
 }
 
 private let icons = ["pro": "claude", "teams": "claude", "codex": "codex", "agy": "antigravity"]
@@ -46,25 +46,12 @@ private let icons = ["pro": "claude", "teams": "claude", "codex": "codex", "agy"
     #expect(chatAgent(forHarness: "agy", among: agents) == nil)
 }
 
-@Test func agyModelsAreTheLinesWithAnIdAndALabelAfterTheFetchingLine() {
-    let output = "Fetching available models...\ngemini-4-argon-high\tGemini 4 Argon (High)\nclaude-opus-5-5-low\tClaude Opus 5.5 (Low)\n\n"
-    #expect(parseAgyModels(output) == [
-        ModelOption(id: "gemini-4-argon-high", label: "Gemini 4 Argon (High)", detail: nil),
-        ModelOption(id: "claude-opus-5-5-low", label: "Claude Opus 5.5 (Low)", detail: nil),
-    ])
-    #expect(parseAgyModels("").isEmpty && parseAgyModels("error: not logged in\n").isEmpty)
-}
-
 @Test func antigravityModelsAreListedByFamilyAndTheLevelChoosesTheId() {
-    let models = parseAgyModels("""
-    Fetching available models...
-    gemini-4-argon-high\tGemini 4 Argon (High)
-    gemini-4-argon-low\tGemini 4 Argon (Low)
-    gemini-4-argon-medium\tGemini 4 Argon (Medium)
-    gemini-4-hydrogen-xhigh\tGemini 4 Hydrogen (XHigh)
-    gpt-oss-120b-medium\tGPT-OSS 120B (Medium)
-    plain\tPlain
-    """)
+    // the models as the host listed them (the host parses `agy models`: src/sessions/harness-models.test.ts)
+    let models = [
+        ("gemini-4-argon-high", "Gemini 4 Argon (High)"), ("gemini-4-argon-low", "Gemini 4 Argon (Low)"), ("gemini-4-argon-medium", "Gemini 4 Argon (Medium)"),
+        ("gemini-4-hydrogen-xhigh", "Gemini 4 Hydrogen (XHigh)"), ("gpt-oss-120b-medium", "GPT-OSS 120B (Medium)"), ("plain", "Plain"),
+    ].map { ModelOption(id: $0.0, label: $0.1) }
     let families = agyFamilies(models)
     #expect(families.map(\.id) == ["gemini-4-argon", "gemini-4-hydrogen", "gpt-oss-120b", "plain"])
     #expect(families.map(\.label) == ["Gemini 4 Argon", "Gemini 4 Hydrogen", "GPT-OSS 120B", "Plain"])

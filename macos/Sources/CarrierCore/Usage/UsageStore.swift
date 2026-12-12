@@ -27,11 +27,22 @@ import Observation
     /// The providers whose accounts are shown under their row.
     public var expandedProviders: Set<String> = []
 
-    @ObservationIgnored private let host: ChatHost
+    @ObservationIgnored private let host: SessionsHost
     /// Counts the asks, so an answer to a filter that has since changed does not replace a newer one.
     @ObservationIgnored private var asked = 0
 
-    public init(host: ChatHost) { self.host = host }
+    public init(host: SessionsHost) { self.host = host }
+
+    /// The host has another address: what it answered before was another machine's, so it is dropped and an ask still on its way is ignored.
+    func forget() {
+        asked += 1
+        snapshot = nil
+        quotas = []
+        error = nil
+        loadedAt = nil
+        isLoading = false
+        isRefreshing = false
+    }
 
     /// Any of the filters that narrow the history is on, so an empty chart can say it is the filters and offer to clear them.
     public var hasActiveFilters: Bool { providerFilter != .all || accountFilter != nil || sourceFilter != .all || searchText.trimmingCharacters(in: .whitespaces).isEmpty == false }
@@ -75,10 +86,6 @@ import Observation
         defer { if mine == asked { isLoading = false; isRefreshing = false } }
         var query = UsageQuery(refresh: refresh, days: days, provider: providerFilter, source: sourceFilter, search: searchText, account: accountFilter)
         do {
-            guard try await host.capabilities().contains(.usage) else {
-                if mine == asked { error = .usageNeedsNewerHost }
-                return
-            }
             // the host filters the quotas by provider and account too: with one on, the quotas of all are asked apart (the refresh goes with them)
             var all: [UsageQuota]?
             if providerFilter != .all || accountFilter != nil {
@@ -107,7 +114,6 @@ import Observation
     /// Prices a model by the person's rule and asks again, so the cost on the page follows. Returns why it did not, in words; nil when it did.
     public func override(_ override: UsageOverride, bundle: Bundle? = nil, locale: Locale = .current) async -> String? {
         do {
-            guard try await host.capabilities().contains(.usageOverride) else { return Refusal.usageNeedsNewerHost.shown(bundle: bundle, locale: locale) }
             try await host.usageOverride(override)
         } catch {
             return ConversationModel.refusal(error).shown(bundle: bundle, locale: locale)

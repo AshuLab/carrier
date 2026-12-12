@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm';
-import type { ChatDb } from '../chat/db.ts';
-import { usagePriceOverrides } from '../chat/schema.ts';
+import type { SessionsDb } from '../sessions/db.ts';
+import { usagePriceOverrides } from '../sessions/schema.ts';
 import type { TextParams } from '../orchestration/text-params.ts';
 import { litellmPrices } from './prices.generated.ts';
 
@@ -81,8 +81,8 @@ export type OverrideRequest =
 
 const validRate = (value: number | undefined) => value === undefined || (Number.isFinite(value) && value >= 0);
 
-/** The overrides saved in `chat.db`; `set` validates before it writes, so the table never holds a rate the pricing cannot use. */
-export function createPriceOverrides(db: ChatDb, now: () => number) {
+/** The overrides saved in `sessions.db`; `set` validates before it writes, so the table never holds a rate the pricing cannot use. */
+export function createPriceOverrides(db: SessionsDb, now: () => number) {
   return {
     list: (): Map<string, PriceOverride> => new Map(db.select().from(usagePriceOverrides).all().map((row) => [row.model, row])),
     set(request: OverrideRequest): void {

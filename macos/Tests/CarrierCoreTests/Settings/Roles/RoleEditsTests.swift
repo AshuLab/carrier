@@ -60,7 +60,7 @@ private actor Sent {
 
 @Test func theOfferCountsTheExtraReviewersOfThePage() throws {
     let config = #"{"profiles": {}, "agents": {"author": {"profile": "a", "provider": "claude", "model": "m"}, "extraReviewers": {"a": {"type": "ux", "name": "A", "profile": "a", "provider": "claude", "model": "m"}, "b": {"type": "ux", "name": "B", "profile": "a", "provider": "claude", "model": "m"}}}}"#
-    let page = try #require(rolesPage(config: Data(config.utf8), providers: nil, bots: ForgeBots(names: [], note: nil)))
+    let page = try rolesPage(config: settings(config), accounts: defaultAccounts, bots: ForgeBots(names: [], note: nil))
     #expect(ExtraReviewerOffer(page: page) == ExtraReviewerOffer(count: 2))
 }
 
@@ -85,12 +85,6 @@ private actor Sent {
     // `/` and `$` are the engine's to drop (one name for `init`, `carrier config` and the app), and `none` on a publish stage is the engine's word too
     #expect(RoleSlot.reviewer.skill(.review, typed: " /solve:code-review ") == .skills(role: .reviewer, [.review: "/solve:code-review"]))
     #expect(RoleSlot.reviewer.skill(.publish, typed: "none") == .skills(role: .reviewer, [.publish: "none"]))
-}
-
-@Test func aSkillRequestNeedsTheSkillsCapabilityARoleOneTheHostsEngineConfigAndAnExtraReviewersOtherOneTheHostsExtraReviewersOne() {
-    #expect(RoleSlot.author.skill(.ship, typed: "x").capability == .skills && reviewer.skill(.review, typed: "x").capability == .skills)
-    #expect(RoleSlot.author.persona(name: "n", prompt: nil).capability == .engineConfig && RoleSlot.reviewer.edit([.gh]).capability == .engineConfig)
-    #expect(reviewer.persona(name: "n", prompt: nil).capability == .extraReviewers && reviewer.edit([.gh]).capability == .extraReviewers)
 }
 
 @Test func aPublishSkillThatIsNullIsTypedAsNoneAndTheOthersAsTheirName() {

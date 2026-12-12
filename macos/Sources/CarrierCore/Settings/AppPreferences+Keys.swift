@@ -38,11 +38,6 @@ extension AppPreferences {
     public static let outputLengthKey = Preference.chatOutputLength.name
     public static let confirmDeleteKey = Preference.chatConfirmDelete.name
     public static let showsReasoningKey = Preference.chatShowReasoning.name
-    public static let newSessionAgentKey = Preference.chatNewSessionAgent.name
-    public static let newSessionModelKey = Preference.chatNewSessionModel.name
-    public static let newSessionEffortKey = Preference.chatNewSessionEffort.name
-    public static let newSessionAccessKey = Preference.chatNewSessionAccess.name
-    public static let workInKey = Preference.chatNewSessionWorkIn.name
     public static let dictationEnabledKey = Preference.dictationEnabled.name
     public static let dictationCleanupEnabledKey = Preference.dictationCleanupEnabled.name
     public static let dictationCleanupServerKey = Preference.dictationCleanupServer.name
@@ -123,7 +118,6 @@ extension AppPreferences {
     public static let defaultDiffStyle = Preference.chatDiffStyle.defaultValue
     public static let defaultOutputLength = OutputLength(rawValue: Preference.chatOutputLength.defaultValue) ?? .short
     public static let defaultConfirmDelete = Preference.chatConfirmDelete.defaultValue
-    public static let defaultWorkIn = Preference.chatNewSessionWorkIn.defaultValue
     public static let defaultShowsReasoning = Preference.chatShowReasoning.defaultValue
     public static let defaultDictationEnabled = Preference.dictationEnabled.defaultValue
     public static let defaultDictationGlobal = Preference.dictationGlobal.defaultValue

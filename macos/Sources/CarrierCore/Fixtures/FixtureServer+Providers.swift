@@ -1,7 +1,7 @@
 import Foundation
 
 // The five requests that write `providers.json`, as the fixture host answers them under `--fixture` (docs/specs/macos-app-as-the-base-for-a-web-front-end.md, section 6):
-// they change the file of the scratch Carrier folder and answer `{ saved, engine }` with the refusals of the real host (src/chat/providers-edit.ts), so the Providers page works as it does
+// they change the file of the scratch Carrier folder and answer `{ saved, engine }` with the refusals of the real host (src/sessions/providers-edit.ts), so the Providers page works as it does
 // against it. The fixture's engine always applies the file. This is the only Swift code that writes a `providers.json`.
 
 enum ProvidersFileError: Error, Equatable {
@@ -10,7 +10,7 @@ enum ProvidersFileError: Error, Equatable {
     case taken(String)
     case missing(String)
     /// The account is named by a role, a repo override, a failover list or a chat agent, so it stays.
-    case inUse(String, [AccountUse])
+    case inUse(String, [String])
     /// The words of what the host would refuse, and the key they are about (the host's `config.problem` path).
     case invalid(path: String, String)
 }
@@ -27,7 +27,7 @@ func fixtureProvidersRefusal(_ error: ProvidersFileError) -> Refusal {
     case .missing(let name):
         return Refusal(code: "account.missing", params: ["name": .string(name)], text: "There is no account named \(name) in providers.json.")
     case .inUse(let name, let uses):
-        let who = uses.map { $0.text(bundle: Copy.bundle("en"), locale: Locale(identifier: "en_US")) }.joined(separator: ", ")
+        let who = uses.joined(separator: ", ")
         return Refusal(code: "account.inUse", params: ["name": .string(name), "uses": .string(who)], text: "\(name) is used by \(who), so it stays. Point those at another account first.")
     case .invalid(let path, let words):
         return Refusal(code: "config.problem", params: ["path": .string(path), "problem": "custom"], text: words)
@@ -40,12 +40,12 @@ enum FixtureProvidersAnswer {
     case refused(Refusal)
 }
 
-func fixtureProvidersChange(_ request: [String: Any], home: String) -> FixtureProvidersAnswer {
+func fixtureProvidersChange(_ request: [String: Any], home: String, uses allUses: [String: [String]]) -> FixtureProvidersAnswer {
     let places = CarrierPlaces(folder: home)
     func accountMap(_ value: Any?) -> [String: String] { value as? [String: String] ?? [:] }
     do {
         var file: [String: Any] = [:]
-        if let current = try ProvidersFile(folder: home).read() {
+        if let current = try? Data(contentsOf: URL(fileURLWithPath: places.providers)) {
             guard let object = (try? JSONSerialization.jsonObject(with: current)) as? [String: Any] else { throw ProvidersFileError.notAnObject }
             file = object
         }
@@ -77,13 +77,13 @@ func fixtureProvidersChange(_ request: [String: Any], home: String) -> FixturePr
             let name = request["name"] as? String ?? ""
             guard var account = providers[name] as? [String: Any] else { throw ProvidersFileError.missing(name) }
             for (key, value) in request["changes"] as? [String: Any] ?? [:] { account[key] = value is NSNull ? nil : value }
-            let problems = draftProblems(AccountDraft(account: account), harness: account["harness"] as? String ?? "")
+            let problems = draftProblems(fixtureDraft(account), harness: account["harness"] as? String ?? "")
             if let field = AccountDraft.fields.first(where: { problems[$0] != nil }) { throw ProvidersFileError.invalid(path: "providers.\(name).\(field)", problems[field] ?? "") }
             providers[name] = account
         case "removeAccount":
             let name = request["name"] as? String ?? ""
             guard providers[name] != nil else { throw ProvidersFileError.missing(name) }
-            let uses = accountUses(config: try? Data(contentsOf: URL(fileURLWithPath: places.engineConfig)), chat: try? Data(contentsOf: URL(fileURLWithPath: places.chatConfig)))[name] ?? []
+            let uses = allUses[name] ?? []
             guard uses.isEmpty else { throw ProvidersFileError.inUse(name, uses) }
             providers[name] = nil
         case "setTextGenerator":
@@ -117,4 +117,20 @@ func fixtureProvidersChange(_ request: [String: Any], home: String) -> FixturePr
     } catch {
         return .refused(Refusal(code: "request.internal", text: "internal error"))
     }
+}
+
+/// The editor's fields of an account object of the scratch `providers.json`, to check an edit with the rules the app checks while the person types.
+private func fixtureDraft(_ account: [String: Any]) -> AccountDraft {
+    var draft = AccountDraft()
+    draft.displayName = account["displayName"] as? String ?? ""
+    let identity = ProviderIdentity(icon: account["icon"] as? String, color: account["color"] as? String, label: account["label"] as? String)
+    draft.label = identity.label ?? ""
+    draft.icon = identity.icon
+    draft.color = identity.color
+    draft.command = account["command"] as? String ?? ""
+    draft.configDir = account["configDir"] as? String ?? ""
+    if let text = account["autoCompact"] as? String { draft.autoCompact = text } else if let number = account["autoCompact"] as? Int { draft.autoCompact = String(number) }
+    draft.launchArgs = (account["launchArgs"] as? [String] ?? []).joined(separator: "\n")
+    if let idleCompaction = account["idleCompaction"] as? Bool { draft.idle = idleCompaction ? .always : .never }
+    return draft
 }

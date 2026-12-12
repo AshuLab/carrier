@@ -45,7 +45,7 @@ func subagentsListRowKeepsOneHeightInEveryStateAndWidth(width: CGFloat) throws {
     #expect(worked == 60)
     var seen: [SubagentStatus] = []
     for end in states {
-        for (title, step) in [("Find the adapter", "src/chat/claude.ts"), (long, long)] {
+        for (title, step) in [("Find the adapter", "src/sessions/claude.ts"), (long, long)] {
             let item = subagent(end, title: title, step: step)
             seen.append(item.status)
             let row = SubagentsListRow(subagent: item, clock: Date(timeIntervalSince1970: 31), action: {})
@@ -62,10 +62,10 @@ func subagentsListRowKeepsOneHeightInEveryStateAndWidth(width: CGFloat) throws {
 @MainActor @Test func subagentsListRowDistinguishesStatesWithoutColourAlone() throws {
     // the clock is the end of the finished runs, so every row reads the same timer and what differs is the lead mark and the dimming
     let clock = Date(timeIntervalSince1970: 61)
-    let running = SubagentsListRow(subagent: subagent(nil, title: "Find adapter", step: "src/chat/claude.ts"), clock: clock, action: {})
-    let finished = SubagentsListRow(subagent: subagent("completed", title: "Find adapter", step: "src/chat/claude.ts"), clock: clock, action: {})
-    let failed = SubagentsListRow(subagent: subagent("failed", title: "Find adapter", step: "src/chat/claude.ts"), clock: clock, action: {})
-    let stopped = SubagentsListRow(subagent: subagent("stopped", title: "Find adapter", step: "src/chat/claude.ts"), clock: clock, action: {})
+    let running = SubagentsListRow(subagent: subagent(nil, title: "Find adapter", step: "src/sessions/claude.ts"), clock: clock, action: {})
+    let finished = SubagentsListRow(subagent: subagent("completed", title: "Find adapter", step: "src/sessions/claude.ts"), clock: clock, action: {})
+    let failed = SubagentsListRow(subagent: subagent("failed", title: "Find adapter", step: "src/sessions/claude.ts"), clock: clock, action: {})
+    let stopped = SubagentsListRow(subagent: subagent("stopped", title: "Find adapter", step: "src/sessions/claude.ts"), clock: clock, action: {})
 
     for dark in [false, true] {
         let runningShot = try render(running, width: 520, dark: dark)

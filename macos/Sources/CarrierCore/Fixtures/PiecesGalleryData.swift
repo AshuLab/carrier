@@ -13,6 +13,9 @@ public enum PiecesGalleryData {
     public static let number = 12
     public static let pullRequest = 1189
     public static let link = URL(string: "https://github.com/AshuLab/carrier/pull/1189")!
+    /// Names of hosts, the second one longer than a pill has room for.
+    public static let hostName = "Mac Studio"
+    public static let longHostName = "build-box-linux-runner-eu-west-3"
     public static let tools = ["claude", "codex", "antigravity"]
     /// A tool the app has no mark for: its first letter is drawn.
     public static let unknownTool = "unknown"

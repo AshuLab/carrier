@@ -5,12 +5,14 @@ import SwiftUI
 
 // The sidebar of the Settings window: its pages in groups, and what the search found when there is a query.
 
-/// The pages in groups, as the sidebar of System Settings lists its own: a colored tile with the page's symbol before its name.
+/// The pages in groups, as the sidebar of System Settings lists its own: a colored tile with the page's symbol before its name. A divider separates the
+/// server's side (the Server tile, Remote Hosts, Work and Automation) from this app's (ADR 0080).
 struct SettingsSidebar: View {
     let navigator: SettingsNavigator
     @Binding var query: String
     @ObservedObject private var setup = SetupController.shared
     @ObservedObject private var permissions = PermissionsStatus.shared
+    private let serverStatusModel = ServerStatusModel.shared
     // what hides the rows of Blocks and Command line from the search: read here so the list redraws when the buttons under it set them
     @AppStorage(Preference.terminalStyle) private var terminalStyle
     @AppStorage(Preference.terminalShellIntegration) private var terminalIntegration
@@ -39,12 +41,12 @@ struct SettingsSidebar: View {
 
     /// The providers, accounts and servers of this Mac, which the static index cannot know: the Providers page's own answer, when it has one.
     private var providersEntries: [SettingsEntry] {
-        guard case .reply(let reply) = AppHealth.providers.outcome, reply.problem == nil else { return [] }
-        return providersSearchEntries(providersPage(reply, config: currentConfig(), chat: try? currentChatConfig()))
+        guard case .reply(let reply) = ThisMacStores.providers.outcome, reply.problem == nil else { return [] }
+        return providersSearchEntries(providersPage(reply))
     }
 
     /// The extra reviewers of the file, by name, which the static index cannot know.
-    private var rolesEntries: [SettingsEntry] { currentConfig().map { rolesSearchEntries(config: $0) } ?? [] }
+    private var rolesEntries: [SettingsEntry] { EngineConfigStore.shared.file(host: HostConnections.shared.thisMac.id).map { rolesSearchEntries(config: $0) } ?? [] }
 
     /// What the search found, under the pages it is in; choosing one opens the page and shows the row.
     @ViewBuilder private var results: some View {
@@ -103,13 +105,37 @@ struct SettingsSidebar: View {
         return out
     }
 
-    private func rows(_ group: SettingsPage.Group) -> some View {
-        ForEach(SettingsPage.pages(in: group), id: \.self) { page in
-            Label { Text(page.title()) } icon: { SettingsTile(page: page) }.tag(page).help(page == .health ? AppHealth.doctor.state.healthRowHelp(detail: page.detail()) : page.detail())
-                // what Carrier is missing is fixed on these two pages: the sidebar says so, and the banner is on them alone; Health also counts the doctor's failed checks,
-                // as it ran when the window opened; Permissions counts what macOS has not allowed
-                .badge(page == .engine ? missing : page == .health ? AppHealth.doctor.state.healthBadge(missing: missing) : page == .permissions ? permissions.attention.count : 0)
+    @ViewBuilder private func rows(_ group: SettingsPage.Group) -> some View {
+        // the divider is the first row of the first group of the app's side: not a page, so it is not selectable and the arrow keys pass over it
+        if group == SettingsPage.Group.allCases.first(where: { !$0.isServerSide }) {
+            Divider().padding(.horizontal, Tokens.Space.s2).selectionDisabled().listRowSeparator(.hidden).accessibilityHidden(true)
         }
+        ForEach(SettingsPage.pages(in: group), id: \.self) { page in
+            if page == .server {
+                serverRow
+            } else {
+                row(page)
+            }
+        }
+    }
+
+    /// The server's row: first, with a bigger tile, and its state under the name. It is read when the window opens and when the app comes back to the front.
+    private var serverRow: some View {
+        let status = serverStatusModel.status
+        return ServerBlock(
+            title: SettingsPage.server.title(), detail: serverBlockLine(status, version: serverStatusModel.version), dot: serverTone(status).color
+        )
+        .tag(SettingsPage.server).help(SettingsPage.server.detail())
+            // what Carrier is missing is fixed on the Server page (Programs): the tile says so, as the badge of a row does
+            .badge(missing)
+        .task { await serverStatusModel.refresh() }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in Task { await serverStatusModel.refresh() } }
+    }
+
+    private func row(_ page: SettingsPage) -> some View {
+        Label { Text(page.title()) } icon: { SettingsTile(page: page) }.tag(page).help(page.detail())
+            // Permissions counts what macOS has not allowed
+            .badge(page == .permissions ? permissions.attention.count : 0)
     }
 
     private var missing: Int { readinessBanner(missing: setup.missing, detecting: setup.detecting).state == .missing ? 1 : 0 }
@@ -139,20 +165,21 @@ extension SettingsPage {
     /// The color of the page's tile in the sidebar.
     var tint: Color {
         switch self {
-        case .general, .engine, .keybindings: .gray
+        case .general, .keybindings: .gray
         case .providers: .purple
         case .appearance, .about: .blue
         case .notifications: .red
         case .dictation: .pink
         case .keepAwake: Color.yellow.mix(with: .orange, by: 0.3)
-        case .chat: .teal
+        case .chat, .servers: .teal
+        case .server: .accentColor
         case .sessions: .indigo
         case .projects: Color.mint.mix(with: .green, by: 0.25)
         case .sidebar: .cyan
         case .terminal: Color(Tokens.Tile.terminal)
         case .roles: .orange
         case .identities: .indigo
-        case .watching, .health: .green
+        case .watching: .green
         case .behavior: Color.brown.mix(with: .orange, by: 0.35)
         case .permissions: .orange
         }

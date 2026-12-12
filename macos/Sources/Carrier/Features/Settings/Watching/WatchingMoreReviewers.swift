@@ -36,8 +36,8 @@ struct RepoMoreReviewers: View {
     @State private var leaving: RepoExtraReviewers?
     /// Own list was chosen while Roles has no reviewer to copy: nothing is in the file yet
     @State private var starting = false
-    private let catalog = ModelCatalog.shared
-    private let providers = AppHealth.providers
+    private let catalog = ModelCatalog.thisMac
+    private let providers = ThisMacStores.providers
 
     /// What the screen shows: the file's state, or Own list while it waits for its first entry.
     private var shown: RepoExtraReviewers { starting && extras != .ownList ? .ownList : extras }

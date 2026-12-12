@@ -1,46 +1,15 @@
 import Foundation
 
 // The Roles page of Settings (docs/specs/agents-in-settings.md): the roles of `engine.json` (the three fixed ones and the extra reviewers) with their identity, provider, model,
-// effort, persona and failover steps, as plain values. This only reads; the file is never written from here.
+// effort, persona and failover steps, as plain values from what the server's engine runs on (`EngineSettings`). This only reads; the file is never written from here.
 
-/// The bots of the Agent Forge registry: names only, never a key.
+/// The bots of the host's Agent Forge registry (`listForgeAgents`): names only, never a key.
 public struct ForgeBots: Equatable {
     public var names: [String]
     /// The GitHub App id of each bot that has a valid one (digits only), by the bot's name: where its picture is (`forgeAvatarURL`).
     public var appIds: [String: String] = [:]
     /// said on the page when the list is empty because the registry is not there or does not read
     public var note: String?
-}
-
-/// Where Agent Forge keeps its registry: `$AGENT_FORGE_CONFIG`, else `agent-forge/agents.json` under `$XDG_CONFIG_HOME` or `~/.config`.
-/// (The engine's wizard also tries `./agents.json`; a Mac app has no working folder worth looking in.)
-public func forgeRegistryPath(environment: [String: String] = ProcessInfo.processInfo.environment, home: String = NSHomeDirectory()) -> String {
-    if let path = environment["AGENT_FORGE_CONFIG"], path.isEmpty == false { return path }
-    let config = environment["XDG_CONFIG_HOME"].flatMap { $0.isEmpty ? nil : $0 } ?? home + "/.config"
-    return config + "/agent-forge/agents.json"
-}
-
-/// The registry's bytes, read each time; nil when the file is not there or cannot be read.
-public func currentForgeRegistry(environment: [String: String] = ProcessInfo.processInfo.environment, home: String = NSHomeDirectory()) -> Data? {
-    try? Data(contentsOf: URL(fileURLWithPath: forgeRegistryPath(environment: environment, home: home)))
-}
-
-/// The names in `registry` (`{ "agents": [{ "name": … }] }`), as the engine's `readForgeAgents` reads them. No file, or one that is not a JSON
-/// object, gives no names and a note, not an error.
-public func forgeBots(registry: Data?, bundle: Bundle? = nil, locale: Locale = .current) -> ForgeBots {
-    guard let registry else {
-        return ForgeBots(names: [], note: Copy.rolesNoRegistry(bundle: bundle, locale: locale))
-    }
-    guard let file = (try? JSONSerialization.jsonObject(with: registry)) as? [String: Any] else {
-        return ForgeBots(names: [], note: Copy.rolesRegistryUnreadable(bundle: bundle, locale: locale))
-    }
-    let entries = file["agents"] as? [[String: Any]] ?? []
-    let names = entries.compactMap { $0["name"] as? String }
-    var appIds: [String: String] = [:]
-    for entry in entries {
-        if let name = entry["name"] as? String, let id = entry["appId"] as? String, isGitHubAppId(id) { appIds[name] = id }
-    }
-    return ForgeBots(names: names, appIds: appIds, note: nil)
 }
 
 /// A GitHub App id as the registry stores it: digits only, since it goes into a URL.
@@ -73,7 +42,7 @@ public enum RoleIdentity: Equatable {
 }
 
 /// One step of a role's failover: a provider and, optionally, a model and how hard it thinks (left out, the effort the role was running with).
-public struct FailoverStep: Equatable, Sendable {
+public struct FailoverStep: Equatable, Sendable, Decodable {
     public var provider: String
     public var model: String?
     public var effort: String?
@@ -208,60 +177,49 @@ public struct RolesPage: Equatable {
     public var leadRounds = 3
 }
 
-/// The page for `config`; nil when it is not a JSON object (the engine is not configured). `providers` is `providers.json`, nil when it is not there.
-/// `extraKeys` is the order of the extra reviewers when it is not the file's `agents.extraReviewers` (a repo's own map, merged in).
-public func rolesPage(config: Data, providers: Data?, bots: ForgeBots, extraKeys: [String]? = nil, bundle: Bundle? = nil, locale: Locale = .current) -> RolesPage? {
-    guard let file = (try? JSONSerialization.jsonObject(with: config)) as? [String: Any] else { return nil }
-    let roles = file["agents"] as? [String: Any] ?? [:]
-    let profiles = file["profiles"] as? [String: Any] ?? [:]
-    let lists = (file["failover"] as? [String: Any])?["roles"] as? [String: Any] ?? [:]
-    let accounts = declaredAccounts(providersJSON: providers)
-    func profile(_ name: String?) -> [String: Any]? { name.flatMap { profiles[$0] as? [String: Any] } }
+/// The page for `config`, what the server runs on. `accounts` are the host's accounts of `providers.json` (`declaredAccounts`).
+public func rolesPage(config file: EngineSettings, accounts: [String], bots: ForgeBots, bundle: Bundle? = nil, locale: Locale = .current) -> RolesPage {
+    let roles = file.agents
+    let lists = file.failover.roles
+    func profile(_ name: String?) -> EngineSettings.Profile? { name.flatMap { file.profiles[$0] } }
 
-    func steps(_ list: Any?) -> [FailoverStep] {
-        (list as? [[String: Any]] ?? []).compactMap { step in
-            (step["provider"] as? String).map { FailoverStep(provider: $0, model: step["model"] as? String, effort: step["effort"] as? String) }
-        }
-    }
     func identity(_ fields: RoleFields) -> RoleIdentity {
         guard let name = fields.profile else { return .unset }
-        switch (profile(name)?["kind"] as? String, profile(name)?["agent"] as? String) {
+        switch (profile(name)?.kind, profile(name)?.agent) {
         case ("gh", _): return .gh
         case ("forge", let agent?) where bots.names.contains(agent): return .forge(agent)
         default: return .missing
         }
     }
-    func row(_ slot: RoleSlot, entry: Any?, steps: [FailoverStep], ownSteps: Bool = true, off: Bool = false) -> RoleRow {
+    func row(_ slot: RoleSlot, entry: EngineSettings.Agent?, steps: [FailoverStep], ownSteps: Bool = true, off: Bool = false) -> RoleRow {
         let fields = roleFields(entry)
-        let extra = entry as? [String: Any]
         return RoleRow(
-            slot: slot, name: slot.isExtra ? extra?["name"] as? String : nil, type: slot.isExtra ? extra?["type"] as? String : nil, what: slot.purpose(bundle: bundle, locale: locale), fields: fields, identity: identity(fields),
+            slot: slot, name: slot.isExtra ? entry?.name : nil, type: slot.isExtra ? entry?.type : nil, what: slot.purpose(bundle: bundle, locale: locale), fields: fields, identity: identity(fields),
             providerMissing: fields.provider.map { accounts.contains($0) == false } ?? false, steps: steps, ownSteps: ownSteps, off: off,
-            skills: roleSkills(file: file, slot: slot, entry: extra)
+            skills: roleSkills(file: file, slot: slot, entry: entry)
         )
     }
-    let reviewerSteps = steps(lists[AgentRole.reviewer.rawValue])
+    let reviewerSteps = lists.reviewer ?? []
     func fixed(_ role: AgentRole) -> RoleRow {
+        let own: [FailoverStep]? = switch role {
+        case .author: lists.author
+        case .reviewer: lists.reviewer
+        case .leadReviewer: lists.leadReviewer
+        }
         // the engine's rule (`failoverStepsFor`): the lead takes the Reviewer's steps while it declares none
-        let inherits = role == .leadReviewer && lists[role.rawValue] == nil
-        return row(
-            RoleSlot(role), entry: roles[role.rawValue], steps: inherits ? reviewerSteps : steps(lists[role.rawValue]), ownSteps: inherits == false,
-            off: role == .leadReviewer && roles[role.rawValue] is [String: Any] == false
-        )
+        let inherits = role == .leadReviewer && own == nil
+        return row(RoleSlot(role), entry: roles.role(role), steps: inherits ? reviewerSteps : own ?? [], ownSteps: inherits == false, off: role == .leadReviewer && roles.leadReviewer == nil)
     }
     // the engine's rule (`failoverStepsOfSlot`): an extra reviewer's own steps when it declares a list, else the Reviewer's
-    // a list, which the engine refuses, has no keys: no row
-    let map = roles["extraReviewers"] as? [String: Any] ?? [:]
-    let extras = (extraKeys ?? jsonKeys(in: config, at: ["agents", "extraReviewers"]) ?? []).prefix(RoleSlot.maxExtra).compactMap { key -> RoleRow? in
-        guard let entry = map[key] as? [String: Any] else { return nil }
-        return row(.extra(key: key), entry: entry, steps: entry["failover"] == nil ? reviewerSteps : steps(entry["failover"]), ownSteps: entry["failover"] != nil)
+    let extras = (roles.extraReviewers?.entries ?? []).prefix(RoleSlot.maxExtra).map { key, entry in
+        row(.extra(key: key), entry: entry, steps: entry.failover ?? reviewerSteps, ownSteps: entry.failover != nil)
     }
     let rows = [fixed(.author), fixed(.reviewer)] + extras + [fixed(.leadReviewer)]
 
     // the engine's rule (`sameAccount`): two gh logins, or two profiles of the same bot, not two equal names
     func account(_ role: RoleSlot) -> (profile: String, key: String)? {
-        guard let name = rows.first(where: { $0.slot == role })?.fields.profile, let found = profile(name), let kind = found["kind"] as? String else { return nil }
-        return (name, kind == "gh" ? "gh" : "forge:" + (found["agent"] as? String ?? ""))
+        guard let name = rows.first(where: { $0.slot == role })?.fields.profile, let found = profile(name) else { return nil }
+        return (name, found.kind == "gh" ? "gh" : "forge:" + (found.agent ?? ""))
     }
     var shared: String?
     if let author = account(.author), let reviewer = account(.reviewer), author.key == reviewer.key {
@@ -269,7 +227,7 @@ public func rolesPage(config: Data, providers: Data?, bots: ForgeBots, extraKeys
             ? Copy.rolesSharedSame(profile: author.profile, bundle: bundle, locale: locale)
             : Copy.rolesSharedOne(author: author.profile, reviewer: reviewer.profile, bundle: bundle, locale: locale)
     }
-    return RolesPage(rows: rows, bots: bots, accounts: accounts, sharedNote: shared, leadRounds: EngineConfig(json: config).maxLeadRounds)
+    return RolesPage(rows: rows, bots: bots, accounts: accounts, sharedNote: shared, leadRounds: file.limits.maxLeadRounds)
 }
 
 extension RolesPage {
@@ -294,8 +252,8 @@ extension RolesPage {
 }
 
 /// Each extra reviewer of `config` as a place the Settings search can open, by the name the person gave it and its type (the static index cannot know them).
-public func rolesSearchEntries(config: Data, bundle: Bundle? = nil, locale: Locale = .current) -> [SettingsEntry] {
-    let rows = rolesPage(config: config, providers: nil, bots: ForgeBots(names: []), bundle: bundle, locale: locale)?.rows ?? []
+public func rolesSearchEntries(config: EngineSettings, bundle: Bundle? = nil, locale: Locale = .current) -> [SettingsEntry] {
+    let rows = rolesPage(config: config, accounts: [], bots: ForgeBots(names: []), bundle: bundle, locale: locale).rows
     return rows.filter { $0.slot.isExtra }.map {
         SettingsEntry(
             page: .roles, groupID: "how-an-epic-runs", group: Copy.rolesRailGroup(bundle: bundle, locale: locale), rowID: $0.id, title: $0.title(bundle: bundle, locale: locale),

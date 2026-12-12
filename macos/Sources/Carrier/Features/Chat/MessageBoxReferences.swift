@@ -26,7 +26,7 @@ extension MessageBox {
 
     /// What that word leads to: the agents that can take the work, then the sessions of this repository, then the others.
     var referenceRows: [ReferenceRow] {
-        guard catalog.available, let word = typedReference, closedWord != word else { return [] }
+        guard let word = typedReference, closedWord != word else { return [] }
         return agentChoices(catalog.agents, query: word.query).map(ReferenceRow.agent)
             + sessionChoices(catalog.sessions, current: sessionId, folder: folder, query: word.query).prefix(50).map(ReferenceRow.session)
     }
@@ -55,7 +55,7 @@ extension MessageBox {
         .padding(.horizontal, -Tokens.Space.s8)
     }
 
-    private func stateWords(_ state: ChatSession.State) -> String? {
+    private func stateWords(_ state: SessionRecord.State) -> String? {
         switch state {
         case .working: Copy.chatReachWorking()
         case .waitingApproval: Copy.chatReachWaiting()
@@ -84,7 +84,7 @@ extension MessageBox {
                             .scaledFont(12).foregroundStyle(.secondary).lineLimit(1)
                     }
                 case .agent(let agent):
-                    AccountMark(account: agent.name, size: 16)
+                    AccountMark(account: agent.name, host: host, size: 16)
                         .frame(width: 32, height: 32)
                         .background(RoundedRectangle(cornerRadius: Tokens.Radius.tile).fill(Color.primary.opacity(marked ? 0.14 : 0.08)))
                         .accessibilityHidden(true)

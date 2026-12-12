@@ -3,7 +3,7 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// The Permissions page of Settings: the three things macOS has to allow for Carrier (the microphone, Accessibility and notifications), each with what macOS says now and
+/// The Permissions page of Settings: the three things macOS has to allow for Carrier (the microphone, Accessibility and notifications) and, in a group of their own, the two that are for its agents (Full Disk Access, Screen & System Audio Recording), each with what macOS says now and
 /// the way to change it, in one place. Dictation and Notifications keep only a notice with a link here while one of them is in the way.
 struct PermissionsTabView: View {
     @ObservedObject private var status = PermissionsStatus.shared
@@ -48,11 +48,27 @@ struct PermissionsTabView: View {
                     .fixedSize()
                 }
             }
+            // for the agents Carrier starts, not for Carrier: nothing here is ever in the way of Carrier itself, so they are never an attention in the sidebar
+            SettingsGroup(id: "agent-permissions", title: Copy.onboardingPermissionsGroupAgents()) {
+                row(id: "full-disk-access", title: Copy.permissionsFullDiskAccess(), detail: Copy.onboardingPermissionDetail(which: .fullDiskAccess), permission: status.fullDiskAccess, kind: .fullDiskAccess, first: true)
+                row(id: "screen-recording", title: Copy.permissionsScreenRecording(), detail: Copy.onboardingPermissionDetail(which: .screenRecording), permission: status.screenRecording, kind: .screenRecording)
+            }
         }
         .buttonStyle(SecondaryCapsuleButtonStyle())
         .task { status.refresh() }
         // back from System Settings, where the person may have changed the answer
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in status.refresh() }
+    }
+
+    /// A permission for the agents: its answer when the probe could tell, and the way to its pane of System Settings.
+    private func row(id: String, title: String, detail: String, permission: AgentPermission, kind: AgentPermissionKind, first: Bool = false) -> some View {
+        SettingsTabRow(id: id, title: title, detail: detail, first: first) {
+            HStack(spacing: Tokens.Space.s8) {
+                if let answer = permission.answer { PermissionChip(answer: answer) }
+                openButton { NSWorkspace.shared.open(kind.settingsURL) }
+            }
+            .fixedSize()
+        }
     }
 
     private func openButton(_ action: @escaping () -> Void) -> some View {

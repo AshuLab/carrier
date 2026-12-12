@@ -37,7 +37,7 @@ The draft cannot show the uncommitted changes of a repository that is not cloned
 
 A person can start a session on a slow clone and see nothing happen for a while; the steps list is what tells them it is alive, and Cancel stops the preparation and undoes only what that one send created.
 
-The chat host's `open` grows from a folder and a worktree to a plan, behind a capability in its hello, so an older app still works with a newer host; an app that finds a host without it says the host is older and to restart it, rather than keeping a second draft behaviour. A session now has a state before it is idle, and the events of a session include steps.
+The chat host's `open` grows from a folder and a worktree to a plan, and the app keeps no second draft behaviour: every host runs the same version as the app. A session now has a state before it is idle, and the events of a session include steps.
 
 The sentence in the workspace sources spec that says the clone happens when the repository is chosen is superseded by this decision.
 

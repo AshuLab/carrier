@@ -150,7 +150,6 @@ private func rows(_ menu: SkillPickerMenu) -> [SkillPickerMenu.Row] { menu.secti
     let typed = menu(nil, publish, .publish, query: "my-post")
     #expect(try #require(typed.choosable.first { $0.kind == .use }).detail == "It is written as you typed it")
     #expect(try #require(menu(list([]), publish, .publish, query: "my-post").choosable.first { $0.kind == .use }).detail == "Not on the list. It is written as you typed it")
-    #expect(menu(.needsNewerHost, publish, .publish).note?.contains("older than this app") == true)
     #expect(menu(.failed, publish, .publish).note == "The skill list could not be read. You can still type a name.")
     #expect(menu(list([]), publish, .publish).note == "This account has no skills.")
     for state in [SkillListState.reading, .failed, list([])] {
@@ -217,7 +216,8 @@ private func rows(_ menu: SkillPickerMenu) -> [SkillPickerMenu.Row] { menu.secti
     defer { server.stop() }
     #expect(ControlClient.connect(path: server.socketPath, timeout: 1) == nil)
     // the Reviewer's list has a skill that is off: its dot is off and it cannot be chosen
-    let fetched = try #require(try await SkillLists.socketFetch(socketPath: { server.chatSocketPath })(.reviewer, false))
+    let host = SessionsClient(socketPath: { server.sessionsSocketPath })
+    let fetched = try #require(try await SkillLists.hostFetch { host }(.reviewer, false))
     let picker = menu(.read(fetched), stage("code-review", running: "my-review"), .review, canCreate: true)
     let all = rows(picker)
     #expect(all.contains { $0.title == "ship" && $0.on })
@@ -225,5 +225,5 @@ private func rows(_ menu: SkillPickerMenu) -> [SkillPickerMenu.Row] { menu.secti
     #expect(picker.choosable.contains { $0.title == "my-review" } == false)
     // "Write a skill" is offered last, since the host can create one
     #expect(try #require(all.last).kind == .new)
-    #expect(server.chatRequests["listSkills"] == 1 && server.engineRequests.isEmpty)
+    #expect(server.sessionsRequests["listSkills"] == 1 && server.engineRequests.isEmpty)
 }

@@ -4,7 +4,11 @@ The Usage page: the live quotas of each provider and the history of what was use
 
 ## Quotas
 
-The Usage icon button (at the right end of the foot, Settings at the left) selects `Selection.usage`: `Carrier/Features/Usage/UsageView.swift` shows what `UsageStore` (`CarrierCore/Usage/UsageStore.swift`) got from the chat host's `usage` request.
+The Usage icon button (at the right end of the foot, Settings at the left) selects `Selection.usage`: `Carrier/Features/Usage/UsageView.swift` shows what `UsageStore` (`CarrierCore/Usage/UsageStore.swift`) got from the sessions service's `usage` request. The page is This Mac's: it reads the usage of This Mac's connection (`HostConnections.shared.thisMac.usage`, and `AppUsage.refresher` keeps it current), whichever host the app is looking at, and the page does not say it is another host's because it is not.
+Each host connection keeps a `UsageStore` of its own (`HostConnection.usage`), asked of that host's sessions service.
+The context button of a session reads the one of its session's host, not this page's, so the same account name on two hosts shows two sets of numbers ([chat](chat.md#context-and-limits-beside-the-microphone)).
+Making the page itself show the usage of a chosen host is not built.
+Sign in and Check again on the page are This Mac's too.
 The live quotas are one `SettingsTabCard` list with a row each for Claude, Codex, Antigravity and Local Servers (a provider with no quota has none): `usageProviders` (`CarrierCore/Usage/UsagePage.swift`) decides every row from the quotas and a clock, and the view only draws it.
 A row has the 16 pt `StatusMark`, the provider's status words, the pooled `5h` and `Weekly` meters (4 px track, clamped to [0, 1]; the use that the earliest reset gives back is drawn hatched after the solid part, `meterShape`), a `Stale` badge when the numbers are the last known ones behind a rate limit, the earliest reset still ahead (`Resets in 2h 14m`, kept current by a one-minute timeline) and a chevron.
 The chevron opens the drawer with every account: Claude's `5h`/`Weekly`, model-scoped windows, extra usage spend and limit, `Sign in` (the Providers page's Terminal script) for a signed-out account (the probe never refreshes a token: an expired login is `signed_out`) and `Check again`; Codex's limits (every `rateLimitsByLimitId` entry), plan, credits and reset credits; Antigravity's three pools with their own resets and `AI credits: Unavailable via native CLI`; Local Servers' LM Studio and Ollama readiness, loaded models and `$0 local compute`.
@@ -20,7 +24,7 @@ A period or a filter with no turns draws an empty state instead, `Nothing matche
 `By model` (`usageModelRows`) shows `in · cache · out` (cache being read plus write), `$0.00 · Local` for local compute and an orange `Unpriced · Map` button for a model the price table does not know; a model the person priced (`overridden` in the host's reply) shows a `Custom` badge that opens the same sheet.
 `By workspace & source` (`usageWorkspaceRows`) groups by repository or folder and `Epic` / `Chat` / `External`.
 The Map sheet offers `$0.00 local`, a catalog model (`catalogModels`), custom `$/1M` rates (input and output required, cached read and cache write optional, each finite, from 0 to 10 000) and `Clear` for a model already priced; `UsageOverrideDraft.check` validates before `usageOverride` is called and says which field is wrong, the sheet keeps what was typed when the host refuses, and a save asks `usage` again so the cost follows.
-`CarrierCore/Usage/UsageModels.swift` holds the tolerant `Codable` mirror of the reply and the `usageOverride` request; `ChatHost.usage` and `usageOverride` check the hello's `usage` and `usageOverride` capabilities and, with an older host, say to restart it (`usageNeedsNewerHost`).
+`CarrierCore/Usage/UsageModels.swift` holds the tolerant `Codable` mirror of the reply and the `usageOverride` request; `SessionsHost.usage` and `usageOverride` ask the host.
 Under `--fixture` the host answers `Tests/Fixtures/chat-usage.json`.
 
 ## In the conversation

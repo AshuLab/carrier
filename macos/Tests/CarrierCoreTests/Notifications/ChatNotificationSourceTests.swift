@@ -78,7 +78,7 @@ private func session(_ id: String, _ state: SessionState, archived: Bool = false
         session("1", .waiting, childrenWaiting: 1), session("2", .working, childrenWaiting: 2), session("3", .idle, archived: true, childrenWaiting: 5),
         session("4", .idle, failure: .turn), session("5", .working),
     ])
-    #expect(reading.waiting.map(\.key) == ["session 1", "children 1", "children 2"])
+    #expect(reading.waiting.map(\.key) == ["session this-mac/1", "children this-mac/1", "children this-mac/2"])
     #expect(reading.waiting.map(\.weight) == [1, 1, 2])
     // a session that waits and has children that wait is told once: only the first repeats
     #expect(reading.waiting.map { $0.notification?.kind } == [.chatNeedsAttention, nil, .chatNeedsAttention])

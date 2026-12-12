@@ -180,7 +180,7 @@ private func repliesWith(_ rounds: [EpicReply.Round], stage: String? = nil, thre
     #expect(allFixed.history.first?.chip.text == "todo corregido")
     let limit = reviewTab(review(.needsHuman, round: 5), reply: repliesWith([round(5, "limit_reached", [blocker("b1", "Expiry")])]), bundle: b, locale: l)
     #expect(limit.card?.view.chip.text == "sigue abierto")
-    #expect(limit.card?.view.steps.last.map { [$0.title, $0.subtitle] } == ["Límite alcanzado", "Carrier se detuvo y te espera"])
+    #expect(limit.card?.view.steps.last.map { [$0.title, $0.subtitle] } == ["Límite alcanzado", "Fleet se detuvo y te espera"])
     #expect(ReviewMark.since(2).text(bundle: b, locale: l) == "desde R2" && ReviewMark.new.text(bundle: b, locale: l) == "nuevo")
 }
 

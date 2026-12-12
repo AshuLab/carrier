@@ -26,7 +26,7 @@ extension FixtureServer {
         return fd
     }
 
-    func accept(_ listener: Int32, chat: Bool) {
+    func accept(_ listener: Int32, sessions: Bool) {
         while isStopped == false {
             var ready = pollfd(fd: listener, events: Int16(POLLIN), revents: 0)
             guard poll(&ready, 1, 50) > 0 else { continue }
@@ -35,7 +35,7 @@ extension FixtureServer {
             Thread.detachNewThread { [self] in
                 var on: Int32 = 1
                 setsockopt(fd, SOL_SOCKET, SO_NOSIGPIPE, &on, socklen_t(MemoryLayout<Int32>.size))
-                serve(fd, chat: chat)
+                serve(fd, sessions: sessions)
                 Darwin.close(fd)
             }
         }
@@ -43,9 +43,10 @@ extension FixtureServer {
     }
 
     /// The hello, then one reply per line until the client leaves or the server stops.
-    private func serve(_ fd: Int32, chat: Bool) {
-        locked { if chat { chatConnected += 1 } else { engineConnected += 1 } }
-        guard send(chat ? chatHello : hello, to: fd) else { return }
+    private func serve(_ fd: Int32, sessions: Bool) {
+        locked { if sessions { sessionsConnected += 1 } else { engineConnected += 1 } }
+        guard send(sessions ? sessionsHello : hello, to: fd) else { return }
+        defer { live.drop(fd) }
         var pending = Data()
         while isStopped == false {
             var ready = pollfd(fd: fd, events: Int16(POLLIN), revents: 0)
@@ -59,8 +60,9 @@ extension FixtureServer {
                 let line = pending[pending.startIndex..<end]
                 pending.removeSubrange(pending.startIndex...end)
                 // this thread lives as long as the connection, so each request frees what it autoreleases (the JSON of the request)
-                let sent = autoreleasepool { send(chat ? chatReply(to: Data(line)) : reply(to: Data(line)), to: fd) }
+                let sent = autoreleasepool { send(sessions ? sessionsReply(to: Data(line), on: fd) : reply(to: Data(line)), to: fd) }
                 guard sent else { return }
+                if sessions { announceAfter(Data(line)) }
             }
         }
     }
@@ -79,11 +81,11 @@ extension FixtureServer {
         return Self.refused(id, "request.invalid", "unknown request")
     }
 
-    /// What the chat socket was asked so far, by request name.
-    var chatRequests: [String: Int] { locked { chatAsked } }
+    /// What the sessions socket was asked so far, by request name.
+    var sessionsRequests: [String: Int] { locked { sessionsAsked } }
 
-    /// How many connections the chat socket has accepted so far.
-    var chatConnections: Int { locked { chatConnected } }
+    /// How many connections the sessions socket has accepted so far.
+    var sessionsConnections: Int { locked { sessionsConnected } }
 
     func locked<Value>(_ body: () -> Value) -> Value {
         lock.lock()
@@ -94,6 +96,8 @@ extension FixtureServer {
     static func line(_ text: String) -> Data { Data((text + "\n").utf8) }
 
     func send(_ data: Data, to fd: Int32) -> Bool {
+        live.writing.lock()
+        defer { live.writing.unlock() }
         var sent = 0
         while sent < data.count {
             let n = data.withUnsafeBytes { write(fd, $0.baseAddress! + sent, data.count - sent) }

@@ -16,11 +16,9 @@ public struct SubagentHeader: Equatable {
     public let epic: String?
     /// What stopping it takes, from its `task` events; nil until one names it.
     public let taskId: String?
-    /// Whether the host lists `stopTask`: set by the model, which knows the hello; an older host cannot stop a subagent.
-    public var hostStops: Bool
 
-    public init(title: String, type: String, state: SubagentStatus, startedAt: Int?, durationMs: Int?, epic: String? = nil, taskId: String? = nil, hostStops: Bool = false) {
-        (self.title, self.type, self.state, self.startedAt, self.durationMs, self.epic, self.taskId, self.hostStops) = (title, type, state, startedAt, durationMs, epic, taskId, hostStops)
+    public init(title: String, type: String, state: SubagentStatus, startedAt: Int?, durationMs: Int?, epic: String? = nil, taskId: String? = nil) {
+        (self.title, self.type, self.state, self.startedAt, self.durationMs, self.epic, self.taskId) = (title, type, state, startedAt, durationMs, epic, taskId)
     }
 
     /// A slice card's subagent: the slice's title, the role of the session it ran in (Builder, Reviewer) and the lane's own state.
@@ -36,8 +34,8 @@ public struct SubagentHeader: Equatable {
         )
     }
 
-    /// Whether the header offers Stop: only while it runs, only to a host that can, only when its task is known, and never for a slice card's.
-    public var canStop: Bool { state == .running && hostStops && taskId != nil && epic == nil }
+    /// Whether the header offers Stop: only while it runs, only when its task is known, and never for a slice card's.
+    public var canStop: Bool { state == .running && taskId != nil && epic == nil }
 
     /// The line under the title: "Explore · Subagent of Fix the login", or "Builder · <the epic's title>" for a slice card's.
     public func subtitle(of session: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {

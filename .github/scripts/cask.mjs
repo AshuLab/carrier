@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // The cask the release pushes to the tap, made to declare what the app needs (docs/specs/carrier-updates-itself.md, "The release").
 //   ensure <cask.rb>   adds `auto_updates true` and Sparkle's cache folder to `zap`, once each, whether or not the file had them
-//   release <cask.rb> <version> <arm64-sha256> <intel-sha256>   the version and, for each architecture, its zip and checksum (`on_arm` and `on_intel`), and no `depends_on arch:`;
+//   release <cask.rb> <version> <arm64-sha256> <intel-sha256>   the version and, for each architecture, its disk image and checksum (`on_arm` and `on_intel`), and no `depends_on arch:`;
 //                      it also turns the flat cask of the first releases (one url, one sha256, Apple Silicon only) into that shape
 // The tap's cask is rewritten from the tap's own copy, so this runs on that copy as well as on the seed in this repo. Node only.
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -50,7 +50,7 @@ function ensureZapCache(lines) {
 // Homebrew's style wants the list sorted and with a trailing comma.
 const zap = (paths) => ['  zap trash: [', ...paths.toSorted().map((path) => `    "${path}",`), '  ]'];
 
-// The Intel app is its own zip (`Carrier-<version>-intel.zip`), as appcast.mjs names it. Rewritten whole each time, so a run never adds to the last one.
+// The Intel app is its own disk image (`Carrier-<version>-intel.dmg`), as appcast.mjs names it; the cask's `app "Carrier.app"` takes the app out of either. Rewritten whole each time, so a run never adds to the last one.
 function setRelease(lines, version, arm, intel) {
   if (!/^\d+\.\d+\.\d+$/.test(version)) fail(`'${version}' is not X.Y.Z`);
   for (const sha of [arm, intel]) if (!/^[0-9a-f]{64}$/.test(sha)) fail(`'${sha}' is not a sha256`);
@@ -69,7 +69,7 @@ function setRelease(lines, version, arm, intel) {
   if (at < 0) fail('the cask has no version stanza');
   keep[at] = `  version "${version}"`;
   while (keep[at + 1] === '') keep.splice(at + 1, 1);
-  const url = (suffix) => `    url "https://github.com/${REPO}/releases/download/v#{version}/Carrier-#{version}${suffix}.zip"`;
+  const url = (suffix) => `    url "https://github.com/${REPO}/releases/download/v#{version}/Carrier-#{version}${suffix}.dmg"`;
   keep.splice(at + 1, 0, '', '  on_arm do', `    sha256 "${arm}"`, url(''), '  end', '  on_intel do', `    sha256 "${intel}"`, url('-intel'), '  end', '');
   lines.splice(0, lines.length, ...keep);
 }

@@ -108,9 +108,9 @@ private func group(_ events: [ChatEvent]) -> ToolGroup {
 
 @Test func theMenuOfASessionRowIsSpanish() {
     func titles(_ sections: [[SessionMenuItem]]) -> [[String]] { sections.map { $0.map(\.title) } }
-    #expect(titles(sessionMenu(row("a"), bundle: es.bundle, locale: es.locale)) == [["Fijar", "Posponer", "Mandar a dormir"], ["Renombrar…"], ["Abrir en Terminal", "Copiar"], ["Archivar", "Eliminar…"]])
+    #expect(titles(sessionMenu(row("a"), bundle: es.bundle, locale: es.locale)) == [["Fijar", "Posponer", "Mandar a dormir"], ["Renombrar…", "Regenerar título"], ["Abrir en Terminal", "Copiar"], ["Archivar", "Eliminar…"]])
     let context = SessionMenuContext(marksUnread: true, viewing: true, startsSessions: true, projectKnown: true)
-    let full = sessionMenu(row("a", state: .working, branch: "fix/x"), pinned: true, canFilter: true, canRegenerateTitle: true, context: context, bundle: es.bundle, locale: es.locale)
+    let full = sessionMenu(row("a", state: .working, branch: "fix/x"), pinned: true, canFilter: true, context: context, bundle: es.bundle, locale: es.locale)
     #expect(titles(full) == [
         ["Detener", "Desfijar", "Posponer", "Marcar como no leída"], ["Renombrar…", "Regenerar título"],
         ["Nueva sesión en fix/x", "Ajustes del proyecto…", "Abrir en Terminal", "Copiar", "Filtrar por «web»"], ["Archivar", "Eliminar…"],
@@ -312,12 +312,12 @@ private func group(_ events: [ChatEvent]) -> ToolGroup {
     #expect(codeLanguageName(nil, resolved: nil, bundle: es.bundle, locale: es.locale) == "Código" && codeLanguageName("js", resolved: "javascript", bundle: es.bundle, locale: es.locale) == "JavaScript")
 }
 
-// MARK: the sessions of the chat host, the peek and the closing line
+// MARK: the sessions of the sessions service, the peek and the closing line
 
 @Test func theSessionsOfTheHostAndTheirTitleBarAreSpanish() throws {
-    func decoded(_ extra: String) throws -> ChatSession {
+    func decoded(_ extra: String) throws -> SessionRecord {
         try JSONDecoder().decode(
-            ChatSession.self,
+            SessionRecord.self,
             from: Data(#"{"id":"x","agent":"claude","harness":"claude","folder":"/Users/dev/web","title":null,"state":"idle","createdAt":1,"lastActiveAt":2,"archived":false,"live":true\#(extra)}"#.utf8))
     }
     let untitled = sessionRows([try decoded("")], bundle: es.bundle, locale: es.locale)[0]
@@ -405,9 +405,9 @@ private func group(_ events: [ChatEvent]) -> ToolGroup {
 @Test func theProcessesCardIsSpanishInItsSingularAndPluralCases() {
     let build = BackgroundTask(id: "p1", kind: "local_bash", description: "pnpm build", agentWork: false)
     let watch = BackgroundTask(id: "p2", kind: "local_bash", description: "pnpm test", agentWork: false)
-    let one = ProcessesCard([build], canStop: true)
+    let one = ProcessesCard([build])
     #expect(one?.stopAllHelp(bundle: es.bundle, locale: es.locale) == "Detener el proceso")
-    let several = ProcessesCard([build, watch], canStop: true)
+    let several = ProcessesCard([build, watch])
     #expect(several?.stopAllHelp(bundle: es.bundle, locale: es.locale) == "Detener todos los procesos")
     #expect(several?.spoken(bundle: es.bundle, locale: es.locale) == "Procesos, 2 en marcha, 0 finalizados")
 }

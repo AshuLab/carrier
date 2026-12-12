@@ -22,7 +22,7 @@ import Testing
 @Test func theSelectionHoldsEveryPage() {
     let shell = WindowShell()
     let terminalId = UUID()
-    for next in [Selection.epic(repo: "acme/web", issue: 7), .newSession, .sessions, .session(id: "s1"), .newSession, .terminals, .terminal(id: terminalId), .archive, .carrier, .usage] {
+    for next in [Selection.epic(repo: "acme/web", issue: 7), .newSession, .sessions, .session(SessionKey(thisMac: "s1")), .newSession, .terminals, .terminal(id: terminalId), .archive, .carrier, .usage] {
         shell.selection = next
         #expect(shell.selection == next)
     }
@@ -44,7 +44,7 @@ import Testing
     let shell = WindowShell()
     let terminalId = UUID()
     for (next, opens) in [
-        (Selection.carrier, OpenSection.carrier), (.sessions, .sessions), (.epic(repo: "acme/web", issue: 7), .carrier), (.session(id: "s1"), .sessions),
+        (Selection.carrier, OpenSection.carrier), (.sessions, .sessions), (.epic(repo: "acme/web", issue: 7), .carrier), (.session(SessionKey(thisMac: "s1")), .sessions),
         (.newSession, .sessions),
         (.terminals, .terminal), (.terminal(id: terminalId), .terminal),
         (.archive, .archive),
@@ -62,8 +62,8 @@ import Testing
 
 @Test func sessionTerminalDrawerTogglesPerOwnerAndClearsOnReset() {
     let shell = WindowShell()
-    let sessionOne = TerminalOwner.session("s1")
-    let sessionTwo = TerminalOwner.session("s2")
+    let sessionOne = TerminalOwner.session(SessionKey(thisMac: "s1"))
+    let sessionTwo = TerminalOwner.session(SessionKey(thisMac: "s2"))
     let epicOwner = TerminalOwner.epic(repo: "org/repo", issue: 42)
     #expect(shell.isTerminalDrawerOpen(for: sessionOne) == false)
     shell.toggleTerminalDrawer(for: sessionOne)
@@ -83,14 +83,14 @@ import Testing
 @Test func aSessionChosenFromAnywhereOpensSessions() {
     // the Archive list chooses through `chooseArchived`; any other way to a session unfolds Sessions
     let shell = WindowShell(open: .archive)
-    shell.selection = .session(id: "s1")
+    shell.selection = .session(SessionKey(thisMac: "s1"))
     #expect(shell.open == .sessions)
 }
 
 @Test func aSessionChosenFromTheArchiveListKeepsArchiveOpen() {
     let shell = WindowShell(open: .archive)
-    shell.chooseArchived("s1")
-    #expect(shell.selection == .session(id: "s1"))
+    shell.chooseArchived(SessionKey(thisMac: "s1"))
+    #expect(shell.selection == .session(SessionKey(thisMac: "s1")))
     #expect(shell.open == .archive)
 }
 
@@ -137,21 +137,21 @@ import Testing
     shell.selection = .newSession
     shell.selection = .usage
     shell.selection = .newSession
-    shell.selection = .session(id: "s1")
+    shell.selection = .session(SessionKey(thisMac: "s1"))
     shell.selection = .newSession
     #expect(shell.newSessionRestarted == 0)
 }
 
 @Test func aSessionRemovedWhileItIsOnScreenGivesWayToANewSession() {
     let shell = WindowShell()
-    shell.selection = .session(id: "a")
-    shell.sessionRemoved("b")
-    #expect(shell.selection == .session(id: "a"))
-    shell.sessionRemoved("a")
+    shell.selection = .session(SessionKey(thisMac: "a"))
+    shell.sessionRemoved(SessionKey(thisMac: "b"))
+    #expect(shell.selection == .session(SessionKey(thisMac: "a")))
+    shell.sessionRemoved(SessionKey(thisMac: "a"))
     #expect(shell.selection == .newSession && shell.open == .sessions && shell.newSessionRestarted == 0)
     // what is on screen and is not that session stays
     shell.selection = .usage
-    shell.sessionRemoved("a")
+    shell.sessionRemoved(SessionKey(thisMac: "a"))
     #expect(shell.selection == .usage)
 }
 
@@ -202,27 +202,27 @@ private let fakeSessions = [
 
 @Test func nextAndPreviousSessionMoveInTheSidebarOrderAndStopAtTheEnds() {
     let shell = WindowShell()
-    shell.selection = .session(id: "a1")
+    shell.selection = .session(SessionKey(thisMac: "a1"))
     shell.perform(.nextSession, sessions: fakeSessions)
-    #expect(shell.selection == .session(id: "a2"))
+    #expect(shell.selection == .session(SessionKey(thisMac: "a2")))
     shell.perform(.nextSession, sessions: fakeSessions)
-    #expect(shell.selection == .session(id: "w1"))
+    #expect(shell.selection == .session(SessionKey(thisMac: "w1")))
     shell.perform(.nextSession, sessions: fakeSessions)
-    #expect(shell.selection == .session(id: "w1"))
+    #expect(shell.selection == .session(SessionKey(thisMac: "w1")))
     shell.perform(.previousSession, sessions: fakeSessions)
     shell.perform(.previousSession, sessions: fakeSessions)
-    #expect(shell.selection == .session(id: "a1"))
+    #expect(shell.selection == .session(SessionKey(thisMac: "a1")))
     shell.perform(.previousSession, sessions: fakeSessions)
-    #expect(shell.selection == .session(id: "a1"))
+    #expect(shell.selection == .session(SessionKey(thisMac: "a1")))
 }
 
 @Test func nextAndPreviousSessionWithNoneOpenPickTheFirstAndTheLast() {
     let shell = WindowShell()
     shell.perform(.nextSession, sessions: fakeSessions)
-    #expect(shell.selection == .session(id: "a1"))
+    #expect(shell.selection == .session(SessionKey(thisMac: "a1")))
     shell.selection = .carrier
     shell.perform(.previousSession, sessions: fakeSessions)
-    #expect(shell.selection == .session(id: "w1"))
+    #expect(shell.selection == .session(SessionKey(thisMac: "w1")))
 }
 
 @Test func nextAndPreviousSessionDoNothingWithoutSessions() {
@@ -241,14 +241,14 @@ private let fakeSessions = [
     shell.perform(.archiveSession, sessions: fakeSessions)
     #expect(shell.archiveRequest == nil)
     // an open session the list does not have, or one already archived, is nothing to archive
-    shell.selection = .session(id: "gone")
+    shell.selection = .session(SessionKey(thisMac: "gone"))
     shell.perform(.archiveSession, sessions: fakeSessions)
-    shell.selection = .session(id: "old")
+    shell.selection = .session(SessionKey(thisMac: "old"))
     shell.perform(.archiveSession, sessions: fakeSessions)
     #expect(shell.archiveRequest == nil)
-    shell.selection = .session(id: "a1")
+    shell.selection = .session(SessionKey(thisMac: "a1"))
     shell.perform(.archiveSession, sessions: fakeSessions)
-    #expect(shell.archiveRequest?.sessionId == "a1")
+    #expect(shell.archiveRequest?.session == SessionKey(thisMac: "a1"))
     let first = shell.archiveRequest
     shell.perform(.archiveSession, sessions: fakeSessions)
     #expect(shell.archiveRequest != first)
@@ -304,7 +304,7 @@ private let fakeSessions = [
 
 @Test func aSubagentViewIsLeftWithBackAndWithTheSession() {
     let shell = WindowShell()
-    shell.selection = .session(id: "a")
+    shell.selection = .session(SessionKey(thisMac: "a"))
     shell.jumpToSubagent("c1")
     #expect(shell.subagents == ["c1"])
     shell.leaveSubagent()
@@ -313,7 +313,7 @@ private let fakeSessions = [
     shell.subagentHeader = SubagentHeader(title: "T", type: "Explore", state: .running, startedAt: 0, durationMs: nil)
     shell.subagentsList = aSubagentsList
     // choosing another page or session leaves it, the header with it; Back with none open is nothing
-    shell.selection = .session(id: "b")
+    shell.selection = .session(SessionKey(thisMac: "b"))
     #expect(shell.subagents.isEmpty && shell.subagentHeader == nil && shell.subagentsList == .empty)
     shell.leaveSubagent()
     #expect(shell.subagents.isEmpty)
@@ -324,7 +324,7 @@ private let fakeSessions = [
 
 @Test func openingFromTheSubagentsListKeepsTheListAndLeavesToTheConversation() {
     let shell = WindowShell()
-    shell.selection = .session(id: "a")
+    shell.selection = .session(SessionKey(thisMac: "a"))
     let list = aSubagentsList
     shell.subagentsList = list
     shell.jumpToSubagent("c1")
@@ -337,7 +337,7 @@ private let fakeSessions = [
 
 @Test func jumpingFromTheSubagentsListInASubagentViewReplacesAtTheSameLevelAndNoOpsForTheOpenOne() {
     let shell = WindowShell()
-    shell.selection = .session(id: "a")
+    shell.selection = .session(SessionKey(thisMac: "a"))
     let historyBefore = shell.history
     let list = aSubagentsList
     shell.subagentsList = list
@@ -366,7 +366,7 @@ private let fakeSessions = [
 @Test func backAndForwardWalkTheSelectionsVisitedAndAddNothingThemselves() {
     let shell = WindowShell()
     shell.selection = .sessions
-    shell.selection = .session(id: "s1")
+    shell.selection = .session(SessionKey(thisMac: "s1"))
     #expect(shell.history.canGoBack && !shell.history.canGoForward)
     shell.goBack()
     #expect(shell.selection == .sessions && shell.history.canGoForward)
@@ -376,7 +376,7 @@ private let fakeSessions = [
     shell.goForward()
     shell.goForward()
     shell.goForward()
-    #expect(shell.selection == .session(id: "s1") && !shell.history.canGoForward)
+    #expect(shell.selection == .session(SessionKey(thisMac: "s1")) && !shell.history.canGoForward)
     // choosing from the middle drops what was ahead
     shell.goBack()
     shell.selection = .archive
@@ -387,10 +387,10 @@ private let fakeSessions = [
 
 @Test func aSessionThatIsGoneLeavesTheHistory() {
     let shell = WindowShell()
-    shell.selection = .session(id: "s1")
+    shell.selection = .session(SessionKey(thisMac: "s1"))
     shell.selection = .terminals
-    shell.selection = .session(id: "s1")
-    shell.sessionRemoved("s1")
+    shell.selection = .session(SessionKey(thisMac: "s1"))
+    shell.sessionRemoved(SessionKey(thisMac: "s1"))
     #expect(shell.selection == .newSession)
     #expect(shell.history.places == [.newSession, .terminals, .newSession])
     shell.goBack()
@@ -402,10 +402,10 @@ private let fakeSessions = [
 @Test func forgettingAPlaceMergesTheNeighboursItLeavesEqual() {
     var history = SelectionHistory(.newSession)
     history.visit(.sessions)
-    history.visit(.session(id: "s1"))
+    history.visit(.session(SessionKey(thisMac: "s1")))
     history.visit(.sessions)
     history.visit(.archive)
-    history.forget(.session(id: "s1"))
+    history.forget(.session(SessionKey(thisMac: "s1")))
     #expect(history.places == [.newSession, .sessions, .archive] && history.current == .archive)
 }
 
@@ -413,7 +413,7 @@ private let fakeSessions = [
     let shell = WindowShell()
     shell.selection = .usage
     shell.selection = .newSession
-    shell.selection = .session(id: "s1")
+    shell.selection = .session(SessionKey(thisMac: "s1"))
     shell.goBack()
     #expect(shell.selection == .newSession && shell.newSessionRestarted == 0)
     shell.goForward()
@@ -451,6 +451,35 @@ private let fakeSessions = [
     shell.paletteOpen = true
     shell.reset()
     #expect(shell.paletteRequest == nil && shell.paletteOpen == false)
+}
+
+// A session is its host and its id: two hosts with the same id are two sessions.
+
+private func hostedRow(_ id: String, host: String, ago: TimeInterval = 0) -> SessionRow {
+    SessionRow(id: id, host: host, title: id, workspace: "w", agent: "a", state: .idle, updatedAt: Date(timeIntervalSince1970: 1000 - ago))
+}
+
+@Test func twoHostsWithTheSameSessionIdAreSelectedRemovedAndWalkedAsTwoSessions() {
+    let mine = SessionKey(thisMac: "s"), theirs = SessionKey(host: "casa", id: "s")
+    let shell = WindowShell()
+    shell.selection = .session(mine)
+    #expect(shell.selection != .session(theirs))
+    // the next session after This Mac's `s` is the other host's `s`, and back
+    let rows = [hostedRow("s", host: ServerChoice.thisMacID), hostedRow("s", host: "casa", ago: 10)]
+    shell.perform(.nextSession, sessions: rows)
+    #expect(shell.selection == .session(theirs))
+    shell.perform(.previousSession, sessions: rows)
+    #expect(shell.selection == .session(mine))
+    // archiving asks for the one that is open, by its key
+    shell.perform(.archiveSession, sessions: rows)
+    #expect(shell.archiveRequest?.session == mine)
+    // one session going leaves the other where it was, in the selection and in the places walked
+    shell.selection = .session(theirs)
+    shell.sessionRemoved(mine)
+    #expect(shell.selection == .session(theirs))
+    #expect(shell.history.places.contains(.session(mine)) == false && shell.history.places.contains(.session(theirs)))
+    shell.sessionRemoved(theirs)
+    #expect(shell.selection == .newSession)
 }
 
 /// A list with one running subagent, to tell it from `.empty`.

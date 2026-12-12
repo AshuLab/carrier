@@ -16,7 +16,7 @@ public enum AgentRole: String, CaseIterable, Equatable, Sendable {
 }
 
 /// The persona of a role: a name, a prompt, or both. A repo's persona replaces the global one whole.
-public struct RolePersona: Equatable, Sendable {
+public struct RolePersona: Equatable, Sendable, Decodable {
     public var name: String?
     public var prompt: String?
 
@@ -112,69 +112,66 @@ public struct RepoRoles: Equatable {
     public var extras: RepoExtraReviewers
 }
 
-/// The roles of `repo`; nil when `json` is not a JSON object (the engine is not configured).
-public func repoRoles(json: Data, repo: String) -> RepoRoles? {
-    guard let file = (try? JSONSerialization.jsonObject(with: json)) as? [String: Any] else { return nil }
-    let global = file["agents"] as? [String: Any] ?? [:]
-    let entry = (file["repos"] as? [[String: Any]])?.first { $0["name"] as? String == repo }
-    let own = entry?["agents"] as? [String: Any] ?? [:]
-    let roles = AgentRole.allCases.filter { $0 != .leadReviewer || global[$0.rawValue] is [String: Any] }
+/// The roles of `repo`: the global `agents` with the repo's own over them.
+public func repoRoles(config file: EngineSettings, repo: String) -> RepoRoles {
+    let global = file.agents
+    let own = file.repos.first { $0.name == repo }?.agents ?? EngineSettings.Agents()
+    let roles = AgentRole.allCases.filter { $0 != .leadReviewer || global.leadReviewer != nil }
     let extras: RepoExtraReviewers =
-        switch own["extraReviewers"] as? [String: Any] {
+        switch own.extraReviewers {
         case nil: .sameAsEverywhere
         case let map? where map.isEmpty: .noExtras
         default: .ownList
         }
     return RepoRoles(
-        profiles: (file["profiles"] as? [String: Any] ?? [:]).keys.sorted(),
+        profiles: file.profiles.keys.sorted(),
         rows: roles.map { role in
-            let inherited = roleFields(global[role.rawValue])
-            let mine = roleFields(own[role.rawValue])
+            let inherited = roleFields(global.role(role))
+            let mine = roleFields(own.role(role))
             return RepoRoleRow(role: role, value: inherited.overridden(by: mine), inherited: inherited, own: mine)
         },
         extras: extras
     )
 }
 
-func roleFields(_ value: Any?) -> RoleFields {
-    guard let role = value as? [String: Any] else { return RoleFields() }
-    func text(_ key: String) -> String? { (role[key] as? String).flatMap { $0.isEmpty ? nil : $0 } }
-    let persona = (role["persona"] as? [String: Any]).map { RolePersona(name: $0["name"] as? String, prompt: $0["prompt"] as? String) }
-    return RoleFields(profile: text("profile"), provider: text("provider"), model: text("model"), effort: text("effort"), persona: persona)
+func roleFields(_ role: EngineSettings.Agent?) -> RoleFields {
+    guard let role else { return RoleFields() }
+    func text(_ value: String?) -> String? { value.flatMap { $0.isEmpty ? nil : $0 } }
+    return RoleFields(profile: text(role.profile), provider: text(role.provider), model: text(role.model), effort: text(role.effort), persona: role.persona)
+}
+
+extension EngineSettings.Agent {
+    /// This role with the fields `own` has over them, as the engine merges a repo's role onto the global one: each field the repo names replaces the global field whole (a persona, the skills).
+    func overridden(by own: EngineSettings.Agent) -> EngineSettings.Agent {
+        EngineSettings.Agent(
+            profile: own.profile ?? profile, provider: own.provider ?? provider, model: own.model ?? model, effort: own.effort ?? effort,
+            persona: own.persona ?? persona, skills: own.skills ?? skills, type: own.type ?? type, name: own.name ?? name, failover: own.failover ?? failover)
+    }
 }
 
 /// The Roles page as it is for `repo`: each role's fields are the global ones with the repo's own over them (a persona replaces the global one whole), so the
 /// rail, the pictures and the readiness of Roles read a repo's roles as they read the global ones. The Lead reviewer is in it only as the global config has it, off
-/// included; one the repo names alone is not a role of the repo. The extra reviewers are not on the rail but in `repoExtraReviewers`. nil when `config` is not a JSON object.
-public func repoRolesPage(config: Data, providers: Data?, bots: ForgeBots, repo: String, bundle: Bundle? = nil, locale: Locale = .current) -> RolesPage? {
-    guard var page = repoPage(config: config, providers: providers, bots: bots, repo: repo, bundle: bundle, locale: locale) else { return nil }
+/// included; one the repo names alone is not a role of the repo. The extra reviewers are not on the rail but in `repoExtraReviewers`.
+public func repoRolesPage(config: EngineSettings, accounts: [String], bots: ForgeBots, repo: String, bundle: Bundle? = nil, locale: Locale = .current) -> RolesPage {
+    var page = repoPage(config: config, accounts: accounts, bots: bots, repo: repo, bundle: bundle, locale: locale)
     page.rows.removeAll { $0.slot.isExtra }
     return page
 }
 
 /// The extra reviewers that run in `repo`, in the order of the map: the repo's own map when it has the key (empty for `{}`), else the global one, each with its name,
-/// type, identity and model as the Roles page reads it. nil when `config` is not a JSON object.
-public func repoExtraReviewers(config: Data, providers: Data?, bots: ForgeBots, repo: String, bundle: Bundle? = nil, locale: Locale = .current) -> [RoleRow]? {
-    repoPage(config: config, providers: providers, bots: bots, repo: repo, bundle: bundle, locale: locale)?.rows.filter { $0.slot.isExtra }
+/// type, identity and model as the Roles page reads it.
+public func repoExtraReviewers(config: EngineSettings, accounts: [String], bots: ForgeBots, repo: String, bundle: Bundle? = nil, locale: Locale = .current) -> [RoleRow] {
+    repoPage(config: config, accounts: accounts, bots: bots, repo: repo, bundle: bundle, locale: locale).rows.filter { $0.slot.isExtra }
 }
 
-private func repoPage(config: Data, providers: Data?, bots: ForgeBots, repo: String, bundle: Bundle?, locale: Locale) -> RolesPage? {
-    guard var file = (try? JSONSerialization.jsonObject(with: config)) as? [String: Any] else { return nil }
-    var agents = file["agents"] as? [String: Any] ?? [:]
-    let position = (file["repos"] as? [[String: Any]])?.firstIndex { $0["name"] as? String == repo }
-    let own = position.flatMap { (file["repos"] as? [[String: Any]])?[$0]["agents"] as? [String: Any] } ?? [:]
-    for (role, fields) in own where role != "extraReviewers" {
-        guard var merged = agents[role] as? [String: Any], let mine = fields as? [String: Any] else { continue }
-        for (key, value) in mine { merged[key] = value }
-        agents[role] = merged
+private func repoPage(config: EngineSettings, accounts: [String], bots: ForgeBots, repo: String, bundle: Bundle?, locale: Locale) -> RolesPage {
+    var file = config
+    if let own = file.repos.first(where: { $0.name == repo })?.agents {
+        // a role the repo names alone is not added; the map replaces the global one whole and keeps the order of the repo's own
+        if let mine = own.author, let global = file.agents.author { file.agents.author = global.overridden(by: mine) }
+        if let mine = own.reviewer, let global = file.agents.reviewer { file.agents.reviewer = global.overridden(by: mine) }
+        if let mine = own.leadReviewer, let global = file.agents.leadReviewer { file.agents.leadReviewer = global.overridden(by: mine) }
+        if let map = own.extraReviewers { file.agents.extraReviewers = map }
     }
-    // the map replaces the global one whole, and keeps the order of the repo's own; with none the global one's order is the file's, which the merged copy below has lost
-    var extraKeys = jsonKeys(in: config, at: ["agents", "extraReviewers"])
-    if let map = own["extraReviewers"] as? [String: Any], let position {
-        agents["extraReviewers"] = map
-        extraKeys = jsonKeys(in: config, at: ["repos", String(position), "agents", "extraReviewers"])
-    }
-    file["agents"] = agents
-    guard let merged = try? JSONSerialization.data(withJSONObject: file) else { return nil }
-    return rolesPage(config: merged, providers: providers, bots: bots, extraKeys: extraKeys, bundle: bundle, locale: locale)
+    return rolesPage(config: file, accounts: accounts, bots: bots, bundle: bundle, locale: locale)
 }

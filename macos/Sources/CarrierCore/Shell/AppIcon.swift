@@ -17,6 +17,7 @@ public enum AppIcon: String, CaseIterable, Sendable {
     case arrowsMove
     case ban
     case bell
+    case bellOff
     case bolt
     case book
     case braces
@@ -133,7 +134,6 @@ public enum AppIcon: String, CaseIterable, Sendable {
     case stack
     case star
     case starFilled
-    case stethoscope
     case stopCircle
     case stopFilled
     case sum

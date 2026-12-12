@@ -1,4 +1,3 @@
-import AppKit
 import CarrierCore
 import SwiftUI
 
@@ -8,15 +7,10 @@ extension AddProjectSheet {
     /// ponytail: five pages of thirty are read, the newest pushes; a person with more types the address or searches for it, which the check below handles.
     private static let listedPages = 5
 
-    /// The person's repositories, page by page, and what the host can do; the host's own words when it cannot list them.
-    func loadRepositories(_ host: SocketChatHost) async {
+    /// The person's repositories, page by page; the host's own words when it cannot list them.
+    func loadRepositories(_ host: SessionsClient) async {
         loadingRepos = true
         defer { loadingRepos = false }
-        let found = (try? await host.capabilities()) ?? []
-        capabilities = found
-        // a host that did not answer is not one that is older: the clone itself says so
-        if found.isEmpty == false { github.canClone = found.contains(newSession == nil ? .projects : .repoBranches) }
-        guard found.contains(.githubRepos) else { return }
         for page in 1...Self.listedPages {
             do {
                 let loaded = try await host.githubRepos(page: page)
@@ -35,7 +29,7 @@ extension AddProjectSheet {
     /// before Clone is pressed.
     func checkPastedRepository() {
         checkTask?.cancel()
-        guard let repo = repoReference(query), capabilities.contains(.repoBranches),
+        guard let repo = repoReference(query),
             github.repos.contains(where: { $0.name.lowercased() == repo.lowercased() }) == false
         else { return }
         let key = repo.lowercased()
@@ -48,7 +42,8 @@ extension AddProjectSheet {
             try? await Task.sleep(for: .milliseconds(400))
             guard Task.isCancelled == false else { return }
             do {
-                let seen = try await SocketChatHost().repoBranches(repo)
+                guard let client else { return }
+                let seen = try await client.repoBranches(repo)
                 github.visibility[key] = .visible
                 if let isPrivate = seen.isPrivate { github.found[key] = AvailableRepo(name: repo, isPrivate: isPrivate, about: seen.about) }
             } catch ControlError.remote(let refusal) {
@@ -71,24 +66,5 @@ extension AddProjectSheet {
                 problem = hostNotRunningWords()
             }
         }
-    }
-
-    /// The system's folder panel for the folder this one clone goes in (the default is left as it is); refused for a folder inside Carrier's own.
-    func chooseParent(for repo: String, current: String) {
-        let panel = NSOpenPanel()
-        panel.canChooseFiles = false
-        panel.canChooseDirectories = true
-        panel.canCreateDirectories = true
-        panel.allowsMultipleSelection = false
-        panel.directoryURL = URL(fileURLWithPath: current)
-        panel.prompt = Copy.projectsChoose()
-        panel.message = Copy.projectsCloneIntoMessage(repo: repo)
-        guard panel.runModal() == .OK, let url = panel.url else { return }
-        if let refusal = projectsFolderRefusal(url.path, carrierFolder: currentCarrierFolder()) {
-            problem = refusal.shown()
-            return
-        }
-        problem = nil
-        github.choose(parent: url.path, for: repo)
     }
 }

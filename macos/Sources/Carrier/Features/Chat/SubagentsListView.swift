@@ -44,10 +44,10 @@ struct SubagentsListPopover: View {
                 if running.isEmpty == false {
                     BackgroundSectionLine(
                         title: Copy.chatSectionRunning(count: running.count), running: true,
-                        action: list.hostStops && running.count > 1 ? (Copy.chatStopAll(), nil, stopAll) : nil
+                        action: running.count > 1 ? (Copy.chatStopAll(), nil, stopAll) : nil
                     )
                     ForEach(running) { subagent in
-                        SubagentsListRow(subagent: subagent, clock: clock, stop: list.hostStops ? subagent.taskId.map { task in { stopOne(task) } } : nil) { select(subagent.id) }
+                        SubagentsListRow(subagent: subagent, clock: clock, stop: subagent.taskId.map { task in { stopOne(task) } }) { select(subagent.id) }
                     }
                 }
                 if finished.isEmpty == false {

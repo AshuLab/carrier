@@ -55,6 +55,8 @@ final class TestServer {
                 guard poll(&ready, 1, 50) > 0 else { continue }
                 let fd = accept(listener, nil, nil)
                 guard fd >= 0 else { continue }
+                // a client that was already waiting in the backlog when the server stopped is not served
+                guard isStopped == false else { close(fd); continue }
                 Thread.detachNewThread {
                     var on: Int32 = 1
                     setsockopt(fd, SOL_SOCKET, SO_NOSIGPIPE, &on, socklen_t(MemoryLayout<Int32>.size))

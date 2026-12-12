@@ -24,13 +24,13 @@ struct AttachmentPreview: View {
                 Text(file.name).font(.headline).lineLimit(1).truncationMode(.middle)
                 if files.count > 1 { Text(Copy.chatAttachmentPosition(index: index + 1, count: files.count)).font(.callout).foregroundStyle(.secondary).monospacedDigit() }
                 Spacer(minLength: 0)
-                Button { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: file.path)]) } label: { Label(Copy.chatShowInFinder(), icon: .folder) }
+                Button { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: file.local ?? file.path)]) } label: { Label(Copy.chatShowInFinder(), icon: .folder) }
                     .buttonStyle(SecondaryCapsuleButtonStyle()).controlSize(.small)
                 IconButton(icon: .close, name: Copy.chatClose()) { dismiss() }.keyboardShortcut(.cancelAction)
             }
             .padding(.horizontal, Tokens.Space.s16).padding(.vertical, Tokens.Space.s10)
             Divider()
-            QuickLook(path: file.path)
+            QuickLook(path: file.local ?? file.path)
                 .overlay(alignment: .leading) { step(.chevronLeft, Copy.chatPrevious(), -1) }
                 .overlay(alignment: .trailing) { step(.chevronRight, Copy.chatNext(), 1) }
         }

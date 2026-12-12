@@ -45,12 +45,11 @@
       }
     }
   },
-  "editProject": {
+  "updateProject": {
     "request": {
-      "cmd": "editProject",
+      "cmd": "updateProject",
       "path": "/Users/example/work/alpha",
-      "key": "name",
-      "value": "Alpha"
+      "name": "Alpha"
     },
     "reply": {
       "ok": true,
@@ -71,6 +70,62 @@
             "agent": "claude",
             "model": "opus"
           }
+        }
+      }
+    }
+  },
+  "updateProjectPinHide": {
+    "request": {
+      "cmd": "updateProject",
+      "path": "/Users/example/work/gamma",
+      "name": " Gamma ",
+      "pinned": true,
+      "hidden": true
+    },
+    "reply": {
+      "ok": true,
+      "data": {
+        "saved": {
+          "path": "/Users/example/work/gamma",
+          "name": "Gamma",
+          "origin": "added",
+          "pinned": true,
+          "hidden": true
+        }
+      }
+    }
+  },
+  "updateProjectUnpin": {
+    "request": {
+      "cmd": "updateProject",
+      "path": "/Users/example/work/gamma",
+      "pinned": false
+    },
+    "reply": {
+      "ok": true,
+      "data": {
+        "saved": {
+          "path": "/Users/example/work/gamma",
+          "name": "Gamma",
+          "origin": "added",
+          "hidden": true
+        }
+      }
+    }
+  },
+  "updateProjectClearName": {
+    "request": {
+      "cmd": "updateProject",
+      "path": "/Users/example/work/gamma",
+      "name": null,
+      "hidden": false
+    },
+    "reply": {
+      "ok": true,
+      "data": {
+        "saved": {
+          "path": "/Users/example/work/gamma",
+          "origin": "added"
         }
       }
     }
@@ -104,9 +159,9 @@
       }
     }
   },
-  "editProjectIcon": {
+  "updateProjectIcon": {
     "request": {
-      "cmd": "editProjectIcon",
+      "cmd": "updateProjectIcon",
       "path": "/Users/example/work/alpha-2",
       "changes": {
         "color": null,
@@ -136,9 +191,97 @@
       }
     }
   },
-  "editProjectDefaults": {
+  "updateProjectIconClearImage": {
     "request": {
-      "cmd": "editProjectDefaults",
+      "cmd": "updateProjectIcon",
+      "path": "/Users/example/work/alpha-2",
+      "changes": {
+        "image": null
+      }
+    },
+    "reply": {
+      "ok": true,
+      "data": {
+        "saved": {
+          "path": "/Users/example/work/alpha-2",
+          "name": "Alpha",
+          "origin": "cloned",
+          "tags": [
+            "a",
+            "b"
+          ],
+          "icon": {
+            "mark": "bolt"
+          },
+          "defaults": {
+            "agent": "claude",
+            "model": "opus"
+          }
+        }
+      }
+    }
+  },
+  "setProjectIconImage": {
+    "request": {
+      "cmd": "setProjectIconImage",
+      "path": "/Users/example/work/alpha-2",
+      "mime": "image/png",
+      "data": "iVBORw0KGgp0aW55IHBuZw=="
+    },
+    "reply": {
+      "ok": true,
+      "data": {
+        "saved": {
+          "path": "/Users/example/work/alpha-2",
+          "name": "Alpha",
+          "origin": "cloned",
+          "tags": [
+            "a",
+            "b"
+          ],
+          "icon": {
+            "image": "00000000-0000-4000-8000-000000000000.png"
+          },
+          "defaults": {
+            "agent": "claude",
+            "model": "opus"
+          }
+        }
+      }
+    }
+  },
+  "setProjectIconImageReplace": {
+    "request": {
+      "cmd": "setProjectIconImage",
+      "path": "/Users/example/work/alpha-2",
+      "mime": "image/jpeg",
+      "data": "/9j/4HRpbnkganBlZw=="
+    },
+    "reply": {
+      "ok": true,
+      "data": {
+        "saved": {
+          "path": "/Users/example/work/alpha-2",
+          "name": "Alpha",
+          "origin": "cloned",
+          "tags": [
+            "a",
+            "b"
+          ],
+          "icon": {
+            "image": "00000000-0000-4000-8000-000000000000.jpg"
+          },
+          "defaults": {
+            "agent": "claude",
+            "model": "opus"
+          }
+        }
+      }
+    }
+  },
+  "updateProjectDefaults": {
+    "request": {
+      "cmd": "updateProjectDefaults",
       "path": "/Users/example/work/alpha-2",
       "changes": {
         "model": null,
@@ -157,8 +300,7 @@
             "b"
           ],
           "icon": {
-            "mark": "bolt",
-            "image": "alpha.png"
+            "image": "00000000-0000-4000-8000-000000000000.jpg"
           },
           "defaults": {
             "agent": "claude",
@@ -168,9 +310,9 @@
       }
     }
   },
-  "editProjectTags": {
+  "updateProjectTags": {
     "request": {
-      "cmd": "editProjectTags",
+      "cmd": "updateProjectTags",
       "path": "/Users/example/work/alpha-2",
       "add": [
         "C",
@@ -193,8 +335,7 @@
             "d"
           ],
           "icon": {
-            "mark": "bolt",
-            "image": "alpha.png"
+            "image": "00000000-0000-4000-8000-000000000000.jpg"
           },
           "defaults": {
             "agent": "claude",
@@ -204,9 +345,9 @@
       }
     }
   },
-  "setProjectActions": {
+  "updateProjectActions": {
     "request": {
-      "cmd": "setProjectActions",
+      "cmd": "updateProjectActions",
       "path": "/Users/example/work/alpha-2",
       "actions": [
         {
@@ -230,8 +371,7 @@
             "d"
           ],
           "icon": {
-            "mark": "bolt",
-            "image": "alpha.png"
+            "image": "00000000-0000-4000-8000-000000000000.jpg"
           },
           "defaults": {
             "agent": "claude",
@@ -279,18 +419,33 @@
   },
   "refused": {
     "request": {
-      "cmd": "editProject",
+      "cmd": "updateProject",
       "path": "/Users/example/work/gamma",
-      "key": "name",
-      "value": true
+      "name": "  "
     },
     "reply": {
       "ok": false,
-      "error": "projects.json: projects.1.name Invalid input: expected string, received boolean",
+      "error": "projects.json: projects.1.name must not be blank",
       "code": "config.problem",
       "params": {
         "path": "projects.1.name",
-        "problem": "invalid_type"
+        "problem": "invalid_format"
+      }
+    }
+  },
+  "refusedImage": {
+    "request": {
+      "cmd": "setProjectIconImage",
+      "path": "/Users/example/work/gamma",
+      "mime": "image/jpeg",
+      "data": "iVBORw0KGgp0aW55IHBuZw=="
+    },
+    "reply": {
+      "ok": false,
+      "error": "The image is not the image/jpeg it says it is; only PNG and JPEG icons are kept",
+      "code": "project.imageNotAllowed",
+      "params": {
+        "mime": "image/jpeg"
       }
     }
   }

@@ -6,25 +6,34 @@ extension NewSessionModel {
     /// Only the plan is filled: the folder becomes a project when the first message is prepared (ADR 0063). A folder that is a clone of a repository that is a project already
     /// chooses that project instead, and one whose worktree folder is another project's is refused with the reason.
     public func choose(folder path: String) async {
-        await projects?.settleRemote(of: path)
-        if let project = projects?.projectOfClone(at: path) { return await choose(folder: project.path) }
-        reset(folder: path)
-        if projects?.rows.contains(where: { isSameFolder($0.path, path) }) == false, let refusal = projects?.clashRefusal(folder: path, replacing: nil) {
-            workspaceProblem = refusal
-            return
+        // the host says what the folder is once, and the project it may be a clone of, and a clash of worktree folders, are decided from that
+        var known: Result<WorkspaceInfo, Error>?
+        if let projects {
+            do { known = .success(try await host.workspace(path)) } catch { known = .failure(error) }
+            let repo = try? known?.get().repo.map { "\($0.owner)/\($0.name)" }
+            if let project = projects.projectOfClone(at: path, repo: repo) { return await choose(folder: project.path) }
+            reset(folder: path)
+            if projects.rows.contains(where: { isSameSheetFolder($0.path, path, home: projects.home) }) == false, let refusal = projects.clashRefusal(folder: path, repo: repo, replacing: nil) {
+                workspaceProblem = refusal
+                return
+            }
+        } else {
+            reset(folder: path)
         }
-        await read(path)
+        await read(path, known: known)
     }
 
-    func read(_ path: String) async {
+    /// Reads what the host says of the folder into the draft; `known` is the answer a caller already asked for, which is not asked again.
+    func read(_ path: String, known: Result<WorkspaceInfo, Error>? = nil) async {
         do {
-            let info = try await host.workspace(path)
+            let info: WorkspaceInfo
+            if let known { info = try known.get() } else { info = try await host.workspace(path) }
             guard folder == path else { return }
             workspace = info
             await openWhereSettingsSays()
             guard folder == path else { return }
             // the branches are on screen from what is on disk; the fetch runs behind them and the picker is current when it ends
-            if hostFetchesIfStale, toClone == false, info.hasOrigin { refresh = Task { if Task.isCancelled == false { await fetch(whenChosen: true) } } }
+            if toClone == false, info.hasOrigin { refresh = Task { if Task.isCancelled == false { await fetch(whenChosen: true) } } }
         } catch {
             guard folder == path else { return }
             // the draft still works in the base folder: the host refuses the same folder at `open`, in words
@@ -35,7 +44,7 @@ extension NewSessionModel {
     /// What a new session starts with: the project's agent with its model, reasoning and access when it names an agent (its access over the one
     /// of Settings > Sessions, which any provider that lists those options takes), else what Settings > Sessions says.
     func startForNewSession() -> NewSessionStart {
-        let global = start()
+        let global = start
         guard let agent = projectDefaults.agent else { return global }
         return NewSessionStart(
             agent: agent, model: projectDefaults.model ?? "", effort: projectDefaults.effort ?? "",
@@ -53,7 +62,7 @@ extension NewSessionModel {
             await loadOptions()
         }
         if let base = projectDefaults.baseBranch, workspace?.branches.contains(where: { $0.name == base || $0.name == "origin/" + base }) == true { picked = base }
-        if (projectDefaults.workIn ?? workIn()) == .newWorktree { await useWorktree(true) }
+        if (projectDefaults.workIn ?? workIn) == .newWorktree { await useWorktree(true) }
     }
 
     /// Waits for the fetch that choosing a project started in the background, if one is running.
@@ -66,7 +75,7 @@ extension NewSessionModel {
         fetching = false
         unreachable = false
         folder = path
-        projectDefaults = path.flatMap { path in projects?.rows.first { isSameFolder($0.path, path) }?.defaults } ?? ProjectDefaults()
+        projectDefaults = path.flatMap { path in projects?.rows.first { isSameSheetFolder($0.path, path, home: projects?.home ?? home) }?.defaults } ?? ProjectDefaults()
         newProject = nil
         workspace = nil
         workspaceProblem = nil
@@ -81,7 +90,6 @@ extension NewSessionModel {
         verifiedName = nil
         nameState = .suggesting
         chosenStart = nil
-        settingStart = worktreeStart(chatJSON: (try? readChatConfig()) ?? nil)
     }
 
     /// The branch the worktree starts from, nil when none is known and the person is asked.
@@ -111,7 +119,7 @@ extension NewSessionModel {
 
     public var sentence: String {
         return workSentence(
-            folder: folder, workspace: workspace, worktree: worktree ? (worktreeName, startPoint?.ref) : nil, gitMissing: gitMissing, bundle: bundle, locale: locale)
+            folder: folder, workspace: workspace, worktree: worktree ? (worktreeName, startPoint?.ref) : nil, bundle: bundle, locale: locale)
     }
 
     /// What `sentence` says after "Work in <workspace>": the words the view puts after the chips it draws for those.
@@ -125,26 +133,20 @@ extension NewSessionModel {
     /// The branch the folder will be switched to when the message is sent: the person picked one other than the checked-out one and
     /// asked for no worktree (a worktree is cut from the pick and changes no folder). Nil when the folder keeps its branch.
     public var branchChange: (from: String, to: String)? {
-        guard worktree == false, gitMissing == false, let workspace, workspace.git, workspace.bare == false, let to = picked, to != workspace.branch else { return nil }
+        guard worktree == false, let workspace, workspace.git, workspace.bare == false, let to = picked, to != workspace.branch else { return nil }
         return (workspace.branch ?? Copy.newSessionDetachedHead(bundle: bundle, locale: locale), to)
     }
 
     /// The line under the sentence: the uncommitted files of the base folder, which a worktree would keep out of the agent's way; when the
     /// branch is to change, that this step will fail (sending is still allowed).
     public var warning: String? {
-        guard worktree == false, gitMissing == false, let workspace else { return nil }
+        guard worktree == false, let workspace else { return nil }
         guard branchChange != nil else { return uncommittedWarning(workspace, bundle: bundle, locale: locale) }
         guard workspace.dirty > 0 else { return nil }
         return Copy.newSessionBranchChangeWarning(count: workspace.dirty, bundle: bundle, locale: locale)
     }
 
-    /// What the host last said of `gh`; nil while it has not said (an older host, or none yet).
-    public var ghState: ToolState? { health?.latest?.gh }
-
-    /// The health says `git` is missing (`unknown`, or no health at all, switches nothing off).
-    public var gitMissing: Bool { health?.latest?.git == .missing }
-
-    public var offersWorktree: Bool { workspace?.offersWorktree == true && gitMissing == false }
+    public var offersWorktree: Bool { workspace?.offersWorktree == true }
 
     /// The picker's lists for the chosen folder.
     public func picker(query: String, now: Date = Date()) -> BranchPicker? { workspace.map { branchPicker($0, query: query, now: now, unreachable: unreachable, bundle: bundle, locale: locale) } }

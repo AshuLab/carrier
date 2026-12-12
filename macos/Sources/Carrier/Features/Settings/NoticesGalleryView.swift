@@ -55,14 +55,13 @@ struct NoticesGalleryView: View {
                     item(Copy.noticesGalleryCaptionNoProvider()) {
                         ProblemNotice(sentences: Copy.noticesGallerySampleNoProvider())
                     }
-                    item(Copy.noticesGalleryCaptionOlderHost()) { ProblemNotice(sentences: Copy.newSessionOlderHost()) }
                     item(Copy.noticesGalleryCaptionNotSignedIn()) {
-                        FailureBannerView(banner: refusalBanner(agent: "claude", reason: notLoggedIn), agent: "claude", copyDetails: false, retry: nil)
+                        FailureBannerView(banner: refusalBanner(agent: "claude", reason: notLoggedIn), agent: "claude", host: HostConnections.shared.thisMac.id, copyDetails: false, retry: nil)
                     }
                     item(Copy.noticesGalleryCaptionNameUnusable()) { ProblemNotice(title: Copy.newSessionNameCannotBeUsed(), detail: Copy.noticesGallerySampleNameUnusableDetail()) }
                     item(Copy.noticesGalleryCaptionFolderUnusable()) { ProblemNotice(title: Copy.newSessionFolderFailed(), detail: Copy.noticesGallerySampleFolderUnusableDetail(), failed: true) }
                     item(Copy.noticesGalleryCaptionRestartHost()) {
-                        ProblemNotice(title: chatHostRestartNotice().title, detail: chatHostRestartNotice().line, symbol: .refresh)
+                        ProblemNotice(title: sessionsHostRestartNotice().title, detail: sessionsHostRestartNotice().line, symbol: .refresh)
                     }
                 }
                 group(Copy.noticesGalleryGroupConversation()) {
@@ -71,7 +70,7 @@ struct NoticesGalleryView: View {
                     item(Copy.noticesGalleryCaptionSendRefused()) {
                         FailureBannerView(
                             banner: refusalBanner(agent: "claude", reason: notLoggedIn),
-                            agent: "claude", copyDetails: false, retry: {})
+                            agent: "claude", host: HostConnections.shared.thisMac.id, copyDetails: false, retry: {})
                     }
                     item(Copy.noticesGalleryCaptionRefusalWords()) {
                         ProblemNotice(text: Copy.noticesGallerySampleRefusalWords())

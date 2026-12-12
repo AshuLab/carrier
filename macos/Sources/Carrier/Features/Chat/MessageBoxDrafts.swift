@@ -18,12 +18,14 @@ extension MessageBox {
         return true
     }
 
-    /// Saves what the box holds as a draft; when a file of it cannot be kept, the box stays as it is, the chip says why and the Mac beeps.
+    /// Saves what the box holds as a draft; when a file of it cannot be kept, the box stays as it is, the chip says why and the Mac beeps. What it held is let go of: the host's copies of its files are taken away.
     private func putAside() -> Bool {
-        if PromptDrafts.standard.save(content, origin: draftOrigin) { return true }
-        attachments = refreshedCopies(attachments, carrierFolder: carrier)
-        NSSound.beep()
-        return false
+        guard PromptDrafts.standard.save(content, origin: draftOrigin) else {
+            NSSound.beep()
+            return false
+        }
+        for file in attachments { uploads.remove(file) }
+        return true
     }
 
     func saveDraft() {
@@ -38,12 +40,15 @@ extension MessageBox {
         // what the box holds is put aside first; when it cannot be, the draft stays in the list and the box as it is
         if content.isEmpty == false, putAside() == false { return }
         guard let taken = PromptDrafts.standard.take(id) else { return }
-        fill(taken)
+        fill(taken.content, release: taken.release)
     }
 
-    private func fill(_ content: BoxContent) {
-        withAnimation(.smooth(duration: 0.2)) { attachments = content.files }
-        picked?.wrappedValue = content.references
+    /// The text goes into the box and the files are uploaded to the host of this box's session, from where they are on this Mac; the drafts' own copies go once that is done.
+    private func fill(_ content: BoxContent, release: (@Sendable () -> Void)? = nil) {
+        if content.files.isEmpty == false { withAnimation(.smooth(duration: 0.2)) { _ = uploads.attach(content.files.map { URL(fileURLWithPath: $0.path) }, cleanup: release) } }
+        // a draft is of no host: its tags of sessions stay only where this host lists the session
+        let known = Set(catalog.sessions.map(\.id))
+        picked?.wrappedValue = content.references.filter { $0.sessionId.map(known.contains) ?? true }
         text = content.text
         cursor = content.text.utf16.count
         focus.wrappedValue = true

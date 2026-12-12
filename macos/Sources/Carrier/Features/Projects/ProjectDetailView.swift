@@ -4,29 +4,40 @@ import CarrierUI
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// One project's screen: its Identity group (name, icon colour and mark, tags), its Pin action in the page's header, Actions row, and its folder and remote.
+/// The host a project is on, as its page says it: the host's row of the host menu (its name, icon and state) and what View host does.
+struct ProjectDetailHost {
+    let server: ServerRow
+    let view: () -> Void
+
+    /// A server added that does not answer: the page shows what it last said, read-only.
+    var isDown: Bool { server.tone == .bad && server.record != nil }
+}
+
+/// One project's screen (docs/macos/projects.md): its header (icon, name, host, repository, tags), then the groups Location, New sessions, Worktrees and disk, Watching and Remove, all asked
+/// of the model of the project's host, which is not always This Mac's, and written only when that host is This Mac (`writes`: another host's project is shown and never changed). `answered` is false when that host has said nothing of the project (it does not answer and there is
+/// no last answer): the page is then the banner and the header, made from the list's row.
 struct ProjectDetailView: View {
     @Environment(\.pieceTheme) var theme
     let row: ProjectRow
     let model: ProjectsModel
-    let watchedRepos: [String]?
+    let host: ProjectDetailHost
+    var answered = true
+    /// The local engine's state, for the epics a Stop watching would stop (only a server that is this Mac's has them).
     let state: ConnectionState?
-    let canReload: Bool
-    /// Reads the engine config again after the switch wrote it.
-    let reloadWatched: () -> Void
     let openActions: () -> Void
     let close: () -> Void
     /// Called with the project's new path after Locate… wrote it, which is the page's place now.
     let moved: (String) -> Void
-    @Environment(\.settingsHeaderAction) var headerAction
+    @Environment(\.settingsHeaderButtons) var headerButtons
     @State var confirmingRemove = false
-    /// A project Carrier made asks first whether its files go too (docs/adr/0040); the question the host's fresh answer or the Trash raised, and whether the move is under way.
+    /// A project Carrier made asks first whether its files go too (docs/adr/0040); the question the host's fresh answer, the Trash or the host's own refusal raised, and whether the delete is under way.
     @State var choosingRemove = false
     @State var deletionAsk: DeletionAsk?
     @State var deleting = false
     @State var owner = UUID()
     @State var pickingIcon = false
     @State var newTag = ""
+    @State var pointerOnIcon = false
     @State var worktrees: ProjectWorktrees?
     @State var worktreesProblem: String?
     /// What Clean up would take, asked when the page has a finished worktree (Merged or In main); nil while it is not known.
@@ -38,121 +49,33 @@ struct ProjectDetailView: View {
     @State var cleanUpNote: String?
     /// The branches the project's folder has, read when the page opens; empty for a folder that is not a git repository, and while the host has not answered.
     @State var branches: [WorkspaceInfo.Branch] = []
-    let catalog = ModelCatalog.shared
-    /// What Settings > Sessions starts a new session with, which a project left on "Same as everywhere" follows.
-    @AppStorage(Preference.chatNewSessionAgent) var everywhereAgent
-    @AppStorage(Preference.chatNewSessionModel) var everywhereModel
-    @AppStorage(Preference.chatNewSessionEffort) var everywhereEffort
-    @AppStorage(Preference.chatNewSessionAccess) var everywhereAccess
-    /// Why the last change of the Carrier switch was refused, and the question asked before it goes off.
-    @State var watchFailure: String?
+    /// The providers and models of the project's own host, for the picker of what a new session here starts with.
+    var catalog: ModelCatalog { ModelCatalog.catalog(forHost: host.server.id) }
+    /// What the project's own host starts a new session with (its `sessions.json`), which a project left on "Same as everywhere" follows.
+    var everywhere: NewSessionStart { SessionsDefaultsStore.shared.defaults(host: host.server.id).start }
+    var everywhereAgent: String { everywhere.agent }
+    var everywhereModel: String { everywhere.model }
+    var everywhereEffort: String { everywhere.effort }
+    /// The question asked before the Carrier switch goes off.
     @State var confirmingStop = false
-    private let reloaded = ReloadStatus.shared
+    /// Whether the page can change the project: only a project of This Mac's server. Every control that writes is off, with `writes.reason()` as its help, when it is another host's.
+    var writes: ProjectPageWrites { ProjectPageWrites(hostIsHere: model.hostIsHere, hostName: host.server.title) }
 
     var body: some View {
-        let exists = row.status == .ready
         let page = ProjectPage(for: row)
         Group {
-            if exists == false {
-                SettingsGroup(title: "") {
-                    SettingsTabRow(title: Copy.projectsFolderNotFound(), detail: "", first: true, problem: Copy.projectsFolderGone(path: row.path)) {
-                        Button(Copy.projectsLocate(), action: locate).buttonStyle(SecondaryCapsuleButtonStyle())
-                    }
+            banner
+            header
+            if answered {
+                Group {
+                    locationGroup
+                    newSessionsGroup(page)
+                    if page.git { worktreesGroup }
+                    watchingGroup
+                    removeGroup
                 }
-            }
-            SettingsGroup(title: Copy.projectsIdentity()) {
-                SettingsTabRow(title: Copy.projectsName(), detail: Copy.projectsNameDetail(), first: true) {
-                    ProjectNameField(stored: row.customName ?? "", prompt: row.folderName) { await model.setName($0, path: row.path) }
-                }
-                SettingsTabRow(title: Copy.projectsIcon(), detail: Copy.projectsIconDetail()) {
-                    HStack(spacing: Tokens.Space.s10) {
-                        ProjectIcon(tile: row.tile, imageFolder: model.carrierFolder)
-                        Button(Copy.projectsChange()) { pickingIcon = true }
-                            .buttonStyle(SecondaryCapsuleButtonStyle())
-                            .accessibilityLabel(Copy.projectsChangeIcon())
-                            .accessibilityValue(iconSummary)
-                            .popover(isPresented: $pickingIcon, arrowEdge: .bottom) {
-                                ProjectIconPopover(
-                                    selectedColor: row.iconColor,
-                                    selectedMark: row.iconMark,
-                                    hasImage: row.iconImage != nil,
-                                    setColor: { color in Task { await model.setIconColor(color, path: row.path) } },
-                                    setMark: { mark in Task { await model.setIconMark(mark, path: row.path) } },
-                                    chooseImage: chooseImage,
-                                    reset: { Task { await model.resetIcon(path: row.path) } }
-                                )
-                                .padding(Tokens.Space.s14)
-                            }
-                    }
-                }
-                SettingsTabRow(title: Copy.projectsColTags(), detail: Copy.projectsTagsDetail()) {
-                    VStack(alignment: .leading, spacing: Tokens.Space.s8) {
-                        TextField("", text: $newTag, prompt: Text(Copy.projectsAddTag()))
-                            .settingsField(width: settingsSelectWidth)
-                            .autocorrectionDisabled()
-                            .onSubmit(addTag)
-                            .accessibilityLabel(Copy.projectsAddTag())
-                        if row.tags.isEmpty == false {
-                            FlowLayout(spacing: Tokens.Space.s6) {
-                                ForEach(row.tags, id: \.self) { tag in
-                                    ProjectTagChip(tag: tag) { Task { await model.removeTag(tag, path: row.path) } }
-                                }
-                            }
-                            .frame(width: settingsSelectWidth, alignment: .leading)
-                        }
-                    }
-                }
-            }
-            SettingsGroup(title: Copy.projectsNewSessionsHere(), footer: page.notice) {
-                SettingsTabRow(
-                    title: Copy.projectsShowWhenStarting(),
-                    detail: row.hidden ? Copy.projectsShowDetailHidden(name: row.name) : Copy.projectsShowDetailShown(name: row.name),
-                    first: true
-                ) {
-                    Toggle(Copy.projectsShowWhenStarting(), isOn: Binding(get: { row.hidden == false }, set: { hidden in Task { await model.setHidden(hidden == false, path: row.path) } }))
-                        .labelsHidden().toggleStyle(.switch).controlSize(.mini)
-                }
-                SettingsTabRow(id: "starts-with", title: Copy.projectsStartsWith(), detail: Copy.projectsStartsWithDetail()) {
-                    startPicker
-                }
-                SettingsTabRow(id: "work-in", title: Copy.projectsWorkIn(), detail: Copy.projectsWorkInDetail()) {
-                    ChoicePopUp(label: Copy.projectsWorkIn(), options: workInOptions, selection: defaultBinding(.workIn, row.defaults.workIn?.projectValue))
-                }
-                if page.baseBranch {
-                    SettingsTabRow(title: Copy.projectsBaseBranch(), detail: Copy.projectsBaseBranchDetail()) {
-                        ChoicePopUp(label: Copy.projectsBaseBranch(), options: branchOptions, selection: defaultBinding(.baseBranch, row.defaults.baseBranch))
-                    }
-                }
-            }
-            if page.worktrees { worktreesGroup }
-            if page.carrier { carrierGroup }
-            SettingsGroup(title: "") {
-                NavigationRow(title: Copy.projectsActionsTitle(), detail: Copy.projectsActionsDetail(), first: true, action: openActions) {
-                    Text(projectActionsSummary(row.actions.count)).scaledFont(12).foregroundStyle(.secondary)
-                }
-            }
-            SettingsGroup(title: "") {
-                SettingsTabRow(title: Copy.projectsFolder(), detail: row.path, first: true, mono: true) {
-                    Button {
-                        NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: (row.path as NSString).expandingTildeInPath)])
-                    } label: { Label(Copy.projectsReveal(), icon: .folder).labelStyle(.titleAndIcon) }
-                        .buttonStyle(SecondaryCapsuleButtonStyle()).disabled(exists == false)
-                }
-                if page.remote {
-                    SettingsTabRow(title: Copy.projectsRemote(), detail: row.repo ?? Copy.projectsNoRemote(), mono: row.repo != nil) {
-                        if let repo = row.repo, let url = URL(string: "https://github.com/\(repo)") {
-                            Button { NSWorkspace.shared.open(url) } label: { Text(Copy.projectsOpenGitHub()) }
-                                .buttonStyle(SecondaryCapsuleButtonStyle())
-                        }
-                    }
-                }
-                SettingsTabRow(
-                    title: Copy.projectsRemove(),
-                    detail: canDeleteFromDisk(origin: row.origin) ? Copy.projectsRemoveDetailDisk(name: row.name) : Copy.projectsRemoveDetail(name: row.name)
-                ) {
-                    Button(role: .destructive) { canDeleteFromDisk(origin: row.origin) ? (choosingRemove = true) : (confirmingRemove = true) } label: { Text(Copy.projectsRemoveEllipsis()) }
-                        .buttonStyle(SecondaryCapsuleButtonStyle()).disabled(deleting)
-                }
+                // a host that does not answer shows what it last said and takes no change; the page is dimmed so that is seen
+                .opacity(host.isDown ? 0.55 : 1).allowsHitTesting(host.isDown == false)
             }
         }
         .writingToolsBehavior(.disabled)
@@ -170,7 +93,7 @@ struct ProjectDetailView: View {
         } message: {
             Text(Copy.projectsRemoveDialogMessage(
                 words: projectRemovalWords(),
-                delete: deleteFromDiskWords(worktrees: worktrees?.worktrees.count ?? 0, bytes: model.disk[(row.path as NSString).expandingTildeInPath]?.bytes)))
+                delete: deleteFromDiskWords(worktrees: worktrees?.worktrees.count ?? 0, bytes: model.disk[hostFolder(row.path, home: model.home)]?.bytes)))
         }
         .alert(deletionAsk?.title ?? "", isPresented: Binding(get: { deletionAsk != nil }, set: { if $0 == false { deletionAsk = nil } }), presenting: deletionAsk) { ask in
             Button(ask.canConfirm ? Copy.projectsCancel() : Copy.projectsOk(), role: .cancel) {}
@@ -188,20 +111,30 @@ struct ProjectDetailView: View {
             Button(Copy.projectsCancel(), role: .cancel) {}
             Button(Copy.projectsStopWatching(), role: .destructive) { setWatching(false) }
         } message: {
-            Text(row.repo.map { removalText(repoEpics($0, snapshot: snapshot), appliesNow: appliesWhileRunning(state: state, canReload: canReload)) } ?? "")
+            Text(row.repo.map { model.stopWatchingWords(epics: repoEpics($0, snapshot: snapshot)) } ?? "")
         }
         .task(id: row.path) {
-            // a fresh figure is asked for and the host measures in the background; the list's follow loop reads it as it lands
-            if page.worktrees {
-                await model.refreshDisk(.now, of: [row.path])
-                await loadWorktrees()
-            }
+            // a fresh figure is asked for and the host measures in the background; the list's follow loop reads it as it lands (a model of a host that is not This Mac's has none, so the page does)
+            guard answered, ProjectPage(for: row).git else { return }
+            await model.refreshDisk(.now, of: [row.path])
+            if model !== ProjectsModel.thisMac { await followMeasuring() }
         }
-        .task(id: row.path) { branches = await model.branches(of: row.path) }
-        .onAppear(perform: publishPin)
-        .onChange(of: row.pinned) { publishPin() }
-        .onChange(of: row.path) { publishPin() }
-        .onDisappear { headerAction?.clear(owner) }
+        .task(id: row.path) {
+            guard answered, ProjectPage(for: row).git else { return }
+            await loadWorktrees()
+        }
+        .task(id: row.path) {
+            guard answered else { return }
+            branches = await model.branches(of: row.path)
+        }
+        // what the project's host watches is asked when its page opens, so the switch shows it as it is then
+        .task(id: row.path) { if answered { await model.refreshWatched() } }
+        .onAppear(perform: publishHeader)
+        .onChange(of: row.pinned) { publishHeader() }
+        .onChange(of: row.path) { publishHeader() }
+        .onChange(of: row.status) { publishHeader() }
+        .onChange(of: host.isDown) { publishHeader() }
+        .onDisappear { headerButtons?.clear(owner) }
     }
 
     private var snapshot: PanelSnapshot? {
@@ -209,54 +142,50 @@ struct ProjectDetailView: View {
         return nil
     }
 
-    /// The Carrier group: the one switch that makes Carrier watch the project's repository (its `owner/name` in the engine config's repos).
-    private var carrierGroup: some View {
-        let watch = projectWatchRow(repo: row.repo, repos: watchedRepos, state: state, canReload: canReload, outcome: reloaded.outcome, failure: watchFailure)
-        return SettingsGroup(id: "carrier", title: Copy.projectsCarrierGroup()) {
-            SettingsTabRow(title: Copy.projectsLetWatch(), detail: watch.detail, first: true, problem: watch.problem) {
-                Toggle(Copy.projectsLetWatch(), isOn: Binding(get: { watch.isOn }, set: { $0 ? setWatching(true) : (confirmingStop = true) }))
-                    .labelsHidden().toggleStyle(.switch).controlSize(.mini).disabled(watch.canChange == false)
-            }
-        }
-    }
-
-    /// Asks the engine to change its config like the Watching page does, which runs on it at once; a refusal is shown on the row.
-    private func setWatching(_ on: Bool) {
+    /// Asks the project's host to watch the repository or stop; what its engine did with the change, or why it refused, shows on the row.
+    func setWatching(_ on: Bool) {
         guard let repo = row.repo else { return }
-        Task {
-            if let names = currentConfig().flatMap({ configRepoNames(json: $0) }) {
-                switch watchChange(on, repo: repo, in: names) {
-                case .refused(let words): watchFailure = words
-                case .send(let list): watchFailure = await saveEngineConfig(.watchedRepos(list), send: EngineConfigSender.app.send).problem
-                }
-            } else {
-                watchFailure = Copy.projectsWatchConfigInvalid()
-            }
-            reloadWatched()
-        }
+        Task { await model.setWatching(on, repo: repo) }
     }
 
-    /// The system's folder panel for the project's new place; the folder goes through the check for folders that cannot be projects before the path is replaced.
-    private func locate() {
+    /// The project's new place, chosen in this Mac's folder panel; the folder goes through the check for folders that cannot be projects before the path is replaced.
+    func locate() {
         guard let folder = chooseLocatedFolder(of: row.name) else { return }
         let path = row.path
         Task { if await model.locate(path: path, to: folder) { moved(folder) } }
     }
 
-    private func publishPin() {
-        let path = row.path, pinned = row.pinned
-        headerAction?.set(
-            owner,
-            title: pinned ? Copy.projectsPinned() : Copy.projectsPin(),
-            icon: pinned ? .pinFilled : .pin,
-            active: pinned,
-            help: pinned ? Copy.projectsUnpinHelp() : Copy.projectsPinHelp()
-        ) {
-            Task { await model.setPinned(!pinned, path: path) }
+    /// The toolbar's two pills: Pin, which toggles, and New session here, the page's one main action.
+    private func publishHeader() {
+        let path = row.path, pinned = row.pinned, hostId = host.server.id
+        let start = newSession
+        headerButtons?.set(owner, [
+            (
+                SettingsHeaderButton(
+                    title: pinned ? Copy.projectsPinned() : Copy.projectsPin(), icon: pinned ? .pinFilled : .pin, enabled: host.isDown == false && writes.canChange,
+                    help: writes.reason() ?? (pinned ? Copy.projectsUnpinHelp() : Copy.projectsPinHelp()), active: pinned),
+                { Task { await model.setPinned(!pinned, path: path) } }
+            ),
+            (
+                SettingsHeaderButton(title: Copy.projectsNewSessionHere(), icon: .plus, enabled: start.isEnabled, help: "", primary: true),
+                { WindowController.shared.startNewSession(in: path, host: hostId, branch: nil); WindowController.shared.open() }
+            ),
+        ])
+    }
+
+    /// Whether New session here can start one: it starts on the project's own host, so it waits only for that host to answer.
+    var newSession: ProjectNewSession { ProjectNewSession(row: row, hostDown: host.isDown) }
+
+    /// Reads the measure the host is making of the project until it lands, once a second.
+    private func followMeasuring() async {
+        let folder = hostFolder(row.path, home: model.home)
+        while Task.isCancelled == false, model.measuring.contains(folder) {
+            try? await Task.sleep(for: .seconds(1))
+            await model.refreshDisk(.read, of: [row.path])
         }
     }
 
-    private func addTag() {
+    func addTag() {
         let candidate = newTag
         newTag = ""
         guard addingProjectTag(candidate, to: row.tags) != row.tags else { return }
@@ -264,14 +193,14 @@ struct ProjectDetailView: View {
         Task { await model.addTag(candidate, path: path) }
     }
 
-    private var iconSummary: String {
+    var iconSummary: String {
         if row.iconImage != nil { return Copy.projectsIconCustom() }
         let color = row.iconColor?.title() ?? Copy.projectsIconAutoColor()
         let mark = row.iconMark.map { projectMarkTitle($0) } ?? Copy.projectsIconInitials()
         return Copy.projectsIconSummary(color: color, mark: mark)
     }
 
-    private func chooseImage() {
+    func chooseImage() {
         pickingIcon = false
         let path = row.path
         DispatchQueue.main.async {

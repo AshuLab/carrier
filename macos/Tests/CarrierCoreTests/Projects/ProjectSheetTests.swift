@@ -147,18 +147,18 @@ private func makeRow(_ path: String, name: String? = nil, repo: String? = nil) -
     try fm.createDirectory(atPath: folderB, withIntermediateDirectories: true)
     try Data("hi".utf8).write(to: URL(fileURLWithPath: filePath))
 
-    let model = ProjectsModel(host: CloneHost(writing: carrier), file: ProjectsFile(folder: carrier)) { _ in nil }
-    model.reload()
+    let model = projectsModel(CloneHost(writing: carrier), repo: { _ in nil })
+    await model.refresh()
 
     // Single dropped file is refused with its reason and writes nothing.
-    let fileDrop = await applyDroppedProjectPaths([filePath]) { path in
+    let fileDrop = await applyDroppedProjectPaths([filePath], home: "/Users/ana") { path in
         (await model.add(folder: path), model.failure)
     }
     #expect(fileDrop == .refused("That path is not a folder"))
     #expect(model.rows.isEmpty)
 
     // Single dropped folder inside Carrier's own folder is refused with its reason.
-    let ownDrop = await applyDroppedProjectPaths([carrier + "/engine"]) { path in
+    let ownDrop = await applyDroppedProjectPaths([carrier + "/engine"], home: "/Users/ana") { path in
         (await model.add(folder: path), model.failure)
     }
     if case .refused(let reason) = ownDrop {
@@ -169,7 +169,7 @@ private func makeRow(_ path: String, name: String? = nil, repo: String? = nil) -
     #expect(model.rows.isEmpty)
 
     // Single valid folder adds with origin added and opens it.
-    let singleValid = await applyDroppedProjectPaths([folderA]) { path in
+    let singleValid = await applyDroppedProjectPaths([folderA], home: "/Users/ana") { path in
         (await model.add(folder: path), model.failure)
     }
     #expect(singleValid == .open(folderA))
@@ -177,21 +177,21 @@ private func makeRow(_ path: String, name: String? = nil, repo: String? = nil) -
     #expect(try ProjectsFile(folder: carrier).read().first?.origin == "added")
 
     // Dropping an existing project opens it without duplicating.
-    let duplicateDrop = await applyDroppedProjectPaths([folderA]) { path in
+    let duplicateDrop = await applyDroppedProjectPaths([folderA], home: "/Users/ana") { path in
         (await model.add(folder: path), model.failure)
     }
     #expect(duplicateDrop == .open(folderA))
     #expect(model.rows.count == 1)
 
     // Dropping multiple folders adds all and returns addedMultiple.
-    let multiValid = await applyDroppedProjectPaths([folderA, folderB]) { path in
+    let multiValid = await applyDroppedProjectPaths([folderA, folderB], home: "/Users/ana") { path in
         (await model.add(folder: path), model.failure)
     }
     #expect(multiValid == .addedMultiple)
     #expect(model.rows.map(\.path) == [folderA, folderB])
 
     // Dropping a mix including a file refuses with the reason naming the file.
-    let mixed = await applyDroppedProjectPaths([folderA, filePath]) { path in
+    let mixed = await applyDroppedProjectPaths([folderA, filePath], home: "/Users/ana") { path in
         (await model.add(folder: path), model.failure)
     }
     if case .refused(let message) = mixed {
@@ -207,14 +207,12 @@ private func github(
     _ repos: [AvailableRepo] = [],
     visibility: [String: RepoCheck] = [:],
     chosen: [String: String] = [:],
-    canClone: Bool = true,
     problem: String? = nil
 ) -> ProjectSheetGithub {
     var known = ProjectSheetGithub(defaultParent: "/Users/ana/Carrier/projects")
     known.repos = repos
     known.visibility = visibility
     known.chosenParents = chosen
-    known.canClone = canClone
     known.listingProblem = problem
     known.now = Date(timeIntervalSince1970: 1_800_000_000)
     return known
@@ -339,12 +337,6 @@ private let myRepos = [
     #expect(state.notice == words)
 }
 
-@Test func aHostWithoutTheProjectsCapabilitySaysItIsOlderAndToRestartIt() {
-    let state = projectSheetState(mode: .settings, query: "acme/new-thing", projects: [], github: github(myRepos, canClone: false), home: "/Users/ana", bundle: english.bundle, locale: english.locale)
-    #expect(state.firstResult?.problem == projectsNeedNewerHost && state.firstResult?.isEnabled == false)
-    #expect(projectSheetState(mode: .settings, query: "acme", projects: [], github: github(myRepos, canClone: false), home: "/Users/ana", bundle: english.bundle, locale: english.locale).items.allSatisfy { $0.isEnabled == false })
-}
-
 @Test func aPathIsNeverTakenForARepositoryAndKeepsItsAddFolderResult() {
     let state = projectSheetState(mode: .settings, query: "~/work/acme/web", projects: [], github: github(myRepos), home: "/Users/ana", bundle: english.bundle, locale: english.locale)
     #expect(state.firstResult?.kind == .addPath(path: "/Users/ana/work/acme/web"))
@@ -366,9 +358,9 @@ private let myRepos = [
 
 @Test func aNameThatIsNotLettersNumbersDotsAndDashesIsRefusedWithTheReason() {
     var form = NewProjectForm(defaultParent: "/p")
-    let free: (String) -> Bool = { _ in false }
+    let free = NewProjectNameCheck.free
     // nothing typed yet: no complaint, and Create is off
-    #expect(form.problem(taken: free) == nil && form.canCreate(taken: free) == false)
+    #expect(form.problem(check: free) == nil && form.canCreate(check: free) == false)
     let refused: [(String, String)] = [
         ("my app", "Use only letters, digits, _, . and -"),
         ("a/b", "Use only letters, digits, _, . and -"),
@@ -379,24 +371,24 @@ private let myRepos = [
     ]
     for (name, reason) in refused {
         form.name = name
-        #expect(form.problem(taken: free) == reason, "\(name)")
-        #expect(form.canCreate(taken: free) == false)
+        #expect(form.problem(check: free) == reason, "\(name)")
+        #expect(form.canCreate(check: free) == false)
     }
     for name in ["my-app", "app.2", "_x", "A1", String(repeating: "a", count: 100)] {
         form.name = name
-        #expect(form.problem(taken: free) == nil && form.canCreate(taken: free), "\(name)")
+        #expect(form.problem(check: free) == nil && form.canCreate(check: free), "\(name)")
     }
 }
 
 @Test func aNameWhoseFolderIsThereIsRefusedWithTheReason() {
     var form = NewProjectForm(defaultParent: "/p")
     form.name = "mine"
-    let taken: (String) -> Bool = { $0 == "/p/local/mine" }
-    #expect(form.problem(taken: taken) == "mine is already a project; choose another name")
-    #expect(form.canCreate(taken: taken) == false)
-    // the folder chosen for this project is the one looked at
-    form.chosenParent = "/elsewhere"
-    #expect(form.problem(taken: taken) == nil && form.canCreate(taken: taken))
+    #expect(form.problem(check: .taken) == "mine is already a project; choose another name")
+    #expect(form.canCreate(check: .taken) == false)
+    // the listing being asked holds Create, and one the host could not give does not: the host refuses a taken name itself
+    #expect(form.problem(check: .checking) == nil && form.canCreate(check: .checking) == false)
+    #expect(form.problem(check: .unknown) == nil && form.canCreate(check: .unknown))
+    #expect(form.canCreate(check: .idle) && form.canCreate(check: .free))
 }
 
 // MARK: the sheet in New session mode (docs/specs/projects.md, Scope 10, 12 and 23)
@@ -447,15 +439,11 @@ private let myRepos = [
     #expect(byRepo.firstResult?.kind == .existingProject(hidden))
 }
 
-@Test func inNewSessionARepositoryToCloneSaysItIsClonedWhenTheFirstMessageIsSentOffersNoOtherFolderAndOffersToWatchIt() {
+@Test func inNewSessionARepositoryToCloneSaysItIsClonedWhenTheFirstMessageIsSentAndOffersNoOtherFolder() {
     let state = projectSheetState(mode: .newSession, query: "acme/new-thing", projects: [], github: github(myRepos), home: "/Users/ana", bundle: english.bundle, locale: english.locale)
     let first = state.firstResult
     #expect(first?.kind == .cloneRepo(repo: "acme/new-thing", parent: nil) && first?.actionTitle == "Clone and use")
     #expect(first?.destination == ProjectSheetDestination(line: "Cloned into ~/Carrier/projects/acme/new-thing when you send the first message", parent: "/Users/ana/Carrier/projects", isChosen: false, canChoose: false))
-    #expect(first?.watch == ProjectSheetWatch(problem: nil))
-    var known = github(myRepos)
-    known.watched = ["acme/new-thing"]
-    #expect(projectSheetState(mode: .newSession, query: "acme/new-thing", projects: [], github: known, home: "/Users/ana", bundle: english.bundle, locale: english.locale).firstResult?.watch?.problem == "acme/new-thing is already watched")
 }
 
 @Test func theModesAgreeOnWhatActsAtOnce() {
@@ -480,36 +468,21 @@ private let myRepos = [
     }
 }
 
-@Test func aWatchedProjectHasTheEyeAndOneNotWatchedHasNone() {
-    let projects = [
-        ProjectRow(path: "/w/web", name: "Web", repo: "acme/web", watched: true),
-        ProjectRow(path: "/w/api", name: "Api", repo: "acme/api"),
-    ]
-    for mode in [ProjectSheetMode.settings, .newSession] {
-        let state = projectSheetState(mode: mode, query: "", projects: projects, home: "/Users/ana", bundle: english.bundle, locale: english.locale)
-        #expect(state.items.map(\.watching) == [true, false], Comment(rawValue: "\(mode)"))
-    }
-    // the eye says so to VoiceOver in words
-    #expect(Copy.projectsSheetWatching(bundle: english.bundle, locale: english.locale) == "Carrier watches this project")
-    // and it is the same project when it is found by its pasted address
-    #expect(projectSheetState(mode: .settings, query: "acme/web", projects: projects, github: github([]), home: "/Users/ana", bundle: english.bundle, locale: english.locale).firstResult?.watching == true)
-}
-
 @Test func aProjectWithWorkNotPushedHasTheOrangeChipAndOnlyThatOne() {
     let projects = [
         ProjectRow(path: "/w/ahead", name: "Ahead", repo: "acme/ahead"),
-        ProjectRow(path: "/w/quiet", name: "Quiet", repo: "acme/quiet", watched: true),
+        ProjectRow(path: "/w/quiet", name: "Quiet", repo: "acme/quiet"),
     ]
-    let rows = projectsWithUnpushed(projects, folders: ["/w/ahead"])
+    let rows = projectsWithUnpushed(projects, folders: ["/w/ahead"], home: "/Users/ana")
     #expect(rows.map(\.unpushed) == [true, false])
     let state = projectSheetState(mode: .settings, query: "", projects: rows, home: "/Users/ana", bundle: english.bundle, locale: english.locale)
     #expect(state.items.map(\.attention) == ["Work not pushed", nil])
-    // a row that asks for nothing says nothing, however watched it is, and the chip leaves the row usable
+    // a row that asks for nothing says nothing, and the chip leaves the row usable
     #expect(state.items.map(\.isEnabled) == [true, true] && state.items.map(\.chip) == [nil, nil] && state.items.map(\.problem) == [nil, nil])
 }
 
 @Test func aProjectWhoseFolderIsGoneHasTheNotFoundChipAGreyTileAndLocate() {
-    let gone = ProjectRow(path: "/w/gone", name: "Gone", repo: "acme/gone", status: .notFound, watched: true)
+    let gone = ProjectRow(path: "/w/gone", name: "Gone", repo: "acme/gone", status: .notFound)
     var ahead = ProjectRow(path: "/w/ahead", name: "Ahead", repo: nil)
     ahead.unpushed = true
     var both = gone
@@ -531,7 +504,7 @@ private let myRepos = [
     let project = ProjectRow(path: "/Users/ana/work/web", name: "Web", repo: "acme/web", lastActive: Date(timeIntervalSince1970: 1_799_000_000))
     let state = projectSheetState(mode: .settings, query: "", projects: [project], home: "/Users/ana", bundle: english.bundle, locale: english.locale)
     let row = state.items[0]
-    #expect(row.attention == nil && row.chip == nil && row.problem == nil && row.watching == false && row.isMissing == false)
+    #expect(row.attention == nil && row.chip == nil && row.problem == nil && row.isMissing == false)
     // what it says is the repository and the folder, and the quiet trailing text (no branch, no worktrees)
     #expect(row.detail == "acme/web · ~/work/web")
     #expect(row.trailing.contains("worktree") == false && row.detail.contains("worktree") == false)
@@ -541,13 +514,12 @@ private let myRepos = [
     let now = Date(timeIntervalSince1970: 1_800_000_000)
     var web = makeRow("/Users/ana/web", name: "Web", repo: "acme/web")
     web.diskBytes = 1_200_000_000
-    web.watched = true
     web.unpushed = true
     let time = TimeFormat(style: .relative, locale: english.locale)
     var known = github(myRepos)
     known.now = now
     let state = projectSheetState(mode: .settings, query: "", projects: [web], github: known, home: "/Users/ana", now: now, time: time, bundle: english.bundle, locale: english.locale)
-    #expect(state.items[0].accessibilityLabel(bundle: english.bundle, locale: english.locale) == "Web, acme/web · ~/web, Work not pushed, Carrier watches this project, 1.2 GB")
+    #expect(state.items[0].accessibilityLabel(bundle: english.bundle, locale: english.locale) == "Web, acme/web · ~/web, Work not pushed, 1.2 GB")
     // a repository: its chip, its description and when it was pushed, and what is wrong in place of the description
     let repo = state.items.first { $0.title == "ana/encaja" }!
     #expect(repo.accessibilityLabel(bundle: english.bundle, locale: english.locale) == "ana/encaja, A tiny habit tracker, pushed yesterday")

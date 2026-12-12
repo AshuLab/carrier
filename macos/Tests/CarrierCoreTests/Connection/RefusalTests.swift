@@ -4,7 +4,7 @@ import Testing
 
 // Every text code of the app, and every one it answers or decides by, is in the pattern and the golden list (docs/adr/0055).
 
-// the pattern of `textCode` in src/chat/runner.ts
+// the pattern of `textCode` in src/sessions/runner.ts
 private let codePattern = #"[a-z][a-zA-Z]*(\.[a-z][a-zA-Z]*)+"#
 private func isTextCode(_ text: String) -> Bool { text.range(of: "^\(codePattern)$", options: .regularExpression) != nil }
 
@@ -27,9 +27,9 @@ private func literals(in folder: String) throws -> [String: Set<String>] {
 
 /// Every refusal the app raises itself, each with a code of its own (`app.`); the copy of each is checked in `ContractTests`.
 let appRefusals: [Refusal] = [
-    .hostLacks("stopTask"), .configNeedsNewerHost, .projectsNeedNewerHost, .usageNeedsNewerHost, .folderGone, .hostNotRunning, .hostNotAnswering, .hostTookTooLong, .hostNotUnderstood,
+    .folderGone, .sessionHostGone, .hostNotRunning, .hostNotAnswering, .hostTookTooLong, .hostNotUnderstood,
     .folderUnusable, .sessionIdInvalid, .rangeInvalid, .fileInvalid, .epicInvalid, .executionInvalid, .projectNameEmpty, .projectNameTooLong, .projectNameBadStart,
-    .projectNameBadCharacters, .carrierOlder, .appOlder, .carrierNotFound, .configNotRun,
+    .projectNameBadCharacters, .carrierOlder, .appOlder, .carrierNotFound, .configNotRun, .serverUnauthorized, .serverRefusedOrigin, .serverHasNoService, .serverServiceDown,
 ]
 
 @Test func theAppsOwnRefusalsEachHaveACodeOfTheirOwnThatMatchesThePattern() throws {
@@ -46,7 +46,7 @@ let appRefusals: [Refusal] = [
 @Test func everyCodeTheAppDecidesByOrTheFixtureHostAnswersIsInTheGoldenList() throws {
     let golden = try goldenCodes()
     // the codes of Node written in the sources of the app: the ones it decides by and the ones the fixture host answers
-    // a literal that starts as one of the golden codes does (`github.`, `doctor.`) is one, unless it is a host name or an icon
+    // a literal that starts as one of the golden codes does (`github.`) is one, unless it is a host name or an icon
     let families = Set(golden.map { String($0.split(separator: ".")[0]) })
     let notCodes: Set = ["github.com", "folder.badge.plus", "folder.badge.gearshape"]
     for (file, codes) in try literals(in: "") {

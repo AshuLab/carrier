@@ -9,6 +9,8 @@ import SwiftUI
 struct SentMessageText: View {
     let text: String
     let commands: [ChatCommand]
+    /// The host of the session: the sessions and agents the tags name are its.
+    let host: String
     var references: [MessageReference] = []
     var openSession: (String) -> Void = { _ in }
     @Environment(\.pieceTheme) private var theme
@@ -21,9 +23,9 @@ struct SentMessageText: View {
         let _ = (IconAppearance.shared.set, IconAppearance.shared.weight)
         let points = ChatText.clamped(CGFloat(size))
         let style = MarkdownStyle(size: points, lineSpacing: spacing.extraOverNormal(forSize: points), accent: NSColor(theme.accent), dark: scheme == .dark, fileIcons: theme.fileIconSet)
-        let tags = referencePills(references, catalog: .shared)
+        let tags = referencePills(references, catalog: .of(host), host: host)
         MarkdownText(text: Self.attributed(text, commands: commands, references: tags, style: style), hugs: true, openSession: openSession)
-            .task(id: references) { await ReferenceCatalog.shared.fill(references) }
+            .task(id: references) { await ReferenceCatalog.of(host).fill(references) }
     }
 
     @MainActor static func attributed(_ text: String, commands: [ChatCommand], references: [ReferencePill] = [], style: MarkdownStyle) -> NSAttributedString {

@@ -1,0 +1,411 @@
+# A sessions service lets you talk to any provider's agent
+
+Status: implemented (v0.1.0)
+
+## Problem
+
+Carrier covers only the automatic half: it takes epics that are ready and implements them. To talk to an agent first (to think, to explore a repo, to write the work down) the person leaves for a terminal or for the provider's own app, so what they ask Claude, Codex or any other agent, and what comes back, lives outside Carrier and outside the app that is about to show their work.
+
+The app is going to have a place for conversations ([0012](../adr/sessions/0012-sessions-and-epics-are-two-separate-worlds.md)), and the macOS epics that build it need something to talk to. Carrier has no part of that today: its only way to run an agent is an unattended execution that takes a prompt in argv, gives no input afterwards and ends in one result for an epic. Nothing in `src/` holds a conversation, and the research behind this ([in-app sessions](../research/in-app-sessions.md)) is the only record of the idea.
+
+This epic is the backend of the conversation and nothing else: a chat with an agent of the person's choice, in a folder, with no screen of its own besides the terminal. It knows nothing about epics, labels or the skills flow; what an agent does with its own tools and skills is the provider's and the person's, as in a terminal.
+
+## Solution
+
+### The host
+
+A sessions service: a process of its own with its own lock, its own control socket and its own SQLite file, all under `<folder>/sessions/`, where `<folder>` is the Carrier folder ([0016](../adr/config/0016-carrier-keeps-everything-in-one-folder-with-a-subfolder-per-process.md)): `state/` (`sessions.sock`, `carrier.lock`, `sessions.db`), `logs/`, `projects/` and `worktrees/`, and its configuration in `sessions.json`. It shares code with the engine (logger and its redaction, process handling) and none of its state, and the engine's stop does not touch it ([0013](../adr/sessions/0013-the-chat-host-is-its-own-process-with-an-adapter-per-provider.md)). A file of its own, with its own Drizzle migrations, keeps two processes from migrating or writing the engine's database; `pnpm db:generate` gains a second config for it and the build copies both migration folders.
+
+A client starts it on demand. `carrier chat` looks for a host on the socket and, finding none, starts `carrier sessions-host` detached, the way `carrier start` starts the engine ([0010](../adr/orchestration/0010-carrier-runs-in-the-background-as-a-detached-process.md)), and waits for the socket to answer. `sessions-host` runs the host in the foreground and is also how it is debugged.
+The host starts with only the Carrier folder, `~/.carrier/` or `CARRIER_HOME`: no engine config is needed, and every key of `sessions.json` has a default.
+The app starts it when it opens, again when Settings closes and when a session starts, and a client that is attached keeps it alive, so with the app open there is a host to ask, whether or not the engine runs ([ADR 0067](../adr/config/0067-the-chat-host-owns-every-config-file-and-the-engine-only-reads-engine-json.md)).
+The host also writes the watched repos, the Behavior values and the roles (`editRole`, `editRepoRole`, `editPersona`, `editFailover`, `setLeadReviewer`, `setOrchestratorProfile`) of `engine.json` (`engineConfig`) and the extra reviewers (`addExtraReviewer`, `removeExtraReviewer`, `setRepoExtraReviewers`, listed as `extraReviewers`): it reads the file as data, so one that is missing, not JSON or invalid is a problem it reports and never a reason to refuse to start, and then asks the engine, if one answers, to reload.
+It answers the skills requests too (`skills`, `skillList` and `skillCreate`): a role's own skills in `engine.json`, the list the harness gives for the account the role runs on, and a skill made in the skill home and linked into the harnesses.
+
+A session is live while its agent process runs.
+An idle session that no request has named for ten minutes (`idleCloseMinutes` of `sessions.json`: 10, 30 or 60) is closed, whoever is connected: reading its `events`, sending to it or changing its options names it, and listing the sessions does not.
+Its process ends, the session stays in the list and resumes by its id.
+A client that holds a session open without reading it (the terminal chat at its prompt) asks after it now and then.
+A session that is working, or waiting for an approval, is kept live; one with a running subagent is working, even after its turn ended (the SDK runs subagents in the background), and is idle only when its turn is over and every subagent ended, so archive, delete and the idle close treat it as working. `send` is open meanwhile: with only subagents running the turn is closed, and the SDK takes a pushed message as a turn of its own while the background work goes on; `send` is refused (`session.answering`) only while a turn is open or an approval waits.
+A background process (a command, a monitor, a dev server) does not make it working: archive and delete stop it first, and only the idle close still spares a session with any background task.
+The processes are stopped first and the session is checked again before it closes: a message, a turn, agent work or a switch that came in while they stopped refuses the archive or delete with the usual codes (`session.busy`, `session.tasksRunning`, `session.childTasksRunning`, `session.switching`, `session.resumedMeanwhile`) and the session stays open.
+A session resumed after the host restarted has no running subagents.
+The host exits one minute after the last live session ended and the last client left, and `carrier chat --stop` closes every session and ends it at once.
+Each live session records its process id and its process group; the agent leads its own group, and when a host starts it sweeps the groups a dead host left behind, SIGTERM then SIGKILL, after checking the process is still the recorded command.
+
+### The port and the adapters
+
+The chat runner is the port through which the host drives one provider, with a fake for tests, and it speaks Carrier's own chat events whatever the provider speaks. It is not the `AgentRunner`: nothing in it is epic-shaped, there is no result file and the process is not done after one answer.
+
+Claude's adapter uses the Claude Agent SDK pointed at the user's own `claude` binary; Codex's uses `codex app-server`. ACP is not the seam and no ACP adapter is part of this epic. The first ticket is a spike that settles both paths against the real tools before anything is built on them: input works across several turns; an approval round-trips and a decline is honoured; a session id comes back and a second run resumes it; the options (permission mode, model, reasoning level) can be listed, set and changed; an interrupt stops a turn; the user's installed skills are visible; and the agent's process can lead its own group. The findings are written to `docs/research/chat-spike.md`. If Claude fails the SDK path its adapter falls back to the CLI headless (`claude -p --output-format stream-json`) and then to a terminal pane; if Codex fails, it drops out of the epic, which still closes with Claude.
+
+The session runs as the user: the agent's environment is the host's own, with the user's `CLAUDE_CONFIG_DIR` / `CODEX_HOME` and `gh` login, and no token is minted or injected. The agent names an account of `providers.json` ([0020](../adr/agents/0020-accounts-live-in-a-file-both-processes-read.md)), and the login (`configDir`) and the binary (`command`) are that account's, else the host's own environment and the binary found on the path.
+
+Permissions are the provider's. The adapter lists the provider's own options with their values and the current one, the person picks them per session, and a session the person gave no options starts with the provider's default; Carrier adds no policy and no bypass rule. When the agent asks for approval the host turns it into a chat event with the provider's own choices, keeps it pending while no client is attached, and passes the chosen answer back.
+
+### The record
+
+Sessions and transcripts live in `sessions.db`. A session has an id, the agent's name and harness, the folder, a title (the one its provider gives when it does, else the generator's, else the first line of the first message, cut at 80 characters; the person's Rename is above all, [0069](../adr/agents/0069-a-session-takes-the-title-its-provider-gives-before-the-one-the-text-generator-writes.md)), the options it runs with, the provider's native session id, its state (working, waiting for an approval, or idle), the recorded process, when it was created and last active, and whether it is archived. Chat events are stored in order with an autoincrement id that is the cursor of the `events` request. Each finished turn also has a row with the model, its outcome (ok, interrupted, error), its duration, the number of tool calls and the usage the provider reported, kept as the provider gave it, so statistics can be built later without touching the transcripts.
+
+Text is redacted first and then cut, as in [0006](../adr/orchestration/0006-agent-events-stored-in-sqlite-with-bounded-output.md), but the limits are those of a conversation and not of an epic's log: a message of the person or of the agent keeps up to 64,000 characters, a tool's argument 1,024, and a tool's output the first and last halves of 4,096. A message of the person longer than 64,000 characters is refused when sent, with the reason. A message is stored when it ends; while it is written, the text so far travels in the `events` reply as `streaming` and is not stored, so a crash mid-message loses only that message. A session and its transcript go when the person deletes it, or when the session clock does (archived after 15 days and deleted after 30 by default, never with unsaved work; see [the session lifecycle](session-lifecycle.md)).
+
+### The socket
+
+`sessions.sock` is a 0600 Unix socket in a 0700 folder with newline-delimited JSON, a hello on connect and one reply per request, like the engine's, with a strict allowlist of requests. The hello says who answers and which version (`protocol`, `version`) and lists no capabilities: every host runs the same version as the app, so a client asks for what it needs and a host of another protocol or version is refused as one state. Its line cap is 1 MiB, not the engine's 16 KiB, because a pasted spec is a request. The engine's client already connects to a path and reads a hello, so the CLI reuses it.
+
+The app keeps one connection open for what it reads again and again (`list`, `events`, the hello: `SessionsLink`, [the app's reads](../macos/sessions.md#how-the-app-reads-the-sessions-service)) and opens one per request for everything else. That connection counts as a client for as long as the app runs, so the host's exit after the last client is gone waits for the app to quit; it names no session, so it renews no session's idle clock. The sessions' loop reads the archived list every 60 seconds for as long as the app runs, window open or not. The app subscribes on that connection and reads when told, below.
+
+```ts
+// requests, all strict objects with a positive integer id
+{ cmd: 'agents' }                                          // the configured agents and their binaries
+{ cmd: 'list'; archived?: boolean }                        // each row also says `kept` (spared by the lifecycle clock for unsaved work) and `deleteAt` (ms the clock deletes it; null unless archived, with both ages set and not kept), plus `lastMessage` (what the agent last wrote, on one line and cut to 200 characters; null before it answered), `turns` (the turns that finished), `model` (of the last one; null before any) and `lastOutcome` (how the last one ended: `ok`, `interrupted` or `error`; null before any), `background` (what the agent waits for after its turn ended, `[{ id, kind, description, agentWork, startedAt, parentTaskId? }]` with `startedAt` the ms the host first saw each task, `parentTaskId` the `taskId` of the subagent that launched it (the SDK's `parent_task_id`; absent for one the main agent launched, and a client takes an id it knows no subagent by as absent too) and `agentWork` whether the model goes on working while it runs (a subagent, a workflow: true) or it is a background process (a command, a monitor, a dev server: false), as the adapter says it and the host passes it on untouched, empty when nothing: the Claude adapter takes it from the SDK's `background_tasks_changed`, the whole set each time and without the watchers, and sets `agentWork` true only for `task_type` `local_agent`, `local_workflow`, `in_process_teammate` and `remote_agent`, matched exactly, so any other, missing or wrong-typed type is a process ([0056](../adr/sessions/0056-a-session-is-working-only-while-the-model-acts-and-a-background-process-does-not-hold-it.md)); it is kept in memory and not stored, and a process that ends leaves a stored `process` event (below) instead; a session that has some is not closed for being idle; one with agent work cannot be archived or deleted (`session.tasksRunning`, or `session.childTasksRunning` for a child, counting agent work alone), while one with only processes can: the host stops each process through the adapter's `stopTask` before it closes the session, logs one that refuses and goes on, and an adapter with no `stopTask` has nothing to stop), `diff` (`{ added, removed }`: the lines the session changed, counted by git on this Mac from where its worktree was cut (the merge-base of its head with the local or the remote copy of its start branch, whichever is closer to its head, so what landed on `origin` since is not its work) or its folder left the default branch, else from what is committed; null when none or not read yet) and `pr` (`{ repo, number, url, state, checks }`: the pull request of its branch, with `state` one of `open`, `draft`, `merged` or `closed` and `checks` one of `passing`, `failing`, `pending` or null; null while none is known). Neither is read inside the request: `list` answers with what is known and starts a sweep in the background (at most every 15 seconds) that fills them in for the next one
+{ cmd: 'open'; agent: string; folder: string; options?: Record<string, string> }
+{ cmd: 'resume'; sessionId: string }
+{ cmd: 'fork'; sessionId: string; eventId: number }          // a new session cut from the end of that turn (`eventId` is a `turn_end` that `events` marks `forkable`), answered `preparing`; a fork's row and summary carry `forkedFrom` ([spec](session-fork.md))
+{ cmd: 'send'; sessionId: string; text: string; command?: string; references?: Reference[] }   // `references` is what the `@` tags of the text stand for, as data beside it (a session `{ kind, token, sessionId }` or an agent `{ kind, token, agent, model?, effort? }`); the host never parses a symbol, it checks each one, stores them with the message and tells the agent the words they stand for ([0089](../adr/sessions/0089-an-agent-reaches-another-session-only-when-the-person-named-it.md)); refused with `session.answering` while a turn is open or an approval waits, not while only subagents run; `command` is the id of one the session lists; `text` is then what follows its name and may be empty
+{ cmd: 'answer'; sessionId: string; approvalId: string; choiceId: string; answers?: Record<string, string> }   // `answers` (question text to answer, a multiple choice's picks joined with a comma, an own answer as typed; at most four) is required to `allow` an approval that has `questions`, and refused on any other approval
+{ cmd: 'interrupt'; sessionId: string }                        // ends the turn that is running; with none running it stops what the agent waits for in the background (a command, a monitor, a subagent), if anything
+{ cmd: 'stopTask'; sessionId: string; taskId: string }       // stops one running subagent or one task the agent waits for in the background (`background[].id` of the session's row), and not the turn; refused for a session that is closed, an adapter without `stopTask` (Codex) and a task that is not running in that session
+{ cmd: 'setOption'; sessionId: string; option: string; value: string }
+{ cmd: 'agentOptions'; agent: string }   // what an agent offers before a session exists: it is started in a folder of nobody's, read and ended; kept ten minutes
+{ cmd: 'close'; sessionId: string }
+{ cmd: 'archive'; sessionId: string; archived: boolean }
+{ cmd: 'delete'; sessionId: string }
+{ cmd: 'events'; sessionId: string; after?: number; limit: number; lists?: string }   // limit 1..200
+{ cmd: 'providers' }                                       // the accounts of providers.json with their state, their editor fields and who uses each, `fileExists`, the harnesses found with no account and the local servers; `problem` and no accounts when the file does not match
+{ cmd: 'getEngineConfig' }                                 // engine.json as the engine loads it: `{ rev, exists, config }`
+{ cmd: 'listForgeAgents' }                                 // the Agent Forge bots of the host: `{ agents, registry }`
+{ cmd: 'getEngineSetup' }                                  // what Fleet's setup asks of the host: `{ login?, forge: { installed, registry, agents } }`
+{ cmd: 'createEngineConfig'; author: Role; reviewer: Role; leadReviewer?: Role; repos: string[] } // makes engine.json once (`Role` is `{ identity: { kind: 'gh' } | { kind: 'forge'; agent }, provider: account }`, repos at most 500): `{ saved, engine, reason? }`
+{ cmd: 'listDoctorChecks' }                                // removed 2026-12
+{ cmd: 'beginAttachment'; name: string; size: number }      // starts keeping a file for the next message: `{ attachment }`, an id the host makes (see Attachments)
+{ cmd: 'putAttachmentChunk'; attachment: string; offset: number; data: string } // the next bytes of it, base64, at most 32 KiB of bytes: `{ received }`
+{ cmd: 'finishAttachment'; attachment: string }            // the file is whole: `{ path }` on the host, which the message names
+{ cmd: 'discardAttachment'; attachment: string }           // takes a file away: an open upload only from the connection that began it, a whole one from any; `{}`, and no error for one that is gone
+{ cmd: 'stop' }                                            // the host: close every session and exit
+```
+
+The `events` reply carries the events after the cursor, the new cursor, the session's summary (the base fields of a row of `list`, `summary(row)`, plus `live`, `turn` (true while a turn is open, whoever opened it; false when the session is not live; with `state` working and `turn` false only subagents run, and `send` is open) and `background` as the row has them (`turn` is also on a row of `list`), so a client that reads a session's events needs no list to know whether it runs; a host that predates them leaves them out; a session that was archived and then resumed says `archived` and `live` both, and a client that wants what the list said takes it as not live and with no background tasks), the `streaming` text, the pending approvals, the options with their values and the commands the session lists. A `reasoning` event, the text of one finished thinking block of the agent, is sent only to a request that sets `reasoning: true`, and only a host whose hello lists `reasoning` understands that; any other request keeps getting the events it knew.
+The reply also carries `listsRev`, the host's name for the current options and commands.
+A client that sends it back as `lists`, and only to a host whose hello lists `listsRev`, gets `listsUnchanged: true` and no `options` or `commands` while they are the same: they are most of the reply's bytes and almost never change, and a poll asks every 250 ms.
+A client that sends no `lists` gets both every time, as before.
+The terminal client polls `events` by cursor every 200 ms; the app subscribes and is told when to read, below.
+
+#### Change notices
+
+[0076](../adr/server/0076-the-sessions-service-pushes-change-notices-and-the-client-pulls-the-state.md): the service says that something changed and the client pulls the state with `list` and `events`; a notice carries no data.
+
+```ts
+{ cmd: 'subscribe'; sessions?: boolean; sessionIds?: string[] }   // at least one of the two; sessionIds: at most 50, each a session id
+// reply data
+{ rev: number; cursors: { [sessionId: string]: number } }
+// notices: one line each, with no `id`, like the hello
+{ event: 'changed'; topic: 'sessions'; rev: number }
+{ event: 'changed'; topic: 'session'; sessionId: string; cursor: number }
+```
+
+#### Attachments
+
+A client that is not on the host's machine cannot put a file in the host's `sessions/pending` folder, so it sends the file over the connection: `beginAttachment` with the name and the size, `putAttachmentChunk` for each part in order, `finishAttachment` for the path, and `discardAttachment` to take it back.
+The host (`src/sessions/attachment-uploads.ts`) answers these four from the connection itself, not from `ChatControls`, because an upload belongs to the connection that began it.
+This Mac's own app uses them too: there is no other way in.
+
+The id is `randomUUID()`, the same shape as a session's.
+The file is written in `sessions/pending/<id>.part/<name>` while it is not whole, and `finishAttachment` renames the folder to `sessions/pending/<id>` and answers `{ path: '<carrier>/sessions/pending/<id>/<name>' }`, which is the layout `claimAttachments` takes: the app puts that path in the block "Attached files:" after the message, and the host moves the copy into the session when the message is sent.
+An unfinished `.part` is no id `claimAttachments` takes, and the day sweep of pending removes it like any other entry.
+
+The host checks, as an allowlist, and refuses in words with a code (the English words are the fallback, the code is what a client decides by):
+
+- `attachment.nameInvalid`: the name is not a plain name, that is empty or blank, `.` or `..`, over 255 bytes, or holds `/`, `\`, NUL or another control character (a newline would break the list of files).
+  Any other Unicode name goes.
+- `attachment.tooBig` (`megabytes`): the size is over 25 MiB, the limit of the app.
+- `attachment.tooMany` (`count`): the connection has four uploads open.
+- `attachment.noRoom`: `sessions/pending` holds 1 GiB, counting what is open at its whole size.
+- `attachment.outOfOrder` (`expected`): the offset is not what was written, so there is no hole and no overwrite.
+- `attachment.overrun`: the chunk goes past the size said.
+- `attachment.incomplete` (`received`, `size`): `finishAttachment` before every byte arrived.
+- `attachment.unknown`: no upload open with that id on this connection (a second `finishAttachment`, an upload the connection lost, an id of another connection).
+- `attachment.writeFailed`: the disk would not take it; the upload is dropped and the failure is logged.
+
+A request line is at most 1 MiB on the Unix socket but a frame of the remote connection holds 64 KiB, so a chunk is at most 32 KiB of bytes (43,692 characters of base64), about 43 KiB with the rest of the request.
+The chunks go one at a time and each waits for its reply; the reply to `putAttachmentChunk` says how many bytes the host has, which is the client's progress.
+A connection that closes takes its unfinished uploads with it at once; a whole one stays until its message is sent, a `discardAttachment` or the day.
+`discardAttachment` takes only an id, never a path, and removes `pending/<id>` (a symlink named like an id is removed as the link).
+Folders are not uploaded.
+The golden `attachment-upload.json` has one upload with its replies and two refusals, and is read by the app's tests.
+
+### Offers
+
+What a host offers is its own, and the client asks it, never a file of the machine it runs on ([ADR 0079](../adr/server/0079-a-host-says-its-own-models-and-accounts.md)).
+`offers` launches no agent and runs no probe.
+
+```ts
+{ cmd: 'offers' }
+// reply data
+{ rev: string; agents: ChatAgent[] /* as `agents` */; accounts: { name: string; harness: string; found: boolean /* the host found its program */; displayName?: string; label?: string; icon?: string; color?: string }[] }
+{ cmd: 'subscribe'; offers?: boolean; ... }                       // off when left out, like the other fields; alone it is enough
+{ event: 'changed'; topic: 'offers'; rev: string }                // no data: a client that holds `rev` reads nothing
+```
+
+`rev` is 16 hex characters of a sha256 of the chat agents (and whether each binary is found), the accounts of `providers.json` whole with whether each binary is found and, when the file is wrong, its errors.
+It is a digest of content, so it survives a restart of the host when nothing changed.
+The notice is sent after `setAccounts`, `addAccount`, `editAccount`, `removeAccount` and `setTextGenerator` write the file, coalesced like the other notices; a hand edit is found by the client's safety read.
+A host whose `providers.json` is invalid refuses `offers` as it refuses `agents`.
+The golden is `macos/Tests/Fixtures/chat-offers.json`.
+
+### Projects notices
+
+The host says when its projects change, as it says its offers ([ADR 0081](../adr/server/0081-a-host-says-when-its-projects-change.md)).
+
+```ts
+{ cmd: 'listProjects' }                                         // reply data: { rev: string; projects: ... }, as before plus `rev`
+{ cmd: 'subscribe'; projects?: boolean; ... }                   // off when left out, like the other fields; alone it is enough
+// reply data of a subscribe that names the projects: { rev; cursors; projectsRev: string }  the revision `listProjects` answers now
+{ event: 'changed'; topic: 'projects'; rev: string }            // no data: a client that holds `rev` reads nothing
+```
+
+`rev` is 16 hex characters of a sha256 of the entries of `projects.json` as the file has them and whether each folder is there and is a git repository (`src/sessions/projects-rev.ts`; the `origin` that `listProjects` reads with git is not in it); when the file is wrong, of its errors.
+It is a digest of content, so it survives a restart when nothing changed.
+The notice is sent after every write of the file by the service (`addProject`, `removeProject`, `updateProject`, `moveProject`, `updateProjectIcon`, `setProjectIconImage`, `updateProjectDefaults`, `updateProjectTags`, `updateProjectActions`, a project the service adds when a session starts in a folder that is not listed, a clone or `newProject` that ends, `deleteProjectFolder`), coalesced like the other notices, and only to a connection that was last told another revision.
+A hand edit says nothing: the client's safety read finds it.
+
+#### Models of a harness for a role
+
+A role names an Antigravity model by its full id, with the level in it (`gemini-4-argon-low`), while `agentOptions` lists the family and the level apart; the host runs its own CLI and says the full ids ([ADR 0079](../adr/server/0079-a-host-says-its-own-models-and-accounts.md), amended by [ADR 0084](../adr/server/0084-the-models-of-antigravity-that-a-role-names-come-from-the-host-even-now-that-the-chat-serves-antigravity.md)).
+
+```ts
+{ cmd: 'harnessModels'; harness: 'agy' }      // any other harness is `request.invalid`: a chat lists its models through `agentOptions`
+// reply data
+{ harness: 'agy'; models: { id: string; label: string }[] }   // the lines `agy models` prints as `id<TAB>label`, in its order
+// refusals (codes, each with { harness })
+'models.noAccount' | 'models.failed' | 'models.timedOut'
+```
+
+It runs `models` of the first `agy` account of `providers.json` whose program the host found (the account's `command`, else the `agy` of its `PATH`), with the host's environment, no shell and no stdin, in a process group of its own, for 20 s at most (`src/sessions/harness-models.ts`).
+A CLI that hangs is killed with its children and the request refused at once; a failure is not kept.
+The answer is kept for the revision of the offers it was asked under and ten minutes at most, so an edit of an account is never answered with the models before it.
+The golden is `macos/Tests/Fixtures/chat-harness-models.json`.
+
+- `subscribe` replaces the whole set of the connection (what is left out is off), so it is idempotent and the client sends it again whenever what it shows changes; `{ sessions: false, sessionIds: [] }` unsubscribes everything. An id of a session that does not exist is left out of `cursors` and is not an error.
+- `rev` is the list's revision: a counter of the service, from 0 at start, that increases at each change of what `list` shows (a session made, deleted, archived or restored, renamed or retitled, its state, its `children` and their `needsPerson`, its live and background marks, its last activity, its pull request and its lines). `cursors` has the latest event cursor of each subscribed session that exists (the number `events` answers as `cursor`, with every kind of event counted).
+- A `sessions` notice goes to a connection that subscribed to the list. A `session` notice goes only to the connections subscribed to that session, when it has a new event, its state or its summary changes (a child's state too), an approval is asked or answered or its streaming text moves. So a `session` notice can repeat a cursor: read `events` on every notice, do not compare cursors. A session that was deleted says nothing of its own; the list's notice says it.
+- Coalescing, for each connection and topic (and each session id): the first notice goes out at once, then at most one per 100 ms, and a change that comes inside the window is followed by one notice at its end, so the last change is always followed by a notice. A hundred changes in a moment are two notices.
+- A notice is delivered at most once: the client reads in full when it connects or reconnects and keeps a slow safety read.
+- A session that a connection is subscribed to is not closed for being idle while it is (it counts as named); it starts the idle time again when the last subscription to it ends, by `subscribe` or by the connection closing.
+- Notices go the same through the remote gateway: one line is one frame, and a notice is under 200 bytes. The change hub that says it is `changes.ts`; the writers call it after a write.
+- Not noticed: `deleteAt` and `kept` of a row, which move with the clock and `sessions.json` and are read with the list.
+
+The folder of `open` must be an absolute path to an existing directory and is resolved to its real path. It is refused when it lies inside `<folder>/engine/` or is reached through a symlink into it: a session never works in the engine's shared clone or in an epic's worktree. A reply that fails names the reason in words and never the provider's or the system's own message when that could carry more than the client should see.
+
+### The client and the config
+
+`carrier chat` is a thin client of that socket, in plain lines and without a full-screen UI. `carrier chat --workspace <folder> [--agent <name>]` opens a conversation and prints the reply as it streams; an approval is asked at the prompt with the provider's choices; `/options` lists the options, `/option <id> <value>` changes one, `/quit` leaves and the session stays. Ctrl+C during a turn interrupts it, at the prompt it leaves. `carrier chat --resume <id>` resumes a session and prints its end of the transcript, `--list` lists the sessions (folder, agent, state, age), `--list --archived` lists the archived ones, `--archive <id>`, `--unarchive <id>` and `--delete <id>` do what they say, and `--stop` stops the host.
+
+The chat's configuration is a level of its own, `<folder>/sessions.json` ([0016](../adr/config/0016-carrier-keeps-everything-in-one-folder-with-a-subfolder-per-process.md)). Every key is optional and so is the file, and the schema is strict: an unknown key is an error.
+
+- `agents`: the agents a session can start with. Without it there is one per account of `providers.json` (`claude`, `codex` and `agy` by default), each on the account of the same name, with the provider's defaults. A name is a lowercase word (letters, digits and hyphens, starting with a letter), `account` names a Claude, Codex or Antigravity account of `providers.json`, and `model` and default `options` are optional. An option the adapter does not list is refused when the session opens.
+- `projectsFolder`: where the chat brings projects onto the Mac, an absolute path or one starting with `~/`; `<folder>/projects` by default. It is read again at each request, so a change applies to the next clone.
+- `githubCallTimeoutSeconds`: a positive integer, 30 by default.
+- `logLevel`: `info` by default.
+
+The agents, the timeout and the log level are read when the host starts. A file that cannot be read or does not match the schema makes the host refuse to start and name the key; it does not run on defaults the person did not choose. The engine's config has no section for it.
+
+### Refusals and config requests in the code
+
+`ChatRefused(code, words, params)` (`runner.ts`) is every refusal of the host: the code is a string literal that matches `textCode` (`/^[a-z][a-zA-Z]*(\.[a-z][a-zA-Z]*)+$/`, `<area>.<what>`), each param is a string or a number, and `pnpm typecheck` refuses one without a code ([ADR 0055](../adr/design/0055-a-refusal-carries-a-code-and-its-parameters-and-its-english-words-are-the-fallback.md)).
+The reply of the socket is `{ id, ok: false, error, code, params }`, today's shape with `code` and `params` beside `error`, so an app that predates the codes reads it as before; the codes are listed with an example of their params in `macos/Tests/Fixtures/text-codes.json` (`UPDATE_FIXTURES=1 pnpm test` rewrites it, `text-codes.test.ts` checks it against the sources).
+A helper that computes a reason elsewhere returns a `Reason` (`code`, `words`, `params`) and its caller throws `refusedFor(reason)`.
+The other texts the host sends keep their words and gain a sibling `code` and `params`: a notice (`text`), a preparation step (`detail`), a clone's `error`, a cleanup's `skipped.reason` and a provider's `problem`.
+A step that fails on a `ChatRefused` keeps its code and params.
+They are stored with the event, and an event stored before them reads back with its words and neither.
+The scanner of `text-codes.test.ts` finds each by the literal `code: '<code>'` beside a literal `params: { ... }`.
+The hello lists `config` when the host answers the requests that change the files it owns ([ADR 0053](../adr/config/0053-a-carrier-config-file-has-one-owner-process-and-a-front-end-writes-it-through-that-process.md)); a client sends them only when it is there and runs `carrier config` otherwise ([cli](../cli.md#carrier-config)).
+Each reads the raw file again, applies the change, validates the whole result with the file's strict schema and renames a temporary file over it; a value the schema refuses is `config.problem` with the key path and the kind of problem, and the file is left as it was.
+`project-edits.ts` (`projectEdits`, written through `updateProjectsFile`; a project that is not there is `project.missing`) holds the nine of `projects.json` and the projects folder of `sessions.json`:
+`addProject { folder }`, `removeProject { path }`, `updateProject { path, name?, pinned?, hidden? }`, `moveProject { path, folder }`, `updateProjectIcon { path, changes }`, `setProjectIconImage { path, mime, data }`, `updateProjectDefaults { path, changes }`, `updateProjectTags { path, add, remove }`, `updateProjectActions { path, actions }` and `setProjectsFolder { folder }`.
+An icon image is a PNG or JPEG of at most 32 KiB (the remote gateway's frame is 64 KiB, base64 included), checked by its bytes and kept as `<folder>/sessions/project-icons/<uuid>.png|jpg`, mode 0600; the entry names it in `icon.image`, `setProjectIconImage` clears the icon's color and mark, and a file no entry names any more is deleted with the write that dropped it.
+`getProjectIconImage { path }` (`projectIcons`) answers `{ image: { mime, data } | null }`.
+`project-delete.ts` and `deleteProjectFolder { path }` (`sessions.ts`, behind `deleteProjectFolder`): only a project of origin `cloned` or `created`, whose folder is a real directory (not a link) inside the projects folder, is deleted; the root, the home folder or one that holds it, the projects folder and a folder that holds another project are refused first, each with its own code.
+A main clone or worktree with uncommitted changes or unpushed commits, or a worktree whose session is open, stops it with `{ deleted: false, blockers }` and nothing changes; otherwise the session worktrees outside the folder are removed, the folder is deleted, the entry leaves `projects.json` and the reply is `{ deleted: true, path, removedWorktrees, leftWorktrees }`.
+`editSessionsSettings { changes }` (`editSessionsSettings` of `config.ts`) changes `archiveAfterDays`, `deleteAfterDays`, `worktreeStart`, `idleCloseMinutes` and `newSession` of `sessions.json`, and `null` removes a key; `newSession` is replaced whole and every field of it is checked.
+`getSessionsSettings` (`getSessionsSettings` of `config.ts`, golden `chat-sessions-settings.json`) answers `{ settings: { archiveAfterDays, deleteAfterDays, worktreeStart, idleCloseMinutes, newSession } }` as the host reads the file (a wrong value is the built-in default), and refuses `config.problem` when the file is not valid at all.
+`getEngineConfig` (`readEngineConfig` of `config/engine-read.ts`, golden `engine-get-config.json`) answers `{ rev, exists, config }`: `engine.json` as the engine loads it (its schema over the defaults, with `providers.json` and `projects.json`), without `providers`.
+With no file it is `exists: false` and the built-in defaults; a file the engine would not load, that is not JSON or an object, or is over 1 MiB, is refused `config.problem` with its `path` and `problem`, and nothing is given a default.
+`listForgeAgents` (golden `engine-list-forge-agents.json`) answers `{ agents: { name, label?, appId? }[], registry: 'found' | 'none' | 'unreadable' }`, the bots of the host's Agent Forge registry, by an allowlist of those three fields.
+`getEngineSetup` (`engineRequests` of `engine-requests.ts`, golden `engine-get-setup.json`) answers `{ login?, forge: { installed, registry, agents } }`: the `gh` login (`ghLogin`, left out when `gh` is missing or signed out), whether `agent-forge` is installed, and what `listForgeAgents` says.
+The accounts are `providers`, the projects `listProjects` and whether `engine.json` is there `getEngineConfig`: the setup reads them there.
+`createEngineConfig` (`engineCreateRequest` of `config/engine-create.ts` and `createEngineConfig` of `config/engine-edit.ts`, goldens `engine-create-config.json` and `engine-create-config-lead.json`) makes `engine.json` when there is none (ADR 0088) and answers `{ saved, engine, reason? }` like the other writes (`engine` is `notRunning` with no engine).
+Each role gets the model and effort its account starts on (`startingModel` of `harnesses/starting-model.ts`, shared with `carrier init`); the Orchestrator signs as the Author; the file is checked whole, repos included, and linked into place so a file that is there is never replaced.
+It is refused with `config.problem` and `path`/`problem` `(file)`/`alreadySetUp`, `repos[n]`/`notAProject` (or `notARepo`, `alreadyWatched`, `sameFolderName`), `agents.<role>.provider`/`invalid` (not an account of `providers.json`), `agents.<role>.model`/`empty` (no model to start from, e.g. a local server that is not running) or `(providers.json)`/`invalid`, and nothing is written.
+A host that predates it refuses both requests with `request.invalid`.
+`listDoctorChecks` (removed 2026-12; it was in `doctor-requests.ts`, golden `chat-doctor-checks.json`) answered `{ checks }` as `carrier doctor --json` prints them, from the same `runDoctor`; it is refused `doctor.notSetUp`, `doctor.configInvalid` or `doctor.timedOut` (120 seconds), and requests that come together share one run.
+`providers` answers for each account the editor's fields (`model`, `provider`, `autoCompact`, `launchArgs`, `idleCompaction`) and `uses` (who names it, in words), and `fileExists` ([shapes](server-front-door.md#what-is-done), 24).
+A session started with no `agent` (`open`, or a plan) takes the `newSession` defaults (`startingWith` in `sessions.ts`): the agent the file names when it is listed and found, else the first found, and its model, reasoning and access only when that agent offers them; with no agent at all it refuses `agent.none`.
+`providers-requests.ts` and `engine-reload.ts` hold the five of `providers.json`: `setAccounts { accounts }`, `addAccount { account }`, `editAccount { name, changes }`, `removeAccount { name }` (refused while a role, a repo override, a failover list or a chat agent names the account) and `setTextGenerator { choice }`.
+`config/providers-edit.ts` writes the file, then `reloadEngine` asks the engine to read it, and the reply is `{ saved, engine }` with `engine` `applied`, `refused` (with `engineReason`) or `notRunning`; `fake-engine.ts` is the engine socket the tests ask.
+When no host answers, `carrier config` runs the same functions in its own process.
+Every request has a golden request and reply, `macos/Tests/Fixtures/chat-*.json`, listed in `config-requests.json` (`src/sessions/config-requests.test.ts` fails for a request without a golden).
+`disk.ts`: `listProjectDisk` answers at once what `project_sizes` of `sessions.db` holds (main clone and `worktrees/` together; nulls if never measured) and `measuring`. `refresh: 'stale'` queues those never measured or a day old, `now` all; the measure (`du -sk`, faked in tests) runs in the background, a failure is logged and keeps the last figure.
+`browse.ts` holds three read-only requests that let a front-end ask the host about its disk instead of reading its own (the app may be on another machine than its server):
+`hostInfo` answers `{ home, projectsFolder, carrierFolder, hostname, serverId }`: the home of the user the host runs as, the projects folder as clones and new projects use it (`sessions.json`, `~` expanded, absolute), the Carrier folder, `os.hostname()` and the id in `server.id` (the one `GET /info` says; null while `carrier server` never ran in that folder, and nothing is created to say it).
+A client that holds two hosts with the same `serverId` knows they are one server.
+`listProjects` answers `{ projects }`: each entry of `projects.json` as the file has it (hidden ones too, a file that does not match is `config.problem`), plus `status` (`ok`, or `notFound` when the folder is not there), `isGit` (the folder has a `.git`) and `repo`, the `owner/name` of a GitHub `origin` (`resolveOrigin`, so an ssh alias of GitHub counts, as in `workspace`; null for no origin or another host), all read at each request and never stored.
+`listDirectory { path }` (1 to 4096 characters, absolute or `~`) answers `{ path, parent, entries, truncated }`: `path` resolved, `parent` null at the root, and the folders in it, sorted by name without regard to case, symlinks to folders followed, each as `{ name, path, git, hidden }` (`git`: it has a `.git`; `hidden`: its name starts with a dot), at most 2000 (`truncated`).
+It is refused with `folder.notAbsolute`, `folder.missing`, `folder.notDirectory` or `folder.unreadable`.
+
+### The code behind the requests
+
+What `src/sessions/AGENTS.md` leaves out: how the requests in `sessions.ts` and `projects.ts` behave where the code is not obvious from its names.
+
+#### Preparation and actions
+
+`openPlan` turns a plan (a folder, a repository to clone or a new project, with a branch or a worktree) into a `preparing` session.
+Its steps (`clone`, `fetch`, `worktree`, `checkout`, `action`) run in the background and are stored as `step` events ([0018](../adr/sessions/0018-a-new-session-is-a-plan-and-the-host-prepares-it-when-the-first-message-is-sent.md); `startFrom`, `worktreeStart` and the fetch before the cut: [session worktrees](session-worktrees.md)).
+A project's actions are read from `projects.json` at each preparation: `afterClone` after the `clone` step, `newWorktree` after `worktree` or `checkout` and before the agent ([projects](projects.md)).
+`restore` (`folderOf`) runs the `newWorktree` actions when a cleaned folder comes back, one restore per session (`restoring`: cleanup, delete and archive refuse it, and `summary` says `running`).
+A stop or `cancelPreparation` aborts the running action; a restore keeps its folder and the next open goes on from that action.
+`retryPreparation` repeats a failed preparation from where it stopped, and `cancelPreparation` deletes the session and answers the plan.
+`regenerateTitle` rewrites one title with the text generator, `regenerateTitles` queues the ones that still have a first line, and `autoTitle` titles a session after its first ok reply ([0038](../adr/agents/0038-a-text-generator-is-declared-in-providers-json-and-the-chat-host-writes-session-titles-with-it.md)).
+
+#### Children and switching
+
+A child session (`parentSessionId`, `startChild` of `delegate_start`, [0033](../adr/sessions/0033-an-agent-delegates-to-another-agent-through-child-sessions-and-every-delegation-asks-the-person.md)) is a session of its own agent in its parent's folder, with its options lowered to the parent's level.
+Its row is inserted first, with no `await` before, so it holds one of the parent's four slots and its `delegationRequestId` (never in a summary) while it opens, and the row goes if the open fails.
+The list leaves children out, and a parent's summary has `children`.
+`refuseChild` refuses `send`, `resume`, `archive`, `delete`, `rename`, `regenerateTitle`, `setOption`, `fork` and a switch on a child; `interrupt`, `close`, `answer` and `events` work as usual.
+A child opens with `child: true` (its approvals offer Allow and Deny only) and its MCP token never gets `act`.
+`switchAgent` ([0032](../adr/sessions/0032-a-session-changes-agent-by-starting-a-new-conversation-and-the-new-agent-reads-the-old-one-through-the-chat-mcp.md)) moves an idle session to another agent: the new conversation opens with the handoff as its `instructions` and the old one closes after that, so a refusal leaves the session as it was.
+The session is in `switching` meanwhile, which every request and a second switch check, and the old conversation is detached.
+The notice has `switched: { from, to }`, and later opens and resumes pass the handoff again.
+
+#### Adapters and the MCP
+
+Codex's `usageLimitExceeded` is not retried: it is an `error` with `reason: 'usage_limit'` before `turn_end`, and `resetsAt` is from `account/rateLimits/read`, else `resetText`.
+The sessions MCP ([0024](../adr/sessions/0024-the-chat-mcp-lives-in-the-chat-host-and-is-injected-per-session.md), [spec](sessions-mcp-engine.md)) keeps a hashed bearer token per live conversation in `McpSessionRegistry`, revoked by `invocationId` when the conversation ends.
+Every tool is handed to the adapters by name (`tools` of `ChatRunner.open`) and runs unasked (Claude: `allowedTools`, and `canUseTool` in `plan`).
+`delegate_wait` uses `waitChildren`, and `history` also reads `related` sessions.
+
+#### Projects requests
+
+`projects.ts` brings projects onto the Mac with the person's `gh` login ([0015](../adr/projects/0015-the-chat-brings-projects-onto-the-mac-with-the-persons-own-github-login.md)), under the projects folder.
+`cloneRepo` shares one clone between its waiters, stops it when nobody waits and passes progress lines on, one a second; the clone step of a plan runs it and it is no request of its own.
+The other reads are `githubRepos` and `repoBranches`.
+A preparation that succeeded registers its folder in `projects.json` if a project can be there (`register`, `checkProjectFolder`, else a notice); `bring` fetches a repository that is a project already, and the origin is `created`, `cloned` or `added` ([0063](../adr/projects/0063-every-folder-a-person-uses-is-a-project-and-a-repository-is-one-project.md)).
+`cloneProject` clones in the background into `<parent or projects folder>/<owner>/<name>`, answers at once and registers it; for a repository that is a project already (`projectOfRepository`) it answers `alreadyProject` with its folder.
+`newProject` makes `<parent or projects folder>/local/<name>` with `git init -b main` and origin `created`.
+Both refuse a taken name, a parent inside Carrier's folders and a mismatched `projects.json`.
+`listProjectClones` lists the clones running and failed (kept until `dismissClone`); a running clone holds the idle exit and a stop aborts it.
+`listProjectWorktrees { folders }` takes up to 100 folders at once and answers one `{ folder, worktrees }` or `{ folder, error }` each, joining `sessions.db`.
+It gives a project's main clone and worktrees with branch, session, age, `activity`, `integration` and `pullRequest` behind `worktreeIntegration` ([worktree state](worktree-state-in-projects.md)), and the main clone keeps a `state` for the Trash.
+It, `previewProjectCleanup` and `cleanProjectWorktrees` first refresh the open pull requests (`data.refresh`).
+`removeProjectWorktree` takes one folder (`clearWorktree`, the branch stays) and is refused while its session is open or the folder has uncommitted changes.
+`previewProjectCleanup { folder }` lists the worktrees that are Merged or In main, have a session and have nothing open, and `cleanProjectWorktrees { folder }` then removes them.
+
+### What was cut
+
+The chat inside the engine process, for tying conversations to the engine's stop and lock. Reading the providers' own history instead of keeping a transcript, because the list, the search and the statistics would depend on files that differ and change. ACP as the seam, because v2 is alpha and its Claude and Codex agents sit on the same SDK and app-server. A Carrier policy for permissions or for `gh pr merge`, because the provider's own system decides what the agent may do and what the person approves. An on/off switch for the terms question, because this is for personal use and nothing is published. A push channel, because polling by cursor is what the engine's socket already does and the terminal client does not need less than 200 ms (change notices were added later for the app, [0076](../adr/server/0076-the-sessions-service-pushes-change-notices-and-the-client-pulls-the-state.md); the data still travels only in replies). Clone, new repository and scratch folders as workspaces, because the picker that chooses them is the next epic's. A watcher process that kills the agents when the host dies, in favour of the sweep at the next start.
+
+## Scope
+
+1. From a terminal, `carrier chat --workspace <folder> --agent claude` opens a conversation with the agent in that folder, starting the host if it is not running, and the reply is printed as it streams.
+2. Over several turns the agent remembers the conversation.
+3. When the agent asks for approval, the terminal shows the question with the provider's own choices and the answer is honoured, including a decline; if the person leaves while it is pending, it stays pending and can be answered after `--resume`.
+4. The person can list the session's options (permission mode, model, reasoning level, whatever the provider offers), change one while the session runs, and a value the provider does not list is refused.
+5. Ctrl+C during a turn interrupts it and the session stays open for the next message.
+6. A closed session, also after the host ended or died, resumes by its id with the same agent context, and the transcript so far is shown. When the provider has lost its own copy of the conversation, the session still wakes: a new conversation starts in the same folder and the transcript says, in a `notice`, that the agent does not remember it.
+7. `--list` shows the sessions with their folder, agent, state and age; a session can be archived, unarchived and deleted from the terminal (`--archive`, `--unarchive`, `--delete`), and a deleted one leaves nothing behind.
+8. The same conversation works with Codex through the same port, or the epic closes without Codex if its spike failed.
+9. A folder that does not exist, is not a directory, or is inside the engine's folder is refused with a reason.
+10. The host starts with the first chat, closes an idle session that no request named for ten minutes by default (`idleCloseMinutes`), exits one minute after the last live session and client are gone, and `--stop` ends it at once; stopping or restarting the engine changes none of this.
+11. Every message, tool call and approval is stored in the transcript redacted and bounded, and each turn records its model, outcome, duration, tool calls and usage.
+12. After a host crash, the next host start ends the agent processes the dead one left and marks those sessions closed and resumable.
+13. A developer can test the host, the socket and the client with a fake runner and a temporary SQLite, with no provider installed.
+14. The configured agents can be listed, and `sessions.json` validates and is documented in `docs/configuration.md`.
+
+## Decisions
+
+Implementation calls follow the Solution above and [0013](../adr/sessions/0013-the-chat-host-is-its-own-process-with-an-adapter-per-provider.md); this is the shape the chat runner has to take, trimmed to the decision. The spike may add to it what the providers force, not remove from it.
+
+```ts
+type ChatOption = { id: string; label: string; values: { id: string; label: string; detail?: string; version?: string }[]; current: string };
+// What the person can invoke from the message box, whatever the provider calls it. The client lists these and sends one by `id`; how each
+// provider is told is the adapter's: Claude reads `/name arguments` in the message, Codex takes a skill item before the text.
+type ChatCommand = { id: string; name: string; description: string; argumentHint?: string; kind: 'skill' | 'command' };
+type ChatChoice = { id: string; label: string; allow: boolean };
+type ChatUsage = Record<string, number>; // as the provider reports it
+
+type ChatQuestion = { question: string; header: string; options: { label: string; description: string; preview?: string }[]; multiSelect: boolean };
+
+type ChatEvent =
+  | { kind: 'user'; text: string }
+  | { kind: 'assistant' | 'reasoning'; text: string; parentCallId?: string }  // a finished message or thinking block; `parentCallId` is the call that launched the subagent it was made in, absent for the main agent's
+  | { kind: 'delta'; text: string }                           // streaming, never stored
+  | { kind: 'tool_start' | 'tool_end'; callId: string; tool: string; arg?: string; output?: string[]; status?: 'ok' | 'err'; parentCallId?: string }
+  | { kind: 'task'; callId: string; taskId: string; state: 'started' | 'progress' | 'completed' | 'failed' | 'stopped'; agentType?: string; text?: string; lastTool?: string; tools?: number; tokens?: number; ms?: number; background?: boolean; parentCallId?: string }  // a subagent's life, joined to its launching call by `callId`
+  | { kind: 'process'; taskId: string; state: 'completed' | 'failed' | 'stopped'; taskType: string; text: string; parentTaskId?: string; ms: number }  // a background process (not agent work) that ended, stored once at its end, so it stays visible after it leaves `background`: `taskType` the SDK's `task_type`, `text` its command or description (redacted, cut), `parentTaskId` the subagent that launched it, `ms` how long it ran (the SDK's `duration_ms`, else what the adapter measured); the event's own `at` is when it ended. No exit code: the SDK sends none, `failed` is all it says. It moves no state and wakes no turn, so a process still never holds `working`
+  | { kind: 'approval'; approvalId: string; tool: string; arg?: string; choices: ChatChoice[]; questions?: ChatQuestion[] }  // `questions` when the agent asks the person (Claude's AskUserQuestion): no `arg`, choices `allow` (send the answers) and `deny` (skip)
+  | { kind: 'approval_answered'; approvalId: string; choiceId: string; answers?: Record<string, string> }
+  | { kind: 'option'; id: string; value: string }
+  | { kind: 'turn_start' }                                   // a turn the provider opened itself (a background subagent ended; the Codex adapter opens it when a subagent or a background command ends, which Codex does not do); the host's own, never stored
+  | { kind: 'turn_end'; outcome: 'ok' | 'interrupted' | 'error'; model?: string; usage?: ChatUsage; providerTurnId?: string }
+  | { kind: 'compact'; trigger?: 'manual' | 'auto'; before?: number; after?: number; ms?: number; error?: string }  // the provider summarized the conversation to free context (the person's `/compact` or its own auto-compact): the context in tokens before and after; `error` instead when it failed and the context is as it was
+  | { kind: 'error'; text: string }
+  | { kind: 'notice'; text: string; lostNativeId?: string };  // said by the host, never by an adapter: a plain line, not a failure
+
+interface ChatConversation {
+  readonly options: ChatOption[];
+  readonly commands: ChatCommand[];            // skills and commands to invoke; empty when the provider has none or does not say
+  /** The provider's id for this conversation, once it has one. */
+  readonly nativeId: string | undefined;
+  /** Set when a resume found nothing to resume and the provider began a new conversation instead. */
+  readonly startedOver?: boolean;
+  send(text: string, command?: ChatCommand): void;
+  answer(approvalId: string, choiceId: string, answers?: Record<string, string>): void;
+  interrupt(): Promise<void>;
+  stopTask?(taskId: string): Promise<void>;   // Claude's is `Query.stopTask`, Codex's is `turn/interrupt` of the subagent's thread or `thread/backgroundTerminals/terminate`
+  setOption(id: string, value: string): Promise<void>;
+  close(): Promise<void>;
+  onEvent(listener: (event: ChatEvent) => void): void;
+}
+
+interface ChatRunner {
+  open(args: { folder: string; resume?: string; options?: Record<string, string>; env: NodeJS.ProcessEnv }): Promise<ChatConversation>;
+}
+```
+
+The runner's `open` rejects when the provider is not installed or not logged in, and the host turns each into a reason a client can show. A native id the provider does not know is not one of them for Claude: its adapter starts a new conversation (`startedOver`), and the host stores a `notice` with the lost id, drops the id from the session and carries on; a provider without that fallback rejects, as the others do. Adapters keep their own typed parsing and never throw on a line they do not know. The host treats an agent process that ends on its own as the end of the turn if one was running (outcome error) and of the live session otherwise.
+
+The sessions socket's request union is its own and strict, in the style of the engine's, with the same hello (`protocol: 1`). The cursor polling choice was a reversible default, which is why it had no ADR; the notices on top of it are [0076](../adr/server/0076-the-sessions-service-pushes-change-notices-and-the-client-pulls-the-state.md).
+
+A session's pull request is looked for once, by its branch, with the person's own `gh` login ([ADR 0015](../adr/projects/0015-the-chat-brings-projects-onto-the-mac-with-the-persons-own-github-login.md)), and stored on the session (`prRepo`, `prNumber`, `prUrl`, `prState`, `prChecks`, `prCheckedAt`).
+After that only its state is asked again, by number and in one GraphQL request for all the open ones, at most once a minute.
+A merged or closed one is final, and gives way only to a newer open one on the same branch.
+A merged or closed pull request counts for the session only when it closed at or after the session was created: an older branch of the same name had it. An open one links whenever it was opened. A link already stored is not looked at again.
+The lines changed come from `git diff --numstat`, read-only and with the repository's own diff and text filters off.
+A sweep reads them again after a minute, and looks again after three for the pull request of a session that has none.
+An idle session (and its children, which work in its folder) whose `lastActiveAt` has not moved since they were read waits ten minutes for the first and thirty for the second, since nothing the agent did can have changed them; one that works or waits for an answer (a long silent tool sends no event) keeps the minute and the three.
+A change made by hand in an idle session shows up to ten minutes late, and a pull request opened by hand up to thirty (a turn that ends looks at once).
+A row's `lastMessage` is cut from the start of the message: a list reads at most the first 2,000 characters of it, and the whole message when that holds a quoted `NAME="..."` assignment, which `redact` hides only when it sees the closing quote.
+Without `gh`, a network or an origin on GitHub, a row simply has no pull request.
+
+Testing seams, by story:
+
+- Stories 2, 3, 5, 6, 7, 9, 10, 11, 13: the host through the same interface its socket uses, a request in and a reply out, with a fake chat runner (it plays scripted events, holds approvals and ends on cue) and a temporary SQLite, and an injected clock for the minute rules. This is the broadest seam and carries most of the behaviour. The socket gets its own test in the style of the engine's server test: strict objects, an unknown command, the line cap, the 0600 mode.
+- Stories 1 and 4 at the terminal: the `chat` command with scripted input and output streams against an in-process host over a real temporary socket with the fake runner.
+- Stories 1, 3, 4, 5, 6, 8 per provider: each adapter replayed against a recording of that provider's real conversation, with only the transport faked, as the harness adapters are tested against their fixtures; the recordings are made by the spike. A gated integration test per provider runs the real tool (`CARRIER_IT_*`, listed in its header) and covers what the recordings cannot: resume, interrupt and the skills.
+- Story 9: the folder check as a pure function over real temporary folders, including a symlink into the engine's folder.
+- Story 12: the sweep with the process table and the kill injected.
+- Story 14: the sessions config's load test (default agents, unknown harness, bad name, unknown field, a missing file).
+- No tests: the spike's findings document.
+
+## Out of scope
+
+The macOS conversation view, the sessions list, archive and search as screens, the workspace picker and the Home page: epics 3 and 4. A link between a session and anything on GitHub, and everything of the solve flow (labels, tickets, who applies `solve:epic:ready`). More providers than Claude and Codex, ACP, images and attachments, checkpoints and revert, forks and switching provider mid-session, plan or subagent views, Take over, mobile and remote, and a web UI. Clone, new repository and scratch folders as workspaces. An automatic cleanup of transcripts and any statistics screen or query beyond what is stored. A `doctor` check for the chat agents' binaries, and making a host started by the app find the user's tools when the app has a minimal `PATH`: that belongs to the epic that starts it from the app. Publishing: the written answer from Anthropic on using a Claude subscription from an app that starts the user's own `claude` is needed before any build with sessions is published, and is not part of building this.
+
+## Open questions
+
+Whether the Claude Agent SDK, used as the research describes it, gives what the spike asks: a permission callback, interrupt, a way to change the model, a way to point it at the user's own binary and to start the process as the leader of its own group, and whether its npm package brings a binary of its own. Settled by the spike against the SDK's reference and a real run.
+
+Whether the user's installed skills (`/sharpen` and the rest) are visible to a session through the SDK and through the Codex app-server. Settled by the spike.
+
+How steady the Codex app-server is for a long conversation, and how it lists the options of a session. Settled by the spike; the epic closes with Claude alone if it fails.

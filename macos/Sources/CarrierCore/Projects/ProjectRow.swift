@@ -38,8 +38,6 @@ public struct ProjectRow: Equatable, Identifiable, Sendable {
     public let clone: ProjectClone?
     /// When a session last worked in it, from `projectsWithLastActive`; derived from the sessions, never stored in the file. nil when none did.
     public var lastActive: Date?
-    /// Whether Carrier watches its repository: its `owner/name` is in the engine config's `repos`, from `projectsWithWatched`; never stored in `projects.json`.
-    public var watched: Bool
     /// Whether one of its worktrees holds work that is not pushed (`hasUnpushedWork`), from `projectsWithUnpushed`; never stored.
     public var unpushed = false
     /// What the project takes on disk as the host last measured it, from `projectsWithDisk`; never stored. nil when it has not been measured.
@@ -62,8 +60,7 @@ public struct ProjectRow: Equatable, Identifiable, Sendable {
         isGit: Bool = true,
         defaults: ProjectDefaults = ProjectDefaults(),
         clone: ProjectClone? = nil,
-        lastActive: Date? = nil,
-        watched: Bool = false
+        lastActive: Date? = nil
     ) {
         self.path = path
         self.name = name
@@ -82,7 +79,6 @@ public struct ProjectRow: Equatable, Identifiable, Sendable {
         self.defaults = defaults
         self.clone = clone
         self.lastActive = lastActive
-        self.watched = watched
     }
 
     /// The list's row for a clone started from Settings: named as the repository, at the folder it is made in.
@@ -104,35 +100,88 @@ public struct ProjectRow: Equatable, Identifiable, Sendable {
         case .alreadyProject, nil: repo ?? path
         }
     }
-    /// What the list's Carrier column says.
-    public func carrierText(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        watched ? Copy.projectsWatching(bundle: bundle, locale: locale) : Copy.projectsNotWatched(bundle: bundle, locale: locale)
+
+    /// What the list's last line says of the row: when a session last worked in it ("Last active 2h", or "Never") unless `knowsActivity` is false (the sessions are the app's, so
+    /// they say nothing of a host that is not the one in use), then what it takes on disk ("Size 118 MB", a dash when the host has not measured it).
+    public func meta(now: Date, knowsActivity: Bool = true, format: TimeFormat = .stored(), bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        var parts: [String] = []
+        if knowsActivity {
+            let when = lastActive.map { timeText($0, now: now, format: format, bundle: bundle) } ?? Copy.projectsNever(bundle: bundle, locale: locale)
+            parts.append(Copy.projectsMetaLastActive(when: when, bundle: bundle, locale: locale))
+        }
+        parts.append(Copy.projectsMetaSize(size: diskBytes.map(formatDiskSize) ?? "—", bundle: bundle, locale: locale))
+        return parts.joined(separator: " · ")
     }
     /// What its tile's colour is made from, so it matches the project's sessions.
     public var colorKey: String { projectColorKey(path) }
     /// What the project's tile draws: its chosen colour and mark, else initials on a colour made from the name.
-    public var tile: ProjectTile { projectTile(name: name, colorKey: colorKey, color: iconColor, mark: iconMark, image: iconImage) }
+    public var tile: ProjectTile { projectTile(name: name, colorKey: colorKey, color: iconColor, mark: iconMark, image: iconImage.map { ProjectIconImageRef(path: path, name: $0) }) }
 }
 
-/// What a project's page has, which depends on its folder (docs/specs/projects.md, Scope 21): a folder that is there but is not a git repository has no Worktrees
-/// and disk group, no base branch row, no Remote row and no Carrier switch, offers only the base folder to work in, and says why in one line. A folder that is gone is another notice.
+/// What a project's page has, which depends on its folder (docs/specs/projects.md, Scope 21): only a folder that is there and is a git repository has the Worktrees and disk group, Work in
+/// and Base branch; any other offers only the base folder to work in. A folder that is gone is another notice.
 public struct ProjectPage: Equatable, Sendable {
-    public let worktrees: Bool
-    public let baseBranch: Bool
-    public let carrier: Bool
-    /// Whether the Folder group has the Remote row: a folder that is not a git repository has no remote to show.
-    public let remote: Bool
+    /// The folder is there and is a git repository.
+    public let git: Bool
     /// What the Work in choice offers.
     public let workIn: [WorkIn]
-    public let notice: String?
 
-    public init(for row: ProjectRow, bundle: Bundle? = nil, locale: Locale = .current) {
-        let plain = row.status == .ready && row.isGit == false
-        worktrees = row.status == .ready && plain == false
-        baseBranch = plain == false
-        carrier = plain == false
-        remote = plain == false
-        workIn = plain ? [.baseFolder] : WorkIn.allCases
-        notice = plain ? Copy.projectsNotGit(bundle: bundle, locale: locale) : nil
+    public init(for row: ProjectRow) {
+        git = row.status == .ready && row.isGit
+        workIn = git ? WorkIn.allCases : [.baseFolder]
     }
+}
+
+/// What the page's New session here can do: it starts on the project's own host, so it waits only for that host to answer and for the folder to be there.
+public enum ProjectNewSession: Equatable, Sendable {
+    case ready
+    /// The project's host does not answer.
+    case hostDown
+    /// The project's folder is not there.
+    case folderGone
+
+    public init(row: ProjectRow, hostDown: Bool) {
+        if hostDown {
+            self = .hostDown
+        } else if row.status != .ready {
+            self = .folderGone
+        } else {
+            self = .ready
+        }
+    }
+
+    public var isEnabled: Bool { self == .ready }
+}
+
+/// Whether a project's page can change the project. Each host owns its `projects.json` (docs/adr/server/0080): the page of a project of another host shows it and writes nothing, and says where to change it.
+/// The page still starts a session there and still lists and browses it.
+public enum ProjectPageWrites: Equatable, Sendable {
+    case allowed
+    /// The project is on another host, named as the person knows it.
+    case readOnly(host: String)
+
+    public init(hostIsHere: Bool, hostName: String) { self = hostIsHere ? .allowed : .readOnly(host: hostName) }
+
+    public var canChange: Bool { self == .allowed }
+
+    /// Why nothing on the page changes it; nil when it can be changed.
+    public func reason(bundle: Bundle? = nil, locale: Locale = .current) -> String? {
+        if case .readOnly(let host) = self { Copy.projectsReadOnlyOnHost(host: host, bundle: bundle, locale: locale) } else { nil }
+    }
+}
+
+extension SettingsPlace {
+    /// What follows a project's folder in the path of its place: the id of the host it is on (none: This Mac), and `actions` for its Actions screen.
+    private static let actionsStep = "actions"
+
+    /// A project's screen, or its Actions screen: its folder, then the host it is on when it is not This Mac.
+    public static func project(_ folder: String, host: String? = nil, actions: Bool = false) -> SettingsPlace {
+        SettingsPlace(.projects, path: [folder] + (host.map { [$0] } ?? []) + (actions ? [actionsStep] : []))
+    }
+
+    /// The folder of the project this place shows, nil on the list.
+    public var projectFolder: String? { page == .projects ? path.first : nil }
+    /// The id of the host the project is on; nil for This Mac.
+    public var projectHost: String? { path.dropFirst().first { $0 != Self.actionsStep } }
+    public var showsProjectActions: Bool { path.dropFirst().contains(Self.actionsStep) }
 }

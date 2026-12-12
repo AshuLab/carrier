@@ -28,7 +28,7 @@
       "ago": 895000,
       "kind": "tool_start",
       "callId": "r1",
-      "tool": "mcp__carrier-chat__session_read",
+      "tool": "mcp__carrier-sessions__session_read",
       "arg": "{\"sessionId\": \"b4000000-0000-4000-8000-000000000008\"}"
     },
     {
@@ -37,7 +37,7 @@
       "ago": 890000,
       "kind": "tool_end",
       "callId": "r1",
-      "tool": "mcp__carrier-chat__session_read",
+      "tool": "mcp__carrier-sessions__session_read",
       "status": "ok",
       "output": [
         "{\"events\": [{\"kind\": \"user\", \"text\": \"Draw the tables of the answer.\"}, {\"kind\": \"assistant\", \"text\": \"They are drawn natively, with a row per line.\"}, {\"kind\": \"user\", \"text\": \"And the diagrams?\"}, {\"kind\": \"assistant\", \"text\": \"A diagram that cannot be drawn stays as code.\"}]}"
@@ -49,7 +49,7 @@
       "ago": 885000,
       "kind": "tool_start",
       "callId": "r2",
-      "tool": "mcp__carrier-chat__delegate_start",
+      "tool": "mcp__carrier-sessions__delegate_start",
       "arg": "{\"agent\": \"codex\", \"task\": \"Review the way the tables are drawn and say what you would change.\", \"model\": \"gpt-5.5\", \"effort\": \"high\"}"
     },
     {
@@ -58,7 +58,7 @@
       "ago": 880000,
       "kind": "tool_end",
       "callId": "r2",
-      "tool": "mcp__carrier-chat__delegate_start",
+      "tool": "mcp__carrier-sessions__delegate_start",
       "status": "ok",
       "output": [
         "{\"childId\": \"b4000000-0000-4000-8000-0000000000c1\"}"
@@ -70,7 +70,7 @@
       "ago": 875000,
       "kind": "tool_start",
       "callId": "r3",
-      "tool": "mcp__carrier-chat__sessions",
+      "tool": "mcp__carrier-sessions__sessions",
       "arg": "{}"
     },
     {
@@ -79,7 +79,7 @@
       "ago": 870000,
       "kind": "tool_end",
       "callId": "r3",
-      "tool": "mcp__carrier-chat__sessions",
+      "tool": "mcp__carrier-sessions__sessions",
       "status": "ok",
       "output": [
         "{\"sessions\": []}"
@@ -112,7 +112,7 @@
       "ago": 850000,
       "kind": "tool_start",
       "callId": "r4",
-      "tool": "mcp__carrier-chat__session_create",
+      "tool": "mcp__carrier-sessions__session_create",
       "arg": "{\"task\": \"Write the release notes of the next version from the changelog, one section per kind of change.\"}"
     },
     {
@@ -121,7 +121,7 @@
       "ago": 845000,
       "kind": "tool_end",
       "callId": "r4",
-      "tool": "mcp__carrier-chat__session_create",
+      "tool": "mcp__carrier-sessions__session_create",
       "status": "ok",
       "output": [
         "{\"sessionId\": \"b4000000-0000-4000-8000-00000000000b\"}"
@@ -133,7 +133,7 @@
       "ago": 840000,
       "kind": "tool_start",
       "callId": "r5",
-      "tool": "mcp__carrier-chat__session_send",
+      "tool": "mcp__carrier-sessions__session_send",
       "arg": "{\"sessionId\": \"b4000000-0000-4000-8000-00000000000a\", \"message\": \"Add a test for the retry.\"}"
     },
     {
@@ -142,7 +142,7 @@
       "ago": 835000,
       "kind": "tool_end",
       "callId": "r5",
-      "tool": "mcp__carrier-chat__session_send",
+      "tool": "mcp__carrier-sessions__session_send",
       "status": "err",
       "output": [
         "That session is working or waiting for an approval; wait for it, or stop it if the person asks"
@@ -154,7 +154,7 @@
       "ago": 830000,
       "kind": "tool_start",
       "callId": "r6",
-      "tool": "mcp__carrier-chat__session_stop",
+      "tool": "mcp__carrier-sessions__session_stop",
       "arg": "{\"sessionId\": \"b4000000-0000-4000-8000-00000000000a\"}"
     },
     {
@@ -163,7 +163,7 @@
       "ago": 825000,
       "kind": "tool_end",
       "callId": "r6",
-      "tool": "mcp__carrier-chat__session_stop",
+      "tool": "mcp__carrier-sessions__session_stop",
       "status": "ok",
       "output": [
         "{\"stopped\": true}"
@@ -175,7 +175,7 @@
       "ago": 820000,
       "kind": "tool_start",
       "callId": "r7",
-      "tool": "mcp__carrier-chat__session_send",
+      "tool": "mcp__carrier-sessions__session_send",
       "arg": "{\"sessionId\": \"b4000000-0000-4000-8000-00000000000a\", \"message\": \"Add a test for the retry.\"}"
     },
     {
@@ -184,7 +184,7 @@
       "ago": 815000,
       "kind": "tool_end",
       "callId": "r7",
-      "tool": "mcp__carrier-chat__session_send",
+      "tool": "mcp__carrier-sessions__session_send",
       "status": "ok",
       "output": [
         "{\"sent\": true}"

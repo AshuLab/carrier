@@ -87,14 +87,14 @@ public enum ProjectTileContent: Equatable, Sendable {
     case mark(AppIcon)
 }
 
-/// What a project's tile draws: its colour, its mark or initials, and any stored image name.
+/// What a project's tile draws: its colour, its mark or initials, and the picture its host keeps for it.
 public struct ProjectTile: Equatable, Sendable {
     public let name: String
     public let color: ProjectTileColor
     public let content: ProjectTileContent
-    public let image: String?
+    public let image: ProjectIconImageRef?
 
-    public init(name: String, color: ProjectTileColor, content: ProjectTileContent, image: String? = nil) {
+    public init(name: String, color: ProjectTileColor, content: ProjectTileContent, image: ProjectIconImageRef? = nil) {
         self.name = name
         self.color = color
         self.content = content
@@ -108,7 +108,7 @@ public func projectTile(
     colorKey: String,
     color: ProjectColor? = nil,
     mark: AppIcon? = nil,
-    image: String? = nil,
+    image: ProjectIconImageRef? = nil,
     paletteCount: Int = 24
 ) -> ProjectTile {
     ProjectTile(

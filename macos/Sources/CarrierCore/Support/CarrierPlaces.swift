@@ -20,11 +20,11 @@ public struct CarrierPlaces: Sendable, Equatable {
     // The files a person edits.
     /// The engine's config, the file the Behavior and Watching tabs edit.
     public var engineConfig: String { folder + "/engine.json" }
-    public var chatConfig: String { folder + "/chat.json" }
+    public var sessionsConfig: String { folder + "/sessions.json" }
     public var providers: String { folder + "/providers.json" }
-    /// The person's projects, read by the app and the chat host and written by both (docs/adr/0041).
+    /// The person's projects, read by the app and the sessions service and written by both (docs/adr/0041).
     public var projects: String { folder + "/projects.json" }
-    /// The default projects folder, at the top and owned by neither process (docs/adr/0062); `projectsFolder` in `chat.json` changes it.
+    /// The default projects folder, at the top and owned by neither process (docs/adr/0062); `projectsFolder` in `sessions.json` changes it.
     public var projectsFolder: String { folder + "/projects" }
 
     // The engine's: its clones, review checkouts, state and logs.
@@ -37,17 +37,20 @@ public struct CarrierPlaces: Sendable, Equatable {
     public var engineState: String { engine + "/state" }
     public var controlSocket: String { engineState + "/control.sock" }
 
-    // The chat host's. It does not read the engine's config.
-    public var chat: String { folder + "/chat" }
-    public var chatState: String { chat + "/state" }
-    public var chatLogs: String { chat + "/logs" }
-    public var chatStartLog: String { chatLogs + "/app-start.log" }
-    public var chatSocket: String { chatState + "/chat.sock" }
-    public var chatWorktrees: String { chat + "/worktrees" }
+    // The sessions service's. It does not read the engine's config.
+    public var sessions: String { folder + "/sessions" }
+    public var sessionsState: String { sessions + "/state" }
+    public var sessionsLogs: String { sessions + "/logs" }
+    public var sessionsStartLog: String { sessionsLogs + "/app-start.log" }
+    public var sessionsSocket: String { sessionsState + "/sessions.sock" }
+    public var sessionsWorktrees: String { sessions + "/worktrees" }
+    /// The images of the projects' icons, which the sessions service keeps (`setProjectIconImage`).
+    public var sessionsIcons: String { sessions + "/project-icons" }
     /// The app's copies of the files a person attaches, until the message goes: `<id>/<name>`. The host then moves each one into
-    /// `chat/sessions/<session>/attachments/` and sweeps what was never sent after a day.
-    public var chatPending: String { chat + "/pending" }
-    public var chatSessions: String { chat + "/sessions" }
+    /// `sessions/data/<session>/attachments/` and sweeps what was never sent after a day.
+    public var sessionsPending: String { sessions + "/pending" }
+    /// Each session's own files: `<session>/attachments/`.
+    public var sessionsData: String { sessions + "/data" }
 
     // The app's: state it keeps, its logs, and a cache that can be deleted and comes back.
     public var app: String { folder + "/app" }
@@ -57,13 +60,13 @@ public struct CarrierPlaces: Sendable, Equatable {
     public var appMetrics: String { appLogs + "/metrics" }
     /// Kept out of Time Machine (`prepareAppCache`).
     public var appCache: String { app + "/cache" }
-    /// Project icon images chosen by the person: `<random>.png`.
-    public var projectIcons: String { app + "/project-icons" }
     /// The images a person uploads as the icon of a terminal or a terminal group: `<random>.png`, 64 px (ADR 0061).
     public var terminalIcons: String { app + "/terminal-icons" }
     /// The image chosen as the window background, one copy at a time: `<random>.jpg`.
     public var backgrounds: String { app + "/backgrounds" }
     public var terminals: String { appState + "/terminals.json" }
+    /// The servers the person added and which one is active (ADR 0069); the tokens are in the Keychain, never here.
+    public var servers: String { appState + "/servers.json" }
     public var dictations: String { appState + "/dictations.jsonl" }
     public var dictationStatistics: String { appState + "/dictation-statistics.json" }
     public var dictationAudio: String { appState + "/audio" }
@@ -113,9 +116,9 @@ public func controlSocketPath(
     CarrierPlaces(environment: environment, home: home).controlSocket
 }
 
-/// The chat host's socket: `<folder>/chat/state/chat.sock`.
-public func chatSocketPath(
+/// The sessions service's socket: `<folder>/sessions/state/sessions.sock`.
+public func sessionsSocketPath(
     environment: [String: String] = ProcessInfo.processInfo.environment, home: String = NSHomeDirectory()
 ) -> String {
-    CarrierPlaces(environment: environment, home: home).chatSocket
+    CarrierPlaces(environment: environment, home: home).sessionsSocket
 }

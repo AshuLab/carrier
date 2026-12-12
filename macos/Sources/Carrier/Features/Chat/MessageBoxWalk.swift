@@ -11,7 +11,8 @@ extension MessageBox {
     /// Up with the caret on the first line: the message before, with the files it went with. With no message sent, Up does what it always did.
     func walkOlder() -> Bool {
         let sent = history()
-        guard sent.isEmpty == false else { return false }
+        // a file still going up has its chip in the box: the walk would take the chip away from the upload
+        guard sent.isEmpty == false, waitingForFiles == false else { return false }
         // the text is about to be swapped: a dictation would go on writing into the message of the walk
         dictation.stop(ownedBy: dictationOwner)
         let starting = walk.walking == false
@@ -51,7 +52,7 @@ extension MessageBox {
     func walkTo(_ message: String, caretAtEnd: Bool) {
         let withFiles = splitAttachments(message)
         withAnimation(.smooth(duration: 0.2)) {
-            attachments = withFiles.paths.map { attachedFile(at: URL(fileURLWithPath: $0), carrierFolder: carrier) }
+            attachments = withFiles.paths.map { sentFile(at: $0, host: host, carrierFolder: carrier) }
         }
         walk.rewritten(as: withFiles.text)
         text = withFiles.text

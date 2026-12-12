@@ -92,22 +92,37 @@ extension RoleRow {
 /// - extra reviewer: its own entry's `skills.review`, then the file's `skills.review`, then Solve's; never the Reviewer's own skills.
 /// - lead: its own `skills.lead`, then the file's `skills.lead`, then the file's `skills.review`, then Solve's.
 /// The file's own `skills` counts as global only when it differs from Solve's (as the engine's `named` does), except the file's `skills.lead`, which was written for the lead.
-func roleSkills(file: [String: Any], slot: RoleSlot, entry: [String: Any]?) -> [StageSkill] {
-    let global = file["skills"] as? [String: Any] ?? [:]
-    let own = entry?["skills"] as? [String: Any] ?? [:]
+func roleSkills(file: EngineSettings, slot: RoleSlot, entry: EngineSettings.Agent?) -> [StageSkill] {
+    let global: EngineSettings.Skills? = file.skills
+    let own = entry?.skills
     let solve = (slot.agentRole ?? .reviewer).solveSkills
 
+    /// Which name a level holds for a stage.
+    enum Stage { case ship, fix, review(publish: Bool), lead(publish: Bool) }
+
     /// A level's value for a stage: a text, `.some(nil)` for `null`, nil when the level says nothing.
-    func value(_ level: [String: Any]?, _ path: [String]) -> String?? {
-        var node: Any? = level
-        for key in path { node = (node as? [String: Any])?[key] }
-        if node is NSNull { return .some(nil) }
-        return (node as? String).map { .some($0) }
+    func value(_ level: EngineSettings.Skills?, _ stage: Stage) -> String?? {
+        func of(_ skills: EngineSettings.ReviewSkills?, _ publish: Bool) -> String?? {
+            guard let skills else { return nil }
+            guard publish else { return skills.review.map { String?.some($0) } }
+            switch skills.publish {
+            case .unset: return nil
+            case .none: return .some(nil)
+            case .name(let name): return .some(name)
+            }
+        }
+        guard let level else { return nil }
+        switch stage {
+        case .ship: return level.ship.map { String?.some($0) }
+        case .fix: return level.fix.map { String?.some($0) }
+        case .review(let publish): return of(level.review, publish)
+        case .lead(let publish): return of(level.lead, publish)
+        }
     }
     /// Levels from the strongest: `written` is whether a value at that level is the person's even when it equals Solve's.
-    func pick(_ levels: [(level: [String: Any]?, path: [String], origin: SkillOrigin, written: Bool)], base: String?) -> StageSkill {
-        for (level, path, origin, written) in levels {
-            guard let found = value(level, path) else { continue }
+    func pick(_ levels: [(level: EngineSettings.Skills?, stage: Stage, origin: SkillOrigin, written: Bool)], base: String?) -> StageSkill {
+        for (level, stage, origin, written) in levels {
+            guard let found = value(level, stage) else { continue }
             if written || found != base { return StageSkill(name: found, origin: origin) }
             return StageSkill(name: found, origin: .solve)
         }
@@ -116,16 +131,16 @@ func roleSkills(file: [String: Any], slot: RoleSlot, entry: [String: Any]?) -> [
 
     switch slot {
     case .author:
-        return [(["ship"], solve[0]), (["fix"], solve[1])].map { path, base in
-            pick([(own, path, .role, true), (global, path, .global, false)], base: base)
+        return [(Stage.ship, solve[0]), (.fix, solve[1])].map { stage, base in
+            pick([(own, stage, .role, true), (global, stage, .global, false)], base: base)
         }
     case .reviewer, .extra:
-        return [(["review", "review"], solve[0]), (["review", "publish"], solve[1])].map { path, base in
-            pick([(own, path, .role, true), (global, path, .global, false)], base: base)
+        return [(false, solve[0]), (true, solve[1])].map { publish, base in
+            pick([(own, .review(publish: publish), .role, true), (global, .review(publish: publish), .global, false)], base: base)
         }
     case .lead:
-        return [("review", solve[0]), ("publish", solve[1])].map { stage, base in
-            pick([(own, ["lead", stage], .role, true), (global, ["lead", stage], .global, true), (global, ["review", stage], .global, false)], base: base)
+        return [(false, solve[0]), (true, solve[1])].map { publish, base in
+            pick([(own, .lead(publish: publish), .role, true), (global, .lead(publish: publish), .global, true), (global, .review(publish: publish), .global, false)], base: base)
         }
     }
 }

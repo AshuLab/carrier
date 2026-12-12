@@ -7,7 +7,7 @@ Status: spec
 The owner has many chat sessions, and each one is closed to the others.
 To reuse how something was solved, they find that session, read it and copy the answer by hand.
 To start another piece of work, see how one is going, tell it something or stop it, they leave the conversation they are in.
-The agent of the session could do all of it for them, and the chat MCP only lets it see itself, its parent and its children ([0033](../adr/sessions/0033-an-agent-delegates-to-another-agent-through-child-sessions-and-every-delegation-asks-the-person.md)).
+The agent of the session could do all of it for them, and the sessions MCP only lets it see itself, its parent and its children ([0033](../adr/sessions/0033-an-agent-delegates-to-another-agent-through-child-sessions-and-every-delegation-asks-the-person.md)).
 
 Delegation has its own gaps.
 `agents` lists each agent's reasoning efforts and `delegate_start` takes none of them.
@@ -20,7 +20,7 @@ We know it is solved when the person can write "look at how we fixed it in `@tha
 
 ## Solution
 
-There is one symbol in the composer for what a message names, and a set of tools in the chat MCP.
+There is one symbol in the composer for what a message names, and a set of tools in the sessions MCP.
 `@` names an agent or a session (and, later, a file), and `/` stays for commands.
 [The prototype](../research/macos-app-design/explorations/sessions-an-agent-can-reach.html) is the design source for the lists, the tags and the lines of the transcript; its replies are made up.
 It shows `#` for sessions, which was folded into `@` afterwards (see the product calls).
@@ -42,14 +42,14 @@ In the transcript, clicking it opens that session.
 
 ### The `@` is the key
 
-The agent reads, writes to or stops a session only when the person named it with `@` in this conversation, or when this session created it ([0070](../adr/sessions/0070-an-agent-reaches-another-session-only-when-the-person-named-it.md)).
+The agent reads, writes to or stops a session only when the person named it with `@` in this conversation, or when this session created it ([0089](../adr/sessions/0089-an-agent-reaches-another-session-only-when-the-person-named-it.md)).
 The access lasts for the rest of the conversation.
 The list of sessions with their titles and states is always visible to the agent, so it can find one by title and ask the person to name it.
 The host enforces this, so "only when I ask" does not rest on the agent obeying.
 
 ### An account
 
-When `chat.json` lists no chat agents, the agents of the list are the accounts of `providers.json`, so an account named `diego` is `@diego`.
+When `sessions.json` lists no chat agents, the agents of the list are the accounts of `providers.json`, so an account named `diego` is `@diego`.
 
 The pick puts a tag in the message with the account's mark, its name, and the model and effort it will run with, for example "diego, Sonnet, high".
 The tag always starts with the account's default, never with what was picked last time.
@@ -61,11 +61,11 @@ With the tag, "review this change" delegates to that agent, and "open a session 
 ### The default model and effort of an account
 
 An account already has a default `model` in `providers.json`, and it gains a default `effort`.
-A chat session or a delegation on an agent takes the model and effort of the call when it names them, else the agent's own in `chat.json`, else the account's, else the harness's.
+A chat session or a delegation on an agent takes the model and effort of the call when it names them, else the agent's own in `sessions.json`, else the account's, else the harness's.
 Today the chat does not read the account's `model` at all, and this changes that.
 Settings > Providers lets the person choose both for each account.
 
-### The chat MCP creates and drives sessions
+### The sessions MCP creates and drives sessions
 
 The agent can list the sessions with their states, read a reachable one, create one, write to a reachable one and stop it.
 
@@ -86,7 +86,7 @@ No turn starts there.
 
 ### Permissions
 
-An agent never gets more than its own permission through another session ([0071](../adr/sessions/0071-a-session-an-agent-drives-never-does-more-than-the-agent-could.md)).
+An agent never gets more than its own permission through another session ([0090](../adr/sessions/0090-a-session-an-agent-drives-never-does-more-than-the-agent-could.md)).
 A created session has the creator's permission level.
 A message to an existing session runs at the lower of the two levels, and the session has its own back when the person next writes to it.
 Only a turn that the person's message started can create, write or stop, so two agents cannot keep each other going.
@@ -140,7 +140,7 @@ These came out of the conversation with the owner and a clickable prototype, and
 - `history` is renamed `session_read`, to sit with `sessions`, `session_create`, `session_send` and `session_stop`. Nothing keeps the old name working. The ADRs and specs written before keep saying `history`.
 - One pull request for all of it, built in one session. Three deliveries were proposed and turned down.
 
-### Tools of the chat MCP
+### Tools of the sessions MCP
 
 | Tool | Access level | What it does |
 | --- | --- | --- |
@@ -183,17 +183,17 @@ A message that could not be delivered leaves no trace, so a retry with the same 
 
 Each story is tested through the seam the repo already has for it.
 
-- Stories 1 to 4, 11 to 18: `createSessions` with `FakeChatRunner`, `FakeGit` and `FakeClock` in `src/chat/sessions.test.ts`, and the tools through the MCP server in `src/chat/mcp.test.ts`.
-- Story 5: `src/config/providers.test.ts` for the schema, `src/chat/sessions.test.ts` for the order of the defaults, and `docs/configuration.md` updated.
-- What the Claude adapter starts a conversation with for an effort and a permission (1, 14, 15): `src/chat/claude.test.ts`; Codex takes both through the options its tests already cover.
-- The wire (8, 10, 19): `src/chat/server.test.ts`, and a fixture in `macos/Tests/Fixtures` read by `CarrierCoreTests`.
+- Stories 1 to 4, 11 to 18: `createSessions` with `FakeChatRunner`, `FakeGit` and `FakeClock` in `src/sessions/sessions.test.ts`, and the tools through the MCP server in `src/sessions/mcp.test.ts`.
+- Story 5: `src/config/providers.test.ts` for the schema, `src/sessions/sessions.test.ts` for the order of the defaults, and `docs/configuration.md` updated.
+- What the Claude adapter starts a conversation with for an effort and a permission (1, 14, 15): `src/sessions/claude.test.ts`; Codex takes both through the options its tests already cover.
+- The wire (8, 10, 19): `src/sessions/server.test.ts`, and a fixture in `macos/Tests/Fixtures` read by `CarrierCoreTests`.
 - The lists, their filtering and the tags (6, 7, 9, 10): the logic in `CarrierCore`, beside `ComposerMenuTests`.
 - What is drawn (5, 6, 7, 9, 10, 12, 18, 19): the [`macos-ui-change`](../../macos/AGENTS.md) procedure, with fixtures for each state and `docs/ui.md` updated for the new pieces.
 
 ## Out of scope
 
 - Approving another session's permission requests: only the person does.
-- Deleting, renaming or archiving sessions from the chat MCP.
+- Deleting, renaming or archiving sessions from the sessions MCP.
 - A queue of messages for a session that is working.
 - Searching inside the text of all conversations: a session is found by title or id.
 - Naming an archived session, or a child one: the `@` list leaves them out, so the agent cannot read or drive them.

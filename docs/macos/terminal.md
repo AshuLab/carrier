@@ -239,7 +239,7 @@ Open chat sessions show a terminal glass icon (`AppIcon.squareTerminal`, a squar
 Toggling it opens or hides `TerminalDrawerView` under `ConversationView`, persisted in `WindowShell.terminalDrawerOwners` for the window session and sized by `AppPreferences.terminalDrawerHeightKey` (`"terminal.drawerHeight"`), which is written when the edge is released and not at every tick of the drag (the drawer is drawn from a local height meanwhile).
 The drawer starts a `TerminalOwner.session` tab in the session's folder on first open, reuses the shared tab strip with a collapse chevron on the right and collapses automatically when its last tab closes.
 It is not a card: its tab strip rests on the window and the terminal is a card of its own (see "Workspace, tabs and splits"), `LayoutMetrics.gap` under the strip. Nothing is drawn between it and the page above: the gap there is the resize handle.
-Archiving or deleting a session closes and prunes its terminal tabs (`SessionActions`, `ChatSessionsPoller`).
+Archiving or deleting a session closes and prunes its terminal tabs (`SessionActions`, `SessionsPoller`).
 
 ## Epic Continue in Terminal drawer
 

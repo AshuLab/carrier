@@ -154,13 +154,13 @@ private func found(_ query: String, _ language: (bundle: Bundle, locale: Locale)
 }
 
 @Test func theSearchFindsEachExtraReviewerByItsNameAndItsTypeAndTheStaticIndexHasNoneOfThem() {
-    let file = Data(#"{"agents": {"extraReviewers": {"seguridad-api": {"type": "security", "name": "Seguridad API"}, "usabilidad": {"type": "ux", "name": "Usabilidad"}}}}"#.utf8)
+    let file = settings(#"{"agents": {"extraReviewers": {"seguridad-api": {"type": "security", "name": "Seguridad API"}, "usabilidad": {"type": "ux", "name": "Usabilidad"}}}}"#)
     let entries = rolesSearchEntries(config: file, bundle: english.bundle, locale: english.locale)
     #expect(entries.map(\.title) == ["Seguridad API", "Usabilidad"] && entries.map(\.rowID) == ["seguridad-api", "usabilidad"])
     #expect(entries.allSatisfy { $0.page == .roles && $0.groupID == "how-an-epic-runs" && $0.path.isEmpty })
     #expect(settingsResults("seguridad", in: englishIndex + entries, bundle: english.bundle, locale: english.locale).first?.rowID == "seguridad-api")
     #expect(settingsResults("security", in: englishIndex + entries, bundle: english.bundle, locale: english.locale).first?.rowID == "seguridad-api")
-    #expect(rolesSearchEntries(config: Data(#"{"agents": {"extraReviewers": []}}"#.utf8)).isEmpty && rolesSearchEntries(config: Data("nope".utf8)).isEmpty)
+    #expect(rolesSearchEntries(config: settings("{}")).isEmpty)
     #expect(englishIndex.filter { $0.page == .roles && $0.groupID == "how-an-epic-runs" }.map(\.title) == ["Author", "Reviewer", "Lead reviewer"])
 }
 
@@ -168,13 +168,12 @@ private func found(_ query: String, _ language: (bundle: Bundle, locale: Locale)
     #expect(found("Identities", english).first.map { $0.isPage && $0.page == .identities } == true)
     #expect(found("Identidades", spanish).first.map { $0.isPage && $0.page == .identities } == true)
     #expect(englishIndex.filter { $0.page == .identities && $0.isPage == false }.map(\.anchor) == [
-        "identities.who-signs", "identities.who-signs.create-a-bot", "identities.signs-as", "identities.can-sign-in", "identities.open-on-github",
+        "identities.who-signs", "identities.who-signs.create-a-bot", "identities.github-identity.orchestratorProfile", "identities.signs-as", "identities.open-on-github",
     ])
     #expect(found("Create a bot", english).first { $0.rowID == "create-a-bot" }?.page == .identities)
     #expect(found("Crear un bot", spanish).first { $0.rowID == "create-a-bot" }?.page == .identities)
     #expect(englishIndex.contains { $0.page == .roles && $0.rowID == "create-a-bot" } == false)
     // the words of the rows an identity's screen draws are found in both languages
-    #expect(found("mint a token", english).contains { $0.page == .identities && $0.groupID == "can-sign-in" })
     #expect(found("Abrir en GitHub", spanish).contains { $0.page == .identities && $0.rowID == "open-on-github" })
 }
 
@@ -327,4 +326,33 @@ private func found(_ query: String, _ language: (bundle: Bundle, locale: Locale)
     for causes in [[TerminalHiddenCause.classic], [.noIntegration], [.classic, .noIntegration]] {
         #expect(found("shell integration").contains { terminalResultIsListed($0, hidden: causes) && $0.rowID == "shell-integration" })
     }
+}
+
+@Test func theNameOfThePagesSidebarGroupIsPartOfItsSearchWords() {
+    func pages(_ query: String, _ language: (bundle: Bundle, locale: Locale) = english) -> Set<SettingsPage> { Set(found(query, language).map(\.page)) }
+    for page in [SettingsPage.watching, .roles, .identities, .behavior] { #expect(pages("fleet").contains(page), Comment(rawValue: page.rawValue)) }
+    for page in [SettingsPage.providers, .sessions, .projects] { #expect(pages("work").contains(page), Comment(rawValue: page.rawValue)) }
+    for page in [SettingsPage.chat, .sidebar, .terminal] { #expect(pages("workspace").contains(page), Comment(rawValue: page.rawValue)) }
+    for page in [SettingsPage.permissions, .about] { #expect(pages("system").contains(page), Comment(rawValue: page.rawValue)) }
+    #expect(pages("fleet", spanish).isSuperset(of: [.watching, .roles, .identities, .behavior]))
+    #expect(pages("trabajo", spanish).isSuperset(of: [.providers, .sessions, .projects]))
+    // the page of a group is found whatever its row: the pages themselves are entries too
+    #expect(found("fleet").contains { $0.page == .behavior && $0.isPage })
+    // a page with no heading adds no word: nothing of General matches "fleet" by its place
+    #expect(found("fleet").contains { $0.page == .general && $0.isPage } == false)
+}
+
+@Test func theRowsThatAreTheAppsAreOnTheAppsPagesAndTheServersStayOnTheServers() {
+    // ask before deleting a session is the app's: Chat has it and Sessions does not
+    #expect(englishIndex.contains { $0.page == .chat && $0.group == "Sessions" && $0.title == "Ask before deleting a session" && $0.rowID == "ask-before-deleting-a-session" })
+    #expect(englishIndex.contains { $0.page == .sessions && $0.rowID == "ask-before-deleting-a-session" } == false)
+    #expect(found("ask before deleting").first?.page == .chat && found("preguntar antes de eliminar", spanish).first?.page == .chat)
+    // what the app chooses about starting and stopping This Mac's server and the programs it runs are on the Server page; the identity Fleet reads GitHub as is on Identities and the Files of the Carrier folder on Behavior
+    for row in ["serverStartOnOpen", "startOnOpen", "confirmStop", "carrier", "node", "path", "lookAgain"] {
+        #expect(englishIndex.contains { $0.page == .server && $0.rowID == row }, Comment(rawValue: row))
+        #expect(englishIndex.contains { ($0.page == .identities || $0.page == .behavior) && $0.rowID == row } == false, Comment(rawValue: row))
+    }
+    #expect(englishIndex.filter { $0.page == .identities && $0.groupID == "github-identity" }.map(\.rowID) == ["orchestratorProfile"])
+    #expect(englishIndex.filter { $0.page == .behavior && $0.groupID == "files" }.map(\.rowID) == ["carrierFolder", "logs", "startLog"])
+    #expect(found("ask before stopping").first?.page == .server && found("look again").first?.page == .server)
 }

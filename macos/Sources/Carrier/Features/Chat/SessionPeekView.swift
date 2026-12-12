@@ -43,7 +43,7 @@ struct SessionPeekView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Tokens.Space.s12) {
             HStack(alignment: .top, spacing: Tokens.Space.s10) {
-                ProjectIcon(base: card.base, name: card.name, colorKey: projectColorKey(card.name), working: card.tone == .working || card.tone == .background, background: card.tone == .background)
+                ProjectIcon(base: card.base, host: card.host, name: card.name, colorKey: projectColorKey(card.name), working: card.tone == .working || card.tone == .background, background: card.tone == .background)
                 VStack(alignment: .leading, spacing: Tokens.Space.s2) {
                     Text(card.title).scaledFont(14, weight: .semibold).fixedSize(horizontal: false, vertical: true)
                     Text(card.subtitle).sidebarFont(.detail).fontWeight(card.tone == .quiet ? .regular : .medium).foregroundStyle(tone)
@@ -54,7 +54,7 @@ struct SessionPeekView: View {
                     .padding(Tokens.Space.s8).frame(maxWidth: .infinity, alignment: .leading)
                     .background(RoundedRectangle(cornerRadius: Tokens.Radius.control).fill(Color.primary.opacity(0.06)))
             }
-            CardFactsGrid(facts: card.facts) {
+            CardFactsGrid(facts: card.facts, host: card.host) {
                 if let pullRequest = card.pullRequest {
                     GridRow(alignment: .firstTextBaseline) {
                         Text(Copy.chatPeekPullRequest()).foregroundStyle(.secondary)

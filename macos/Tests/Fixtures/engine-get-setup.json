@@ -1,0 +1,25 @@
+{
+  "request": {
+    "cmd": "getEngineSetup"
+  },
+  "reply": {
+    "ok": true,
+    "data": {
+      "login": "diego",
+      "forge": {
+        "installed": true,
+        "registry": "found",
+        "agents": [
+          {
+            "name": "artanis-agent",
+            "label": "Artanis",
+            "appId": "123456"
+          },
+          {
+            "name": "nova"
+          }
+        ]
+      }
+    }
+  }
+}

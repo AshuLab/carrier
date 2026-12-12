@@ -4,6 +4,8 @@ import SwiftUI
 
 /// The Chips of `CarrierUI/` in the states their catalog entries list.
 struct PiecesGalleryChips: View {
+    @Environment(\.pieceTheme) private var theme
+
     var body: some View {
         VStack(alignment: .leading, spacing: Tokens.Space.s22) {
             GalleryEntry("Badge") {
@@ -13,6 +15,11 @@ struct PiecesGalleryChips: View {
             }
             GalleryEntry("ChosenMark") {
                 GalleryState(.selected) { ChosenMark() }
+            }
+            GalleryEntry("HostPill") {
+                GalleryState(.normal) { HostPill(icon: hostIconImage(.desktop, side: 10, theme: theme), name: PiecesGalleryData.hostName) }
+                GalleryState(.warning) { HostPill(icon: hostIconImage(.server, side: 10, theme: theme), name: PiecesGalleryData.hostName, answering: false) }
+                GalleryState(.long) { HostPill(icon: hostIconImage(.server, side: 10, theme: theme), name: PiecesGalleryData.longHostName) }
             }
             GalleryEntry("PullRequestChip") {
                 GalleryState(.normal) { PullRequestChip(number: PiecesGalleryData.pullRequest, dot: nil, link: nil) }

@@ -13,7 +13,7 @@ extension ConversationModel {
             var reply: ChatEvents
             var fresh: [ChatEvent]
             repeat {
-                reply = try await host.events(sessionId, after: cursor, limit: Self.page)
+                reply = try await owner().events(sessionId, after: cursor, limit: Self.page)
                 // ids only grow (the host reads after the cursor, in order): one already here is never added twice
                 fresh = reply.events.filter { $0.id > (events.last?.id ?? 0) }
                 // kept as each page comes, so a later page that fails does not lose the cursor's progress
@@ -24,14 +24,9 @@ extension ConversationModel {
             // a full page that brought nothing new does not move the cursor: asking again would only get the same page
             } while reply.events.count >= Self.page && fresh.isEmpty == false
             let first = loaded == false
-            if hostStops == nil, let listed = try? await host.capabilities() {
-                hostStops = listed.contains(.stopTask)
-                canStopTask = hostStops == true
-                canFork = listed.contains(.fork)
-                if listed.contains(.switchAgent) {
-                    canSwitchAgent = true
-                    if let agents = try? await host.agents() { switchTargets = agentChoices(agents) }
-                }
+            if switchTargetsAsked == false {
+                switchTargetsAsked = true
+                if let agents = try? await owner().agents() { switchTargets = agentChoices(agents) }
                 changed = true
             }
             if let facts = reply.facts {
@@ -51,8 +46,10 @@ extension ConversationModel {
             } else {
                 try await readSessionFromLists()
             }
-            // only an idle session that is not being prepared (a plan that clones has no folder yet) can have lost its folder
-            let gone = baseFolder.map { reply.state == .idle && reply.preparation == nil && archived == false && folderExists($0) == false } ?? false
+            // only an idle session that is not being prepared (a plan that clones has no folder yet) can have lost its folder; and only a session of This Mac:
+            // the path of another host's session is on that host's disk, which this Mac cannot see (that host refuses a send into a folder it lost)
+            let gone = key.host == ServerChoice.thisMacID
+                ? baseFolder.map { reply.state == .idle && reply.preparation == nil && archived == false && folderExists($0) == false } ?? false : false
             if folderGone != gone { folderGone = gone }
             settleAsleep(first: first)
             changed = changed || reply.streaming != streaming
@@ -68,20 +65,20 @@ extension ConversationModel {
             options = reply.options
             commands = reply.commands
             if agent.isEmpty == false, agent != savedAgent {
-                memory.saveAgent(sessionId, agent)
+                memory.saveAgent(key, agent)
                 savedAgent = agent
             }
             if reply.commands.isEmpty == false, reply.commands != rememberedCommands {
                 rememberedCommands = reply.commands
-                memory.saveCommands(sessionId, reply.commands)
+                memory.saveCommands(key, reply.commands)
             }
             if reply.options.isEmpty == false, reply.options != remembered {
                 remembered = reply.options
-                memory.save(sessionId, reply.options)
+                memory.save(key, reply.options)
             }
             if sends == sendsBefore, let state = reply.state {
                 // the feed shows a subagent that never ended as stopped only while the session is not working; a turn is open (or waits for the person
-                // or for its preparation) when the host says `turn`, else, as an older host that does not say, whenever the session is not idle
+                // or for its preparation) when the host says `turn`, else whenever the session is not idle
                 let sessionWorking = state != .idle
                 let turn = state == .waitingApproval || state == .preparing || (reply.turn ?? sessionWorking)
                 changed = changed || busy != turn || working != sessionWorking

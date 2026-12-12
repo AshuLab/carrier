@@ -3,13 +3,13 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// The one Usage state the window holds, asked of the real chat host (the fixture's under `--fixture`).
+/// What keeps the Usage page current: the page, the Providers page and the epics' limit alerts are This Mac's, so this refreshes the usage of This Mac's connection (`HostConnection.usage`, the fixture's under
+/// `--fixture`). The context button of a session reads the usage of its own session's host, not this one (docs/adr/server/0080).
 enum AppUsage {
-    @MainActor static let store = UsageStore(host: SocketChatHost())
-    @MainActor static let refresher = UsageRefresher(store: store)
+    @MainActor static let refresher = UsageRefresher(store: HostConnections.shared.thisMac.usage)
 }
 
-/// The Usage page of the sidebar foot: the live quotas pooled by provider in one card (`usageProviders` decides every row), each provider with
+/// The Usage page of the sidebar foot (This Mac's usage): the live quotas pooled by provider in one card (`usageProviders` decides every row), each provider with
 /// its drawer, then the consumption (`ConsumptionSection`, docs/specs/usage-and-limits.md). The page has no automated test; the rows, the
 /// meters' shapes, the numbers and the refresh triggers are `CarrierCore`'s.
 struct UsageView: View {
@@ -20,12 +20,7 @@ struct UsageView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Tokens.Space.s16) {
-                // an older host is a normal state after an update: told quietly, as an engine too old to reload is
-                let tooOld = store.error?.code == Refusal.usageNeedsNewerHost.code
-                if tooOld {
-                    Text(Refusal.usageNeedsNewerHost.shown()).scaledFont(12).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                }
-                if let problem = (tooOld ? nil : store.error?.shown()) ?? failure { ProblemLine(text: problem) }
+                if let problem = store.error?.shown() ?? failure { ProblemLine(text: problem) }
                 if store.quotas.isEmpty, store.error == nil {
                     SettingsTabCard {
                         if store.isLoading {
@@ -61,7 +56,7 @@ struct UsageView: View {
     /// Opens Terminal on the account's login, as the Providers page does (the same script, the same opener; nothing is opened under `--fixture`).
     private func signIn(_ account: String, provider: String) {
         var command: String?, folder: String?
-        if case .reply(let reply) = AppHealth.providers.outcome, let own = reply.accounts.first(where: { $0.name == account }) {
+        if case .reply(let reply) = ThisMacStores.providers.outcome, let own = reply.accounts.first(where: { $0.name == account }) {
             command = own.command
             folder = own.configDir
         }
@@ -153,8 +148,8 @@ private struct AccountBlock: View {
         VStack(alignment: .leading, spacing: Tokens.Space.s14) {
             if showsHeader {
                 HStack(spacing: Tokens.Space.s8) {
-                    // a local server's pool is not an account of providers.json: it has no icon or color to wear
-                    if harness != "local" { AccountMark(account: account.id, icon: harness, size: 14).help(account.title).accessibilityHidden(true) }
+                    // a local server's pool is not an account of providers.json: it has no icon or color to wear; the usage is This Mac's, so its accounts are
+                    if harness != "local" { AccountMark(account: account.id, host: ServerChoice.thisMacID, icon: harness, size: 14).help(account.title).accessibilityHidden(true) }
                     Text(account.title).scaledFont(12, weight: .semibold)
                     Text(account.status).scaledFont(11).foregroundStyle(.secondary)
                     if account.stale { StatusChip(text: Copy.usageStale(), tint: .orange) }

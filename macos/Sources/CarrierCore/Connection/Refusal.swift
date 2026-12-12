@@ -50,7 +50,7 @@ public enum TextParam: Codable, Equatable, Sendable, ExpressibleByStringLiteral,
     }
 }
 
-/// A refusal of the engine or the chat host, or one the app makes itself: the words to show and, when the reply had them, the code and parameters to decide by.
+/// A refusal of the engine or the sessions service, or one the app makes itself: the words to show and, when the reply had them, the code and parameters to decide by.
 public struct Refusal: Equatable, Sendable {
     /// nil for a reply that carries none: a Node that predates the codes, or an error of a place that has no code.
     public let code: String?
@@ -77,29 +77,18 @@ public struct Refusal: Equatable, Sendable {
 /// The text codes of the refusals the app makes itself, each with the words it always had. A refusal the app copies from Node (`WorkspaceSources`)
 /// has Node's code; one only the app makes has its own, which starts with `app.` so that it never meets one of Node's.
 extension Refusal {
-    static func hostLacks(_ command: String) -> Refusal {
-        Refusal(code: "app.chatHost.commandUnsupported", params: ["command": .string(command)], text: "the chat host does not support \(command)")
-    }
-
-    /// Whether `self` is `hostLacks(command)`.
-    func isHostLacking(_ command: String) -> Bool { code == "app.chatHost.commandUnsupported" && params["command"] == .string(command) }
-
     /// Node's own refusal of a repository that is not `owner/name`, with its code.
     static func repoInvalid(_ repo: String) -> Refusal {
         Refusal(code: "project.repoInvalid", params: ["repo": .string(repo)], text: "\"\(repo)\" is not a repository; write it as owner/name")
     }
 
-    static let configNeedsNewerHost = Refusal(
-        code: "app.chatHost.configNeedsNewer",
-        text: "The chat host that is running is older than this app and cannot save this setting. Restart the chat host (when no session is working) to use it."
-    )
-    static let projectsNeedNewerHost = Refusal(code: "app.chatHost.projectsNeedNewer", text: CarrierCore.projectsNeedNewerHost)
-    public static let usageNeedsNewerHost = Refusal(code: "app.chatHost.usageNeedsNewer", text: CarrierCore.usageNeedsNewerHost)
     static let folderGone = Refusal(code: "app.session.folderGone", text: "Its folder was deleted, so it cannot go on")
-    static let hostNotRunning = Refusal(code: "app.chatHost.notRunning", text: CarrierCore.hostNotRunning)
-    static let hostNotAnswering = Refusal(code: "app.chatHost.notAnswering", text: "The chat host is not answering")
-    static let hostTookTooLong = Refusal(code: "app.chatHost.tookTooLong", text: "The chat host took too long to answer")
-    static let hostNotUnderstood = Refusal(code: "app.chatHost.notUnderstood", text: "The chat host sent something that was not understood")
+    /// An action on a session whose host is no longer in the registry (docs/adr/server/0077): it is not sent anywhere else.
+    static let sessionHostGone = Refusal(code: "app.session.hostGone", text: "This session's host was removed, so nothing can be done to it")
+    static let hostNotRunning = Refusal(code: "app.sessionsService.notRunning", text: CarrierCore.hostNotRunning)
+    static let hostNotAnswering = Refusal(code: "app.sessionsService.notAnswering", text: "The sessions service is not answering")
+    static let hostTookTooLong = Refusal(code: "app.sessionsService.tookTooLong", text: "The sessions service took too long to answer")
+    static let hostNotUnderstood = Refusal(code: "app.sessionsService.notUnderstood", text: "The sessions service sent something that was not understood")
     static let folderUnusable = Refusal(code: "app.folder.unusable", text: "That folder cannot be used")
     static let sessionIdInvalid = Refusal(code: "app.request.sessionIdInvalid", text: "not a valid session id")
     static let rangeInvalid = Refusal(code: "app.request.rangeInvalid", text: "not a valid range")

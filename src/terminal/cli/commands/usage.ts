@@ -1,4 +1,4 @@
-import { chatPlacesOf } from '../../../config/places.ts';
+import { sessionsPlacesOf } from '../../../config/places.ts';
 import { CliError } from '../cli-error.ts';
 import { startDetached } from '../detached.ts';
 import { hostClient } from './chat.ts';
@@ -63,7 +63,7 @@ function render(reply: Reply, days: string, now: number) {
 }
 
 /**
- * `carrier usage [--json] [--refresh] [--days 7|14|30] [--provider <name>] [--source <name>]`: the live quotas and the history from the chat host,
+ * `carrier usage [--json] [--refresh] [--days 7|14|30] [--provider <name>] [--source <name>]`: the live quotas and the history from the sessions service,
  * started on demand (`start` is replaceable in tests). The flags are checked before anything is started. Returns the exit code.
  */
 export async function usageCommand(
@@ -73,12 +73,7 @@ export async function usageCommand(
   const days = oneOf('days', flags.days, DAYS) ?? '30';
   const provider = oneOf('provider', flags.provider, PROVIDERS);
   const source = oneOf('source', flags.source, SOURCES);
-  const client = await hostClient(chatPlacesOf().socket, start, USAGE_TIMEOUT_MS);
-  // an older host would only answer "invalid request"
-  if (client.hello.capabilities.includes('usage') === false) {
-    client.close();
-    throw new CliError(1, 'The chat host that is running is older than this command and does not have usage. Stop it with `carrier chat --stop` (when no session is working); the next `carrier usage` starts a new one.');
-  }
+  const client = await hostClient(sessionsPlacesOf().socket, start, USAGE_TIMEOUT_MS);
   let reply: Reply;
   try {
     reply = (await client.request('usage', { days: Number(days), ...(flags.refresh && { refresh: true }), ...(provider !== undefined && { provider }), ...(source !== undefined && { source }) })) as Reply;

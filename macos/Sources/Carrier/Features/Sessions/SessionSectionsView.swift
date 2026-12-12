@@ -65,7 +65,11 @@ struct SessionSectionsView: View {
             Color.clear.frame(height: 1).id(Self.endID)
         }
         .environment(\.epicRepo, epic.repo)
-        .task { roles = RoleIdentities(config: currentConfig()) }
+        .task {
+            // the names of the bots come from This Mac's server (`getEngineConfig`): asked when the section first appears, then kept by the store
+            if case .unasked = ThisMacStores.engineConfig { await ThisMacStores.readEngineConfig() }
+            roles = RoleIdentities(config: EngineConfigStore.shared.file(host: HostConnections.shared.thisMac.id))
+        }
     }
 }
 
@@ -363,7 +367,8 @@ struct AgentAvatar: View {
     private var corner: some View {
         Group {
             if let account {
-                AccountMark(account: account, icon: harness, size: 9)
+                // the epic's sessions are This Mac's engine's, and so are their accounts
+                AccountMark(account: account, host: HostConnections.shared.thisMac.id, icon: harness, size: 9)
             } else if let image = ProviderMark.image(harness) {
                 Image(nsImage: image).renderingMode(.template).resizable().scaledToFit().frame(width: 9, height: 9)
             } else {

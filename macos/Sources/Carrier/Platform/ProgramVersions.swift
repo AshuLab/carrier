@@ -1,7 +1,7 @@
 import CarrierCore
 import Foundation
 
-/// The versions the Programs group of the Engine page shows: what `carrier --version` and `node --version` print, nil while unread or when the
+/// The versions the Programs group of the Server page shows: what `carrier --version` and `node --version` print, nil while unread or when the
 /// program does not answer.
 struct ProgramVersions: Equatable {
     var carrier: String?

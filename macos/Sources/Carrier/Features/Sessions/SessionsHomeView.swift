@@ -8,24 +8,25 @@ import SwiftUI
 struct SessionsHomeView: View {
     let sessions: Sessions
     @Binding var sort: SessionSort
+    /// Shared with the sidebar's Filter (`PanelModel.filter`): the same state while the app runs.
+    @Binding var filter: SessionFilter
     let newSession: () -> Void
-    let select: (String) -> Void
+    let select: (SessionKey) -> Void
     /// The search field's text while it is open, nil while it is closed.
     @State private var query: String?
-    @State private var filter = SessionFilter()
     @State private var filterOpen = false
     @AppStorage(Preference.sidebarPinned) private var pinnedStored
     @FocusState private var searching: Bool
     @FocusState private var listFocused: Bool
     /// The row the arrow keys are on, by id; Return opens it.
-    @State private var highlighted: String?
+    @State private var highlighted: SessionKey?
 
     var body: some View {
-        let page = sessionsPage(sessions.rows, by: sort, query: query ?? "", filter: filter, pinned: pinnedIds(pinnedStored))
+        let page = sessionsPage(sessions.rows, by: sort, query: query ?? "", filter: filter, pinned: pinnedKeys(pinnedStored), hosts: sessions.hosts)
         let searched = (query ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
         VStack(spacing: Tokens.Space.none) {
-            if ChatHostStarter.shared.restartAdvised {
-                ProblemNotice(title: chatHostRestartNotice().title, detail: chatHostRestartNotice().line, symbol: .refresh)
+            if SessionsHostStarter.shared.restartAdvised {
+                ProblemNotice(title: sessionsHostRestartNotice().title, detail: sessionsHostRestartNotice().line, symbol: .refresh)
                     .padding(.horizontal, Tokens.Space.s20).padding(.vertical, Tokens.Space.s8)
             }
             sessionsContent(page: page, searched: searched)
@@ -36,27 +37,27 @@ struct SessionsHomeView: View {
 
     @ViewBuilder private func sessionsContent(page: SessionsPage, searched: Bool) -> some View {
         Group {
-            if let notice = chatHostNotice(missing: ChatHostStarter.shared.missing) {
+            if let notice = sessionsHostNotice(missing: SessionsHostStarter.shared.missing) {
                 EmptyStateView(icon: .warning, title: notice.title, line: notice.line)
             } else if let empty = page.emptyState {
                 VStack(alignment: .leading, spacing: Tokens.Space.none) {
-                    if filter.chips.isEmpty == false { chips.padding(.horizontal, Tokens.Space.s20).padding(.vertical, Tokens.Space.s8) }
+                    if filter.count > 0 { chips.padding(.horizontal, Tokens.Space.s20).padding(.vertical, Tokens.Space.s8) }
                     EmptyStateView(state: empty, action: empty == .noSessionsMatch ? (Copy.sessionsClearFilters(), clear) : nil)
                 }
             } else {
-                let ids = page.groups.flatMap { $0.rows.map(\.id) }
+                let ids = page.groups.flatMap { $0.rows.map(\.key) }
                 ScrollViewReader { proxy in
                     ScrollView {
                         LazyVStack(alignment: .leading, spacing: Tokens.Space.s2) {
-                            if filter.chips.isEmpty == false { chips.padding(.horizontal, Tokens.Space.s8).padding(.bottom, Tokens.Space.s8) }
+                            if filter.count > 0 { chips.padding(.horizontal, Tokens.Space.s8).padding(.bottom, Tokens.Space.s8) }
                             ForEach(page.groups, id: \.title) { group in
                                 if searched == false { groupHeader(group) }
-                                ForEach(group.rows, id: \.id) { row in
+                                ForEach(group.rows, id: \.key) { row in
                                     SessionHomeRow(
-                                        row: row, showsWorkspace: searched || sort != .workspace, highlighted: highlighted == row.id && listFocused,
+                                        row: row, showsWorkspace: searched || sort != .workspace, host: sort == .host && searched == false ? nil : sessions.pill(for: row), highlighted: highlighted == row.key && listFocused,
                                         filterWorkspace: { filter.workspaces.insert($0) }
-                                    ) { select(row.id) }
-                                    .id(row.id)
+                                    ) { select(row.key) }
+                                    .id(row.key)
                                 }
                             }
                         }
@@ -78,7 +79,7 @@ struct SessionsHomeView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
-    private func move(_ step: Int, in ids: [String], _ proxy: ScrollViewProxy) -> KeyPress.Result {
+    private func move(_ step: Int, in ids: [SessionKey], _ proxy: ScrollViewProxy) -> KeyPress.Result {
         guard ids.isEmpty == false else { return .ignored }
         let current = highlighted.flatMap(ids.firstIndex(of:))
         let next = current.map { min(max($0 + step, 0), ids.count - 1) } ?? (step > 0 ? 0 : ids.count - 1)
@@ -110,25 +111,14 @@ struct SessionsHomeView: View {
     private var filterItem: some View {
         ToolbarPillButton(title: Copy.sessionsFilter(), icon: .filter, badge: filter.count) { filterOpen.toggle() }
             .popover(isPresented: $filterOpen, arrowEdge: .bottom) {
-                SessionFilterPopover(sort: $sort, filter: $filter, agents: Set(sessions.rows.map(\.agent)).sorted())
+                SessionFilterPopover(
+                    sort: $sort, sorts: offeredSessionSorts(hostCount: sessions.hosts.count), filter: $filter, agents: Set(sessions.rows.map(\.agent)).sorted(), hosts: sessions.hosts
+                )
             }
     }
 
     private var chips: some View {
-        FlowLayout(spacing: Tokens.Space.s6) {
-            ForEach(filter.chips, id: \.self) { chip in
-                Button { filter.remove(chip) } label: {
-                    HStack(spacing: Tokens.Space.s4) {
-                        Text(chip.title())
-                        Glyph(.close, size: 8)
-                    }
-                    .font(.caption.weight(.medium)).foregroundStyle(.white)
-                    .padding(.horizontal, Tokens.Space.s10).padding(.vertical, Tokens.Space.s3).background(Capsule().fill(.tint))
-                }
-                .buttonStyle(.plain).accessibilityLabel(Copy.sessionsRemoveFilter(name: chip.title()))
-            }
-            Button(Copy.sessionsClearFilters(), action: clear).buttonStyle(.plain).font(.caption).foregroundStyle(.secondary)
-        }
+        SessionFilterChips(filter: filter, hosts: sessions.hosts, remove: { filter.remove($0) }, clear: clear)
     }
 
     private func groupHeader(_ group: SessionGroup) -> some View {
@@ -141,65 +131,6 @@ struct SessionsHomeView: View {
     }
 }
 
-/// The sort and what to show by status and by agent; nothing ticked in a kind shows everything of it.
-private struct SessionFilterPopover: View {
-    @Binding var sort: SessionSort
-    @Binding var filter: SessionFilter
-    let agents: [String]
-
-    private func ticked<Value: Hashable>(_ set: WritableKeyPath<SessionFilter, Set<Value>>, _ value: Value) -> Binding<Bool> {
-        Binding(
-            get: { filter[keyPath: set].contains(value) },
-            set: { on in
-                if on { filter[keyPath: set].insert(value) } else { filter[keyPath: set].remove(value) }
-            })
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: Tokens.Space.s4) {
-            heading(Copy.sessionsSortBy())
-            ForEach(SessionSort.allCases, id: \.self) { option in
-                Button { sort = option } label: {
-                    HStack {
-                        Text(option.title)
-                        Spacer(minLength: 0)
-                        if sort == option { Glyph(.check) }
-                    }
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain).accessibilityAddTraits(sort == option ? .isSelected : [])
-            }
-            Divider().padding(.vertical, Tokens.Space.s4)
-            heading(Copy.sessionsFilterShow())
-            ForEach(SessionFilter.offeredStatuses, id: \.self) { Toggle($0.title(), isOn: ticked(\.statuses, $0)) }
-            if agents.isEmpty == false {
-                Divider().padding(.vertical, Tokens.Space.s4)
-                heading(Copy.sessionsFilterAgent())
-                ForEach(agents, id: \.self) { Toggle($0, isOn: ticked(\.agents, $0)) }
-            }
-            if filter.count > 0 {
-                Divider().padding(.vertical, Tokens.Space.s4)
-                Button(Copy.sessionsClearFilters()) { filter = SessionFilter() }.buttonStyle(.plain).foregroundStyle(.secondary)
-            }
-        }
-        .padding(Tokens.Space.s12)
-        .frame(width: 220)
-    }
-
-    private func heading(_ text: String) -> some View {
-        Text(text).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
-    }
-}
-
-extension SessionSort {
-    var title: String {
-        switch self {
-        case .workspace: Copy.sessionSortWorkspace()
-        case .age: Copy.sessionSortAge()
-        case .status: Copy.sessionSortStatus()
-        }
-    }
-}
 
 /// A wide row of the Sessions home: the project's icon (the session's state is on it, as in the sidebar: violet while it works, cyan while it waits
 /// for something it started), the title with the workspace as a tag outside the workspace order, what the agent last wrote under it in up to two
@@ -207,10 +138,12 @@ extension SessionSort {
 /// how many turns it took, the model and its pull request with the lines it changed. On the right what the sidebar's row has in the place of the
 /// time (`SessionTimeLabel`) over the mark of its background processes, with their names, and the providers; under the pointer they give way to Pin,
 /// Snooze and Archive. An archived match is dimmed and tagged.
-private struct SessionHomeRow: View {
+struct SessionHomeRow: View {
     private let timeChanges = TimeFormatChanges()
     let row: SessionRow
     let showsWorkspace: Bool
+    /// The host to say after the place: a remote host's, outside the By host order; nil where the section already says it.
+    let host: HostLabel?
     let highlighted: Bool
     let filterWorkspace: (String) -> Void
     let open: () -> Void
@@ -220,14 +153,16 @@ private struct SessionHomeRow: View {
     @Environment(SessionActions.self) private var actions
     @Environment(SnoozeStore.self) private var snoozes: SnoozeStore?
     @Environment(\.textScale) private var textScale
+    @Environment(\.pieceTheme) private var theme
     @AppStorage(Preference.sidebarPinned) private var pinnedStored
 
-    private var pinned: Bool { pinnedIds(pinnedStored).contains(row.id) }
+    private var pinned: Bool { pinnedKeys(pinnedStored).contains(row.key) }
 
     var body: some View {
         let active = hovered || highlighted || snoozing
         HStack(alignment: .top, spacing: Tokens.Space.s12) {
-            ProjectIcon(base: row.base, name: row.workspace, colorKey: projectColorKey(row.base), working: row.isWorking, background: row.isWorking && row.state != .working)
+            // a host that does not answer keeps the row's last state, with no motion
+            ProjectIcon(base: row.base, host: row.host, name: row.workspace, colorKey: projectColorKey(row.base), working: row.isWorking && row.stale == false, background: row.isWorking && row.state != .working)
                 .environment(\.rowActive, active)
             VStack(alignment: .leading, spacing: Tokens.Space.s3) {
                 HStack(spacing: Tokens.Space.s6) {
@@ -250,7 +185,7 @@ private struct SessionHomeRow: View {
                             spoken: Copy.sessionProcessesSpoken(count: row.processes.count)
                         )
                     }
-                    ProviderMarks(names: row.providers)
+                    ProviderMarks(names: row.providers, host: row.host)
                 }
             }
             .opacity(active ? 0 : 1)
@@ -258,7 +193,7 @@ private struct SessionHomeRow: View {
         // Pin and Archive take the place of the age and the providers, centred on the row's right edge
         .overlay(alignment: .trailing) { actionButtons.opacity(active ? 1 : 0).allowsHitTesting(active) }
         .animation(.easeInOut(duration: 0.15), value: active)
-        .opacity(row.archived || row.snoozedUntil != nil ? 0.55 : 1)
+        .opacity(row.archived || row.snoozedUntil != nil || row.stale ? 0.55 : 1)
         .padding(.horizontal, Tokens.Space.s10).padding(.vertical, Tokens.Space.s8)
         .background(RoundedRectangle(cornerRadius: Tokens.Radius.card).fill(active ? Color.primary.opacity(0.07) : .clear))
         .contentShape(Rectangle())
@@ -309,6 +244,7 @@ private struct SessionHomeRow: View {
                 if let model = TurnSummary(model: row.model).shortModel { Text("·"); Text(model) }
             }
             .font(.caption).foregroundStyle(.tertiary)
+            if let host { HostPill(icon: hostIconImage(host.icon, side: 10, theme: theme), name: host.name, answering: host.notAnswering == false) }
             if let pullRequest = row.pullRequest { SessionPullRequestChip(pr: pullRequest).padding(.leading, Tokens.Space.s4) }
             if let diff = row.diff { DiffText(diff: diff) }
         }
@@ -318,20 +254,20 @@ private struct SessionHomeRow: View {
     private var actionButtons: some View {
         HStack(spacing: Tokens.Space.s4) {
             RowIconButton(symbol: pinned ? .pinOff : .pin, title: pinned ? Copy.sessionUnpin() : Copy.sessionPin(), selected: pinned) {
-                let ids = pinnedIds(pinnedStored)
-                pinnedStored = storedPins(pinned ? ids.subtracting([row.id]) : ids.union([row.id]))
+                let ids = pinnedKeys(pinnedStored)
+                pinnedStored = storedPins(pinned ? ids.subtracting([row.key]) : ids.union([row.key]))
             }
             if row.archived {
-                RowIconButton(symbol: .undo, title: Copy.sessionRestore()) { Task { if let refusal = await actions.restore(row.id) { tell(refusal) } } }
+                RowIconButton(symbol: .undo, title: Copy.sessionRestore()) { Task { if let refusal = await actions.restore(row.key) { tell(refusal) } } }
             } else {
                 if row.snoozedUntil != nil {
-                    RowIconButton(symbol: .undo, title: Copy.sessionUnsnooze()) { snoozes?.wake(row.id) }
+                    RowIconButton(symbol: .undo, title: Copy.sessionUnsnooze()) { snoozes?.wake(row.key) }
                 } else {
                     RowIconButton(symbol: .clock, title: Copy.sessionSnooze(), why: snoozeBlock(row)) { snoozing = true }
                         .popover(isPresented: $snoozing, arrowEdge: .bottom) {
                             SnoozeMenu { date in
                                 snoozing = false
-                                snoozes?.snooze(row.id, until: date)
+                                snoozes?.snooze(row.key, until: date)
                             }
                         }
                 }

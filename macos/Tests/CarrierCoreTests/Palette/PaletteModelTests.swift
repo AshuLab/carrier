@@ -28,7 +28,7 @@ private func source(_ order: Int, _ titles: [String]) -> PaletteSource {
 
 @Test func theBoxEmptyListsTheSixViewsInOrderWithTheKeysTheyHaveToday() {
     let rows = listed("")
-    #expect(rows.map(\.title) == ["Sessions", "Terminal", "Carrier", "Archive", "Usage", "Settings"])
+    #expect(rows.map(\.title) == ["Sessions", "Terminal", "Fleet", "Archive", "Usage", "Settings"])
     #expect(rows.map(\.key) == ["⌘2", "⌘3", "⌘4", "⌘5", nil, "⌘,"])
     #expect(rows.map(\.id) == ["view.sessions", "view.terminal", "view.carrier", "view.archive", "view.usage", "view.settings"])
     // spaces alone are an empty box too
@@ -37,7 +37,7 @@ private func source(_ order: Int, _ titles: [String]) -> PaletteSource {
 
 @Test func theViewsAreNamedInSpanishAndKeepTheirIdsAndKeys() {
     let rows = listed("", spanish)
-    #expect(rows.map(\.title) == ["Sesiones", "Terminal", "Carrier", "Archivadas", "Uso", "Ajustes"])
+    #expect(rows.map(\.title) == ["Sesiones", "Terminal", "Fleet", "Archivadas", "Uso", "Ajustes"])
     #expect(rows.map(\.id) == listed("").map(\.id))
     #expect(rows.map(\.key) == listed("").map(\.key))
 }
@@ -106,7 +106,7 @@ private func source(_ order: Int, _ titles: [String]) -> PaletteSource {
     #expect(paletteRows("", input: input(english), sources: []).isEmpty)
     // the views are one of them, so another group is added without touching it
     let both = paletteRows("", input: input(english), sources: [viewsSource, source(20, ["Other"])]).map(\.title)
-    #expect(both == ["Sessions", "Terminal", "Carrier", "Archive", "Usage", "Settings", "Other"])
+    #expect(both == ["Sessions", "Terminal", "Fleet", "Archive", "Usage", "Settings", "Other"])
 }
 
 @Test func pickingAViewSelectsItAndSettingsOpensTheWindow() {
@@ -157,19 +157,19 @@ private func things(_ query: String, _ language: Language = english, sessions: [
 @Test func theOpenSessionsAreListedMostRecentFirstWithTheirProjectAndStateAndNeverTheArchivedOnes() {
     let rows = things("", terminals: [])
     #expect(rows.map(\.title) == ["Write docs", "Refactor router", "Fix login"])
-    #expect(rows.map(\.id) == ["session.b", "session.d", "session.a"])
+    #expect(rows.map(\.id) == ["session.this-mac/b", "session.this-mac/d", "session.this-mac/a"])
     #expect(rows.map(\.detail) == ["carrier · Needs you", "web · Working", "carrier · Idle"])
     #expect(rows.map(\.kind) == ["Session", "Session", "Session"])
     #expect(rows.allSatisfy { $0.key == nil })
 }
 
 @Test func aSessionIsFoundByItsTitleOrItsProjectAndAnArchivedOneByNeither() {
-    #expect(things("login").map(\.id) == ["session.a"])
-    #expect(things("rout").map(\.id) == ["session.d"])
+    #expect(things("login").map(\.id) == ["session.this-mac/a"])
+    #expect(things("rout").map(\.id) == ["session.this-mac/d"])
     // a project lists its sessions, the most recent first
-    #expect(things("carrier").filter { $0.id.hasPrefix("session.") }.map(\.id) == ["session.b", "session.a"])
+    #expect(things("carrier").filter { $0.id.hasPrefix("session.") }.map(\.id) == ["session.this-mac/b", "session.this-mac/a"])
     // a word of the title and one of the project, together
-    #expect(things("login carr").map(\.id) == ["session.a"])
+    #expect(things("login carr").map(\.id) == ["session.this-mac/a"])
     #expect(things("old").isEmpty)
 }
 
@@ -177,7 +177,7 @@ private func things(_ query: String, _ language: Language = english, sessions: [
     let rows = things("", spanish, terminals: [])
     #expect(rows.map(\.detail) == ["carrier · Te necesita", "web · Trabajando", "carrier · Inactiva"])
     #expect(rows.map(\.kind) == ["Sesión", "Sesión", "Sesión"])
-    #expect(things("carrier", spanish, terminals: []).map(\.id) == ["session.b", "session.a"])
+    #expect(things("carrier", spanish, terminals: []).map(\.id) == ["session.this-mac/b", "session.this-mac/a"])
 }
 
 @Test func theOpenTerminalsAreListedInTheOrderOfTheSidebarWithTheirFolderAndGroup() {
@@ -206,17 +206,17 @@ private func things(_ query: String, _ language: Language = english, sessions: [
 @Test func pickingASessionSelectsItAsTheSidebarDoes() {
     let shell = WindowShell()
     things("fix").first?.run(PaletteContext(shell: shell, showSettings: { _, _ in }))
-    #expect(shell.selection == .session(id: "a"))
+    #expect(shell.selection == .session(SessionKey(thisMac: "a")))
 }
 
 @Test func theRowsFollowTheListsTheyAreMadeFrom() {
     var sessions = fixtureSessions
-    #expect(things("login", sessions: sessions).map(\.id) == ["session.a"])
+    #expect(things("login", sessions: sessions).map(\.id) == ["session.this-mac/a"])
     // a session is renamed, another is archived and a new one opens
     sessions[0].title = "Fix signup"
     sessions[1].archived = true
     sessions.append(session("e", "Login again", in: "web", at: 500))
-    #expect(things("login", sessions: sessions).map(\.id) == ["session.e"])
+    #expect(things("login", sessions: sessions).map(\.id) == ["session.this-mac/e"])
     #expect(things("docs", sessions: sessions).isEmpty)
     // a terminal that closed is gone
     var terminals = fixtureTerminals().sections

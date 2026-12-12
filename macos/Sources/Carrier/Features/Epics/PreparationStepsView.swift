@@ -8,7 +8,7 @@ import SwiftUI
 struct PreparationStepsView: View {
     @Environment(\.pieceTheme) private var theme
     let steps: [StepRow]
-    let preparation: ChatSession.Preparation?
+    let preparation: SessionRecord.Preparation?
     /// False for a fork, which has no first message to send.
     var sendsMessage = true
     /// What the host refused when asked to try again or to cancel, in words.

@@ -2,7 +2,7 @@ import Foundation
 
 // The editor of an account of `providers.json` (docs/specs/providers-in-settings.md, docs/adr/0020). The app checks what it cheaply can while the person types
 // with the rules of `src/config/providers.ts` (the name's pattern, the range of Auto-compact, absolute paths for the binary, the flags Carrier sets itself);
-// the write is a request to the chat host (ADR 0053), which refuses what the rules refuse, and the rest is the host's, which answers `problem` on the next `providers`.
+// the write is a request to the sessions service (ADR 0053), which refuses what the rules refuse, and the rest is the host's, which answers `problem` on the next `providers`.
 
 public enum IdleCompaction: Equatable, CaseIterable {
     case useDefault, never, always
@@ -32,25 +32,31 @@ public struct AccountDraft: Equatable {
     /// What a chat or a delegation on the account starts with; empty is the tool's own.
     public var model = ""
     public var effort = ""
-    /// Whether the host takes those two (`accountDefaults`): an older one refuses the whole edit with them in it, so they are left out.
-    public var writesDefaults = false
+    /// Which of those two the file had when the draft was read: an emptied one that it had is written as `null`, which removes it; one it never had is left out of the request.
+    private var hadDefaults: Set<String> = []
 
     public init() {}
 
-    /// The draft of an account as the file has it.
-    public init(account: [String: Any]) {
-        displayName = account["displayName"] as? String ?? ""
-        let identity = ProviderIdentity(account: account)
+    /// The draft of an account as the host says its file has it (`providers`).
+    public init(account: HostProviders.Account) {
+        displayName = account.displayName ?? ""
+        let identity = ProviderIdentity(icon: account.icon, color: account.color, label: account.label)
         label = identity.label ?? ""
         icon = identity.icon
         color = identity.color
-        command = account["command"] as? String ?? ""
-        configDir = account["configDir"] as? String ?? ""
-        model = account["model"] as? String ?? ""
-        effort = account["effort"] as? String ?? ""
-        if let text = account["autoCompact"] as? String { autoCompact = text } else if let number = account["autoCompact"] as? Int { autoCompact = String(number) }
-        launchArgs = (account["launchArgs"] as? [String] ?? []).joined(separator: "\n")
-        if let idleCompaction = account["idleCompaction"] as? Bool { idle = idleCompaction ? .always : .never }
+        command = account.command ?? ""
+        configDir = account.configDir ?? ""
+        model = account.model ?? ""
+        effort = account.effort ?? ""
+        hadDefaults = Set([account.model == nil ? nil : "model", account.effort == nil ? nil : "effort"].compactMap { $0 })
+        autoCompact = account.autoCompact?.text ?? ""
+        launchArgs = (account.launchArgs ?? []).joined(separator: "\n")
+        if let idleCompaction = account.idleCompaction { idle = idleCompaction ? .always : .never }
+    }
+
+    /// The two defaults a request carries: a filled one, or an emptied one the file had.
+    var writtenDefaults: [String: String] {
+        ["model": model, "effort": effort].filter { $0.value.isEmpty == false || hadDefaults.contains($0.key) }
     }
 
     /// The arguments: the non-empty lines, each trimmed.
@@ -78,20 +84,18 @@ public func normalizedConfigDir(_ text: String) -> String {
 /// The account of `harness` whose config folder is `configDir` (`~` expanded, trailing slash ignored), so with the same login: its display name,
 /// else its key. An account with no folder has the tool's own (`~/.claude`, `~/.codex`). Nil when none is or the folder is empty. `except` is the
 /// account being edited. Not a problem: two accounts may share a login for another model or other arguments.
-public func accountSharingFolder(configDir: String, harness: String, except name: String? = nil, in json: Data?) -> String? {
+public func accountSharingFolder(configDir: String, harness: String, except name: String? = nil, among accounts: [HostProviders.Account]) -> String? {
     func resolved(_ path: String) -> String { URL(fileURLWithPath: (normalizedConfigDir(path) as NSString).expandingTildeInPath).standardizedFileURL.path }
-    guard configDir.trimmingCharacters(in: .whitespaces).isEmpty == false, let json,
-          let providers = ((try? JSONSerialization.jsonObject(with: json)) as? [String: Any])?["providers"] as? [String: Any] else { return nil }
+    guard configDir.trimmingCharacters(in: .whitespaces).isEmpty == false else { return nil }
     let wanted = resolved(configDir)
     let toolFolder = ["claude": "~/.claude", "codex": "~/.codex"][harness]
-    let key = providers.keys.sorted().first { other in
-        guard other != name, let account = providers[other] as? [String: Any], account["harness"] as? String == harness else { return false }
-        let own = (account["configDir"] as? String).flatMap { $0.isEmpty ? nil : $0 }
+    let found = accounts.sorted { $0.name < $1.name }.first { other in
+        guard other.name != name, other.harness == harness else { return false }
+        let own = other.configDir.flatMap { $0.isEmpty ? nil : $0 }
         guard let folder = own ?? toolFolder else { return false }
         return resolved(folder) == wanted
     }
-    guard let key else { return nil }
-    return (providers[key] as? [String: Any])?["displayName"] as? String ?? key
+    return found.map { $0.displayName ?? $0.name }
 }
 
 /// A name the engine accepts: `optionNamePattern`, `^[a-z][a-z0-9-]{0,39}$`.
@@ -174,11 +178,4 @@ public func draftProblems(_ draft: AccountDraft, harness: String, bundle: Bundle
         problems["idleCompaction"] = Copy.providersProblemIdle(bundle: bundle, locale: locale)
     }
     return problems
-}
-
-/// The editor's fields for the account `name`, as the file has them; nil when the file has no such account.
-public func accountDraft(named name: String, in json: Data?) -> AccountDraft? {
-    guard let json, let file = (try? JSONSerialization.jsonObject(with: json)) as? [String: Any],
-          let account = (file["providers"] as? [String: Any])?[name] as? [String: Any] else { return nil }
-    return AccountDraft(account: account)
 }

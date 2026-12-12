@@ -31,7 +31,10 @@ public func rowMentions(_ events: [ChatEvent]) -> [String: RowMention] {
 @MainActor @Observable public final class ConversationModel {
     public static let page = 200
 
-    public let sessionId: String
+    /// The session, by host and id (docs/adr/server/0077): what its memory is kept under.
+    public let key: SessionKey
+    /// The id the host knows it by, for what is asked of the host.
+    public var sessionId: String { key.id }
     public internal(set) var rows: [FeedRow] = []
     /// Whether the first answer has arrived: until it does the view is loading, not empty.
     public internal(set) var loaded = false
@@ -51,7 +54,7 @@ public func rowMentions(_ events: [ChatEvent]) -> [String: RowMention] {
     @ObservationIgnored public var onQuotaError: (@MainActor () -> Void)?
     /// What is typed in the box; kept in `memory` as it changes, so it is still there when the person comes back to the session.
     public var draft = "" {
-        didSet { if draft != oldValue { memory.saveDraft(sessionId, draft) } }
+        didSet { if draft != oldValue { memory.saveDraft(key, draft) } }
     }
     /// Whether a turn is open (the agent is answering) or the session waits for an approval: the host refuses a message then, so the box queues it and the
     /// send button is Stop. With only subagents running in the background the turn is closed and this is false (an older host does not say: it is `working`).
@@ -62,24 +65,24 @@ public func rowMentions(_ events: [ChatEvent]) -> [String: RowMention] {
     public internal(set) var queued: String? { didSet { if queued != oldValue { keepUnsent() } } }
     /// The files dropped on the box, which go with the next message; kept like the draft.
     public var files: [AttachedFile] = [] { didSet { if files != oldValue { keepUnsent() } } }
+    /// Sends the files of the box to the session's host as they are dropped.
+    @ObservationIgnored public lazy var uploads = AttachmentUploads(box: self, carrierFolder: carrierFolder(environment: ProcessInfo.processInfo.environment, home: NSHomeDirectory())) { [weak self] in try? self?.owner() }
+    /// What was picked from the `@` list, which the draft or the queued message names (the host's own sessions and agents).
     public var picked: [MessageReference] = [] { didSet { if picked != oldValue { keepUnsent() } } }
     /// What the messages and notices name, by the id of their row.
     public internal(set) var mentions: [String: RowMention] = [:]
     /// The tags of the message sent last, which its row shows until the host's event brings them (the row of a switch's message is renamed meanwhile).
     public internal(set) var sentTags: [MessageReference] = []
-    /// Whether the host can switch the session to another agent (its hello lists `switchAgent`), the agents it could switch to, and whether a switch is
-    /// under way. The panel of the message box lists the agents and changes one with `switchAgent`.
-    public internal(set) var canSwitchAgent = false
+    /// The agents the session could switch to, and whether a switch is under way. The panel of the message box lists the agents and changes one with `switchAgent`.
     public internal(set) var switchTargets: [AgentChoice] = []
     public internal(set) var switching = false
-    /// Whether the host can fork a session (its hello lists `fork`), where its turns can be forked (`forkPoints`) and whether a fork is being asked.
-    public internal(set) var canFork = false
+    /// Where the turns of the session can be forked (`forkPoints`) and whether a fork is being asked.
     public internal(set) var forkPoints: [String: Int] = [:]
     @ObservationIgnored var forking = false
     /// Told the id of the session a fork made, for the app to open it.
     @ObservationIgnored public var onForked: (@MainActor (String) -> Void)?
     /// The rows that offer Fork now, with the `turn_end` each forks at: none unless the session is idle and not being prepared or switched.
-    public var offeredForks: [String: Int] { canFork && busy == false && working == false && switching == false && preparation == nil ? forkPoints : [:] }
+    public var offeredForks: [String: Int] { busy == false && working == false && switching == false && preparation == nil ? forkPoints : [:] }
     /// The agent the person picked in the panel: the session changes to it when the next message is sent (`deliver`), not when it is picked, so
     /// choosing and changing one's mind costs nothing and the handoff goes out with the message it is for. nil is the session's own.
     public internal(set) var pendingAgent: String?
@@ -126,15 +129,13 @@ public func rowMentions(_ events: [ChatEvent]) -> [String: RowMention] {
     static let settle: TimeInterval = 1
     /// Whether the session is in the archive: its transcript is read only and the box gives way to a notice with Resume.
     public internal(set) var archived = false
-    /// What the agent waits for after its turn ended, from the summary of the host's `events` (its list, for an older host): the header's Subagents and Processes buttons say it.
+    /// What the agent waits for after its turn ended, from the summary of the host's `events`: the header's Subagents and Processes buttons say it.
     public internal(set) var background: [BackgroundTask] = []
-    /// Whether the host can stop one of those tasks by itself (it lists `stopTask`): read from its hello once.
-    public internal(set) var canStopTask = false
     /// The processes the open view launched, for the header's Processes button (the main agent's in the conversation, a subagent's in its view): the ones that run,
     /// from the session's tasks, and the ones that ended, from the `process` events, less what Clear hid; nil when there is none.
     public var processesCard: ProcessesCard? {
         guard scopeKnown else { return nil }
-        return ProcessesCard(background, ended: ended, scope: scopeTask, subagents: subagentTasks, cleared: cleared, canStop: canStopTask)
+        return ProcessesCard(background, ended: ended, scope: scopeTask, subagents: subagentTasks, cleared: cleared)
     }
     /// Whose things the view lists: the main agent's (nil) in the conversation, the `taskId` of the subagent while its view is open.
     var scopeTask: String? { openCall == nil ? nil : openSubagent?.header.taskId }
@@ -192,17 +193,23 @@ public func rowMentions(_ events: [ChatEvent]) -> [String: RowMention] {
     /// The session's subagent launches and button state, rebuilt with the feed.
     public internal(set) var subagents: SubagentsList = .empty
     @ObservationIgnored var openCall: String?
-    /// Whether the host lists `stopTask`, read from its hello once; false until then and for an older host.
-    @ObservationIgnored var hostStops: Bool?
+    /// Whether the agents the session could switch to were asked: once, after the first round that worked.
+    @ObservationIgnored var switchTargetsAsked = false
     /// Counts the sends, so a poll that began before one does not tell the model the agent is idle when it is not.
     @ObservationIgnored var sends = 0
 
-    @ObservationIgnored let host: ChatHost
+    /// Finds the host that owns the session, by its key, at each call: the conversation talks only to that host.
+    @ObservationIgnored private let hosts: SessionHosts
     /// What each agent offers, kept by the app: the panel lists the picked agent's from it.
     @ObservationIgnored let offers: AgentOfferStore
     /// Replaces the wait between two rounds (the tests'); without it the model waits in `nap`, which a change of who looks and a send cut short.
     @ObservationIgnored private let sleep: ((Duration) async throws -> Void)?
     @ObservationIgnored let nap = PollNap()
+    /// The wait between two reads of a host that pushes (`PollPace.safetySeconds`, for whether someone can see the window): the tests bring their own.
+    @ObservationIgnored private let safety: (Bool) -> TimeInterval
+    /// Whether the host pushes this session's changes (its `liveEvents` stream is open): the model then reads when one is announced, and otherwise only on the slow safety wait.
+    @ObservationIgnored var pushed = false
+    @ObservationIgnored private var following: Task<Void, Never>?
     @ObservationIgnored private let viewing: Viewing
     /// The rounds in a row that failed, for the wait to grow while the host does not answer.
     @ObservationIgnored var failures = 0
@@ -211,7 +218,7 @@ public func rowMentions(_ events: [ChatEvent]) -> [String: RowMention] {
     @ObservationIgnored var events: [ChatEvent] = []
     @ObservationIgnored var streaming = ""
     /// How the session's preparation stands: `failed` offers Try again, `running` offers Cancel; nil once the agent answered.
-    public internal(set) var preparation: ChatSession.Preparation?
+    public internal(set) var preparation: SessionRecord.Preparation?
     /// What the host refused when the person asked to try the preparation again or to cancel it, in words.
     public internal(set) var preparationRefusal: String?
     @ObservationIgnored var progress: String?
@@ -221,39 +228,78 @@ public func rowMentions(_ events: [ChatEvent]) -> [String: RowMention] {
     @ObservationIgnored var lastUserText: String?
 
     public init(
-        host: ChatHost, sessionId: String, sleep: ((Duration) async throws -> Void)? = nil,
+        hosts: @escaping SessionHosts, key: SessionKey, sleep: ((Duration) async throws -> Void)? = nil, safety: @escaping (Bool) -> TimeInterval = { PollPace.safetySeconds(looking: $0) },
         log: @escaping (String) -> Void = { FileHandle.standardError.write(Data("carrier: \($0)\n".utf8)) },
         memory: OptionsMemory = .none, viewing: Viewing? = nil, folderExists: @escaping (String) -> Bool = projectFolderExists,
         offers: AgentOfferStore? = nil
     ) {
         self.offers = offers ?? AgentOfferStore()
         self.folderExists = folderExists
-        self.host = host
-        self.sessionId = sessionId
+        self.hosts = hosts
+        self.key = key
         self.sleep = sleep
+        self.safety = safety
         self.viewing = viewing ?? .shared
         self.log = log
         self.memory = memory
-        remembered = memory.load(sessionId)
-        rememberedCommands = memory.loadCommands(sessionId)
-        agent = memory.loadAgent(sessionId)
+        remembered = memory.load(key)
+        rememberedCommands = memory.loadCommands(key)
+        agent = memory.loadAgent(key)
         savedAgent = agent
-        draft = memory.loadDraft(sessionId)
-        let kept = memory.loadUnsent(sessionId)
-        files = kept.files
+        draft = memory.loadDraft(key)
+        let kept = memory.loadUnsent(key)
+        // an upload that was running when the box was left is not running any more
+        files = kept.files.map { file in
+            var file = file
+            if file.uploading != nil { (file.uploading, file.problem) = (nil, .notUploaded) }
+            return file
+        }
         picked = kept.references
         queued = kept.queued
     }
 
-    private func keepUnsent() { memory.saveUnsent(sessionId, Unsent(files: files, queued: queued, references: picked)) }
+    /// The host that owns this session. With that host gone (removed from the registry) the conversation sees a host that does not answer: nothing goes to another one.
+    func owner() throws -> SessionsHost {
+        guard let host = hosts(key) else { throw ControlError.closed }
+        return host
+    }
 
-    /// Polls until the task is cancelled or `sleep` throws, as often as who is looking and what the agent is doing call for.
-    /// These `events` are what keeps the session awake in the host, which closes an idle one that no request names for ten minutes: the wait must stay well under half of that.
+    private func keepUnsent() { memory.saveUnsent(key, Unsent(files: files, queued: queued, references: picked)) }
+
+    /// Reads until the task is cancelled or `sleep` throws. The host pushes (`liveEvents`): it is read when it announces new events and on the slow safety wait only; the subscription is what keeps the session awake there.
+    /// Until the subscription holds (the first rounds, a host that dropped or did not answer) these `events` are what keeps the session awake in the host, which closes an idle one that no request names for ten minutes:
+    /// the wait is then as often as who is looking and what the agent is doing call for, and must stay well under half of that.
     public func run() async {
         running = true
-        defer { running = false }
+        defer {
+            running = false
+            following?.cancel()
+            following = nil
+            pushed = false
+        }
         watchViewing()
-        repeat { await poll() } while await rest()
+        repeat {
+            await poll()
+            await follow()
+        } while await rest()
+    }
+
+    /// After a round that worked, asks the host to push this session's events when it is not followed yet: only a host that answered, so that a host that is down costs no wait here, and again at each round
+    /// while it is not (the connection may have dropped and the subscription with it).
+    private func follow() async {
+        guard pushed == false, failures == 0, loaded, Task.isCancelled == false, let host = try? owner(), let cursors = await host.liveEvents(of: sessionId) else { return }
+        pushed = true
+        following = Task { [weak self] in
+            for await _ in cursors { self?.announced() }
+            self?.pushed = false
+        }
+    }
+
+    /// The host says the session changed: a read now, when someone can see it (a window nobody sees reads when it shows again). Whatever the cursor says: a notice may repeat the cursor it
+    /// had (the streaming text, the state and the approvals are shown by `events` but are not events), so every notice is a read, and those that come during one make one more after it.
+    private func announced() {
+        guard viewing.state.canBeSeen else { return }
+        nap.wake()
     }
 
     @ObservationIgnored var running = false
@@ -261,7 +307,7 @@ public func rowMentions(_ events: [ChatEvent]) -> [String: RowMention] {
     /// Waits until the next round is due; false when the task was cancelled.
     func rest() async -> Bool {
         let active = busy || working || streaming.isEmpty == false || preparation == .running
-        let seconds = conversationWait(state: viewing.state, turnRunning: active, failures: failures) ?? conversationPause
+        let seconds = pushed && failures == 0 ? safety(viewing.state.canBeSeen) : conversationWait(state: viewing.state, turnRunning: active, failures: failures) ?? conversationPause
         do {
             if let sleep {
                 try await sleep(.seconds(seconds))
@@ -308,3 +354,5 @@ public func rowMentions(_ events: [ChatEvent]) -> [String: RowMention] {
         } while again
     }
 }
+
+extension ConversationModel: AttachmentBox {}

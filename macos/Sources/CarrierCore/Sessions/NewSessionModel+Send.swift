@@ -6,7 +6,7 @@ extension NewSessionModel {
 
     /// Whether everything but the text is ready.
     public var canSendWithText: Bool {
-        guard folder != nil, hostOlder == false, agents.contains(where: { $0.name == agent && $0.available }), sending == false else { return false }
+        guard folder != nil, noHostAnswers == false, agents.contains(where: { $0.name == agent && $0.available }), sending == false else { return false }
         guard worktree else { return true }
         if case .problem = nameState { return false }
         return startPoint != nil && (worktreeName.isEmpty == false || toClone)
@@ -16,8 +16,7 @@ extension NewSessionModel {
     var worktreeRequest: WorktreeRequest? {
         guard worktree, let point = startPoint else { return nil }
         let name = worktreeName.isEmpty ? nil : worktreeName
-        // an older host takes no `startFrom`: a remote start is the ref `origin/<name>`, as the app always named it
-        guard hostStarts, let side = point.side else { return WorktreeRequest(from: point.ref, name: name) }
+        guard let side = point.side else { return WorktreeRequest(from: point.ref, name: name) }
         return WorktreeRequest(from: point.branch, name: name, startFrom: side)
     }
 
@@ -34,26 +33,17 @@ extension NewSessionModel {
             refusal = .hostNotRunning
             return nil
         }
-        // a host that was not running when the draft opened has not said yet whether it takes a plan
-        var takesReferences = false
-        if let capabilities = try? await host.capabilities() {
-            hostOlder = capabilities.contains(.plan) == false
-            hostStarts = capabilities.contains(.worktreeStart)
-            takesReferences = capabilities.contains(.references)
-        }
-        guard hostOlder == false else { return nil }
         let id: String
         do {
             var plan = SessionPlan(agent: agent, workspace: newProject.map(PlanWorkspace.newProject) ?? repo.map(PlanWorkspace.repo) ?? .folder(folder), branch: branchChange?.to, worktree: worktreeRequest, options: chosenOptions, text: message)
-            if takesReferences { plan.references = sentReferences(in: message, picked: pickedReferences) }
+            plan.references = sentReferences(in: message, picked: pickedReferences)
             id = try await host.open(plan: plan)
         } catch {
             refusal = report(error, "open the session")
             return nil
         }
         firstMessages[id] = message
-        // added when the `message` step is done, never before
-        if let repo, watch, watchProblem(for: repo) == nil { pendingWatches[id] = repo; watchSince = Date(); keepWatching() }
+        hosts?.remember(hostId)
         blank()
         return id
     }

@@ -45,7 +45,8 @@ extension PanelView {
     }
 
     func toggleSessionTerminal(for session: SessionRow) {
-        let owner = TerminalOwner.session(session.id)
+        guard sessionTerminalAvailable(host: session.host) == .available else { return }
+        let owner = TerminalOwner.session(session.key)
         if model.shell.isTerminalDrawerOpen(for: owner) == false,
            terminalStore.tabs(for: owner).isEmpty {
             _ = terminalStore.openTab(for: owner, workingDirectory: session.folder)
@@ -81,8 +82,8 @@ extension PanelView {
 
     /// Bottom terminal drawer target for the currently selected chat session or epic, if any.
     var activeDrawerTarget: (owner: TerminalOwner, defaultDirectory: String, isSessionDrawer: Bool)? {
-        if case .session(let id) = model.shell.selection, let session = openSession {
-            return (.session(id), session.folder, true)
+        if case .session(let key) = model.shell.selection, let session = openSession {
+            return (.session(key), session.folder, true)
         }
         if let epic {
             let owner = TerminalOwner.epic(repo: epic.subject.repo, issue: epic.subject.issue)

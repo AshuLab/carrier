@@ -15,8 +15,8 @@ expect_lprojs() {
 
 # CARRIER_ARCH=x86_64 checks the Intel app: its binary and its own feed; no CARRIER_ARCH is the Apple Silicon app, whose binary is arm64 only
 case "${CARRIER_ARCH:-}" in
-  x86_64) FEED=appcast-intel.xml ;;
-  *) FEED=appcast.xml ;;
+  x86_64) FEED=appcast-intel.xml; ENGINE_ARCH=x64 ;;
+  *) FEED=appcast.xml; ENGINE_ARCH=arm64 ;;
 esac
 
 ./build-app.sh 1.2.3
@@ -54,7 +54,26 @@ done
 grep -q "Copyright (c) 2024 Mitchell Hashimoto, Ghostty contributors" "$L/libghostty-vt/LICENSE" || fail "Ghostty copyright notice missing from $L/libghostty-vt/LICENSE"
 grep -q "Copyright (c) 2024 Mitchell Hashimoto, Ghostty contributors" "$L/THIRD-PARTY-NOTICES.md" || fail "Ghostty copyright notice missing from $L/THIRD-PARTY-NOTICES.md"
 grep -q "OUT OF OR IN CONNECTION WITH THE SOFTWARE" "$L/THIRD-PARTY-NOTICES.md" || fail "Ghostty MIT text missing from $L/THIRD-PARTY-NOTICES.md"
+# the engine is inside every release (the app finds it first, `carrierPath`), without a Node.js of its own and without the platform packages of the claude-agent-sdk (the engine drives the person's own agents)
+E=Carrier.app/Contents/Resources/engine
+for f in dist/terminal/cli/main.js package.json LICENSE VERSION; do
+  [ -s "$E/$f" ] || fail "a release lacks the engine's $f ($E)"
+done
+[[ "$(cat "$E/VERSION")" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || fail "the engine's VERSION is '$(cat "$E/VERSION")', not X.Y.Z"
+[ -d "$E/node_modules/better-sqlite3" ] || fail "the engine has no better-sqlite3"
+expect "native addons of better-sqlite3 in the engine" "$(ls "$E/node_modules/better-sqlite3/prebuilds")" "darwin-$ENGINE_ARCH.node"
+[ -z "$(find "$E" -name 'claude-agent-sdk-*' -print -quit)" ] || fail "a claude-agent-sdk platform package is inside the engine (393 MB of a claude binary the engine never runs)"
+[ -z "$(find "$E" -type f -name node -print -quit)" ] || fail "a node binary is inside the engine: the person's own Node.js runs it"
+[ -z "$(find "$E" -type l -print -quit)" ] || fail "the engine holds a symlink"
 codesign --verify --deep --strict Carrier.app || fail "codesign --verify --deep --strict failed"
+# the entitlements the Developer ID signature gives the app (sign-app.sh, ADR 0087) must be ones codesign accepts, and only the microphone: no certificate is needed to prove it, an ad hoc one on a copy does
+# (an XML comment holding two hyphens in the file made AMFI refuse it once, and only a signed copy shows that)
+ENT_DIR="$(mktemp -d)"
+cp Carrier.app/Contents/MacOS/Carrier "$ENT_DIR/Carrier"
+codesign --force --sign - --options runtime --entitlements Carrier.entitlements "$ENT_DIR/Carrier" 2>/dev/null || fail "codesign does not accept Carrier.entitlements"
+expect "entitlements of the app" "$(codesign -d --entitlements - "$ENT_DIR/Carrier" 2>/dev/null | grep -c 'com.apple.security')" 1
+codesign -d --entitlements - "$ENT_DIR/Carrier" 2>/dev/null | grep -q 'com.apple.security.device.audio-input' || fail "Carrier.entitlements does not hold the microphone entitlement"
+rm -rf "$ENT_DIR"
 # a release ships without its debug map (STABs, type "-" in nm -a) and keeps the symbols in Carrier.dSYM, which must be the one of the signed binary (crash reports are symbolicated with it)
 BIN=Carrier.app/Contents/MacOS/Carrier
 # (the linker's own OPT marker, `radr://5614542`, survives `strip -S`: it is no debug map)
@@ -62,8 +81,25 @@ expect "STABs left in the release binary (not stripped)" "$(nm -a "$BIN" | awk '
 [ -d Carrier.dSYM ] || fail "the release build left no Carrier.dSYM"
 expect "dSYM UUID" "$(xcrun dwarfdump --uuid Carrier.dSYM | awk '{print $2}')" "$(xcrun dwarfdump --uuid "$BIN" | awk '{print $2}')"
 
+# the engine the first build made is bundled by the ones below instead of being built again
+ENGINE_CACHE="$(mktemp -d)"
+trap 'rm -rf "$ENGINE_CACHE"' EXIT
+ditto Carrier.app/Contents/Resources/engine "$ENGINE_CACHE/engine"
+export CARRIER_ENGINE_DIR="$ENGINE_CACHE/engine"
+
 ./build-app.sh 0.1.4 >/dev/null
 expect "CFBundleVersion for 0.1.4" "$(plist CFBundleVersion)" 104
+[ -f Carrier.app/Contents/Resources/engine/dist/terminal/cli/main.js ] || fail "a second release lacks the engine"
+
+# a dev build leaves the engine out unless asked (day-to-day builds stay fast), and a release refuses an engine folder that is not one
+./build-app.sh >/dev/null
+[ ! -e Carrier.app/Contents/Resources/engine ] || fail "a dev build has the engine inside without CARRIER_EMBED_ENGINE=1"
+CARRIER_EMBED_ENGINE=1 ./build-app.sh >/dev/null
+[ -f Carrier.app/Contents/Resources/engine/dist/terminal/cli/main.js ] || fail "CARRIER_EMBED_ENGINE=1 did not put the engine in a dev build"
+expect "channel of a dev build with the engine" "$(plist CarrierChannel)" dev
+codesign --verify --deep --strict Carrier.app || fail "codesign --verify --deep --strict failed for a dev build with the engine"
+if OUT="$(CARRIER_ENGINE_DIR="$ENGINE_CACHE/missing" ./build-app.sh 0.1.5 2>&1)"; then fail "build-app.sh accepted an engine folder with no main.js"; fi
+[[ "$OUT" == *"dist/terminal/cli/main.js"* ]] || fail "build-app.sh refused a bad engine folder for another reason: $OUT"
 
 ./build-app.sh >/dev/null
 expect "CFBundleVersion for no version" "$(plist CFBundleVersion)" 1
@@ -83,4 +119,6 @@ for v in 1.100.0 1.0.100; do
 done
 if OUT="$(CARRIER_MIC_USAGE= ./build-app.sh 2>&1)"; then fail "build-app.sh accepted an empty NSMicrophoneUsageDescription"; fi
 [[ "$OUT" == *NSMicrophoneUsageDescription* ]] || fail "build-app.sh refused an empty microphone description for another reason: $OUT"
+# nothing in the bundle is read-only for its owner: `xattr -dr com.apple.quarantine` fails on such a file, and so would any tool that edits the bundle
+[ -z "$(find Carrier.app -not -perm -u+w -type f | head -1)" ] || fail "the bundle has a file its owner cannot write: $(find Carrier.app -not -perm -u+w -type f | head -1)"
 echo "check-app: ok"

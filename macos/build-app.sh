@@ -1,11 +1,14 @@
 #!/bin/bash
-# Builds Carrier.app with SwiftPM (needs Xcode selected, see README.md) and signs it ad hoc.
+# Builds Carrier.app with SwiftPM (needs Xcode selected, see README.md) and signs it with sign-app.sh: ad hoc, or with CARRIER_SIGN_IDENTITY when it is set.
 # Usage: ./build-app.sh [version] [--open]   (version is written into the plist, 0.1.0 when none is given)
 # CARRIER_REUSE_BUILD=1 skips `swift build` and bundles the release binary that is already there (check-app.sh and the release build many bundles from one compile).
 # No version means a dev build: its own name, bundle id and settings, and no updater, so it never gets mixed up with the installed Carrier.
 # CARRIER_ARCH=x86_64 builds the Intel app: an x86_64-only binary (never a universal one, so the compile also works on an Apple Silicon runner) with its own update feed, appcast-intel.xml.
 # No CARRIER_ARCH is Apple Silicon: an arm64-only binary too, and the feed is appcast.xml. Both pass --arch because a release build of Swift 6.3's swiftbuild is universal without it, and the arm64 zip must hold one architecture.
 # The build number (CFBundleVersion) is what Sparkle compares: X.Y.Z -> X*10000 + Y*100 + Z, and 1 when no version is given.
+# The engine goes inside the app, in Contents/Resources/engine, built by ../scripts/build-engine.sh for the app's architecture and with no Node.js (the person's own, 22 or newer, runs it).
+# A release build always has it; a dev build only with CARRIER_EMBED_ENGINE=1, so the build of every day stays fast (and finds `carrier` as before: Homebrew's, or the one chosen in Settings).
+# CARRIER_ENGINE_DIR=<folder> bundles a folder build-engine.sh already made instead of building one (check-app.sh and the release build many bundles from one engine).
 set -euo pipefail
 cd "$(dirname "$0")"
 VERSION=0.1.0
@@ -54,6 +57,23 @@ Or for this shell only:         export DEVELOPER_DIR=/Applications/Xcode.app/Con
 MSG
     exit 1 ;;
 esac
+# the engine comes before the compile: a missing pnpm or a broken install shows in seconds, not after minutes of Swift
+EMBED=false
+if [ "$GIVEN" = true ] || [ "${CARRIER_EMBED_ENGINE:-}" = 1 ]; then
+  EMBED=true
+  case "${CARRIER_ARCH:-}" in x86_64) ENGINE_ARCH=x64 ;; *) ENGINE_ARCH=arm64 ;; esac
+  if [ -n "${CARRIER_ENGINE_DIR:-}" ]; then
+    ENGINE_SRC="$CARRIER_ENGINE_DIR"
+  else
+    ENGINE_TMP="$(mktemp -d)"
+    trap 'rm -rf "$ENGINE_TMP"' EXIT
+    ENGINE_SRC="$ENGINE_TMP/engine"
+    ../scripts/build-engine.sh --platform darwin --arch "$ENGINE_ARCH" --out "$ENGINE_SRC"
+  fi
+  [ -f "$ENGINE_SRC/dist/terminal/cli/main.js" ] || { echo "error: the engine folder $ENGINE_SRC has no dist/terminal/cli/main.js" >&2; exit 1; }
+  # one native addon, the app's own architecture: an engine of the other one would load nothing at the first start
+  [ "$(ls "$ENGINE_SRC/node_modules/better-sqlite3/prebuilds")" = "darwin-$ENGINE_ARCH.node" ] || { echo "error: the engine folder's better-sqlite3 does not hold darwin-$ENGINE_ARCH.node alone" >&2; exit 1; }
+fi
 # libghostty-vt (the terminal package's engine) is not in git: this downloads it with its sha256 checked, and does nothing when it is already there
 terminal/fetch-vt.sh
 # where SwiftPM leaves the release products: ask it, since `.build/release` is a symlink that not every toolchain's build system makes (Swift 6.3's swiftbuild does not)
@@ -103,6 +123,8 @@ cp -R .build/checkouts/FluidAudio/ThirdPartyLicenses "$LICENSES/FluidAudio/Third
 cp .build/checkouts/argmax-oss-swift/LICENSE .build/checkouts/argmax-oss-swift/NOTICES "$LICENSES/argmax-oss-swift/"
 cp terminal/LICENSE-libghostty-vt "$LICENSES/libghostty-vt/LICENSE"
 cp ../THIRD-PARTY-NOTICES.md "$LICENSES/THIRD-PARTY-NOTICES.md"
+# ditto copies the folder as it is: it has no symlinks (build-engine.sh refuses one), so the signature below seals it whole
+if [ "$EMBED" = true ]; then ditto "$ENGINE_SRC" "$APP/Contents/Resources/engine"; fi
 # CFBundleLocalizations declares en and es: the app follows the language macOS gives it (no language setting of its own), and macOS's own texts turn Spanish with it
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
@@ -172,6 +194,9 @@ grep -q "Permission is hereby granted" "$LICENSES/libghostty-vt/LICENSE" || { ec
 grep -q "FluidAudio" "$LICENSES/THIRD-PARTY-NOTICES.md" || { echo "error: $APP lacks the third-party notices" >&2; exit 1; }
 grep -q "Copyright (c) 2024 Mitchell Hashimoto, Ghostty contributors" "$LICENSES/THIRD-PARTY-NOTICES.md" || { echo "error: $APP lacks the Ghostty MIT copyright notice" >&2; exit 1; }
 grep -q "OUT OF OR IN CONNECTION WITH THE SOFTWARE" "$LICENSES/THIRD-PARTY-NOTICES.md" || { echo "error: $APP lacks the Ghostty MIT licence text" >&2; exit 1; }
-codesign --force --deep --sign - "$APP"
+# the copied licence files keep the read-only mode of the checkouts they came from, and `xattr -dr` (the quarantine step of a test install) cannot touch a file its owner cannot write
+chmod -R u+w "$APP"
+# inside out, in sign-app.sh (ad hoc unless CARRIER_SIGN_IDENTITY names a certificate; ADR 0087)
+./sign-app.sh "$APP"
 echo "built $APP"
 if [ "$OPEN" = true ]; then open "$APP"; fi

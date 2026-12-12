@@ -38,7 +38,7 @@ private func chatGroup(_ events: [ChatEvent]) -> ToolGroup? {
     ]
     let flow = flowItems(transcriptItems(epic), running: true)
     #expect(flow.count == 1)
-    // the engine sends an edit's diff apart from its output, which the chat host stores as the diff's lines: the rest is the same
+    // the engine sends an edit's diff apart from its output, which the sessions service stores as the diff's lines: the rest is the same
     var equivalent = chatGroup(chat)
     equivalent?.calls[1].output = []
     #expect(run(flow) == equivalent)

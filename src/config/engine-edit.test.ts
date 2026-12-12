@@ -3,8 +3,9 @@ import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSy
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
+import { symlinkSync } from 'node:fs';
 import { loadConfigFile } from '../terminal/cli/config-file.ts';
-import { ConfigRefused, editBehavior, saveEngineConfig, setWatchedRepos } from './engine-edit.ts';
+import { ConfigRefused, createEngineConfig, editBehavior, saveEngineConfig, setWatchedRepos, unwatchRepo, watchedRepos, watchRepo } from './engine-edit.ts';
 import { engineConfigPathOf, projectsPathOf } from './places.ts';
 import { addProjects, validEngineFile, validEngineRepos } from './testing.ts';
 
@@ -93,6 +94,58 @@ describe('setWatchedRepos', () => {
   });
 });
 
+describe('watchedRepos, watchRepo and unwatchRepo', () => {
+  test('watchedRepos lists the names in the file in its order, and none for a file with no repos', () => {
+    expect(watchedRepos(file)).toEqual(['AshuLab/carrier', 'acme/web']);
+    writeFileSync(file, JSON.stringify({ ...validEngineFile, repos: undefined }));
+    expect(watchedRepos(file)).toEqual([]);
+  });
+
+  test.each([
+    ['is not there', () => rmSync(file), 'notFound'],
+    ['is not JSON', () => writeFileSync(file, '{ nope'), 'notJson'],
+    ['is not an object', () => writeFileSync(file, '[]'), 'notAnObject'],
+  ])('an engine.json that %s is refused when read', (_what, spoil, kind) => {
+    spoil();
+    expect(refusal(() => watchedRepos(file)).params).toEqual({ path: '(file)', problem: kind });
+  });
+
+  test('watchRepo adds the repo after the others, keeping every watched repo with its own fields and every other key, and answers what setWatchedRepos does', () => {
+    const result = watchRepo('new/one', file, folder);
+    expect(written()).toEqual({ ...validEngineFile, repos: [...validEngineFile.repos, { name: 'new/one' }] });
+    expect(result).toEqual({ saved: { repos: [...validEngineFile.repos, { name: 'new/one' }] } });
+    expect(Object.keys(written())).toEqual(Object.keys(validEngineFile));
+  });
+
+  test('watchRepo of a repo that is watched, whatever its case, leaves the file as it was', () => {
+    watchRepo('ACME/web', file, folder);
+    expect(written()).toEqual(validEngineFile);
+  });
+
+  test('unwatchRepo takes the repo out whatever its case and keeps the others as they are; one not watched changes nothing', () => {
+    expect(unwatchRepo('ashulab/CARRIER', file, folder)).toEqual({ saved: { repos: [validEngineFile.repos[1]] } });
+    expect(written()).toEqual({ ...validEngineFile, repos: [validEngineFile.repos[1]] });
+    unwatchRepo('new/one', file, folder);
+    expect(written()).toEqual({ ...validEngineFile, repos: [validEngineFile.repos[1]] });
+  });
+
+  test.each([
+    ['a name that is not owner/name', 'nope', 'nope must be owner/name', 'repos[2]', 'notARepo'],
+    ['a name with a dot segment', 'a/..', 'a/.. must be owner/name', 'repos[2]', 'notARepo'],
+    ["a folder name a watched repo has (Solve's worktrees have no owner)", 'other/Web', "other/Web has the same folder name as acme/web; Solve's worktree paths have no owner", 'repos[2]', 'sameFolderName'],
+  ])('watchRepo of %s is refused with the rules of the whole list and the file stays as it was', (_what, repo, words, path, kind) => {
+    const before = readFileSync(file, 'utf8');
+    const refused = refusal(() => watchRepo(repo, file, folder));
+    expect([refused.message, refused.code, refused.params]).toEqual([words, 'config.problem', { path, problem: kind }]);
+    expect(readFileSync(file, 'utf8')).toBe(before);
+  });
+
+  test('watchRepo of a repo with no project is refused saying to add it as a project', () => {
+    const refused = refusal(() => watchRepo('no/project', file, folder));
+    expect(refused.params).toEqual({ path: 'repos[2]', problem: 'notAProject' });
+  });
+});
+
 describe('editBehavior', () => {
   test('writes a value that is not the default, keeps the other keys of limits and every other key', () => {
     const result = editBehavior({ pollIntervalMinutes: 2.5, logLevel: 'debug', finishedWindowDays: 20, limits: { maxConcurrentEpics: 5, maxExecutionHours: 'unlimited', maxReviews: 7, maxLeadRounds: 4 } }, file, folder);
@@ -142,5 +195,44 @@ describe('saveEngineConfig', () => {
     expect(refused.code).toBe('config.problem');
     expect(readFileSync(file, 'utf8')).toBe(before);
     expect(readdirSync(folder).sort()).toEqual(['engine.json', 'projects', 'projects.json']); // no temporary file
+  });
+});
+
+describe('createEngineConfig', () => {
+  const fresh = { repos: [{ name: 'acme/web' }], profiles: { gh: { kind: 'gh' } }, orchestratorProfile: 'gh', agents: { author: { profile: 'gh', provider: 'claude', model: 'sonnet' }, reviewer: { profile: 'gh', provider: 'codex', model: 'm' } } };
+  beforeEach(() => rmSync(file));
+
+  test('makes the file, the folder with it, and leaves no temporary file; the engine loads it', () => {
+    const target = join(folder, 'new', 'engine.json');
+    createEngineConfig(fresh, target, folder);
+    expect(JSON.parse(readFileSync(target, 'utf8'))).toEqual(fresh);
+    expect(readdirSync(join(folder, 'new'))).toEqual(['engine.json']);
+    expect(loadConfigFile(target, folder).repos.map((repo) => repo.name)).toEqual(['acme/web']);
+  });
+
+  test('a file that is there is refused as alreadySetUp and stays byte for byte as it was, whatever the new one says', () => {
+    writeFileSync(file, 'not even JSON\n');
+    for (const config of [fresh, { ...fresh, limits: { maxReviews: 0 } }]) {
+      const refused = refusal(() => createEngineConfig(config, file, folder));
+      expect([refused.code, refused.params]).toEqual(['config.problem', { path: '(file)', problem: 'alreadySetUp' }]);
+      expect(readFileSync(file, 'utf8')).toBe('not even JSON\n');
+    }
+    expect(readdirSync(folder).sort()).toEqual(['engine.json', 'projects', 'projects.json']);
+  });
+
+  test('a name taken at the link, which the check of existence did not see (a link to nothing), is refused too', () => {
+    symlinkSync(join(folder, 'nowhere'), file); // a link to nothing is not "there" for the check of existence, and it is for the link
+    const refused = refusal(() => createEngineConfig(fresh, file, folder));
+    expect(refused.params).toEqual({ path: '(file)', problem: 'alreadySetUp' });
+    expect(readdirSync(folder).sort()).toEqual(['engine.json', 'projects', 'projects.json']);
+  });
+
+  test.each([
+    ['a repo that is not a project', { ...fresh, repos: [{ name: 'no/project' }] }, 'repos[0]', 'notAProject'],
+    ['a provider that is not an account', { ...fresh, agents: { ...fresh.agents, author: { ...fresh.agents.author, provider: 'ghost' } } }, 'agents.author.provider', 'invalid'],
+  ])('%s is refused and nothing is written, not even a temporary file', (_what, config, path, kind) => {
+    const refused = refusal(() => createEngineConfig(config, file, folder));
+    expect([refused.code, refused.params]).toEqual(['config.problem', { path, problem: kind }]);
+    expect(readdirSync(folder).sort()).toEqual(['projects', 'projects.json']);
   });
 });

@@ -9,7 +9,7 @@ struct ArchiveView: View {
     let rows: [SessionRow]
     @Binding var sort: ArchiveSort
     /// Selects the session's conversation.
-    let select: (String) -> Void
+    let select: (SessionKey) -> Void
     @Environment(SessionActions.self) private var actions
     /// The search field's text while it is open, nil while it is closed.
     @State private var query: String?
@@ -27,8 +27,8 @@ struct ArchiveView: View {
                     LazyVStack(alignment: .leading, spacing: Tokens.Space.s2) {
                         ForEach(page.groups, id: \.title) { group in
                             if searched == false { groupHeader(group) }
-                            ForEach(group.rows, id: \.id) { row in
-                                ArchiveRow(row: row, note: page.notes[row.id], open: { select(row.id) }, resume: { resume(row) }, delete: { delete(row) })
+                            ForEach(group.rows, id: \.key) { row in
+                                ArchiveRow(row: row, note: page.notes[row.key], open: { select(row.key) }, resume: { resume(row) }, delete: { delete(row) })
                             }
                         }
                     }
@@ -42,14 +42,14 @@ struct ArchiveView: View {
 
     /// Takes the session out of the archive and opens it; a refusal is told and the session stays where it was.
     private func resume(_ row: SessionRow) {
-        Task { if let refusal = await actions.restore(row.id) { tell(refusal) } else { select(row.id) } }
+        Task { if let refusal = await actions.restore(row.key) { tell(refusal) } else { select(row.key) } }
     }
 
     private func delete(_ row: SessionRow) { deleteArchived(row, actions) }
 
     /// Deletes every archived session, not only the ones a search shows: the question names how many.
     private func clear() {
-        let ids = rows.filter(\.archived).map(\.id)
+        let ids = rows.filter(\.archived).map(\.key)
         Task {
             switch await actions.confirmClear(ids) {
             case .refused(let refusal): tell(refusal)
@@ -133,7 +133,7 @@ private struct ArchiveRow: View {
     var body: some View {
         let active = hovered || actionsFocused
         HStack(alignment: .top, spacing: Tokens.Space.s12) {
-            ProjectIcon(base: row.base, name: row.workspace, colorKey: projectColorKey(row.base)).environment(\.rowActive, active)
+            ProjectIcon(base: row.base, host: row.host, name: row.workspace, colorKey: projectColorKey(row.base)).environment(\.rowActive, active)
             VStack(alignment: .leading, spacing: Tokens.Space.s3) {
                 HStack(spacing: Tokens.Space.s6) {
                     Text(row.title).scaledFont(13, weight: .medium).lineLimit(1).truncationMode(.tail)
@@ -146,7 +146,7 @@ private struct ArchiveRow: View {
             VStack(alignment: .trailing, spacing: Tokens.Space.s6) {
                 Text(timeText(row.updatedAt, now: Date(), format: timeChanges.format)).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
                     .accessibilityLabel(spokenAge(row.updatedAt, now: Date()))
-                ProviderMarks(names: row.providers)
+                ProviderMarks(names: row.providers, host: row.host)
             }
             .opacity(active ? 0 : 1)
         }

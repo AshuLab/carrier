@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import CarrierCore
 
-// What the app asks for `providers.json` (docs/adr/0020, ADR 0053): Carrier's own code writes the file (its rules are tested in src/chat/server.test.ts), so the fake chat host stands in
+// What the app asks for `providers.json` (docs/adr/0020, ADR 0053): Carrier's own code writes the file (its rules are tested in src/sessions/server.test.ts), so the fake sessions service stands in
 // for it with the fixture host's code (`fixtureProvidersChange`), and the store is checked for what it asks, shows and reads: the first-open creation, the "found, not added" rule,
 // the engine's answer and the refusals, over a temporary folder.
 
@@ -21,9 +21,9 @@ private func providers(_ file: ProvidersFile) throws -> [String: [String: Any]] 
 
 // MARK: first open and Add, through a fake host
 
-private final class ProvidersHost: ChatHost, @unchecked Sendable {
-    var capabilitiesAnswer: Set<ControlClient.Capability> = [.providers]
-    var reply: HostProviders
+private final class ProvidersHost: SessionsHost, @unchecked Sendable {
+    /// The reply as the host words it; `fileExists` is the file's own.
+    var json: String
     var asked = 0
     var regenerateTitlesCalls = 0
     var regenerateTitlesResult: Result<Int, Error> = .success(0)
@@ -35,20 +35,25 @@ private final class ProvidersHost: ChatHost, @unchecked Sendable {
     var requests: [ProvidersRequest] = []
     var engineAsks = 0
 
-    init(_ json: String) throws { reply = try JSONDecoder().decode(HostProviders.self, from: Data(json.utf8)) }
+    init(_ json: String) throws { self.json = json; _ = try reply() }
+
+    func reply() throws -> HostProviders {
+        let withFile = json.replacingOccurrences(of: "\"fileExists\":FILE", with: "\"fileExists\":\(file?.exists ?? false)")
+        return try JSONDecoder().decode(HostProviders.self, from: Data(withFile.utf8))
+    }
 
     func changeProviders(_ request: ProvidersRequest) async throws -> ProvidersSaved {
         requests.append(request)
         guard let file else { throw ControlError.closed }
         if let failure { throw failure }
         let wire = (try? JSONSerialization.jsonObject(with: request.line)) as? [String: Any] ?? [:]
-        if case .refused(let refusal) = fixtureProvidersChange(wire, home: file.url.deletingLastPathComponent().path) { throw ControlError.remote(refusal) }
+        let home = file.url.deletingLastPathComponent().path
+        if case .refused(let refusal) = fixtureProvidersChange(wire, home: home, uses: fixtureAccountUses(home: home)) { throw ControlError.remote(refusal) }
         engineAsks += 1
         return try JSONDecoder().decode(ProvidersSaved.self, from: Data(engineReply(engine).utf8))
     }
 
-    func capabilities() async throws -> Set<ControlClient.Capability> { capabilitiesAnswer }
-    func providers() async throws -> HostProviders { asked += 1; return reply }
+    func providers() async throws -> HostProviders { asked += 1; return try reply() }
     func regenerateTitles() async throws -> Int {
         regenerateTitlesCalls += 1
         return try regenerateTitlesResult.get()
@@ -60,7 +65,7 @@ private final class ProvidersHost: ChatHost, @unchecked Sendable {
     func fetch(_ folder: String, ifStale: Bool) async throws -> WorkspaceInfo { WorkspaceInfo(folder: folder, git: false) }
     func suggestName(_ folder: String) async throws -> String { "" }
     func checkName(_ folder: String, _ name: String) async throws -> NameCheck { NameCheck(valid: true, free: true) }
-    func list(archived: Bool) async throws -> [ChatSession] { [] }
+    func list(archived: Bool) async throws -> [SessionRecord] { [] }
     func resume(_ id: String) async throws {}
     func send(_ id: String, _ text: String) async throws {}
     func send(_ id: String, _ text: String, command: String?) async throws {}
@@ -88,7 +93,7 @@ private func engineReply(_ outcome: ReloadOutcome) -> String {
     _ host: ProvidersHost, _ file: ProvidersFile, engine: ReloadOutcome = .applied, log: @escaping (String) -> Void = { _ in }
 ) -> ProvidersStore {
     (host.file, host.engine) = (file, engine)
-    return ProvidersStore(host: host, file: { file }, log: log, status: ReloadStatus(), bundle: english.bundle, locale: english.locale)
+    return ProvidersStore(host: host, log: log, status: ReloadStatus(), bundle: english.bundle, locale: english.locale)
 }
 
 private func account(_ name: String, found: Bool) -> String {
@@ -96,7 +101,7 @@ private func account(_ name: String, found: Bool) -> String {
 }
 
 private func replyJSON(accounts: [String], unadded: [String] = []) -> String {
-    #"{"accounts":[\#(accounts.joined(separator: ","))],"unadded":[\#(unadded.map { #"{"harness":"\#($0)","path":"/bin/\#($0)"}"# }.joined(separator: ","))],"servers":[]}"#
+    #"{"fileExists":FILE,"accounts":[\#(accounts.joined(separator: ","))],"unadded":[\#(unadded.map { #"{"harness":"\#($0)","path":"/bin/\#($0)"}"# }.joined(separator: ","))],"servers":[]}"#
 }
 
 @MainActor @Test func withNoFileAndClaudeAndCodexFoundTheFirstOpenWritesExactlyThoseTwoNotOffered() async throws {
@@ -128,7 +133,7 @@ private func replyJSON(accounts: [String], unadded: [String] = []) -> String {
     }
 }
 
-@MainActor @Test func withAFileThereTheFirstOpenWritesNothingAndDoesNotEvenAsk() async throws {
+@MainActor @Test func withAFileThereTheFirstOpenWritesNothingAndAsksOnlyOnce() async throws {
     let folder = try temporaryFolder()
     defer { try? FileManager.default.removeItem(atPath: folder) }
     let file = ProvidersFile(folder: folder)
@@ -138,19 +143,16 @@ private func replyJSON(accounts: [String], unadded: [String] = []) -> String {
     let host = try ProvidersHost(replyJSON(accounts: [account("codex", found: true)], unadded: ["claude"]))
     let store = makeStore(host, file)
     await store.createFileIfMissing()
-    #expect(try text(file) == mine && host.asked == 0)
+    #expect(try text(file) == mine && host.asked == 1)
 }
 
-@MainActor @Test func theFirstOpenWritesNothingWhenTheHostCannotAnswerOrFoundNothingOrTheFileDoesNotMatch() async throws {
+@MainActor @Test func theFirstOpenWritesNothingWhenTheHostFoundNothingOrTheFileDoesNotMatch() async throws {
     let folder = try temporaryFolder()
     defer { try? FileManager.default.removeItem(atPath: folder) }
     let file = ProvidersFile(folder: folder)
     let none = try ProvidersHost(replyJSON(accounts: [account("claude", found: false)]))
     await makeStore(none, file).createFileIfMissing()
-    let old = try ProvidersHost(replyJSON(accounts: [account("claude", found: true)]))
-    old.capabilitiesAnswer = []
-    await makeStore(old, file).createFileIfMissing()
-    let problem = try ProvidersHost(#"{"accounts":[],"unadded":[],"servers":[],"problem":{"path":"(file)","message":"bad"}}"#)
+    let problem = try ProvidersHost(#"{"fileExists":FILE,"accounts":[],"unadded":[],"servers":[],"problem":{"path":"(file)","message":"bad"}}"#)
     await makeStore(problem, file).createFileIfMissing()
     #expect(file.exists == false)
 }
@@ -238,11 +240,14 @@ private let base = Data(#"{"future":1,"providers":{"claude":{"harness":"claude",
     #expect(problems("agy") { $0.launchArgs = "--model" }.isEmpty)
 }
 
-@Test func aFailoverStepStopsTheRemovalOfItsAccount() {
-    let config = Data(#"{"failover":{"roles":{"author":[{"provider":"codex"}]}},"agents":{"author":{"provider":"claude"}}}"#.utf8)
-    let chat = Data(#"{"agents":{"x":{"account":"claude"}}}"#.utf8)
-    #expect(accountUses(config: config, chat: chat)["codex"] == [.failover(.author)])
-    #expect(accountUses(config: config, chat: chat)["claude"] == [.role(.author), .chatAgent("x")])
+@Test func aFailoverStepStopsTheRemovalOfItsAccount() throws {
+    let folder = try temporaryFolder()
+    defer { try? FileManager.default.removeItem(atPath: folder) }
+    let places = CarrierPlaces(folder: folder)
+    try Data(#"{"failover":{"roles":{"author":[{"provider":"codex"}]}},"agents":{"author":{"provider":"claude"}}}"#.utf8).write(to: URL(fileURLWithPath: places.engineConfig))
+    try Data(#"{"agents":{"x":{"account":"claude"}}}"#.utf8).write(to: URL(fileURLWithPath: places.sessionsConfig))
+    let uses = fixtureAccountUses(home: folder)
+    #expect(uses["codex"] == ["Failover of Author"] && uses["claude"] == ["Author", "Chat agent x"])
 }
 
 @Test func aNewAccountNameIsALowercaseWordOfAtMostFortyCharacters() {
@@ -255,10 +260,10 @@ private let base = Data(#"{"future":1,"providers":{"claude":{"harness":"claude",
     #expect(normalizedConfigDir("/srv/claude") == "/srv/claude" && normalizedConfigDir("~/x") == "~/x" && normalizedConfigDir("~") == "~" && normalizedConfigDir("") == "")
 }
 
-@Test func theEditorReadsTheAccountFromTheFileAndAnAccountTheFileLacksIsNotInventedAsABlankOne() throws {
-    let json = Data(#"{"providers":{"w":{"harness":"claude","displayName":"Work","command":"/bin/c","configDir":"~/.w","autoCompact":200000,"launchArgs":["--a","--b"],"idleCompaction":false}}}"#.utf8)
+@Test func theEditorReadsTheAccountFromTheHostsReplyAndAnAccountTheHostLacksIsNotInventedAsABlankOne() throws {
+    let json = Data(#"{"providers":{"w":{"harness":"claude","displayName":"Work","command":"/bin/c","configDir":"/h/.w","autoCompact":200000,"launchArgs":["--a","--b"],"idleCompaction":false}}}"#.utf8)
     let draft = try #require(accountDraft(named: "w", in: json))
-    #expect(draft.displayName == "Work" && draft.command == "/bin/c" && draft.configDir == "~/.w" && draft.autoCompact == "200000")
+    #expect(draft.displayName == "Work" && draft.command == "/bin/c" && draft.configDir == "/h/.w" && draft.autoCompact == "200000")
     #expect(draft.launchArgs == "--a\n--b" && draft.idle == .never)
     #expect(accountDraft(named: "nope", in: json) == nil && accountDraft(named: "w", in: nil) == nil)
 }
@@ -271,8 +276,8 @@ private let base = Data(#"{"future":1,"providers":{"claude":{"harness":"claude",
     let file = ProvidersFile(folder: folder)
     try base.write(to: file.url)
     let host = try ProvidersHost(replyJSON(accounts: [account("claude", found: true)]))
-    // who names an account is read from the engine's and the chat's files, as the host does
-    let engineFile = URL(fileURLWithPath: CarrierPlaces(folder: folder).engineConfig), chatFile = URL(fileURLWithPath: CarrierPlaces(folder: folder).chatConfig)
+    // who names an account is read from the engine's and the sessions service's files, as the host does
+    let engineFile = URL(fileURLWithPath: CarrierPlaces(folder: folder).engineConfig), chatFile = URL(fileURLWithPath: CarrierPlaces(folder: folder).sessionsConfig)
     try Data(#"{"agents":{"author":{"provider":"claude"}}}"#.utf8).write(to: engineFile)
     try Data(#"{"agents":{"claude":{"account":"claude"}}}"#.utf8).write(to: chatFile)
     let store = makeStore(host, file)
@@ -325,7 +330,7 @@ private let base = Data(#"{"future":1,"providers":{"claude":{"harness":"claude",
     let file = ProvidersFile(folder: folder)
     try base.write(to: file.url)
     let host = try ProvidersHost(replyJSON(accounts: []))
-    host.reply = try JSONDecoder().decode(HostProviders.self, from: Data(#"{"accounts":[],"unadded":[],"servers":[],"problem":{"path":"providers.codex.model","message":"Invalid input"}}"#.utf8))
+    host.json = #"{"fileExists":FILE,"accounts":[],"unadded":[],"servers":[],"problem":{"path":"providers.codex.model","message":"Invalid input"}}"#
     let store = makeStore(host, file)
     var draft = AccountDraft()
     draft.displayName = "Mine"
@@ -390,12 +395,12 @@ private var work: AccountDraft {
 
     await store.add(harness: "agy")
     // the row leaves "Found, not added" once the host is asked again, so the words are the editProblem the accounts show, not the Add button's
-    #expect(store.editProblem == "Saved, but Carrier kept its settings: agents.author.provider: bad" && store.addProblem == nil)
+    #expect(store.editProblem == "Saved, but Fleet kept its settings: agents.author.provider: bad" && store.addProblem == nil)
     #expect(try providers(file).keys.sorted() == ["agy", "claude"])
     // the editor closes on a save that was written; its words are left for the page
     #expect(await store.addAccount(name: "claude-work", harness: "claude", configDir: ""))
     await store.settled()
-    #expect(store.editProblem == "Saved, but Carrier kept its settings: agents.author.provider: bad")
+    #expect(store.editProblem == "Saved, but Fleet kept its settings: agents.author.provider: bad")
     // a later save the engine applied clears it
     host.engine = .applied
     #expect(await store.save(name: "claude-work", draft: work))
@@ -412,7 +417,7 @@ private var work: AccountDraft {
     let status = ReloadStatus()
     host.file = file
     host.engine = .refused(.words("bad"))
-    let store = ProvidersStore(host: host, file: { file }, log: { _ in }, status: status, bundle: english.bundle, locale: english.locale)
+    let store = ProvidersStore(host: host, log: { _ in }, status: status, bundle: english.bundle, locale: english.locale)
     #expect(await store.save(name: "claude", draft: work))
     #expect(status.outcome == .refused(.words("bad")) && status.isProblem)
     // the newest answer is the one kept
@@ -454,9 +459,9 @@ private var work: AccountDraft {
     #expect(await store.save(name: "claude", draft: work) == false)
     #expect(store.editProblem == "providers.json could not be written; the file stays as it was." && logged.count == 1 && logged[0].contains("save claude"))
     // no host running and no carrier to run: nothing can write the file
-    let none = ProvidersStore(host: SocketChatHost(socketPath: { "/tmp/cc-none-\(UUID().uuidString.prefix(8)).sock" }), file: { file }, log: { logged.append($0) }, status: ReloadStatus(), bundle: english.bundle, locale: english.locale)
+    let none = ProvidersStore(host: SessionsClient(socketPath: { "/tmp/cc-none-\(UUID().uuidString.prefix(8)).sock" }), log: { logged.append($0) }, status: ReloadStatus(), bundle: english.bundle, locale: english.locale)
     #expect(await none.remove(name: "claude") == false)
-    #expect(none.editProblem?.contains("does not support") == true)
+    #expect(none.editProblem == "providers.json could not be written; the file stays as it was.")
 }
 
 @MainActor @Test func aStoppedEngineIsAFactNotAProblemAndARefusalIsAProblem() async throws {
@@ -470,7 +475,7 @@ private var work: AccountDraft {
     #expect(await store.addAccount(name: "claude-work", harness: "claude", configDir: ""))
     await store.settled()
     // an engine that is not running is said to be stopped, as a plain note and not as a problem
-    #expect(store.editProblem == nil && store.editNote == "Saved. Carrier is stopped, so it uses the change when it starts.")
+    #expect(store.editProblem == nil && store.editNote == "Saved. Fleet is stopped, so it uses the change when it starts.")
     // a refusal is a problem, an engine that did not answer too, and the next save the engine applied clears both
     host.engine = .refused(.words("agents.author.provider: bad"))
     #expect(await store.save(name: "claude-work", draft: work))
@@ -478,7 +483,7 @@ private var work: AccountDraft {
     #expect(store.editProblem?.hasSuffix("agents.author.provider: bad") == true && store.editNote == nil)
     host.engine = .noAnswer
     #expect(await store.save(name: "claude-work", draft: work))
-    #expect(store.editProblem == "Saved, but Carrier did not answer: it may not have applied it.")
+    #expect(store.editProblem == "Saved, but Fleet did not answer: it may not have applied it.")
     host.engine = .applied
     _ = await store.save(name: "claude-work", draft: work)
     await store.settled()
@@ -489,7 +494,7 @@ private var work: AccountDraft {
 
 private func object(_ data: Data) throws -> [String: Any] { try #require(JSONSerialization.jsonObject(with: data) as? [String: Any]) }
 
-@MainActor @Test func theTextGeneratorIsWrittenAndTheEngineAskedOnlyWhileTheHostListsIt() async throws {
+@MainActor @Test func theTextGeneratorIsWrittenAndTheEngineAsked() async throws {
     let folder = try temporaryFolder()
     defer { try? FileManager.default.removeItem(atPath: folder) }
     let file = ProvidersFile(folder: folder)
@@ -498,13 +503,6 @@ private func object(_ data: Data) throws -> [String: Any] { try #require(JSONSer
     let host = try ProvidersHost(replyJSON(accounts: [account("codex", found: true)]))
     let store = makeStore(host, file)
     await store.load()
-    #expect(store.generatorEditable == false)
-    // an older host would refuse the keys: nothing is asked, nothing is written, and the page says why
-    #expect(await store.chooseTextGenerator((server: "ollama", model: "qwen3:8b")) == false)
-    #expect(try text(file) == mine && host.requests.isEmpty && store.editProblem?.contains("Update") == true)
-    host.capabilitiesAnswer = [.providers, .textGenerators]
-    await store.load()
-    #expect(store.generatorEditable)
     #expect(await store.chooseTextGenerator((server: "ollama", model: "qwen3:8b")))
     await store.settled()
     #expect(host.requests == [.setTextGenerator(TextGeneratorChoice(server: "ollama", model: "qwen3:8b"))] && host.engineAsks == 1 && store.editProblem == nil)
@@ -516,9 +514,6 @@ private func object(_ data: Data) throws -> [String: Any] { try #require(JSONSer
     #expect(await refusing.chooseTextGenerator(nil))
     await refusing.settled()
     #expect(refusing.editProblem?.contains("textGenerator:") == true)
-    host.capabilitiesAnswer = []
-    await store.load()
-    #expect(store.generatorEditable == false)
 }
 
 @MainActor @Test func theChosenGeneratorIsReadFromTheHostAsSoonAsTheRequestIsAnswered() async throws {
@@ -526,7 +521,6 @@ private func object(_ data: Data) throws -> [String: Any] { try #require(JSONSer
     defer { try? FileManager.default.removeItem(atPath: folder) }
     let file = ProvidersFile(folder: folder)
     let host = try ProvidersHost(replyJSON(accounts: [account("codex", found: true)]))
-    host.capabilitiesAnswer = [.providers, .textGenerators]
     let store = makeStore(host, file)
     await store.load()
     #expect(await store.chooseTextGenerator((server: "ollama", model: "qwen3:8b")))
@@ -536,24 +530,15 @@ private func object(_ data: Data) throws -> [String: Any] { try #require(JSONSer
     #expect(host.asked == 2)
 }
 
-@MainActor @Test func earlierTitlesActionIsGatedByCapabilityAndReportsStartedZeroOrRefusal() async throws {
+@MainActor @Test func theRetitleActionReportsStartedZeroOrRefusal() async throws {
     let folder = try temporaryFolder()
     defer { try? FileManager.default.removeItem(atPath: folder) }
     let file = ProvidersFile(folder: folder)
     let host = try ProvidersHost(replyJSON(accounts: [account("codex", found: true)]))
     let store = makeStore(host, file)
 
-    // without regenerateTitles in hello, nothing is asked
-    host.capabilitiesAnswer = [.providers, .textGenerators]
+    // started count, 0, and refusal are recorded
     await store.load()
-    #expect(store.canRegenerateTitles == false)
-    await store.regenerateTitles()
-    #expect(host.regenerateTitlesCalls == 0 && store.retitleOutcome == nil)
-
-    // with regenerateTitles in hello, started count, 0, and refusal are recorded
-    host.capabilitiesAnswer = [.providers, .textGenerators, .regenerateTitles]
-    await store.load()
-    #expect(store.canRegenerateTitles)
     host.regenerateTitlesResult = .success(3)
     await store.regenerateTitles()
     #expect(host.regenerateTitlesCalls == 1 && store.retitleOutcome == .started(3))
@@ -575,54 +560,27 @@ private func object(_ data: Data) throws -> [String: Any] { try #require(JSONSer
     #expect(store.retitleOutcome != nil)
     store.dismissProblem()
     #expect(store.retitleOutcome == nil)
-
-    // losing the capability clears it too
-    host.regenerateTitlesResult = .success(1)
-    await store.regenerateTitles()
-    #expect(store.retitleOutcome == .started(1))
-    host.capabilitiesAnswer = [.providers, .textGenerators]
-    await store.load()
-    #expect(store.canRegenerateTitles == false && store.retitleOutcome == nil)
-}
-
-@MainActor @Test func labelIconAndColorAreOfferedOnlyWhileTheHostSaysItKnowsThem() async throws {
-    let host = try ProvidersHost(replyJSON(accounts: [account("claude", found: true)]))
-    let store = makeStore(host, ProvidersFile(folder: NSTemporaryDirectory() + "carrier-none"))
-    #expect(store.identityEditable == false)
-    // a host that lists providers but not accountIdentity is an older carrier: it would refuse the file with the keys in it
-    await store.load()
-    #expect(store.identityEditable == false)
-    host.capabilitiesAnswer = [.providers, .accountIdentity]
-    await store.load()
-    #expect(store.identityEditable && store.paletteEditable == false)
-    // the later icons and colors need their own word, or the older host would refuse the whole file
-    host.capabilitiesAnswer = [.providers, .accountIdentity, .accountPalette]
-    await store.load()
-    #expect(store.identityEditable && store.paletteEditable)
-    host.capabilitiesAnswer = []
-    await store.load()
-    #expect(store.identityEditable == false && store.paletteEditable == false)
 }
 
 @Test func aFolderAnotherAccountOfTheSameToolHasIsNamedAndNothingElseIs() {
     let file = Data(#"{"providers":{"teams":{"harness":"claude","configDir":"~/.claude-lab"},"pro":{"harness":"claude","configDir":"/h/.claude"},"codex-work":{"harness":"codex","configDir":"~/.claude-lab"},"claude":{"harness":"claude"}}}"#.utf8)
     let home = NSHomeDirectory()
-    #expect(accountSharingFolder(configDir: "~/.claude-lab", harness: "claude", in: file) == "teams")
-    #expect(accountSharingFolder(configDir: home + "/.claude-lab/", harness: "claude", in: file) == "teams")
-    #expect(accountSharingFolder(configDir: ".claude-lab", harness: "claude", in: file) == "teams")
-    #expect(accountSharingFolder(configDir: "~/.claude-lab", harness: "claude", except: "teams", in: file) == nil)
-    #expect(accountSharingFolder(configDir: "~/.claude-lab-lu", harness: "claude", in: file) == nil)
-    #expect(accountSharingFolder(configDir: "~/.claude-lab", harness: "codex", in: file) == "codex-work")
-    #expect(accountSharingFolder(configDir: "", harness: "claude", in: file) == nil)
-    #expect(accountSharingFolder(configDir: "~/.claude-lab", harness: "claude", in: nil) == nil)
-    #expect(accountSharingFolder(configDir: "~/.claude-lab", harness: "claude", in: Data("not json".utf8)) == nil)
+    #expect(accountSharingFolder(configDir: "~/.claude-lab", harness: "claude", among: accounts(in: file)) == "teams")
+    #expect(accountSharingFolder(configDir: home + "/.claude-lab/", harness: "claude", among: accounts(in: file)) == "teams")
+    #expect(accountSharingFolder(configDir: ".claude-lab", harness: "claude", among: accounts(in: file)) == "teams")
+    #expect(accountSharingFolder(configDir: "~/.claude-lab", harness: "claude", except: "teams", among: accounts(in: file)) == nil)
+    #expect(accountSharingFolder(configDir: "~/.claude-lab-lu", harness: "claude", among: accounts(in: file)) == nil)
+    #expect(accountSharingFolder(configDir: "~/.claude-lab", harness: "codex", among: accounts(in: file)) == "codex-work")
+    #expect(accountSharingFolder(configDir: "", harness: "claude", among: accounts(in: file)) == nil)
+    #expect(accountSharingFolder(configDir: "~/.claude-lab", harness: "claude", among: accounts(in: nil)) == nil)
+    #expect(accountSharingFolder(configDir: "~/.claude-lab", harness: "claude", among: accounts(in: Data("not json".utf8))) == nil)
 }
 
 @Test func anAccountWithNoFolderHasTheToolsOwnAndTheNoteNamesItByItsDisplayName() {
     let file = Data(#"{"providers":{"claude":{"harness":"claude"},"codex":{"harness":"codex","displayName":"Codex Pro"},"empty":{"harness":"claude","configDir":""}}}"#.utf8)
-    #expect(accountSharingFolder(configDir: "~/.claude", harness: "claude", in: file) == "claude")
-    #expect(accountSharingFolder(configDir: NSHomeDirectory() + "/.codex", harness: "codex", in: file) == "Codex Pro")
-    #expect(accountSharingFolder(configDir: "~/.claude", harness: "claude", except: "claude", in: file) == "empty")
-    #expect(accountSharingFolder(configDir: "~/.codex", harness: "claude", in: file) == nil)
-    #expect(accountSharingFolder(configDir: "/", harness: "agy", in: file) == nil)
+    #expect(accountSharingFolder(configDir: "~/.claude", harness: "claude", among: accounts(in: file)) == "claude")
+    #expect(accountSharingFolder(configDir: NSHomeDirectory() + "/.codex", harness: "codex", among: accounts(in: file)) == "Codex Pro")
+    #expect(accountSharingFolder(configDir: "~/.claude", harness: "claude", except: "claude", among: accounts(in: file)) == "empty")
+    #expect(accountSharingFolder(configDir: "~/.codex", harness: "claude", among: accounts(in: file)) == nil)
+    #expect(accountSharingFolder(configDir: "/", harness: "agy", among: accounts(in: file)) == nil)
 }

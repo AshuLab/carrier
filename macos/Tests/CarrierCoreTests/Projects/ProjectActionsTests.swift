@@ -95,14 +95,14 @@ private func temporaryFolder() throws -> String {
         ProjectAction(name: "Copy env", command: "cp \"$CARRIER_PROJECT/.env\" .env", when: .newWorktree, on: false, onFail: .stop),
         ProjectAction(name: "Bootstrap", command: "make bootstrap", when: .afterClone, on: true, onFail: .stop),
     ]
-    #expect(applyProjectsChange(.setActions(path: repo, actions: saved), home: home).refusal == nil)
+    #expect(applyProjectsChange(.updateActions(path: repo, actions: saved), home: home).refusal == nil)
 
     let reloaded = try file.read()
     #expect(reloaded.count == 1)
     #expect(reloaded[0].actions == saved)
 
     // an invalid action is refused and leaves the file intact
-    #expect(applyProjectsChange(.setActions(path: repo, actions: [ProjectAction(name: "", command: "x", when: .newWorktree)]), home: home).refusal != nil)
+    #expect(applyProjectsChange(.updateActions(path: repo, actions: [ProjectAction(name: "", command: "x", when: .newWorktree)]), home: home).refusal != nil)
     #expect(try file.read()[0].actions == saved)
 }
 
@@ -115,7 +115,7 @@ private func temporaryFolder() throws -> String {
     }
 
     let file = ProjectsFile(folder: home)
-    let model = ProjectsModel(host: CloneHost(writing: file.folder), file: file) { _ in nil }
+    let model = projectsModel(CloneHost(writing: file.folder), repo: { _ in nil })
     #expect(await model.add(folder: repo) == .added(repo))
     #expect(model.rows.first?.actions == [])
 

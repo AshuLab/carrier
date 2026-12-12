@@ -13,6 +13,7 @@ import { realMachine, type Machine } from '../../doctor/detect.ts';
 import { cliLoggedIn, runDoctor } from '../../doctor/doctor.ts';
 import { listAvailableRepos } from '../../integrations/available-repos.ts';
 import { aliasedRepo, projectClone } from '../../config/project-origin.ts';
+import { readCodexModel, readCodexModels } from '../../harnesses/starting-model.ts';
 import { forgeCwd } from '../../integrations/forge-cwd.ts';
 import { GhGitHub } from '../../integrations/github.ts';
 import { hasLabel } from '../../orchestration/github.ts';
@@ -78,21 +79,8 @@ export const realDeps: InitDeps = {
     const repo = /github\.com[:/]([\w.-]+\/[\w.-]+?)(?:\.git)?$/.exec(url)?.[1] ?? aliasedRepo(url) ?? undefined; // an ssh alias of GitHub counts, as for a project
     return repo !== undefined && repoNamePattern.test(repo) ? repo : undefined;
   },
-  codexModel: () => {
-    try {
-      return /^model\s*=\s*"([^"]+)"/m.exec(readFileSync(join(process.env.CODEX_HOME ?? join(homedir(), '.codex'), 'config.toml'), 'utf8'))?.[1];
-    } catch {
-      return undefined;
-    }
-  },
-  codexModels: () => {
-    try {
-      const cache = JSON.parse(readFileSync(join(process.env.CODEX_HOME ?? join(homedir(), '.codex'), 'models_cache.json'), 'utf8')) as { models?: { slug?: string; description?: string; visibility?: string }[] };
-      return (cache.models ?? []).flatMap((m) => (m.visibility === 'list' && m.slug ? [{ value: m.slug, label: m.slug, hint: m.description }] : []));
-    } catch {
-      return []; // no cache yet: the model is typed
-    }
-  },
+  codexModel: readCodexModel,
+  codexModels: readCodexModels,
   agyModels: async () => {
     try {
       // "Fetching available models..." then `id<TAB>label` per line.

@@ -19,8 +19,8 @@ struct RepoRoleScreen: View {
     let save: (RoleFields?) async -> RoleSave
     let open: (RoleSlot) -> Void
     @State private var problem: String?
-    private let catalog = ModelCatalog.shared
-    private let providers = AppHealth.providers
+    private let catalog = ModelCatalog.thisMac
+    private let providers = ThisMacStores.providers
 
     var body: some View {
         Group {

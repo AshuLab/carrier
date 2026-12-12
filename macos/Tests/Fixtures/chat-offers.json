@@ -1,0 +1,23 @@
+{
+  "request": { "id": 14, "cmd": "offers" },
+  "reply": {
+    "id": 14,
+    "ok": true,
+    "data": {
+      "rev": "9f3c1a07be42d815",
+      "agents": [
+        { "name": "claude", "harness": "claude", "account": "claude", "model": "claude-sonnet-5-5", "found": true },
+        { "name": "work", "harness": "claude", "account": "claude-work", "found": true },
+        { "name": "codex", "harness": "codex", "account": "codex", "found": false }
+      ],
+      "accounts": [
+        { "name": "claude", "harness": "claude", "found": true },
+        { "name": "claude-work", "harness": "claude", "found": true, "displayName": "Claude at work", "label": "Work", "icon": "briefcase", "color": "indigo" },
+        { "name": "codex", "harness": "codex", "found": false, "color": "teal" },
+        { "name": "antigravity", "harness": "agy", "found": true }
+      ]
+    }
+  },
+  "subscribe": { "id": 15, "cmd": "subscribe", "sessions": true, "sessionIds": [], "offers": true },
+  "notice": { "event": "changed", "topic": "offers", "rev": "b04e7d92c1a38f56" }
+}

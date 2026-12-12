@@ -75,8 +75,10 @@ final class MenuControls: NSObject, NSMenuItemValidation {
     }
 
     private var startState: (title: String, enabled: Bool) {
-        startMenuState(state: state, starting: StartController.shared.starting, missing: StartController.shared.missing,
-            configExists: StartController.shared.refreshConfig(), bundle: bundle, locale: locale)
+        // what the server last said of its `engine.json`; the next time the menu opens has the answer to this ask
+        Task { @MainActor in await StartController.shared.refreshConfig() }
+        let fleet = MainActor.assumeIsolated { FleetModel.shared.state(state) }
+        return fleetStartMenuState(connection: state, fleet: fleet, starting: StartController.shared.starting, bundle: bundle, locale: locale)
     }
 
     private var isRunning: Bool {

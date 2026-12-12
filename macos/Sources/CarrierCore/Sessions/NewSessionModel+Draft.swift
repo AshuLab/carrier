@@ -7,6 +7,8 @@ extension NewSessionModel {
     /// that still does not answer leaves what was there.
     public func load() async {
         refusal = nil
+        // where the host puts a clone or a new project is what the plan says of it, so it is known before anything is chosen
+        await loadHostInfo()
         do {
             do { try await read() } catch {
                 guard await ensureHost() else { throw error }
@@ -23,22 +25,24 @@ extension NewSessionModel {
             startFolder = nil
             let branch = startBranchName
             startBranchName = nil
+            // a folder is a folder of one host: a draft on another host (the first did not answer) does not choose it
+            guard startFolderHost == hostId else { return }
             await choose(folder: path)
             if let branch { await cutWorktree(from: branch) }
         }
     }
 
-    /// The + of a workspace in the sidebar: the draft opens (or starts over, if it is open) with that folder chosen.
-    public func start(in path: String) {
-        startFolder = path
-        startBranchName = nil
-        starts += 1
+    /// The + of a workspace in the sidebar: the draft opens (or starts over, if it is open) with that folder chosen, on `host`, the host the folder is on.
+    public func start(in path: String, host: String) {
+        start(in: path, host: host, branch: nil)
     }
 
     /// The same for "New session on <branch>" of a session's menu: the draft opens with the folder chosen and a new worktree cut from that branch.
-    public func start(in path: String, branch: String?) {
+    public func start(in path: String, host: String, branch: String?) {
         startFolder = path
         startBranchName = branch
+        hostRequest = host
+        startFolderHost = host
         starts += 1
     }
 
@@ -106,26 +110,26 @@ extension NewSessionModel {
     /// that can; none when none can.
     public func pickAvailableAgent() {
         guard agents.contains(where: { $0.name == agent && $0.available }) == false else { return }
-        let wanted = start().agent
+        let wanted = start.agent
         agent = agents.first(where: { $0.name == wanted && $0.available })?.name ?? agents.first(where: \.available)?.name
     }
 
     /// Why no provider can start a session, when the host listed some and none can; nil otherwise.
     public var noAgentReason: String? {
         guard agents.isEmpty == false, agents.contains(where: \.available) == false else { return nil }
-        let reasons = agents.map {
-            Copy.newSessionAgentIs(name: $0.name, note: $0.note(bundle: bundle, locale: locale) ?? Copy.newSessionAgentUnavailable(bundle: bundle, locale: locale), bundle: bundle, locale: locale)
-        }
+        let reasons = agents.map { Copy.newSessionAgentIs(name: $0.name, note: Copy.newSessionAgentMissing(bundle: bundle, locale: locale), bundle: bundle, locale: locale) }
         return Copy.newSessionNoProvider(reasons: reasons.joined(separator: ", "), bundle: bundle, locale: locale)
     }
 
     func read() async throws {
-        listed = try await host.agents()
-        let capabilities = try await host.capabilities()
-        hostOlder = capabilities.contains(.plan) == false
-        hostCreates = capabilities.contains(.createProject)
-        hostStarts = capabilities.contains(.worktreeStart)
-        hostFetchesIfStale = capabilities.contains(.fetchIfStale)
+        let asked = hostId
+        let client = host
+        // what the host says a new session opens with, before its agents are listed: a host that does not answer leaves what was known, else the built-in defaults
+        await defaultsStore.refresh(host: asked, client: client)
+        let agents = try await client.agents()
+        // the person may have picked another host while this one was asked
+        guard asked == hostId else { return }
+        listed = agents
     }
 
     /// Lists what the chosen agent offers: what was kept for it shows at once and the host is asked again in the background, so the list
@@ -143,13 +147,13 @@ extension NewSessionModel {
             let own = wanted.agent == name ? ["model": wanted.model, "effort": wanted.effort].filter { $0.value.isEmpty == false } : [:]
             restoredOptions = wanted.access.merging(own) { _, own in own }
         }
-        let known = offers.offer(name)
+        let known = offers.offer(name, host: hostId)
         agentOptions = known?.options ?? []
         agentCommands = known?.commands ?? []
         loadingOptions = known == nil
         takeRestoredOptions()
         do {
-            let listed = try await offers.refresh(name, host: host)
+            let listed = try await offers.refresh(name, host: hostId, client: host)
             guard optionsAgent == name else { return }
             agentOptions = listed.options
             agentCommands = listed.commands
@@ -205,8 +209,16 @@ extension NewSessionModel {
         }
     }
 
-    /// The sheet opens: the projects folder and the repositories the engine watches are read again, so what it says about each is current.
-    public func openPicker() {
-        refreshWatched()
+    /// The sheet opens: where the host is (its projects folder and its home) is read again, so what the sheet says about each project is current. A host that does not answer leaves what was known.
+    public func openPicker() async {
+        await loadHostInfo()
+    }
+
+    /// Asks the host for its projects folder and its home. A host that does not answer (or is older) leaves what was known.
+    func loadHostInfo() async {
+        let asked = hostId
+        guard let info = try? await host.hostInfo(), asked == hostId else { return }
+        projectsPath = info.projectsFolder
+        home = info.home
     }
 }

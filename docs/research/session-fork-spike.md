@@ -1,8 +1,8 @@
 # Spike: what a session fork needs from Claude, Codex and git
 
-Answers the open questions of [the fork brief](../specs/session-fork.md) and [ADR 0068](../adr/sessions/0068-a-fork-starts-from-the-end-of-a-turn-and-brings-the-files-of-that-turn-from-a-snapshot-kept-in-git.md).
+Answers the open questions of [the fork brief](../specs/session-fork.md) and [ADR 0082](../adr/sessions/0082-a-fork-starts-from-the-end-of-a-turn-and-brings-the-files-of-that-turn-from-a-snapshot-kept-in-git.md).
 All three held: the host can keep one provider id per turn, both providers fork natively at it and resume from another folder, and a git snapshot costs well under a second.
-Run on 2026-12-08 with the Claude Agent SDK 0.3.326 (the repository pins 0.3.337, not re-read), the `claude` CLI 2.1.339, `codex app-server` 0.174.0 (the adapter names 0.169.0 in `CODEX_APP_SERVER_VERSION`, `src/chat/codex.ts:14`) and the `git` of the machine.
+Run on 2026-12-08 with the Claude Agent SDK 0.3.326 (the repository pins 0.3.337, not re-read), the `claude` CLI 2.1.339, `codex app-server` 0.174.0 (the adapter names 0.169.0 in `CODEX_APP_SERVER_VERSION`, `src/sessions/codex.ts:14`) and the `git` of the machine.
 Every run used a temporary folder and was cleaned up.
 
 ## Claude

@@ -110,7 +110,7 @@ func aSliceCardsHeaderKeepsTheConversationHeadersHeightForEveryRoleAndState(widt
 @MainActor @Test(arguments: [CGFloat(480), 560, 900])
 func theSubagentHeaderWithTheSubagentsButtonKeepsItsHeightAtEveryWidth(width: CGFloat) throws {
     let long = String(String(repeating: "a title of the subagent that is far too long ", count: 3).prefix(120))
-    let running = SubagentHeader(title: long, type: "general-purpose", state: .running, startedAt: 0, durationMs: nil, taskId: "t1", hostStops: true)
+    let running = SubagentHeader(title: long, type: "general-purpose", state: .running, startedAt: 0, durationMs: nil, taskId: "t1")
     for dark in [false, true] {
         let row = HStack(spacing: 10) {
             HeaderTitle(title: running.title, subtitle: running.subtitle(of: "Fix the login that fails when the token is old and the clock is wrong"))

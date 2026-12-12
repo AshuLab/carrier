@@ -22,10 +22,14 @@ public struct Reading: Equatable {
     public var events: [AppNotification]
     /// Everything that waits for a person now: counted in the Dock badge and, for a kind that reminds, repeated.
     public var waiting: [WaitingItem]
+    /// Key prefixes of items that are not known to have stopped needing attention though they are not in `waiting` (the sessions of a host that does not
+    /// answer): their reminder clocks are kept, not started over.
+    public var keeping: [String]
 
-    public init(events: [AppNotification] = [], waiting: [WaitingItem] = []) {
+    public init(events: [AppNotification] = [], waiting: [WaitingItem] = [], keeping: [String] = []) {
         self.events = events
         self.waiting = waiting
+        self.keeping = keeping
     }
 }
 

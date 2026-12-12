@@ -2,8 +2,8 @@ import Foundation
 import Testing
 @testable import CarrierCore
 
-// The nine requests that change `projects.json` and `projectsFolder` of `chat.json` (docs/specs/macos-app-as-the-base-for-a-web-front-end.md, section 6): each is encoded as
-// its golden says (`chat-edit-projects.json`, written by `src/chat/server.test.ts`), goes to the socket when the hello lists `config` and to `carrier config` otherwise.
+// The nine requests that change `projects.json` and `projectsFolder` of `sessions.json` (docs/specs/macos-app-as-the-base-for-a-web-front-end.md, section 6): each is encoded as
+// its golden says (`chat-edit-projects.json`, written by `src/sessions/server.test.ts`), goes to the socket when the hello lists `config` and to `carrier config` otherwise.
 
 private let goldenFile = testPaths().fixtures.appendingPathComponent("chat-edit-projects.json")
 private let alpha = "/Users/example/work/alpha", alpha2 = "/Users/example/work/alpha-2", gamma = "/Users/example/work/gamma"
@@ -13,15 +13,19 @@ let projectsGoldenChanges: [(name: String, change: ProjectsChange)] = [
     ("addProject", .add(folder: gamma)),
     ("addProjectExisting", .add(folder: gamma + "/")),
     ("removeProject", .remove(path: "/Users/example/work/beta")),
-    ("editProject", .edit(path: alpha, key: "name", value: .text("Alpha"))),
+    ("updateProject", .update(path: alpha, name: .set("Alpha"))),
+    ("updateProjectPinHide", .update(path: gamma, name: .set(" Gamma "), pinned: true, hidden: true)),
+    ("updateProjectUnpin", .update(path: gamma, pinned: false)),
+    ("updateProjectClearName", .update(path: gamma, name: .clear, hidden: false)),
     ("moveProject", .move(path: alpha, folder: alpha2)),
-    ("editProjectIcon", .editIcon(path: alpha2, changes: ["color": .remove, "mark": .text("bolt")])),
-    ("editProjectDefaults", .editDefaults(path: alpha2, changes: ["model": .remove, "workIn": .text("worktree")])),
-    ("editProjectTags", .editTags(path: alpha2, add: ["C", " d "], remove: ["a"])),
-    ("setProjectActions", .setActions(path: alpha2, actions: [ProjectAction(name: "Install", command: "pnpm i", when: .newWorktree, onFail: .stop)])),
+    ("updateProjectIcon", .updateIcon(path: alpha2, color: .clear, mark: .set("bolt"))),
+    ("updateProjectIconClearImage", .updateIcon(path: alpha2, clearImage: true)),
+    ("updateProjectDefaults", .updateDefaults(path: alpha2, changes: ["model": .remove, "workIn": .text("worktree")])),
+    ("updateProjectTags", .updateTags(path: alpha2, add: ["C", " d "], remove: ["a"])),
+    ("updateProjectActions", .updateActions(path: alpha2, actions: [ProjectAction(name: "Install", command: "pnpm i", when: .newWorktree, onFail: .stop)])),
     ("setProjectsFolder", .setFolder("/Users/example/projects")),
     ("missing", .remove(path: "/Users/example/work/none")),
-    ("refused", .edit(path: gamma, key: "name", value: .flag(true))),
+    ("refused", .update(path: gamma, name: .set("  "))),
 ]
 
 private func golden(_ name: String) throws -> (request: [String: Any], reply: [String: Any]) {
@@ -30,8 +34,8 @@ private func golden(_ name: String) throws -> (request: [String: Any], reply: [S
     return (try #require(entry["request"] as? [String: Any]), try #require(entry["reply"] as? [String: Any]))
 }
 
-private func hello(_ capabilities: String) -> String {
-    "{\"event\":\"hello\",\"protocol\":1,\"pid\":42,\"startedAt\":1000,\"version\":\"x\",\"capabilities\":[\(capabilities)]}\n"
+private func hello() -> String {
+    "{\"event\":\"hello\",\"protocol\":1,\"pid\":42,\"startedAt\":1000,\"version\":\"x\"}\n"
 }
 
 private func object(_ data: Data) throws -> NSDictionary {
@@ -78,12 +82,12 @@ private func refusal(of reply: [String: Any]) -> Refusal? { reply["ok"] as? Bool
     #expect(try object(Data("{\"id\":1,\"cmd\":\"\(change.cmd)\"\(change.fields)}".utf8)) == (request.merging(["id": 1]) { $1 }) as NSDictionary)
 }
 
-@Test(arguments: projectsGoldenChanges.map(\.name)) func theSocketGetsTheRequestWhenTheHelloListsConfigAndItsReplyOrRefusalIsRead(name: String) async throws {
+@Test(arguments: projectsGoldenChanges.map(\.name)) func theSocketGetsTheRequestAndItsReplyOrRefusalIsRead(name: String) async throws {
     let change = try #require(projectsGoldenChanges.first { $0.name == name }?.change)
     let (request, reply) = try golden(name)
     let asked = Asked()
     let server = TestServer { connection in
-        connection.send(hello("\"config\""))
+        connection.send(hello())
         guard let line = connection.readLine(), let id = (try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any])?["id"] as? Int else { return }
         asked.add(line)
         var answer = reply
@@ -92,7 +96,7 @@ private func refusal(of reply: [String: Any]) -> Refusal? { reply["ok"] as? Bool
     }
     defer { server.stop() }
     let runner = FakeRunner(output: "", status: 0)
-    let host = SocketChatHost(socketPath: { server.path }, configLauncher: CarrierConfigLauncher(runner: runner) { launched })
+    let host = SessionsClient(socketPath: { server.path }, configLauncher: CarrierConfigLauncher(runner: runner) { launched })
     if let refused = refusal(of: reply) {
         await #expect(throws: ControlError.remote(refused)) { _ = try await host.changeProjects(change) }
         #expect(refused.code != nil && refused.params["path"] != nil)
@@ -110,25 +114,18 @@ private func refusal(of reply: [String: Any]) -> Refusal? { reply["ok"] as? Bool
     #expect(runner.ran.isEmpty)
 }
 
-@Test(arguments: projectsGoldenChanges.map(\.name)) func aHostThatDoesNotListConfigIsNotAskedAndCarrierConfigGetsTheRequestOnStandardInput(name: String) async throws {
+@Test(arguments: projectsGoldenChanges.map(\.name)) func withNoHostCarrierConfigGetsTheRequestOnStandardInput(name: String) async throws {
     let change = try #require(projectsGoldenChanges.first { $0.name == name }?.change)
     let (request, reply) = try golden(name)
-    var asked = false
-    let older = TestServer { connection in
-        connection.send(hello("\"projects\""))
-        asked = connection.readRequestId() != nil
-    }
-    defer { older.stop() }
     let printed = String(decoding: try JSONSerialization.data(withJSONObject: reply.filter { $0.key != "id" }), as: UTF8.self) + "\n"
     let runner = FakeRunner(output: printed, status: refusal(of: reply) == nil ? 0 : 1)
-    let host = SocketChatHost(socketPath: { older.path }, configLauncher: CarrierConfigLauncher(runner: runner) { launched })
+    let host = SessionsClient(socketPath: { "/tmp/cc-none-\(UUID().uuidString.prefix(8)).sock" }, configLauncher: CarrierConfigLauncher(runner: runner) { launched })
     if let refused = refusal(of: reply) {
         await #expect(throws: ControlError.remote(refused)) { _ = try await host.changeProjects(change) }
     } else {
         let changed = try await host.changeProjects(change)
         #expect(changed.added == (reply["data"] as? [String: Any])?["added"] as? Bool)
     }
-    #expect(asked == false)
     let command = try #require(runner.ran.first)
     #expect(runner.ran.count == 1 && command.program == launched.program && command.arguments == ["config"] && command.environment == launched.environment)
     let input = try #require(command.input)
@@ -137,8 +134,8 @@ private func refusal(of reply: [String: Any]) -> Refusal? { reply["ok"] as? Bool
 
 @Test func withNoHostAndNoCarrierToRunTheRequestIsRefusedAndNothingIsSent() async throws {
     let none = { "/tmp/cc-none-\(UUID().uuidString.prefix(8)).sock" }
-    await #expect(throws: ControlError.remote(.hostLacks("addProject"))) { _ = try await SocketChatHost(socketPath: none).changeProjects(.add(folder: "/a")) }
+    await #expect(throws: ControlError.closed) { _ = try await SessionsClient(socketPath: none).changeProjects(.add(folder: "/a")) }
     await #expect(throws: ControlError.remote(.carrierNotFound)) {
-        _ = try await SocketChatHost(socketPath: none, configLauncher: CarrierConfigLauncher(runner: FakeRunner(output: "", status: 0)) { nil }).changeProjects(.add(folder: "/a"))
+        _ = try await SessionsClient(socketPath: none, configLauncher: CarrierConfigLauncher(runner: FakeRunner(output: "", status: 0)) { nil }).changeProjects(.add(folder: "/a"))
     }
 }

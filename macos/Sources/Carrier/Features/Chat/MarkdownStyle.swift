@@ -14,6 +14,8 @@ import CarrierUI
     var fileIcons = FileIconSet.defaultSet
     /// The folder the session works from, where a relative file name the text gives is looked for; with none, only absolute and `~` names can be links.
     var folder: String?
+    /// The host the session lives on: only a session of This Mac has files this Mac can show.
+    var host = ServerChoice.thisMacID
 
     private static let leaves = "\u{202F}\u{2197}\u{FE0E}"
     private var color: NSColor { dim ? .secondaryLabelColor : .labelColor }
@@ -95,7 +97,7 @@ import CarrierUI
     /// A file the text names that is on this Mac is a link: a click shows it in Finder and ⌘-click opens it (`MarkdownTextView.clicked`). The link is the file's own URL,
     /// which no web address is, so it never reaches a browser; a name with no file behind it is no link.
     private func fileLink(_ path: String) -> [NSAttributedString.Key: Any] {
-        guard let url = resolvedFile(path, in: folder) else { return [:] }
+        guard let url = resolvedFile(path, in: folder, host: host) else { return [:] }
         let folder = (try? url.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true
         return [.link: url, .toolTip: folder ? Copy.chatFileOpenFolder() : Copy.chatFileReveal()]
     }

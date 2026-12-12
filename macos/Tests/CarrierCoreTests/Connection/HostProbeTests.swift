@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import CarrierCore
 
-// What the Health tab reads off the machine: the chat host's socket and hello, and the installed `carrier`'s version.
+// What the Server page reads off the machine: the sessions service's socket and hello, and the installed `carrier`'s version.
 
 private struct FakeSocket: HostSocket {
     let hello: HostHello
@@ -11,7 +11,7 @@ private struct FakeSocket: HostSocket {
 }
 
 private let command = StartCommand(
-    program: "/opt/carrier", arguments: ["--flag", "chat-host"], environment: ["PATH": "/p"], processDir: "/d", logPath: "/d/l", socketPath: "/d/chat.sock")
+    program: "/opt/carrier", arguments: ["--flag", "sessions-host"], environment: ["PATH": "/p"], processDir: "/d", logPath: "/d/l", socketPath: "/d/sessions.sock")
 
 private func probe(_ hello: HostHello, version: Result<ProcessResult, Error> = .success(ProcessResult(output: "1.4.0\n", status: 0))) -> (HostProbe, FakeProcessRunner) {
     let runner = FakeProcessRunner(runs: [version])
@@ -24,21 +24,9 @@ private func probe(_ hello: HostHello, version: Result<ProcessResult, Error> = .
     #expect(facts.hostRunning == false && facts.hostVersion == nil && facts.installedVersion == "1.4.0")
 }
 
-@Test func aHelloWithoutHealthIsAHostThatDoesNotReportIt() async {
-    let hello = ControlClient.Hello(protocolVersion: 1, version: "1.3.0", capabilities: [.sessions])
-    let facts = await probe(.said(hello)).0.read(command)
-    #expect(facts.hostRunning && facts.hostVersion == "1.3.0" && facts.hostReportsHealth == false)
-}
-
-@Test func aHelloWithHealthIsAHostThatReportsIt() async {
-    let hello = ControlClient.Hello(protocolVersion: 1, version: "1.4.0", capabilities: [.health])
-    let facts = await probe(.said(hello)).0.read(command)
-    #expect(facts.hostRunning && facts.hostReportsHealth)
-}
-
-@Test func aHostThatAnswersButWhoseHelloCannotBeReadIsRunningAndReportsHealthByDefault() async {
+@Test func aHostThatAnswersButWhoseHelloCannotBeReadIsRunning() async {
     let facts = await probe(.unreadable).0.read(command)
-    #expect(facts.hostRunning && facts.hostVersion == nil && facts.hostReportsHealth)
+    #expect(facts.hostRunning && facts.hostVersion == nil)
 }
 
 @Test func withoutACommandThereIsNoInstalledVersionAndNothingIsRun() async {

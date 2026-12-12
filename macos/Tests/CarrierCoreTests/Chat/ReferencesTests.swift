@@ -3,9 +3,9 @@ import Testing
 
 @testable import CarrierCore
 
-private func session(_ id: String, _ title: String, folder: String = "/p/app", at: Int = 1) throws -> ChatSession {
+private func session(_ id: String, _ title: String, folder: String = "/p/app", at: Int = 1) throws -> SessionRecord {
     let json = "{\"id\":\"\(id)\",\"agent\":\"claude\",\"harness\":\"claude\",\"folder\":\"\(folder)\",\"title\":\"\(title)\",\"state\":\"idle\",\"createdAt\":1,\"lastActiveAt\":\(at),\"archived\":false,\"live\":false}"
-    return try JSONDecoder().decode(ChatSession.self, from: Data(json.utf8))
+    return try JSONDecoder().decode(SessionRecord.self, from: Data(json.utf8))
 }
 
 @Test func aTokenIsCutToWhatTheHostTakes() {
@@ -70,13 +70,13 @@ private func session(_ id: String, _ title: String, folder: String = "/p/app", a
 
 @Test func carriersSessionCallsAreLinesOfTheirOwnThatNameTheSession() {
     let events = [
-        ChatEvent(id: 1, at: 1, kind: "tool_start", callId: "a", tool: "mcp__carrier-chat__session_create", arg: "{\"task\":\"Write the \\\"docs\\\"\",\"agent\":\"diego\"}"),
+        ChatEvent(id: 1, at: 1, kind: "tool_start", callId: "a", tool: "mcp__carrier-sessions__session_create", arg: "{\"task\":\"Write the \\\"docs\\\"\",\"agent\":\"diego\"}"),
         ChatEvent(id: 2, at: 2, kind: "tool_end", callId: "a", output: ["{\"sessionId\":\"aaaa1\"}"], status: "ok"),
         // the argument the host cut
-        ChatEvent(id: 3, at: 3, kind: "tool_start", callId: "b", tool: "mcp__carrier-chat__session_send", arg: "{\"sessionId\":\"bbbb2\",\"message\":\"add a te"),
+        ChatEvent(id: 3, at: 3, kind: "tool_start", callId: "b", tool: "mcp__carrier-sessions__session_send", arg: "{\"sessionId\":\"bbbb2\",\"message\":\"add a te"),
         ChatEvent(id: 4, at: 4, kind: "turn_end", outcome: "interrupted"),
         // reading its own history is a step of its work, not a line
-        ChatEvent(id: 5, at: 5, kind: "tool_start", callId: "c", tool: "mcp__carrier-chat__session_read", arg: "{}"),
+        ChatEvent(id: 5, at: 5, kind: "tool_start", callId: "c", tool: "mcp__carrier-sessions__session_read", arg: "{}"),
     ]
     let rows = chatFeed(events)
     let reaches = rows.compactMap { if case .reach(_, let reach) = $0 { reach } else { nil } }
@@ -89,7 +89,7 @@ private func session(_ id: String, _ title: String, folder: String = "/p/app", a
 @Test func aReadOpensOnWhatWasSaidInTheOtherSession() {
     let reply = #"{"events":[{"kind":"user","text":"fix it"},{"kind":"assistant","text":"Fixed."}],"nextPosition":null}"#
     let rows = chatFeed([
-        ChatEvent(id: 1, at: 1, kind: "tool_start", callId: "a", tool: "mcp__carrier-chat__session_read", arg: #"{"sessionId":"aaaa1"}"#),
+        ChatEvent(id: 1, at: 1, kind: "tool_start", callId: "a", tool: "mcp__carrier-sessions__session_read", arg: #"{"sessionId":"aaaa1"}"#),
         ChatEvent(id: 2, at: 2, kind: "tool_end", callId: "a", output: [reply], status: "ok"),
     ])
     let reaches = rows.compactMap { if case .reach(_, let reach) = $0 { reach } else { nil } }

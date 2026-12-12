@@ -1,0 +1,175 @@
+import CryptoKit
+import Foundation
+import Network
+
+/// The other hosts of `--fixture-hosts` (docs/adr/server/0078): Mac Studio and build-box, each a WebSocket on loopback that says hello and answers `list`, `events`, `offers`, `harnessModels`, `getSessionsSettings`, `usage` and `subscribe` from `hosts.json`, registered in the
+/// registry as remote hosts, so the window can be looked at with several hosts and no second Mac. `down` stops Mac Studio a few seconds after the launch, so its last rows stay on screen as a host that does not
+/// answer keeps them; `reading` makes build-box say hello only after a while, so the window shows it being read first. This Mac's own extra sessions are `thisMac`, for `FixtureServer`.
+public final class FixtureHosts: @unchecked Sendable {
+    /// Where the fixture hosts' words are: `hosts.json` in the fixtures folder.
+    public struct Plan {
+        public let thisMac: [[String: Any]]
+        let hosts: [(name: String, icon: HostIcon, color: HostColor?, sessions: [[String: Any]], offers: [String: Any], harnessModels: [String: Any], settings: [String: Any], usage: [String: Any], serverId: String?)]
+
+        public init(fixtures: String) throws {
+            let path = fixtures + "/hosts.json"
+            guard let file = (try? JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: path)))) as? [String: Any], let hosts = file["hosts"] as? [[String: Any]]
+            else { throw FixtureError.unreadable(path) }
+            let now = Int(Date().timeIntervalSince1970 * 1000)
+            thisMac = (file["thisMac"] as? [[String: Any]] ?? []).map { FixtureServer.relativeTimes($0, nowMs: now) }
+            self.hosts = hosts.compactMap { host in
+                guard let name = host["name"] as? String else { return nil }
+                let sessions = (host["sessions"] as? [[String: Any]] ?? []).map { FixtureServer.relativeTimes($0, nowMs: now) }
+                return (name, HostIcon(rawValue: host["icon"] as? String ?? "") ?? .carrier, (host["color"] as? String).flatMap(HostColor.init(rawValue:)), sessions, host["offers"] as? [String: Any] ?? [:], host["harnessModels"] as? [String: Any] ?? [:], host["sessionsSettings"] as? [String: Any] ?? [:], host["usage"] as? [String: Any] ?? [:], host["serverId"] as? String)
+            }
+        }
+    }
+
+    /// What the app keeps of these sessions as the person's own: marked unread, pinned and put off, by key, once each host has its id in the registry.
+    public private(set) var unread: [SessionKey] = []
+    public private(set) var pinned: [SessionKey] = []
+    public private(set) var snoozed: [SessionKey] = []
+    /// The colors the plan gives its hosts, by host id: a host with a color shows without the person choosing one.
+    public private(set) var colors: [String: HostColor] = [:]
+
+    private let servers: [FixtureHostServer]
+
+    /// Starts each host's server and adds it to `registry`; throws when one cannot listen.
+    public init(plan: Plan, registry: ServerRegistry, down: Bool, reading: Bool) throws {
+        var servers: [FixtureHostServer] = []
+        for (index, host) in plan.hosts.enumerated() {
+            let server = try FixtureHostServer(sessions: host.sessions, offers: host.offers, harnessModels: host.harnessModels, settings: host.settings, usage: host.usage, name: host.name, serverId: host.serverId, helloDelay: reading && index == 1 ? 4 : 0)
+            servers.append(server)
+            let record = try registry.add(name: host.name, address: server.url, token: "", icon: host.icon)
+            if let color = host.color { colors[record.id.uuidString] = color }
+            for session in host.sessions {
+                guard let id = session["id"] as? String else { continue }
+                let key = SessionKey(host: record.id.uuidString, id: id)
+                if session["fixtureUnread"] as? Bool == true { unread.append(key) }
+                if session["fixturePinned"] as? Bool == true { pinned.append(key) }
+                if session["fixtureSnoozed"] as? Bool == true { snoozed.append(key) }
+            }
+        }
+        self.servers = servers
+        // Mac Studio answers at first and then goes quiet: its rows stay, dimmed
+        if down, let studio = servers.first { DispatchQueue.global().asyncAfter(deadline: .now() + 8) { studio.stop() } }
+    }
+
+    public func stop() { servers.forEach { $0.stop() } }
+
+    /// Mac Studio goes quiet at once (what `down` does after a while).
+    public func stopFirst() { servers.first?.stop() }
+}
+
+/// One fixture host on loopback.
+private final class FixtureHostServer: @unchecked Sendable {
+    private let listener: NWListener
+    private let queue = DispatchQueue(label: "fixture-host")
+    private let lock = NSLock()
+    private var connections: [NWConnection] = []
+    /// Set by `stop` before anything is closed: the reconnect of a connection that was just closed finds nobody, instead of being served by a listener that is still closing.
+    private var stopped = false
+    private let sessions: [[String: Any]]
+    /// What the host says of its agents and accounts (`hosts.json`'s `offers`), with the revision it works out.
+    private let offers: [String: Any]
+    /// The models its CLI lists for a harness as a role names them (`hosts.json`'s `harnessModels`, by harness).
+    private let harnessModels: [String: Any]
+    /// What the host says its `sessions.json` holds (`hosts.json`'s `sessionsSettings`: its own defaults for a new session, which are not This Mac's), with the built-in defaults under it.
+    private let settings: [String: Any]
+    /// What the host answers to `usage` for any filter (`hosts.json`'s `usage`: its own accounts' limits, not This Mac's); a host with none says it has no accounts.
+    private let usage: [String: Any]
+    private let helloDelay: TimeInterval
+    private let name: String
+    /// The id the host says in `hostInfo` (`hosts.json`'s `serverId`); a host with none refuses `hostInfo` like any request it does not know, so it has no id and is never the same server as another.
+    private let serverId: String?
+    var url: String { "ws://127.0.0.1:\(listener.port?.rawValue ?? 0)" }
+
+    init(sessions: [[String: Any]], offers: [String: Any], harnessModels: [String: Any], settings: [String: Any], usage: [String: Any], name: String, serverId: String?, helloDelay: TimeInterval) throws {
+        self.sessions = sessions
+        self.name = name
+        self.serverId = serverId
+        self.usage = ["summary": ["tokens": [String: Int](), "costUsd": 0, "turns": 0] as [String: Any]].merging(usage) { $1 }
+        self.harnessModels = harnessModels
+        let builtIn: [String: Any] = ["archiveAfterDays": 15, "deleteAfterDays": 30, "worktreeStart": "remote", "idleCloseMinutes": 10, "newSession": ["agent": "", "model": "", "effort": "", "access": [String: String](), "workIn": "baseFolder"] as [String: Any]]
+        self.settings = builtIn.merging(settings) { $1 }
+        let body = (try? JSONSerialization.data(withJSONObject: offers, options: .sortedKeys)) ?? Data()
+        self.offers = offers.merging(["rev": SHA256.hash(data: body).prefix(8).map { String(format: "%02x", $0) }.joined()]) { _, rev in rev }
+        self.helloDelay = helloDelay
+        let options = NWProtocolWebSocket.Options()
+        options.autoReplyPing = true
+        let parameters = NWParameters.tcp
+        parameters.defaultProtocolStack.applicationProtocols.insert(options, at: 0)
+        parameters.requiredInterfaceType = .loopback
+        listener = try NWListener(using: parameters, on: .any)
+        listener.newConnectionHandler = { [self] connection in
+            guard lock.withLock({ if stopped == false { connections.append(connection) }; return stopped == false }) else { return connection.cancel() }
+            connection.start(queue: queue)
+            queue.asyncAfter(deadline: .now() + helloDelay) { [self] in
+                say(connection, #"{"event":"hello","protocol":1,"version":"fixture"}"#)
+                receive(connection)
+            }
+        }
+        let ready = DispatchSemaphore(value: 0)
+        listener.stateUpdateHandler = { if case .ready = $0 { ready.signal() } }
+        listener.start(queue: queue)
+        guard ready.wait(timeout: .now() + 5) == .success else { throw ControlError.timeout }
+    }
+
+    func stop() {
+        let open = lock.withLock { () -> [NWConnection] in
+            stopped = true
+            return connections
+        }
+        listener.cancel()
+        open.forEach { $0.cancel() }
+    }
+
+    private func say(_ connection: NWConnection, _ text: String) {
+        let metadata = NWProtocolWebSocket.Metadata(opcode: .text)
+        let context = NWConnection.ContentContext(identifier: "text", metadata: [metadata])
+        connection.send(content: Data(text.utf8), contentContext: context, isComplete: true, completion: .contentProcessed { _ in })
+    }
+
+    private func receive(_ connection: NWConnection) {
+        connection.receiveMessage { [self] data, _, _, error in
+            guard error == nil, let data else { return }
+            if let request = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any], let id = request["id"] as? Int, let command = request["cmd"] as? String {
+                switch command {
+                case "list":
+                    let archived = request["archived"] as? Bool ?? false
+                    let rows = sessions.filter { ($0["archived"] as? Bool ?? false) == archived }
+                    let body = (try? JSONSerialization.data(withJSONObject: ["sessions": rows], options: .sortedKeys)).map { String(decoding: $0, as: UTF8.self) } ?? #"{"sessions":[]}"#
+                    say(connection, #"{"id":\#(id),"ok":true,"data":\#(body)}"#)
+                case "subscribe":
+                    // the host is static: it answers what the connection asked to be told about and never says anything changed
+                    let projects = request["projects"] as? Bool == true
+                    say(connection, #"{"id":\#(id),"ok":true,"data":{"rev":1,"cursors":{}\#(projects ? ",\"projectsRev\":\"fixture\"" : "")}}"#)
+                case "offers":
+                    let body = (try? JSONSerialization.data(withJSONObject: offers, options: .sortedKeys)).map { String(decoding: $0, as: UTF8.self) } ?? "{}"
+                    say(connection, #"{"id":\#(id),"ok":true,"data":\#(body)}"#)
+                case "harnessModels":
+                    let harness = request["harness"] as? String ?? ""
+                    if let models = harnessModels[harness] {
+                        let body = (try? JSONSerialization.data(withJSONObject: ["harness": harness, "models": models], options: .sortedKeys)).map { String(decoding: $0, as: UTF8.self) } ?? "{}"
+                        say(connection, #"{"id":\#(id),"ok":true,"data":\#(body)}"#)
+                    } else {
+                        say(connection, #"{"id":\#(id),"ok":false,"error":"No account of \#(harness) on this host has its program","code":"models.noAccount","params":{"harness":"\#(harness)"}}"#)
+                    }
+                case "getSessionsSettings":
+                    let body = (try? JSONSerialization.data(withJSONObject: ["settings": settings], options: .sortedKeys)).map { String(decoding: $0, as: UTF8.self) } ?? "{}"
+                    say(connection, #"{"id":\#(id),"ok":true,"data":\#(body)}"#)
+                case "usage":
+                    let body = (try? JSONSerialization.data(withJSONObject: usage, options: .sortedKeys)).map { String(decoding: $0, as: UTF8.self) } ?? "{}"
+                    say(connection, #"{"id":\#(id),"ok":true,"data":\#(body)}"#)
+                case "hostInfo" where serverId != nil:
+                    say(connection, #"{"id":\#(id),"ok":true,"data":{"home":"/Users/demo","projectsFolder":"/Users/demo/projects","carrierFolder":"/Users/demo/.carrier","hostname":"\#(name)","serverId":"\#(serverId ?? "")"}}"#)
+                case "events":
+                    say(connection, #"{"id":\#(id),"ok":true,"data":{"events":[],"cursor":0,"streaming":"","session":{"state":"idle","live":true,"agent":"claude","archived":false}}}"#)
+                default:
+                    say(connection, #"{"id":\#(id),"ok":false,"error":"This fixture host only lists sessions","code":"fixture.unsupported","params":{}}"#)
+                }
+            }
+            receive(connection)
+        }
+    }
+}

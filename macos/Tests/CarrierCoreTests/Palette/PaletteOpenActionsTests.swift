@@ -20,10 +20,10 @@ private let terminalTitles = [
 ]
 
 @Test func withASessionOpenThePaletteListsItsSixActionsWithTheirKeys() {
-    let rows = listed(.session(id: "s1")).filter { $0.id.hasPrefix("session.") }
+    let rows = listed(.session(SessionKey(thisMac: "s1"))).filter { $0.id.hasPrefix("session.") }
     #expect(rows.map(\.title) == sessionTitles)
     #expect(rows.map(\.key) == ["⌘.", "⇧⌘A", "⌘F", "⌘L", "⇧⌘C", "⌥⌘E"])
-    #expect(listed(.session(id: "s1")).count == listed(.newSession).count + 6)
+    #expect(listed(.session(SessionKey(thisMac: "s1"))).count == listed(.newSession).count + 6)
 }
 
 @Test func withATerminalOpenThePaletteListsItsSevenActionsWithTheTerminalMenusKeys() {
@@ -43,18 +43,18 @@ private let terminalTitles = [
     let table = freshTable()
     table.set(KeyCombo(key: "k", modifiers: [.command, .option]), for: .stopAgent)
     table.set(nil, for: .archiveSession)
-    let rows = listed(.session(id: "s1"), table: table)
+    let rows = listed(.session(SessionKey(thisMac: "s1")), table: table)
     #expect(rows.first { $0.id == "session.stopAgent" }?.key == "⌥⌘K")
     #expect(rows.first { $0.id == "session.archiveSession" }?.key == nil)
     #expect(rows.first { $0.id == "session.search" }?.key == "⌘F")
 }
 
 @Test func theActionsAreNamedInSpanishAndKeepTheirIds() {
-    let session = listed(.session(id: "s1"), spanish), terminal = listed(.terminal(id: UUID()), spanish)
+    let session = listed(.session(SessionKey(thisMac: "s1")), spanish), terminal = listed(.terminal(id: UUID()), spanish)
     #expect(session.suffix(6).map(\.title) == [
         "Detener al agente", "Archivar la sesión", "Buscar sesiones", "Enfocar la caja de mensajes", "Copiar la última respuesta", "Plegar las llamadas a herramientas",
     ])
-    #expect(session.map(\.id) == listed(.session(id: "s1")).map(\.id))
+    #expect(session.map(\.id) == listed(.session(SessionKey(thisMac: "s1"))).map(\.id))
     #expect(terminal.suffix(7).map(\.title) == [
         "Renombrar la terminal", "Nueva pestaña de terminal", "Dividir a la derecha", "Dividir hacia abajo", "Ampliar el panel", "Cerrar el panel",
         "Mostrar u ocultar el panel de la terminal",
@@ -64,7 +64,7 @@ private let terminalTitles = [
 @Test func pickingARowRunsTheShortcutOrTheTerminalActionItNames() {
     var shortcuts: [ShortcutAction] = [], terminals: [PaletteTerminalAction] = []
     let context = PaletteContext(shell: WindowShell(), showSettings: { _, _ in }, perform: { shortcuts.append($0) }, terminal: { terminals.append($0) })
-    listed(.session(id: "s1")).filter { $0.id.hasPrefix("session.") }.forEach { $0.run(context) }
+    listed(.session(SessionKey(thisMac: "s1"))).filter { $0.id.hasPrefix("session.") }.forEach { $0.run(context) }
     listed(.terminal(id: UUID())).filter { $0.id.hasPrefix("terminal.") }.forEach { $0.run(context) }
     #expect(shortcuts == [.conversation(.stopAgent), .archiveSession, .search, .conversation(.focusBox), .conversation(.copyLastAnswer), .conversation(.toggleToolFolds)])
     #expect(terminals == PaletteTerminalAction.allCases)

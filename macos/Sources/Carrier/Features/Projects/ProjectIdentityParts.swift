@@ -3,7 +3,7 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// The project's Name field: writes on Return or focus loss, reverts on failure, updates when another process changes `projects.json`, and
+/// The project's Name field, the title of its page: writes on Return or focus loss, reverts on failure, updates when another process changes `projects.json`, and
 /// clears `name` (falling back to the folder's name) when emptied.
 struct ProjectNameField: View {
     let stored: String
@@ -21,7 +21,8 @@ struct ProjectNameField: View {
 
     var body: some View {
         TextField("", text: $draft, prompt: Text(prompt))
-            .settingsField(width: settingsSelectWidth, focused: $focused)
+            .scaledFont(22, weight: .bold)
+            .settingsField(focused: $focused)
             .onSubmit(save)
             .onChange(of: focused) { _, now in if now == false { save() } }
             .onChange(of: stored) { _, now in if focused == false { draft = now } }
@@ -50,18 +51,21 @@ struct ProjectNameField: View {
 /// A tag capsule with a cross button to remove it.
 struct ProjectTagChip: View {
     let tag: String
-    let remove: () -> Void
+    /// Nil on a page that cannot change the project: the chip is its words alone.
+    let remove: (() -> Void)?
 
     var body: some View {
         HStack(spacing: Tokens.Space.s5) {
             Text(tag).scaledFont(12, weight: .medium).lineLimit(1).truncationMode(.tail)
-            Button(action: remove) {
-                Glyph(.close, size: 9, bold: true).foregroundStyle(.secondary)
-                    .frame(width: 16, height: 16).background(Circle().fill(Color.primary.opacity(0.12))).contentShape(Circle())
+            if let remove {
+                Button(action: remove) {
+                    Glyph(.close, size: 9, bold: true).foregroundStyle(.secondary)
+                        .frame(width: 16, height: 16).background(Circle().fill(Color.primary.opacity(0.12))).contentShape(Circle())
+                }
+                .buttonStyle(.plain).help(Copy.projectsRemoveTag(tag: tag)).accessibilityLabel(Copy.projectsRemoveTagLabel(tag: tag))
             }
-            .buttonStyle(.plain).help(Copy.projectsRemoveTag(tag: tag)).accessibilityLabel(Copy.projectsRemoveTagLabel(tag: tag))
         }
-        .padding(.leading, Tokens.Space.s10).padding(.trailing, Tokens.Space.s5).padding(.vertical, Tokens.Space.s3)
+        .padding(.leading, Tokens.Space.s10).padding(.trailing, remove == nil ? Tokens.Space.s10 : Tokens.Space.s5).padding(.vertical, Tokens.Space.s3)
         .background(Capsule().fill(Color.primary.opacity(0.07)))
     }
 }
@@ -73,14 +77,25 @@ struct IconPickerAuto {
     let choose: () -> Void
 }
 
-/// The Change… popover for a project's icon: eight colours, 24 marks and Choose image…, matching `AccountEditor`'s 30 pt grid.
+/// A set of named colours the icon popover can offer: all its cases, each with the bright step of its swatch and the step a glyph is drawn in. `ProjectColor` (eight) is a project's and a terminal's;
+/// `HostColor` (15) is a host's.
+protocol IconPickerColor: CaseIterable, Hashable {
+    func title(bundle: Bundle?, locale: Locale) -> String
+    var swatch: Color { get }
+    var textColor: Color { get }
+}
+
+extension ProjectColor: IconPickerColor {}
+extension HostColor: IconPickerColor {}
+
+/// The Change… popover for a project's icon: eight colours (15 for a host, by the `Hue` type it is given), 24 marks and Choose image…, matching `AccountEditor`'s 30 pt grid.
 /// The terminal list's Change Icon & Color… is the same popover with an Auto cell, its own image shown as a cell, its own words for the upload,
 /// no colours for a terminal that wears its group's, and the reason an upload was refused.
-struct ProjectIconPopover: View {
-    let selectedColor: ProjectColor?
+struct ProjectIconPopover<Hue: IconPickerColor>: View {
+    let selectedColor: Hue?
     let selectedMark: AppIcon?
     let hasImage: Bool
-    let setColor: (ProjectColor?) -> Void
+    let setColor: (Hue?) -> Void
     let setMark: (AppIcon?) -> Void
     let chooseImage: () -> Void
     let reset: () -> Void
@@ -91,39 +106,57 @@ struct ProjectIconPopover: View {
     var chooseImageTitle = Copy.projectsChooseImage()
     var note: String?
     var problem: String?
+    /// The marks it offers: a project's twenty-four, or fewer for a thing that has its own set (a host's).
+    var marks = projectIconMarks
+    /// What each mark is called, for its tooltip and VoiceOver.
+    var markName: (AppIcon) -> String = { projectMarkTitle($0) }
+    /// Whether an image can be uploaded: a host's icon is only from its built-in set.
+    var allowsImage = true
+    /// The words of a first color cell with no color (a dashed circle, on while `selectedColor` is nil), for what wears none until one is given (a host).
+    var colorAuto: String?
 
-    private static let tile: CGFloat = 30, gap: CGFloat = 8, columns = 8
-    private static let gridWidth = CGFloat(columns) * tile + CGFloat(columns - 1) * gap
+    /// How many cells the color grid draws: the no-color cell when it has one, then every color of `Hue`.
+    var colorCells: Int { (colorAuto == nil ? 0 : 1) + Hue.allCases.count }
+
+    // computed: a generic type has no stored statics
+    private static var tile: CGFloat { 30 }
+    private static var gap: CGFloat { 8 }
+    private static var columns: Int { 8 }
+    private static var gridWidth: CGFloat { CGFloat(columns) * tile + CGFloat(columns - 1) * gap }
     private var grid: [GridItem] { Array(repeating: GridItem(.fixed(Self.tile), spacing: Self.gap), count: Self.columns) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Tokens.Space.s12) {
             if showsColor { colors }
-            VStack(alignment: .leading, spacing: Tokens.Space.s6) {
-                Text(Copy.projectsMark()).sectionLabel()
-                let tint = (hasImage ? nil : selectedColor)?.textColor ?? Color.primary
-                LazyVGrid(columns: grid, alignment: .leading, spacing: Self.gap) {
-                    if let auto {
-                        let on = hasImage == false && selectedMark == nil
-                        cell(on: on, name: auto.name, action: auto.choose) { auto.glyph }
-                    }
-                    if let image {
-                        cell(on: true, name: Copy.terminalIconImage(), action: {}) {
-                            Image(nsImage: image).resizable().scaledToFit().frame(width: 18, height: 18)
-                                .clipShape(RoundedRectangle(cornerRadius: Tokens.Radius.tiny))
+            if marks.isEmpty == false || auto != nil {
+                VStack(alignment: .leading, spacing: Tokens.Space.s6) {
+                    Text(Copy.projectsMark()).sectionLabel()
+                    let tint = (hasImage ? nil : selectedColor)?.textColor ?? Color.primary
+                    LazyVGrid(columns: grid, alignment: .leading, spacing: Self.gap) {
+                        if let auto {
+                            let on = hasImage == false && selectedMark == nil
+                            cell(on: on, name: auto.name, action: auto.choose) { auto.glyph }
                         }
-                    }
-                    ForEach(projectIconMarks, id: \.self) { choice in
-                        let on = hasImage == false && selectedMark == choice
-                        cell(on: on, name: projectMarkTitle(choice), action: { setMark(on ? nil : choice) }) { Glyph(choice, size: 15).foregroundStyle(tint) }
+                        if let image {
+                            cell(on: true, name: Copy.terminalIconImage(), action: {}) {
+                                Image(nsImage: image).resizable().scaledToFit().frame(width: 18, height: 18)
+                                    .clipShape(RoundedRectangle(cornerRadius: Tokens.Radius.tiny))
+                            }
+                        }
+                        ForEach(marks, id: \.self) { choice in
+                            let on = hasImage == false && selectedMark == choice
+                            cell(on: on, name: markName(choice), action: { setMark(on ? nil : choice) }) { Glyph(choice, size: 15).foregroundStyle(tint) }
+                        }
                     }
                 }
             }
-            SettingsDivider()
-            Button(action: chooseImage) {
-                Label(chooseImageTitle, icon: .photo).labelStyle(.titleAndIcon)
+            if allowsImage {
+                SettingsDivider()
+                Button(action: chooseImage) {
+                    Label(chooseImageTitle, icon: .photo).labelStyle(.titleAndIcon)
+                }
+                .buttonStyle(SecondaryCapsuleButtonStyle())
             }
-            .buttonStyle(SecondaryCapsuleButtonStyle())
             if let note { Text(note).scaledFont(11).foregroundStyle(.tertiary).fixedSize(horizontal: false, vertical: true) }
             if let problem { ProblemLine(text: problem, size: 11) }
         }
@@ -140,9 +173,19 @@ struct ProjectIconPopover: View {
                 }
             }
             LazyVGrid(columns: grid, alignment: .leading, spacing: Self.gap) {
-                ForEach(ProjectColor.allCases, id: \.self) { choice in
+                if let colorAuto {
+                    Button { setColor(nil) } label: {
+                        Circle().strokeBorder(Color.secondary, style: StrokeStyle(lineWidth: 1.5, dash: [3, 2]))
+                            .frame(width: 20, height: 20).padding(Tokens.Space.s5)
+                            .overlay(Circle().strokeBorder(Color.primary, lineWidth: 2).opacity(selectedColor == nil ? 1 : 0))
+                            .frame(width: Self.tile, height: Self.tile)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain).help(colorAuto).accessibilityLabel(colorAuto).accessibilityAddTraits(selectedColor == nil ? .isSelected : [])
+                }
+                ForEach(Array(Hue.allCases), id: \.self) { choice in
                     let on = (auto != nil || hasImage == false) && selectedColor == choice
-                    let name = choice.title()
+                    let name = choice.title(bundle: nil, locale: .current)
                     Button { setColor(on ? nil : choice) } label: {
                         Circle().fill(choice.swatch)
                             .frame(width: 20, height: 20).padding(Tokens.Space.s5)

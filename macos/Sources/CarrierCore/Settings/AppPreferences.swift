@@ -12,6 +12,9 @@ public struct AppPreferences {
 
     public func store<V: PreferenceValue>(_ value: V, for key: PreferenceKey<V>) { value.write(defaults, key.name) }
 
+    /// Whether the person (or a Reset that has not run) left a valid value for the key: false while it reads as its default, as it does before any choice.
+    public func isStored<V: PreferenceValue>(_ key: PreferenceKey<V>) -> Bool { V.read(defaults, key.name) != nil }
+
     /// What an optional preference holds: nil while none is saved or the saved one is not valid.
     public func value<V: PreferenceValue>(_ key: OptionalPreferenceKey<V>) -> V? { V.read(defaults, key.name) }
 
@@ -35,7 +38,7 @@ public struct AppPreferences {
 
 /// The provider (a chat agent's name), model and reasoning a new session opens with, and what it may do (the options about access, by the
 /// provider's own option id: Claude's permission mode, Codex's approvals and sandbox); an empty one is the provider's own.
-public struct NewSessionStart: Equatable {
+public struct NewSessionStart: Equatable, Sendable {
     public var agent: String
     public var model: String
     public var effort: String
@@ -46,15 +49,6 @@ public struct NewSessionStart: Equatable {
         self.model = model
         self.effort = effort
         self.access = access
-    }
-
-    /// The access as it is kept in a preference: a JSON object of option and value. Anything else reads as none.
-    public static func access(fromJSON text: String) -> [String: String] {
-        (try? JSONDecoder().decode([String: String].self, from: Data(text.utf8))) ?? [:]
-    }
-
-    public static func json(fromAccess access: [String: String]) -> String {
-        (try? JSONEncoder().encode(access)).map { String(decoding: $0, as: UTF8.self) } ?? "{}"
     }
 }
 

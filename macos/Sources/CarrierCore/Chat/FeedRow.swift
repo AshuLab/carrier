@@ -22,7 +22,7 @@ public enum FeedRow: Equatable, Identifiable {
     /// Where a fork was cut from: a cut that names the source and its turn, and says so when the files were not rewound.
     case forked(id: String, from: String, turn: Int, filesRewound: Bool)
     /// Something the host says about the session: a lost conversation is a cut, the rest are cards with the whole text.
-    case notice(id: String, HostNotice, text: String)
+    case notice(id: String, SessionNotice, text: String)
     /// The point where the session changed agent: who it was and who it is, drawn as a divider with both agents and a line of what carried over.
     case switched(id: String, ChatEvent.Switched)
     /// The same divider while the host is still changing the agent (`ConversationModel.outgoing`): a spinner stands where the arrow will be.
@@ -45,8 +45,8 @@ public enum FeedRow: Equatable, Identifiable {
     }
 }
 
-/// The notices of the host the app knows by their code; any other, and one stored before the codes, stays a plain line.
-public enum HostNotice: Equatable {
+/// The notices of the host about one session that the app knows by their code; any other, and one stored before the codes, stays a plain line.
+public enum SessionNotice: Equatable {
     case conversationLost, toolsUnavailable, olderStart, projectNotAdded, actionsNotRun, actionWentOn, forkByHandoff, forkLeftOut, forkWillLack
 
     public init?(code: String?) {

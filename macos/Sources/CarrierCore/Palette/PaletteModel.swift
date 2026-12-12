@@ -20,16 +20,16 @@ public struct PaletteContext {
     public let systemIsDark: Bool
     /// Opens a new standalone terminal, in the group when it has an id.
     public let newTerminal: (UUID?) -> Void
-    /// Opens the draft of a new session with the folder chosen, nothing created.
-    public let startNewSession: (String) -> Void
-    /// Starts a session in a folder with a first message, through the palette's own draft.
-    public let startSession: (String, String) async -> PaletteStart
+    /// Opens the draft of a new session with the folder chosen on the host it is on (the folder, then the host's id), nothing created.
+    public let startNewSession: (String, String) -> Void
+    /// Starts a session in a folder of a host with a first message (the folder, the host's id, the message), through the palette's own draft.
+    public let startSession: (String, String, String) async -> PaletteStart
 
     public init(
         shell: WindowShell, showSettings: @escaping (SettingsPage?, SettingsPlace?) -> Void, perform: ((ShortcutAction) -> Void)? = nil,
         terminal: @escaping (PaletteTerminalAction) -> Void = { _ in }, app: @escaping (PaletteAppAction) -> Void = { _ in },
         preferences: AppPreferences = AppPreferences(), systemIsDark: Bool = false, newTerminal: @escaping (UUID?) -> Void = { _ in },
-        startNewSession: @escaping (String) -> Void = { _ in }, startSession: @escaping (String, String) async -> PaletteStart = { _, _ in .refused("") }
+        startNewSession: @escaping (String, String) -> Void = { _, _ in }, startSession: @escaping (String, String, String) async -> PaletteStart = { _, _, _ in .refused("") }
     ) {
         self.shell = shell
         self.showSettings = showSettings
@@ -101,14 +101,26 @@ public struct PaletteInput {
     public var projects: [PaletteProject] = []
     /// What the engine is doing, for the Carrier controls.
     public var carrier = PaletteCarrier.stopped
-    /// What a new session starts with where the project says nothing, from Settings > Sessions: its agent and where it works.
-    public var defaultAgent = ""
-    public var defaultWorkIn = WorkIn.baseFolder
+    /// What a new session starts with where the project says nothing: what the project's own host says (its `sessions.json`), by host id; a host not listed has the built-in defaults.
+    public var sessionDefaults: [String: SessionsDefaults] = [:]
     /// The sessions the sidebar lists and the sections of its Terminal list, as the window holds them now.
     public let sessions: [SessionRow]
     public let terminals: [TerminalSidebarSection]
+    /// The hosts the sessions come from, This Mac first: with more than one, a session of another host says its host and is found by its name.
+    public var hosts: [HostLabel] = []
     /// The terminal group a terminal was last opened in from the palette, listed first and tagged when it still exists.
     public var lastTerminalGroup: UUID?
+
+    /// The name of the host a session row says after its project: a remote host's, and only while there is more than one host.
+    func hostName(of session: SessionRow) -> String? {
+        guard hosts.count > 1, session.host != ServerChoice.thisMacID else { return nil }
+        return hosts.first { $0.id == session.host }?.name
+    }
+
+    /// What else a word may match of a session: its project and, with more than one host, its host's name.
+    func keywords(of session: SessionRow) -> [String] {
+        [session.workspace] + (hosts.count > 1 ? hosts.filter { $0.id == session.host }.map(\.name) : [])
+    }
 
     public init(
         table: ShortcutTable = ShortcutTable(), bundle: Bundle? = nil, locale: Locale = .current, selection: Selection = .newSession,

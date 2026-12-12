@@ -26,9 +26,9 @@ private struct SessionContextMenu: ViewModifier {
 
     private func sections() -> [[NativeMenuItem]] {
         let context = SessionMenuContext(
-            marksUnread: inWindow, viewing: WindowController.shared.viewingSession == row.id, startsSessions: inWindow,
-            projectKnown: ProjectsModel.shared.rows.contains { $0.path == row.base })
-        let sections = sessionMenu(row, pinned: pinnedIds(pinnedStored).contains(row.id), canFilter: filterWorkspace != nil, canRegenerateTitle: actions.canRegenerateTitle, context: context)
+            marksUnread: inWindow, viewing: WindowController.shared.viewingSession == row.key, startsSessions: inWindow,
+            projectKnown: ProjectsHostsModel.shared.rows(ofHost: row.host).contains { $0.path == row.base })
+        let sections = sessionMenu(row, pinned: pinnedKeys(pinnedStored).contains(row.key), canFilter: filterWorkspace != nil, context: context)
         return sections.map { $0.map(nativeItem) }
     }
 
@@ -40,24 +40,24 @@ private struct SessionContextMenu: ViewModifier {
 
     private func run(_ action: SessionMenuAction) {
         switch action {
-        case .stop: refuse { await actions.stop(row.id) }
-        case .sleep: refuse { await actions.sleep(row.id) }
-        case .pin: pinnedStored = storedPins(pinnedIds(pinnedStored).union([row.id]))
-        case .unpin: pinnedStored = storedPins(pinnedIds(pinnedStored).subtracting([row.id]))
+        case .stop: refuse { await actions.stop(row.key) }
+        case .sleep: refuse { await actions.sleep(row.key) }
+        case .pin: pinnedStored = storedPins(pinnedKeys(pinnedStored).union([row.key]))
+        case .unpin: pinnedStored = storedPins(pinnedKeys(pinnedStored).subtracting([row.key]))
         case .rename:
-            if let title = askTitle(row.title) { refuse { await actions.rename(row.id, title) } }
-        case .regenerateTitle: refuse { await TitleRegeneration.shared.regenerate(row.id, showing: row.title) { await actions.regeneratedTitle(row.id) } }
+            if let title = askTitle(row.title) { refuse { await actions.rename(row.key, title) } }
+        case .regenerateTitle: refuse { await TitleRegeneration.shared.regenerate(row.key, showing: row.title) { await actions.regeneratedTitle(row.key) } }
         case .openInTerminal(let path): openInTerminal(path)
         case .filterWorkspace(let name): filterWorkspace?(name)
         case .archive: refuse { await archiveAsking(row, actions) }
-        case .restore: refuse { await actions.restore(row.id) }
-        case .snooze(let date): snoozes?.snooze(row.id, until: date)
-        case .unsnooze: snoozes?.wake(row.id)
+        case .restore: refuse { await actions.restore(row.key) }
+        case .snooze(let date): snoozes?.snooze(row.key, until: date)
+        case .unsnooze: snoozes?.wake(row.key)
         case .delete: deleteArchived(row, actions)
-        case .markUnread: WindowController.shared.setUnread(row.id, true)
-        case .markRead: WindowController.shared.setUnread(row.id, false)
-        case .newSession(let base, let branch): WindowController.shared.startNewSession(in: base, branch: branch)
-        case .openProject(let base): WindowController.shared.showSettings(place: SettingsPlace(.projects, path: [base]))
+        case .markUnread: WindowController.shared.setUnread(row.key, true)
+        case .markRead: WindowController.shared.setUnread(row.key, false)
+        case .newSession(let base, let branch): WindowController.shared.startNewSession(in: base, host: row.host, branch: branch)
+        case .openProject(let base): WindowController.shared.showSettings(place: .project(base, host: row.host == ServerChoice.thisMacID ? nil : row.host))
         case .copy(let text):
             NSPasteboard.general.clearContents()
             NSPasteboard.general.setString(text, forType: .string)
@@ -73,7 +73,7 @@ private struct SessionContextMenu: ViewModifier {
 /// Nil when it was archived or the person cancelled, else what the host refused.
 @MainActor func archiveAsking(_ row: SessionRow, _ actions: SessionActions) async -> String? {
     if let question = archiveStopsQuestion(row), ask(question) == false { return nil }
-    return await actions.archive(row.id)
+    return await actions.archive(row.key)
 }
 
 /// Deletes a session after asking, unless the person switched the question off and it stops nothing.
@@ -85,7 +85,7 @@ private struct SessionContextMenu: ViewModifier {
             guard ask(question) else { return }
             fallthrough
         case .proceed:
-            if let refusal = await actions.delete(row.id) { tell(refusal) }
+            if let refusal = await actions.delete(row.key) { tell(refusal) }
         }
     }
 }

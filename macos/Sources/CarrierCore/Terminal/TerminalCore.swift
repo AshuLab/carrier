@@ -1,14 +1,16 @@
 import Foundation
 
-/// Owns a set of terminal tabs inside Carrier: a chat session drawer, an epic Continue-in-Terminal drawer, or a standalone terminal of the sidebar.
+/// Owns a set of terminal tabs inside Carrier: a chat session drawer, an epic Continue-in-Terminal drawer, or a standalone terminal of the sidebar. A session is its key, host and id
+/// (docs/adr/server/0077); a state file written before sessions had a host has no host and its sessions are This Mac's.
 public enum TerminalOwner: Hashable, Codable, Sendable {
-    case session(String)
+    case session(SessionKey)
     case epic(repo: String, issue: Int)
     case terminal(UUID)
 
     private enum CodingKeys: String, CodingKey {
         case kind
         case sessionId
+        case host
         case repo
         case issue
         case terminalId
@@ -24,7 +26,8 @@ public enum TerminalOwner: Hashable, Codable, Sendable {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         switch try container.decode(Kind.self, forKey: .kind) {
         case .session:
-            self = .session(try container.decode(String.self, forKey: .sessionId))
+            let id = try container.decode(String.self, forKey: .sessionId)
+            self = .session(SessionKey(host: try container.decodeIfPresent(String.self, forKey: .host) ?? ServerChoice.thisMacID, id: id))
         case .epic:
             self = .epic(
                 repo: try container.decode(String.self, forKey: .repo),
@@ -38,9 +41,10 @@ public enum TerminalOwner: Hashable, Codable, Sendable {
     public func encode(to encoder: Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
         switch self {
-        case .session(let id):
+        case .session(let key):
             try container.encode(Kind.session, forKey: .kind)
-            try container.encode(id, forKey: .sessionId)
+            try container.encode(key.id, forKey: .sessionId)
+            try container.encode(key.host, forKey: .host)
         case .epic(let repo, let issue):
             try container.encode(Kind.epic, forKey: .kind)
             try container.encode(repo, forKey: .repo)

@@ -1,7 +1,7 @@
 import Foundation
 import Observation
 
-// The skills the harness of a role's account lists, which the chat host answers to `listSkills` (src/chat/skill-list.ts, announced as `skillList`), and the line the Skills group
+// The skills the harness of a role's account lists, which the sessions service answers to `listSkills` (src/sessions/skill-list.ts, announced as `skillList`), and the line the Skills group
 // shows from it: whose list it is, how many skills it holds and when it was read (docs/macos/settings-carrier.md, "Skills"). What picks from the list is the next section's.
 
 /// One skill the harness lists.
@@ -49,29 +49,27 @@ public struct SkillListReply: Decodable, Equatable, Sendable {
     }
 }
 
-extension ControlClient {
-    /// The skills of the account `role` runs on; `fresh` skips the 60 seconds the chat host keeps an answer. nil, with nothing sent, when the host does not announce `skillList` (a host older than the app).
-    /// A refusal (a role the file does not hold, a provider that is not an account) throws `.remote` and says nothing about the engine.
-    public func listSkills(role: RoleSlot, fresh: Bool = false) throws -> SkillListReply? {
+extension SessionsClient {
+    /// The skills of the account `role` runs on, asked of this client's host; `fresh` skips the 60 seconds the host keeps an answer.
+    /// A refusal (a role the file does not hold, a provider that is not an account) throws `.remote` and says nothing about the engine. The host waits for the harness up to 20 seconds, so this waits for 30.
+    public func listSkills(role: RoleSlot, fresh: Bool = false) async throws -> SkillListReply {
         // the reviewer being added is not in the file yet: there is no list to ask for
         guard role != .draft else { throw ControlError.remote(.rangeInvalid) }
         let target = role.agentRole.map { jsonString($0.rawValue) } ?? "{\"extraReviewer\":\(jsonString(role.name))}"
-        return try request("listSkills", requires: .skillList, fields: ",\"role\":\(target)" + (fresh ? ",\"fresh\":true" : ""), as: SkillListReply.self)
+        return try await sessionsRequest(address(), "listSkills", fields: ",\"role\":\(target)" + (fresh ? ",\"fresh\":true" : ""), timeout: 30)
     }
 }
 
-/// Where one role's skill list is: being read, read, not readable (refused, or the host did not answer) or not offered by a host older than the app.
+/// Where one role's skill list is: being read, read, or not readable (refused, or the host did not answer).
 public enum SkillListState: Equatable {
     case reading
     case read(SkillListReply)
     case failed
-    /// the host that answers is older than the app and does not list `skillList`: it is said in the words that say to restart it
-    case needsNewerHost
 }
 
 /// What the Skills group's line says. Never blank: reading, failed and read each have words.
 public struct SkillListLine: Equatable {
-    public enum Kind: Equatable { case reading, failed, needsNewerHost, read, approximate }
+    public enum Kind: Equatable { case reading, failed, read, approximate }
 
     public let kind: Kind
     /// the words of the line (the whole sentence for a list that was read)
@@ -88,8 +86,6 @@ public struct SkillListLine: Equatable {
             (kind, text, help) = (.reading, Copy.rolesSkillListReading(bundle: bundle, locale: locale), nil)
         case .failed:
             (kind, text, help) = (.failed, Copy.rolesSkillListFailed(bundle: bundle, locale: locale), nil)
-        case .needsNewerHost:
-            (kind, text, help) = (.needsNewerHost, Copy.rolesSkillListNeedsNewerHost(bundle: bundle, locale: locale), nil)
         case .read(let list):
             let harness = harnessTitle(list.harness)
             let when = Self.when(Date(timeIntervalSince1970: Double(list.at) / 1000), now: now, bundle: bundle, locale: locale)
@@ -151,30 +147,13 @@ func harnessTitle(_ harness: String) -> String { harnesses.first { $0.id == harn
         states[slot] = .reading
         do {
             if let reply = try await fetch(slot, fresh) { states[slot] = .read(reply) } else { states[slot] = .failed }
-        } catch ControlError.remote(let refusal) where refusal.code == Refusal.configNeedsNewerHost.code {
-            states[slot] = .needsNewerHost
         } catch {
             states[slot] = .failed
         }
     }
 
-    /// The app's fetch: the chat host's socket, one connection for each request, off the cooperative pool. The host waits for the harness up to 20 seconds, so this waits for 30.
-    public static func socketFetch(socketPath: @escaping @Sendable () -> String = { chatSocketPath() }) -> Fetch {
-        { slot, fresh in
-            try await withCheckedThrowingContinuation { answer in
-                skillListQueue.async {
-                    answer.resume(with: Result {
-                        guard let client = ControlClient.connect(path: socketPath(), timeout: 30) else { return nil }
-                        defer { client.close() }
-                        _ = try client.supportedHello()
-                        // a host that does not list `skillList` is older than the app: it is sent nothing and the person is told to restart it
-                        guard let reply = try client.listSkills(role: slot, fresh: fresh) else { throw ControlError.remote(.configNeedsNewerHost) }
-                        return reply
-                    })
-                }
-            }
-        }
+    /// The app's fetch: the sessions service of the host `host` gives (the host of the Settings page, never This Mac's by default), one connection for each request. The reply is nil only when the host answered nothing.
+    public static func hostFetch(host: @escaping @Sendable () async -> SessionsClient) -> Fetch {
+        { slot, fresh in try await host().listSkills(role: slot, fresh: fresh) }
     }
 }
-
-private let skillListQueue = DispatchQueue(label: "carrier.skill-list", qos: .userInitiated, attributes: .concurrent)

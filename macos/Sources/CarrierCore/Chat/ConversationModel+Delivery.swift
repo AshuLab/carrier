@@ -4,7 +4,7 @@ import Observation
 extension ConversationModel {
     /// What a host whose `events` do not say whether the session runs says of it in its lists: the active one first, the archive when it is not there.
     func readSessionFromLists() async throws {
-        if let session = try await host.list(archived: false).first(where: { $0.id == sessionId }) {
+        if let session = try await owner().list(archived: false).first(where: { $0.id == sessionId }) {
             agent = session.agent
             live = session.live
             archived = false
@@ -13,7 +13,7 @@ extension ConversationModel {
             background = session.background
             baseFolder = session.workspace?.base ?? session.folder
             folder = session.folder
-        } else if let session = try await host.list(archived: true).first(where: { $0.id == sessionId }) {
+        } else if let session = try await owner().list(archived: true).first(where: { $0.id == sessionId }) {
             agent = session.agent
             live = false
             archived = true
@@ -56,15 +56,15 @@ extension ConversationModel {
         if refill, draft.trimmingCharacters(in: .whitespacesAndNewlines) == text { draft = "" }
         do {
             try await switchToPendingAgent(message: text)
-            if try await host.list(archived: false).first(where: { $0.id == sessionId })?.live != true {
-                try await host.resume(sessionId)
+            if try await owner().list(archived: false).first(where: { $0.id == sessionId })?.live != true {
+                try await owner().resume(sessionId)
                 await applyWakeOptions()
             }
             // a message that starts with the name of a command the session lists invokes it; the host composes what the provider is told
             if let invoked = invokedCommand(in: text, among: shownCommands) {
-                try await host.send(sessionId, invoked.arguments, command: invoked.command.id, references: sentReferences(in: invoked.arguments, picked: picked))
+                try await owner().send(sessionId, invoked.arguments, command: invoked.command.id, references: sentReferences(in: invoked.arguments, picked: picked))
             } else {
-                try await host.send(sessionId, text, command: nil, references: sentReferences(in: text, picked: picked))
+                try await owner().send(sessionId, text, command: nil, references: tags)
             }
         } catch {
             refusal = report(error, "send the message")
@@ -94,7 +94,7 @@ extension ConversationModel {
         wakeOptions = [:]
         for (option, value) in waiting {
             do {
-                try await host.setOption(sessionId, option: option, value: value)
+                try await owner().setOption(sessionId, option: option, value: value)
             } catch {
                 optionRefusal = report(error, "change the option").text
             }

@@ -2,129 +2,166 @@ import CoreGraphics
 import Foundation
 import Observation
 
-/// The rows of `projects.json`, kept in step with the file: it follows what another process writes. A file that does not match its schema (or cannot be
-/// read) gives no rows and its problems. A change is a request to the chat host, or to `carrier config` when the host cannot take it (ProjectsRequests.swift): the app reads
-/// the file and never writes it, and each change waits for the answer.
+/// The projects the host keeps, kept in step with it: the rows come from `listProjects` and nothing is read from this Mac's disk (ADR 0069), so the page and the sheets show the
+/// host the model is made for, local or remote: one model for each host. It follows what another process writes: a host that says when its projects change (`projectsNotices`, docs/adr/server/0081) is read when it does and
+/// on a slow safety read, and any other by asking again (`follow`). A `projects.json` that does not match its schema gives no rows and its
+/// problem; a host that cannot answer leaves the last rows and says so in `hostProblem`. A change is a request to the sessions service, or to `carrier config` when the host cannot take
+/// it (ProjectsRequests.swift): the app never writes the file, and each change waits for the answer.
 @MainActor @Observable public final class ProjectsModel {
     public internal(set) var rows: [ProjectRow] = []
     public private(set) var problems: [ProjectsProblem] = []
+    /// Why the host could not be read at the last turn (not answering, older than the app, or a refusal); nil when it answered. The rows stay as they were.
+    public private(set) var hostReadProblem: HostReadProblem?
+    /// `hostReadProblem` in its long words, for the screens that say it as a line.
+    public var hostProblem: String? { hostReadProblem?.text }
+    /// Whether the host has been asked at least once (it answered or said why not): until then a page shows its projects as being read.
+    public private(set) var loaded = false
     /// Why the last add could not be written, when it could not.
-    public private(set) var failure: String?
-    /// Where new clones and new projects go by default (`projectsFolder` of `chat.json`).
-    public private(set) var projectsPath: String
+    public internal(set) var failure: String?
+    /// Where the host is, as it last said (`hostInfo`); nil until it has.
+    public private(set) var info: HostInfo?
     /// Why the last Change… of the default folder was refused, in words; the old folder stands.
     public private(set) var projectsFolderProblem: String?
     /// The clones the host runs or that failed, as it last said (`refreshClones`).
-    public private(set) var clones: [ProjectClone] = []
+    public internal(set) var clones: [ProjectClone] = []
     /// What the host last said each project folder takes on disk, by the folder with `~` expanded; a project never measured is not here.
     public internal(set) var disk: [String: ProjectDiskFigure] = [:]
     /// The project folders (with `~` expanded) whose worktrees the host last said hold work that is not pushed (`refreshUnpushed`).
     public private(set) var unpushed: Set<String> = []
     /// The project folders the host has queued or is measuring, as it last said.
     public private(set) var measuring: Set<String> = []
-    @ObservationIgnored private let host: ChatHost
-    @ObservationIgnored private let file: ProjectsFile
-    @ObservationIgnored private let imageStore: ProjectIconStore
-    @ObservationIgnored let remote: (String) -> String?
-    @ObservationIgnored let aliases: SSHHostAliases
-    /// The one asking `ssh` for the hosts the last reading met and did not know, which reads the list again when it learned one.
-    @ObservationIgnored var resolving: Task<Void, Never>?
-    @ObservationIgnored private let readChatConfig: () throws -> Data?
-    @ObservationIgnored private let home: String
+    /// The repositories the host's engine watches, as it last said (`refreshWatched`); nil until it has, and when it cannot say (a host older than the app).
+    public internal(set) var watchedRepos: [String]?
+    /// Whether the host said it has no engine config (Carrier is not set up on it), which is not the same as not being able to say.
+    public internal(set) var watchConfigMissing = false
+    /// Whether the host's engine runs, as it last said: what a switch of Carrier says about when a change applies.
+    public internal(set) var engineRunning = false
+    /// What the host's engine answered to the last change of the switch of Carrier; nil before one.
+    public internal(set) var watchOutcome: ReloadOutcome?
+    /// Why the last change of the switch of Carrier was refused, in words.
+    public internal(set) var watchFailure: String?
+    @ObservationIgnored let host: SessionsHost
+    /// What follows the host's notices and the polls (ProjectsModel+Follow.swift): the revision the last read of the list had, whether the host pushes, and who is waiting.
+    @ObservationIgnored var follows = ProjectsFollow()
+    /// The pictures of the projects' icons, asked of the host and kept (`ProjectIconImages`).
+    public let iconImages: ProjectIconImages
+    /// Whether the host is this Mac's: only then are a folder dropped from Finder, a folder panel and the Trash possible. Each model says its own host's.
+    @ObservationIgnored let isLocal: () -> Bool
+    @ObservationIgnored private let name: () -> String
+    /// Whether the host is worth asking now: a host its connection says does not answer is not read on a notice or on the safety read.
+    @ObservationIgnored let reachable: () -> Bool
     /// The language of the words the model says (the failures and the problems): the app's, unless a test says another.
-    @ObservationIgnored private let bundle: Bundle?
-    @ObservationIgnored private let locale: Locale
+    @ObservationIgnored let bundle: Bundle?
+    @ObservationIgnored let locale: Locale
 
-    public var carrierFolder: String { file.folder }
+    /// Where new clones and new projects go by default (the host's `projectsFolder`); empty until the host has said.
+    public var projectsPath: String { info?.projectsFolder ?? "" }
+    /// What `~` means on the host; empty until it has said, and a path is then shown as it is.
+    public var home: String { info?.home ?? "" }
+    /// The host's Carrier folder; empty until it has said.
+    public var carrierFolder: String { info?.carrierFolder ?? "" }
+    /// Whether the host of this model is this Mac's (its local socket, not a remote address): a folder from Finder, a folder panel and the Trash are the host's only then.
+    public var hostIsHere: Bool { isLocal() }
 
-    public init(
-        host: ChatHost = SocketChatHost(),
-        file: ProjectsFile = .current(),
-        bundle: Bundle? = nil,
-        locale: Locale = .current,
-        aliases: SSHHostAliases = SSHHostAliases(runner: nil),
-        remote: ((String) -> String?)? = nil,
-        readChatConfig: @escaping () throws -> Data? = currentChatConfig,
-        home: String = NSHomeDirectory()
-    ) {
+    /// What this host says a new session opens with, read into `store` under the host's id: what a project left on "Same as everywhere" follows.
+    public func readSessionsDefaults(host id: String, into store: SessionsDefaultsStore = .shared) async { await store.refresh(host: id, client: host) }
+
+    /// The server's name as the person knows it (This Mac, or what they called a remote one): what a question about its disk says.
+    public var hostName: String { name() }
+
+    /// `isLocal` says whether `host` is this Mac's and `name` what it is called, which only the one that made the host knows.
+    public init(host: SessionsHost, bundle: Bundle? = nil, locale: Locale = .current, isLocal: @escaping () -> Bool, name: @escaping () -> String, reachable: @escaping () -> Bool = { true }) {
         self.bundle = bundle
         self.locale = locale
         self.host = host
-        self.file = file
-        self.imageStore = ProjectIconStore(folder: file.folder)
-        self.aliases = aliases
-        // an ssh alias of GitHub is its repository once `ssh` has said where the host goes (`resolveAliases`); until then it is none
-        self.remote = remote ?? { originRepo(ofFolder: $0, resolvingHost: aliases.known) }
-        self.readChatConfig = readChatConfig
-        self.home = home
-        self.projectsPath = projectsFolder(chatJSON: (try? readChatConfig()) ?? nil, carrierFolder: file.folder, home: home)
+        self.isLocal = isLocal
+        self.name = name
+        self.reachable = reachable
+        iconImages = ProjectIconImages(host: host)
     }
 
-    /// Reads the file again; the rows and problems change only when they differ, so the page is not drawn again for nothing.
-    public func reload() {
-        let nextProjectsPath = projectsFolder(chatJSON: (try? readChatConfig()) ?? nil, carrierFolder: file.folder, home: home)
-        if projectsPath != nextProjectsPath { projectsPath = nextProjectsPath }
-        var newRows: [ProjectRow] = []
+    /// Asks the host where it is and for its projects; the rows, problems and the host's state change only when they differ, so the page is not drawn again for nothing.
+    /// A host that cannot answer leaves the rows as they were and says why in `hostProblem`; a `projects.json` that does not match leaves no rows and its problem.
+    public func refresh() async {
+        async let asked = try? await host.hostInfo()
         var newProblems: [ProjectsProblem] = []
+        var newHostProblem: HostReadProblem?
         do {
-            newRows = projectRows(try file.read(bundle: bundle, locale: locale), remote: remote)
-        } catch ProjectsFileError.invalid(let found) {
-            newProblems = found
+            let read = try await host.readProjects()
+            follows.listRev = read.rev
+            let next = projectRows(read.projects)
+            if rows != next { rows = next }
+        } catch ControlError.remote(let refusal) where refusal.has("config.problem") {
+            follows.listRev = nil
+            newProblems = [problem(of: refusal)]
+            if rows.isEmpty == false { rows = [] }
         } catch {
-            newProblems = [ProjectsProblem(path: "(file)", message: Copy.projectsProblemUnreadable(reason: error.localizedDescription, bundle: bundle, locale: locale))]
+            newHostProblem = HostReadProblem.reading(error, bundle: bundle, locale: locale)
         }
-        if rows != newRows { rows = newRows }
+        if let said = await asked, said != info { info = said }
         if problems != newProblems { problems = newProblems }
-        resolveAliases()
+        if hostReadProblem != newHostProblem { hostReadProblem = newHostProblem }
+        if loaded == false { loaded = true }
     }
 
-    /// Reloads now and then again each `interval`, until the task is cancelled. The host is asked for its clones once, and again at each turn only
-    /// while one is running, so a page with none open does not talk to it. ponytail: a poll of a small file, which also sees an edit made in place; a file watcher if it ever costs.
-    public func follow(every interval: Duration = .seconds(1)) async {
-        await refreshClones()
-        // the figures the host has, and the projects it has not measured for a day are measured again, one at a time, in the background
-        await refreshDisk(.stale)
-        while Task.isCancelled == false {
-            reload()
-            try? await Task.sleep(for: interval)
-            if clones.contains(where: { $0.state == .cloning }) { await refreshClones() }
-            if measuring.isEmpty == false { await refreshDisk(.read, of: Array(measuring)) }
+    /// The problem a refusal of `config.problem` names: the field and what is wrong with it, in the host's words (`projects.json: <field> <what>`); a file that is not JSON is said in the app's language.
+    private func problem(of refusal: Refusal) -> ProjectsProblem {
+        let path = { if case .string(let text)? = refusal.params["path"] { text } else { "(file)" } }()
+        if refusal.params["problem"] == .string("notJson") { return ProjectsProblem(path: "(file)", message: Copy.projectsProblemInvalidJson(bundle: bundle, locale: locale)) }
+        for prefix in ["projects.json: \(path) ", "projects.json "] where refusal.text.hasPrefix(prefix) {
+            return ProjectsProblem(path: path, message: String(refusal.text.dropFirst(prefix.count)))
         }
+        return ProjectsProblem(path: path, message: refusal.text)
     }
 
     /// Asks the host what `paths` (the projects whose folder is there, when nil) take on disk, and for it to measure as `refresh` says; keeps the figures it answers and
     /// which of those folders it has queued. A host that does not answer leaves what was known: the figures are the host's, and a dash is all the page has to say.
     public func refreshDisk(_ refresh: ProjectDiskRefresh, of paths: [String]? = nil) async {
-        let folders = (paths ?? rows.filter { $0.status == .ready }.map(\.path)).map { ($0 as NSString).expandingTildeInPath }
-        guard folders.isEmpty == false, let reply = try? await host.projectDisk(folders, refresh: refresh) else { return }
+        let folders = (paths ?? rows.filter { $0.status == .ready }.map(\.path)).map { hostFolder($0, home: home) }
+        guard folders.isEmpty == false, let reply = try? await host.listProjectDisk(folders, refresh: refresh) else { return }
         for figure in reply.projects where figure.bytes != nil && disk[figure.folder] != figure { disk[figure.folder] = figure }
         let queued = measuring.subtracting(folders).union(reply.measuring)
+        let wasBusy = isBusy
         if queued != measuring { measuring = queued }
+        if wasBusy == false, isBusy { wakeFollowers() }
     }
 
-    /// Asks the host, one project after another, for the worktrees of those whose folder is there and is a repository, and keeps which hold work that is not pushed. A project the
-    /// host cannot answer for (an older host, a folder it refuses) keeps what was known: the row says nothing it does not know.
+    /// Asks the host, in one request for all the projects whose folder is there and is a repository (a hundred at a time), for their worktrees, and keeps which hold work that is not pushed. A project the
+    /// host cannot answer for (a folder it refuses, a host that does not answer or is older) keeps what was known: the row says nothing it does not know.
     public func refreshUnpushed() async {
-        for row in rows where row.status == .ready && row.isGit {
-            guard let reply = try? await worktrees(of: row.path) else { continue }
-            let folder = (row.path as NSString).expandingTildeInPath
-            if reply.worktrees.hasUnpushedWork { unpushed.insert(folder) } else { unpushed.remove(folder) }
+        let folders = rows.filter { $0.status == .ready && $0.isGit }.map { hostFolder($0.path, home: home) }
+        for start in stride(from: 0, to: folders.count, by: 100) {
+            guard let listed = try? await host.listProjectWorktrees(Array(folders[start..<min(start + 100, folders.count)])) else { continue }
+            for entry in listed {
+                guard case .listed(let reply) = entry.outcome else { continue }
+                if reply.worktrees.hasUnpushedWork { unpushed.insert(entry.folder) } else { unpushed.remove(entry.folder) }
+            }
         }
     }
 
-    /// The worktrees of a project, as the host lists them (`projectWorktrees`); the host is asked about the folder as written, `~` expanded.
+    /// The worktrees of a project, as the host lists them (`listProjectWorktrees`, asked for this folder alone); the host is asked about the folder as written, `~` expanded. Throws the host's words for a folder it refuses.
     public func worktrees(of path: String) async throws -> ProjectWorktrees {
-        try await host.projectWorktrees((path as NSString).expandingTildeInPath)
+        let folder = hostFolder(path, home: home)
+        guard let entry = try await host.listProjectWorktrees([folder]).first(where: { $0.folder == folder }) else { throw ControlError.remote(.folderUnusable) }
+        switch entry.outcome {
+        case .listed(let worktrees): return worktrees
+        case .refused(let refusal): throw ControlError.remote(refusal)
+        }
     }
 
     /// Removes the folder of one worktree of a project (the host keeps its branch and its session); throws the host's words when it refuses.
     public func removeWorktree(_ worktree: String, of path: String) async throws {
-        try await host.removeProjectWorktree((path as NSString).expandingTildeInPath, path: worktree)
+        try await host.removeProjectWorktree(hostFolder(path, home: home), path: worktree)
     }
 
-    /// What Clean up would remove from a project and skip, or with `run` what it removed and skipped.
-    public func cleanUpWorktrees(of path: String, run: Bool) async throws -> ProjectCleanup {
-        try await host.cleanProjectWorktrees((path as NSString).expandingTildeInPath, run: run)
+    /// What Clean up would remove from a project and skip; nothing is touched.
+    public func previewCleanUp(of path: String) async throws -> ProjectCleanup {
+        try await host.previewProjectCleanup(hostFolder(path, home: home))
+    }
+
+    /// Runs Clean up on a project: what it removed and skipped.
+    public func cleanUp(of path: String) async throws -> ProjectCleanup {
+        try await host.cleanProjectWorktrees(hostFolder(path, home: home))
     }
 
     /// Asks the host again, just now, what a project holds and which sessions it has, and what that says of deleting it from disk (`projectDeletionCheck`);
@@ -144,61 +181,18 @@ import Observation
         guard let entry = rows.first(where: { $0.path == path }), canDeleteFromDisk(origin: entry.origin) else {
             throw ProjectTrashError(words: Copy.projectsDeleteOnlyMade(bundle: bundle, locale: locale))
         }
-        try moveProjectToTrash(path: path, worktrees: worktrees, carrierFolder: file.folder, home: home, trash: trash, bundle: bundle, locale: locale)
+        // the Trash is this Mac's: a folder of another host is not there to move
+        guard isLocal(), let info else { throw ProjectTrashError(words: Copy.projectsDeleteOnlyHere(bundle: bundle, locale: locale)) }
+        try moveProjectToTrash(path: path, worktrees: worktrees, carrierFolder: info.carrierFolder, home: info.home, trash: trash, bundle: bundle, locale: locale)
         await remove(path: path)
-    }
-
-    /// The rows of the clones that are running or failed, to show among the projects: they are not projects yet.
-    public var cloneRows: [ProjectRow] { clones.map(ProjectRow.init(clone:)) }
-
-    /// Asks the host which clones run or failed. A host that is not running, or is older, leaves what was known: the clones are the host's, and what
-    /// it cannot say is not a reason to forget them. The file is read after, so a clone that just finished is a project when it stops being a clone.
-    public func refreshClones() async {
-        guard let latest = try? await host.projectClones() else { return }
-        if clones != latest { clones = latest }
-        reload()
-    }
-
-    /// Starts cloning `repo` into `parent` (nil: the projects folder) and puts the clone in the list at once; throws the host's words when it refuses.
-    /// A repository that is a project already (`alreadyProject`) is not a clone: nothing is listed, and `folder` of the answer is that project's.
-    @discardableResult public func startClone(_ repo: String, into parent: String?) async throws -> ProjectClone {
-        let started = try await host.cloneProject(repo, into: parent)
-        if started.state == .alreadyProject {
-            reload()
-            return started
-        }
-        clones = clones.filter { $0.id != started.id } + [started]
-        return started
-    }
-
-    /// Asks the host to make `<parent>/local/<name>` with `git init` and register it (origin `created`), then reads the file so the project is in `rows`; answers its
-    /// folder, or throws the host's words when it refuses (a folder that is already there, a name it does not take, a host that is older).
-    public func createProject(_ name: String, into parent: String?) async throws -> String {
-        let folder = try await host.newProject(name, into: parent)
-        reload()
-        return folder
-    }
-
-    /// Whether `path` is a project of the list or a folder that is already there: a new project cannot be made at it.
-    public func isTaken(_ path: String) -> Bool {
-        rows.contains { isSameFolder($0.path, path) } || FileManager.default.fileExists(atPath: path)
-    }
-
-    /// Forgets a failed clone: the host drops it and the row goes.
-    public func dismissClone(_ repo: String) async {
-        if let left = try? await host.dismissClone(repo) { clones = left }
     }
 
     /// Adds `folder` as a project, or says it already is one and writes nothing: a folder that is a clone of a repository that is a project already is that project
     /// (`projectOfClone`). nil when it could not be: `failure` says why (the folder is refused, or the host refused the file).
     @discardableResult public func add(folder: String) async -> ProjectAdd? {
-        if let refusal = folderRefusal(folder) {
-            failure = refusal
-            return nil
-        }
-        await settleRemote(of: folder)
-        if let existing = projectOfClone(at: folder) { return .existing(existing.path) }
-        if let refusal = clashRefusal(folder: folder, replacing: nil) {
+        guard let looked = await inspect(folder) else { return nil }
+        if let existing = projectOfClone(at: folder, repo: looked.repo) { return .existing(existing.path) }
+        if let refusal = clashRefusal(folder: folder, repo: looked.repo, replacing: nil) {
             failure = refusal
             return nil
         }
@@ -206,88 +200,93 @@ import Observation
         return reply.added == true ? .added(path) : .existing(path)
     }
 
-    /// The project, other than the one at `folder`, whose repository is the `origin` of `folder` (`sameRepository`): the folder is a second clone of it, and choosing the
+    /// What the host says of `folder` (`workspace`): the `owner/name` of its GitHub origin, or nil with `failure` saying why it cannot be a project: not an absolute path, inside Carrier's own folders
+    /// (`projectPlaceRefusal`, against the host's Carrier folder), a folder the host cannot read or does not have, or a worktree linked to another project.
+    private func inspect(_ folder: String) async -> (repo: String?, info: WorkspaceInfo)? {
+        if let refusal = projectPlaceRefusal(folder, carrierFolder: carrierFolder) {
+            failure = refusal.shown(bundle: bundle, locale: locale)
+            return nil
+        }
+        do {
+            let found = try await host.workspace(folder)
+            if found.linkedWorktree {
+                failure = linkedWorktreeRefusal.shown(bundle: bundle, locale: locale)
+                return nil
+            }
+            return (found.repo.map { "\($0.owner)/\($0.name)" }, found)
+        } catch {
+            failure = words(error)
+            return nil
+        }
+    }
+
+    /// The project, other than the one at `folder`, whose repository is `repo`, the `origin` of `folder` as the host read it: the folder is a second clone of it, and choosing the
     /// folder chooses that project (ADR 0063). nil for a folder with no GitHub origin and for one that is a project's own folder.
-    public func projectOfClone(at folder: String) -> ProjectRow? {
-        guard let origin = remote(folder) else { return nil }
-        return rows.first { isSameFolder($0.path, folder) == false && ($0.repo.map { sameRepository($0, origin) } ?? false) }
+    public func projectOfClone(at folder: String, repo: String?) -> ProjectRow? {
+        guard let repo else { return nil }
+        return rows.first { isSameSheetFolder($0.path, folder, home: home) == false && ($0.repo.map { sameRepository($0, repo) } ?? false) }
     }
 
-    /// Why `folder` cannot be a project: `projectFolderRefusal`, else a worktree directory that is another project's (`worktreeClashRefusal`), naming it.
-    /// `replacing` is the path of the project being pointed at `folder` (Locate…), which does not count as another. nil when it can; a file that does not
-    /// read is left to the write, which says why.
-    public func addRefusal(folder: String, replacing: String?) -> String? {
-        folderRefusal(folder) ?? clashRefusal(folder: folder, replacing: replacing)
+    /// Why `folder` (whose GitHub `owner/name` the host read as `repo`) has a worktree directory that is another project's, in words naming it. The project at `replacing` does not count
+    /// (Locate… points it at `folder`).
+    public func clashRefusal(folder: String, repo: String?, replacing: String?) -> String? {
+        let others = rows.filter { $0.path != replacing }
+        return worktreeClashRefusal(folder: folder, repo: repo, among: others, home: home)?.shown(bundle: bundle, locale: locale)
     }
 
-    /// Why `folder` is refused as a project whatever the other projects are (`projectFolderRefusal`), in words.
-    func folderRefusal(_ folder: String) -> String? {
-        projectFolderRefusal(folder, carrierFolder: file.folder)?.shown(bundle: bundle, locale: locale)
-    }
-
-    /// Why `folder`'s worktree directory is another project's, in words naming it; the project at `replacing` does not count.
-    public func clashRefusal(folder: String, replacing: String?) -> String? {
-        let others = projectRows((try? file.read()) ?? [], remote: remote).filter { $0.path != replacing }
-        return worktreeClashRefusal(folder: folder, repo: remote(folder), among: others)?.shown(bundle: bundle, locale: locale)
-    }
-
-    /// Points the project at `path` to `folder`, its new place, after the check for folders that cannot be projects; everything else of the entry stays and
+    /// Points the project at `path` to `folder`, its new place, after the checks of a folder that cannot be a project; everything else of the entry stays and
     /// so do the sessions that remember the old path. False when nothing was written: `failure` says why.
     @discardableResult public func locate(path: String, to folder: String) async -> Bool {
-        if let refusal = projectFolderRefusal(folder, carrierFolder: file.folder) {
-            failure = refusal.shown(bundle: bundle, locale: locale)
-            return false
-        }
-        if rows.contains(where: { $0.path != path && isSameFolder($0.path, folder) }) {
+        if rows.contains(where: { $0.path != path && isSameSheetFolder($0.path, folder, home: home) }) {
             failure = Copy.projectsFolderAlreadyProject(bundle: bundle, locale: locale)
             return false
         }
-        await settleRemote(of: folder)
-        if let refusal = addRefusal(folder: folder, replacing: path) {
+        guard let looked = await inspect(folder) else { return false }
+        if let refusal = clashRefusal(folder: folder, repo: looked.repo, replacing: path) {
             failure = refusal
             return false
         }
         return await send(.move(path: path, folder: folder)) != nil
     }
 
+    /// The folder browser of THIS model's host (not the one in use), opened at `start` or the host's home: how a folder of a host that is not this Mac is chosen, for Locate… of a project and for the sheet.
+    public func folderBrowser(starting start: String? = nil) -> FolderBrowserModel {
+        FolderBrowserModel(host: host, start: start.flatMap { $0.isEmpty ? nil : $0 } ?? (home.isEmpty ? "~" : home), home: home, projectsPath: projectsPath, bundle: bundle, locale: locale)
+    }
+
     /// Clears the last add failure (for example when a sheet is dismissed).
     public func clearFailure() { failure = nil }
 
-    /// Asks for `folder` as `projectsFolder` in `chat.json`; the host refuses a folder inside Carrier's own folders and the old path stays, with the reason in `projectsFolderProblem`.
+    /// Asks for `folder` as `projectsFolder` in `sessions.json`; the host refuses a folder inside Carrier's own folders and the old path stays, with the reason in `projectsFolderProblem`.
     public func changeProjectsFolder(to folder: String) async {
         do {
             _ = try await host.changeProjects(.setFolder(folder))
             projectsFolderProblem = nil
-            projectsPath = projectsFolder(chatJSON: (try? readChatConfig()) ?? nil, carrierFolder: file.folder, home: home)
+            if let said = try? await host.hostInfo() { info = said }
         } catch {
             projectsFolderProblem = Copy.projectsFolderStays(reason: words(error), folder: projectsPath, bundle: bundle, locale: locale)
         }
     }
 
-    /// Takes the project out of the list and, once the reply says it was removed, deletes its icon image copy (unless another project names it). The folder, the worktrees,
-    /// the sessions and `engine.json` are not touched: watching is the engine's file and removing a project never changes it.
+    /// Takes the project out of the list; the host deletes its icon image. The folder, the worktrees, the sessions and `engine.json` are not touched: watching is the engine's file and
+    /// removing a project never changes it.
     @discardableResult public func remove(path: String) async -> Bool {
-        let entries = (try? file.read()) ?? []
-        let image = entries.first { $0.path == path }?.iconImage
-        let others = entries.filter { $0.path != path }
-        guard await send(.remove(path: path))?.removed != nil else { return false }
-        if let image, others.contains(where: { $0.iconImage == image }) == false { imageStore.delete(image) }
-        return true
+        await send(.remove(path: path))?.removed != nil
     }
 
     /// Sets the project's name, or removes `name` when `raw` is empty or blank so it goes back to the folder's name.
     @discardableResult public func setName(_ raw: String, path: String) async -> Bool {
-        await send(.edit(path: path, key: "name", value: ConfigValue(normalizedProjectName(raw)))) != nil
+        await send(.update(path: path, name: FieldChange(normalizedProjectName(raw)))) != nil
     }
 
     /// Hides the project from the sheet New session opens, or shows it again; shown leaves `hidden` out of the entry. Nothing else changes.
     @discardableResult public func setHidden(_ hidden: Bool, path: String) async -> Bool {
-        await send(.edit(path: path, key: "hidden", value: hidden ? .flag(true) : .remove)) != nil
+        await send(.update(path: path, hidden: hidden)) != nil
     }
 
     /// Sets what a new session here starts with: a nil value is the same as everywhere and takes its key out, and `defaults` goes when none is left.
     @discardableResult public func setDefault(_ key: ProjectDefaultKey, _ value: String?, path: String) async -> Bool {
-        await send(.editDefaults(path: path, changes: [key.rawValue: ConfigValue(value)])) != nil
+        await send(.updateDefaults(path: path, changes: [key.rawValue: ConfigValue(value)])) != nil
     }
 
     /// Sets what a new session here starts with, as the picker of Settings > Sessions has it: the agent, its model and reasoning and its access, which
@@ -296,7 +295,7 @@ import Observation
         let named = start.agent.isEmpty == false
         func own(_ value: String) -> ConfigValue { ConfigValue(named && value.isEmpty == false ? value : nil) }
         let access = named ? start.access.filter { $0.value.isEmpty == false } : [:]
-        return await send(.editDefaults(path: path, changes: [
+        return await send(.updateDefaults(path: path, changes: [
             "agent": own(start.agent), "model": own(start.model), "effort": own(start.effort), "access": access.isEmpty ? .remove : .map(access),
         ])) != nil
     }
@@ -308,90 +307,45 @@ import Observation
 
     /// Pins or unpins the project; unpinned leaves `pinned` out of the entry.
     @discardableResult public func setPinned(_ pinned: Bool, path: String) async -> Bool {
-        await send(.edit(path: path, key: "pinned", value: pinned ? .flag(true) : .remove)) != nil
+        await send(.update(path: path, pinned: pinned)) != nil
     }
 
     /// Adds a tag (trimmed, lower case, no repeats, blank ignored) to the project's entry.
     @discardableResult public func addTag(_ raw: String, path: String) async -> Bool {
-        await send(.editTags(path: path, add: [raw], remove: [])) != nil
+        await send(.updateTags(path: path, add: [raw], remove: [])) != nil
     }
 
     /// Removes `tag` from the project's entry.
     @discardableResult public func removeTag(_ tag: String, path: String) async -> Bool {
-        await send(.editTags(path: path, add: [], remove: [tag])) != nil
-    }
-
-    /// Sets or clears the project's icon colour, clearing any image and deleting its copy while keeping every other key.
-    @discardableResult public func setIconColor(_ color: ProjectColor?, path: String) async -> Bool {
-        await editIconClearingImage(path: path, changes: ["color": ConfigValue(color?.rawValue)])
-    }
-
-    /// Sets or clears the project's icon mark, clearing any image and deleting its copy while keeping every other key.
-    @discardableResult public func setIconMark(_ mark: AppIcon?, path: String) async -> Bool {
-        await editIconClearingImage(path: path, changes: ["mark": ConfigValue(mark?.rawValue)])
-    }
-
-    /// Clears the project's icon colour, mark and image, deleting any copied image file while keeping every other key of the entry.
-    @discardableResult public func resetIcon(path: String) async -> Bool {
-        await editIconClearingImage(path: path, changes: ["color": .remove, "mark": .remove])
-    }
-
-    /// Copies and reduces the image at `sourceURL` into `project-icons`, points `icon.image` at it, and deletes any previous copy.
-    @discardableResult public func setIconImage(from sourceURL: URL, path: String) async -> Bool {
-        await saveIconImage(path: path) { try $0.save(from: sourceURL) }
-    }
-
-    /// Scales and saves `image` into `project-icons`, points `icon.image` at it, and deletes any previous copy.
-    @discardableResult public func setIconImage(cgImage image: CGImage, path: String) async -> Bool {
-        await saveIconImage(path: path) { try $0.save(cgImage: image) }
-    }
-
-    /// The copy of an icon image goes only when the reply says the change was saved, and only when no other project names it.
-    private func editIconClearingImage(path: String, changes: [String: ConfigValue]) async -> Bool {
-        let entries = (try? file.read()) ?? []
-        let previousImage = entries.first { $0.path == path }?.iconImage
-        guard await send(.editIcon(path: path, changes: changes.merging(["image": .remove]) { $1 })) != nil else { return false }
-        if let previousImage, entries.contains(where: { $0.path != path && $0.iconImage == previousImage }) == false { imageStore.delete(previousImage) }
-        return true
-    }
-
-    private func saveIconImage(path: String, save: (ProjectIconStore) throws -> String) async -> Bool {
-        let entries = (try? file.read()) ?? []
-        let previous = entries.first { $0.path == path }?.iconImage
-        let name: String
-        do { name = try save(imageStore) } catch {
-            failure = (error as? ProjectIconStoreError)?.words(bundle: bundle, locale: locale) ?? Copy.projectsImageNotSaved(reason: error.localizedDescription, bundle: bundle, locale: locale)
-            return false
-        }
-        guard await send(.editIcon(path: path, changes: ["image": .text(name)])) != nil else {
-            imageStore.delete(name)
-            return false
-        }
-        if let previous, previous != name, entries.contains(where: { $0.path != path && $0.iconImage == previous }) == false { imageStore.delete(previous) }
-        return true
+        await send(.updateTags(path: path, add: [], remove: [tag])) != nil
     }
 
     /// Asks for `actions` on the project at `path` and reloads the list; false without asking when any action is invalid, and when the host refuses.
     @discardableResult public func saveActions(path: String, actions: [ProjectAction]) async -> Bool {
         guard actions.allSatisfy({ projectActionProblems($0).isEmpty }) else { return false }
-        return await send(.setActions(path: path, actions: actions)) != nil
+        return await send(.updateActions(path: path, actions: actions)) != nil
     }
 
-    /// Sends the change and waits for the reply; reads the file again after it. nil when it was refused or could not be sent: `failure` says why, and the file stands as it was.
-    private func send(_ change: ProjectsChange) async -> ProjectsChanged? {
+    /// Sends the change and waits for the reply; reads the projects again after it. nil when it was refused or could not be sent: `failure` says why, and the file stands as it was.
+    func send(_ change: ProjectsChange) async -> ProjectsChanged? {
+        await perform { try await host.changeProjects(change) }
+    }
+
+    /// Runs a request of the host that changes a project and reads the projects again after it, whatever came of it; nil when it failed: `failure` says why.
+    func perform<Reply>(_ request: () async throws -> Reply) async -> Reply? {
         do {
-            let reply = try await host.changeProjects(change)
+            let reply = try await request()
             failure = nil
-            reload()
+            await refresh()
             return reply
         } catch {
             failure = words(error)
-            reload()
+            await refresh()
             return nil
         }
     }
 
-    private func words(_ error: Error) -> String {
+    func words(_ error: Error) -> String {
         if case ControlError.remote(let refusal) = error { return refusal.shown(bundle: bundle, locale: locale) }
         return Copy.projectsCannotChange(reason: ConversationModel.words(error), bundle: bundle, locale: locale)
     }

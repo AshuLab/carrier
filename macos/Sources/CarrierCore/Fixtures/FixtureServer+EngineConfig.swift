@@ -1,6 +1,6 @@
 import Foundation
 
-// `setWatchedRepos` and `editBehavior` as the real chat host answers them on its socket (src/chat/engine-requests.ts) and, below, the role requests as it does (src/config/engine-edit.ts), against the fixture home's `engine.json`: the file is read again, the change applied to its raw
+// `setWatchedRepos` and `editBehavior` as the real sessions service answers them on its socket (src/sessions/engine-requests.ts) and, below, the role requests as it does (src/config/engine-edit.ts), against the fixture home's `engine.json`: the file is read again, the change applied to its raw
 // JSON (every other key and every other repo's fields stay), checked with the words and kinds Node gives, and written only when all hold. The reply is `engine: "applied"`, or `"notRunning"` when the fixture's engine is off (`engineRunning`): there is no engine to
 // run on the file. A change that would make the whole file invalid in a way only the engine's full schema sees is not refused here. This is the only Swift code that writes an `engine.json`.
 
@@ -29,7 +29,7 @@ extension FixtureServer {
             saved["repos"] = repos
         case "editBehavior":
             guard let changes = request["changes"] as? [String: Any] else { return nil }
-            var config = EngineConfig(json: current)
+            var config = EngineConfig(file: Self.engineSettings(file))
             let limits = changes["limits"] as? [String: Any] ?? [:]
             config.pollIntervalMinutes = (changes["pollIntervalMinutes"] as? Double) ?? config.pollIntervalMinutes
             config.logLevel = (changes["logLevel"] as? String) ?? config.logLevel
@@ -76,15 +76,15 @@ extension FixtureServer {
     }
 }
 
-// `editRole`, `editRepoRole`, `editPersona`, `editFailover`, `setLeadReviewer` and `setOrchestratorProfile` (answered on the chat socket, as the host does) and the extra reviewers' requests (`FixtureServer+ExtraReviewers.swift`, answered on the chat socket too): the fixture makes the checks Node's `config/role-edit.ts` makes (with its words)
+// `editRole`, `editRepoRole`, `editPersona`, `editFailover`, `setLeadReviewer` and `setOrchestratorProfile` (answered on the sessions socket, as the host does) and the extra reviewers' requests (`FixtureServer+ExtraReviewers.swift`, answered on the sessions socket too): the fixture makes the checks Node's `config/role-edit.ts` makes (with its words)
 // against the fixture home's `engine.json`, `providers.json` and `agent-forge.json`. What Node refuses is refused with the same words; the code is `config.problem` with a key path
 // of `(engine.json)`, the exact path and kind being the real engine's. The reply says `notRunning` when the fixture's engine is off.
 
 extension FixtureServer {
     func engineRolesReply(_ id: Int, _ request: [String: Any]) -> Data? {
         let url = URL(fileURLWithPath: CarrierPlaces(folder: home).engineConfig)
-        let accounts = declaredAccounts(providersJSON: try? Data(contentsOf: URL(fileURLWithPath: CarrierPlaces(folder: home).providers)))
-        let bots = forgeBots(registry: try? Data(contentsOf: URL(fileURLWithPath: home + "/agent-forge.json"))).names
+        let accounts = declaredAccountNames
+        let bots = forgeBotNames
         let role = (request["role"] as? String).flatMap(AgentRole.init(rawValue:))
         // `editRole`, `editPersona` and `editFailover` point at an extra reviewer as `{"extraReviewer": key}`
         let extra = (request["role"] as? [String: Any])?["extraReviewer"] as? String
@@ -176,7 +176,7 @@ extension FixtureServer {
                 }
             }
         case "editSkills":
-            guard announcesSkills, let stages = request["skills"] as? [String: Any] else { return nil }
+            guard let stages = request["skills"] as? [String: Any] else { return nil }
             if let extra {
                 refusal = edit { Self.applySkills(stages, slot: .extra(key: extra), called: "An extra reviewer", to: &$0) }
             } else {
@@ -272,5 +272,57 @@ extension FixtureServer {
             failover["roles"] = roles.isEmpty ? nil : roles
             file["failover"] = failover.isEmpty ? nil : failover
         }
+    }
+}
+
+// `getEngineSetup` and `createEngineConfig` (Fleet's setup, ADR 0088) as the host answers them (src/sessions/engine-requests.ts, src/config/engine-create.ts): the login of the fixture's person and two bots of the scratch registry, and the file made from the setup's choices
+// with the checks the host makes (the file is not there, each account is one of `providers.json`, each repo is a project of the fixture home) and the model each harness starts on. It is the only place that makes an `engine.json` from nothing, and the engine stays off: there was none to run on it.
+
+/// The `gh` login `getEngineSetup` answers.
+public let fixtureGhLogin = "diegog"
+
+extension FixtureServer {
+    func getEngineSetup(_ id: Int) -> Data {
+        let (agents, registry) = forgeRegistry()
+        return Self.answer(id, ["login": fixtureGhLogin, "forge": ["installed": true, "registry": registry, "agents": Array(agents.prefix(2))] as [String: Any]])
+    }
+
+    func createEngineConfig(_ id: Int, _ request: [String: Any]) -> Data {
+        let url = URL(fileURLWithPath: CarrierPlaces(folder: home).engineConfig)
+        func refusal(_ path: String, _ problem: String, _ words: String) -> Data { Self.refused(id, "config.problem", words, ["path": .string(path), "problem": .string(problem)]) }
+        guard let author = request["author"] as? [String: Any], let reviewer = request["reviewer"] as? [String: Any], let repos = request["repos"] as? [String], repos.count <= 500, request["leadReviewer"] == nil || request["leadReviewer"] is [String: Any]
+        else { return Self.refused(id, "request.invalid", "invalid request") }
+        guard FileManager.default.fileExists(atPath: url.path) == false else { return refusal("(file)", "alreadySetUp", "\(url.path) is already there, so nothing was written") }
+        let accounts = (fileObject(CarrierPlaces(folder: home).providers)?["providers"] as? [String: [String: Any]]) ?? [:]
+        let projectRepos = Set((projectsListing()?.projects ?? []).compactMap { ($0["repo"] as? String)?.lowercased() })
+        for (index, name) in repos.enumerated() {
+            if let problem = repoProblem(name, joining: Array(repos[..<index])) {
+                return refusal("repos[\(index)]", isRepoName(name) == false ? "notARepo" : "alreadyWatched", problem)
+            }
+            if projectRepos.contains(name.lowercased()) == false { return refusal("repos[\(index)]", "notAProject", "\(name) is not a project: add it as a project, then turn on its Carrier switch") }
+        }
+        var profiles: [String: Any] = [:]
+        var agents: [String: Any] = [:]
+        for (slot, wire) in [("author", author), ("reviewer", reviewer), ("leadReviewer", request["leadReviewer"] as? [String: Any])] {
+            guard let wire else { continue }
+            guard let identity = wire["identity"] as? [String: Any], let provider = wire["provider"] as? String else { return Self.refused(id, "request.invalid", "invalid request") }
+            guard let account = accounts[provider] else { return refusal("agents.\(slot).provider", "invalid", "\(provider) is not an account of providers.json, so nothing was written") }
+            let (model, effort): (String?, String?) = switch account["harness"] as? String {
+            case "claude": ("claude-sonnet-5-5", "high")
+            case "codex": ("gpt-5", "high")
+            default: (nil, nil)
+            }
+            guard let model else { return refusal("agents.\(slot).model", "empty", "\(provider) has no model to start from, so nothing was written") }
+            let profile = identity["kind"] as? String == "gh" ? "gh" : identity["agent"] as? String ?? ""
+            profiles[profile] = identity
+            var entry: [String: Any] = ["profile": profile, "provider": provider, "model": model]
+            entry["effort"] = effort
+            agents[slot] = entry
+        }
+        let file: [String: Any] = ["repos": repos.map { ["name": $0] }, "profiles": profiles, "orchestratorProfile": (agents["author"] as? [String: Any])?["profile"] ?? "gh", "agents": agents]
+        guard let data = try? JSONSerialization.data(withJSONObject: file, options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]), (try? data.write(to: url, options: .atomic)) != nil else {
+            return Self.refused(id, "request.internal", "internal error")
+        }
+        return Self.answer(id, ["saved": file, "engine": "notRunning"])
     }
 }

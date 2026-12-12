@@ -32,7 +32,7 @@ test('status is a command that takes no arguments', () => {
 });
 
 test('the usage names every command and every init flag', () => {
-  for (const word of ['carrier init', 'carrier doctor', 'carrier schema', 'carrier start', 'carrier status', 'stop', 'pause', 'resume', 'check', 'carrier chat ', 'carrier chat-host', 'carrier config', '--repo', '--out', '--yes', '--config', '--json']) expect(usage()).toContain(word);
+  for (const word of ['carrier init', 'carrier doctor', 'carrier schema', 'carrier start', 'carrier status', 'stop', 'pause', 'resume', 'check', 'carrier chat ', 'carrier sessions-host', 'carrier config', '--repo', '--out', '--yes', '--config', '--json']) expect(usage()).toContain(word);
 });
 
 test('stop, pause, resume and check are commands that take no argument', () => {
@@ -109,7 +109,7 @@ test('the usage names restart and its flags', () => {
   expect(usage()).toContain('--author <option>');
 });
 
-test('chat takes --list or --stop, and chat-host nothing', () => {
+test('chat takes --list or --stop, and sessions-host nothing', () => {
   expect(parseCli(['chat', '--list'])).toMatchObject({ ok: true, command: 'chat', flags: { list: true } });
   expect(parseCli(['chat', '--stop'])).toMatchObject({ ok: true, command: 'chat', flags: { stop: true } });
   expect(parseCli(['chat', '--workspace', '/w', '--agent', 'codex'])).toMatchObject({ ok: true, command: 'chat', flags: { workspace: '/w', agent: 'codex' } });
@@ -118,7 +118,7 @@ test('chat takes --list or --stop, and chat-host nothing', () => {
   expect(parseCli(['chat', '--archive', 'a'])).toMatchObject({ ok: true, flags: { archive: 'a' } });
   expect(parseCli(['chat', '--unarchive', 'a'])).toMatchObject({ ok: true, flags: { unarchive: 'a' } });
   expect(parseCli(['chat', '--delete', 'a'])).toMatchObject({ ok: true, flags: { delete: 'a' } });
-  expect(parseCli(['chat-host'])).toMatchObject({ ok: true, command: 'chat-host' });
+  expect(parseCli(['sessions-host'])).toMatchObject({ ok: true, command: 'sessions-host' });
 });
 
 test('usage takes --json, --refresh, --days, --provider and --source, and the help lists it', () => {
@@ -178,4 +178,14 @@ test('the usage shows the role flags as one pattern, not one line per role and f
   for (const spelled of ['--author-profile', '--reviewer-effort', '--lead-reviewer-provider', '--author-failover']) expect(text).not.toContain(spelled);
   expect(text).toContain('claude for the author and codex for the reviewer when both exist');
   expect(text).not.toContain('one claude option runs both roles');
+});
+
+test('carrier server takes start, stop, status, install, uninstall and logs, and nothing else', () => {
+  for (const action of ['start', 'stop', 'status', 'install', 'uninstall', 'logs']) expect(parseCli(['server', action])).toMatchObject({ ok: true, command: 'server', action });
+  expect(parseCli(['server', 'start', '--listen', '100.64.0.1:47770'])).toMatchObject({ ok: true, action: 'start', flags: { listen: '100.64.0.1:47770' } });
+  expect(parseCli(['server', '--listen', '127.0.0.1:1'])).toMatchObject({ ok: true, command: 'server' });
+  expect(parseCli(['server', 'install', '--listen', 'tailscale'])).toMatchObject({ ok: true, action: 'install', flags: { listen: 'tailscale' } });
+  expect(parseCli(['server', 'logs', '-n', '20', '-f'])).toMatchObject({ ok: true, action: 'logs', flags: { lines: '20', follow: true } });
+  expect(parseCli(['server'])).not.toHaveProperty('action');
+  expect(parseCli(['server', 'restart'])).toMatchObject({ ok: false });
 });

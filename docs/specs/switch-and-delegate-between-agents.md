@@ -12,9 +12,9 @@ They also cannot use another provider's agent from the session they are in.
 A second opinion, two tries of the same task on two models, or a topic kept apart from the conversation all mean leaving the session and starting another.
 
 The owner uses Claude and Codex, on more than one account, and wants all of these cheap: continue after a quota runs out, plan with one agent and build with another, try the one that suits a task, ask another provider for a second opinion, and split a topic off.
-[chat-host](chat-host.md) left switching provider mid-session out of its first epic, deferred and not refused.
+[sessions-host](sessions-service.md) left switching provider mid-session out of its first epic, deferred and not refused.
 
-This spec is the support of the chat host and nothing of the screens.
+This spec is the support of the sessions service and nothing of the screens.
 We know it is solved when the host can switch a session to another configured agent and the next message goes on with that agent knowing what came before; when it tells a usage limit apart, naming the agent and the reset time, so that any client can offer another agent; and when a session's agent, asked by the person, can start two child sessions on two models and a client can read their state and result.
 The screens that show all of this are another piece of work, and the host leaves the data ready for them.
 
@@ -28,13 +28,13 @@ The decisions and the alternatives that lost are in [0032](../adr/sessions/0032-
 **Agent switch.**
 A client asks the host to switch a session to another configured agent, between turns only, and any configured agent will do, including another account of the same harness.
 The session keeps its transcript, folder and worktree and starts a new native conversation with the new agent, always, also when it returns to one it used before.
-The new conversation carries a handoff in the instructions it opens with, and not in front of the person's first message: the person's first message, the newest messages up to 16,000 bytes counted on the whole text, the ids of what was left out and a pointer to a `history` tool in the chat MCP that reads the rest.
+The new conversation carries a handoff in the instructions it opens with, and not in front of the person's first message: the person's first message, the newest messages up to 16,000 bytes counted on the whole text, the ids of what was left out and a pointer to a `history` tool in the sessions MCP that reads the rest.
 A handoff in front of a command or a skill made Claude's model run it itself instead of the harness expanding it, and in the instructions it cost no extra turn and the command ran as a command.
 Handed to a new Claude conversation it answered 6 of 6 questions about the earlier one, 3 of them only through `history`, and 0 of 6 without it.
 The handoff is a selection and not an agent-written summary, because asking the old agent to summarize spends a turn on the account that may be out of quota.
 Reasoning, tool state and attachments do not carry over, and a notice in the transcript says that the agent changed.
 Each turn records the harness, the agent and the native conversation that ran it, because the usage history would otherwise put the earlier turns on the new harness and count the old conversation twice.
-The new conversation opens at the switch, the old one closes only after the new one opened with the chat MCP, and a switch is refused, leaving the session as it was, when the new conversation could not get the MCP or could not open.
+The new conversation opens at the switch, the old one closes only after the new one opened with the sessions MCP, and a switch is refused, leaving the session as it was, when the new conversation could not get the MCP or could not open.
 The handoff is given again whenever that conversation is opened or resumed: Claude's SDK records the first system prompt and ignores a later one, which makes it harmless, and where it does not record it the handoff is what carries it.
 A switch holds the session against a message or a resume that comes in meanwhile.
 An agent whose configured model the harness does not list is refused at the switch, because both harnesses accept an unknown model when they open and fail only on the first turn.
@@ -49,7 +49,7 @@ On Claude the reset time is the timestamp of the rate-limit event when the turn 
 On Codex the adapter asks `account/rateLimits/read` for it as soon as the limit arrives, and falls back to the error's text when that fails; the text has a curly apostrophe, which a match on it must take into account.
 
 **Delegation.**
-In a session the person says what they want, such as two agents on two models, and the agent turns it into calls of the chat MCP.
+In a session the person says what they want, such as two agents on two models, and the agent turns it into calls of the sessions MCP.
 Saying so is the request: `delegate_start` asks the person nothing, in any mode, and it is offered to every session that has no parent and whose harness is new enough.
 A child is a real session hanging from its parent: its own agent and options, the parent's folder, not in the list of sessions, archived and deleted with the parent.
 It runs one task and takes no message from the person, and the host refuses one sent to it; a client can read its events as they come, the person can answer its approvals and questions, and to correct it they delegate again.
@@ -73,7 +73,7 @@ A child belongs to the parent session and not to the agent that holds it, so the
 The list of sessions leaves children out, and the clock that archives and deletes sessions ages a parent and its children as one.
 
 **What the agents get.**
-Four tools under the existing `carrier-chat` server, which already names them as `mcp__carrier-chat__<tool>`, so none needs a prefix of its own.
+Four tools under the existing `carrier-sessions` server, which names them as `mcp__carrier-sessions__<tool>`, so none needs a prefix of its own.
 
 | Tool | What it does | Access |
 | --- | --- | --- |
@@ -124,7 +124,7 @@ No config key is added: the 16,000 bytes, the four children and the 45 seconds a
 **Data.**
 `sessions` gets a nullable `parentSessionId` that references `sessions.id` and a nullable `delegationRequestId`, with a unique index on the two together, so that a retried `delegate_start` returns the same child and the memory of it survives a restart of the host.
 `chat_turns` gets nullable `harness`, `agent` and `nativeId`, and the migration fills them for the rows that exist from the session row, so that the code reads the columns and keeps no fallback; the usage history joins on the turn's own values.
-All of it is in `src/chat/schema.ts`, and the migration is generated with `pnpm db:generate` and has the backfill written into it as SQL, because the generated one does not fill the new columns.
+All of it is in `src/sessions/schema.ts`, and the migration is generated with `pnpm db:generate` and has the backfill written into it as SQL, because the generated one does not fill the new columns.
 `summary` leaves `delegationRequestId` out.
 The usage history builds the pairs of harness and native conversation that match a session to the CLIs' own files from the turns and not from the session's current `nativeId`, which a switch replaces.
 
@@ -140,7 +140,7 @@ type ChildState = 'working' | 'needs_approval' | 'done' | 'error' | 'usage_limit
 type ChildReport = { childId: string; agent: string; state: ChildState; message?: string; waitingFor?: { tool: string; arg?: string }[] };
 ```
 
-`boundEvent` in `src/chat/transcript.ts` keeps only `text` for an `error` today, so it has to keep `reason`, `resetsAt` and `resetText` (the last one cut like the rest), or a usage limit is lost when it is stored.
+`boundEvent` in `src/sessions/transcript.ts` keeps only `text` for an `error` today, so it has to keep `reason`, `resetsAt` and `resetText` (the last one cut like the rest), or a usage limit is lost when it is stored.
 `switched` names the agents as the config does.
 `resetsAt` is a number in milliseconds and `resetText` is the provider's own words, and an event has one, the other or neither.
 
@@ -178,22 +178,22 @@ A switch marks the session as switching, a marker of its own and not the delete'
 **Who may delegate.**
 The token gets `act` when its session has no parent, and the delegation tools are listed and callable only while the session's current options are on the scale, in any mode, and the harness is new enough; the Codex adapter exposes the app-server's version for this, and 0.122.0 is the floor.
 The options are checked when the tools are listed and again when one is called, because the person can change the mode during the session and the agent lists the tools only when it starts; the check on the call is the one that holds, and a call that is not offered fails with words that say why.
-The adapters are told by name which tools of the chat MCP there are, when the conversation opens, and the Codex adapter exposes the version of its app-server.
+The adapters are told by name which tools of the sessions MCP there are, when the conversation opens, and the Codex adapter exposes the version of its app-server.
 `agents` says the same reason for the caller.
 The child's folder is the parent's, recorded as a plain folder, and a child is counted as running while it works or waits for an approval, so a fifth `delegate_start` is refused with words while four are.
 The slot and the request id are reserved before the conversation opens: the child's row is inserted first, counts toward the four and is deleted if the open fails, and a repeated request id returns the existing child whatever the other arguments, checked before the cap, so that a retry with four running gets its child back.
 The parent's existence is checked again once the child's conversation has opened, as `resume` does.
 
 **Approvals.**
-This is what [0036](../adr/sessions/0036-a-session-delegates-in-every-mode-and-a-child-runs-at-its-parents-permission-level.md) changed: no tool of the chat MCP asks the person, `delegate_start` included.
-On Claude `allowedTools` lists each tool of the chat MCP by name and not the wildcard, and in `plan`, which asks for every tool of a server whatever `allowedTools` says, the adapter's `canUseTool` allows the chat MCP's tools.
+This is what [0036](../adr/sessions/0036-a-session-delegates-in-every-mode-and-a-child-runs-at-its-parents-permission-level.md) changed: no tool of the sessions MCP asks the person, `delegate_start` included.
+On Claude `allowedTools` lists each tool of the sessions MCP by name and not the wildcard, and in `plan`, which asks for every tool of a server whatever `allowedTools` says, the adapter's `canUseTool` allows the sessions MCP's tools.
 On Codex the server's default is `auto` and each tool is `approve`, so no elicitation reaches the person.
 The host cannot prove that the person asked: the token of a Claude conversation sits in the environment of its process, so an agent that is allowed to run a shell command could post `delegate_start` itself, as it could start `claude` or `codex` itself.
 The tool's description tells the agent to delegate only when the person asked, which is advice and not a check, and the spec accepts that and adds no proof to the MCP.
 The approvals of a child that runs at a level that asks are its own, and they reach the person as before.
 
 **`delegate_start` and `delegate_wait`.**
-`delegate_start` takes `agent`, `task` of up to `chatCaps.message` characters, an optional `model` and an optional `requestId`; it opens the child, sends it the task as its first message and answers with its id as soon as that is done, and it fails with words when the agent is not configured, not found or signed out, when the model is not one it lists, when four children are running or when the session's options are off the scale.
+`delegate_start` takes `agent`, `task` of up to `chatCaps.message` characters, an optional `model` and an optional `requestId`; it opens the child, sends it the task as its first message and answers with its id as soon as that is done, and it fails with words when the agent is not configured or not found (a signed-out agent starts and fails with its own error), when the model is not one it lists, when four children are running or when the session's options are off the scale.
 `delegate_wait` takes between one and four child ids of the caller and a timeout that defaults to 30 seconds and is at most 45, and answers as soon as no child is working, counting a child that waits for an approval as stopped, or when the time ends.
 A child is `needs_approval` while its session waits for an approval, and then `waitingFor` lists up to four of them, each the tool and its command as the host stored it (redacted) cut to 500 characters, so the parent can tell the person what is held; when it is idle it is `usage_limit` if its last error says so, `error` for another error, `interrupted` after an interrupt and `done` otherwise, with its last assistant message cut to 4,000 characters.
 A child whose last turn never ended, because it was closed or its process died in the middle, is `interrupted`.
@@ -211,11 +211,11 @@ The new fields of a session and of an event are decoded by the Swift types witho
 The terminal client gets `/agent <name>` in `carrier chat`, which checks that the host announces `switchAgent` first, and `docs/cli.md` says it.
 
 **Docs.**
-`src/chat/AGENTS.md` lists the new files and what each does, `src/usage/AGENTS.md` and [usage-and-limits](usage-and-limits.md) say that the history reads each turn's own harness and conversation, the `--fixture` paragraph of `macos/README.md` says what the fixture server answers, the specs index notes that the exclusion of a tool that sees another session in [chat-mcp-engine](chat-mcp-engine.md) is lifted here in part, and `CHANGELOG.md` says what a person gets.
+`src/sessions/AGENTS.md` lists the new files and what each does, `src/usage/AGENTS.md` and [usage-and-limits](usage-and-limits.md) say that the history reads each turn's own harness and conversation, the `--fixture` paragraph of `macos/README.md` says what the fixture server answers, the specs index notes that the exclusion of a tool that sees another session in [sessions-mcp-engine](sessions-mcp-engine.md) is lifted here in part, and `CHANGELOG.md` says what a person gets.
 
 **Testing seams.**
-The broadest seam for what a session does is `src/chat/sessions.test.ts`, with `FakeChatRunner`, `FakeClock`, `FakeGit` and a temporary SQLite, and `FakeChatRunner` records the `instructions` and the `options` it was opened with and learns to fail the nth open, which the refusals of a switch need.
-The MCP tools and the listing of tools are tested through the real server and registry of `src/chat/mcp.test.ts` with a fake `McpSessions`, the adapters through the replays of `claude.test.ts` and `codex.test.ts` with their fake transports, and the socket through `src/chat/server.test.ts`; a message or a resume that comes in during a switch is tested through `createSessions` itself, whose calls interleave, because a socket serializes the requests of one connection.
+The broadest seam for what a session does is `src/sessions/sessions.test.ts`, with `FakeChatRunner`, `FakeClock`, `FakeGit` and a temporary SQLite, and `FakeChatRunner` records the `instructions` and the `options` it was opened with and learns to fail the nth open, which the refusals of a switch need.
+The MCP tools and the listing of tools are tested through the real server and registry of `src/sessions/mcp.test.ts` with a fake `McpSessions`, the adapters through the replays of `claude.test.ts` and `codex.test.ts` with their fake transports, and the socket through `src/sessions/server.test.ts`; a message or a resume that comes in during a switch is tested through `createSessions` itself, whose calls interleave, because a socket serializes the requests of one connection.
 
 | Story | Where it is tested |
 | --- | --- |
@@ -227,7 +227,7 @@ The MCP tools and the listing of tools are tested through the real server and re
 | 6 | `mcp.test.ts` for `history`: paging, both views, an item in parts, no reasoning, and the relations that are allowed and refused. |
 | 7 | `src/usage/history.test.ts` for a switched session; `db.test.ts` for the migration filling the new columns. |
 | 8 | `src/terminal/cli/commands/chat.test.ts`. |
-| 9 | `server.test.ts` (the hello lists), `replies.test.ts` (the golden reply), `capabilities-contract.test.ts`, and the Swift `ContractTests`, `ChatHostTests`, `RepliesTests` and `FixtureServerTests`. |
+| 9 | `server.test.ts` (the hello lists), `replies.test.ts` (the golden reply), `capabilities-contract.test.ts`, and the Swift `ContractTests`, `SessionsHostTests`, `RepliesTests` and `FixtureServerTests`. |
 | 10 | `mcp.test.ts` for `agents`, and a unit test of the scale. |
 | 11 | `sessions.test.ts` for the child that starts, the request id that returns the same one, each refusal and the mode checked again on the call; `mcp.test.ts` for the listing; `claude.test.ts` and `codex.test.ts` for what each adapter hands the harness so that `delegate_start` asks no one; the gated integration tests for a real run. |
 | 12 | `sessions.test.ts` and `mcp.test.ts` with `FakeClock`, for each state and for the timeout. |
@@ -246,7 +246,7 @@ Choosing the agent on every message, and queueing a switch while the agent is wo
 A worktree of its own for a child, and a way to merge it back.
 Raising the level of a child after it started.
 Waking a parent when a child ends, a `delegate_send` or a `delegate_cancel` tool, and a child that delegates.
-Antigravity as a chat agent was out of scope when this was written; the chat offers it now (`src/chat/agy.ts`), with no delegation to it or from it.
+Antigravity as a chat agent was out of scope when this was written; the chat offers it now (`src/sessions/agy.ts`), with no delegation to it or from it.
 Connecting a session to an epic, which [0012](../adr/sessions/0012-sessions-and-epics-are-two-separate-worlds.md) keeps apart.
 Every screen of the app: the agent picker, the message about a limit, the cards and avatars of children, what opening a child shows, the indicator on a parent's row, notifications and the marks of the providers.
 The host leaves the data for them, and they are another brief.

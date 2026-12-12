@@ -7,16 +7,26 @@ import CarrierCore
 enum AppNotifications {
     static let hub = NotificationHub(
         centre: SystemNotificationCentre.shared, policy: .preferences(),
-        setBadge: { NSApp.dockTile.badgeLabel = $0 > 0 ? "\($0)" : nil })
+        setBadge: { NSApp.dockTile.badgeLabel = dockBadgeLabel(count: $0, devBuild: isDevBuild) },
+        // the reminders due at once of a host that came back with many waiting are said once
+        grouping: { chat.grouped($0) })
 
     /// The engine's snapshots: epics, problems and a stop nobody asked for.
     static let engine = EngineNotificationSource()
-    /// The chat host's session list.
-    static let chat = ChatNotificationSource()
+    /// The sessions of every host (docs/adr/server/0078), a muted host saying nothing.
+    static let chat = ChatNotificationSource(muted: { AppPreferences().mutedHostIds })
     /// What the programs in the terminals ask to tell (OSC 9 and OSC 777).
     static let terminal = TerminalNotificationSource()
 
     static func react(to state: ConnectionState) { hub.feed(engine, state) }
-    static func react(toSessions rows: [SessionRow]) { hub.feed(chat, rows) }
+    /// One host's sessions as they changed, with how every host stands now; the count of what needs a person goes to the menu bar icon's dot.
+    static func react(toSessions change: HostSessions, hosts: [HostLabel]) { feedSessions(ChatUpdate(change: change, hosts: hosts)) }
+    /// A switch or a host's mute changed: the Dock badge and the icon's dot count again.
+    static func refreshSessions() { feedSessions(ChatUpdate(hosts: chat.labels)) }
     static func react(toTerminal notice: TerminalNoticeInput) { hub.feed(terminal, notice) }
+
+    private static func feedSessions(_ update: ChatUpdate) {
+        hub.feed(chat, update)
+        IconController.shared?.setSessionsWaiting(chat.sessionsWaiting)
+    }
 }

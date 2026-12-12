@@ -309,7 +309,7 @@ private final class UpdateBox {
 }
 
 @Test func thePollerSaysWhatTheHelloListedOnlyWhenItChanges() throws {
-    var told: [Set<ControlClient.Capability>] = []
+    var told: [Set<Capability>] = []
     let poller = EpicPoller(onCapabilities: { told.append($0) }, onUpdate: { _, _ in })
     for capabilities in [["epic"], ["epic"], ["epic", "resumeEpic"]] {
         let engine = FixtureEngine(capabilities: capabilities)

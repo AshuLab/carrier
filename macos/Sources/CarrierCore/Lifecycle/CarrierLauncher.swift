@@ -1,12 +1,17 @@
 import Foundation
 
-// Starting Carrier (or the chat host) from the app, on `ProcessRunner`: the spawn, the wait for the socket or the exit, the retry when a tool
+// Starting Carrier (or the sessions service) from the app, on `ProcessRunner`: the spawn, the wait for the socket or the exit, the retry when a tool
 // was not found, and the log's tail. The decisions it makes are the functions of `StartCarrier.swift`.
 
 /// What to tell the person when a start did not come up: the reason and the end of the start log.
 public struct LaunchFailure: Equatable {
     public let reason: String
     public let tail: String
+
+    public init(reason: String, tail: String) {
+        self.reason = reason
+        self.tail = tail
+    }
 }
 
 /// How a start that failed for a tool the PATH lacks is tried again: the settings now, the command they make, and where the new settings are kept.
@@ -50,6 +55,7 @@ public struct CarrierLauncher {
     /// One spawn and its wait; `exited` is whether the process ended, as against not opening its socket in time.
     private func attempt(_ command: StartCommand, name: String, bundle: Bundle?, locale: Locale) async -> (failure: LaunchFailure, exited: Bool)? {
         let log = URL(fileURLWithPath: command.logPath)
+        if let tooOld = await nodeTooOld(command, bundle: bundle, locale: locale) { return (LaunchFailure(reason: tooOld, tail: ""), false) }
         do {
             try prepareLogFolder(command)
             let process = try runner.spawnDetached(
@@ -68,6 +74,15 @@ public struct CarrierLauncher {
             FileHandle.standardError.write(Data("carrier: \(name) start failed: \(error)\n".utf8))
             return (LaunchFailure(reason: Copy.lifecycleStartFailedSpawn(name: name, reason: error.localizedDescription, bundle: bundle, locale: locale), tail: tail(of: log, bundle: bundle, locale: locale)), false)
         }
+    }
+
+    /// The engine needs Node.js `nodeMinimumMajor` or newer and the app brings none, so a `node` that says it is older is refused here, with its version, before the engine crashes on it
+    /// in a log line the person has to read. A `node` that does not answer or prints something else is left to the start, which says what went wrong.
+    private func nodeTooOld(_ command: StartCommand, bundle: Bundle?, locale: Locale) async -> String? {
+        guard let node = command.node else { return nil }
+        guard let run = try? await runner.run(ProcessCommand(program: node, arguments: ["--version"], environment: command.environment)), run.status == 0,
+              let version = parseNodeVersion(run.output), version.isSupported == false else { return nil }
+        return Copy.lifecycleNodeTooOld(minimum: nodeMinimumMajor, version: version.text, path: node, bundle: bundle, locale: locale)
     }
 
     /// The orchestrator folder is for the user only, as the engine makes it; the logs folder is inside it.
@@ -98,26 +113,20 @@ public enum StartResult: Equatable {
     case failed(LaunchFailure)
 }
 
-/// The Start Carrier action: one start at a time, only with an `engine.json`.
+/// The Start Carrier action: one start at a time, only with an `engine.json` on the server (the caller says whether it has one: it is the host's file, which the app asks about, never reads).
 public final class CarrierStart: @unchecked Sendable {
     private let launcher: CarrierLauncher
-    private let configPath: () -> String
     private let lock = NSLock()
     private var running = false
     /// Called, on the thread that changed it, when a start begins and when it ends.
     public var onStartingChange: ((Bool) -> Void)?
 
-    public init(launcher: CarrierLauncher, configPath: @escaping () -> String = { configFilePath() }) {
-        (self.launcher, self.configPath) = (launcher, configPath)
-    }
+    public init(launcher: CarrierLauncher) { self.launcher = launcher }
 
     public var starting: Bool { lock.withLock { running } }
 
-    /// Whether the Carrier folder has its `engine.json`; without it the engine does not start.
-    public func configExists() -> Bool { FileManager.default.fileExists(atPath: configPath()) }
-
-    public func start(_ command: StartCommand?, retry: StartRetry? = nil) async -> StartResult {
-        guard configExists(), let command, begin() else { return .notStarted }
+    public func start(_ command: StartCommand?, configExists: Bool, retry: StartRetry? = nil) async -> StartResult {
+        guard configExists, let command, begin() else { return .notStarted }
         defer { end() }
         if let failure = await launcher.launch(command, retry: retry) { return .failed(failure) }
         return .up

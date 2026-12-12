@@ -1,9 +1,9 @@
 import Foundation
 
-// `editSkills`, as the real chat host answers it (src/config/role-edit.ts, `editSkills`): the role's own `skills`, what is typed made one name, a stage that is empty or equal to what the role takes without its own cleared,
-// the same refusals with the same words. Only a host that announces `skills` takes it (`FixtureServer.announcesSkills`).
+// `editSkills`, as the real sessions service answers it (src/config/role-edit.ts, `editSkills`): the role's own `skills`, what is typed made one name, a stage that is empty or equal to what the role takes without its own cleared,
+// the same refusals with the same words.
 // `listSkills` answers the golden `reply-skill-lists.json` by role, so each state of the Skills group's line is on a screen of Roles: the Author has the long list (and a shorter one when it is asked again), the Reviewer one with a skill that is off,
-// Seguridad API none, Usabilidad an approximate list and the Lead reviewer a read that fails. Only a host that announces `skillList` takes it (`FixtureServer.announcesSkillList`).
+// Seguridad API none, Usabilidad an approximate list and the Lead reviewer a read that fails.
 // `createSkill` answers the golden `reply-skill-created.json` with the host's checks and words: every link made, or one that fails for a name that ends in `-readonly` (the skill is kept and the account's list does not hold it),
 // and a name that is taken in a folder the list does not show (`legacy-notes`) is refused; what it wrote is on every list it answers from then on.
 
@@ -49,7 +49,7 @@ extension FixtureServer {
                 entry = found
             }
             // what the role takes without an entry of its own: the file's `skills` over Solve's
-            let without = roleSkills(file: file, slot: slot, entry: nil)
+            let without = roleSkills(file: Self.engineSettings(file), slot: slot, entry: nil)
             var own = entry["skills"] as? [String: Any] ?? [:]
             let group = slot == .author ? nil : slot == .lead ? "lead" : "review"
             var level = group.map { own[$0] as? [String: Any] ?? [:] } ?? own
@@ -67,7 +67,6 @@ extension FixtureServer {
 
     /// `listSkills`, answered from the golden lists by the role it names; a key the file does not hold is refused as the host refuses it.
     func skillListReply(_ id: Int, _ request: [String: Any]) -> Data? {
-        guard announcesSkillList else { return nil }
         let role = request["role"]
         let fresh = request["fresh"] as? Bool == true
         let name: String
@@ -94,9 +93,8 @@ extension FixtureServer {
         return Self.line("{\"id\":\(id),\"ok\":true,\"data\":" + String(decoding: fresh, as: UTF8.self) + "}")
     }
 
-    /// `createSkill`: the host's checks in its order, with its words and codes (`createSkill` of src/chat/skill-create.ts), then the golden reply for the name.
+    /// `createSkill`: the host's checks in its order, with its words and codes (`createSkill` of src/sessions/skill-create.ts), then the golden reply for the name.
     func skillCreateReply(_ id: Int, _ request: [String: Any]) -> Data? {
-        guard announcesSkillList else { return nil }
         let name = request["name"] as? String ?? ""
         let description = (request["description"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         let instructions = (request["instructions"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)

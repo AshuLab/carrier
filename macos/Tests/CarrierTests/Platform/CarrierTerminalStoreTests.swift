@@ -93,7 +93,7 @@ struct CarrierTerminalStoreTests {
         )
         defer { store.teardownAll() }
 
-        let session = TerminalOwner.session("s-cache")
+        let session = TerminalOwner.session(SessionKey(thisMac: "s-cache"))
         let t1 = store.openTab(for: session, workingDirectory: "/tmp")
         let p1 = t1.activePaneId
         let p2 = store.splitPane(p1, edge: .trailing)!.id
@@ -134,8 +134,8 @@ struct CarrierTerminalStoreTests {
             fallbackDirectory: "/tmp"
         )
 
-        let keepSession = TerminalOwner.session("session-keep")
-        let dropSession = TerminalOwner.session("session-drop")
+        let keepSession = TerminalOwner.session(SessionKey(thisMac: "session-keep"))
+        let dropSession = TerminalOwner.session(SessionKey(thisMac: "session-drop"))
         let tab = store.openTab(for: keepSession, workingDirectory: "/tmp", title: "Main")
         let leftId = tab.activePaneId
         let right = store.splitPane(leftId, edge: .trailing, ratio: 0.4)!
@@ -152,12 +152,12 @@ struct CarrierTerminalStoreTests {
         #expect(FileManager.default.fileExists(atPath: fileURL.path))
         _ = session
 
-        // Reloading with knownSessionIds prunes removed sessions and keeps remaining split layout.
+        // Reloading with the known sessions prunes removed sessions and keeps remaining split layout.
         let reloaded = CarrierTerminalStore(
             fileStore: TerminalWorkspaceFileStore(fileURL: fileURL),
             preferences: prefs,
             scheme: .dark,
-            knownSessionIds: ["session-keep"],
+            known: KnownSessions(ids: ["session-keep"]),
             fallbackDirectory: "/tmp"
         )
         #expect(reloaded.tabs(for: dropSession).isEmpty)
@@ -173,7 +173,7 @@ struct CarrierTerminalStoreTests {
         let store = makeCommandStore(prefs)
         defer { store.teardownAll() }
 
-        let (paneId, session) = try startCommandPane(store, #"/bin/sh -c "sleep 60""#, owner: .session("s-hangup"))
+        let (paneId, session) = try startCommandPane(store, #"/bin/sh -c "sleep 60""#, owner: .session(SessionKey(thisMac: "s-hangup")))
         let pid = try #require(session.shellProcessID)
         #expect(Darwin.kill(pid, 0) == 0)
 
@@ -249,7 +249,7 @@ struct CarrierTerminalStoreTests {
             fallbackDirectory: "/tmp"
         )
 
-        let session = TerminalOwner.session("busy-session")
+        let session = TerminalOwner.session(SessionKey(thisMac: "busy-session"))
         let tab = store.openTab(for: session, workingDirectory: "/tmp")
         let idlePane = tab.activePaneId
         let busyPane = store.splitPane(idlePane, edge: .trailing, customTitle: "Dev server")!.id
@@ -757,8 +757,8 @@ struct CarrierTerminalStoreTests {
             scheme: .dark,
             observesSystemAppearance: true
         )
-        let keepSession = TerminalOwner.session("s-keep")
-        let dropSession = TerminalOwner.session("s-drop")
+        let keepSession = TerminalOwner.session(SessionKey(thisMac: "s-keep"))
+        let dropSession = TerminalOwner.session(SessionKey(thisMac: "s-drop"))
         let t1 = store.openTab(for: keepSession, workingDirectory: "/tmp")
         let t2 = store.openTab(for: dropSession, workingDirectory: "/tmp")
         let p1 = t1.activePaneId
@@ -767,7 +767,7 @@ struct CarrierTerminalStoreTests {
         _ = store.session(for: p2)
 
         // pruneSessions tears down unlisted sessions synchronously.
-        store.pruneSessions(keeping: ["s-keep"])
+        store.pruneSessions(keeping: [SessionKey(thisMac: "s-keep")])
         #expect(store.tabs(for: dropSession).isEmpty)
         #expect(store.session(for: p2) == nil)
         #expect(store.session(for: p1) != nil)
@@ -784,25 +784,69 @@ struct CarrierTerminalStoreTests {
             preferences: prefs,
             scheme: .dark
         )
-        let s1 = TerminalOwner.session("s-one")
-        let s2 = TerminalOwner.session("s-two")
+        let s1 = TerminalOwner.session(SessionKey(thisMac: "s-one"))
+        let s2 = TerminalOwner.session(SessionKey(thisMac: "s-two"))
         _ = store.openTab(for: s1, workingDirectory: "/tmp")
         _ = store.openTab(for: s2, workingDirectory: "/tmp")
 
         // First poll missing s2 (stale snapshot or concurrent session creation race) keeps s2 alive.
-        store.reconcileKnownSessions(["s-one"])
+        store.reconcileKnownSessions(["s-one"], host: ServerChoice.thisMacID)
         #expect(store.tabs(for: s1).count == 1)
         #expect(store.tabs(for: s2).count == 1)
 
         // When s2 appears in the next poll, its strike resets cleanly.
-        store.reconcileKnownSessions(["s-one", "s-two"])
-        store.reconcileKnownSessions(["s-one"])
+        store.reconcileKnownSessions(["s-one", "s-two"], host: ServerChoice.thisMacID)
+        store.reconcileKnownSessions(["s-one"], host: ServerChoice.thisMacID)
         #expect(store.tabs(for: s2).count == 1)
 
         // A second consecutive authoritative miss prunes s2 while preserving s1 and quick tabs.
-        store.reconcileKnownSessions(["s-one"])
+        store.reconcileKnownSessions(["s-one"], host: ServerChoice.thisMacID)
         #expect(store.tabs(for: s1).count == 1)
         #expect(store.tabs(for: s2).isEmpty)
+    }
+
+    @Test func aHostsListOnlyPrunesTheTerminalsOfThatHostsSessionsWhateverTheOtherHostHas() {
+        let (prefs, cleanup) = makeIsolatedPreferences()
+        defer { cleanup() }
+
+        let store = CarrierTerminalStore(fileStore: TerminalWorkspaceFileStore(fileURL: nil), preferences: prefs, scheme: .dark)
+        // the same session id on two hosts is two sessions, and `casa` never lists anything in this test: it is not answering
+        let mine = TerminalOwner.session(SessionKey(thisMac: "s"))
+        let theirs = TerminalOwner.session(SessionKey(host: "casa", id: "s"))
+        let lonely = TerminalOwner.session(SessionKey(host: "casa", id: "t"))
+        for owner in [mine, theirs, lonely] { _ = store.openTab(for: owner, workingDirectory: "/tmp") }
+
+        // This Mac lists nothing, twice: its own terminals go, the other host's stay
+        store.reconcileKnownSessions([], host: ServerChoice.thisMacID)
+        store.reconcileKnownSessions([], host: ServerChoice.thisMacID)
+        #expect(store.tabs(for: mine).isEmpty)
+        #expect(store.tabs(for: theirs).count == 1 && store.tabs(for: lonely).count == 1)
+
+        // the other host lists its own `s` only: `t` goes after the second list, `s` stays
+        store.reconcileKnownSessions(["s"], host: "casa")
+        store.reconcileKnownSessions(["s"], host: "casa")
+        #expect(store.tabs(for: theirs).count == 1 && store.tabs(for: lonely).isEmpty)
+    }
+
+    @Test func aListThatIsStaleOrWasNotReadInFullPrunesNothingAndAListReadInFullDoes() {
+        let (prefs, cleanup) = makeIsolatedPreferences()
+        defer { cleanup() }
+
+        let store = CarrierTerminalStore(fileStore: TerminalWorkspaceFileStore(fileURL: nil), preferences: prefs, scheme: .dark)
+        let owner = TerminalOwner.session(SessionKey(host: "casa", id: "s"))
+        _ = store.openTab(for: owner, workingDirectory: "/tmp")
+        // the host did not answer (its last rows are kept, stale), or the read was not in full, or it never answered: it lists nothing, however many times it is told
+        let stale = HostSessions(host: "casa", reach: .unreachable, read: true, stale: true, authoritative: false)
+        let partial = HostSessions(host: "casa", reach: .connected(version: nil), read: true, stale: false, authoritative: false)
+        let unread = HostSessions(host: "casa", reach: .unreachable, read: false, stale: true, authoritative: false)
+        for list in [stale, partial, unread, stale, partial, unread] { store.reconcileKnownSessions(list) }
+        #expect(store.tabs(for: owner).count == 1)
+        // read in full, twice, and the session is not in it: gone
+        let full = HostSessions(host: "casa", reach: .connected(version: nil), read: true, stale: false, authoritative: true)
+        store.reconcileKnownSessions(full)
+        #expect(store.tabs(for: owner).count == 1)
+        store.reconcileKnownSessions(full)
+        #expect(store.tabs(for: owner).isEmpty)
     }
 
     @Test func concurrentClosesOfTheSamePaneCoalesceIntoSingleConfirmationPrompt() async {
@@ -1236,7 +1280,7 @@ extension CarrierTerminalStoreTests {
         // a command pane has no shell hooks, so its session says nothing; were it to, the row still does not pretend
         let terminal = TerminalOwner.terminal(UUID())
         let commandTab = store.openTab(for: terminal, workingDirectory: "/tmp", command: "claude")
-        let session = store.openTab(for: .session("s-status"), workingDirectory: "/tmp")
+        let session = store.openTab(for: .session(SessionKey(thisMac: "s-status")), workingDirectory: "/tmp")
         let block = PaneObservation.Finished(id: 0, command: "x", exitCode: 1, duration: 1)
         store.commandFinished(paneId: commandTab.activePaneId, block: block)
         store.commandFinished(paneId: session.activePaneId, block: block)

@@ -1,7 +1,7 @@
 import Foundation
 
 // Deleting a project from disk (docs/adr/0040): what the Remove question offers, what stops it and what the person must confirm, and the move to the Trash.
-// It is the one place where Carrier takes a folder off the Mac, so every step refuses before it acts and nothing is ever removed outright.
+// Every step refuses before it acts and nothing is ever removed outright (the Trash). Only a project of This Mac's server is deleted from the app: another host's projects are read-only here (docs/adr/server/0080).
 
 /// Whether the Remove question offers deleting from disk: only a folder Carrier made (`cloned`, `created`), never one the person added.
 public func canDeleteFromDisk(origin: String) -> Bool { origin == "cloned" || origin == "created" }
@@ -23,9 +23,9 @@ public struct ProjectDeletionCheck: Equatable, Sendable {
     public var needsConfirmation: Bool { unsaved.isEmpty == false }
 }
 
-/// Reads the host's `projectWorktrees` answer and the sessions it lists, both asked just before acting. A session of the project is one whose base folder is
+/// Reads the host's `listProjectWorktrees` answer and the sessions it lists, both asked just before acting. A session of the project is one whose base folder is
 /// its path; one that is not idle, or whose agent runs, refuses. The main clone and each worktree with uncommitted changes or commits no remote holds are listed.
-public func projectDeletionCheck(path: String, reply: ProjectWorktrees, sessions: [ChatSession], bundle: Bundle? = nil, locale: Locale = .current) -> ProjectDeletionCheck {
+public func projectDeletionCheck(path: String, reply: ProjectWorktrees, sessions: [SessionRecord], bundle: Bundle? = nil, locale: Locale = .current) -> ProjectDeletionCheck {
     var refusals: [String] = []
     var covered: Set<String> = []
     for session in sessions where isSameFolder(session.workspace?.base ?? session.folder, path) && (session.live || session.state != .idle) {
@@ -43,10 +43,9 @@ public func projectDeletionCheck(path: String, reply: ProjectWorktrees, sessions
     }
     var unsaved: [String] = []
     switch reply.main.state {
-    case nil: refusals.append(Copy.projectsDeleteHostOlder(bundle: bundle, locale: locale))
-    case .uncommitted?: unsaved.append(Copy.projectsDeleteUncommitted(name: projectFolderName(reply.main.path), bundle: bundle, locale: locale))
-    case .notPushed?: unsaved.append(Copy.projectsDeleteNotPushed(name: projectFolderName(reply.main.path), bundle: bundle, locale: locale))
-    default: break
+    case .uncommitted: unsaved.append(Copy.projectsDeleteUncommitted(name: projectFolderName(reply.main.path), bundle: bundle, locale: locale))
+    case .notPushed: unsaved.append(Copy.projectsDeleteNotPushed(name: projectFolderName(reply.main.path), bundle: bundle, locale: locale))
+    case .clean: break
     }
     for worktree in reply.worktrees {
         let name = worktree.branch ?? (worktree.path as NSString).lastPathComponent
@@ -57,7 +56,7 @@ public func projectDeletionCheck(path: String, reply: ProjectWorktrees, sessions
 }
 
 /// Why the project's folder and its worktrees cannot be moved to the Trash, in words; nil when they can. The folder must be a git repository of its own that is
-/// not Carrier's, not the home folder or a parent of it or of the Carrier folder, and a real folder (not a link); each worktree must lie under the chat's
+/// not Carrier's, not the home folder or a parent of it or of the Carrier folder, and a real folder (not a link); each worktree must lie under the sessions service's
 /// `worktrees/` folder, deeper than it, and never be the project itself.
 public func projectTrashRefusal(
     path: String, worktrees: [String], carrierFolder: String, home: String = NSHomeDirectory(), bundle: Bundle? = nil, locale: Locale = .current
@@ -72,7 +71,7 @@ public func projectTrashRefusal(
     var info = stat()
     guard lstat(expanded, &info) == 0, (info.st_mode & S_IFMT) == S_IFDIR else { return Copy.projectsTrashLink(bundle: bundle, locale: locale) }
     guard FileManager.default.fileExists(atPath: expanded + "/.git") else { return Copy.projectsTrashNotGit(bundle: bundle, locale: locale) }
-    let root = normalizedFolder(CarrierPlaces(folder: carrierFolder).chatWorktrees) + "/"
+    let root = normalizedFolder(CarrierPlaces(folder: carrierFolder).sessionsWorktrees) + "/"
     for worktree in worktrees {
         let there = normalizedFolder(worktree)
         guard there.hasPrefix(root), there != real else { return Copy.projectsTrashNotWorktree(name: (worktree as NSString).lastPathComponent, bundle: bundle, locale: locale) }

@@ -3,8 +3,8 @@ import Testing
 
 @testable import CarrierCore
 
-private func decode(_ extra: String) throws -> ChatSession {
-    try JSONDecoder().decode(ChatSession.self, from: Data("""
+private func decode(_ extra: String) throws -> SessionRecord {
+    try JSONDecoder().decode(SessionRecord.self, from: Data("""
         {"id":"s1","agent":"claude","harness":"claude","folder":"/Users/dev/web","title":"Fix login","state":"idle","createdAt":1,"lastActiveAt":2,
          "archived":false,"live":false\(extra)}
         """.utf8))

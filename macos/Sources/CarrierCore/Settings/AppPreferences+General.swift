@@ -1,17 +1,6 @@
 import Foundation
 
 extension AppPreferences {
-    /// What a new session opens with: the provider, its model and its reasoning. Each is empty when the person chose none, and the session
-    /// then takes the first provider that can work and that provider's own model and level.
-    public var newSessionStart: NewSessionStart {
-        NewSessionStart(
-            agent: value(Preference.chatNewSessionAgent),
-            model: value(Preference.chatNewSessionModel),
-            effort: value(Preference.chatNewSessionEffort),
-            access: NewSessionStart.access(fromJSON: value(Preference.chatNewSessionAccess))
-        )
-    }
-
     public var style: IconStyle {
         get { value(Preference.menuIconStyle) }
         nonmutating set { store(newValue, for: Preference.menuIconStyle) }
@@ -220,10 +209,10 @@ extension AppPreferences {
         nonmutating set { store(newValue, for: Preference.chatConfirmDelete) }
     }
 
-    /// Where a new session opens: the base folder, or a new worktree when its folder offers one.
-    public var workIn: WorkIn {
-        get { value(Preference.chatNewSessionWorkIn) }
-        nonmutating set { store(newValue, for: Preference.chatNewSessionWorkIn) }
+    /// The id of the host the last session was started on (`ServerChoice.id`); empty before the first. What New session starts on when nothing is selected (`newSessionHost`).
+    public var lastNewSessionHost: String {
+        get { value(Preference.newSessionLastHost) }
+        nonmutating set { store(newValue, for: Preference.newSessionLastHost) }
     }
 
     /// The days the app waits after a release before it offers it by itself; none until the person chooses.

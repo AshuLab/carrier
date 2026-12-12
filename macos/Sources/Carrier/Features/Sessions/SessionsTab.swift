@@ -2,15 +2,17 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// The Sessions tab: what a new session starts with and where it opens, the two ages of the session clock (each a number of days or Never) and whether deleting
-/// asks first, and, in dates, what the ages do to a session left alone from today. A change is asked of Carrier's own code as it is made (`editChatSettings`: over the chat host's socket, or
-/// `carrier config` when the host does not list `config`), which writes the chat's `chat.json`; the host reads the file each pass, so nothing is restarted. Reset puts the preferences back and writes the default ages.
+/// The Sessions tab: what a new session starts with and where it opens, the two ages of the session clock (each a number of days or Never) and, in dates, what the ages do to a session left alone from today. All of it is `sessions.json` of This Mac's server (ADR 0080):
+/// read through the host (`getSessionsSettings`) and changed as it is made through `editSessionsSettings` (over the sessions service's socket, or `carrier config` when the host does not answer), which writes the file; the host reads it each pass, so nothing is restarted.
+/// Reset writes the defaults.
 struct SessionsTabView: View {
     @State private var saved = SessionAges()
     @State private var draft = SessionAges()
-    /// `worktreeStart` of chat.json, as the file says
+    /// `worktreeStart` of sessions.json, as the file says
     @State private var start = defaultWorktreeStart
-    /// `idleCloseMinutes` of chat.json, as the file says
+    /// `newSession` of sessions.json, as the file says: what a new session opens with and where it works
+    @State private var newSession = NewSessionChoice()
+    /// `idleCloseMinutes` of sessions.json, as the file says
     @State private var idle = defaultIdleClose
     /// fields whose text is not a number yet
     @State private var unparsable: Set<String> = []
@@ -18,22 +20,23 @@ struct SessionsTabView: View {
     /// what the last request was sent with, so a field that was changed is sent and one that is back to it is not
     @State private var sentStart = defaultWorktreeStart
     @State private var sentIdle = defaultIdleClose
+    @State private var sentNewSession = NewSessionChoice()
     /// the request in flight; the next one waits for it, so two changes never write the file at once
     @State private var saving: Task<Void, Never>?
-    private let host = SocketChatHost(configLauncher: .app)
-    /// chat.json could not be read: the ages cannot be changed until it can
+    private let host = HostConnections.shared.thisMac.client.launching(config: .app)
+    /// sessions.json could not be read: the ages cannot be changed until it can
     @State private var unreadable = false
-    @AppStorage(Preference.chatConfirmDelete) private var confirmDelete
-    @AppStorage(Preference.chatNewSessionAgent) private var startAgent
-    @AppStorage(Preference.chatNewSessionModel) private var startModel
-    @AppStorage(Preference.chatNewSessionEffort) private var startEffort
-    @AppStorage(Preference.chatNewSessionAccess) private var startAccess
-    @AppStorage(Preference.chatNewSessionWorkIn) private var workIn
-    private let catalog = ModelCatalog.shared
+    private let catalog = ModelCatalog.thisMac
+
+    /// What a new session opens with and where it works: the two changes the person makes in this group, written together.
+    private struct NewSessionChoice: Equatable {
+        var start = NewSessionStart()
+        var workIn = WorkIn.baseFolder
+    }
 
     private var startAccounts: [PickerAccount] { startPickerAccounts(catalog) }
 
-    private var startAccessScales: [OptionScale] { accessScalesOfStart(catalog: catalog, agent: startAgent, access: startAccess) }
+    private var startAccessScales: [OptionScale] { accessScalesOfStart(catalog: catalog, agent: newSession.start.agent, access: newSession.start.access) }
 
     private var unparsableFields: Set<SessionAgeField> { Set(unparsable.map { $0 == "archive" ? .archive : .delete }) }
 
@@ -47,29 +50,27 @@ struct SessionsTabView: View {
             ) {
                 SettingsTabRow(id: "starts-with", title: Copy.sessionsSettingsStartsWith(), detail: Copy.sessionsSettingsStartsWithDetail(), first: true) {
                     ModelPickerButton(
-                        provider: startAgent.isEmpty ? nil : startAgent, model: startModel.isEmpty ? nil : startModel, effort: startEffort,
+                        provider: newSession.start.agent.isEmpty ? nil : newSession.start.agent, model: newSession.start.model.isEmpty ? nil : newSession.start.model, effort: newSession.start.effort,
                         accounts: startAccounts, catalog: catalog, showsAccess: false, accessScales: startAccessScales,
-                        chooseAccess: { option, value in
-                            var chosen = NewSessionStart.access(fromJSON: startAccess)
-                            chosen[option] = value
-                            startAccess = NewSessionStart.json(fromAccess: chosen)
-                        },
+                        chooseAccess: { option, value in newSession.start.access[option] = value },
                         effortFallback: (label: Copy.sessionsSettingsEffortOwn(), detail: Copy.sessionsSettingsEffortOwnDetail()), allowsDefaultModel: true,
                         noneTitle: Copy.sessionsSettingsFirstProvider(), placeholder: Copy.sessionsSettingsFirstProviderShort()
                     ) { pick in
                         switch pick {
-                        case .account(let agent, let model): startAgent = agent; startModel = model ?? ""
-                        case .effort(let level): startEffort = level
-                        case .none: startAgent = ""; startModel = ""; startEffort = ""; startAccess = ""
+                        case .account(let agent, let model): newSession.start.agent = agent; newSession.start.model = model ?? ""
+                        case .effort(let level): newSession.start.effort = level
+                        case .none: newSession.start = NewSessionStart()
                         case .inherit: break
                         }
                     }
                     .task { await catalog.load() }
+                    .disabled(unreadable)
                 }
                 SettingsTabRow(id: "work-in", title: Copy.sessionsSettingsWorkIn(), detail: Copy.sessionsSettingsWorkInDetail()) {
-                    ChoicePopUp(label: Copy.sessionsSettingsWorkIn(), options: WorkIn.allCases.map { (value: $0, title: $0.title()) }, selection: $workIn)
+                    ChoicePopUp(label: Copy.sessionsSettingsWorkIn(), options: WorkIn.allCases.map { (value: $0, title: $0.title()) }, selection: $newSession.workIn)
+                        .disabled(unreadable)
                 }
-                let startOff = worktreeStartOffReason(workIn: workIn)
+                let startOff = worktreeStartOffReason(workIn: newSession.workIn)
                 SettingsTabRow(id: "start-from", title: Copy.sessionsSettingsStartFrom(), detail: startOff ?? Copy.sessionsSettingsStartFromDetail()) {
                     ChoicePopUp(label: Copy.sessionsSettingsStartFrom(), options: WorktreeStart.allCases.map { (value: $0, title: $0.title()) }, selection: $start)
                         .disabled(startOff != nil || unreadable)
@@ -91,22 +92,20 @@ struct SessionsTabView: View {
             ) {
                 row(id: "archive-after", Copy.sessionsSettingsArchiveAfter(), Copy.sessionsSettingsArchiveAfterDetail(), .archive, off: nil, first: true, age: $draft.archive, fallback: defaultArchiveAfterDays)
                 row(id: "delete-after", Copy.sessionsSettingsDeleteAfter(), Copy.sessionsSettingsDeleteAfterDetail(), .delete, off: deleteAgeOffReason(draft), age: $draft.delete, fallback: defaultDeleteAfterDays)
-                SettingsTabRow(id: "ask-before-deleting-a-session", title: Copy.sessionsSettingsAskBeforeDeleting(), detail: Copy.sessionsSettingsAskBeforeDeletingDetail()) {
-                    Toggle(Copy.sessionsSettingsAskBeforeDeleting(), isOn: $confirmDelete).labelsHidden().toggleStyle(.switch)
-                }
             }
             SettingsGroup(id: "with-these-ages", title: Copy.sessionsSettingsWithTheseAges()) {
-                // with chat.json unreadable the draft is only the defaults, not what the host will use
+                // with sessions.json unreadable the draft is only the defaults, not what the host will use
                 let line = unreadable ? nil : sessionAgesLine(draft, today: Date(), unparsable: unparsableFields)
                 if let line { SettingsTabRow(title: Copy.sessionsSettingsStopUsingToday(), detail: line, first: true) { EmptyView() } }
                 SettingsTabRow(title: Copy.sessionsSettingsLeftAlone(), detail: Copy.sessionsSettingsLeftAloneDetail(), first: line == nil) { EmptyView() }
             }
             if let failure { Label(failure, icon: .warningFilled).scaledFont(12).foregroundStyle(.orange) }
         }
-        .onAppear(perform: load)
+        .task { await load() }
         .onChange(of: draft) { save() }
         .onChange(of: start) { saveStart() }
         .onChange(of: idle) { saveIdle() }
+        .onChange(of: newSession) { saveNewSession() }
     }
 
     private func row(id: String, _ title: String, _ detail: String, _ field: SessionAgeField, off: String?, first: Bool = false, age: Binding<SessionAge>, fallback: Int) -> some View {
@@ -131,30 +130,33 @@ struct SessionsTabView: View {
         .foregroundStyle(off == nil && problems[field] == nil ? Color.primary : off == nil ? Color.orange : Color.secondary)
     }
 
-    /// The preferences of the page go back to their defaults, and so do the ages when the file can be read (the change is written by `save`).
+    /// Every setting of the page goes back to its default when the host's settings can be read (each change is written by its own `save`).
     private func reset() {
-        AppPreferences().reset(.sessions)
         if unreadable == false {
             unparsable = []
             draft = SessionAges()
             start = defaultWorktreeStart
             idle = defaultIdleClose
+            newSession = NewSessionChoice()
         }
     }
 
-    private func load() {
+    /// Asks This Mac's server for its settings; one that does not answer leaves the page unreadable, and nothing is changed until it does.
+    private func load() async {
         do {
-            let file = try currentChatConfig()
-            saved = sessionAges(chatJSON: file)
+            let read = try await host.sessionsSettings()
+            saved = read.ages
             draft = saved
-            start = worktreeStart(chatJSON: file)
-            idle = idleClose(chatJSON: file)
-            (sentStart, sentIdle) = (start, idle)
+            start = read.defaults.worktreeStart
+            idle = read.idleClose
+            newSession = NewSessionChoice(start: read.defaults.start, workIn: read.defaults.workIn)
+            (sentStart, sentIdle, sentNewSession) = (start, idle, newSession)
+            SessionsDefaultsStore.shared.set(read.defaults, host: ServerChoice.thisMacID)
             failure = nil
             unreadable = false
         } catch {
             unreadable = true
-            failure = Copy.sessionsSettingsUnreadable(error: error.localizedDescription)
+            failure = Self.words(error, unreadable: true)
         }
     }
 
@@ -171,6 +173,12 @@ struct SessionsTabView: View {
         send(.worktreeStart(start))
     }
 
+    private func saveNewSession() {
+        guard newSession != sentNewSession else { return }
+        sentNewSession = newSession
+        send(.newSession(newSession.start, workIn: newSession.workIn))
+    }
+
     private func saveIdle() {
         guard idle != sentIdle else { return }
         sentIdle = idle
@@ -178,41 +186,42 @@ struct SessionsTabView: View {
     }
 
     /// Sends the change after the one before it; when it is refused or fails, the rows go back to what the file says and the line says why.
-    private func send(_ changes: ChatSettingChanges) {
+    private func send(_ changes: SessionsSettingChanges) {
         let before = saving
         saving = Task {
             await before?.value
             do {
-                _ = try await host.editChatSettings(changes)
+                _ = try await host.editSessionsSettings(changes)
+                // a new session's draft and the palette take what was written at once
+                SessionsDefaultsStore.shared.set(SessionsDefaults(start: newSession.start, workIn: newSession.workIn, worktreeStart: start), host: ServerChoice.thisMacID)
                 failure = nil
             } catch {
-                FileHandle.standardError.write(Data("carrier: saving chat.json failed: \(error)\n".utf8))
+                FileHandle.standardError.write(Data("carrier: saving sessions.json failed: \(error)\n".utf8))
                 let words = Self.words(error)
-                load()
+                await load()
                 failure = words
             }
         }
     }
 
-    private static func words(_ error: Error) -> String {
+    private static func words(_ error: Error, unreadable: Bool = false) -> String {
         if case ControlError.remote(let refusal) = error { return refusal.shown() }
-        return Copy.sessionsSettingsSaveFailed(error: error.localizedDescription)
+        return unreadable ? Copy.sessionsSettingsUnreadable(error: error.localizedDescription) : Copy.sessionsSettingsSaveFailed(error: error.localizedDescription)
     }
 }
 
 
-/// The providers the chat host lists, the ones whose binary was found marked ready.
+/// The providers the sessions service lists, the ones whose binary was found marked ready.
 @MainActor func startPickerAccounts(_ catalog: ModelCatalog) -> [PickerAccount] {
     catalog.agents.map { PickerAccount(name: $0.name, harness: $0.harness, icon: providerIconName(harness: $0.harness), ready: $0.found) }
 }
 
-/// The access options of the provider a new session opens on (the first that can work when none is named), each at the value chosen (the JSON
-/// of option and value) and else at the provider's own.
-@MainActor func accessScalesOfStart(catalog: ModelCatalog, agent named: String, access json: String) -> [OptionScale] {
+/// The access options of the provider a new session opens on (the first that can work when none is named), each at the value chosen (by option)
+/// and else at the provider's own.
+@MainActor func accessScalesOfStart(catalog: ModelCatalog, agent named: String, access chosen: [String: String]) -> [OptionScale] {
     _ = catalog.offers  // the offers are kept in the store; this is what refreshes the view when they arrive
-    let chosen = NewSessionStart.access(fromJSON: json)
     let agent = named.isEmpty ? catalog.agents.first { $0.found }?.name : named
-    let options = agent.flatMap { AgentOfferStore.shared.offer($0)?.options } ?? []
+    let options = agent.flatMap { AgentOfferStore.shared.offer($0, host: catalog.hostId)?.options } ?? []
     return composerMenu(options.map { option in
         guard let value = chosen[option.id], option.values.contains(where: { $0.id == value }) else { return option }
         return ChatOption(id: option.id, label: option.label, values: option.values, current: value)

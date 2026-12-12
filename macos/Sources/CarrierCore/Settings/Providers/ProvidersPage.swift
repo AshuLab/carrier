@@ -1,8 +1,18 @@
 import Foundation
 import Observation
 
-// The Providers page of Settings (docs/specs/providers-in-settings.md): what the chat host says of the AI tools on this Mac (`providers`),
-// joined with who uses each account, read from `engine.json` (roles, repo overrides, failover) and `chat.json` (chat agents). The page reads; it asks Carrier's own code to change `providers.json` for the Add of a harness found with no account and for an account's Add, edit and Remove (`ProvidersStore`, `ProvidersRequest`).
+// The Providers page of Settings (docs/specs/providers-in-settings.md): what the sessions service says of the AI tools on this Mac (`providers`), with who uses each account
+// (`uses`: the host reads `engine.json` and `sessions.json` for it). The page reads; it asks Carrier's own code to change `providers.json` for the Add of a harness found with no account and for an account's Add, edit and Remove (`ProvidersStore`, `ProvidersRequest`).
+
+/// What one account or tool is in, in the host's words. `unknown`, the probe could not answer, never blocks.
+public enum ToolState: String, Decodable, Equatable {
+    case ready, missing, signedOut, unknown
+
+    /// A state this app does not know (a newer host) reads as `unknown`.
+    public init(from decoder: Decoder) throws {
+        self = ToolState(rawValue: try decoder.singleValueContainer().decode(String.self)) ?? .unknown
+    }
+}
 
 /// The reply of `providers`: the accounts of `providers.json` with their state, the harnesses found that no account has, and the local servers.
 public struct HostProviders: Decodable, Equatable {
@@ -10,8 +20,24 @@ public struct HostProviders: Decodable, Equatable {
         public let name: String
         public let harness: String
         public let displayName: String?
+        /// What tells the account from another where it is named (`ProviderIdentity`), as the file has them.
+        public let label: String?
+        public let icon: String?
+        public let color: String?
         public let command: String?
         public let configDir: String?
+        /// The editor's fields, as the file has them; each is left out when the file has none.
+        public let model: String?
+        /// the reasoning level a chat or a delegation on the account starts with
+        public let effort: String?
+        /// the local server a Codex account runs on
+        public let provider: String?
+        /// `auto` or a number of tokens
+        public let autoCompact: TextParam?
+        public let launchArgs: [String]?
+        public let idleCompaction: Bool?
+        /// Who names the account, in the words `removeAccount` refuses it with (`Author`, `Reviewer in acme/web`, `Failover of Author`, `Chat agent work`); `[]` for none; left out when the host could not read `engine.json` or `sessions.json`.
+        public let uses: [String]?
         public let found: Bool
         public let path: String?
         public let version: String?
@@ -53,6 +79,8 @@ public struct HostProviders: Decodable, Equatable {
     }
 
     public let accounts: [Account]
+    /// false: there is no `providers.json` on the host, the accounts are its default ones and an edit of one is refused.
+    public let fileExists: Bool
     public let unadded: [Unadded]
     public let servers: [Server]
     /// Absent when the file names none, and from a host that does not list `textGenerators`.
@@ -72,6 +100,15 @@ public enum ProviderRole: CaseIterable {
         }
     }
 
+    /// The word the host uses for the role in `uses`.
+    var english: String {
+        switch self {
+        case .author: "Author"
+        case .reviewer: "Reviewer"
+        case .leadReviewer: "Lead reviewer"
+        }
+    }
+
     public func title(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         switch self {
         case .author: AgentRole.author.title(bundle: bundle, locale: locale)
@@ -83,14 +120,33 @@ public enum ProviderRole: CaseIterable {
 
 /// One way an account is named by the files: a role, a repo's override of a role, a failover list or a chat agent.
 public enum AccountUse: Equatable {
+    /// What the host says that the app has no words of its own for (an extra reviewer, the failover of one): the host's English as it is.
+    case words(String)
     case role(ProviderRole)
     case repoOverride(repo: String, role: ProviderRole)
     /// nil is the default order, which any role without its own list follows.
     case failover(ProviderRole?)
     case chatAgent(String)
 
+    /// The use the host's words stand for (`uses` of `providers`): `Author`, `Reviewer in acme/web`, `Failover of Author`, `Chat agent work`.
+    public init(words: String) {
+        func role(_ title: String) -> ProviderRole? { ProviderRole.allCases.first { $0.english == title } }
+        if let found = role(words) {
+            self = .role(found)
+        } else if words.hasPrefix("Failover of "), let found = role(String(words.dropFirst("Failover of ".count))) {
+            self = .failover(found)
+        } else if words.hasPrefix("Chat agent ") {
+            self = .chatAgent(String(words.dropFirst("Chat agent ".count)))
+        } else if let split = words.range(of: " in "), let found = role(String(words[..<split.lowerBound])) {
+            self = .repoOverride(repo: String(words[split.upperBound...]), role: found)
+        } else {
+            self = .words(words)
+        }
+    }
+
     public func text(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         switch self {
+        case .words(let words): words
         case .role(let role): role.title(bundle: bundle, locale: locale)
         case .repoOverride(let repo, let role): Copy.providersUseRepo(role: role.title(bundle: bundle, locale: locale), repo: repo, bundle: bundle, locale: locale)
         case .failover(nil): Copy.providersUseFailoverDefault(bundle: bundle, locale: locale)
@@ -98,40 +154,6 @@ public enum AccountUse: Equatable {
         case .chatAgent(let name): Copy.providersUseChat(name: name, bundle: bundle, locale: locale)
         }
     }
-}
-
-/// Who uses each account, by account name. A missing `chat.json` (or one with no `agents`) is the chat's defaults: `claude` and `codex`, each
-/// on the account of the same name. A role's failover steps count too. A file that does not read names nobody.
-public func accountUses(config: Data?, chat: Data?) -> [String: [AccountUse]] {
-    func object(_ data: Data?) -> [String: Any] {
-        data.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] } ?? [:]
-    }
-    func provider(_ role: Any?, _ key: String) -> String? { (role as? [String: Any])?[key] as? String }
-    var uses: [String: [AccountUse]] = [:]
-    let file = object(config)
-
-    let roles = file["agents"] as? [String: Any] ?? [:]
-    for role in ProviderRole.allCases {
-        if let name = provider(roles[role.key], "provider") { uses[name, default: []].append(.role(role)) }
-    }
-    for repo in file["repos"] as? [[String: Any]] ?? [] {
-        guard let repoName = repo["name"] as? String, let overrides = repo["agents"] as? [String: Any] else { continue }
-        for role in ProviderRole.allCases {
-            if let name = provider(overrides[role.key], "provider") { uses[name, default: []].append(.repoOverride(repo: repoName, role: role)) }
-        }
-    }
-    let lists = (file["failover"] as? [String: Any])?["roles"] as? [String: Any] ?? [:]
-    for role in ProviderRole.allCases {
-        for step in lists[role.key] as? [[String: Any]] ?? [] {
-            if let name = step["provider"] as? String { uses[name, default: []].append(.failover(role)) }
-        }
-    }
-
-    let agents = object(chat)["agents"] as? [String: Any] ?? ["claude": ["account": "claude"], "codex": ["account": "codex"]]
-    for agent in agents.keys.sorted() {
-        if let name = provider(agents[agent], "account") { uses[name, default: []].append(.chatAgent(agent)) }
-    }
-    return uses
 }
 
 public struct ProviderAccount: Equatable, Identifiable {
@@ -224,8 +246,7 @@ let harnesses: [(id: String, title: String, icon: String)] = [("claude", "Claude
 private let localServers: [(id: String, title: String)] = [("lmstudio", "LM Studio"), ("ollama", "Ollama")]
 
 /// The rows of the page: every tool with its state, version and path and its accounts with who uses them, and the local servers with their models.
-public func providersPage(_ reply: HostProviders, config: Data?, chat: Data?) -> ProvidersPage {
-    let uses = accountUses(config: config, chat: chat)
+public func providersPage(_ reply: HostProviders) -> ProvidersPage {
     let tools = harnesses.map { harness -> ProviderTool in
         let own = reply.accounts.filter { $0.harness == harness.id }
         let seen = own.first { $0.found }
@@ -246,7 +267,7 @@ public func providersPage(_ reply: HostProviders, config: Data?, chat: Data?) ->
             id: harness.id, title: harness.title, icon: harness.icon, status: status,
             version: seen?.version ?? unadded?.version, path: seen?.path ?? unadded?.path, command: seen?.command,
             accounts: own.map {
-                ProviderAccount(name: $0.name, title: $0.displayName ?? $0.name, state: $0.state, configDir: $0.configDir, command: $0.command, uses: uses[$0.name] ?? [])
+                ProviderAccount(name: $0.name, title: $0.displayName ?? $0.name, state: $0.state, configDir: $0.configDir, command: $0.command, uses: ($0.uses ?? []).map(AccountUse.init(words:)))
             }
         )
     }
@@ -260,10 +281,8 @@ public func providersPage(_ reply: HostProviders, config: Data?, chat: Data?) ->
 /// What the app got when it asked the host: the reply, or why there is none.
 public enum ProvidersOutcome: Equatable {
     case unasked
-    /// No chat host is running.
+    /// No sessions service is running.
     case noHost
-    /// The host's hello does not list `providers`.
-    case tooOld
     case failed(String)
     case reply(HostProviders)
 
@@ -273,7 +292,6 @@ public enum ProvidersOutcome: Equatable {
         switch self {
         case .unasked: Copy.providersLooking(bundle: bundle, locale: locale)
         case .noHost: Copy.providersNoHost(bundle: bundle, locale: locale)
-        case .tooOld: Copy.providersTooOld(bundle: bundle, locale: locale)
         case .failed(let reason): Copy.providersFailed(reason: reason, bundle: bundle, locale: locale)
         case .reply(let reply): reply.problem.map { Copy.providersMismatch(problem: $0.shown(bundle: bundle, locale: locale), bundle: bundle, locale: locale) }
         }

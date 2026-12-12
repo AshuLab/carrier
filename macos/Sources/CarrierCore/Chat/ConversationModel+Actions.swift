@@ -25,7 +25,7 @@ extension ConversationModel {
     /// answer. A refusal (not pending any more, not one of the choices) is shown in words; the next poll draws what the host says.
     public func answer(_ approvalId: String, choice: String, answers: [String: String]? = nil) async {
         do {
-            try await host.answer(sessionId, approval: approvalId, choice: choice, answers: answers)
+            try await owner().answer(sessionId, approval: approvalId, choice: choice, answers: answers)
         } catch {
             refusedText = nil
             refusal = report(error, "answer the approval")
@@ -52,7 +52,7 @@ extension ConversationModel {
             return
         }
         do {
-            try await host.setOption(sessionId, option: option, value: value)
+            try await owner().setOption(sessionId, option: option, value: value)
         } catch {
             optionRefusal = report(error, "change the option").text
             return
@@ -63,7 +63,7 @@ extension ConversationModel {
 
     /// Whether the panel offers the other agents: the host can, nothing is answering or being switched, and the session is not archived. The host
     /// says the rest in words (waiting for an approval, preparing, a child).
-    public var canSwitchNow: Bool { canSwitchAgent && busy == false && switching == false && archived == false }
+    public var canSwitchNow: Bool { switchTargets.isEmpty == false && busy == false && switching == false && archived == false }
 
     /// Picks the agent the session changes to with the next message, or the session's own again: nothing is asked of the host here (what was chosen for the
     /// old agent is let go). The host keeps the transcript and folder, and the new agent goes on from a selection of the messages and can read the rest.
@@ -77,10 +77,10 @@ extension ConversationModel {
         pendingRefresh = nil
         guard let target = pendingAgent else { return pendingOffer = [] }
         // what the app kept of the agent shows at once; the host is asked meanwhile, since the accounts may offer other models by now
-        pendingOffer = offers.offer(target)?.options ?? []
+        pendingOffer = offers.offer(target, host: key.host)?.options ?? []
         pendingRefresh = Task {
             do {
-                let fresh = try await offers.refresh(target, host: host)
+                let fresh = try await offers.refresh(target, host: key.host, client: owner())
                 if pendingAgent == target { pendingOffer = fresh.options }
             } catch is CancellationError {
             } catch {
@@ -100,7 +100,7 @@ extension ConversationModel {
         )
         rows = feed()
         do {
-            _ = try await host.switchAgent(sessionId, to: target)
+            _ = try await owner().switchAgent(sessionId, to: target)
         } catch {
             // nothing happened: the message and the switch leave the feed, and the text goes back to the box (`deliver`)
             outgoing = nil
@@ -115,7 +115,7 @@ extension ConversationModel {
         // the model first, as the others may depend on it; the switch is done and the message goes on: a choice the new agent refuses is said in the panel and does not stop it
         for (option, value) in chosen.sorted(by: { ($0.key == "model" ? "" : $0.key) < ($1.key == "model" ? "" : $1.key) }) {
             do {
-                try await host.setOption(sessionId, option: option, value: value)
+                try await owner().setOption(sessionId, option: option, value: value)
             } catch {
                 optionRefusal = report(error, "change the option").text
                 break
@@ -134,7 +134,7 @@ extension ConversationModel {
         forking = true
         defer { forking = false }
         do {
-            let id = try await host.fork(sessionId, at: eventId)
+            let id = try await owner().fork(sessionId, at: eventId)
             clearRefusal()
             onForked?(id)
         } catch {
@@ -149,7 +149,7 @@ extension ConversationModel {
     /// Try again on a failed preparation: the host repeats the steps that did not finish and the list fills in again.
     public func retryPreparation() async {
         do {
-            try await host.retryPreparation(sessionId)
+            try await owner().retryPreparation(sessionId)
         } catch {
             preparationRefusal = report(error, "try the preparation again").text
             return
@@ -164,7 +164,7 @@ extension ConversationModel {
     public func cancelPreparation() async -> SessionPlan? {
         let fork = preparingFork
         do {
-            let plan = try await host.cancelPreparation(sessionId)
+            let plan = try await owner().cancelPreparation(sessionId)
             preparationRefusal = nil
             // a cancelled fork is gone: reading it again would only say so
             if plan == nil, fork == false { await poll() }
@@ -225,8 +225,7 @@ extension ConversationModel {
 
     /// The subagents of the open view: the main agent's in the conversation, those the open subagent launched in its view, less what Clear hid.
     func rebuildSubagents() {
-        var list = scopeKnown ? subagentsList(in: events, working: working, scope: scopeTask).hiding(cleared) : .empty
-        list.hostStops = hostStops == true
+        let list = scopeKnown ? subagentsList(in: events, working: working, scope: scopeTask).hiding(cleared) : .empty
         subagents = list
     }
 
@@ -241,10 +240,9 @@ extension ConversationModel {
         cleared.formUnion(processesCard?.ended.map(\.id) ?? [])
     }
 
-    /// The subagent's view from the events, its header saying whether the host can stop it.
+    /// The subagent's view from the events.
     func work(_ call: String) -> SubagentWork? {
-        var work = subagentWork(in: events, call: call, working: working)
-        work?.header.hostStops = hostStops == true
+        let work = subagentWork(in: events, call: call, working: working)
         return work
     }
 
@@ -253,7 +251,7 @@ extension ConversationModel {
     public func stopOpenSubagent() async {
         guard let header = openSubagent?.header, header.canStop, let task = header.taskId else { return }
         do {
-            try await host.stopTask(sessionId, task: task)
+            try await owner().stopTask(sessionId, task: task)
         } catch {
             _ = report(error, "stop the subagent")
         }
@@ -279,7 +277,7 @@ extension ConversationModel {
     /// Stops one of the tasks the agent waits for in the background; the host refuses one that has already ended.
     public func stopTask(_ taskId: String) async {
         do {
-            try await host.stopTask(sessionId, task: taskId)
+            try await owner().stopTask(sessionId, task: taskId)
             clearRefusal()
         } catch {
             refusedText = nil
@@ -289,10 +287,9 @@ extension ConversationModel {
 
     /// The Stop all of the Subagents list: each subagent that runs in the view, through `stopTask`, as the header's Stop does one; a refusal means it ended meanwhile.
     public func stopSubagents() async {
-        guard hostStops == true else { return }
         for task in subagents.running.compactMap(\.taskId) {
             do {
-                try await host.stopTask(sessionId, task: task)
+                try await owner().stopTask(sessionId, task: task)
             } catch {
                 _ = report(error, "stop the subagent")
             }
@@ -314,20 +311,19 @@ extension ConversationModel {
     }
 
     /// The Stop button: ends the turn (with none running, the host stops what the agent waits for in the background), then stops each subagent
-    /// still running (only a host that lists `stopTask` can; a refusal means it ended meanwhile); the queued message, if any, goes when the poll
+    /// still running (a refusal means it ended meanwhile); the queued message, if any, goes when the poll
     /// sees the agent idle.
     public func stop() async {
         do {
-            try await host.interrupt(sessionId)
+            try await owner().interrupt(sessionId)
             clearRefusal()
         } catch {
             refusedText = nil
             refusal = report(error, "stop the turn")
         }
-        guard hostStops == true else { return }
         for task in runningTasks(in: events) {
             do {
-                try await host.stopTask(sessionId, task: task)
+                try await owner().stopTask(sessionId, task: task)
             } catch {
                 _ = report(error, "stop the subagent")
             }

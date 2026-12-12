@@ -1,0 +1,84 @@
+{
+  "request": {
+    "cmd": "providers"
+  },
+  "reply": {
+    "ok": true,
+    "data": {
+      "accounts": [
+        {
+          "name": "claude",
+          "harness": "claude",
+          "model": "opus",
+          "autoCompact": 300000,
+          "launchArgs": [
+            "--chrome"
+          ],
+          "idleCompaction": false,
+          "uses": [
+            "Author"
+          ],
+          "found": true,
+          "path": "/opt/bin/claude",
+          "version": "/opt/bin/claude 1.0",
+          "state": "ready"
+        },
+        {
+          "name": "claude-work",
+          "harness": "claude",
+          "displayName": "Work",
+          "label": "Work",
+          "icon": "briefcase",
+          "color": "blue",
+          "configDir": "/logins/work",
+          "autoCompact": "auto",
+          "uses": [
+            "Extra reviewer ux",
+            "Author in acme/web",
+            "Chat agent work"
+          ],
+          "found": true,
+          "path": "/opt/bin/claude",
+          "version": "/opt/bin/claude 1.0",
+          "state": "ready"
+        },
+        {
+          "name": "codex",
+          "harness": "codex",
+          "model": "qwen3:8b",
+          "provider": "ollama",
+          "uses": [
+            "Reviewer",
+            "Failover of extra reviewer ux",
+            "Failover of Author"
+          ],
+          "found": true,
+          "path": "/opt/bin/codex",
+          "version": "/opt/bin/codex 1.0",
+          "state": "ready"
+        }
+      ],
+      "fileExists": true,
+      "unadded": [],
+      "servers": [
+        {
+          "kind": "lmstudio",
+          "running": false,
+          "models": []
+        },
+        {
+          "kind": "ollama",
+          "running": true,
+          "models": [
+            "qwen3:8b"
+          ]
+        }
+      ],
+      "textGenerator": {
+        "name": "ollama",
+        "kind": "ollama",
+        "model": "qwen3:8b"
+      }
+    }
+  }
+}

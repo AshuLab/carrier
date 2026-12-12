@@ -6,7 +6,7 @@ import { localKinds } from '../../harnesses/local.ts';
 import { harnessNames } from '../../harnesses/names.ts';
 import { roleSlots, roleFlagSuffixes, extraFlagSuffixes, skillFlagSuffixes, type RoleSlot } from '../wizard/roles.ts';
 
-export const commandNames = ['init', 'doctor', 'schema', 'start', 'status', 'watch', 'stop', 'pause', 'resume', 'check', 'reload', 'restart', 'recover', 'chat', 'chat-host', 'usage', 'config'] as const;
+export const commandNames = ['init', 'doctor', 'schema', 'start', 'status', 'watch', 'stop', 'pause', 'resume', 'check', 'reload', 'restart', 'recover', 'chat', 'sessions-host', 'server', 'usage', 'config'] as const;
 export type CommandName = (typeof commandNames)[number];
 
 export const usage = () => `Usage: carrier --config <path>          run the orchestrator
@@ -20,13 +20,20 @@ export const usage = () => `Usage: carrier --config <path>          run the orch
        carrier reload                    make the running Carrier read engine.json and providers.json again (exit 1: not running, or a file is wrong)
        carrier restart <owner/name>#<issue> [--author <option>] [--reviewer <option>] [--lead <option>] [--extra-reviewer-option "<key>=<option>"] [--from <ship|review|fix>] [--extra-rounds <K>]   resume a stopped epic on the options you choose
        carrier recover <owner/name>#<issue>   continue a running epic whose agent is not alive, from where it really is
-       carrier chat --workspace <folder> [--agent <name>]   talk to an agent in a folder (starts the chat host if needed)
+       carrier chat --workspace <folder> [--agent <name>]   talk to an agent in a folder (starts the sessions service if needed)
        carrier chat --resume <id>        go on with a closed chat session, after the end of its transcript
        carrier chat --list [--archived]  list chat sessions (the archived ones with --archived)
        carrier chat --archive|--unarchive|--delete <id>   archive, unarchive or delete a chat session
-       carrier chat --stop               stop the chat host
-       carrier chat-host                 run the chat host in the foreground
-       carrier usage [--json] [--refresh] [--days <7|14|30>] [--provider <all|claude|codex|agy|local>] [--source <all|epic|chat|external>]   live quotas and what was used (starts the chat host if needed)
+       carrier chat --stop               stop the sessions service
+       carrier sessions-host             run the sessions service in the foreground
+       carrier server [--listen <host:port>]   run the server's remote connection in the foreground: one WebSocket port, behind a token, that joins a client to the engine's or the sessions service's socket (loopback or Tailscale addresses only; default 127.0.0.1:47770)
+       carrier server start [--listen <host:port>]   the same as a detached run, which starts the sessions service when a client asks for it
+       carrier server stop                 end it
+       carrier server install [--listen <host:port|tailscale>]   start it when you log in and again if it crashes (a launchd job); "tailscale" waits for Tailscale and listens on its address
+       carrier server uninstall            remove that job and end the server it started
+       carrier server logs [-n <lines>] [-f]   the end of the server's log (50 lines), and with -f what it writes after
+       carrier server status [--json]      whether it runs and where, the token file and what Tailscale says of this machine
+       carrier usage [--json] [--refresh] [--days <7|14|30>] [--provider <all|claude|codex|agy|local>] [--source <all|epic|chat|external>]   live quotas and what was used (starts the sessions service if needed)
        carrier config                    change a Carrier folder setting: one request as one line of JSON on standard input, the reply as one line on standard output (exit 1: refused, 2: not a request)
        carrier --version                 print the installed version
 
@@ -73,6 +80,9 @@ const options = {
   ...roleOptions,
   ...extraOptions,
   config: { type: 'string' },
+  listen: { type: 'string' },
+  follow: { type: 'boolean', short: 'f' },
+  lines: { type: 'string', short: 'n' },
   repo: { type: 'string', multiple: true },
   'orchestrator-profile': { type: 'string' },
   lead: { type: 'string' },
@@ -115,7 +125,8 @@ export function extraReviewerOptionsOf(values: string[] = []): { ok: true; optio
 
 /** What `restart` and `recover` act on, from `owner/name#N`. */
 export type EpicTarget = { repo: string; issue: number };
-export type Parsed = { ok: true; command: CommandName | undefined; flags: Flags; target?: EpicTarget } | { ok: false; message: string };
+export type ServerAction = 'start' | 'stop' | 'status' | 'install' | 'uninstall' | 'logs';
+export type Parsed = { ok: true; command: CommandName | undefined; flags: Flags; target?: EpicTarget; action?: ServerAction } | { ok: false; message: string };
 
 const resumeStages: string[] = ['ship', 'review', 'fix'];
 const targetPattern = /^([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)#([1-9]\d*)$/;
@@ -140,6 +151,7 @@ export function parseCli(argv: string[]): Parsed {
     if (!extras.ok) return extras;
     return { ok: true, command, flags: parsed.values, target: { repo: repo!, issue: Number(match[2]) } };
   }
+  if (command === 'server' && extra.length === 1 && (['start', 'stop', 'status', 'install', 'uninstall', 'logs'] as string[]).includes(extra[0]!)) return { ok: true, command, flags: parsed.values, action: extra[0] as ServerAction };
   if (extra.length > 0 || (command !== undefined && !(commandNames as readonly string[]).includes(command))) return { ok: false, message: `Unknown command: ${parsed.positionals.join(' ')}` };
   return { ok: true, command: command as CommandName | undefined, flags: parsed.values };
 }

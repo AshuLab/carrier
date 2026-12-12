@@ -49,11 +49,12 @@ func newSessionProjects(_ input: PaletteInput) -> [PaletteProject] {
     return used + shown.filter { $0.lastActive == nil }
 }
 
-/// The plan a project's defaults give: its agent and where it works, else what Settings > Sessions says (a folder that is not a repository has no worktree).
+/// The plan a project's defaults give: its agent and where it works, else what its host's `sessions.json` says (a folder that is not a repository has no worktree).
 /// With no agent chosen anywhere the draft takes the first that can work, which Settings > Sessions words as "First that can work".
 func newSessionPlan(_ project: PaletteProject, _ input: PaletteInput) -> [CardFact] {
-    let workIn = project.isGit ? project.defaults.workIn ?? input.defaultWorkIn : .baseFolder
-    let chosen = project.defaults.agent ?? input.defaultAgent
+    let host = input.sessionDefaults[project.host] ?? SessionsDefaults()
+    let workIn = project.isGit ? project.defaults.workIn ?? host.workIn : .baseFolder
+    let chosen = project.defaults.agent ?? host.start.agent
     let agent = chosen.isEmpty ? Copy.sessionsSettingsFirstProviderShort(bundle: input.bundle, locale: input.locale) : chosen
     return [
         CardFact(label: Copy.paletteLineProject(bundle: input.bundle, locale: input.locale), value: project.name, detail: (project.path as NSString).abbreviatingWithTildeInPath),
@@ -70,8 +71,8 @@ func newSessionMessageStep(_ project: PaletteProject, _ input: PaletteInput) -> 
             PaletteMessage(
                 title: Copy.paletteMessageTitle(bundle: input.bundle, locale: input.locale), titleWithText: Copy.paletteMessageTitleSend(bundle: input.bundle, locale: input.locale),
                 starting: Copy.paletteMessageStarting(bundle: input.bundle, locale: input.locale), plan: newSessionPlan(project, input),
-                note: Copy.paletteMessageNote(bundle: input.bundle, locale: input.locale), openDraft: { $0.startNewSession(project.path) },
-                send: { await $0.startSession(project.path, $1) })))
+                note: Copy.paletteMessageNote(bundle: input.bundle, locale: input.locale), openDraft: { $0.startNewSession(project.path, project.host) },
+                send: { await $0.startSession(project.path, project.host, $1) })))
 }
 
 /// New session: the row opens the list of projects, and a project opens the first message.
@@ -79,7 +80,8 @@ let newSessionSource = PaletteSource(order: 15) { input in
     let tag = Copy.paletteLastUsed(bundle: input.bundle, locale: input.locale)
     let projects = newSessionProjects(input).enumerated().map { index, project in
         PaletteRow(
-            id: "newSession.\(project.path)", icon: .folder, title: project.name, subtitle: (project.path as NSString).abbreviatingWithTildeInPath,
+            id: "newSession.\(project.host)|\(project.path)", icon: .folder, title: project.name,
+            subtitle: ([project.hostName, (project.path as NSString).abbreviatingWithTildeInPath].compactMap { $0 }).joined(separator: " · "),
             kind: index == 0 && project.lastActive != nil ? tag : nil, step: newSessionMessageStep(project, input))
     }
     let step = PaletteStep(

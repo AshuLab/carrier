@@ -26,6 +26,11 @@ struct PiecesGalleryRows: View {
                 }
                 GalleryState(.error) { card { NavigationRow(title: sample(.row), detail: sample(.rowDetail), first: true, problem: sample(.problem), action: {}) { EmptyView() } } }
             }
+            GalleryEntry("ServerBlock") {
+                GalleryState(.normal) { ServerBlock(title: sample(.row), detail: sample(.rowDetail), dot: .green).frame(width: 220, alignment: .leading) }
+                GalleryState(.working) { ServerBlock(title: sample(.row), detail: sample(.rowDetail), dot: .orange).frame(width: 220, alignment: .leading) }
+                GalleryState(.idle) { ServerBlock(title: sample(.row), detail: sample(.rowDetail), dot: .red).frame(width: 220, alignment: .leading) }
+            }
             GalleryEntry("SettingsTabRow") {
                 GalleryState(.normal) { card { SettingsTabRow(title: sample(.row), detail: sample(.rowDetail), first: true) { Toggle(sample(.label), isOn: .constant(true)).labelsHidden() } } }
                 GalleryState(.withDetail) {

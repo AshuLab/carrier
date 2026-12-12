@@ -19,12 +19,15 @@ public struct FileImage: Equatable, Sendable {
     public let bytes: Int
 }
 
-/// The image of an `image` reply, or nil when its bytes are not a picture the Mac can decode, which is told by its header alone: nothing is drawn here.
+/// The most pixels a picture may have to be drawn: a file under the 5 MiB cap can still say 30,000 by 30,000, which takes about a gigabyte to decode, and the repository it came from is not trusted.
+public let maxImagePixels = 40_000_000
+
+/// The image of an `image` reply, or nil when its bytes are not a picture the Mac can decode, or when it has more than `maxImagePixels`, which is told by its header alone: nothing is drawn here.
 public func fileImage(_ file: SessionFile) -> FileImage? {
     guard file.state == .image, let encoded = file.data, let data = Data(base64Encoded: encoded), data.isEmpty == false else { return nil }
     guard let source = CGImageSourceCreateWithData(data as CFData, nil), CGImageSourceGetCount(source) > 0,
           let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
-          let width = properties[kCGImagePropertyPixelWidth] as? Int, let height = properties[kCGImagePropertyPixelHeight] as? Int, width > 0, height > 0
+          let width = properties[kCGImagePropertyPixelWidth] as? Int, let height = properties[kCGImagePropertyPixelHeight] as? Int, width > 0, height > 0, width * height <= maxImagePixels
     else { return nil }
     // orientations 5 to 8 turn the picture a quarter
     let turned = (5...8).contains(properties[kCGImagePropertyOrientation] as? Int ?? 1)

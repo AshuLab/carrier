@@ -1,4 +1,6 @@
+import CoreGraphics
 import Foundation
+import ImageIO
 import Testing
 @testable import CarrierCore
 
@@ -41,6 +43,19 @@ private let session = "5d1f7c3a-0b6e-4a52-9a1d-3c7e8b2f4a01"
     #expect(fileImage(try reply("docs/broken.png")) == nil)
     #expect(fileImage(SessionFile(state: .image, mime: "image/png", data: "not base64 !")) == nil)
     #expect(fileImage(SessionFile(state: .text, text: "x")) == nil)
+}
+
+@Test func aPictureWithMorePixelsThanItsBytesSuggestIsNotDrawn() throws {
+    // a few kilobytes of PNG that say 8,001 by 5,001: decoding it would take about as much memory as the pixels, whatever the file weighs
+    let (width, height) = (8_001, 5_001)
+    #expect(width * height > maxImagePixels)
+    let context = try #require(CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width, space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue))
+    let out = NSMutableData()
+    let destination = try #require(CGImageDestinationCreateWithData(out, "public.png" as CFString, 1, nil))
+    CGImageDestinationAddImage(destination, try #require(context.makeImage()), nil)
+    #expect(CGImageDestinationFinalize(destination))
+    #expect(out.length < 5 * 1024 * 1024)
+    #expect(fileImage(SessionFile(state: .image, mime: "image/png", data: (out as Data).base64EncodedString())) == nil)
 }
 
 @MainActor @Test func anImageIsDrawnWithItsMeasuresAndBytesThatAreNotOneAreABinary() async throws {

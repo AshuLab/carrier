@@ -40,7 +40,7 @@ Why it was built and what comes next: the [spec](../specs/file-explorer.md).
   **A Markdown file** (`.md`, `.markdown`) is drawn as the conversation draws an agent's message, under two tabs, **Preview** and **Source**; Source is the text with line numbers like any other.
   The tab stays while the file is read again; another file starts on Preview.
   **An image** up to 5 MiB is drawn at its own size, or smaller to fit the width, on a quiet tile with its pixels and its size under it (`1,024 × 768 px · 312 KB`).
-  Bytes that the Mac cannot decode as a picture are shown as a binary file.
+  Bytes that the Mac cannot decode as a picture, and a picture of more than 40 million pixels (a small file can say 30,000 by 30,000 and take a gigabyte to decode), are shown as a binary file.
   **A folder**, picked in the tree or from a crumb, is listed in the preview: icon and name, size and date, folders first, a click on an entry opens it (a folder opens in the tree too, with the folders above it; a file opens in the preview).
   Picking a folder in the tree also opens or closes it there, as before; a folder with more than 2,000 entries lists the first 2,000 under a notice that says so; an empty folder says it has no files, and one whose entries are all generated says they are hidden, with Show generated.
   **The breadcrumbs** at the top of the preview name the path of what is open, from the session's folder: each folder is a button that opens its list in the preview and shows it in the tree, and the last step is the open item.

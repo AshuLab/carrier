@@ -154,3 +154,20 @@ private func launcher(_ runner: FakeRunner) -> CarrierConfigLauncher { CarrierCo
     #expect(try saved(#"{"saved":{},"engine":"restarting"}"#).outcome == .unsupported)
     #expect(reloadWords(kept, bundle: english.bundle, locale: english.locale) == "Saved, but Fleet kept its settings: repos.0 must be owner/name")
 }
+
+@Test func anAccountsDefaultsAreWrittenWhenFilledAndRemovedOnlyWhenTheFileHadThem() throws {
+    func account(_ extra: String) throws -> AccountDraft {
+        let reply = try JSONDecoder().decode(HostProviders.self, from: Data("{\"fileExists\":true,\"accounts\":[{\"name\":\"work\",\"harness\":\"claude\",\"found\":true,\"state\":\"ready\"\(extra)}],\"unadded\":[],\"servers\":[]}".utf8))
+        return AccountDraft(account: reply.accounts[0])
+    }
+    var had = try account(",\"model\":\"opus\",\"effort\":\"high\"")
+    #expect(had.writtenDefaults == ["model": "opus", "effort": "high"])
+    // emptied: the request says so, which removes the key
+    had.model = ""
+    #expect(had.writtenDefaults == ["model": "", "effort": "high"])
+    // a file that never had them gets no key, so a host's strict schema and the golden requests stay as they were
+    var none = try account("")
+    #expect(none.writtenDefaults.isEmpty)
+    none.effort = "low"
+    #expect(none.writtenDefaults == ["effort": "low"])
+}

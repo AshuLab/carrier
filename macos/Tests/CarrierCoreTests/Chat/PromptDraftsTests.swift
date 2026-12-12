@@ -68,6 +68,21 @@ import Testing
         #expect(store().all.isEmpty)
     }
 
+    @Test func theTagsOfADraftComeBackWithItAndOnlyThoseItsTextStillNames() throws {
+        defer { clean() }
+        let session = MessageReference.session("aaaa1", token: "@Fix the bug")
+        let agent = MessageReference.agent("diego", token: "@diego", model: "opus")
+        let gone = MessageReference.agent("work", token: "@work")
+        #expect(store().save(BoxContent(text: "@diego read @Fix the bug", references: [session, agent, gone]), origin: ""))
+        let later = store()
+        let draft = try #require(later.all.first)
+        #expect(Set(try #require(draft.references)) == [session, agent])
+        #expect(try #require(later.take(draft.id)).content.references.count == 2)
+        // a draft with no tag keeps none
+        #expect(store().save(BoxContent(text: "plain"), origin: ""))
+        #expect(store().all.first?.references == nil)
+    }
+
     @Test func filesThatAreLinesOfTheTextAreKeptToo() throws {
         defer { clean() }
         let file = try pending("shot.png")

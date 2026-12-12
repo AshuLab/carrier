@@ -1,13 +1,13 @@
 import { z } from 'zod';
 import { defineTool } from '../mcp.ts';
 
-/** What the calling session is and what is around it: its own row and live options, and the configured agents. Nothing here says where a binary or a login lives. */
+/** What the calling session is: its own row and live options. The agents are `agents`'s. Nothing here says where a binary or a login lives. */
 export const capabilities = defineTool({
   name: 'capabilities',
-  description: 'The current chat session (id, agent, harness, folder, model, options), and the configured chat agents with whether each is found.',
+  description: 'The current chat session (id, agent, harness, folder, model, options). The agents are listed by the agents tool.',
   access: 'readsAsSession',
   input: z.strictObject({}),
   handler: async (_args, { sessionId, sessions }) => {
-    return { session: sessions.snapshot(sessionId), agents: sessions.agents() };
+    return { session: sessions.snapshot(sessionId) };
   },
 });

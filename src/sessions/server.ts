@@ -14,6 +14,7 @@ import { harnessModelsHarnesses } from './harness-models.ts';
 import { plan } from './plan.ts';
 import { MAX_CHUNK_BASE64, type AttachmentConnection, type AttachmentUploads } from './attachment-uploads.ts';
 import { MAX_ICON_BASE64 } from './project-icons.ts';
+import { references } from './references.ts';
 import { projectNamePattern } from './projects.ts';
 import { ChatRefused } from './runner.ts';
 
@@ -59,6 +60,8 @@ export const editAccountRequest = z.strictObject({
     autoCompact: z.union([z.string().max(20), z.int()]).nullable().optional(),
     launchArgs: z.array(z.string().max(4096)).max(100).nullable().optional(),
     idleCompaction: z.boolean().nullable().optional(),
+    model: accountText,
+    effort: accountText,
   }),
 });
 export const removeAccountRequest = z.strictObject({ id, cmd: z.literal('removeAccount'), name: accountName });
@@ -126,7 +129,7 @@ export const sessionsRequest = z.union([
   z.strictObject({ id, cmd: z.literal('cancelPreparation'), sessionId }),
   z.strictObject({ id, cmd: z.literal('resume'), sessionId }),
   // a message has text, unless it invokes a command, which may take nothing after its name
-  z.strictObject({ id, cmd: z.literal('send'), sessionId, text: z.string(), command: z.string().min(1).max(1000).optional() }).refine((r) => r.text.length > 0 || r.command !== undefined),
+  z.strictObject({ id, cmd: z.literal('send'), sessionId, text: z.string(), command: z.string().min(1).max(1000).optional(), references: references.optional() }).refine((r) => r.text.length > 0 || r.command !== undefined),
   z.strictObject({ id, cmd: z.literal('answer'), sessionId, approvalId: z.string().min(1), choiceId: z.string().min(1), answers: z.record(z.string().max(1000), z.string().max(4000)).refine((a) => Object.keys(a).length <= 4).optional() }),
   z.strictObject({ id, cmd: z.literal('interrupt'), sessionId }),
   z.strictObject({ id, cmd: z.literal('switchAgent'), sessionId, agent: z.string().min(1).max(200) }),
@@ -364,7 +367,7 @@ async function run(request: Exclude<Request, { cmd: 'stop' | 'subscribe' }>, con
     case 'resume':
       return controls.resume({ sessionId: request.sessionId });
     case 'send':
-      return controls.send({ sessionId: request.sessionId, text: request.text, command: request.command });
+      return controls.send({ sessionId: request.sessionId, text: request.text, command: request.command, references: request.references });
     case 'answer':
       return controls.answer({ sessionId: request.sessionId, approvalId: request.approvalId, choiceId: request.choiceId, answers: request.answers });
     case 'interrupt':

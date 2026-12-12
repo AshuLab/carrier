@@ -29,6 +29,11 @@ public struct AccountDraft: Equatable {
     /// One argument per line.
     public var launchArgs = ""
     public var idle = IdleCompaction.useDefault
+    /// What a chat or a delegation on the account starts with; empty is the tool's own.
+    public var model = ""
+    public var effort = ""
+    /// Which of those two the file had when the draft was read: an emptied one that it had is written as `null`, which removes it; one it never had is left out of the request.
+    private var hadDefaults: Set<String> = []
 
     public init() {}
 
@@ -41,9 +46,17 @@ public struct AccountDraft: Equatable {
         color = identity.color
         command = account.command ?? ""
         configDir = account.configDir ?? ""
+        model = account.model ?? ""
+        effort = account.effort ?? ""
+        hadDefaults = Set([account.model == nil ? nil : "model", account.effort == nil ? nil : "effort"].compactMap { $0 })
         autoCompact = account.autoCompact?.text ?? ""
         launchArgs = (account.launchArgs ?? []).joined(separator: "\n")
         if let idleCompaction = account.idleCompaction { idle = idleCompaction ? .always : .never }
+    }
+
+    /// The two defaults a request carries: a filled one, or an emptied one the file had.
+    var writtenDefaults: [String: String] {
+        ["model": model, "effort": effort].filter { $0.value.isEmpty == false || hadDefaults.contains($0.key) }
     }
 
     /// The arguments: the non-empty lines, each trimmed.

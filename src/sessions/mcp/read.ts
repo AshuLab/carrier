@@ -7,29 +7,29 @@ const PART = 4000;
 // What each view lists. Reasoning is in neither, and a tool call is its start (its end only says how it went).
 const kinds = { messages: ['user', 'assistant'], activity: ['user', 'assistant', 'tool_start'] };
 
-const noSession = () => new ChatRefused('history.noSession', 'There is no such session');
-const noItem = () => new ChatRefused('history.noItem', 'There is no such item');
+const noSession = () => new ChatRefused('session.read.noSession', 'There is no such session');
+const noItem = () => new ChatRefused('session.read.noItem', 'There is no such item');
 
 /** What an event says in the history: a message as it was said (a command the person invoked is stored as the command), a tool call as one line with no output. */
 const textOf = (event: StoredEvent, status: Record<string, 'ok' | 'err'>) =>
   event.kind === 'tool_start' ? `${String(event.data.tool)}${typeof event.data.arg === 'string' && event.data.arg !== '' ? ` ${event.data.arg}` : ''} (${status[String(event.data.callId)] ?? 'running'})` : String(event.data.text ?? '');
 
-/** The stored events of the calling session, so an agent that took over from another can read what came before; a parent also reads its children and a child its parent, and nothing else. */
-export const history = defineTool({
-  name: 'history',
+/** The stored events of the calling session, so an agent that took over from another can read what came before; also those of its children or its parent, and of a session it reaches (ADR 0070), and nothing else. */
+export const sessionRead = defineTool({
+  name: 'session_read',
   description:
-    "Reads the stored events of this session, or of one of its children or its parent when sessionId names it, oldest first. view 'messages' (default) lists what the person and the assistant said; 'activity' also lists each tool call as one line, with no output. Reasoning is never returned. " +
+    "Reads the stored events of this session, or of another when sessionId names it (one of its children, its parent, or a session the person named with @ or this one created), oldest first. view 'messages' (default) lists what the person and the assistant said; 'activity' also lists each tool call as one line, with no output. Reasoning is never returned. " +
     `A list holds at most limit events (1 to 100, default 40) after afterPosition (-1, the default, starts at the beginning); each event has a position, its id, and its text cut to ${LIST_TEXT} characters. ` +
     `Call again with afterPosition set to nextPosition until it is null. To read one event whole, pass its id as itemId: it answers ${PART} characters at a time with nextTextOffset, which you pass back as textOffset until it is null.`,
   access: 'readsAsSession',
   // no defaults in the schema: a client would read a defaulted key as required
   input: z
     .strictObject({
-      sessionId: z.string().optional(),
+      sessionId: z.string().max(100).optional(),
       view: z.enum(['messages', 'activity']).optional(),
       afterPosition: z.int().min(-1).optional(),
       limit: z.int().min(1).max(100).optional(),
-      itemId: z.string().optional(),
+      itemId: z.string().max(100).optional(),
       textOffset: z.int().min(0).optional(),
     })
     .refine((args) => args.textOffset === undefined || args.itemId !== undefined, { message: 'textOffset needs an itemId' }),

@@ -27,6 +27,9 @@ final class PillTextView: NSTextView {
         NSAttributedString(string: placeholder, attributes: attributes).draw(in: bounds)
     }
 
+    /// A click on a pill: true when it did something with it, so the caret stays where it was.
+    var onPillClick: ((ReferencePill, NSRect) -> Bool)?
+
     /// A paste that is long goes into the text as a card, where the caret is; any other is typed in as plain text.
     override func paste(_ sender: Any?) {
         if let pasted = NSPasteboard.general.string(forType: .string), pasted.utf16.count > pastedTextThreshold {
@@ -98,6 +101,16 @@ final class PillTextView: NSTextView {
     /// The person clicked the name of a block's language to pick another: the block and where the name is.
     var onPickLanguage: ((CodeBlock, NSRect) -> Void)?
 
+    /// The pill of a reference under `point` and where it is drawn.
+    func pill(at point: NSPoint) -> (pill: ReferencePill, rect: NSRect)? {
+        guard let layout = layoutManager, let container = textContainer, let storage = textStorage, storage.length > 0 else { return nil }
+        let glyph = layout.glyphIndex(for: point, in: container)
+        let rect = layout.boundingRect(forGlyphRange: NSRange(location: glyph, length: 1), in: container)
+        guard rect.contains(point), let attachment = storage.attribute(.attachment, at: layout.characterIndexForGlyph(at: glyph), effectiveRange: nil) as? PillAttachment,
+              let pill = attachment.reference else { return nil }
+        return (pill, rect)
+    }
+
     /// A click on a card takes it out (on its cross) or opens it to read and edit (anywhere else); a click anywhere else is the text's.
     override func mouseDown(with event: NSEvent) {
         let point = convert(event.locationInWindow, from: nil)
@@ -105,6 +118,7 @@ final class PillTextView: NSTextView {
             if header.cross.contains(point) { return unwrap(header.block) }
             if header.name.contains(point) { return onPickLanguage?(header.block, header.name) ?? super.mouseDown(with: event) }
         }
+        if let hit = pill(at: point), onPillClick?(hit.pill, hit.rect) == true { return }
         guard let hit = card(at: point) else { return super.mouseDown(with: event) }
         if PasteCell.cross(in: hit.frame).insetBy(dx: -4, dy: -4).contains(point) {
             change(NSRange(location: hit.index, length: 1), to: "")

@@ -5,14 +5,16 @@ import Observation
 // them again, to the host of whatever session takes the draft, when it is used. A file that only lives in a temporary place (a picture dragged in as data, a copy of Carrier's own) is kept
 // as a copy in `app/state/drafts`; one of the person's own stays where it is.
 
-/// What the message box holds: the text (its long pasted texts are blocks of it) and the attached files.
+/// What the message box holds: the text (its long pasted texts are blocks of it), the attached files and what its `@` tags stand for.
 public struct BoxContent: Equatable, Sendable {
     public var text: String
     public var files: [AttachedFile]
+    public var references: [MessageReference]
 
-    public init(text: String = "", files: [AttachedFile] = []) {
+    public init(text: String = "", files: [AttachedFile] = [], references: [MessageReference] = []) {
         self.text = text
         self.files = files
+        self.references = references
     }
 
     public var isEmpty: Bool { text.allSatisfy(\.isWhitespace) && files.isEmpty }
@@ -26,6 +28,8 @@ public struct PromptDraft: Codable, Equatable, Identifiable, Sendable {
     public var id = UUID()
     public var text: String
     public var files: [File]
+    /// What the `@` tags of its text stood for; none for a draft that had none.
+    public var references: [MessageReference]?
     /// The title of the session it was written in; empty for a new session.
     public var origin: String
     public var saved: Date
@@ -76,7 +80,8 @@ public struct PromptDraft: Codable, Equatable, Identifiable, Sendable {
             files.forEach { Self.removeCopy($0.path, in: places.appDrafts) }
             return false
         }
-        all.insert(PromptDraft(text: typed.text, files: files, origin: origin, saved: now), at: 0)
+        let tags = sentReferences(in: typed.text, picked: content.references)
+        all.insert(PromptDraft(text: typed.text, files: files, references: tags.isEmpty ? nil : tags, origin: origin, saved: now), at: 0)
         write()
         return true
     }
@@ -89,7 +94,7 @@ public struct PromptDraft: Codable, Equatable, Identifiable, Sendable {
         write()
         let (drafts, copies) = (places.appDrafts, draft.files.map(\.path))
         let files = draft.files.map { attachedFile(at: URL(fileURLWithPath: $0.path), carrierFolder: carrier) }
-        return (BoxContent(text: draft.text, files: files), { copies.forEach { Self.removeCopy($0, in: drafts) } })
+        return (BoxContent(text: draft.text, files: files, references: draft.references ?? []), { copies.forEach { Self.removeCopy($0, in: drafts) } })
     }
 
     public func delete(_ id: UUID) {

@@ -28,6 +28,8 @@ public struct HostProviders: Decodable, Equatable {
         public let configDir: String?
         /// The editor's fields, as the file has them; each is left out when the file has none.
         public let model: String?
+        /// the reasoning level a chat or a delegation on the account starts with
+        public let effort: String?
         /// the local server a Codex account runs on
         public let provider: String?
         /// `auto` or a number of tokens

@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { repoNamePattern } from '../config/schema.ts';
 import type { TextParams } from '../orchestration/text-params.ts';
 import { projectNamePattern } from './projects.ts';
+import { references } from './references.ts';
 
 // Never a leading dash (it would be an option of git) nor whitespace.
 const branch = z.string().min(1).max(1000).regex(/^[^-\s][^\s]*$/);
@@ -23,6 +24,7 @@ export const plan = z
     agent: z.string().min(1).optional(),
     options: z.record(z.string(), z.string()).optional(),
     text: z.string().min(1),
+    references: references.optional(),
     branch: branch.optional(),
     worktree: z.strictObject({ name: z.string().max(1000).optional(), startFrom: z.enum(['remote', 'local']).optional() }).optional(),
   })

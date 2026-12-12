@@ -124,6 +124,12 @@ describe('providers.json', () => {
     expect(result).toEqual({ ok: true, providers: { a: { harness: 'claude', command: join(homedir(), 'bin/claude'), autoCompact: 'auto', idleCompaction: false, launchArgs: ['--chrome'] }, b: { harness: 'codex', autoCompact: 1500000, launchArgs: ['-c', 'model_reasoning_effort=high'] } } });
   });
 
+  test('an account takes a default model and reasoning effort, each a non-empty string', () => {
+    expect(loadProviders({ providers: { a: { harness: 'claude', model: 'sonnet', effort: 'high' } } })).toMatchObject({ ok: true, providers: { a: { model: 'sonnet', effort: 'high' } } });
+    expect(pathsOf({ a: { harness: 'claude', effort: '' } })).toEqual(['providers.a.effort']);
+    expect(pathsOf({ a: { harness: 'codex', effort: 3 } })).toEqual(['providers.a.effort']);
+  });
+
   test('a wrong runtime key is refused naming it', () => {
     // A union that fails reports its key once per branch.
     const claude = (extra: object) => [...new Set(pathsOf({ a: { harness: 'claude', ...extra } }))];

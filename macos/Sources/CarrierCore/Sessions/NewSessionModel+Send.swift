@@ -35,7 +35,9 @@ extension NewSessionModel {
         }
         let id: String
         do {
-            id = try await host.open(plan: SessionPlan(agent: agent, workspace: newProject.map(PlanWorkspace.newProject) ?? repo.map(PlanWorkspace.repo) ?? .folder(folder), branch: branchChange?.to, worktree: worktreeRequest, options: chosenOptions, text: message))
+            var plan = SessionPlan(agent: agent, workspace: newProject.map(PlanWorkspace.newProject) ?? repo.map(PlanWorkspace.repo) ?? .folder(folder), branch: branchChange?.to, worktree: worktreeRequest, options: chosenOptions, text: message)
+            plan.references = sentReferences(in: message, picked: pickedReferences)
+            id = try await host.open(plan: plan)
         } catch {
             refusal = report(error, "open the session")
             return nil

@@ -944,7 +944,7 @@ test('a request with a field of another shape is invalid, and nothing is written
   seedProviders(written);
   await open();
   const c = await client();
-  for (const request of [{ cmd: 'setAccounts', accounts: [] }, { cmd: 'setAccounts', accounts: [{ name: 'a', harness: 'gemini' }] }, { cmd: 'addAccount', account: { name: 'a', harness: 'claude', extra: 1 } }, { cmd: 'editAccount', name: 'a', changes: { model: 'x' } }, { cmd: 'editAccount', name: 'a' }, { cmd: 'removeAccount' }, { cmd: 'setTextGenerator' }, { cmd: 'setTextGenerator', choice: { server: 'ollama' } }]) {
+  for (const request of [{ cmd: 'setAccounts', accounts: [] }, { cmd: 'setAccounts', accounts: [{ name: 'a', harness: 'gemini' }] }, { cmd: 'addAccount', account: { name: 'a', harness: 'claude', extra: 1 } }, { cmd: 'editAccount', name: 'a', changes: { provider: 'x' } }, { cmd: 'editAccount', name: 'a' }, { cmd: 'removeAccount' }, { cmd: 'setTextGenerator' }, { cmd: 'setTextGenerator', choice: { server: 'ollama' } }]) {
     expect(await c.ask(JSON.stringify({ id: 1, ...request }))).toMatchObject({ ok: false, code: 'request.invalid' });
   }
   expect(providersAfter()).toEqual(written);

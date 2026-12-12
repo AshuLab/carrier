@@ -18,7 +18,7 @@ import { checkFolder, checkProjectFolder } from './folder.ts';
 import { buildHandoff } from './handoff.ts';
 import { chatInstructions } from './instructions.ts';
 import { realMachine, type Machine } from '../doctor/detect.ts';
-import { childOptions, delegationRefusal, harnessLabel, isScaleHarness, type Level, levelOf } from './levels.ts';
+import { childOptions, delegationRefusal, harnessLabel, isScaleHarness, type Level, levelOf, type ScaleHarness } from './levels.ts';
 import type { ChildReport, McpSessionRegistry } from './mcp.ts';
 import { createProviders } from './providers.ts';
 import type { Git } from './git.ts';
@@ -29,6 +29,7 @@ import type { CodedText, TextParams } from '../orchestration/text-params.ts';
 import { ChatRefused, refusedFor, type Reason, type BackgroundTask, type ChatChoice, type ChatCommand, type ChatConversation, type ChatEvent, type ChatOption, type ChatQuestion, type ChatRunner } from './runner.ts';
 import { clean } from '../execution/events.ts';
 import { chatEvents, chatTurns, sessions } from './schema.ts';
+import { wordsFor, type Reference } from './references.ts';
 import { deleteSnapshots, inRepository, restoreSnapshot, takeSnapshot } from './snapshot.ts';
 import { noTextGenerator, TEXT_GENERATOR_LIMIT_MS, TextGeneratorFailed, type TextGenerator } from './text-generator.ts';
 import { titleSystemMessage, titleText } from './title-prompt.ts';
@@ -59,6 +60,10 @@ const noPullRequests: PullRequests = { find: async () => null, states: async () 
 export const IDLE_CLOSE_MS = 10 * 60_000;
 /** The children of one session that may work or wait for an approval at the same time ([ADR 0033](../../docs/adr/sessions/0033-an-agent-delegates-to-another-agent-through-child-sessions-and-every-delegation-asks-the-person.md)). */
 const MAX_RUNNING_CHILDREN = 4;
+/** The sessions one session created that may work, wait or be stuck in their preparation at the same time. */
+const MAX_RUNNING_CREATED = 4;
+// ponytail: the 100 most recent; paging when someone has more that matter
+const LISTED_SESSIONS = 100;
 /** How much of a done child's last message `delegate_wait` answers. */
 const CHILD_MESSAGE = 4000;
 /** How many of the approvals a child waits for, and how much of each one's argument, `delegate_wait` says. */
@@ -116,7 +121,7 @@ const WORKTREES_PARALLEL = 4;
 /** A child session as its parent's summary lists it; `level` is the permission level it runs at, and `needsPerson` says that it waits for an approval or a question. */
 export type ChildSummary = { id: string; agent: string; harness: Harness; state: State; level: Level | null; needsPerson: boolean };
 
-export type SessionSummary = Omit<typeof sessions.$inferSelect, 'titleSource' | 'keptAt' | 'prRepo' | 'prNumber' | 'prUrl' | 'prState' | 'prChecks' | 'prCheckedAt' | 'options' | 'pid' | 'pgid' | 'command' | 'plan' | 'workspaceKind' | 'worktreeBranch' | 'worktreeFrom' | 'worktreeBase' | 'worktreePath' | 'delegationRequestId' | 'forkedFromSessionId' | 'forkedAtEventId' | 'forkPending'> & {
+export type SessionSummary = Omit<typeof sessions.$inferSelect, 'titleSource' | 'keptAt' | 'prRepo' | 'prNumber' | 'prUrl' | 'prState' | 'prChecks' | 'prCheckedAt' | 'options' | 'pid' | 'pgid' | 'command' | 'plan' | 'workspaceKind' | 'worktreeBranch' | 'worktreeFrom' | 'worktreeBase' | 'worktreePath' | 'delegationRequestId' | 'forkedFromSessionId' | 'forkedAtEventId' | 'forkPending' | 'reaches' | 'createdBySessionId' | 'creatorRequestId' | 'ownOptions'> & {
   workspace: SessionWorkspace;
   /** Set for a fork: the session it was cut from, with the title it has now (null once it is deleted). */
   forkedFrom?: { id: string; title: string | null };
@@ -131,7 +136,15 @@ export type PendingApproval = { approvalId: string; tool: string; arg?: string; 
 /** A session whose agent process runs: what is only true while it does. */
 
 /** A turn in progress: when it began, its own tool calls, whether anything ran in it (its subagents' too), the shell commands still running by call id, and the ones that ended well. */
-type Turn = { startedAt: number; toolCalls: number; acted: boolean; shell: Map<string, string>; commands: string[] };
+type Turn = {
+  /** Whether a message of the person opened it: only then may the agent create, write to or stop a session (ADR 0071). */
+  byPerson: boolean;
+  startedAt: number;
+  toolCalls: number;
+  acted: boolean;
+  shell: Map<string, string>;
+  commands: string[];
+};
 type Live = {
   conversation: ChatConversation;
   state: State;
@@ -483,7 +496,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       level: isScaleHarness(child.harness) ? (levelOf(child.harness, optionsOf(child.id, child.options)) ?? null) : null,
       needsPerson: child.state === 'waiting_approval',
     }));
-  const summary = ({ titleSource: _titleSource, keptAt: _keptAt, prRepo: _prRepo, prNumber: _prNumber, prUrl: _prUrl, prState: _prState, prChecks: _prChecks, prCheckedAt: _prCheckedAt, options: _options, pid: _pid, pgid: _pgid, command: _command, delegationRequestId: _delegationRequestId, forkedFromSessionId, forkedAtEventId: _forkedAtEventId, forkPending: _forkPending, plan, workspaceKind, worktreeBranch, worktreeFrom, worktreeBase, worktreePath, ...rest }: typeof sessions.$inferSelect): SessionSummary => ({
+  const summary = ({ titleSource: _titleSource, keptAt: _keptAt, prRepo: _prRepo, prNumber: _prNumber, prUrl: _prUrl, prState: _prState, prChecks: _prChecks, prCheckedAt: _prCheckedAt, options: _options, pid: _pid, pgid: _pgid, command: _command, delegationRequestId: _delegationRequestId, forkedFromSessionId, forkedAtEventId: _forkedAtEventId, forkPending: _forkPending, reaches: _reaches, createdBySessionId: _createdBySessionId, creatorRequestId: _creatorRequestId, ownOptions: _ownOptions, plan, workspaceKind, worktreeBranch, worktreeFrom, worktreeBase, worktreePath, ...rest }: typeof sessions.$inferSelect): SessionSummary => ({
     ...rest,
     ...(forkedFromSessionId !== null && { forkedFrom: { id: forkedFromSessionId, title: db.select({ title: sessions.title }).from(sessions).where(eq(sessions.id, forkedFromSessionId)).get()?.title ?? null } }),
     children: childrenOf(rest.id),
@@ -702,10 +715,20 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     const events = db.select().from(chatEvents).where(and(eq(chatEvents.sessionId, sessionId), eq(chatEvents.kind, 'step'))).orderBy(desc(chatEvents.id)).all();
     return events.find((event) => event.data.step === step)?.data.status as StepEvent['status'] | undefined;
   };
+  /** Says in the creator's transcript how the first task of a session it created ended. It starts no turn there. */
+  const tellCreator = (sessionId: string, finished: boolean) => {
+    const { createdBySessionId, title: named } = row(sessionId);
+    if (createdBySessionId === null || !exists(createdBySessionId)) return;
+    const title = named || 'Untitled';
+    store(createdBySessionId, finished
+      ? { kind: 'notice', text: `The session "${title}", created here, finished.`, code: 'session.notice.createdFinished', params: { title }, session: sessionId }
+      : { kind: 'notice', text: `The session "${title}", created here, stopped without finishing.`, code: 'session.notice.createdFailed', params: { title }, session: sessionId });
+  };
   /** Stops a preparation at a step: the session is idle, the plan stays and the event says why. */
   const failStep = (sessionId: string, step: Step, detail: Reason, action?: Pick<StepEvent, 'action' | 'when'>) => {
     stepEvent(sessionId, step, 'failed', detail, action);
     updateRow(sessionId, { state: 'idle', lastActiveAt: clock.now() });
+    tellCreator(sessionId, false);
   };
   // A host that stopped mid-preparation left sessions whose last step is still running: it comes back failed as interrupted.
   for (const { id: sessionId } of db.select({ id: sessions.id }).from(sessions).where(isNotNull(sessions.plan)).all()) {
@@ -715,7 +738,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
   }
 
   /** A turn that begins: what the agent runs in it is kept, to know at its end what to read again (`afterTurn`). */
-  const openTurn = (): Turn => ({ startedAt: clock.now(), toolCalls: 0, acted: false, shell: new Map(), commands: [] });
+  const openTurn = (byPerson = false): Turn => ({ startedAt: clock.now(), byPerson, toolCalls: 0, acted: false, shell: new Map(), commands: [] });
 
   const onEvent = (sessionId: string, live: Live, event: ChatEvent) => {
     // What the agent waits for in the background is the state of the session, not something said in it: it is kept as it is and never stored.
@@ -798,6 +821,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       if (event.outcome === 'ok') keepSnapshot(sessionId, folder, turn.id, waits ? eventId : undefined);
       const ran = live.turn;
       live.turn = undefined;
+      if (db.select({ n: count() }).from(chatTurns).where(eq(chatTurns.sessionId, sessionId)).get()?.n === 1) tellCreator(sessionId, event.outcome === 'ok');
       // what the turn ran says what to read again; a turn with no record of it reads everything
       void data.afterTurn(sessionId, ran === undefined ? undefined : { acted: ran.acted, github: githubWorkOf(ran.commands) });
       if (event.outcome === 'ok') void autoTitle(sessionId);
@@ -987,16 +1011,18 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
   }
 
   /** Records a message, starts its turn and hands it to the agent: the person's through `send`, and a child's first one, its task, from the host itself. */
-  const deliver = (sessionId: string, live: Live, shown: string, text: string, invoked?: ChatCommand) => {
+  const deliver = (sessionId: string, live: Live, shown: string, text: string, invoked?: ChatCommand, { byPerson = false, ...said }: { byPerson?: boolean; references?: Reference[]; from?: { sessionId: string; title: string }; requestId?: string } = {}) => {
     live.cancelFollowUp?.(); // a message sent while only subagents run: the wait for a turn of the SDK's own must not flip the session idle under this one
     live.cancelFollowUp = undefined;
-    live.turn = openTurn();
-    store(sessionId, { kind: 'user', text: shown, ...(invoked !== undefined && { command: invoked.name }) });
+    live.turn = openTurn(byPerson);
+    const storedId = store(sessionId, { kind: 'user', text: shown, ...(invoked !== undefined && { command: invoked.name }), ...said });
     touch(sessionId, live, 'working');
     try {
       live.conversation.send(text, invoked);
     } catch (error) {
       log.error('a message could not be sent to the agent', error);
+      // a message another session sent is not kept as if it had arrived: a retry with its requestId must send it again
+      if (said.from !== undefined && storedId !== undefined) db.delete(chatEvents).where(eq(chatEvents.id, storedId)).run();
       live.turn = undefined;
       touch(sessionId, live, live.tasks.size > 0 ? 'working' : 'idle');
       throw new ChatRefused('session.deliveryFailed', 'The message could not be delivered to the agent');
@@ -1263,11 +1289,13 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       const live = attach(sessionId, conversation, issued.invocationId, 'preparing');
       stepEvent(sessionId, 'message', 'running');
       live.awaitingAnswer = true;
-      live.turn = openTurn();
+      const creator = creatorOf(sessionId);
+      live.turn = openTurn(creator === undefined);
       // a retry sends the same message again, which the conversation already shows
-      if (db.select({ id: chatEvents.id }).from(chatEvents).where(and(eq(chatEvents.sessionId, sessionId), eq(chatEvents.kind, 'user'))).limit(1).get() === undefined) store(sessionId, { kind: 'user', text: plan.text });
+      if (db.select({ id: chatEvents.id }).from(chatEvents).where(and(eq(chatEvents.sessionId, sessionId), eq(chatEvents.kind, 'user'))).limit(1).get() === undefined) store(sessionId, { kind: 'user', text: plan.text, ...(plan.references !== undefined && { references: plan.references }), ...(creator !== undefined && { from: creator }) });
       try {
-        conversation.send(plan.text);
+        const worded = wordsFor(plan.text, plan.references ?? [], titleNow);
+        conversation.send(creator === undefined ? worded : fromAnother(creator, worded));
         await register(sessionId, plan, base);
       } catch (error) {
         log.error('the first message could not be sent to the agent', error);
@@ -1434,18 +1462,30 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     }
   };
 
+  /** What the agent's harness lists for an option, from the option probe; `unlisted` is thrown when it cannot be asked. */
+  const valuesOf = async (agent: string, option: string, unlisted: () => ChatRefused) => {
+    const { options } = await offerOf({ agent }).catch((error) => {
+      log.error(`listing the options of the agent ${agent} failed`, error);
+      throw unlisted();
+    });
+    return options.find((candidate) => candidate.id === option)?.values.map((value) => value.id);
+  };
+
   /** Refuses in words a model that the agent's harness does not list: both harnesses accept an unknown one when they open and fail on the first turn, so the check is against the option probe's list. */
   const checkModel = async (agent: string, model: string) => {
-    const listedModels = await offerOf({ agent }).then(
-      ({ options }) => options.find((option) => option.id === 'model')?.values.map((value) => value.id),
-      (error) => {
-        log.error(`listing the models of the agent ${agent} failed`, error);
-        throw new ChatRefused('agent.modelsUnlisted', `The models of the agent "${agent}" could not be listed, so "${model}" cannot be checked`, { agent, model });
-      },
-    );
+    const listedModels = await valuesOf(agent, 'model', () => new ChatRefused('agent.modelsUnlisted', `The models of the agent "${agent}" could not be listed, so "${model}" cannot be checked`, { agent, model }));
     if (listedModels?.includes(model) !== true) {
       const offers = listedModels?.join(', ') || 'none';
       throw new ChatRefused('agent.modelUnknown', `"${model}" is not a model of the agent "${agent}"; it lists: ${offers}`, { agent, model, offers });
+    }
+  };
+
+  /** As `checkModel`, for a reasoning effort. */
+  const checkEffort = async (agent: string, effort: string) => {
+    const listedEfforts = await valuesOf(agent, 'effort', () => new ChatRefused('agent.effortsUnlisted', `The reasoning efforts of the agent "${agent}" could not be listed, so "${effort}" cannot be checked`, { agent, effort }));
+    if (listedEfforts?.includes(effort) !== true) {
+      const offers = listedEfforts?.join(', ') || 'none';
+      throw new ChatRefused('agent.effortUnknown', `"${effort}" is not a reasoning effort of the agent "${agent}"; it lists: ${offers}`, { agent, effort, offers });
     }
   };
 
@@ -1454,10 +1494,10 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     return listed().map((chosen) => {
       try {
         const { harness, command } = chatAccount(providers, chosen);
-        return { name: chosen.name, harness, account: chosen.account, model: chosen.model, found: binaryFound(command ?? harness) };
+        return { name: chosen.name, harness, account: chosen.account, model: chosen.model, effort: chosen.options?.effort, found: binaryFound(command ?? harness) };
       } catch (error) {
         if (error instanceof ChatRefused === false) throw error;
-        return { name: chosen.name, harness: providers[chosen.account]?.harness ?? 'unknown', account: chosen.account, model: chosen.model, found: false };
+        return { name: chosen.name, harness: providers[chosen.account]?.harness ?? 'unknown', account: chosen.account, model: chosen.model, effort: chosen.options?.effort, found: false };
       }
     });
   };
@@ -1558,7 +1598,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
    * recorded as a plain folder, with the options of that agent lowered to the parent's level. Its row is inserted first, so it holds its slot and its request id
    * while the conversation opens, and goes if the open fails. Everything between the last check and that insert is synchronous, so two calls cannot both take the last slot.
    */
-  async function startChild(parentId: string, { agent, task, model, requestId }: { agent: string; task: string; model?: string; requestId?: string }) {
+  async function startChild(parentId: string, { agent, task, model, effort, requestId }: { agent: string; task: string; model?: string; effort?: string; requestId?: string }) {
     // a request id seen before is answered with its child, whatever else this call says, and before anything that could refuse it
     const earlier = () => (requestId === undefined ? undefined : db.select({ id: sessions.id }).from(sessions).where(and(eq(sessions.parentSessionId, parentId), eq(sessions.delegationRequestId, requestId))).get());
     // a child still opening is answered once it has opened, or fails the same way the call that opens it does
@@ -1580,6 +1620,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     if (!isScaleHarness(launch.harness)) throw new ChatRefused('session.delegation.targetOffScale', `The agent "${agent}" runs on ${harnessLabel(launch.harness)}, which has no permission levels, so a session cannot delegate to it`, { agent, harness: harnessLabel(launch.harness) });
     const folder = await folderOf(parent);
     if (model !== undefined) await checkModel(agent, model);
+    if (effort !== undefined) await checkEffort(agent, effort);
 
     // no await from here to the insert
     const again = earlier();
@@ -1594,7 +1635,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     }
     const running = db.select({ n: count() }).from(sessions).where(and(eq(sessions.parentSessionId, parentId), inArray(sessions.state, ['working', 'waiting_approval']))).get()?.n ?? 0;
     if (running >= MAX_RUNNING_CHILDREN) throw new ChatRefused('session.childrenLimit', `This session already has ${MAX_RUNNING_CHILDREN} children working or waiting for an approval; start another when one of them has finished`, { limit: MAX_RUNNING_CHILDREN });
-    const options = { ...plan.options, ...(model !== undefined && { model }) };
+    const options = { ...plan.options, ...(model !== undefined && { model }), ...(effort !== undefined && { effort }) };
     const now = clock.now();
     const childId = randomUUID();
     db.insert(sessions).values({ id: childId, agent: chosen.name, harness: launch.harness, folder: current.folder, options, title: titleOf(task), titleSource: 'first_line', state: 'working', createdAt: now, lastActiveAt: now, parentSessionId: parentId, delegationRequestId: requestId ?? null }).run();
@@ -1649,6 +1690,21 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     return { ...report, state: 'done', ...(typeof text === 'string' && text !== '' && { message: text.slice(0, CHILD_MESSAGE) }) };
   }
 
+  /** The children of `parentId`, oldest first, each as `childReport` says it stands, without what it waits for or answered. */
+  const listChildren = (parentId: string) =>
+    childrenOf(parentId).map(({ id }) => {
+      const { childId, agent, state } = childReport(parentId, id);
+      return { childId, agent, state };
+    });
+
+  /** Cuts off a child: its conversation closes, which frees its place among the four. One that already ended stays as it ended. */
+  async function cancelChild(parentId: string, childId: string) {
+    childReport(parentId, childId); // refuses an id that is not this parent's child
+    await opening.get(childId);
+    await close({ sessionId: childId });
+    return childReport(parentId, childId);
+  }
+
   /** Answers when no child is working or the time is up, whichever comes first. */
   function waitChildren(parentId: string, childIds: string[], timeoutMs: number): Promise<ChildReport[]> {
     const reports = () => childIds.map((childId) => childReport(parentId, childId));
@@ -1675,6 +1731,169 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       waiters.add(check);
       check();
     });
+  }
+
+  // ---- the other sessions an agent can reach (ADR 0070, 0071) ----
+
+  const titleNow = (sessionId: string) => db.select({ title: sessions.title }).from(sessions).where(eq(sessions.id, sessionId)).get()?.title || 'Untitled';
+  const reachesOf = (sessionId: string) => row(sessionId).reaches ?? [];
+  /** Grants the caller reading and driving the sessions its message named. It trusts the app to send only the references whose token is in the text (the host never parses a symbol). */
+  const reach = (sessionId: string, others: string[]) => {
+    if (others.length > 0) db.update(sessions).set({ reaches: [...new Set([...reachesOf(sessionId), ...others])] }).where(eq(sessions.id, sessionId)).run();
+  };
+  const sessionIdsIn = (refs: Reference[]) => refs.flatMap((ref) => (ref.kind === 'session' ? [ref.sessionId] : []));
+  /** Refuses a message that names a session or an agent that is not there; nothing is granted until every one is. */
+  const checkReferences = (sessionId: string, refs: Reference[]) => {
+    for (const ref of refs) {
+      if (ref.kind === 'session') {
+        const target = row(ref.sessionId);
+        if (target.parentSessionId !== null || target.id === sessionId) throw new ChatRefused('session.unknown', 'There is no such session');
+      } else if (!listed().some((candidate) => candidate.name === ref.agent)) throw new ChatRefused('agent.unknown', `There is no chat agent named "${ref.agent}"`, { agent: ref.agent });
+    }
+  };
+
+  const creatorOf = (sessionId: string) => {
+    const { createdBySessionId } = row(sessionId);
+    return createdBySessionId === null ? undefined : { sessionId: createdBySessionId, title: titleNow(createdBySessionId) };
+  };
+  const fromAnother = (from: { sessionId: string; title: string }, message: string) => `This message was sent by the agent of the session "${from.title}" (id ${from.sessionId}), not typed by the person:\n\n${message}`;
+
+  /** The person's other sessions as an agent sees them; a child sees none. */
+  function listSessions(callerId: string) {
+    if (row(callerId).parentSessionId !== null) throw new ChatRefused('session.list.child', 'A child session cannot list the other sessions');
+    const reaches = new Set(reachesOf(callerId));
+    return db.select().from(sessions).where(and(isNull(sessions.parentSessionId), eq(sessions.archived, false))).orderBy(desc(sessions.lastActiveAt)).limit(LISTED_SESSIONS + 1).all()
+      .filter((found) => found.id !== callerId)
+      .slice(0, LISTED_SESSIONS)
+      .map((found) => ({ id: found.id, title: found.title || 'Untitled', repository: basename(found.worktreeBase ?? found.folder), agent: found.agent, state: lives.get(found.id)?.state ?? found.state, reachable: reaches.has(found.id) }));
+  }
+
+  /** The level of the session that asks to create, write or stop, refused where ADR 0071 does. */
+  const actingLevel = (callerId: string): Level => {
+    const caller = row(callerId);
+    if (caller.parentSessionId !== null) throw new ChatRefused('session.drive.child', 'A child session cannot create or drive sessions');
+    if (lives.get(callerId)?.turn?.byPerson !== true) throw new ChatRefused('session.drive.notThePersons', 'Only a turn that a message of the person started can create, write to or stop a session');
+    const level = isScaleHarness(caller.harness) ? levelOf(caller.harness, optionsOf(callerId, caller.options)) : undefined;
+    if (level === undefined) throw new ChatRefused('session.drive.offScale', 'This session\'s options are off the permission scale, so it cannot create or drive sessions');
+    return level;
+  };
+
+  /** A session the caller may drive; any other answers like one that does not exist. */
+  const reachable = (callerId: string, targetId: string) => {
+    if (!reachesOf(callerId).includes(targetId)) throw new ChatRefused('session.unknown', 'There is no such session');
+    return row(targetId);
+  };
+
+  const driveable = (harness: string, agent: string) => {
+    if (!isScaleHarness(harness)) throw new ChatRefused('session.drive.targetOffScale', `The agent "${agent}" runs on ${harnessLabel(harness)}, which has no permission levels, so another session cannot drive it`, { agent, harness: harnessLabel(harness) });
+    return harness;
+  };
+
+  /** Creates a user session for the caller: in its repository with a worktree of its own, on its agent or the one named, at its level or under. */
+  async function createSession(callerId: string, { task, agent, model, effort, requestId }: { task: string; agent?: string; model?: string; effort?: string; requestId?: string }): Promise<{ sessionId: string }> {
+    const earlier = () => (requestId === undefined ? undefined : db.select({ id: sessions.id }).from(sessions).where(and(eq(sessions.createdBySessionId, callerId), eq(sessions.creatorRequestId, requestId))).get());
+    const seen = earlier();
+    if (seen !== undefined) return { sessionId: seen.id };
+    const level = actingLevel(callerId);
+    const caller = row(callerId);
+    const name = agent ?? caller.agent;
+    const chosen = listed().find((candidate) => candidate.name === name);
+    if (chosen === undefined) throw new ChatRefused('agent.unknown', `There is no chat agent named "${name}"`, { agent: name });
+    const harness = driveable(launchOf(chosen).harness, name);
+    if (listAgents().find((candidate) => candidate.name === name)?.found !== true) throw new ChatRefused('agent.notFound', `The agent "${name}" is not found on this machine`, { agent: name });
+    if (model !== undefined) await checkModel(name, model);
+    if (effort !== undefined) await checkEffort(name, effort);
+    const folder = caller.worktreeBase ?? caller.folder;
+    // its own worktree, cut from the default branch like one the person opens; a folder with no branch to cut from is shared
+    const repository = inRepository(folder) ? await inspectFolder(git, folder) : undefined;
+    const branch = repository?.defaultBranch ?? repository?.branch ?? undefined;
+
+    // no await from here until the session has its row, so two calls cannot both take the last place
+    const again = earlier();
+    if (again !== undefined) return { sessionId: again.id };
+    const working = db.select({ n: count() }).from(sessions).where(and(eq(sessions.createdBySessionId, callerId), or(inArray(sessions.state, ['working', 'waiting_approval', 'preparing']), isNotNull(sessions.plan)))).get()?.n ?? 0;
+    if (working >= MAX_RUNNING_CREATED) throw new ChatRefused('session.createdLimit', `This session already has ${MAX_RUNNING_CREATED} sessions it created working, waiting or stuck in their preparation; create another when one of them has finished`, { limit: MAX_RUNNING_CREATED });
+    const options = { ...childOptions(harness, { ...(chosen.model && { model: chosen.model }), ...chosen.options }, level).options, ...(model !== undefined && { model }), ...(effort !== undefined && { effort }) };
+    const { session } = await api.openPlan(
+      { plan: { workspace: { kind: 'folder', folder }, agent: name, options, text: task, ...(branch !== undefined && { branch, worktree: {} }) } },
+      { createdBySessionId: callerId, creatorRequestId: requestId ?? null },
+    );
+    reach(callerId, [session.id]);
+    return { sessionId: session.id };
+  }
+
+  const reopening = new Set<string>();
+  const sending = new Set<string>();
+  /** Closes a session's conversation and opens it again with other options. A reopen, not a change of the live one: what the person allowed for the session would outlive it. */
+  async function reopenWith(sessionId: string, options: Record<string, string>, ownOptions: Record<string, string> | null): Promise<void> {
+    // a second reopen would close the conversation the first just opened
+    if (reopening.has(sessionId)) throw new ChatRefused('session.reopening', 'This session is being reopened with other options; try again in a moment');
+    reopening.add(sessionId);
+    try {
+      await close({ sessionId });
+      db.update(sessions).set({ options, ownOptions }).where(eq(sessions.id, sessionId)).run();
+      await api.resume({ sessionId });
+    } finally {
+      reopening.delete(sessionId);
+    }
+  }
+
+  /** Sends the caller's message to a session it reaches, which runs it at the lower of the two levels (ADR 0071). */
+  async function sendToSession(callerId: string, targetId: string, { message, requestId }: { message: string; requestId?: string }): Promise<{ sent: true }> {
+    const level = actingLevel(callerId);
+    const target = reachable(callerId, targetId);
+    const sent = requestId !== undefined && db.select({ id: chatEvents.id }).from(chatEvents).where(and(eq(chatEvents.sessionId, targetId), eq(chatEvents.kind, 'user'), sql`json_extract(${chatEvents.data}, '$.requestId') = ${requestId}`, sql`json_extract(${chatEvents.data}, '$.from.sessionId') = ${callerId}`)).get() !== undefined;
+    if (sent) return { sent: true };
+    const harness = driveable(target.harness, target.agent);
+    if (target.archived) throw new ChatRefused('session.send.archived', 'That session is archived; the person has to restore it first');
+    const busy = () => new ChatRefused('session.send.busy', 'That session is working or waiting for an approval; wait for it, or stop it if the person asks');
+    if (target.plan !== null || (lives.get(targetId)?.state ?? target.state) !== 'idle' || reopening.has(targetId) || sending.has(targetId) || switching.has(targetId) || deleting.has(targetId) || restoring.has(targetId)) throw busy();
+    // one message at a time: a second one could resume the session on its stored options while the first lowers them, and run above the sender's level
+    sending.add(targetId);
+    try {
+      return await deliverLowered(callerId, targetId, level, harness, message, requestId, busy);
+    } finally {
+      sending.delete(targetId);
+    }
+  }
+
+  async function deliverLowered(callerId: string, targetId: string, level: Level, harness: ScaleHarness, message: string, requestId: string | undefined, busy: () => ChatRefused): Promise<{ sent: true }> {
+    if (!lives.has(targetId)) await api.resume({ sessionId: targetId });
+
+    const target = row(targetId);
+    const current = optionsOf(targetId, target.options);
+    const own = target.ownOptions ?? current;
+    const ownLevel = levelOf(harness, own);
+    // a session with no permission option has no level to lower: it stays as it is, and is never raised to the sender's
+    const wanted = ownLevel === undefined || ownLevel <= level ? own : childOptions(harness, own, level).options;
+    if (Object.entries(wanted).some(([id, value]) => current[id] !== value)) {
+      // closing a conversation ends what it waits for in the background (a server, a watcher, a subagent): the person's own message does not reopen under it either
+      const open = lives.get(targetId);
+      if (open !== undefined && (open.tasks.size > 0 || open.background.length > 0)) throw busy();
+      await reopenWith(targetId, wanted, wanted === own ? null : own);
+    }
+
+    // what was asked for the person's own requests while this one waited (an archive, a delete, a switch) is checked again, as is what the conversation that is live runs with: another resume may have opened it first
+    const live = lives.get(targetId);
+    if (live === undefined || live.state !== 'idle' || row(targetId).archived || deleting.has(targetId) || switching.has(targetId)) throw busy();
+    const running = optionsOf(targetId, null);
+    if (Object.entries(wanted).some(([id, value]) => running[id] !== value)) throw busy();
+    const from = { sessionId: callerId, title: titleNow(callerId) };
+    deliver(targetId, live, message, fromAnother(from, message), undefined, { from, ...(requestId !== undefined && { requestId }) });
+    return { sent: true };
+  }
+
+  async function stopSession(callerId: string, targetId: string): Promise<{ stopped: boolean }> {
+    actingLevel(callerId);
+    const target = reachable(callerId, targetId);
+    driveable(target.harness, target.agent);
+    // a session with no conversation yet (still being prepared) has no turn to end; cancelling a preparation deletes the session, which is the person's
+    const live = lives.get(targetId);
+    if (live === undefined || live.state === 'idle') return { stopped: false };
+    await api.interrupt({ sessionId: targetId });
+    const title = titleNow(callerId);
+    store(targetId, { kind: 'notice', text: `Stopped from the session "${title}".`, code: 'session.notice.stoppedBy', params: { title }, session: callerId });
+    return { stopped: true };
   }
 
   /** A stored event as a reader of messages takes it: an `inherited` one (a message a fork copied from its source, which `events` never answers) is the message it copies. */
@@ -1744,7 +1963,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
         old.detached = true;
         old.cancelIdle?.();
       }
-      updateRow(sessionId, { harness: launch.harness, agent: chosen.name, options, nativeId: conversation.nativeId ?? null, forkPending: null, lastActiveAt: clock.now() });
+      updateRow(sessionId, { harness: launch.harness, agent: chosen.name, options, ownOptions: null, nativeId: conversation.nativeId ?? null, forkPending: null, lastActiveAt: clock.now() });
       attach(sessionId, conversation, issued.invocationId, 'idle', { record: old === undefined });
       const toModel = conversation.options.find((option) => option.id === 'model')?.current;
       store(sessionId, { kind: 'notice', text: `The agent changed from ${current.agent} to ${chosen.name}. ${chosen.name} goes on from a selection of the messages above and can read the rest; reasoning and tool results did not carry over.`, code: 'session.notice.agentSwitched', params: { from: current.agent, to: chosen.name }, switched: { from: current.agent, to: chosen.name, ...(fromModel != null && { fromModel }), ...(toModel !== undefined && { toModel }) } });
@@ -1761,7 +1980,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     }
   }
 
-  return {
+  const api = {
     liveCount: () => new Set([...lives.keys(), ...preparing.keys(), ...restoring.keys()]).size,
 
     /** What tells the connections that subscribed that the sessions changed (`subscribe`). */
@@ -1787,7 +2006,13 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       delegationRefusal: delegationRefusalOf,
       startChild,
       waitChildren,
-      related: (sessionId: string, otherId: string) => row(sessionId).parentSessionId === otherId || db.select({ id: sessions.id }).from(sessions).where(and(eq(sessions.id, otherId), eq(sessions.parentSessionId, sessionId))).get() !== undefined,
+      listChildren,
+      cancelChild,
+      related: (sessionId: string, otherId: string) => row(sessionId).parentSessionId === otherId || db.select({ id: sessions.id }).from(sessions).where(and(eq(sessions.id, otherId), eq(sessions.parentSessionId, sessionId))).get() !== undefined || (reachesOf(sessionId).includes(otherId) && exists(otherId)),
+      listSessions,
+      createSession,
+      sendToSession,
+      stopSession,
       agentOptions: (name: string) => {
         const chosen = listed().find((candidate) => candidate.name === name);
         if (chosen === undefined) throw new ChatRefused('agent.unknown', `There is no chat agent named "${name}"`, { agent: name });
@@ -1822,7 +2047,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       try {
         accounts = new Map(listed().map((agent) => [agent.name, agent.account]));
       } catch (error) {
-        // without `chat.json` agents the list is read from `providers.json`: a wrong one is said by its own requests, and must not take the sessions away
+        // without `sessions.json` agents the list is read from `providers.json`: a wrong one is said by its own requests, and must not take the sessions away
         if (error instanceof ChatRefused === false) log.error('reading the chat agents for the list failed', error);
       }
       return {
@@ -1891,17 +2116,18 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     /**
      * Opens a session from a plan: it exists at once as `preparing`, and the steps run in the background and record their events.
      */
-    async openPlan({ plan: requested }: { plan: PlanRequest }) {
+    async openPlan({ plan: requested }: { plan: PlanRequest }, creator?: { createdBySessionId: string; creatorRequestId: string | null }) {
       if (requested.text.length > chatCaps.message) throw new ChatRefused('session.message.tooLong', `That message has ${requested.text.length} characters; the most a message can have is ${chatCaps.message}`, { length: requested.text.length, max: chatCaps.message });
       const { agent, options } = await startingWith(requested.agent, requested.options);
       const asked: Plan = { ...requested, agent, ...(options !== undefined && { options }) };
       const target = targetOf(asked);
       const now = clock.now();
       const id = randomUUID();
+      checkReferences(id, asked.references ?? []);
       const plan = { ...asked, text: claimAttachments(asked.text, id) };
       const created = db
         .insert(sessions)
-        .values({ id, agent: target.launch.chosen.name, harness: target.launch.harness, folder: target.folder, plan, title: titleOf(plan.text), titleSource: 'first_line', state: 'preparing', createdAt: now, lastActiveAt: now })
+        .values({ id, agent: target.launch.chosen.name, harness: target.launch.harness, folder: target.folder, plan, title: titleOf(plan.text), titleSource: 'first_line', state: 'preparing', createdAt: now, lastActiveAt: now, reaches: sessionIdsIn(plan.references ?? []), ...creator })
         .returning()
         .get();
       rowChanged(created.id);
@@ -2023,9 +2249,10 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     async resume({ sessionId }: { sessionId: string }) {
       refuseChild(sessionId, 'resume');
       notSwitching(sessionId);
-      const current = row(sessionId);
       const inFlight = closing.get(sessionId);
       if (inFlight !== undefined) await inFlight; // an agent of this session that is still ending; with none, nothing awaits and the checks below run in the same turn
+      // read after that wait: a reopen writes the options it opens with while the old agent ends
+      const current = row(sessionId);
       if (current.plan !== null) throw new ChatRefused('session.preparationUnfinished', 'This session did not finish preparing');
       const present = lives.get(sessionId);
       if (present !== undefined) return { session: summary(current), options: present.conversation.options };
@@ -2072,7 +2299,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       return { session: summary(current), options: conversation.options };
     },
 
-    send({ sessionId, text: written, command }: { sessionId: string; text: string; command?: string }) {
+    send({ sessionId, text: written, command, references = [] }: { sessionId: string; text: string; command?: string; references?: Reference[] }): Record<string, never> | Promise<Record<string, never>> {
       let text = written;
       refuseChild(sessionId, 'send');
       if (text.length > chatCaps.message) throw new ChatRefused('session.message.tooLong', `That message has ${text.length} characters; the most a message can have is ${chatCaps.message}`, { length: text.length, max: chatCaps.message });
@@ -2085,11 +2312,18 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       // a command is named by the id the session listed; what the person sees of it is a slash and its name, whatever the provider does with it
       const invoked = command === undefined ? undefined : live.conversation.commands.find((candidate) => candidate.id === command);
       if (command !== undefined && invoked === undefined) throw new ChatRefused('session.command.unknown', 'This session does not list that command');
+      checkReferences(sessionId, references);
+      // a message from another session had its permission lowered, and the person writing gives it its own back (ADR 0071). Not under work that is
+      // still running in the background, which closing would end: that message runs lowered too.
+      if (current.ownOptions !== null && live.tasks.size === 0 && live.background.length === 0) {
+        return reopenWith(sessionId, current.ownOptions, null).then(() => api.send({ sessionId, text: written, command, references }));
+      }
       text = claimAttachments(text, sessionId);
       const shown = invoked === undefined ? text : `/${invoked.name}${text === '' ? '' : ` ${text}`}`;
       if (shown.length > chatCaps.message) throw new ChatRefused('session.message.tooLong', `That message has ${shown.length} characters; the most a message can have is ${chatCaps.message}`, { length: shown.length, max: chatCaps.message });
       if (current.title === null) updateRow(sessionId, { title: titleOf(shown), titleSource: 'first_line' });
-      deliver(sessionId, live, shown, text, invoked);
+      reach(sessionId, sessionIdsIn(references));
+      deliver(sessionId, live, shown, wordsFor(text, references, titleNow), invoked, { byPerson: true, ...(references.length > 0 && { references }) });
       return {};
     },
 
@@ -2173,6 +2407,8 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
         log.error('an option could not be changed', error);
         throw new ChatRefused('session.option.changeFailed', `The option "${option}" could not be changed`, { option });
       }
+      const { ownOptions } = row(sessionId);
+      if (ownOptions !== null) db.update(sessions).set({ ownOptions: { ...ownOptions, [option]: value } }).where(eq(sessions.id, sessionId)).run();
       return { options: live.conversation.options };
     },
 
@@ -2463,6 +2699,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       await Promise.all(snapshotting.values()); // their rows are written before the database closes
     },
   };
+  return api;
 }
 
 export type LiveSessions = ReturnType<typeof createSessions>;

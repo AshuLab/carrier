@@ -109,7 +109,7 @@ export function addAccount(account: { name: string; harness: HarnessName; config
 }
 
 /** The keys of an account that the editor changes. */
-export const accountKeys = ['displayName', 'label', 'icon', 'color', 'command', 'configDir', 'autoCompact', 'launchArgs', 'idleCompaction'] as const;
+export const accountKeys = ['displayName', 'label', 'icon', 'color', 'command', 'configDir', 'autoCompact', 'launchArgs', 'idleCompaction', 'model', 'effort'] as const;
 export type AccountChanges = Partial<Record<(typeof accountKeys)[number], unknown>>;
 
 /** Sets each key of `changes` on the account (null, or a text that is empty once trimmed, removes it); every other key of the account stays as the person wrote it. */

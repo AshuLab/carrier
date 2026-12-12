@@ -100,6 +100,7 @@ extension NewSessionModel {
         reopen()
         text = ""
         files = []
+        pickedReferences = []
     }
 
     /// The workspace chip's ✕: drops the workspace and what depends on it (branch, worktree choice and name).

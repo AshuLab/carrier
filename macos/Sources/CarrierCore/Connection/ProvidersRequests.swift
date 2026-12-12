@@ -81,6 +81,7 @@ extension AccountDraft {
             "autoCompact": autoCompact.isEmpty ? NSNull() : (Int(autoCompact) as Any? ?? autoCompact),
             "launchArgs": arguments.isEmpty ? NSNull() : arguments,
         ]
+        for (key, value) in writtenDefaults { result[key] = text(value) }
         switch idle {
         case .useDefault: result["idleCompaction"] = NSNull()
         case .never: result["idleCompaction"] = false

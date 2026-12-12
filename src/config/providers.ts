@@ -28,6 +28,8 @@ export const account = z.strictObject({
   color: z.enum(accountColors).optional(),
   /** Optional default model for this account. */
   model: z.string().min(1).optional(),
+  /** Optional default reasoning effort for the chats on this account, by the harness's own id. */
+  effort: z.string().min(1).optional(),
   /** Run on a local server through the harness's CLI instead of the cloud. */
   provider: z.enum(['lmstudio', 'ollama']).optional(),
   /** `CLAUDE_CONFIG_DIR` for Claude, `CODEX_HOME` for Codex. Absolute once `~` is expanded. */

@@ -64,6 +64,8 @@ extension NewSessionModel {
         loadingOptions = false
         projectsPath = ""
         home = ""
+        // the sessions and agents a tag named are the other host's: the words stay as text
+        pickedReferences = []
         // a folder is only a path of this Mac, no use to another host; the files go again to the new host, from where they were dropped
         if hostId != ServerChoice.thisMacID { files.removeAll { $0.kind == .folder } }
         uploads.moved(from: previous)

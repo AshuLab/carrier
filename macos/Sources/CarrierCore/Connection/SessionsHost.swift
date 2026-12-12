@@ -118,6 +118,8 @@ public protocol SessionsHost {
     /// `send` that invokes a command the session listed: `text` is what follows its name (nothing is allowed), and the host shows it as the
     /// slash and the name and tells the provider in the provider's own way.
     func send(_ id: String, _ text: String, command: String?) async throws
+    /// `send` with what the text names (its `@` tags: sessions of this host and agents); the host takes the references it can resolve and refuses the rest in words.
+    func send(_ id: String, _ text: String, command: String?, references: [MessageReference]) async throws
     /// Ends the turn that is in progress; with none running, it stops what the agent waits for in the background.
     func interrupt(_ id: String) async throws
     /// Stops one running subagent, by the `taskId` of its `task` events, or one of the tasks the agent waits for in the background (`BackgroundTask.id`), and not the turn;
@@ -184,6 +186,9 @@ public protocol SessionsHost {
 }
 
 extension SessionsHost {
+    /// A host with no references gets the message without them.
+    public func send(_ id: String, _ text: String, command: String?, references: [MessageReference]) async throws { try await send(id, text, command: command) }
+
     /// An answer that is only a choice, the one every approval but a question has.
     public func answer(_ id: String, approval: String, choice: String) async throws {
         try await answer(id, approval: approval, choice: choice, answers: nil)

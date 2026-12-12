@@ -12,7 +12,7 @@ export function boundEvent(event: ChatEvent | StepEvent): Record<string, unknown
     case 'delta':
       return undefined;
     case 'user':
-      return { text: clean(event.text, chatCaps.message), ...(event.command !== undefined && { command: event.command }) };
+      return { text: clean(event.text, chatCaps.message), ...(event.command !== undefined && { command: event.command }), ...(event.references !== undefined && { references: event.references }), ...(event.from !== undefined && { from: { sessionId: event.from.sessionId, title: clean(event.from.title, chatCaps.title) } }), ...(event.requestId !== undefined && { requestId: event.requestId }) };
     case 'assistant':
     case 'reasoning':
       return { text: clean(event.text, chatCaps.message), ...(event.parentCallId !== undefined && { parentCallId: event.parentCallId }) };

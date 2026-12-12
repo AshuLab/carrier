@@ -47,6 +47,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - The first time Carrier opens, a guide takes the window in five steps: how Carrier looks (color scheme, accent and theme, changed live), which agents (Claude Code, Codex, Antigravity) and programs (git, the GitHub CLI) are installed and signed in, with the command that fixes what is missing and Open in Terminal to run it, the system permissions, and how the pieces fit together; none of it blocks you, and Skip for now ends it. Finishing it the first time takes you to New session. Someone who already used Carrier is not shown it, and Welcome to Carrier… in the Carrier menu and the row "Get Started with Carrier" in Settings › About open it again. `--onboarding` shows it on any launch.
 - Settings › Permissions has a group "For your agents, not Carrier" with Full Disk Access and Screen & System Audio Recording, each with what macOS says about Carrier and a button to its pane of System Settings. An agent has them only when the app that started it does, so a chip says what Carrier has and not a promise about every agent; neither counts toward the Permissions badge.
 - Drafts: ⌘S in the message box puts what you wrote (with its pasted texts and files) aside and empties the box. With the box empty, the same button brings one back, in any session, even after reopening the app.
+- Type `@` in the message box to name an agent or another session: the agent can then read that session, or hand the work to that account with the model and reasoning you pick on its tag.
+- The chat MCP tool `history` is now `session_read`, next to the other tools that reach sessions.
+- Settings > Providers sets the model and reasoning an account starts with.
+- An account in `providers.json` can set a default `effort`, and the chat now starts on the account's default `model` and `effort` when the chat agent names none.
+- An agent of the chat can list your other sessions, and read the ones you name in a message.
+- An agent can create a session for you, send a message to one you named and stop what it is doing; it never has more permission than the session that asked, and approving and deleting stay yours.
+- An agent that delegates can choose the reasoning effort of the agent it starts, list the ones it started and cut one off.
 
 ### Changed
 

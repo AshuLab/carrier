@@ -16,11 +16,11 @@ const PROBE_LIMIT_MS = 5_000;
 
 export type ProvidersReply = {
   /**
-   * `model`, `provider`, `autoCompact`, `launchArgs` and `idleCompaction` are the editor's fields as the file has them, left out when it has none; `configDir` and `command` are absolute (`~` expanded, as the engine reads them).
+   * `model`, `effort`, `provider`, `autoCompact`, `launchArgs` and `idleCompaction` are the editor's fields as the file has them, left out when it has none; `configDir` and `command` are absolute (`~` expanded, as the engine reads them).
    * `uses` says in words who names the account (a role, a repo's override, a failover list, an extra reviewer, a chat agent), as `removeAccount` refuses it; it is left out when `engine.json` or `sessions.json` cannot be read.
    * Nothing else of the file leaves: the schema is strict, so these are all its keys, and the text generators are `textGenerator`. `launchArgs` is what the person typed and can hold anything they put in an argument.
    */
-  accounts: { name: string; harness: HarnessName; displayName?: string; label?: string; icon?: (typeof accountIcons)[number]; color?: (typeof accountColors)[number]; model?: string; provider?: LocalProvider; command?: string; configDir?: string; autoCompact?: 'auto' | number; launchArgs?: string[]; idleCompaction?: boolean; uses?: string[]; found: boolean; path?: string; version?: string; state: ToolState }[];
+  accounts: { name: string; harness: HarnessName; displayName?: string; label?: string; icon?: (typeof accountIcons)[number]; color?: (typeof accountColors)[number]; model?: string; effort?: string; provider?: LocalProvider; command?: string; configDir?: string; autoCompact?: 'auto' | number; launchArgs?: string[]; idleCompaction?: boolean; uses?: string[]; found: boolean; path?: string; version?: string; state: ToolState }[];
   /** Whether `providers.json` is there: with no file the accounts are the default ones, one per harness, and an edit of one that is not in the file is refused. */
   fileExists: boolean;
   /** A harness whose CLI is found and no account has. */
@@ -99,6 +99,8 @@ export function createProviders({ clock, machine, binaryFound }: { clock: Clock;
           ...(account.label !== undefined && { label: account.label }),
           ...(account.icon !== undefined && { icon: account.icon }),
           ...(account.color !== undefined && { color: account.color }),
+          ...(account.model !== undefined && { model: account.model }),
+          ...(account.effort !== undefined && { effort: account.effort }),
           ...(account.command !== undefined && { command: account.command }),
           ...(account.configDir !== undefined && { configDir: account.configDir }),
           ...(account.model !== undefined && { model: account.model }),

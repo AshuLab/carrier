@@ -5,6 +5,27 @@ import Observation
 // The events of the host's `events` reply are `ChatEvent.swift` and `ChatEventsReply.swift`, the feed of rows they make (a pure function) `FeedRow.swift`
 // and `ChatFeed.swift`; the model's rounds, actions and sends are `ConversationModel+{Round,Actions,Delivery}.swift`.
 
+/// What a row names beside its words: the references of a message, who sent it when another session did, and the session a notice is about.
+public struct RowMention: Equatable, Sendable {
+    public var references: [MessageReference] = []
+    public var from: ChatEvent.SentFrom?
+    public var session: String?
+
+    public init(references: [MessageReference] = [], from: ChatEvent.SentFrom? = nil, session: String? = nil) {
+        self.references = references
+        self.from = from
+        self.session = session
+    }
+}
+
+/// The mentions of the events that have any, by the id of their row.
+public func rowMentions(_ events: [ChatEvent]) -> [String: RowMention] {
+    Dictionary(events.compactMap { event -> (String, RowMention)? in
+        guard event.references != nil || event.from != nil || event.session != nil else { return nil }
+        return ("e\(event.id)", RowMention(references: event.references ?? [], from: event.from, session: event.session))
+    }, uniquingKeysWith: { _, last in last })
+}
+
 /// The conversation of one open session: polls `events` by cursor while `run()` is running (the view runs it in a task that ends
 /// when the person leaves the session), in pages of at most `ConversationModel.page`, and keeps the feed.
 @MainActor @Observable public final class ConversationModel {
@@ -46,6 +67,12 @@ import Observation
     public var files: [AttachedFile] = [] { didSet { if files != oldValue { keepUnsent() } } }
     /// Sends the files of the box to the session's host as they are dropped.
     @ObservationIgnored public lazy var uploads = AttachmentUploads(box: self, carrierFolder: carrierFolder(environment: ProcessInfo.processInfo.environment, home: NSHomeDirectory())) { [weak self] in try? self?.owner() }
+    /// What was picked from the `@` list, which the draft or the queued message names (the host's own sessions and agents).
+    public var picked: [MessageReference] = [] { didSet { if picked != oldValue { keepUnsent() } } }
+    /// What the messages and notices name, by the id of their row.
+    public internal(set) var mentions: [String: RowMention] = [:]
+    /// The tags of the message sent last, which its row shows until the host's event brings them (the row of a switch's message is renamed meanwhile).
+    public internal(set) var sentTags: [MessageReference] = []
     /// The agents the session could switch to, and whether a switch is under way. The panel of the message box lists the agents and changes one with `switchAgent`.
     public internal(set) var switchTargets: [AgentChoice] = []
     public internal(set) var switching = false
@@ -92,7 +119,7 @@ import Observation
     @ObservationIgnored var feedWork = 0
     @ObservationIgnored var closedSince: Date?
     @ObservationIgnored let folderExists: (String) -> Bool
-    @ObservationIgnored var baseFolder: String?
+    @ObservationIgnored public internal(set) var baseFolder: String?
     /// The folder the session's agent runs in, where the files it names are (a worktree's own); nil until the host says.
     public internal(set) var folder: String?
     @ObservationIgnored var known = true
@@ -227,6 +254,7 @@ import Observation
             if file.uploading != nil { (file.uploading, file.problem) = (nil, .notUploaded) }
             return file
         }
+        picked = kept.references
         queued = kept.queued
     }
 
@@ -236,7 +264,7 @@ import Observation
         return host
     }
 
-    private func keepUnsent() { memory.saveUnsent(key, Unsent(files: files, queued: queued)) }
+    private func keepUnsent() { memory.saveUnsent(key, Unsent(files: files, queued: queued, references: picked)) }
 
     /// Reads until the task is cancelled or `sleep` throws. The host pushes (`liveEvents`): it is read when it announces new events and on the slow safety wait only; the subscription is what keeps the session awake there.
     /// Until the subscription holds (the first rounds, a host that dropped or did not answer) these `events` are what keeps the session awake in the host, which closes an idle one that no request names for ten minutes:

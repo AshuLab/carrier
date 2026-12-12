@@ -17,7 +17,7 @@ function compose(shown: Item[], all: Item[]): string {
     'This conversation continues one that the person had with another agent. Below is a selection of its messages, oldest first, as they were stored: the first message of the person and the newest ones, without reasoning, tool calls or attachments.',
     ...shown.map((item) => `[${item.position}] ${item.role}${item.cut ? ' (cut)' : ''}:\n${item.text}`),
     notWhole.length === 0 ? 'Every message of the conversation is above.' : `Left out or cut, by id: ${notWhole.join(', ')}.`,
-    'The `history` tool of the sessions MCP reads them whole.',
+    'The `session_read` tool of the sessions MCP reads them whole.',
   ].join('\n\n');
 }
 

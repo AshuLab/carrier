@@ -14,6 +14,7 @@ private func texts(_ rows: [FeedRow]) -> [String] {
     rows.map {
         switch $0 {
         case .user(_, let text): "user: \(text)"
+        case .reach(_, let reach): "reach: \(reach.action) \(reach.sessionId ?? "")"
         case .agent(_, let text, let inProgress): "agent\(inProgress ? "…" : ""): \(text.prefix(24))"
         case .turnEnd(_, let summary): "end: \(summary.text(bundle: english.bundle, locale: english.locale))"
         case .tools(_, let group): "tools: \(group.title(bundle: english.bundle, locale: english.locale)) | \(group.summary(bundle: english.bundle, locale: english.locale))"
@@ -2503,6 +2504,17 @@ private final class Flag: @unchecked Sendable { var raised = false }
     await working.poll()
     working.chooseAgent("codex")
     #expect(working.agent == "claude" && working.pendingAgent == nil)
+}
+
+@MainActor @Test func theTagsOfAMessageGoWithItAndAWordTypedLikeOneLaterIsPlainText() async throws {
+    let server = try FixtureServer(fixtures: fixtures)
+    defer { server.stop() }
+    let model = ConversationModel(hosts: { _ in SessionsClient(socketPath: { server.sessionsSocketPath }) }, key: SessionKey(thisMac: "c3d4e5f6-2a1b-4c8d-9e0f-1a2b3c4d5e03"))
+    await model.poll()
+    model.picked = [.agent("codex", token: "@codex", model: "gpt", effort: "high")]
+    model.draft = "@codex go on"
+    await model.submit()
+    #expect(model.refusal == nil && model.picked.isEmpty)
 }
 
 @Test func aTurnEndReadsTheProvidersIdAndTheForkableMarkAndOneWithoutThemHasNeither() throws {

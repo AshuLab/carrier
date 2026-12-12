@@ -58,6 +58,8 @@ extension FixtureServer {
                 return Self.refused(id, "models.noAccount", "No account of agy on this host has its program", ["harness": .string("agy")])
             }
             return Self.answer(id, harnessModelsGolden)
+        case "agentOptions":
+            return Self.answer(id, Self.agentOffer(request?["agent"] as? String ?? ""))
         case "agents":
             return Self.line("{\"id\":\(id),\"ok\":true,\"data\":" + String(decoding: chatAgents, as: UTF8.self) + "}")
         case "list":
@@ -174,7 +176,10 @@ extension FixtureServer {
                 var events = chatConversations[session]?.events ?? []
                 // a list entry's `fixtureReplies` says what comes after a message of those words (a stop, an error, a compaction), to see it arrive
                 let replies = (listed["fixtureReplies"] as? [String: [[String: Any]]])?[text] ?? []
-                for var event in [["kind": "user", "text": text]] + replies {
+                var said: [String: Any] = ["kind": "user", "text": text]
+                // the tags the message carried, as the host stores them
+                if let references = request?["references"] { said["references"] = references }
+                for var event in [said] + replies {
                     event["id"] = (events.last?["id"] as? Int ?? 0) + 1
                     event["at"] = Int(Date().timeIntervalSince1970 * 1000)
                     event["ago"] = nil
@@ -328,6 +333,20 @@ extension FixtureServer {
         default: break
         }
         return Self.line("{\"id\":\(id),\"ok\":false,\"error\":\"unknown request\"}")
+    }
+}
+
+extension FixtureServer {
+    /// What a chat agent offers: two models, one with no reasoning levels, so a tag's panel shows both.
+    static func agentOffer(_ agent: String) -> [String: Any] {
+        let codex = agent.hasPrefix("codex")
+        let models: [[String: Any]] = codex
+            ? [["id": "gpt-5.5", "label": "GPT-5.5", "efforts": ["low", "medium", "high"], "defaultEffort": "medium"], ["id": "gpt-5.5-mini", "label": "GPT-5.5 mini", "efforts": [String]()]]
+            : [["id": "sonnet", "label": "Sonnet", "efforts": ["low", "medium", "high"], "defaultEffort": "medium"], ["id": "haiku", "label": "Haiku", "efforts": [String]()]]
+        return ["options": [
+            ["id": "model", "label": "Model", "values": models, "current": models[0]["id"] as Any],
+            ["id": "effort", "label": "Effort", "values": [["id": "low", "label": "Low"], ["id": "medium", "label": "Medium"], ["id": "high", "label": "High"]], "current": "medium"],
+        ], "commands": [Any]()]
     }
 }
 

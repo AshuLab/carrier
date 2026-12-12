@@ -9,7 +9,7 @@ extension EnvironmentValues {
 
 /// What the box does with drafts: puts what it holds aside, or takes one back (and what it held becomes a draft, so nothing is lost).
 extension MessageBox {
-    var content: BoxContent { BoxContent(text: text, files: attachments) }
+    var content: BoxContent { BoxContent(text: text, files: attachments, references: picked?.wrappedValue ?? []) }
 
     /// A dictation that listens, or whose text is still to come, would write into the box after it was saved: as Enter does, the press only ends it.
     private func endsDictation() -> Bool {
@@ -46,6 +46,9 @@ extension MessageBox {
     /// The text goes into the box and the files are uploaded to the host of this box's session, from where they are on this Mac; the drafts' own copies go once that is done.
     private func fill(_ content: BoxContent, release: (@Sendable () -> Void)? = nil) {
         if content.files.isEmpty == false { withAnimation(.smooth(duration: 0.2)) { _ = uploads.attach(content.files.map { URL(fileURLWithPath: $0.path) }, cleanup: release) } }
+        // a draft is of no host: its tags of sessions stay only where this host lists the session
+        let known = Set(catalog.sessions.map(\.id))
+        picked?.wrappedValue = content.references.filter { $0.sessionId.map(known.contains) ?? true }
         text = content.text
         cursor = content.text.utf16.count
         focus.wrappedValue = true

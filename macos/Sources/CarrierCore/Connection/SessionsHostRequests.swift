@@ -9,6 +9,9 @@ func wireId(_ id: String) throws -> String {
 /// A string as a JSON literal, so quotes, newlines and anything else in it stay inside the string on the wire.
 func jsonString(_ text: String) -> String { String(decoding: (try? JSONEncoder().encode(text)) ?? Data("\"\"".utf8), as: UTF8.self) }
 
+/// The references of a message as the host's requests take them: a nil field is left out, as the host's schema is strict.
+func referencesJSON(_ references: [MessageReference]) -> String { String(decoding: (try? JSONEncoder().encode(references)) ?? Data("[]".utf8), as: UTF8.self) }
+
 /// Makes one request on a connection whose hello was read, and decodes its reply.
 func sessionsExchange<Reply: Decodable & Sendable>(_ connection: ServiceConnection, _ command: String, fields: String = "", timeout: TimeInterval = 5) async throws -> Reply {
     try await connection.request(command, fields: fields, as: Reply.self, timeout: .seconds(timeout))

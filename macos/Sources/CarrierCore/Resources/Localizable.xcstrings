@@ -9134,6 +9134,288 @@
         }
       }
     },
+    "chatReachCreated": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Session created"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sesión creada"
+          }
+        }
+      }
+    },
+    "chatReachDelegated": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delegated to"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delegó a"
+          }
+        }
+      }
+    },
+    "chatReachFolded": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Folded"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plegado"
+          }
+        }
+      }
+    },
+    "chatReachGone": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "a session that is gone"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "una sesión que ya no está"
+          }
+        }
+      }
+    },
+    "chatReachListed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sessions that are working"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sesiones trabajando"
+          }
+        }
+      }
+    },
+    "chatReachMessages %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@count@"
+          },
+          "substitutions": {
+            "count": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg message"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg messages"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@count@"
+          },
+          "substitutions": {
+            "count": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg mensaje"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg mensajes"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "chatReachNoneWorking": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No other session is working"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ninguna otra sesión está trabajando"
+          }
+        }
+      }
+    },
+    "chatReachOpened": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opened"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abierto"
+          }
+        }
+      }
+    },
+    "chatReachPreparing": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preparing"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preparando"
+          }
+        }
+      }
+    },
+    "chatReachRead": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Read"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leyó"
+          }
+        }
+      }
+    },
+    "chatReachSent": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Message sent to"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mensaje enviado a"
+          }
+        }
+      }
+    },
+    "chatReachStopped": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stopped"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frenó"
+          }
+        }
+      }
+    },
+    "chatReachWaiting": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waiting for your approval"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esperando tu aprobación"
+          }
+        }
+      }
+    },
+    "chatReachWorking": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Working"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trabajando"
+          }
+        }
+      }
+    },
     "chatRecallBack %lld": {
       "extractionState": "manual",
       "localizations": {
@@ -9198,6 +9480,108 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mensaje más antiguo"
+          }
+        }
+      }
+    },
+    "chatReferenceAgents": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delegate to"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delegar a"
+          }
+        }
+      }
+    },
+    "chatReferenceNoEffort": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This model has no reasoning levels"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este modelo no tiene niveles de razonamiento"
+          }
+        }
+      }
+    },
+    "chatReferenceOpen": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open session"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir sesión"
+          }
+        }
+      }
+    },
+    "chatReferenceSentFrom %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sent from %1$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enviado desde %1$@"
+          }
+        }
+      }
+    },
+    "chatReferenceSessions": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Other sessions"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otras sesiones"
+          }
+        }
+      }
+    },
+    "chatReferenceUntitled": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Untitled"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin título"
           }
         }
       }
@@ -51425,6 +51809,74 @@
         }
       }
     },
+    "providersDefaultEffort": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reasoning"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Razonamiento"
+          }
+        }
+      }
+    },
+    "providersDefaultEffortDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How hard the model thinks by default"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuánto piensa el modelo por default"
+          }
+        }
+      }
+    },
+    "providersDefaultModel": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Model"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modelo"
+          }
+        }
+      }
+    },
+    "providersDefaultModelDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What a chat or a delegation on this account uses when nothing else says"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo que usa un chat o una delegación en esta cuenta cuando nada dice otra cosa"
+          }
+        }
+      }
+    },
     "providersDisplayName": {
       "extractionState": "manual",
       "localizations": {
@@ -51625,6 +52077,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cuentas que necesitan atención"
+          }
+        }
+      }
+    },
+    "providersGroupDefaults": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New chats start with"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los chats nuevos arrancan con"
           }
         }
       }
@@ -82567,6 +83036,40 @@
         }
       }
     },
+    "text.agent.effortUnknown %@ %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "\"%1$@\" is not a reasoning effort of the agent \"%2$@\"; it lists: %3$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "\"%1$@\" no es un nivel de razonamiento del agente \"%2$@\"; este lista: %3$@"
+          }
+        }
+      }
+    },
+    "text.agent.effortsUnlisted %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The reasoning efforts of the agent \"%1$@\" could not be listed, so \"%2$@\" cannot be checked"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudieron listar los niveles de razonamiento del agente \"%1$@\", así que no se puede comprobar \"%2$@\""
+          }
+        }
+      }
+    },
     "text.agent.forkFailed %@": {
       "extractionState": "manual",
       "localizations": {
@@ -84672,40 +85175,6 @@
         }
       }
     },
-    "text.history.noItem": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "There is no such item"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No existe ese elemento"
-          }
-        }
-      }
-    },
-    "text.history.noSession": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "There is no such session"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No existe esa sesión"
-          }
-        }
-      }
-    },
     "text.models.failed %@": {
       "extractionState": "manual",
       "localizations": {
@@ -86680,6 +87149,23 @@
         }
       }
     },
+    "text.session.createdLimit %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This session already has %1$lld sessions it created working, waiting or stuck in their preparation; create another when one of them has finished"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta sesión ya tiene %1$lld sesiones creadas por ella trabajando, esperando o trabadas en su preparación; creá otra cuando una termine"
+          }
+        }
+      }
+    },
     "text.session.delegation.offScale": {
       "extractionState": "manual",
       "localizations": {
@@ -86761,6 +87247,74 @@
           "stringUnit": {
             "state": "translated",
             "value": "No se pudo entregar el mensaje al agente"
+          }
+        }
+      }
+    },
+    "text.session.drive.child": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A child session cannot create or drive sessions"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una sesión hija no puede crear ni manejar sesiones"
+          }
+        }
+      }
+    },
+    "text.session.drive.notThePersons": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only a turn that a message of the person started can create, write to or stop a session"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo un turno iniciado por un mensaje de la persona puede crear, escribir o frenar una sesión"
+          }
+        }
+      }
+    },
+    "text.session.drive.offScale": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This session's options are off the permission scale, so it cannot create or drive sessions"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las opciones de esta sesión están fuera de la escala de permisos, así que no puede crear ni manejar sesiones"
+          }
+        }
+      }
+    },
+    "text.session.drive.targetOffScale %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The agent \"%1$@\" runs on %2$@, which has no permission levels, so another session cannot drive it"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El agente \"%1$@\" corre en %2$@, que no tiene niveles de permiso, así que otra sesión no puede manejarlo"
           }
         }
       }
@@ -86901,6 +87455,23 @@
         }
       }
     },
+    "text.session.list.child": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A child session cannot list the other sessions"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una sesión hija no puede listar las otras sesiones"
+          }
+        }
+      }
+    },
     "text.session.message.tooLong %lld %lld": {
       "extractionState": "manual",
       "localizations": {
@@ -87004,6 +87575,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "El agente no encontró esta conversación, así que esta es una nueva en la misma carpeta: no recuerda lo que hay arriba."
+          }
+        }
+      }
+    },
+    "text.session.notice.createdFailed %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The session \"%1$@\", created here, stopped without finishing."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La sesión \"%1$@\", creada desde acá, se detuvo sin terminar."
+          }
+        }
+      }
+    },
+    "text.session.notice.createdFinished %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The session \"%1$@\", created here, finished."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La sesión \"%1$@\", creada desde acá, terminó."
           }
         }
       }
@@ -87234,6 +87839,23 @@
         }
       }
     },
+    "text.session.notice.stoppedBy %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stopped from the session \"%1$@\"."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frenada desde la sesión \"%1$@\"."
+          }
+        }
+      }
+    },
     "text.session.option.changeFailed %@": {
       "extractionState": "manual",
       "localizations": {
@@ -87370,6 +87992,57 @@
         }
       }
     },
+    "text.session.read.noItem": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There is no such item"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No existe ese elemento"
+          }
+        }
+      }
+    },
+    "text.session.read.noSession": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There is no such session"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No existe esa sesión"
+          }
+        }
+      }
+    },
+    "text.session.reopening": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This session is being reopened with other options; try again in a moment"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta sesión se está reabriendo con otras opciones; probá de nuevo en un momento"
+          }
+        }
+      }
+    },
     "text.session.restoreActionFailed": {
       "extractionState": "manual",
       "localizations": {
@@ -87451,6 +88124,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Esta sesión aún se está preparando, así que no hay nada que reintentar"
+          }
+        }
+      }
+    },
+    "text.session.send.archived": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That session is archived; the person has to restore it first"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esa sesión está archivada; la persona tiene que restaurarla primero"
+          }
+        }
+      }
+    },
+    "text.session.send.busy": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That session is working or waiting for an approval; wait for it, or stop it if the person asks"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esa sesión está trabajando o esperando una aprobación; esperala, o frenala si la persona lo pide"
           }
         }
       }

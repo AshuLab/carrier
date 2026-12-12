@@ -31737,6 +31737,23 @@
         }
       }
     },
+    "explorerFill": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fill the window"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ocupar la ventana"
+          }
+        }
+      }
+    },
     "explorerFolderEmptyLine %@": {
       "extractionState": "manual",
       "localizations": {
@@ -32230,6 +32247,23 @@
         }
       }
     },
+    "explorerResize": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Files panel resize handle"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Control para cambiar el ancho del panel Files"
+          }
+        }
+      }
+    },
     "explorerRowAdded": {
       "extractionState": "manual",
       "localizations": {
@@ -32583,6 +32617,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Archivos de la sesión"
+          }
+        }
+      }
+    },
+    "explorerUnfill": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back beside the conversation"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volver junto a la conversación"
           }
         }
       }

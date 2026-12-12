@@ -9,6 +9,7 @@ extension FixtureServer {
         "folder.missing": "That folder does not exist",
         "folder.unreadable": "That folder cannot be read",
         "files.outside": "That link leads out of the session's folder and is not followed",
+        "files.changesFailed": "What changed could not be read",
         "app.sessionsService.notAnswering": "The sessions service is not answering",
     ]
 
@@ -19,7 +20,15 @@ extension FixtureServer {
         }
         let own = (chatExplorer["sessions"] as? [String: [String: Any]])?[session] ?? [:]
         if let unanswered = explorerNoAnswer(id, own) { return unanswered }
-        if request["cmd"] as? String == "sessionRoot" { return Self.answer(id, chatExplorer["root"] as? [String: Any] ?? [:]) }
+        if request["cmd"] as? String == "sessionRoot" {
+            var root = chatExplorer["root"] as? [String: Any] ?? [:]
+            if own["tracked"] as? Bool == false { root["tracked"] = false }
+            return Self.answer(id, root)
+        }
+        if request["cmd"] as? String == "sessionChanges" {
+            let changes = own["changes"] as? [String: Any] ?? chatExplorer["changes"] as? [String: Any] ?? [:]
+            return explorerNoAnswer(id, changes) ?? Self.answer(id, changes)
+        }
         let path = request["path"] as? String ?? ""
         let generated = request["generated"] as? Bool ?? false
         let left = chatExplorer["generated"] as? [String: Any] ?? [:]

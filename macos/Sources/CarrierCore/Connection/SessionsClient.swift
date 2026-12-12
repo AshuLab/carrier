@@ -200,6 +200,11 @@ public struct SessionsClient: SessionsHost {
         return try await link.read("sessionFolder", fields: fields, timeout: 10)
     }
 
+    /// git reads every file that moved since it last looked, which in a big repository takes a while.
+    public func sessionChanges(_ id: String) async throws -> SessionChanges {
+        try await link.read("sessionChanges", fields: ",\"sessionId\":\(jsonString(id))", timeout: 30)
+    }
+
     /// The version the host's hello said, if it said one.
     public func hostVersion() async throws -> String? { try await link.hostVersion() }
 
@@ -301,7 +306,8 @@ public struct SessionsClient: SessionsHost {
         let fields = ",\"sessionId\":\"\(try wireId(id))\",\"text\":" + jsonString(text) + (command.map { ",\"command\":" + jsonString($0) } ?? "")
             + (references.isEmpty ? "" : ",\"references\":" + referencesJSON(references))
         let target = address()
-        let _: AnyReply = try await sessionsRequest(target, "send", fields: fields)
+        // the first message of a session waits while the host keeps the state of its folder, which reads every file of a repository
+        let _: AnyReply = try await sessionsRequest(target, "send", fields: fields, timeout: 60)
     }
 
     public func interrupt(_ id: String) async throws {

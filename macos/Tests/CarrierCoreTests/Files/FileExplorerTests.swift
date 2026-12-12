@@ -28,7 +28,7 @@ private func words(_ problem: FilesProblem?) -> String {
     #expect(files.content == .loading && files.rows.isEmpty)
 
     await files.load()
-    #expect(files.root == SessionRoot(name: "carrier", path: "/Users/dev/carrier", branch: "feat/file-explorer", git: true, tracked: false))
+    #expect(files.root == SessionRoot(name: "carrier", path: "/Users/dev/carrier", branch: "feat/file-explorer", git: true, tracked: true))
     #expect(files.content == .tree && files.problem == nil)
     #expect(files.folders.keys.sorted() == [""])
     #expect(files.rows.first { $0.name == ".env.local" }?.ignored == true)
@@ -120,9 +120,57 @@ private func words(_ problem: FilesProblem?) -> String {
     }
     _ = try decode(SessionRoot.self, golden["root"])
     _ = try decode(SessionFolder.self, golden["generated"])
+    _ = try decode(SessionChanges.self, golden["changes"])
     for (path, listing) in try #require(golden["folders"] as? [String: [String: Any]]) where listing["entries"] != nil {
         #expect(throws: Never.self, "\(path)") { try decode(SessionFolder.self, listing) }
     }
+}
+
+@MainActor @Test func theChangedFilesAreMarkedCountedAndListedByTheFilter() async throws {
+    let server = try FixtureServer(fixtures: fixtures)
+    defer { server.stop() }
+    let files = explorer(of: server)
+    await files.load()
+    #expect(files.changes?.total == 7)
+    #expect(files.rows.first { $0.path == "README.md" }?.mark == .modified)
+    #expect(files.rows.first { $0.path == "release.sh" }?.mark == .added)
+    #expect(files.rows.first { $0.path == "src" }.map { [$0.holdsChanges, $0.mark != nil] } == [true, false])
+    #expect(files.rows.first { $0.path == ".github" }?.holdsChanges == false)
+    #expect(files.rows.contains { $0.mark == .deleted } == false)
+
+    files.changedOnly = true
+    #expect(files.content == .tree)
+    #expect(files.rows.count == 7 && files.rows.allSatisfy { $0.depth == 0 && $0.kind == .file })
+    #expect(files.rows.first { $0.mark == .deleted }.map { [$0.path, $0.detail ?? ""] } == ["docs/old-notes.md", "docs"])
+    #expect(files.rows.map { $0.name.lowercased() } == files.rows.map { $0.name.lowercased() }.sorted())
+    await files.press(.home)
+    #expect(files.selected == files.rows.first?.path)
+}
+
+@MainActor @Test func eachStateOfTheChangesIsToldApart() async throws {
+    let server = try FixtureServer(fixtures: fixtures)
+    defer { server.stop() }
+    func filtered(_ session: String) async -> FileExplorerModel {
+        let files = explorer(session, of: server)
+        files.changedOnly = true
+        await files.load()
+        return files
+    }
+    #expect(await filtered("a1000000-0000-4000-8000-000000000009").content == .noChanges)
+
+    // not tracked: the filter does not apply, and nothing is marked or counted
+    let untracked = await filtered("f6a7b8c9-5d4e-4f10-8b3c-4d5e6f7a8b06")
+    #expect(untracked.content == .tree && untracked.changes == nil)
+    #expect(untracked.rows.contains { $0.mark != nil || $0.holdsChanges } == false)
+    await untracked.toggle("src")
+    #expect(untracked.changes == nil)
+
+    let failed = await filtered("a1000000-0000-4000-8000-000000000006")
+    guard case .problem(.changesFailed) = failed.content else { throw FixtureError.unreadable("\(failed.content)") }
+
+    let cut = await filtered("a1000000-0000-4000-8000-000000000005")
+    #expect(cut.changes?.total == 2431)
+    #expect(cut.rows.last?.kind == .changesCut(shown: 2))
 }
 
 private func entry(_ name: String, _ kind: SessionEntry.Kind = .file) -> SessionEntry {

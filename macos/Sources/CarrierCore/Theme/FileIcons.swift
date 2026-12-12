@@ -100,18 +100,20 @@ private final class IconURLs: @unchecked Sendable {
     var byName: [String: URL?] = [:]
 }
 
-/// Where `text` names a file, with the path it names (less the `:line` after it): a known extension, or a name that is a file's without one. With `whole`
-/// (a code span) only a text that is a file name and nothing else counts, so a command keeps no icon; there a folder counts too, written with its `/`.
-public func fileMentions(in text: String, whole: Bool = false) -> [(range: Range<String.Index>, path: String)] {
+/// Where `text` names a file, with the path it names and the name as it was written, the `:line` after it included (`path` leaves that out): a known extension, or a name that
+/// is a file's without one. With `whole` (a code span) only a text that is a file name and nothing else counts, so a command keeps no icon; there a folder counts too, written with its `/`.
+public func fileMentions(in text: String, whole: Bool = false) -> [(range: Range<String.Index>, path: String, name: String)] {
     fileToken.matches(in: text, range: NSRange(text.startIndex..., in: text)).compactMap { match in
         guard var range = Range(match.range(at: 1), in: text), let all = Range(match.range, in: text) else { return nil }
+        let written = range.upperBound
         // the full stop of the sentence is not part of the name
         while text[range].hasSuffix(".") { range = range.lowerBound..<text.index(before: range.upperBound) }
         let path = String(text[range])
         if whole, all != text.startIndex..<text.endIndex { return nil }
         // `res.json()` calls something
         guard text[all.upperBound...].hasPrefix("(") == false, namesFile(path) || (whole && namesFolder(path)) else { return nil }
-        return (range, path)
+        // `:42` goes with the name unless a full stop came off it first
+        return (range, path, path + (range.upperBound == written ? text[written..<all.upperBound] : ""))
     }
 }
 

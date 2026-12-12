@@ -203,6 +203,7 @@ struct PanelView: View {
                                 model.newSession.restore(plan)
                                 shell.selection = .newSession
                             }.id(key)
+                                .environment(\.fileExplorer, model.files.model(for: key))
                                 .environment(\.promptDraftOrigin, openSession?.title ?? "")
                         } else if shell.selection == .carrier, fleetState == .notSet {
                             // no `engine.json`: the setup is the page, and the page that follows it is chosen by the file the host then has

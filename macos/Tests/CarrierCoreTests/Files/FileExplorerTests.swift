@@ -241,7 +241,7 @@ private func words(_ problem: FilesProblem?) -> String {
     defer { server.stop() }
     let files = explorer(of: server)
     await files.load()
-    #expect(files.changes?.total == 7)
+    #expect(files.changes?.total == 14)
     #expect(files.rows.first { $0.path == "README.md" }?.mark == .modified)
     #expect(files.rows.first { $0.path == "release.sh" }?.mark == .added)
     #expect(files.rows.first { $0.path == "src" }.map { [$0.holdsChanges, $0.mark != nil] } == [true, false])
@@ -250,7 +250,7 @@ private func words(_ problem: FilesProblem?) -> String {
 
     files.changedOnly = true
     #expect(files.content == .tree)
-    #expect(files.rows.count == 7 && files.rows.allSatisfy { $0.depth == 0 && $0.kind == .file })
+    #expect(files.rows.count == 14 && files.rows.allSatisfy { $0.depth == 0 && $0.kind == .file })
     #expect(files.rows.first { $0.mark == .deleted }.map { [$0.path, $0.detail ?? ""] } == ["docs/old-notes.md", "docs"])
     #expect(files.rows.map { $0.name.lowercased() } == files.rows.map { $0.name.lowercased() }.sorted())
     await files.press(.home)

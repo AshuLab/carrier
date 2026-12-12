@@ -4,53 +4,6 @@ import Observation
 // The file explorer of one session (docs/specs/file-explorer.md): whether its panel is open, the folders read from the session's host and what is expanded.
 // It never reads the disk. What is read again keeps what it showed.
 
-/// Why the panel cannot show what was asked, as a kind the view tells apart and, where the host said it, its words.
-public enum FilesProblem: Equatable, Sendable {
-    case folderGone, hostDown
-    /// The host does not know the explorer's requests.
-    case olderHost
-    case refused(String)
-    case failed(String)
-    /// What changed could not be read; the folder may be.
-    case changesFailed(String)
-
-    /// What a failed read says. `atRoot`: it was the session's folder itself that was asked.
-    public static func reading(_ error: Error, atRoot: Bool, bundle: Bundle? = nil, locale: Locale = .current) -> FilesProblem {
-        if case ControlError.badLine = error { return .failed(Refusal.hostNotUnderstood.shown(bundle: bundle, locale: locale)) }
-        guard case ControlError.remote(let refusal) = error else { return .hostDown }
-        if refusal.has("request.invalid") { return .olderHost }
-        if refusal.has(Refusal.hostNotAnswering.code ?? "") { return .hostDown }
-        if atRoot, refusal.has("folder.missing") { return .folderGone }
-        let words = refusal.shown(bundle: bundle, locale: locale)
-        if refusal.has("files.changesFailed") { return .changesFailed(words) }
-        return ["request.internal", "folder.unreadable", "files.unreadable"].contains(where: refusal.has) ? .failed(words) : .refused(words)
-    }
-}
-
-/// What the panel draws under its header.
-public enum FilesContent: Equatable, Sendable {
-    case loading
-    /// Nothing to show but the problem.
-    case problem(FilesProblem)
-    case empty
-    /// Every entry of the folder is a generated one.
-    case allGenerated
-    /// Only the changed files were asked for, and they are on their way or there are none.
-    case loadingChanges
-    case noChanges
-    /// The tree, under the problem of the last read when there is one.
-    case tree
-}
-
-/// What the preview draws when the open item is a folder.
-public enum FolderPreview: Equatable, Sendable {
-    case loading
-    case listing(SessionFolder)
-    /// The folder is not there any more.
-    case missing
-    case problem(FilesProblem)
-}
-
 @MainActor @Observable public final class FileExplorerModel {
     public var isOpen = false
     public private(set) var root: SessionRoot?
@@ -77,13 +30,26 @@ public enum FolderPreview: Equatable, Sendable {
     @ObservationIgnored private var folderGone = false
     /// A Markdown file is shown as its text, not drawn.
     public var showsSource = false
+    /// The tab the person chose for the open file; nil is the file, or the changes of one that was deleted (`shownTab`).
+    public var tab: FilePreviewTab?
+    /// What the host said of how the open file differs, and why a read of it failed (`FileExplorerModel+Diff.swift`).
+    public internal(set) var diff = FileDiffState()
+    /// The line a link took the open file to, with a count that moves each time a link asks, so the same line asked again is shown again.
+    public private(set) var focus: LineFocus?
+    /// The names the conversation holds that this session's host has.
+    @ObservationIgnored public let links: FileLinks
 
     /// Whether the person asked for the open file, a probable secret; asked again for the next one.
     @ObservationIgnored private var secretAsked = false
-    @ObservationIgnored private let hosts: SessionHosts
-    @ObservationIgnored private let key: SessionKey
+    /// The generated folders a link led into: their branch is in the tree though the filter hides the rest.
+    @ObservationIgnored private var reached: Set<String> = []
+    @ObservationIgnored let hosts: SessionHosts
+    @ObservationIgnored let key: SessionKey
 
-    public init(hosts: @escaping SessionHosts, key: SessionKey) { (self.hosts, self.key) = (hosts, key) }
+    public init(hosts: @escaping SessionHosts, key: SessionKey) {
+        (self.hosts, self.key) = (hosts, key)
+        links = FileLinks(hosts: hosts, key: key)
+    }
 
     /// What can be done with the open file when it is not drawn.
     public var waysOut: FileWaysOut {
@@ -139,6 +105,7 @@ public enum FolderPreview: Equatable, Sendable {
         await readChanges()
         await readFile()
         await readFolderPreview()
+        await readDiff()
     }
 
     /// Opens or closes a folder; an opened one is read each time, keeping what it showed.
@@ -197,15 +164,54 @@ public enum FolderPreview: Equatable, Sendable {
     /// Reads a file into the preview; the one it already shows is read again, keeping what it showed.
     public func open(_ path: String) async {
         if path != openFile || previewsFolder {
+            // someone reading the changes of one file goes on reading those of the next
+            let kept = tab == .changes ? tab : nil
             closeFile()
-            openFile = path
+            (openFile, tab) = (path, kept)
         }
         await readFile()
+        await readDiff()
     }
 
     public func closeFile() {
-        (openFile, file, lines, fileProblem, secretAsked) = (nil, nil, [], nil, false)
+        (openFile, file, lines, fileProblem, secretAsked, focus, tab, diff) = (nil, nil, [], nil, false, nil, nil, FileDiffState())
         (image, previewsFolder, folderGone, showsSource) = (nil, false, false, false)
+    }
+
+    /// A link of the conversation: opens the panel, expands the tree to the file or folder, a generated folder on the way included, and opens a file at its line.
+    public func reveal(_ path: String, line: Int? = nil, folder: Bool = false) async {
+        (isOpen, changedOnly, problem) = (true, false, nil)
+        let names = path.split(separator: "/").map(String.init)
+        var holder = ""
+        var shown = true
+        for name in folder ? names : names.dropLast() {
+            let dir = holder.isEmpty ? name : holder + "/" + name
+            if folders[holder] == nil { await read(holder) }
+            guard let listing = folders[holder] else {
+                shown = false
+                break
+            }
+            if listing.entries.contains(where: { $0.name == name }) == false, showGenerated == false, listing.hidden > 0 {
+                reached.insert(dir)
+                await read(holder)
+            }
+            expanded.insert(dir)
+            await read(dir)
+            // a folder that is not there takes its row out of the tree; the file is asked for all the same, and the preview says why it is not drawn
+            guard folders[dir] != nil else {
+                shown = false
+                break
+            }
+            holder = dir
+        }
+        if shown { selected = path }
+        guard folder == false else { return }
+        if path != openFile || previewsFolder {
+            closeFile()
+            openFile = path
+        }
+        focus = line.map { LineFocus(line: $0, count: (focus?.count ?? 0) + 1) }
+        await readFile()
     }
 
     /// The person asked for the probable secret that is open.
@@ -282,7 +288,8 @@ public enum FolderPreview: Equatable, Sendable {
         }
         let generated = showGenerated
         do {
-            let listing = try await host.sessionFolder(key.id, path: path, generated: generated)
+            var listing = try await host.sessionFolder(key.id, path: path, generated: generated)
+            if generated == false, listing.hidden > 0 { listing = await including(reachedIn: path, listing, host: host) }
             // the switch moved meanwhile: its own read says what the folder holds
             if generated == showGenerated { folders[path] = listing }
         } catch {
@@ -298,6 +305,21 @@ public enum FolderPreview: Equatable, Sendable {
                 self.problem = problem
             }
         }
+    }
+
+    /// The generated folders of `path` that a link led into, which the host left out, put in their place among the entries.
+    private func including(reachedIn path: String, _ listing: SessionFolder, host: SessionsHost) async -> SessionFolder {
+        let wanted = Set(reached.compactMap { dir -> String? in
+            let parts = dir.split(separator: "/").map(String.init)
+            return parts.dropLast().joined(separator: "/") == path ? parts.last : nil
+        })
+        guard wanted.isEmpty == false, let all = try? await host.sessionFolder(key.id, path: path, generated: true) else { return listing }
+        let shown = Set(listing.entries.map(\.name))
+        let extra = all.entries.filter { wanted.contains($0.name) && shown.contains($0.name) == false }
+        guard extra.isEmpty == false else { return listing }
+        // the host's order: what opens first, then by name without regard to case
+        let entries = (listing.entries + extra).sorted { ($0.opens ? 0 : 1, $0.name.lowercased(), $0.name) < ($1.opens ? 0 : 1, $1.name.lowercased(), $1.name) }
+        return SessionFolder(entries: entries, truncated: listing.truncated, hidden: listing.hidden - extra.count)
     }
 
     private func readFile() async {

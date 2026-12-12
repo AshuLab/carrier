@@ -16,9 +16,22 @@ struct FilePreviewView: View {
     var body: some View {
         VStack(spacing: Tokens.Space.none) {
             header
-            SettingsDivider()
-            content.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            if model.hasChangesTab { tabs } else { SettingsDivider() }
+            Group {
+                if model.shownTab == .changes { FileChangesView(model: model, path: path) } else { content }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         }
+    }
+
+    /// A changed file has its text and its changes; a deleted one opens on its changes.
+    private var tabs: some View {
+        UnderlineTabs(
+            items: [.init(id: FilePreviewTab.file, title: Copy.explorerTabFile()), .init(id: .changes, title: Copy.explorerTabChanges())],
+            selection: Binding(get: { model.shownTab }, set: { next in Task { await model.selectTab(next) } })
+        )
+        .padding(.horizontal, Tokens.Space.s10)
+        .accessibilityElement(children: .contain).accessibilityLabel(Copy.explorerTabs())
     }
 
     private var header: some View {
@@ -46,7 +59,7 @@ struct FilePreviewView: View {
                 if isMarkdownFile(path), model.showsSource == false {
                     MarkdownFileView(text: file.text ?? "").id(path)
                 } else {
-                    CodeView(lines: model.lines, monospace: MonospaceStyle.shared.settings).accessibilityLabel(name)
+                    CodeView(lines: model.lines, monospace: MonospaceStyle.shared.settings, focus: model.focus).accessibilityLabel(name)
                         // another file starts at its top
                         .id(path)
                 }

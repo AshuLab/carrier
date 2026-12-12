@@ -23,6 +23,8 @@ private struct MarkdownBlocksView: View {
     @Environment(\.colorScheme) private var scheme
     @Environment(\.workingFolder) private var folder
     @Environment(\.workingHost) private var host
+    @Environment(\.fileExplorer) private var explorer
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage(Preference.chatTextSize) private var size
     @AppStorage(Preference.chatLineSpacing) private var spacing
     let blocks: [MarkdownBlock]
@@ -58,7 +60,7 @@ private struct MarkdownBlocksView: View {
 
     private var style: MarkdownStyle {
         let points = ChatText.clamped(CGFloat(size))
-        return MarkdownStyle(size: points, lineSpacing: spacing.extra(forSize: points), accent: NSColor(theme.accent), dark: scheme == .dark, dim: dim, fileIcons: theme.fileIconSet, folder: folder, host: host)
+        return MarkdownStyle(size: points, lineSpacing: spacing.extra(forSize: points), accent: NSColor(theme.accent), dark: scheme == .dark, dim: dim, fileIcons: theme.fileIconSet, links: explorer?.links, host: host)
     }
 
     var body: some View {
@@ -66,12 +68,20 @@ private struct MarkdownBlocksView: View {
         VStack(alignment: .leading, spacing: Tokens.Space.s10) {
             ForEach(Array(segments.enumerated()), id: \.offset) { _, segment in
                 switch segment {
-                case .text(let run): MarkdownText(text: style.paragraphs(run))
+                case .text(let run): MarkdownText(text: style.paragraphs(run), openFile: opensFile)
                 case .block(let block): view(of: block, style: style)
                 }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// A click on a file the text names: what it does is `fileLinkAction`'s.
+    private var opensFile: (String, FileLinkClick) -> Void {
+        { [explorer, host, folder, reduceMotion] name, click in
+            guard let explorer else { return }
+            performFileLink(name, click, explorer: explorer, host: host, folder: folder, animated: reduceMotion == false)
+        }
     }
 
     @ViewBuilder private func view(of block: MarkdownBlock, style: MarkdownStyle) -> some View {
@@ -81,7 +91,7 @@ private struct MarkdownBlocksView: View {
         case .mermaid(let source, let level):
             MermaidBlockView(source: source).padding(.leading, CGFloat(level) * style.step)
         case .table(let table):
-            MarkdownTableView(table: table, style: style)
+            MarkdownTableView(table: table, style: style, openFile: opensFile)
         case .quote(let inside):
             HStack(alignment: .top, spacing: Tokens.Space.s10) {
                 Capsule().fill(Color.secondary.opacity(0.4)).frame(width: 3)

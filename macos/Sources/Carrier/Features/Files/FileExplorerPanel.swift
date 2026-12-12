@@ -8,6 +8,9 @@ struct FileExplorerPanel: View {
     let model: FileExplorerModel
     /// Whether the panel holds only one of the tree and the preview.
     let narrow: Bool
+    /// How far the header's first item is from the panel's left edge: `Tokens.Space.s14`, or more when the panel is at the window's left edge (filled, sidebar hidden) and must clear
+    /// the window's buttons and the sidebar's button (`HeaderMetrics.leadingInset`).
+    var leadingInset: CGFloat = Tokens.Space.s14
     let close: () -> Void
     @Environment(\.accessibilityReduceMotion) var reduceMotion
     /// What was just done (attached, copied), floated over the panel for a moment (`say`).
@@ -77,7 +80,7 @@ struct FileExplorerPanel: View {
             }
             IconButton(icon: .close, name: Copy.explorerClose(), action: close)
         }
-        .padding(.leading, Tokens.Space.s14).padding(.trailing, Tokens.Space.s10)
+        .padding(.leading, leadingInset).padding(.trailing, Tokens.Space.s10)
         .frame(minHeight: 52)
     }
 

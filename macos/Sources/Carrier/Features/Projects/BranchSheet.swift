@@ -4,14 +4,17 @@ import SwiftUI
 
 /// The branch a new worktree starts from, as a sheet: a search, the Remote and Local tabs (one list at a time) and Fetch now with when it
 /// last did. Choosing a row sets the branch and the side of it the worktree is cut from, and closes the sheet. A repository that is not on
-/// this Mac yet has no tabs: its branches are one list in two sections. `browsing` is the same sheet for a session that works in the folder
-/// itself: the pick is the branch the folder is switched to when the message is sent (docs/adr/0018).
+/// this Mac yet has no tabs: its branches are one list in two sections. `browsing` is the same sheet, with the same tabs, for a session that
+/// works in the folder itself: the pick is the branch the folder is switched to when the message is sent (docs/adr/0018), and the tab it is
+/// left on is only the sheet's own, not the worktree's choice.
 struct BranchSheet: View {
     @Environment(\.pieceTheme) private var theme
     @Bindable var model: NewSessionModel
     var browsing = false
     @Environment(\.dismiss) private var dismiss
     @State private var query = ""
+    /// The tab of the folder's sheet: it opens on the side of the branch picked (Local when none was).
+    @State private var browseTab: WorktreeStart?
     @FocusState private var searching: Bool
 
     /// Remote branches older than this are likely missing newer ones, and the sheet says so.
@@ -37,11 +40,16 @@ struct BranchSheet: View {
         .onAppear { searching = true }
     }
 
-    /// The worktree's picker of a repository that is on this Mac has the two tabs; the folder's sheet and a repository to clone do not.
-    private var tabbed: Bool { browsing == false && model.hasStartTabs }
+    /// The picker of a repository that is on this Mac has the two tabs, for a worktree and for the folder itself; a repository to clone does not.
+    private var tabbed: Bool { model.hasStartTabs }
+
+    /// The tab that is open: the worktree's own choice, or the folder's sheet's.
+    private var openTab: WorktreeStart {
+        browsing ? (browseTab ?? (model.startBranch?.hasPrefix("origin/") == true ? .remote : .local)) : model.startTab
+    }
 
     private func tabs(_ picker: BranchPicker?) -> some View {
-        let tab = Binding(get: { model.startTab }, set: { model.choose(startTab: $0) })
+        let tab = Binding(get: { openTab }, set: { if browsing { browseTab = $0 } else { model.choose(startTab: $0) } })
         return SegmentedChoice(
             options: WorktreeStart.allCases.map { (value: $0, title: "\($0.tabTitle()) \(picker?.rows($0).count ?? 0)", icon: $0.icon) }, selection: tab
         )
@@ -65,7 +73,7 @@ struct BranchSheet: View {
         let local = picker?.local ?? []
         let remote = picker?.remote ?? []
         if tabbed {
-            tabList(picker?.rows(model.startTab) ?? [], tab: model.startTab, otherHas: (picker?.rows(model.startTab == .remote ? .local : .remote) ?? []).isEmpty == false)
+            tabList(picker?.rows(openTab) ?? [], tab: openTab, otherHas: (picker?.rows(openTab == .remote ? .local : .remote) ?? []).isEmpty == false)
         } else if local.isEmpty && remote.isEmpty {
             VStack(spacing: Tokens.Space.s8) {
                 Glyph(query.isEmpty ? .gitBranch : .search, size: 32).foregroundStyle(.secondary).accessibilityHidden(true)
@@ -141,10 +149,10 @@ struct BranchSheet: View {
     /// The folder part of a name (`carrier/`, `origin/`, `feature/x/`) is quiet and the last part is the branch; a row is a button that picks it.
     /// `tab` is the tab the row is in, nil in a list with no tabs.
     @ViewBuilder private func branchRow(_ row: BranchRow, on tab: WorktreeStart?) -> some View {
-        let chosen = tab.map { model.startPoint?.chooses(row, on: $0) ?? false } ?? (model.startBranch == row.name)
+        let chosen = browsing || tab == nil ? model.startBranch == row.name : model.startPoint?.chooses(row, on: tab!) ?? false
         HoverRow(
             action: {
-                if let tab { model.choose(startBranch: row.name, on: tab) } else { model.choose(startBranch: row.name) }
+                if let tab, browsing == false { model.choose(startBranch: row.name, on: tab) } else { model.choose(startBranch: row.name) }
                 dismiss()
             },
             fill: chosen ? theme.accent.opacity(0.18) : nil

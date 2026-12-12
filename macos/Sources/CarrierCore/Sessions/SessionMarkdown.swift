@@ -36,6 +36,8 @@ public enum MarkdownBlock: Equatable {
     /// A fenced or indented block: `language` is what follows the opening fence, nil when nothing does, and `file` the path the fence gives
     /// ("ts src/a.ts"). Its text is kept as written, less the indentation of the list it is in.
     case code(language: String?, file: String? = nil, String, level: Int = 0)
+    /// A `mermaid` fence that has closed: a diagram to draw. One still open, as in a message being written, is `.code`.
+    case mermaid(String, level: Int = 0)
     /// A blank line, once however many there were.
     case gap
     /// Lines that start with `>`, read as blocks of their own.

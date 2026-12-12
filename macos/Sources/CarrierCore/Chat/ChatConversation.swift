@@ -42,8 +42,7 @@ import Observation
     public internal(set) var working = false
     /// The message typed while the agent answered: one at a time, sent when the turn ends.
     public internal(set) var queued: String? { didSet { if queued != oldValue { keepUnsent() } } }
-    /// The long texts pasted into the box and the files dropped on it, which go with the next message; kept like the draft.
-    public var pastes: [PastedEntry] = [] { didSet { if pastes != oldValue { keepUnsent() } } }
+    /// The files dropped on the box, which go with the next message; kept like the draft.
     public var files: [AttachedFile] = [] { didSet { if files != oldValue { keepUnsent() } } }
     /// Sends the files of the box to the session's host as they are dropped.
     @ObservationIgnored public lazy var uploads = AttachmentUploads(box: self, carrierFolder: carrierFolder(environment: ProcessInfo.processInfo.environment, home: NSHomeDirectory())) { [weak self] in try? self?.owner() }
@@ -94,6 +93,8 @@ import Observation
     @ObservationIgnored var closedSince: Date?
     @ObservationIgnored let folderExists: (String) -> Bool
     @ObservationIgnored var baseFolder: String?
+    /// The folder the session's agent runs in, where the files it names are (a worktree's own); nil until the host says.
+    public internal(set) var folder: String?
     @ObservationIgnored var known = true
     @ObservationIgnored var preparingSession = false
     /// A worktree folder that comes back for a session that exists: the host reports the preparation as running while its actions run, though the session is not `preparing`.
@@ -220,7 +221,6 @@ import Observation
         savedAgent = agent
         draft = memory.loadDraft(key)
         let kept = memory.loadUnsent(key)
-        pastes = kept.pastes.map { PastedEntry(text: $0) }
         // an upload that was running when the box was left is not running any more
         files = kept.files.map { file in
             var file = file
@@ -236,7 +236,7 @@ import Observation
         return host
     }
 
-    private func keepUnsent() { memory.saveUnsent(key, Unsent(pastes: pastes.map(\.text), files: files, queued: queued)) }
+    private func keepUnsent() { memory.saveUnsent(key, Unsent(files: files, queued: queued)) }
 
     /// Reads until the task is cancelled or `sleep` throws. The host pushes (`liveEvents`): it is read when it announces new events and on the slow safety wait only; the subscription is what keeps the session awake there.
     /// Until the subscription holds (the first rounds, a host that dropped or did not answer) these `events` are what keeps the session awake in the host, which closes an idle one that no request names for ten minutes:

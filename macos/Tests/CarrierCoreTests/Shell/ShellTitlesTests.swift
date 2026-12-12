@@ -14,7 +14,7 @@ private let el = english.locale
 @Test func theShortcutsAndTheirGroupsAreInSpanish() {
     #expect(ShortcutGroup.allCases.map { $0.title(bundle: b, locale: l) } == ["Ir a", "Sesiones", "Conversación", "Fleet"])
     #expect(ShortcutCommand.allCases.map { $0.title(bundle: b, locale: l) } == [
-        "Inicio", "Sesiones", "Terminal", "Fleet", "Archivadas", "Atrás", "Adelante", "Paleta de comandos", "Nueva sesión", "Buscar", "Sesión siguiente", "Sesión anterior", "Archivar la sesión",
+        "Sesiones", "Terminal", "Fleet", "Archivadas", "Atrás", "Adelante", "Paleta de comandos", "Nueva sesión", "Buscar", "Sesión siguiente", "Sesión anterior", "Archivar la sesión",
         "Enfocar la caja de mensajes", "Detener al agente", "Ir al último mensaje", "Plegar o desplegar las llamadas a herramientas", "Copiar la última respuesta",
         "Iniciar o detener Fleet", "Pausar o reanudar la admisión", "Buscar issues marcados como listos ahora",
     ])
@@ -23,7 +23,7 @@ private let el = english.locale
 @Test func theShortcutsAndTheirGroupsSayTheSameEnglishAsBefore() {
     #expect(ShortcutGroup.allCases.map { $0.title(bundle: en, locale: el) } == ["Go to", "Sessions", "Conversation", "Fleet"])
     #expect(ShortcutCommand.allCases.map { $0.title(bundle: en, locale: el) } == [
-        "Home", "Sessions", "Terminal", "Fleet", "Archive", "Back", "Forward", "Command palette", "New session", "Search", "Next session", "Previous session", "Archive the session",
+        "Sessions", "Terminal", "Fleet", "Archive", "Back", "Forward", "Command palette", "New session", "Search", "Next session", "Previous session", "Archive the session",
         "Focus the message box", "Stop the agent", "Jump to the latest message", "Fold or unfold the tool calls", "Copy the last answer",
         "Start or stop Fleet", "Pause or resume intake", "Look for issues marked ready now",
     ])

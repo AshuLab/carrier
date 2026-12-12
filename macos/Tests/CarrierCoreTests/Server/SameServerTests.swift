@@ -171,34 +171,26 @@ private final class Readers: @unchecked Sendable {
 
 // MARK: the attention and the badge
 
-private final class Centre: NotificationCentre {
-    var banners: [EpicNotification] = []
-    func post(_ notifications: [EpicNotification]) { banners += notifications }
-    func sendTest() {}
-}
-
 @MainActor @Test func aDuplicateHostsWaitingSessionsAreNeitherABannerNorAGhostInTheBadge() async throws {
     let rig = try Rig()
     defer { rig.stop() }
-    let centre = Centre()
-    var badge = -1
-    let watcher = NotificationWatcher(centre: centre, setBadge: { badge = $0 }, bundle: english.bundle, locale: english.locale)
+    let chat = ChatRig()
     let pipeline = SessionsPipeline(
-        snapshot: { SessionsPipeline.Snapshot(rows: rig.all.active, labels: rig.all.labels) }, menu: { _, _ in }, keepAwake: { _ in }, attention: { watcher.react(toSessions: $0, hosts: $1) })
+        snapshot: { SessionsPipeline.Snapshot(rows: rig.all.active, labels: rig.all.labels) }, menu: { _, _ in }, keepAwake: { _ in }, attention: { chat.hear($0, hosts: $1) })
     let changes = rig.all.updates()
     let running = Task { @MainActor in await pipeline.run(changes) }
     defer { running.cancel() }
     #expect(await rig.settled())
     #expect(await until { rig.hosts.duplicates.count == 1 && rig.all.hosts.allSatisfy(\.read) })
     // This Mac's own fixture sessions may wait too: what the badge holds now is the base
-    let base = badge
+    let base = chat.badge
     #expect(base >= 0)
     // two sessions wait on the host that is This Mac again, and one on Box
     rig.tailscale.set(sessions: ["dup": "waiting_approval", "t": "waiting_approval"])
     rig.box.set(sessions: ["b": "waiting_approval"])
-    #expect(await until { badge == base + 1 })
+    #expect(await until { chat.badge == base + 1 })
     try await Task.sleep(for: .milliseconds(300))
-    #expect(badge == base + 1 && centre.banners.allSatisfy { $0.session?.host != rig.tailscaleId })
+    #expect(chat.badge == base + 1 && chat.centre.posted.allSatisfy { $0.session?.host != rig.tailscaleId })
 }
 
 // MARK: Remote Hosts

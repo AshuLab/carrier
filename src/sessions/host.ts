@@ -23,10 +23,7 @@ import { engineRequests } from './engine-requests.ts';
 import { providersRequests } from './providers-requests.ts';
 import { skillRequests } from './skill-requests.ts';
 import { idleExit } from './idle.ts';
-import { capabilities } from './mcp/capabilities.ts';
-import { agents } from './mcp/agents.ts';
-import { delegateStart, delegateWait } from './mcp/delegate.ts';
-import { history } from './mcp/history.ts';
+import { mcpTools } from './mcp/tools.ts';
 import { McpSessionRegistry, startMcpServer, type McpServer } from './mcp.ts';
 import { startSessionsServer } from './server.ts';
 import { realTextGenerator, type TextGenerator } from './text-generator.ts';
@@ -108,7 +105,6 @@ export async function startSessionsHost(overrides: Partial<SessionsHostDeps> = {
   const db = openSessionsDatabase(join(stateDir, 'sessions.db'));
   await sweepDeadHost(db, deps.processes); // the lock is ours, so any recorded process belongs to a host that died
   let closeServer = () => {};
-  const mcpTools = [capabilities, history, agents, delegateStart, delegateWait];
   let mcpServer: McpServer | undefined;
   const mcpRegistry = new McpSessionRegistry(deps.clock);
   let idle: ReturnType<typeof idleExit> | undefined;

@@ -13,7 +13,7 @@ struct Running: View {
         case .epic(let repo, let issue):
             // not in the snapshot (any more)
             Text("\(repo) #\(issue)")
-        case .home, .sessions, .session, .newSession, .terminals, .terminal, .archive, .usage:
+        case .sessions, .session, .newSession, .terminals, .terminal, .archive, .usage:
             EmptyView()  // PanelView shows these pages
         }
     }

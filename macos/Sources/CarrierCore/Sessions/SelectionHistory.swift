@@ -5,7 +5,7 @@ public struct SelectionHistory: Equatable {
     public private(set) var places: [Selection]
     public private(set) var index = 0
 
-    public init(_ start: Selection = .home) { places = [start] }
+    public init(_ start: Selection = .newSession) { places = [start] }
 
     public var current: Selection { places[index] }
     public var canGoBack: Bool { index > 0 }

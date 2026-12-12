@@ -93,7 +93,7 @@ private func openGroups(_ rows: [FeedRow], flipped: Set<String>) -> [Bool] {
 
 @Test func theConversationActionsDoNothingWithoutAnOpenConversation() {
     let shell = WindowShell()
-    for selection in [Selection.home, .sessions, .archive, .carrier, .epic(repo: "acme/web", issue: 7)] {
+    for selection in [Selection.usage, .sessions, .archive, .carrier, .epic(repo: "acme/web", issue: 7)] {
         shell.selection = selection
         for action in [ConversationAction.focusBox, .stopAgent, .jumpToLatest, .toggleToolFolds, .copyLastAnswer, .dictate] { shell.perform(.conversation(action)) }
         #expect(shell.conversationRequest == nil)

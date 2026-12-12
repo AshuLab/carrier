@@ -177,6 +177,27 @@ test('a file that grew but whose earlier bytes changed is read again from the st
 
 const age = (path: string, at: number) => utimesSync(path, at / 1000, at / 1000);
 
+test('the last 24 hours are a bar an hour, from 23 hours ago to the hour that is running, and leave out what is older', async () => {
+  const log = join(dir, 'codex', '2026', 'hours.jsonl');
+  write(log, [
+    ...codexLog('cx-now', [{ input: 5, cached: 0, output: 1 }], 'gpt-5-codex', NOW), // 12:00 today
+    ...codexLog('cx-early', [{ input: 7, cached: 0, output: 1 }], 'gpt-5-codex', NOW - 5 * HOUR), // 07:00 today
+    ...codexLog('cx-edge', [{ input: 11, cached: 0, output: 1 }], 'gpt-5-codex', NOW - 23 * HOUR), // 13:00 yesterday: the first bar
+    ...codexLog('cx-old', [{ input: 1000, cached: 0, output: 1 }], 'gpt-5-codex', NOW - 25 * HOUR), // 11:00 yesterday: out
+  ]);
+  const { run } = setup();
+  const last = await run({ days: 1 });
+  const hour = (ms: number) => { const d = new Date(ms); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}T${String(d.getHours()).padStart(2, '0')}`; };
+  expect(last.days).toHaveLength(24);
+  expect(last.days[0]?.date).toBe(hour(NOW - 23 * HOUR));
+  expect(last.days.at(-1)?.date).toBe(hour(NOW));
+  expect(last.days.at(-1)).toMatchObject({ turns: 1, tokens: { input: 5 } });
+  expect(last.days.find((d) => d.date === hour(NOW - 5 * HOUR))).toMatchObject({ turns: 1, tokens: { input: 7 } });
+  expect(last.days[0]).toMatchObject({ turns: 1, tokens: { input: 11 } });
+  expect(last.totals.tokens.input).toBe(23);
+  expect(last.since).toBe(new Date(NOW - 23 * HOUR).setMinutes(0, 0, 0));
+});
+
 test('a log not written since the window began is not read, and it stays in the cache for a longer window', async () => {
   const old = join(dir, 'codex', '2026', 'old.jsonl');
   const recent = join(dir, 'codex', '2026', 'recent.jsonl');

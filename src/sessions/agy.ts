@@ -213,7 +213,7 @@ class AgyConversation implements ChatConversation {
     // over the pipe, so that the token is in neither `argv` nor a file
     const mcpServers = mcp === undefined ? [] : [{ type: 'http', name: mcp.serverName, url: mcp.url, headers: [{ name: 'Authorization', value: `Bearer ${mcp.token}` }] }];
     const canAppend = hello?.agentCapabilities?._meta?.antigravity?.systemPrompt?.append === true;
-    if (instructions !== undefined && !canAppend) log.warn('this agy cannot take instructions of the host: the handoff is left out');
+    if (instructions !== undefined && !canAppend) log.warn('this agy cannot take instructions of the host: they are left out, a handoff included');
     const params = { cwd: folder, mcpServers, ...(instructions !== undefined && canAppend && { _meta: { antigravity: { systemPrompt: { append: instructions } } } }) };
     let session: Wire;
     try {
@@ -552,8 +552,13 @@ class AgyConversation implements ChatConversation {
         this.mode = mode;
         return [{ kind: 'option', id: 'permissionMode', value: mode }];
       }
+      case 'session_info_update': {
+        // agy writes a title from the first message, in the first turn; an update that carries none (or the same one again) says nothing
+        const title = text(update.title);
+        return title === undefined ? [] : [{ kind: 'title', title }];
+      }
       default:
-        return []; // config_option_update, session_info_update and whatever a newer agy adds
+        return []; // config_option_update and whatever a newer agy adds
     }
   }
 

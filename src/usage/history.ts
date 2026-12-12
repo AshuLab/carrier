@@ -16,7 +16,8 @@ export type HistorySource = 'epic' | 'chat' | 'external';
 export type HistoryHarness = 'claude' | 'codex' | 'agy';
 
 export interface HistoryFilter {
-  days: 7 | 14 | 30 | 90;
+  /** How many days back, a day a bar. `1` is the last 24 hours instead, an hour a bar, so the chart has something finer than a day to show. */
+  days: 1 | 7 | 14 | 30 | 90;
   /** `local` is any turn on a local server, whatever harness ran it. */
   provider?: 'all' | HistoryHarness | 'local';
   source?: 'all' | HistorySource;
@@ -349,6 +350,11 @@ const dayKey = (ms: number) => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
 
+const HOURS_SHOWN = 24;
+
+/** The hour of `ms`, as the key of a bar of the last 24 hours: `2026-11-13T09`. */
+const hourKey = (ms: number) => `${dayKey(ms)}T${String(new Date(ms).getHours()).padStart(2, '0')}`;
+
 /** What a chat turn used, in the channels of the harness that wrote it. Claude's input excludes the cached tokens, Codex's includes them. */
 function chatTokens(harness: 'claude' | 'codex' | 'agy', usage: Record<string, number>): Tokens {
   // agy's `inputTokens` leaves out what it read from the cache, and its `outputTokens` already holds the reasoning
@@ -448,8 +454,14 @@ export function createHistory(ports: HistoryPorts, deps: { db: SessionsDb; engin
   async function compute(filter: HistoryFilter, { accounts, agents, roots }: { accounts: Providers; agents: ChatAgent[]; roots: HistoryRoots }): Promise<UsageHistory> {
     const now = ports.clock.now();
     const first = new Date(now);
-    first.setHours(0, 0, 0, 0);
-    first.setDate(first.getDate() - (filter.days - 1));
+    if (filter.days === 1) {
+      // the last 24 hours: from the start of the hour 23 hours ago to the hour that is running now
+      first.setMinutes(0, 0, 0);
+      first.setHours(first.getHours() - (HOURS_SHOWN - 1));
+    } else {
+      first.setHours(0, 0, 0, 0);
+      first.setDate(first.getDate() - (filter.days - 1));
+    }
     const since = first.getTime();
 
     const epic = epicTurns();
@@ -525,16 +537,24 @@ function rollup(turns: Turn[], filter: HistoryFilter, since: number, overrides: 
     into.costUsd += costUsd;
     into.turns++;
   };
+  // a bar a day, or a bar an hour for the last 24 hours (`date` is then `YYYY-MM-DDTHH`, in the local time of the host)
+  const hourly = filter.days === 1;
+  const keyOf = hourly ? hourKey : dayKey;
   const days = new Map<string, UsageHistory['days'][number]>();
   const cursor = new Date(since);
-  for (let i = 0; i < filter.days; i++, cursor.setDate(cursor.getDate() + 1)) days.set(dayKey(cursor.getTime()), { date: dayKey(cursor.getTime()), ...row(), providers: {} });
+  const bars = hourly ? HOURS_SHOWN : filter.days;
+  for (let i = 0; i < bars; i++) {
+    days.set(keyOf(cursor.getTime()), { date: keyOf(cursor.getTime()), ...row(), providers: {} });
+    if (hourly) cursor.setHours(cursor.getHours() + 1);
+    else cursor.setDate(cursor.getDate() + 1);
+  }
   const totals = row();
   const models = new Map<string, UsageHistory['byModel'][number] & { unpriced: boolean }>();
   const workspaces = new Map<string, UsageHistory['byWorkspace'][number]>();
   const search = filter.search?.trim().toLowerCase() ?? '';
 
   for (const turn of turns) {
-    const day = days.get(dayKey(turn.at));
+    const day = days.get(keyOf(turn.at));
     if (day === undefined) continue;
     const priced = turn.isLocal ? ({ costUsd: 0, status: 'local' } as const) : priceOf(turn.model, turn.tokens, overrides, turn.reportedCostUsd);
     const provider = priced.status === 'local' ? 'local' : turn.harness;

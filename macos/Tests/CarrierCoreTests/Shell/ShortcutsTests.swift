@@ -13,7 +13,7 @@ private func freshTable() -> (ShortcutTable, UserDefaults) {
     let (table, _) = freshTable()
     let shown = ShortcutCommand.allCases.filter { $0.group != .carrier }.map { "\($0.group.title(bundle: english.bundle, locale: english.locale)) \($0.title(bundle: english.bundle, locale: english.locale)) \(table.combo(for: $0)?.text ?? "")" }
     #expect(shown == [
-        "Go to Home ⌘1", "Go to Sessions ⌘2", "Go to Terminal ⌘3", "Go to Fleet ⌘4", "Go to Archive ⌘5", "Go to Back ⌘[", "Go to Forward ⌘]", "Go to Command palette ⌘P",
+        "Go to Sessions ⌘2", "Go to Terminal ⌘3", "Go to Fleet ⌘4", "Go to Archive ⌘5", "Go to Back ⌘[", "Go to Forward ⌘]", "Go to Command palette ⌘P",
         "Sessions New session ⌘N", "Sessions Search ⌘F", "Sessions Next session ⌥⌘↓", "Sessions Previous session ⌥⌘↑", "Sessions Archive the session ⇧⌘A",
         "Conversation Focus the message box ⌘L", "Conversation Stop the agent ⌘.", "Conversation Jump to the latest message ⌘↓", "Conversation Fold or unfold the tool calls ⌥⌘E",
         "Conversation Copy the last answer ⇧⌘C",
@@ -26,7 +26,7 @@ private func freshTable() -> (ShortcutTable, UserDefaults) {
     let own = KeyCombo(key: "k", modifiers: [.command, .shift])
     table.set(own, for: .newSession)
     #expect(table.combo(for: .newSession) == own && table.combo(for: .newSession)?.text == "⇧⌘K")
-    #expect(table.isDefault(.newSession) == false && table.isDefault(.home))
+    #expect(table.isDefault(.newSession) == false && table.isDefault(.sessions))
     #expect(ShortcutTable(defaults: defaults).combo(for: .newSession) == own)
 }
 
@@ -42,7 +42,7 @@ private func freshTable() -> (ShortcutTable, UserDefaults) {
 @Test func aBadSavedValueReadsAsTheDefault() {
     let (table, defaults) = freshTable()
     defaults.set(["home": "garbage", "search": "0:f", "carrier": "1:"], forKey: Preference.keybindings.name)
-    #expect(table.combo(for: .home)?.text == "⌘1")
+    #expect(table.combo(for: .sessions)?.text == "⌘2")
     #expect(table.combo(for: .search)?.text == "⌘F")
     #expect(table.combo(for: .carrier)?.text == "⌘4")
 }
@@ -62,28 +62,28 @@ private func freshTable() -> (ShortcutTable, UserDefaults) {
 
 @Test func aCombinationAnotherActionHasIsAClash() {
     let (table, _) = freshTable()
-    let notes = KeyCombo(key: "1", modifiers: .command)!
-    #expect(table.clash(of: notes, for: .search) == .home)
-    #expect(table.clash(of: notes, for: .home) == nil)
-    #expect(table.clash(of: KeyCombo(key: "9", modifiers: .command)!, for: .home) == nil)
+    let notes = KeyCombo(key: "2", modifiers: .command)!
+    #expect(table.clash(of: notes, for: .search) == .sessions)
+    #expect(table.clash(of: notes, for: .sessions) == nil)
+    #expect(table.clash(of: KeyCombo(key: "9", modifiers: .command)!, for: .sessions) == nil)
     // a clash is flagged and kept: the first action of the table runs
     table.set(notes, for: .search)
-    #expect(table.command(for: notes) == .home)
+    #expect(table.command(for: notes) == .sessions)
     // a cleared action has no combination to clash with
-    table.set(nil, for: .home)
+    table.set(nil, for: .sessions)
     #expect(table.clash(of: notes, for: .sessions) == .search)
 }
 
 @Test func combosChangeWhenACombinationDoes() {
     let (table, _) = freshTable()
     let before = table.combos
-    table.set(KeyCombo(key: "k", modifiers: .command), for: .home)
+    table.set(KeyCombo(key: "k", modifiers: .command), for: .sessions)
     #expect(table.combos != before)
 }
 
 @Test func resetOfTheKeybindingsPageRestoresEveryDefault() {
     let (table, defaults) = freshTable()
-    table.set(KeyCombo(key: "k", modifiers: .command), for: .home)
+    table.set(KeyCombo(key: "k", modifiers: .command), for: .sessions)
     table.set(nil, for: .search)
     AppPreferences(defaults: defaults).reset(.keybindings)
     #expect(ShortcutCommand.allCases.allSatisfy { table.isDefault($0) })
@@ -118,8 +118,8 @@ private func freshTable() -> (ShortcutTable, UserDefaults) {
 /// The sections go in the order the sidebar shows them, and no default is shared by two actions.
 @Test func theSectionKeysFollowTheSidebarAndNoDefaultIsTakenTwice() {
     let (table, _) = freshTable()
-    let sections: [ShortcutCommand] = [.home, .sessions, .terminal, .carrier]
-    #expect(sections.map { table.combo(for: $0)?.text } == ["⌘1", "⌘2", "⌘3", "⌘4"])
+    let sections: [ShortcutCommand] = [.sessions, .terminal, .carrier]
+    #expect(sections.map { table.combo(for: $0)?.text } == ["⌘2", "⌘3", "⌘4"])
     let taken = ShortcutCommand.allCases.compactMap { table.combo(for: $0)?.text }
     #expect(Set(taken).count == taken.count)
 }

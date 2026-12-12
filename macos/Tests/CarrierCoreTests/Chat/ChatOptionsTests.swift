@@ -281,19 +281,17 @@ private final class AgentBox: @unchecked Sendable {
     #expect(ConversationModel(hosts: { _ in OptionsHost() }, key: SessionKey(thisMac: "s"), log: { _ in }, memory: memory).draft.isEmpty)
 }
 
-@MainActor @Test func theFilesThePastesAndTheHeldMessageAreStillThereWhenThePersonComesBackToTheSession() {
+@MainActor @Test func theFilesAndTheHeldMessageAreStillThereWhenThePersonComesBackToTheSession() {
     let box = UnsentBox()
     let memory = OptionsMemory(load: { _ in [] }, save: { _, _ in }, loadUnsent: { box.stored[$0] ?? Unsent() }, saveUnsent: { box.stored[$0] = $1 })
     let first = ConversationModel(hosts: { _ in OptionsHost() }, key: SessionKey(thisMac: "s"), log: { _ in }, memory: memory)
     first.files = [AttachedFile(path: "/c/pending/1/shot.png", kind: .image, size: 10)]
-    first.pastes = [PastedEntry(text: "a long log")]
     first.queued = "hold on"
     let back = ConversationModel(hosts: { _ in OptionsHost() }, key: SessionKey(thisMac: "s"), log: { _ in }, memory: memory)
-    #expect(back.files.map(\.path) == ["/c/pending/1/shot.png"] && back.pastes.map(\.text) == ["a long log"] && back.queued == "hold on")
+    #expect(back.files.map(\.path) == ["/c/pending/1/shot.png"] && back.queued == "hold on")
     #expect(ConversationModel(hosts: { _ in OptionsHost() }, key: SessionKey(thisMac: "other"), log: { _ in }, memory: memory).files.isEmpty)
     // sent or taken out of the box: nothing comes back
     first.files = []
-    first.pastes = []
     first.cancelQueued()
     #expect(ConversationModel(hosts: { _ in OptionsHost() }, key: SessionKey(thisMac: "s"), log: { _ in }, memory: memory).queued == nil && box.stored[SessionKey(thisMac: "s")] == Unsent())
 }
@@ -316,7 +314,7 @@ private func keptKeys(_ defaults: UserDefaults, for session: SessionKey) -> Set<
         for id in ids { memory.saveDraft(id, "") }  // the drafts are process-global
     }
     let command = ChatCommand(id: "review", name: "review", description: "Review", argumentHint: nil)
-    let unsent = Unsent(pastes: ["a long log"], files: [AttachedFile(path: "/c/pending/1/shot.png", kind: .image, size: 10)], queued: "hold on")
+    let unsent = Unsent(files: [AttachedFile(path: "/c/pending/1/shot.png", kind: .image, size: 10)], queued: "hold on")
     defer { for id in ids { memory.saveUnsent(id, Unsent()) } }
     for id in ids {
         memory.saveUnsent(id, unsent)

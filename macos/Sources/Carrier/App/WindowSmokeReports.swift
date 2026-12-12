@@ -132,7 +132,7 @@ extension WindowController {
         var lines = ["at the smallest size (\(Int(Self.minContent.width)) x \(Int(Self.minContent.height))), the detail's card height per page:"]
         func splitHeight() -> Int { Int(MainActor.assumeIsolated { columnRows(in: window) }.last?.holder.height ?? 0) }
         let pages: [(String, () -> Void)] = [
-            ("home", { self.model.shell.selection = .home }), ("sessions", { self.model.shell.selection = .sessions }),
+            ("sessions", { self.model.shell.selection = .sessions }),
             ("new session", { self.model.shell.selection = .newSession }), ("archive", { self.model.shell.selection = .archive }),
             ("carrier", { self.model.shell.selection = .carrier }), ("terminals", { self.model.shell.selection = .terminals }),
             ("usage", { self.model.shell.selection = .usage }),

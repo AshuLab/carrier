@@ -1,6 +1,6 @@
 # 0038 - A text generator is declared in `providers.json`, and the chat host writes session titles with it
 
-- Status: proposed
+- Status: proposed; amended by [0069](0069-a-session-takes-the-title-its-provider-gives-before-the-one-the-text-generator-writes.md) (the provider's own title comes before the generator's)
 - Date: 2026-11-21
 
 ## Context

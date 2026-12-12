@@ -113,9 +113,11 @@ public enum Preference {
     public static let newSessionLastHost = PreferenceKey<String>("newSession.lastHost", default: "")
     public static let notifyNeedsYou = PreferenceKey<Bool>("notify.needsYou", default: true)
     public static let notifyReadyForTest = PreferenceKey<Bool>("notify.readyForTest", default: true)
-    public static let notifyProblem = PreferenceKey<Bool>("notify.problem", default: false)
+    public static let notifyProblem = PreferenceKey<Bool>("notify.problem", default: true)
     public static let notifyChatNeedsAttention = PreferenceKey<Bool>("notify.chatNeedsAttention", default: true)
-    public static let notifyChatDone = PreferenceKey<Bool>("notify.chatDone", default: false)
+    public static let notifyChatDone = PreferenceKey<Bool>("notify.chatDone", default: true)
+    public static let notifyChatFailed = PreferenceKey<Bool>("notify.chatFailed", default: true)
+    public static let notifyTerminal = PreferenceKey<Bool>("notify.terminal", default: true)
     public static let notifyOnlyWhenAway = PreferenceKey<Bool>("notify.onlyWhenAway", default: true)
     public static let notifyDockBadge = PreferenceKey<Bool>("notify.dockBadge", default: true)
     public static let notifySound = PreferenceKey<Bool>("notify.sound", default: true)
@@ -393,9 +395,11 @@ public enum Preference {
         "newSession.lastHost": "",
         "notify.needsYou": true,
         "notify.readyForTest": true,
-        "notify.problem": false,
+        "notify.problem": true,
         "notify.chatNeedsAttention": true,
-        "notify.chatDone": false,
+        "notify.chatDone": true,
+        "notify.chatFailed": true,
+        "notify.terminal": true,
         "notify.onlyWhenAway": true,
         "notify.dockBadge": true,
         "notify.sound": true,
@@ -578,7 +582,7 @@ public enum Preference {
     public static let resetNames: [SettingsPage: [String]] = [
         .general: [menuIconStyle.name, menuAnimate.name, menuShowEpics.name, displayTimeStyle.name, displayClock.name],
         .appearance: [appearanceColorScheme.name, appearanceTextSize.name, appearanceIconWeight.name, appearanceIconSet.name, appearanceFileIconSet.name, appearanceDensity.name, appearanceTheme.name, appearanceAccent.name, appearanceTint.name, appearanceTranslucent.name, appearanceGlass.name, appearanceCards.name, appearanceCardBorder.name, appearanceBackgroundImage.name, appearanceBackgroundPreset.name, appearanceBackgroundBlur.name, appearanceBackgroundVeil.name, appearanceBackgroundSaturation.name, appearanceStatesByShape.name, appearanceMonoFamily.name, appearanceMonoSize.name, appearanceMonoLineHeight.name, appearanceMonoLigatures.name, appearanceMonoWrap.name, appearanceMonoLineNumbers.name],
-        .notifications: [notifyNeedsYou.name, notifyReadyForTest.name, notifyProblem.name, notifyChatNeedsAttention.name, notifyChatDone.name, notifyOnlyWhenAway.name, notifyDockBadge.name, notifySound.name, notifyReminder.name, notifyQuiet.name, notifyQuietStart.name, notifyQuietEnd.name],
+        .notifications: [notifyNeedsYou.name, notifyReadyForTest.name, notifyProblem.name, notifyChatNeedsAttention.name, notifyChatDone.name, notifyChatFailed.name, notifyTerminal.name, notifyOnlyWhenAway.name, notifyDockBadge.name, notifySound.name, notifyReminder.name, notifyQuiet.name, notifyQuietStart.name, notifyQuietEnd.name],
         .keybindings: [keybindings.name],
         .dictation: [dictationEnabled.name, dictationCleanupEnabled.name, dictationCleanupServer.name, dictationCleanupModel.name, dictationCleanupPrompt.name, dictationModel.name, dictationLanguage.name, dictationModelKeepReady.name, dictationModelReleaseAfter.name, dictationGlobal.name, dictationHistoryKeepText.name, dictationHistoryKeepAudio.name, dictationHistoryDeleteAudioAfter.name, dictationStatisticsWpm.name, dictationShortcut.name, dictationActivation.name, dictationWidgetStyle.name, dictationWidgetPosition.name, dictationWidgetTheme.name, dictationWidgetPreview.name, dictationWidgetSpot.name, dictationSoundStartOn.name, dictationSoundStart.name, dictationSoundEndOn.name, dictationSoundEnd.name, dictationSoundVolume.name],
         .keepAwake: [awakeScreen.name, awakeMinutes.name, awakeAgents.name, awakeGrace.name, awakeBattery.name, awakeNotify.name, awakeShortcut.name],

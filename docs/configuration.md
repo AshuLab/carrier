@@ -75,7 +75,7 @@ The top of the folder holds only the files you edit; each process has its own fo
 A file dropped in a message is copied to the sessions service's `pending/<id>/`; when the message is sent the service moves it to `data/<session>/attachments/<id>/`, and deleting the session deletes it.
 A copy never sent is swept from `pending/` after a day.
 
-The app's `state/` has its terminals and dictation history, `logs/` its `dictation.log`, and `cache/` the speech models it downloads and the shell setup of its terminals.
+The app's `state/` has its terminals, dictation history and `drafts/` (the files of the messages saved as drafts), `logs/` its `dictation.log`, and `cache/` the speech models it downloads and the shell setup of its terminals.
 `cache/` is kept out of Time Machine and can be deleted: the shell setup is rewritten at the next start, and the speech models are downloaded again from Settings.
 
 `orchestrator.log` and `sessions-host.log` rotate at 10 MB: the full one becomes `.1`, the one before `.2`, and so on, keeping 10 files in all.
@@ -255,11 +255,12 @@ A file that does not match stops the engine's start, is refused by `carrier relo
 
 The strict schema refuses a file with a key it does not know, so a `carrier` of another version refuses these keys.
 
-The sessions service calls the generator in use to write session titles, in three cases:
+A session's title is, from first to last, the person's (Rename), the one its provider gives (Claude and Antigravity do, in their first turn; Codex does not), the generator's and the first line of the first message ([0069](adr/agents/0069-a-session-takes-the-title-its-provider-gives-before-the-one-the-text-generator-writes.md)).
+The sessions service calls the generator in use to write the titles the provider does not give, in three cases:
 
 - Automatically, in the background, when the first turn of a session ends well: the title comes from the first message and the first reply, and the person never waits for it.
   A session started by a delegation (a child) keeps its own title.
-  An automatic title only replaces a first-line title, so a title the person set with Rename is never replaced and a generated title is not rewritten by the next turn.
+  An automatic title only replaces a first-line title, so a title the person set with Rename or the provider gave is never replaced and a generated title is not rewritten by the next turn.
   When the call fails, the title stays as it was, the cause goes to the log without any notice in the session, and the session tries again at the end of its next turn while its title is still the first line.
 - When the person asks for one session (Regenerate title in a session's menu, the `regenerateTitle` request): the new title replaces whatever the title is, a renamed one included, and the request answers it.
 - For the earlier sessions (the `regenerateTitles` request, "Titles of earlier sessions" in Providers): in the background and one session at a time, for every session of the list and of the archive whose title is still the first line, children left out.

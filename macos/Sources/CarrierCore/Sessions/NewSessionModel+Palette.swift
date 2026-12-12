@@ -19,7 +19,7 @@ extension NewSessionModel {
     /// the way the view does (`start(in:)`, `load`, `loadOptions`), writes the message in it and sends the plan the draft would send, or says why not.
     public func startSession(in path: String, host: String, text message: String) async -> PaletteStart {
         start(in: path, host: host)
-        opened(from: .home)
+        opened(from: .sessions)
         // a folder is a folder of one host: when that host does not answer, the draft is not made on another
         guard hostId == host else { return .refused(Copy.newSessionHostNotAnswering(host: hosts?.resolve(host)?.name ?? host, bundle: bundle, locale: locale)) }
         await load()

@@ -2,7 +2,7 @@
 
 How a new session is planned in the draft and prepared by the sessions service when the first message is sent; the conversation that follows is in [chat](chat.md#conversation).
 
-Nothing is cloned, created or written until the first message is sent, and every time New session opens (the menu, ⌘N, or the + while it is open) it has no workspace, but what was written in it (the text, the long pasted texts and the dropped files) stays until it is sent, so leaving to another session and coming back loses nothing; after a send the draft is blank.
+Nothing is cloned, created or written until the first message is sent, and the draft is kept as the person left it (the workspace with its branch and worktree, the agent and its options, the text, with the long pasted texts in it, and the dropped files) until it is sent, so leaving to another page (a session, Usage, a terminal) and coming back loses nothing; after a send the draft is blank. Asking for New session while the draft is open (the menu, ⌘N or the + on it) starts its workspace over, and a workspace's + or "New session on <branch>" opens it on that project, but what was written stays either way.
 Choosing a repository, a project or a folder only fills the plan.
 Sending makes one `open` and the sessions service prepares the session in the background, in this order and only the steps the plan needs: `clone` (or `fetch` when the repository is already in the projects folder) or `project`; `worktree` or `checkout`; `agent`; `message`.
 When the folder is a project with actions on, each one is a step of its own: the after-clone ones right after the `clone`, the new-worktree ones after the `worktree` or `checkout` and before the `agent`, in the listed order ([project actions](../glossary.md)); with none on there is no such step and nothing is shown.
@@ -89,7 +89,7 @@ The send steps card has "Bring the latest `origin/<name>`" before "Create a bran
 A repository from GitHub has its own step that fetches or clones, so it does not get that one.
 A Remote or Local choice is sent as the plan's `startFrom` (`worktreeRequest`; `NewSessionTests`).
 A repository that is not on this Mac yet has no local side: no tabs, the two sections it always had, and a plan with no `startFrom`.
-The sheet of a session in the person's own folder (`browsing`) is not changed, and neither is its pick.
+The sheet of a session in the person's own folder (`browsing`, no worktree) has the same two tabs and the same rows, so the experience is one; its pick is unchanged (the branch the folder is switched to, `origin/<name>` from the Remote tab), it opens on the side of the branch picked (Local when none was), and the tab it is left on is only the sheet's own, not the worktree's `chosenStart`.
 
 ## Choosing a project fetches it
 
@@ -114,7 +114,7 @@ The fixtures carry the states: `/Users/dev/carrier` has `main` behind (2, then 1
 ## Sending and the preparation
 
 The workspace is blank every time the draft opens (`NewSessionModel.reopen`, run by `load` and, for the menu or the + while the draft is already open, by the window's `newSessionOpened` count): no workspace, no worktree choice or name.
-What was written stays (`text`, `pastes` and `files` of the model, which lives as long as the app); `blank`, run after a send, clears those too.
+What was written stays (`text` and `files` of the model, which lives as long as the app); `blank`, run after a send, clears those too.
 The workspace chip has no ✕: another workspace is chosen from the chip itself (`clearWorkspace` is what `reopen` uses: the workspace and its branch, worktree choice and name go, the text stays), and after a send the draft is blank again, so the next send carries nothing of the last one; choosing a repository, a project or a folder only fills the plan.
 Opening the draft (`NewSessionModel.load`) makes sure the draft's host is ready (This Mac: the sessions service is started when it is not running, `SessionsHostStarter.ensureRunning(host:)`; another host: only its connection is checked) and asks it again for the agents; sending (`NewSessionModel.send`) does it again when the host went away, and refuses in words a host that does not answer (the app still starts This Mac's service when it opens, but a draft with no host answering cannot start one), makes one `open` that carries the plan (`SessionPlan`: the folder as a workspace, the agent, the options chosen, the first message, and the branch and worktree name for a worktree) and nothing else, and selects the session, which the host answers at once in the `preparing` state and shows in the sidebar as working.
 The app always sends a plan; the old `open` of a folder and a worktree is no longer used by the app.

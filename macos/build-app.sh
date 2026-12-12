@@ -114,9 +114,10 @@ cp "Resources/Compiled/$ICON/Assets.car" "Resources/Compiled/$ICON/$ICON.icns" "
 # SwiftPM's resource bundle of CarrierCore: the file icons and the licence text that goes with them, and the factory backgrounds
 cp -R "$BIN/Carrier_CarrierCore.bundle" "$APP/Contents/Resources/"
 # the licences of what is linked in: FluidAudio (Apache-2.0) with the notices of what it vendors (NemoTextProcessing, fastcluster, ...),
-# argmax-oss-swift (MIT) with its NOTICES (swift-transformers, Apache-2.0), libghostty-vt (Ghostty, MIT; the download carries no licence file, so the package keeps its copy), and the repository's own notices file
+# argmax-oss-swift (MIT) with its NOTICES (swift-transformers, Apache-2.0), MermaidKit (MIT), libghostty-vt (Ghostty, MIT; the download carries no licence file, so the package keeps its copy), and the repository's own notices file
 LICENSES="$APP/Contents/Resources/Licenses"
-mkdir -p "$LICENSES/FluidAudio" "$LICENSES/argmax-oss-swift" "$LICENSES/libghostty-vt"
+mkdir -p "$LICENSES/FluidAudio" "$LICENSES/argmax-oss-swift" "$LICENSES/libghostty-vt" "$LICENSES/MermaidKit"
+cp .build/checkouts/MermaidKit/LICENSE "$LICENSES/MermaidKit/LICENSE"
 cp .build/checkouts/FluidAudio/LICENSE "$LICENSES/FluidAudio/LICENSE"
 cp -R .build/checkouts/FluidAudio/ThirdPartyLicenses "$LICENSES/FluidAudio/ThirdPartyLicenses"
 cp .build/checkouts/argmax-oss-swift/LICENSE .build/checkouts/argmax-oss-swift/NOTICES "$LICENSES/argmax-oss-swift/"
@@ -182,6 +183,7 @@ for jpg in Sources/CarrierCore/Resources/BackgroundPresets/*.jpg; do
   [ -f "$PRESETS/$(basename "$jpg")" ] || { echo "error: $APP lacks the background $(basename "$jpg")" >&2; exit 1; }
 done
 # the licence texts must be in the app: the ones the libraries ask to be kept with a binary distribution
+grep -q "Permission is hereby granted" "$LICENSES/MermaidKit/LICENSE" || { echo "error: $APP lacks the MermaidKit licence text" >&2; exit 1; }
 grep -q "Apache License" "$LICENSES/FluidAudio/LICENSE" || { echo "error: $APP lacks the FluidAudio licence text" >&2; exit 1; }
 grep -q "Redistributions in binary form must reproduce" "$LICENSES/FluidAudio/ThirdPartyLicenses/fastcluster-LICENSE.md" || { echo "error: $APP lacks the fastcluster licence text" >&2; exit 1; }
 grep -q "text-processing-rs" "$LICENSES/FluidAudio/ThirdPartyLicenses/NemoTextProcessing-LICENSE.md" || { echo "error: $APP lacks the notice of NemoTextProcessing" >&2; exit 1; }

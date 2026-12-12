@@ -14,6 +14,7 @@ struct PiecesGallerySelects: View {
             GalleryEntry("SegmentedChoice") {
                 GalleryState(.normal) { SegmentSample(icons: false) }
                 GalleryState(.withIcon) { SegmentSample(icons: true) }
+                GalleryState(.selected) { SegmentSample(icons: false, tint: RGBA(hex: 0xff9f0a)).frame(width: 276) }
             }
             GalleryEntry("ValueSlider") {
                 GalleryState(.normal) { SliderSample(values: 7, stepped: true) }
@@ -110,11 +111,12 @@ private struct MenuSample: View {
 
 private struct SegmentSample: View {
     let icons: Bool
+    var tint: RGBA?
     @State private var value = 0
 
     var body: some View {
         let marks: [AppIcon] = [.code, .clock, .archive]
-        SegmentedChoice(options: choices().map { (value: $0.value, title: $0.title, icon: icons ? marks[$0.value] : nil) }, selection: $value)
+        SegmentedChoice(options: choices().map { (value: $0.value, title: $0.title, icon: icons ? marks[$0.value] : nil) }, selection: $value, tint: tint, fills: tint != nil)
     }
 }
 

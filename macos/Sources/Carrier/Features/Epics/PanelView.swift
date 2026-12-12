@@ -105,14 +105,6 @@ struct PanelView: View {
         }
     }
 
-    /// The pages that are an empty state for now; Home does not depend on the engine.
-    private var emptyPage: EmptyState? {
-        switch model.shell.selection {
-        case .home: .welcome
-        default: nil
-        }
-    }
-
     private var isTerminalPage: Bool {
         if case .terminal = model.shell.selection { return true }
         return false
@@ -147,8 +139,8 @@ struct PanelView: View {
                 .onChange(of: shell.selection) { old, _ in
                     if case .session(let key) = old { model.leave(key) } else { model.refreshUnread() }
                 }
-                // the menu or the + while the draft is open: it starts over, but what was written stays
-                .onChange(of: shell.newSessionOpened) { model.newSession.reopen() }
+                // the + or the menu while the draft is open: it starts over, but what was written stays
+                .onChange(of: shell.newSessionRestarted) { model.newSession.reopen() }
                 .onChange(of: terminalStore.displayedTerminals().map(\.id)) { old, new in
                     // the selection leaves a closed terminal first, so the history can forget it
                     reconcileSelectedTerminal(listedAs: old)
@@ -199,13 +191,12 @@ struct PanelView: View {
                             UsageView(store: HostConnections.shared.thisMac.usage)
                         } else if shell.selection == .newSession {
                             NewSessionView(model: model.newSession, opened: { shell.selection = .session($0) }, request: shell.conversationRequest)
-                        } else if let emptyPage {
-                            EmptyStateView(state: emptyPage)
                         } else if case .session(let key) = shell.selection {
                             ConversationView(key: key, draft: model.newSession, request: shell.conversationRequest, subagents: $shell.subagents, header: $shell.subagentHeader, subagentsList: $shell.subagentsList, processes: $shell.processes, forked: { shell.selection = .session($0) }) { plan in
                                 model.newSession.restore(plan)
                                 shell.selection = .newSession
                             }.id(key)
+                                .environment(\.promptDraftOrigin, openSession?.title ?? "")
                         } else if shell.selection == .carrier, fleetState == .notSet {
                             // no `engine.json`: the setup is the page, and the page that follows it is chosen by the file the host then has
                             FleetSetupView { WindowController.shared.showSettings($0) }
@@ -332,6 +323,8 @@ struct PanelView: View {
                 }
             }
         }
+        // inside `windowSizeShared`, which its sheet reads
+        .viewsDiagrams()
         .windowSizeShared()
         .overlay { if shell.paletteOpen { CommandPaletteView(shell: shell, sessions: { model.sessions.rows }, terminals: { terminalStore.sidebarSections() }, pane: paletteReturn?.pane, close: closePalette) } }
         .onChange(of: shell.paletteRequest) {

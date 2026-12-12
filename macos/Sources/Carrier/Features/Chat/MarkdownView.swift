@@ -21,6 +21,7 @@ struct MarkdownView: View {
 private struct MarkdownBlocksView: View {
     @Environment(\.pieceTheme) private var theme
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.workingFolder) private var folder
     @AppStorage(Preference.chatTextSize) private var size
     @AppStorage(Preference.chatLineSpacing) private var spacing
     let blocks: [MarkdownBlock]
@@ -56,7 +57,7 @@ private struct MarkdownBlocksView: View {
 
     private var style: MarkdownStyle {
         let points = ChatText.clamped(CGFloat(size))
-        return MarkdownStyle(size: points, lineSpacing: spacing.extra(forSize: points), accent: NSColor(theme.accent), dark: scheme == .dark, dim: dim, fileIcons: theme.fileIconSet)
+        return MarkdownStyle(size: points, lineSpacing: spacing.extra(forSize: points), accent: NSColor(theme.accent), dark: scheme == .dark, dim: dim, fileIcons: theme.fileIconSet, folder: folder)
     }
 
     var body: some View {
@@ -76,6 +77,8 @@ private struct MarkdownBlocksView: View {
         switch block {
         case .code(let language, let file, let code, let level):
             CodeBlockView(language: language, file: file, code: code).padding(.leading, CGFloat(level) * style.step)
+        case .mermaid(let source, let level):
+            MermaidBlockView(source: source).padding(.leading, CGFloat(level) * style.step)
         case .table(let table):
             MarkdownTableView(table: table, style: style)
         case .quote(let inside):

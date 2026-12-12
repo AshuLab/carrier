@@ -27,6 +27,7 @@ final class CarrierTerminalStore {
         )
         if isSelfTest == false {
             store.onCloseConfirmationNeeded = { _, question in ask(question) }
+            store.onNotice = { AppNotifications.react(toTerminal: $0) }
         }
         _shared = store
         return store
@@ -81,6 +82,8 @@ final class CarrierTerminalStore {
 
     /// Asks the person before a pane that a close would stop is closed.
     @ObservationIgnored var onCloseConfirmationNeeded: (@MainActor (TerminalCloseTarget, Question) -> Bool)?
+    /// Told when a program in a pane asks for a desktop notification (OSC 9, OSC 777); the app sends it to its notifications.
+    @ObservationIgnored var onNotice: (@MainActor (TerminalNoticeInput) -> Void)?
 
     init(
         fileStore: TerminalWorkspaceFileStore? = nil,

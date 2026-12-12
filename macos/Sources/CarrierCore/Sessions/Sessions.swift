@@ -7,12 +7,17 @@ public enum SessionState: Hashable {
     case working, waiting, idle, done
 }
 
+/// Why an idle session stopped on a failure and waits for the person: the host could not prepare it, or its last turn ended in an error.
+public enum SessionStop: Hashable {
+    case preparation, turn
+}
+
 /// What a session is for the person, in the groups of "By state" and in the filter: the five ways of being in their hands or out of them.
 /// A session that asks for a permission or an answer is blocked (`needsYou`); one that answered and has not been opened since is `unread`;
 /// one that was seen and is open in the host is `idle`; one whose agent the host closed (nobody asked about it for ten minutes, or the host
 /// restarted) is `asleep` and wakes where it left off when a message is sent.
 public enum SessionStatus: CaseIterable, Hashable {
-    case needsYou, working, unread, idle, asleep
+    case needsYou, unread, idle, asleep, working
 
     public func title(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         switch self {
@@ -22,75 +27,6 @@ public enum SessionStatus: CaseIterable, Hashable {
         case .idle: Copy.sessionStatusIdle(bundle: bundle, locale: locale)
         case .asleep: Copy.sessionStatusAsleep(bundle: bundle, locale: locale)
         }
-    }
-}
-
-/// The lines a session changed, counted by git on this Mac.
-public struct SessionDiff: Equatable, Decodable, Sendable {
-    public var added: Int
-    public var removed: Int
-
-    public init(added: Int, removed: Int) { (self.added, self.removed) = (added, removed) }
-}
-
-/// A pull request's state on GitHub, and how its checks went (nil when it has none).
-public enum PullRequestState: String, Equatable, Decodable, Sendable { case open, draft, merged, closed }
-public enum PullRequestChecks: String, Equatable, Decodable, Sendable { case passing, failing, pending }
-
-/// The pull request of the branch a session works on.
-public struct SessionPullRequest: Equatable, Decodable, Sendable {
-    public var number: Int
-    public var url: String
-    public var state: PullRequestState
-    public var checks: PullRequestChecks?
-
-    public init(number: Int, url: String, state: PullRequestState, checks: PullRequestChecks? = nil) { (self.number, self.url, self.state, self.checks) = (number, url, state, checks) }
-}
-
-extension SessionPullRequest {
-    /// How its chip is tinted: green while it is open (and its checks are not failing), red when its checks fail, purple once merged, quiet
-    /// for a draft or a closed one.
-    public enum Tone: Equatable { case open, failing, merged, quiet }
-
-    public var tone: Tone {
-        switch state {
-        case .merged: .merged
-        case .closed, .draft: .quiet
-        case .open: checks == .failing ? .failing : .open
-        }
-    }
-
-    /// What its chip says: "#983 · Draft", "#412 · ✓", "#979 · CI ✕", "#412 · CI running", "#88 · Merged"; the number alone while it is open and has no checks.
-    public func chipText(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        switch state {
-        case .merged: Copy.sessionPrMerged(number: String(number), bundle: bundle, locale: locale)
-        case .closed: Copy.sessionPrClosed(number: String(number), bundle: bundle, locale: locale)
-        case .draft: Copy.sessionPrDraft(number: String(number), bundle: bundle, locale: locale)
-        case .open:
-            switch checks {
-            case .passing?: Copy.sessionPrPassing(number: String(number), bundle: bundle, locale: locale)
-            case .failing?: Copy.sessionPrFailing(number: String(number), bundle: bundle, locale: locale)
-            case .pending?: Copy.sessionPrPending(number: String(number), bundle: bundle, locale: locale)
-            case nil: "#\(number)"
-            }
-        }
-    }
-
-    /// For VoiceOver: "Pull request 412, open, checks passing".
-    public func spoken(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        let kind: Copy.SessionPrSpoken = switch state {
-        case .open: .open
-        case .draft: .draft
-        case .merged: .merged
-        case .closed: .closed
-        }
-        let checks: String? = switch checks {
-        case .passing?: Copy.sessionPrChecksPassing(bundle: bundle, locale: locale)
-        case .failing?: Copy.sessionPrChecksFailing(bundle: bundle, locale: locale)
-        case .pending?: Copy.sessionPrChecksPending(bundle: bundle, locale: locale)
-        case nil: nil
-        }
-        return [Copy.sessionPrSpoken(state: kind, number: String(number), bundle: bundle, locale: locale), checks].compactMap { $0 }.joined(separator: ", ")
     }
 }
 
@@ -156,6 +92,10 @@ public struct SessionRow: Equatable {
     public var pullRequest: SessionPullRequest?
     /// What the agent waits for after its turn ended: the session is working while some of it is agent work, and a process does not hold it.
     public var background: [BackgroundTask]
+    /// Why it stopped on a failure, nil for one that did not; only an idle session has one.
+    public var failure: SessionStop?
+    /// How many of the sessions it started wait for an approval or an answer.
+    public var childrenWaiting: Int
     /// Where the lists place it while it works: the time its turn began, held still (`WorkingOrder`), and nil otherwise, when its last activity does.
     public var orderedAt: Date?
     /// Its host did not answer at the last read: this is the row it last gave, drawn dimmed, and its state is not told as current (docs/adr/server/0078). The app sets it, the host does not know.
@@ -217,7 +157,8 @@ public struct SessionRow: Equatable {
         id: String, host: String = ServerChoice.thisMacID, title: String, workspace: String, agent: String, state: SessionState, updatedAt: Date, archived: Bool = false, snoozedUntil: Date? = nil, branch: String? = nil, branchFrom: String? = nil,
         folder: String = "", base: String? = nil, providers: [String] = [], titled: Bool = true, kept: Bool = false, deleteAt: Date? = nil,
         lastMessage: String? = nil, turns: Int = 0, model: String? = nil, reportsActivity: Bool = false, asleep: Bool = false, unread: Bool = false,
-        diff: SessionDiff? = nil, pullRequest: SessionPullRequest? = nil, background: [BackgroundTask] = [], orderedAt: Date? = nil
+        diff: SessionDiff? = nil, pullRequest: SessionPullRequest? = nil, background: [BackgroundTask] = [], orderedAt: Date? = nil,
+        failure: SessionStop? = nil, childrenWaiting: Int = 0
     ) {
         self.id = id
         self.host = host
@@ -240,6 +181,7 @@ public struct SessionRow: Equatable {
         (self.asleep, self.unread) = (asleep, unread)
         (self.diff, self.pullRequest, self.background) = (diff, pullRequest, background)
         self.orderedAt = orderedAt
+        (self.failure, self.childrenWaiting) = (failure, childrenWaiting)
     }
 }
 
@@ -312,8 +254,8 @@ public struct Sessions: Equatable {
 public enum SessionSort: String, CaseIterable { case host, workspace, age, status }
 
 /// The sessions in the order `by` gives. By workspace: one group per workspace ordered by name ignoring case. By age: Today,
-/// Yesterday, Last 7 days and Older, counted from the start of today in `calendar`. By state: Needs attention, Working, Active and
-/// Done. Empty groups are left out, the rows of a group are newest first and no archived or snoozed row is listed, searching included. A
+/// Yesterday, Last 7 days and Older, counted from the start of today in `calendar`. By state: Needs you, Unread, Idle, Asleep and
+/// Working. Empty groups are left out, the rows of a group are newest first and no archived or snoozed row is listed, searching included. A
 /// non-empty `query` keeps the groups of that order, filtered to the rows whose title, workspace or agent contain it ignoring case.
 /// The `pinned` rows leave their groups for a "Pinned" one first.
 public func sessionGroups(

@@ -49,8 +49,8 @@ private func group(_ rows: [FeedRow]) -> ToolGroup {
         "agent: The page is two componen",
         "end: sonnet 5.5 · 12s · 46.8k context · 436 out",
         "user: Now run the tests.",
+        // a turn that failed before using a token leaves the error to say it: no line of statistics under it
         "error: The turn failed",
-        "end: sonnet 5.5 · 1s",
     ])
 }
 
@@ -179,6 +179,25 @@ private func group(_ rows: [FeedRow]) -> ToolGroup {
     // a page that starts after the turn began has no start to measure from
     #expect(line(end(model: "m", usage: ["input_tokens": 5]), from: nil) == "m · 5 in")
     #expect(line(end(), from: nil) == nil)
+    // a count of zero is no report: only the ones with something to say are written
+    #expect(line(end(model: "m", usage: ["input_tokens": 12, "output_tokens": 0], at: 4000)) == "m · 4s · 12 in")
+    #expect(line(end(model: "m", usage: ["input_tokens": 0, "output_tokens": 0], at: 4000)) == "m · 4s")
+}
+
+@Test func aTurnThatFailedBeforeUsingATokenLeavesTheErrorToSayItAndNoLineOfStatistics() {
+    func rows(_ outcome: String, _ usage: [String: Double]) -> [FeedRow] {
+        chatFeed([
+            ChatEvent(id: 1, at: 0, kind: "user", text: "hi"), ChatEvent(id: 2, at: 1000, kind: "error", text: "limit reached"),
+            ChatEvent(id: 3, at: 1000, kind: "turn_end", outcome: outcome, model: "claude-sonnet-5-5", usage: usage),
+        ], bundle: english.bundle, locale: english.locale)
+    }
+    let hasLine = { (rows: [FeedRow]) in rows.contains { if case .turnEnd = $0 { true } else { false } } }
+    // the limit: no tokens, so no "sonnet 5.5 · 0 in · 0 out"
+    #expect(hasLine(rows("error", ["input_tokens": 0, "output_tokens": 0])) == false)
+    #expect(hasLine(rows("error", [:])) == false)
+    // a turn that failed after it used some keeps what it used; one that went well keeps its line
+    #expect(hasLine(rows("error", ["input_tokens": 300, "output_tokens": 20])))
+    #expect(hasLine(rows("ok", [:])))
 }
 
 @Test func aModelIsNamedAsAPersonSaysIt() {

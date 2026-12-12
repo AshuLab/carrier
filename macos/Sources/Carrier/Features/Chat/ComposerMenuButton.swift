@@ -2,18 +2,9 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// A provider the panel offers as a tab.
-struct ProviderTab: Identifiable {
-    let name: String
-    /// What the icon is looked up by (the harness): two agents of one provider share its mark.
-    let icon: String
-    var available = true
-    var note: String?
-    var id: String { name }
-}
-
 /// The one button of the message box, at its left: the provider's mark, the model and the reasoning level (and a flag when access is not
-/// the careful default). It opens the panel: the providers as tabs, that provider's models, and a slider each for the reasoning and the access.
+/// the careful default). It opens the panel (`ModelPanel.swift`): the providers as tabs, that provider's models, and a row of segments each for
+/// the reasoning and the access.
 struct ComposerMenuButton: View {
     @Environment(\.pieceTheme) private var theme
     /// The host whose agents the panel lists: the session's host, or the draft's host for a new session (docs/adr/server/0079).
@@ -74,33 +65,31 @@ struct ComposerMenuButton: View {
 
     // MARK: the panel
 
-    /// The same size whatever is chosen, so the panel does not move or grow as the person goes through providers and models: the list of
-    /// models takes what the sliders leave. With nothing listed yet it is the short note.
+    /// With nothing listed yet it is the short note, as tall as it needs.
     @ViewBuilder private var panel: some View {
-        if menu.models.isEmpty && menu.access.isEmpty { panelContent.frame(width: panelWidth) } else { panelContent.frame(width: panelWidth, height: 520) }
+        if menu.models.isEmpty && menu.access.isEmpty { panelContent.modelPanelWidth() } else { panelContent.modelPanelWidth().frame(height: modelPanelHeight(accessScales: menu.access.count)) }
     }
 
     private var panelContent: some View {
         VStack(spacing: Tokens.Space.none) {
-            tabs
+            AccountTabs(tabs: providers, host: host, shown: agent, locked: locked) { name in if name != agent { chooseAgent(name) } }
             if menu.models.isEmpty {
                 Text(emptyNote).scaledFont(12).foregroundStyle(.secondary).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity).padding(Tokens.Space.s20)
+                    .frame(maxWidth: .infinity).padding(Tokens.Space.s20).keepsPanelWidth()
             } else {
-                if menu.models.count > 5 { search }
-                models
+                if menu.models.count > modelSearchThreshold {
+                    TextField(Copy.chatPickerSearch(), text: $query).settingsField(icon: .search).padding(.horizontal, Tokens.Space.s8).padding(.top, Tokens.Space.s8).keepsPanelWidth()
+                }
+                models.keepsPanelWidth()
+                Divider()
             }
             if let reasoning = menu.reasoning {
-                ScaleRow(scale: reasoning, note: busy ? Copy.chatComposerBusyNote() : nil, color: { _, _ in theme.accent }, commit: commit(reasoning)).disabled(busy)
+                ChoiceRow(scale: reasoning, note: busy ? Copy.chatComposerBusyNote() : nil, color: { _, _, scheme in theme.accentRGBA(scheme) }, commit: commit(reasoning)).disabled(busy)
             } else if menu.models.isEmpty == false {
-                ScaleRow(scale: nil, title: Copy.chatComposerReasoning(), note: Copy.chatComposerNoLevels(), color: { _, _ in .secondary }, commit: { _ in })
+                ChoiceRow(scale: OptionScale(id: "effort", title: Copy.chatComposerReasoning(), steps: []), note: Copy.chatComposerNoLevels(), color: { _, _, scheme in theme.accentRGBA(scheme) }, commit: { _ in })
             }
             ForEach(menu.access) { scale in
-                if scale.isSwitch {
-                    SwitchRow(scale: scale, commit: commit(scale))
-                } else {
-                    ScaleRow(scale: scale, color: { index, count in riskColor(index, count) }, commit: commit(scale))
-                }
+                ChoiceRow(scale: scale, describes: true, color: riskTint, commit: commit(scale))
             }
         }
     }
@@ -112,41 +101,6 @@ struct ComposerMenuButton: View {
         }
     }
 
-    private var tabs: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: Tokens.Space.s2) {
-                ForEach(providers) { provider in
-                    let on = provider.name == agent
-                    let enabled = provider.available && (locked == false || on)
-                    Button { if on == false { chooseAgent(provider.name) } } label: {
-                        VStack(spacing: Tokens.Space.s3) {
-                            AccountMark(account: provider.name, host: host, icon: provider.icon, size: 18)
-                            Text(ProviderIdentityStore.shared.shortName(of: provider.name, host: host)).scaledFont(10, weight: .medium).lineLimit(1)
-                        }
-                        .frame(minWidth: 54).padding(.horizontal, Tokens.Space.s6).padding(.vertical, Tokens.Space.s6)
-                        .overlay(alignment: .bottom) { if on { Capsule().fill(.primary).frame(height: 2).padding(.horizontal, Tokens.Space.s8) } }
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain).disabled(enabled == false).opacity(enabled ? (on ? 1 : 0.7) : 0.3)
-                    .help(provider.note.map { "\(provider.name) (\($0))" } ?? provider.name).accessibilityLabel(provider.name)
-                    .accessibilityAddTraits(on ? .isSelected : [])
-                }
-            }
-            .padding(.horizontal, Tokens.Space.s12).padding(.top, Tokens.Space.s4)
-        }
-        .overlay(alignment: .bottom) { Divider() }
-    }
-
-    private var search: some View {
-        HStack(spacing: Tokens.Space.s8) {
-            Glyph(.search, size: 12).foregroundStyle(.secondary)
-            TextField(Copy.chatPickerSearch(), text: $query).textFieldStyle(.plain).scaledFont(13)
-        }
-        .padding(.horizontal, Tokens.Space.s10).frame(height: 30)
-        .background(RoundedRectangle(cornerRadius: Tokens.Radius.tile).fill(Color.primary.opacity(0.08)))
-        .padding(.horizontal, Tokens.Space.s12).padding(.top, Tokens.Space.s10)
-    }
-
     private var models: some View {
         let shown = menu.models.filter { query.isEmpty || $0.label.localizedCaseInsensitiveContains(query) }
         let chosen = pendingModel ?? menu.models.first(where: \.ticked)?.id
@@ -154,23 +108,12 @@ struct ComposerMenuButton: View {
             VStack(alignment: .leading, spacing: Tokens.Space.s2) {
                 ForEach(shown) { model in
                     let ticked = model.id == chosen
-                    HoverRow(action: { pendingModel = model.id; choose("model", model.id) }, fill: ticked ? theme.accent.opacity(0.18) : nil) { _ in
-                        HStack(spacing: Tokens.Space.s8) {
-                            VStack(alignment: .leading, spacing: Tokens.Space.s2) {
-                                Text(model.label).scaledFont(13, weight: .medium).lineLimit(1)
-                                // the exact model, only when it says more than the name does
-                                if let line = modelLine(model) { Text(line).scaledFont(11.5).foregroundStyle(.secondary).lineLimit(2) }
-                            }
-                            Spacer(minLength: 8)
-                            if ticked { ChosenMark() }
-                        }
-                        .padding(.horizontal, Tokens.Space.s10).padding(.vertical, Tokens.Space.s8)
-                    }
+                    ModelRow(title: model.label, hint: modelLine(model), ticked: ticked) { pendingModel = model.id; choose("model", model.id) }
                     .id(model.id)
                 }
                 if shown.isEmpty { Text(Copy.chatComposerNoMatch()).scaledFont(12).foregroundStyle(.secondary).frame(maxWidth: .infinity).padding(Tokens.Space.s14) }
             }
-            .padding(.horizontal, Tokens.Space.s8).padding(.vertical, Tokens.Space.s8)
+            .padding(Tokens.Space.s5)
         }
         // the chosen model may be down the list: opening the panel brings it into view
         .onAppear { if let chosen { DispatchQueue.main.async { proxy.scrollTo(chosen, anchor: .center) } } }
@@ -189,113 +132,5 @@ struct ComposerMenuButton: View {
         if let detail = model.detail { return detail }
         guard let version = model.version, version.lowercased() != model.label.lowercased() else { return nil }
         return version
-    }
-}
-
-private let panelWidth: CGFloat = 380
-let panelMargin: CGFloat = 18
-
-/// Green for the careful end of a scale, orange in the middle, red for the free end.
-func riskColor(_ index: Int, _ count: Int) -> Color {
-    let t = count < 2 ? 0 : Double(index) / Double(count - 1)
-    return t < 0.34 ? .green : t < 0.67 ? .orange : .red
-}
-
-/// Holds the step the person just chose until the host's list says it too: the host answers after a moment, and until then the thumb
-/// would go back to where it was and then jump. Dropped after two seconds, so a choice the host refused shows what it kept.
-private struct Pending: ViewModifier {
-    @Binding var pending: Int?
-    let current: Int?
-
-    func body(content: Content) -> some View {
-        content
-            .onChange(of: current) { _, now in if now == pending { pending = nil } }
-            .task(id: pending) {
-                guard pending != nil else { return }
-                try? await Task.sleep(for: .seconds(2))
-                pending = nil
-            }
-    }
-}
-
-/// A titled slider: the current value above it in the scale's colour, the two ends below it and a line on the current value. A nil
-/// `scale` is the greyed row of a model with nothing to choose, with its reason.
-struct ScaleRow: View {
-    let scale: OptionScale?
-    var title = ""
-    var note: String?
-    let color: (Int, Int) -> Color
-    let commit: (Int) -> Void
-    /// The step under the finger while it drags.
-    @State private var dragging: Int?
-    /// The step chosen, until the host says it.
-    @State private var pending: Int?
-
-    var body: some View {
-        let steps = scale?.steps ?? []
-        let shown = dragging ?? pending ?? scale?.index ?? 0
-        let tint = steps.isEmpty ? Color.secondary : color(shown, steps.count)
-        let stops = { (count: Int) in (0..<count).map { color($0, count) } }
-        VStack(alignment: .leading, spacing: Tokens.Space.s8) {
-            HStack(alignment: .firstTextBaseline) {
-                Text((scale?.title ?? title).uppercased()).scaledFont(11, weight: .semibold).tracking(0.6).foregroundStyle(.secondary)
-                Spacer(minLength: 8)
-                Text(steps.indices.contains(shown) ? steps[shown].label : "—").scaledFont(13, weight: .semibold).foregroundStyle(tint).lineLimit(1)
-            }
-            if steps.isEmpty {
-                // the room of a slider, so the rows under it keep their place from one model to the next
-                Capsule().fill(Color.primary.opacity(0.06)).frame(height: 26)
-                Text(" ").scaledFont(11)
-            } else {
-                StepSlider(count: steps.count, index: shown, colors: stops(steps.count), dragging: $dragging) { step in
-                    guard step != scale?.index else { return }
-                    pending = step
-                    commit(step)
-                }
-                .accessibilityLabel(scale?.title ?? title).accessibilityValue(steps[shown].label)
-                .accessibilityAdjustableAction { direction in
-                    let next = shown + (direction == .increment ? 1 : -1)
-                    if steps.indices.contains(next) { pending = next; commit(next) }
-                }
-                HStack {
-                    Text(steps.first?.label ?? "")
-                    Spacer(minLength: 12)
-                    Text(steps.last?.label ?? "")
-                }
-                .scaledFont(11).foregroundStyle(.secondary).lineLimit(1).truncationMode(.tail)
-            }
-            Text(note ?? (steps.indices.contains(shown) ? steps[shown].detail : nil) ?? "").scaledFont(12).foregroundStyle(.primary.opacity(0.75))
-                .frame(maxWidth: .infinity, minHeight: 16, alignment: .topLeading).fixedSize(horizontal: false, vertical: true)
-        }
-        .padding(.horizontal, panelMargin).padding(.vertical, Tokens.Space.s14)
-        .overlay(alignment: .top) { Divider() }
-        .modifier(Pending(pending: $pending, current: scale?.index))
-    }
-}
-
-/// An option with two values as a switch at the right of its row: on is the freer one, named as the row; the line under it says what the
-/// current value lets it do.
-struct SwitchRow: View {
-    let scale: OptionScale
-    let commit: (Int) -> Void
-    @Environment(\.pieceTheme) private var theme
-    @State private var pending: Int?
-
-    var body: some View {
-        let on = (pending ?? scale.index) == 1
-        HStack(alignment: .center, spacing: Tokens.Space.s12) {
-            VStack(alignment: .leading, spacing: Tokens.Space.s3) {
-                Text(scale.steps[1].label).scaledFont(13, weight: .semibold)
-                Text(scale.steps[on ? 1 : 0].detail ?? "").scaledFont(12).foregroundStyle(.primary.opacity(0.75)).fixedSize(horizontal: false, vertical: true)
-            }
-            Spacer(minLength: 8)
-            Toggle("", isOn: Binding(get: { on }, set: { pending = $0 ? 1 : 0; commit($0 ? 1 : 0) })).labelsHidden()
-                // in a popover, which does not take the window's tint
-                .toggleStyle(GradientSwitchStyle(tint: theme.accent))
-                .accessibilityLabel(scale.steps[1].label)
-        }
-        .padding(.horizontal, panelMargin).padding(.vertical, Tokens.Space.s14)
-        .overlay(alignment: .top) { Divider() }
-        .modifier(Pending(pending: $pending, current: scale.index))
     }
 }

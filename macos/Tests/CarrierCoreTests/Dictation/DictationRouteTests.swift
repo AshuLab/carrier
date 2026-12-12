@@ -14,7 +14,7 @@ import Testing
     #expect(front(.session(SessionKey(thisMac: "s1")), settings: true, carrier: false) == .otherApp)
     // no box to dictate into: an archived session
     #expect(front(.session(SessionKey(thisMac: "s1")), box: false) == .otherView)
-    for other in [Selection.home, .sessions, .terminals, .terminal(id: UUID()), .archive, .carrier, .usage] { #expect(front(other) == .otherView) }
+    for other in [Selection.sessions, .terminals, .terminal(id: UUID()), .archive, .carrier, .usage] { #expect(front(other) == .otherView) }
     // the draft of a new session: its box is where the person is standing, whether or not a workspace is chosen yet
     #expect(front(.newSession) == .draft)
     #expect(front(.newSession, settings: true) == .settings)

@@ -206,7 +206,17 @@ private func lines(_ quota: UsageQuota, now: Int, bundle: Bundle?, locale: Local
         for window in quota.windows where groups.contains(window.group ?? "") == false { groups.append(window.group ?? "") }
         for group in groups {
             if group.isEmpty == false { rows.append(UsageLine(title: group, heading: true)) }
-            add(quota.windows.filter { ($0.group ?? "") == group }) { quotaKind($0)?.title(bundle: bundle, locale: locale) ?? $0.label.replacingOccurrences(of: "\(group) · ", with: "") }
+            // inside a pool the short window comes first, as in every other list: the CLI gives them in the order it likes
+            let order: (UsageWindow) -> Int = { window in
+                switch quotaKind(window) {
+                case .fiveHour: 0
+                case .weekly: 1
+                case .monthly: 2
+                case nil: 3
+                }
+            }
+            let pool = quota.windows.filter { ($0.group ?? "") == group }.enumerated().sorted { (order($0.element), $0.offset) < (order($1.element), $1.offset) }.map(\.element)
+            add(pool) { quotaKind($0)?.title(bundle: bundle, locale: locale) ?? $0.label.replacingOccurrences(of: "\(group) · ", with: "") }
         }
         if let notice = quota.aiCreditsNotice { rows.append(UsageLine(title: notice)) }
     default:

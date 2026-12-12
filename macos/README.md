@@ -192,3 +192,4 @@ How the app looks is in [ui](../docs/ui.md); what it does, area by area, is in `
 - [Dictation](../docs/macos/dictation.md): the recognizers, the speech models and the capture.
 - [Command palette](../docs/macos/palette.md): ⌘P opens a box over the window to go to places and run actions from the keyboard.
 - [Keep awake](../docs/macos/keep-awake.md): the Mac kept from sleeping by hand or while agents work.
+- [Notifications](../docs/macos/notifications.md): what the app tells the person, when, and which switch turns it off.

@@ -45,7 +45,7 @@ private struct QuietProbes: OnboardingToolProbes {
         #expect(presenter.isShowing == false && rig.seen)
         #expect(rig.shell.selection == .newSession)
         // the same path as ⌘N: told the draft, with the place the window was at
-        #expect(opened == [.home])
+        #expect(opened == [.newSession])
     }
 
     @Test func skippingOnTheFirstLaunchDoesTheSame() {
@@ -143,7 +143,7 @@ private struct QuietProbes: OnboardingToolProbes {
         defer { rig.clean() }
         let presenter = rig.presenter(.skip)
         presenter.finish(.finished)
-        #expect(rig.seen == false && rig.shell.selection == .home)
+        #expect(rig.seen == false && rig.shell.selection == .newSession)
     }
 
     @Test func theLaunchReadsTheFlagsTheDefaultsAndTheSetupOfTheMachine() throws {

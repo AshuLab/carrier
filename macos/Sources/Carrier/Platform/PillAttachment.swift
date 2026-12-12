@@ -3,13 +3,22 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// A command in the text: its icon over a tint of its kind, then its name.
-final class PillAttachment: NSTextAttachment {
+/// A character of the box that stands for more than itself: `plainText` is what it is in the text the box holds.
+class PlainTextAttachment: NSTextAttachment {
     let plainText: String
 
-    init(_ command: ChatCommand) {
-        plainText = "/\(command.name)"
+    init(plainText: String) {
+        self.plainText = plainText
         super.init(data: nil, ofType: nil)
+    }
+
+    required init?(coder: NSCoder) { fatalError("an attachment of the box is not stored") }
+}
+
+/// A command in the text: its icon over a tint of its kind, then its name.
+final class PillAttachment: PlainTextAttachment {
+    init(_ command: ChatCommand) {
+        super.init(plainText: "/\(command.name)")
         let image = Self.image(for: command)
         self.image = image
         bounds = CGRect(x: 0, y: -6, width: image.size.width, height: image.size.height)
@@ -39,20 +48,4 @@ final class PillAttachment: NSTextAttachment {
         image.accessibilityDescription = "\(command.kind.title()) \(command.name)"
         return image
     }
-}
-
-/// A sent message: its text, with each command it names as the pill it was in the box.
-func messageText(_ text: String, commands: [ChatCommand]) -> Text {
-    // read before the pills are made, so the text is drawn again when the set or the weight of the icons changes
-    _ = (IconAppearance.shared.set, IconAppearance.shared.weight)
-    let ns = text as NSString
-    var result = Text("")
-    var from = 0
-    for span in commandSpans(in: text, among: commands, ended: true) {
-        let before = ns.substring(with: NSRange(location: from, length: span.range.location - from))
-        let pill = Text(Image(nsImage: PillAttachment.image(for: span.command))).baselineOffset(-5)
-        result = Text("\(result)\(before)\(pill)")
-        from = NSMaxRange(span.range)
-    }
-    return Text("\(result)\(ns.substring(from: from))")
 }

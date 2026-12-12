@@ -4,13 +4,6 @@ import Testing
 
 // What `AppDelegate.watchSessions` does with each change of a host's sessions, with the real watcher and fakes for what only the app has: the menu, the Mac's keep-awake, the centre and the Dock badge.
 
-private final class Centre: NotificationCentre {
-    var banners: [EpicNotification] = []
-    var titles: [String] { banners.map(\.title) }
-    func post(_ notifications: [EpicNotification]) { banners += notifications }
-    func sendTest() {}
-}
-
 private let mac = ServerChoice.thisMacID
 private let studio = "studio"
 private let office = "office"
@@ -24,40 +17,37 @@ private func said(_ host: String, _ rows: [SessionRow], stale: Bool = false, rea
     HostSessions(host: host, read: read, stale: stale, active: rows, epoch: epoch)
 }
 
-/// The pipeline over a real watcher, and what each sink was told.
+/// The pipeline over a real source and hub, and what each sink was told.
 @MainActor private final class Rig {
-    let centre = Centre()
-    var badges: [Int] = []
+    let chat: ChatRig
+    var centre: RecordingCentre { chat.centre }
     var awake: [Int] = []
     var menus: [(rows: [SessionRow], labels: [HostLabel])] = []
     var labels = everyHost
-    private var now = Date(timeIntervalSince1970: 1_000_000)
-    private(set) var watcher: NotificationWatcher!
     private(set) var pipeline: SessionsPipeline!
 
     init(reminder: ReminderInterval = .never) {
-        watcher = NotificationWatcher(
-            centre: centre, setBadge: { [unowned self] in badges.append($0) }, reminder: { reminder }, now: { [unowned self] in now }, bundle: english.bundle, locale: english.locale)
+        chat = ChatRig(reminder: reminder)
         pipeline = SessionsPipeline(
             snapshot: { [unowned self] in SessionsPipeline.Snapshot(rows: [], labels: labels) },
             menu: { [unowned self] in menus.append((rows: $0, labels: $1)) },
             keepAwake: { [unowned self] in awake.append($0) },
-            attention: { [unowned self] in watcher.react(toSessions: $0, hosts: $1) }
+            attention: { [unowned self] in chat.hear($0, hosts: $1) }
         )
     }
 
-    var badge: Int? { badges.last }
+    var badge: Int? { chat.badge < 0 ? nil : chat.badge }
     func hear(_ change: HostSessions) { pipeline.handle(change) }
-    func wait(minutes: Double) { now = now.addingTimeInterval(minutes * 60) }
+    func wait(minutes: Double) { chat.wait(minutes: minutes) }
 }
 
 @MainActor @Test func aRemoteHostsSessionGoingFromWorkingToWaitingReachesTheBannerAndTheBadgeAndNeverKeepAwake() {
     let rig = Rig()
     rig.hear(said(studio, [row("1", .working, host: studio)]))
-    #expect(rig.centre.banners.isEmpty && rig.badge == 0, "the first list of a host only seeds")
+    #expect(rig.centre.posted.isEmpty && rig.badge == 0, "the first list of a host only seeds")
     rig.hear(said(studio, [row("1", .waiting, host: studio)]))
-    #expect(rig.centre.titles == ["Session 1 needs attention"])
-    #expect(rig.centre.banners.first?.session == SessionKey(host: studio, id: "1"))
+    #expect(rig.chat.titles == ["Session 1 needs your attention"])
+    #expect(rig.centre.posted.first?.session == SessionKey(host: studio, id: "1"))
     #expect(rig.badge == 1)
     #expect(rig.awake.isEmpty, "a session of another host never holds this Mac awake")
     #expect(rig.menus.count == 2, "the menu hears each change, with every host's labels")
@@ -89,7 +79,7 @@ private func said(_ host: String, _ rows: [SessionRow], stale: Bool = false, rea
     rig.hear(said(studio, [row("1", .waiting, host: studio)]))
     #expect(rig.badge == 1)
     rig.hear(said(studio, [row("1", .waiting, host: studio)], stale: true))
-    #expect(rig.centre.banners.isEmpty && rig.badge == 0)
+    #expect(rig.centre.posted.isEmpty && rig.badge == 0)
     #expect(rig.menus.count == 2, "the menu still hears it, to flag the rows")
 }
 
@@ -98,10 +88,10 @@ private func said(_ host: String, _ rows: [SessionRow], stale: Bool = false, rea
     rig.hear(said(mac, [row("dup", .working)]))
     rig.hear(said(studio, [row("dup", .working, host: studio)]))
     rig.hear(said(studio, [row("dup", .waiting, host: studio)]))
-    #expect(rig.centre.banners.map(\.session) == [SessionKey(host: studio, id: "dup")], "only the studio's went to waiting")
+    #expect(rig.centre.posted.map(\.session) == [SessionKey(host: studio, id: "dup")], "only the studio's went to waiting")
     #expect(rig.awake == [1], "and only This Mac's working one counts for keep-awake")
     rig.hear(said(mac, [row("dup", .waiting)]))
-    #expect(rig.centre.banners.map(\.session) == [SessionKey(host: studio, id: "dup"), SessionKey(thisMac: "dup")])
+    #expect(rig.centre.posted.map(\.session) == [SessionKey(host: studio, id: "dup"), SessionKey(thisMac: "dup")])
     #expect(rig.badge == 2)
     #expect(rig.awake == [1, 0])
 }
@@ -116,13 +106,13 @@ private func said(_ host: String, _ rows: [SessionRow], stale: Bool = false, rea
     rig.hear(HostSessions(host: studio))
     #expect(rig.badge == 1, "no other host had to say anything")
     rig.wait(minutes: 15)
-    rig.watcher.remind()
-    #expect(rig.centre.titles == ["Session 2 needs attention"], "the studio's waiting session is not reminded, the office's is")
+    rig.chat.hub.remind()
+    #expect(rig.chat.titles == ["Session 2 needs your attention"], "the studio's waiting session is not reminded, the office's is")
     #expect(rig.menus.last?.labels.map(\.id) == [mac, office])
     // added again it is a new host: its first list seeds
     rig.labels = everyHost
     rig.hear(said(studio, [row("1", .waiting, host: studio)]))
-    #expect(rig.centre.banners.count == 1)
+    #expect(rig.centre.posted.count == 1)
 }
 
 @MainActor @Test func aHostWhoseAddressChangedIsForgottenAtOnceAndItsFirstListAtTheNewOneSeeds() {
@@ -133,10 +123,10 @@ private func said(_ host: String, _ rows: [SessionRow], stale: Bool = false, rea
     rig.hear(HostSessions(host: studio, epoch: 1))
     #expect(rig.badge == 0)
     rig.wait(minutes: 15)
-    rig.watcher.remind()
-    #expect(rig.centre.banners.isEmpty, "what was waiting at the old address is not reminded")
+    rig.chat.hub.remind()
+    #expect(rig.centre.posted.isEmpty, "what was waiting at the old address is not reminded")
     rig.hear(said(studio, [row("1", .waiting, host: studio)], epoch: 1))
-    #expect(rig.centre.banners.isEmpty && rig.badge == 1, "the first list at the new address seeds, and counts")
+    #expect(rig.centre.posted.isEmpty && rig.badge == 1, "the first list at the new address seeds, and counts")
 }
 
 @MainActor @Test func aChangeThatSaysNothingWasReadNeverReachesKeepAwake() {
@@ -154,5 +144,5 @@ private func said(_ host: String, _ rows: [SessionRow], stale: Bool = false, rea
     feed.yield(said(studio, [row("1", .waiting, host: studio)]))
     feed.finish()
     await rig.pipeline.run(stream)
-    #expect(rig.awake == [1] && rig.centre.titles == ["Session 1 needs attention"] && rig.badge == 1 && rig.menus.count == 3)
+    #expect(rig.awake == [1] && rig.chat.titles == ["Session 1 needs your attention"] && rig.badge == 1 && rig.menus.count == 3)
 }

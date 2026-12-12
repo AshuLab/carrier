@@ -6,7 +6,6 @@ import Observation
 
 /// What the sidebar can select.
 public enum Selection: Hashable {
-    case home
     case sessions
     /// A session of any host, by its key (docs/adr/server/0077).
     case session(SessionKey)
@@ -96,11 +95,11 @@ public struct ArchiveRequest: Equatable {
 @Observable public final class WindowShell {
     /// Choosing the Sessions home or a session opens Sessions, an epic or the Carrier home opens the card, Archive opens its list; the
     /// rest leave it. `chooseArchived` puts Archive back after choosing a session from its list.
-    public var selection: Selection = .home {
+    public var selection: Selection = .newSession {
         didSet {
             history.visit(selection)
             if selection == .newSession, navigating == false {
-                newSessionOpened += 1
+                if oldValue == .newSession { newSessionRestarted += 1 }
                 // told before any view reads the draft, with the place the window was at: the draft takes its host from it
                 newSessionOpening?(oldValue)
             }
@@ -116,7 +115,7 @@ public struct ArchiveRequest: Equatable {
             case .terminals, .terminal: open = .terminal
             case .carrier, .epic: open = .carrier
             case .archive: open = .archive
-            case .home, .usage: break
+            case .usage: break
             }
         }
     }
@@ -164,8 +163,9 @@ public struct ArchiveRequest: Equatable {
     public var processes: ProcessesCard?
     /// Called as New session opens, with the selection it left: how the draft chooses its host (`NewSessionModel.opened(from:)`).
     @ObservationIgnored public var newSessionOpening: ((Selection) -> Void)?
-    /// Counts the times New session was asked for, the + while its draft is already open included: the draft starts blank each time.
-    public private(set) var newSessionOpened = 0
+    /// Counts the times New session was asked for while its draft was already open (the + or ⌘N on it): the draft starts over each time. Coming
+    /// back to it from another page does not count: the draft is as the person left it.
+    public private(set) var newSessionRestarted = 0
     /// The unfolded section; nil when all are folded.
     public var open: OpenSection?
     public var sidebarShown = true
@@ -260,7 +260,7 @@ public struct ArchiveRequest: Equatable {
 
     /// Back to how a freshly opened window starts.
     public func reset(open: OpenSection? = .sessions) {
-        selection = .home
+        selection = .newSession
         history = SelectionHistory()
         self.open = open
         sidebarShown = true

@@ -45,7 +45,7 @@ private final class Registration {
 }
 
 private struct NullCentre: NotificationCentre {
-    func post(_ notifications: [EpicNotification]) {}
+    func post(_ notifications: [AppNotification]) {}
     func sendTest() {}
 }
 
@@ -70,7 +70,7 @@ private struct NullCentre: NotificationCentre {
         defaults.set(agents, forKey: AppPreferences.awakeAgentsKey)
         defaults.set(grace, forKey: AppPreferences.awakeGraceKey)
         defaults.set(screen, forKey: AppPreferences.awakeScreenKey)
-        controller = KeepAwakeController(defaults: defaults, assertion: assertion, shortcuts: FakeShortcuts(board: keys), centre: NullCentre())
+        controller = KeepAwakeController(defaults: defaults, assertion: assertion, shortcuts: FakeShortcuts(board: keys), notifications: NotificationHub(centre: NullCentre()))
         controller.now = { [unowned self] in clock }
         controller.notify = { [unowned self] title, _ in notices.append(title) }
         controller.onChange = { [unowned self] in changes.append($0.holds) }

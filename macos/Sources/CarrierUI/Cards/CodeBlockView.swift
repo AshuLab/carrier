@@ -5,7 +5,8 @@ import SwiftUI
 /// tints its added and removed lines, a shell session greys its prompts, and Copy, which shows when the pointer is over the block, takes
 /// what can be pasted. Numbers show from five lines, a block of more than 25 folds under Show more lines, and long lines scroll sideways
 /// or wrap, as the monospace settings say. The language, the pieces of the code, the lines of a diff, the words Copy takes and the settings are
-/// values the area gives (`CodeBlockView(language:file:code:)`); the piece draws them.
+/// values the area gives (`CodeBlockView(language:file:code:)`); the piece draws them. A block with a `diagram` shows its image in
+/// place of the code, with a choice between the two and a button to see it large, or says in the header why it could not be drawn.
 public struct CodeBlockView: View {
     /// What a piece of code is, which gives it its color.
     public enum Role: Equatable { case plain, prompt, keyword, string, number, comment, function, type }
@@ -24,6 +25,12 @@ public struct CodeBlockView: View {
     /// One line of a diff, which gives it its tint.
     public enum DiffLine: Equatable { case added, removed, hunk, meta, context }
 
+    /// What a diagram block shows beside its code: a drawn image (with an action to open it large) or why there is none.
+    public enum Diagram {
+        case image(NSImage, expand: () -> Void)
+        case failed(String)
+    }
+
     /// What the header calls the language ("JavaScript", the fence's own word, "Code").
     let name: String
     var file: String?
@@ -41,6 +48,8 @@ public struct CodeBlockView: View {
     /// fold of a few lines; a tool's output folds where the person's Output length setting says).
     var foldAfter = 25
     var spare = 4
+    /// What the code draws, or why it could not; nil for plain code.
+    var diagram: Diagram?
 
     public init(
         name: String,
@@ -52,7 +61,8 @@ public struct CodeBlockView: View {
         diffLines: [DiffLine] = [],
         monospace: MonospaceSettings,
         foldAfter: Int = 25,
-        spare: Int = 4
+        spare: Int = 4,
+        diagram: Diagram? = nil
     ) {
         self.name = name
         self.file = file
@@ -64,14 +74,18 @@ public struct CodeBlockView: View {
         self.monospace = monospace
         self.foldAfter = foldAfter
         self.spare = spare
+        self.diagram = diagram
     }
 
     @Environment(\.colorScheme) private var scheme
     @State private var hovering = false
     @State private var expanded = false
+    @State private var showsCode = false
     @State private var width: CGFloat = 0
 
     private static let numbersFrom = 5
+    /// A taller drawing shrinks to this; the large view is where it is read.
+    private static let drawingHeight: CGFloat = 360
     /// The air over the first line and under the last one, plain code and diff alike.
     private static let codePadding: CGFloat = Tokens.Space.s14
 
@@ -86,9 +100,13 @@ public struct CodeBlockView: View {
     public var body: some View {
         VStack(alignment: .leading, spacing: Tokens.Space.none) {
             header
-            // a horizontal scroll offers its content no width to wrap at, so a block that wraps has none: the text takes the width of the card
-            if wrapped { content } else { ScrollView(.horizontal) { content } }
-            if foldable { foldButton }
+            if case let .image(image, expand) = diagram, showsCode == false {
+                picture(image, expand: expand)
+            } else {
+                // a horizontal scroll offers its content no width to wrap at, so a block that wraps has none: the text takes the width of the card
+                if wrapped { content } else { ScrollView(.horizontal) { content } }
+                if foldable { foldButton }
+            }
         }
         // the header and the fold are tints inside the shape; glass draws the edge, so there is no border to meet the corners badly
         .clipShape(RoundedRectangle(cornerRadius: Tokens.Radius.card))
@@ -102,15 +120,33 @@ public struct CodeBlockView: View {
         HStack(spacing: Tokens.Space.s8) {
             if let file {
                 Text(file).scaledFont(11.5, weight: .medium).lineLimit(1).truncationMode(.head)
-                Text(name).scaledFont(11).foregroundStyle(.tertiary)
+                Text(name).scaledFont(11).foregroundStyle(.tertiary).lineLimit(1)
             } else {
-                Text(name).scaledFont(11.5).foregroundStyle(.secondary)
+                Text(name).scaledFont(11.5).foregroundStyle(.secondary).lineLimit(1)
+            }
+            if case let .failed(problem) = diagram {
+                Text(problem).scaledFont(11).foregroundStyle(.orange).lineLimit(1)
             }
             Spacer(minLength: 0)
+            if case let .image(_, expand) = diagram {
+                SegmentedChoice(options: [(false, Copy.pieceDrawingShow(), nil), (true, Copy.pieceDrawingCode(), nil)], selection: $showsCode, fills: true)
+                    .fixedSize()
+                IconButton(icon: .arrowsMaximize, name: Copy.pieceDrawingExpand(), action: expand)
+            }
             CodeCopyButton(text: copyText, visible: hovering)
         }
         .padding(.leading, Tokens.Space.s14).padding(.trailing, Tokens.Space.s6).padding(.vertical, Tokens.Space.s6)
         .background(Color.primary.opacity(0.045))
+    }
+
+    /// The drawing at its own size, or smaller to fit; a click shows it large.
+    private func picture(_ image: NSImage, expand: @escaping () -> Void) -> some View {
+        Image(nsImage: image).resizable().aspectRatio(contentMode: .fit)
+            .frame(maxWidth: image.size.width, maxHeight: min(image.size.height, Self.drawingHeight))
+            .frame(maxWidth: .infinity).padding(Tokens.Space.s14)
+            .contentShape(Rectangle())
+            .onTapGesture(perform: expand)
+            .accessibilityLabel(image.accessibilityDescription ?? name)
     }
 
     @ViewBuilder private var content: some View {

@@ -13,7 +13,7 @@ Opened with nothing typed it lists what was used last and a few suggested action
   The keyboard goes back to where it was: the terminal pane or the message box that had it when the palette opened; when neither had it, nothing is restored.
   The field lets go of the keyboard as the palette closes, and a row that was picked runs right after, so an action finds the pane or the message box with the keyboard and not the field.
 - **The list**: with the box empty, see The empty box below; once something is typed, the rows below narrowed by it.
-  The views are Home ⌘1, Sessions ⌘2, Terminal ⌘3, Carrier ⌘4, Archive ⌘5, Usage and Settings ⌘,.
+  The views are Sessions ⌘2, Terminal ⌘3, Carrier ⌘4, Archive ⌘5, Usage and Settings ⌘,.
   Each row has its icon, its name and, at the right, the key it has today.
   The key is the one the person has set in Settings > Keybindings (none when they cleared it); Settings keeps the system's ⌘, and Usage has none.
   The names are in the app's language (Inicio, Sesiones, Terminal, Carrier, Archivadas, Uso and Ajustes in Spanish).
@@ -126,7 +126,7 @@ Opened with nothing typed it lists what was used last and a few suggested action
   On any other row → does nothing.
   → browses only while the field is empty or the caret is after the last letter with nothing selected; with the caret anywhere else in the text, or a selection, it moves the caret as in any field.
 - **The footer**: while the picked row is Sessions or Terminal it says "→ to browse · esc to close"; on any other row it says "esc to close".
-- **Sessions**: the field says "Filter sessions…" and the list is the sidebar's sessions grouped as its "By state" grouping does: Needs you, Working, Unread and Idle, then Asleep (a group with none is left out), the most recent first in each.
+- **Sessions**: the field says "Filter sessions…" and the list is the sidebar's sessions grouped as its "By state" grouping does: Needs you, Unread, Idle and Asleep, then Working (a group with none is left out), the most recent first in each.
   A row is the session's title with its project under it; archived and snoozed sessions are not listed.
 - **Terminals**: the field says "Filter terminals…" and the list follows the sidebar's Terminal list: the pinned ones under Pinned, the ones in no group under Standalone, then each group by its name.
   A row is the terminal's name with its folder under it; a terminal that is pinned and in a group is listed once, under Pinned.

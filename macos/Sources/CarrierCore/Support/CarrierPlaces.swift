@@ -70,6 +70,8 @@ public struct CarrierPlaces: Sendable, Equatable {
     public var dictations: String { appState + "/dictations.jsonl" }
     public var dictationStatistics: String { appState + "/dictation-statistics.json" }
     public var dictationAudio: String { appState + "/audio" }
+    /// The files of the messages saved as drafts (`PromptDrafts`): `<id>/<name>`.
+    public var appDrafts: String { appState + "/drafts" }
     public var dictationLog: String { appLogs + "/dictation.log" }
     /// Downloaded speech models: `<recognizer>/<model>/`.
     public var speechModels: String { appCache + "/models" }

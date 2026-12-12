@@ -35,6 +35,27 @@ private func decodedSession(_ extra: String, state: String = "idle", live: Bool 
             """.utf8))
 }
 
+@Test func aRowSaysWhyAnIdleSessionStoppedOnAFailureAndHowManyOfItsChildrenWait() throws {
+    func row(_ extra: String, state: String = "idle", live: Bool = true) throws -> SessionRow {
+        try #require(sessionRows([try decodedSession(extra, state: state, live: live)], bundle: english.bundle, locale: english.locale).first)
+    }
+    // a turn that ended in an error, or a preparation that failed, leaves the session idle and waiting for the person
+    #expect(try row(#","lastOutcome":"error""#).failure == .turn)
+    #expect(try row(#","preparation":"failed""#).failure == .preparation)
+    // the preparation says more than the last turn
+    #expect(try row(#","preparation":"failed","lastOutcome":"error""#).failure == .preparation)
+    // a finished or interrupted turn, no outcome, one this app does not know, and a session that works are no failure
+    #expect(try row(#","lastOutcome":"ok""#).failure == nil)
+    #expect(try row(#","lastOutcome":"interrupted""#).failure == nil)
+    #expect(try row("").failure == nil)
+    #expect(try row(#","lastOutcome":"exploded""#).failure == nil)
+    #expect(try row(#","lastOutcome":"error""#, state: "working").failure == nil)
+    // the children that wait for an approval
+    let children = #","children":[{"id":"c1","agent":"claude","harness":"claude","state":"waiting_approval","level":1,"needsPerson":true},{"id":"c2","agent":"claude","harness":"claude","state":"working","level":1,"needsPerson":false},{"id":"c3","agent":"claude","harness":"claude","state":"waiting_approval","level":2,"needsPerson":true}]"#
+    #expect(try row(children, state: "working").childrenWaiting == 2)
+    #expect(try row("").childrenWaiting == 0)
+}
+
 @Test func aRowCarriesTheLinesItChangedItsPullRequestAndWhatTheAgentWaitsFor() throws {
     let full = try decodedSession(
         """
@@ -698,7 +719,7 @@ private let sample = [
 @Test func theSortsGroupByWorkspaceByAgeAndByStatus() {
     #expect(sessionsPage(sample, by: .workspace, now: now, bundle: english.bundle, locale: english.locale).groups.map(\.title) == ["api", "web"])
     #expect(sessionsPage(sample, by: .age, now: now, bundle: english.bundle, locale: english.locale).groups.map(\.title) == ["Today", "Last 7 days"])
-    #expect(sessionsPage(sample, by: .status, now: now, bundle: english.bundle, locale: english.locale).groups.map(\.title) == ["Needs you", "Working", "Idle"])
+    #expect(sessionsPage(sample, by: .status, now: now, bundle: english.bundle, locale: english.locale).groups.map(\.title) == ["Needs you", "Idle", "Working"])
 }
 
 @Test func withNoActiveSessionsThePageIsNoSessionsYetEvenWhenSomethingIsArchived() {

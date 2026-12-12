@@ -170,7 +170,6 @@ struct SidebarView: View {
             .windowDragArea()
             .padding(.top, HeaderMetrics.top)
             VStack(alignment: .leading, spacing: SidebarMetrics.rowGap) {
-                SidebarSectionRow(title: Copy.sidebarHome(), icon: .home, selected: selection == .home, action: { selection = .home }).help(Copy.sidebarHomeHelp())
                 ForEach(above, id: \.self) { slot($0, epicCount: epicCount) }
             }
             .padding(.horizontal, SidebarMetrics.edge)

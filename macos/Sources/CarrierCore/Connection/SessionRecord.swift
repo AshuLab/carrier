@@ -21,6 +21,9 @@ public struct SessionRecord: Decodable, Equatable, Sendable {
     /// Whether the session's agent process runs: a closed one is resumed before a message is sent to it.
     public let live: Bool
     public let preparation: Preparation?
+    /// How the last turn ended; nil before any, from a host that does not say, and for a value this app does not know.
+    public enum Outcome: String, Decodable, Sendable { case ok, interrupted, error }
+    public let lastOutcome: Outcome?
     /// True while the clock spares the session because its worktree holds unsaved work. A host that leaves it out is not keeping it.
     public let kept: Bool
     /// When the clock deletes the session, in milliseconds since the epoch; nil when it will not, and from a host that leaves it out.
@@ -71,7 +74,7 @@ public struct SessionRecord: Decodable, Equatable, Sendable {
         public let from: String?
     }
 
-    private enum CodingKeys: String, CodingKey { case id, agent, harness, folder, title, state, createdAt, lastActiveAt, archived, workspace, live, preparation, kept, deleteAt, lastMessage, turns, model, parentSessionId, children, diff, pr, background, providers, forkedFrom }
+    private enum CodingKeys: String, CodingKey { case id, agent, harness, folder, title, state, createdAt, lastActiveAt, archived, workspace, live, preparation, kept, deleteAt, lastMessage, turns, model, lastOutcome, parentSessionId, children, diff, pr, background, providers, forkedFrom }
     private struct Kind: Decodable {
         let kind: String
         let base: String?
@@ -99,6 +102,7 @@ public struct SessionRecord: Decodable, Equatable, Sendable {
         turns = try values.decodeIfPresent(Int.self, forKey: .turns) ?? 0
         reportsActivity = values.contains(.turns)
         model = try values.decodeIfPresent(String.self, forKey: .model)
+        lastOutcome = (try? values.decodeIfPresent(Outcome.self, forKey: .lastOutcome)) ?? nil
         // a shape this app does not know is no data, never a list it cannot read
         diff = (try? values.decodeIfPresent(SessionDiff.self, forKey: .diff)) ?? nil
         pullRequest = (try? values.decodeIfPresent(SessionPullRequest.self, forKey: .pr)) ?? nil

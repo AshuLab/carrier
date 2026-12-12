@@ -1,9 +1,9 @@
 import Foundation
 
-// The one button of the message box (docs/research/macos-app-design/explorations/composer-model-menu-sliders.html): its pill and its panel
-// are drawn from the options the provider lists. The models are a list, the reasoning and the access are scales.
+// The one button of the message box (docs/research/macos-app-design/explorations/composer-model-menu-compact.html, option A): its pill and its panel
+// are drawn from the options the provider lists. The models are a list, the reasoning and the access are scales, drawn as segments.
 
-/// An option drawn as a slider: its values in order, the current one ticked.
+/// An option drawn as segments: its values in order, the current one ticked.
 public struct OptionScale: Equatable, Identifiable {
     public let id: String
     public let title: String
@@ -17,8 +17,6 @@ public struct OptionScale: Equatable, Identifiable {
 
     public var index: Int { steps.firstIndex { $0.ticked } ?? 0 }
     public var current: OptionRow.Choice? { steps.first { $0.ticked } }
-    /// An option with two values is a switch, not a slider: the second (the freer) is "on".
-    public var isSwitch: Bool { steps.count == 2 }
 }
 
 public struct ComposerMenu: Equatable {
@@ -59,4 +57,23 @@ public func composerMenu(_ options: [ChatOption], bundle: Bundle? = nil, locale:
     }
     let effort = rows.first { $0.id == "effort" }.flatMap { $0.choices.isEmpty ? nil : OptionScale(id: $0.id, title: Copy.chatComposerReasoning(bundle: bundle, locale: locale), steps: $0.choices) }
     return ComposerMenu(models: rows.first { $0.id == "model" }?.choices ?? [], reasoning: effort, access: access)
+}
+
+/// The word of a value inside its segment, where five or six share the panel's width; a value the app does not know keeps its label.
+public func shortChoiceLabel(option: String, value: String, label: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+    switch (option, value) {
+    case ("effort", ""): Copy.chatEffortDefault(bundle: bundle, locale: locale)
+    case ("effort", "medium"): Copy.chatShortMedium(bundle: bundle, locale: locale)
+    case ("effort", "xhigh"): Copy.chatShortExtraHigh(bundle: bundle, locale: locale)
+    case ("permissionMode", "plan"): Copy.chatShortPlan(bundle: bundle, locale: locale)
+    case ("permissionMode", "default"), ("approvalPolicy", "untrusted"): Copy.chatShortAsk(bundle: bundle, locale: locale)
+    case ("permissionMode", "acceptEdits"): Copy.chatShortEdits(bundle: bundle, locale: locale)
+    case ("permissionMode", "dontAsk"): Copy.chatShortDontAsk(bundle: bundle, locale: locale)
+    case ("approvalPolicy", "on-failure"): Copy.chatShortOnFailure(bundle: bundle, locale: locale)
+    case ("approvalPolicy", "on-request"): Copy.chatShortAgentDecides(bundle: bundle, locale: locale)
+    case ("approvalPolicy", "never"): Copy.chatShortNever(bundle: bundle, locale: locale)
+    case ("sandbox", "read-only"): Copy.chatShortReadOnly(bundle: bundle, locale: locale)
+    case ("sandbox", "workspace-write"): Copy.chatShortWrite(bundle: bundle, locale: locale)
+    default: label
+    }
 }

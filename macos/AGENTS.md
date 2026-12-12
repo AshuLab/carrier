@@ -18,8 +18,8 @@ A dependency points down only ([ADR 0052](../docs/adr/design/0052-the-macos-app-
 
 Where a file goes: a Settings page that changes one area lives in that area, one about Carrier's config or the app as a whole in `Features/Settings/`; a file that needs a platform framework and also draws is split in two; a test goes to the folder of what it tests.
 No view starts a process, reads or writes a file or opens a socket: it asks a model.
-The code map and tests of lifecycle, epics, fleet, dictation, terminal and keep awake are in the section of their doc under `docs/macos/` called "Where it lives in the code" (keep awake: "Code and tests"):
-[lifecycle](../docs/macos/lifecycle.md) (Lifecycle), [app-shell](../docs/macos/app-shell.md) (App), [sessions](../docs/macos/sessions.md), [chat](../docs/macos/chat.md), [new-session](../docs/macos/new-session.md), [epics](../docs/macos/epics.md), [fleet](../docs/macos/fleet.md), [projects](../docs/macos/projects.md), [terminal](../docs/macos/terminal.md), [dictation](../docs/macos/dictation.md), [usage](../docs/macos/usage.md), [keep-awake](../docs/macos/keep-awake.md), [palette](../docs/macos/palette.md), [settings](../docs/macos/settings.md) with [Server](../docs/macos/settings-server.md) and [Remote Hosts](../docs/macos/settings-servers.md).
+What each area does is in its doc under `docs/macos/` ([the list](README.md#what-the-app-does)), and the code map and tests of lifecycle, epics, fleet, dictation, terminal and keep awake are in its "Where it lives in the code" section (keep awake: "Code and tests"):
+[lifecycle](../docs/macos/lifecycle.md) (Lifecycle), [app-shell](../docs/macos/app-shell.md) (App), [sessions](../docs/macos/sessions.md), [chat](../docs/macos/chat.md), [new-session](../docs/macos/new-session.md), [epics](../docs/macos/epics.md), [fleet](../docs/macos/fleet.md), [projects](../docs/macos/projects.md), [terminal](../docs/macos/terminal.md), [dictation](../docs/macos/dictation.md), [usage](../docs/macos/usage.md), [keep-awake](../docs/macos/keep-awake.md), [notifications](../docs/macos/notifications.md), [palette](../docs/macos/palette.md), [settings](../docs/macos/settings.md) with [Server](../docs/macos/settings-server.md) and [Remote Hosts](../docs/macos/settings-servers.md).
 
 ## First-run onboarding
 
@@ -73,17 +73,15 @@ The worktree choice is `CarrierCore/Projects/WorktreeChoice.swift` (pure values 
 
 What the person sees: [sessions](../docs/macos/chat.md#conversation).
 
-The words are tested; the Finder and pasteboard calls not.
+The Finder and pasteboard calls are not tested.
 `CarrierCore/Connection/SessionsLink.swift` reads the sessions service ([how](../docs/macos/sessions.md#how-the-app-reads-the-sessions-service); `SessionsLinkTests`).
 
 ## Platform adapters
 
-Each thing only macOS can do is a protocol of `CarrierCore/Platform/` implemented in `Carrier/Platform/`, and `scripts/check-structure.sh` fails when a file outside `Carrier/Platform/` imports one of the frameworks only macOS has (CarrierTerminal, Speech, IOKit, Carbon, Sparkle and the like) or calls a symbol with one of their prefixes (the lists are in the script).
-`KeepAwakeAssertion` (`SystemKeepAwakeAssertion`, IOKit), `GlobalShortcut` (`SystemGlobalShortcut`, Carbon), `Clipboard` (`SystemClipboard`), `Updater` (`AppUpdater`, Sparkle), `NotificationCentre` and `NotificationPermissionReader` (`SystemNotificationCentre`): the models over them take the protocol (`KeepAwakeControllerTests` and `GlobalDictationControllerTests` with a fake; one test of the real assertion, `SystemKeepAwakeAssertionTests`).
+Each thing only macOS can do is a protocol of `CarrierCore/Platform/` implemented in `Carrier/Platform/`, and `scripts/check-structure.sh` fails when a file outside `Carrier/Platform/` imports a framework only macOS has or calls a symbol with one of their prefixes (the lists are in the script).
+`KeepAwakeAssertion` (`SystemKeepAwakeAssertion`, IOKit), `GlobalShortcut` (`SystemGlobalShortcut`, Carbon), `Clipboard` (`SystemClipboard`), `Updater` (`AppUpdater`, Sparkle), `NotificationCentre` and `NotificationPermissionReader` (`SystemNotificationCentre`): the models over them take the protocol (`KeepAwakeControllerTests` and `GlobalDictationControllerTests` use a fake; the real assertion has `SystemKeepAwakeAssertionTests`).
 The app's controllers are built where they are used, and the views take the protocol from `SettingsWindow` and `PanelView`.
 
 ## Embedded terminal
 
-Where it lives in the code and what is tested: [terminal](../docs/macos/terminal.md#where-it-lives-in-the-code).
-
-The page of Settings › Terminal is in the same section ([what it does](../docs/macos/terminal.md#settings--terminal)).
+Where it lives in the code and what is tested, Settings › Terminal included: [terminal](../docs/macos/terminal.md#where-it-lives-in-the-code) ([what the page does](../docs/macos/terminal.md#settings--terminal)).

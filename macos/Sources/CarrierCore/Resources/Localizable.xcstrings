@@ -6564,6 +6564,91 @@
         }
       }
     },
+    "chatDiagramFailed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't draw it"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo dibujar"
+          }
+        }
+      }
+    },
+    "chatDiagramFit": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fit"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajustar"
+          }
+        }
+      }
+    },
+    "chatDiagramZoom": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zoom"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zoom"
+          }
+        }
+      }
+    },
+    "chatDiagramZoomIn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zoom in"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Acercar"
+          }
+        }
+      }
+    },
+    "chatDiagramZoomOut": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zoom out"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alejar"
+          }
+        }
+      }
+    },
     "chatDictationFailed": {
       "extractionState": "manual",
       "localizations": {
@@ -6825,6 +6910,57 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ejecutando %1$@"
+          }
+        }
+      }
+    },
+    "chatDraftDelete": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete draft"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Borrar borrador"
+          }
+        }
+      }
+    },
+    "chatDraftSave": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save message as draft"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guardar mensaje como borrador"
+          }
+        }
+      }
+    },
+    "chatDraftsTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drafts"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Borradores"
           }
         }
       }
@@ -7216,6 +7352,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "El agente no pudo continuar"
+          }
+        }
+      }
+    },
+    "chatFileOpenFolder": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open folder"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir carpeta"
+          }
+        }
+      }
+    },
+    "chatFileReveal": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show in Finder · ⌘-click to open"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar en el Finder · ⌘-clic para abrir"
           }
         }
       }
@@ -8423,6 +8593,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@ no ha iniciado sesión"
+          }
+        }
+      }
+    },
+    "chatPickerOther": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Other model…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otro modelo…"
           }
         }
       }
@@ -10192,6 +10379,193 @@
           "stringUnit": {
             "state": "translated",
             "value": "La oferta del sistema para reescribir o corregir lo que seleccionas"
+          }
+        }
+      }
+    },
+    "chatShortAgentDecides": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agent decides"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Decide solo"
+          }
+        }
+      }
+    },
+    "chatShortAsk": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ask"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preguntar"
+          }
+        }
+      }
+    },
+    "chatShortDontAsk": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Don't ask"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No preguntar"
+          }
+        }
+      }
+    },
+    "chatShortEdits": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edits"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Editar"
+          }
+        }
+      }
+    },
+    "chatShortExtraHigh": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "XHigh"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muy alto"
+          }
+        }
+      }
+    },
+    "chatShortMedium": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Med"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Medio"
+          }
+        }
+      }
+    },
+    "chatShortNever": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Never"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nunca"
+          }
+        }
+      }
+    },
+    "chatShortOnFailure": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On failure"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Si falla"
+          }
+        }
+      }
+    },
+    "chatShortPlan": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plan"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plan"
+          }
+        }
+      }
+    },
+    "chatShortReadOnly": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Read only"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo lectura"
+          }
+        }
+      }
+    },
+    "chatShortWrite": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Write"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escribir"
           }
         }
       }
@@ -14239,6 +14613,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ejecuta el prompt de arriba sobre este dictado de ejemplo, tal como lo recibirá el modelo"
+          }
+        }
+      }
+    },
+    "composerLanguageSearch": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search languages"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buscar lenguajes"
+          }
+        }
+      }
+    },
+    "composerPlainText": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plain text"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Texto plano"
           }
         }
       }
@@ -19812,13 +20220,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tink, Pop or Glass. The play button always plays, at the volume set; the message boxes stay silent."
+            "value": "Tink, Pop or Glass. The play buttons always play, at the volume set, and moving the volume plays the Start sound; the message boxes stay silent."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tink, Pop o Glass. El botón de reproducir siempre suena, al volumen fijado; los cuadros de mensaje se quedan en silencio."
+            "value": "Tink, Pop o Glass. Los botones de reproducir siempre suenan, al volumen fijado, y al mover el volumen suena el sonido de inicio; los cuadros de mensaje se quedan en silencio."
           }
         }
       }
@@ -21919,40 +22327,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Esperando un slot libre"
-          }
-        }
-      }
-    },
-    "emptyWelcomeLine": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pick Sessions or Fleet in the sidebar."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Elige Sesiones o Fleet en la barra lateral."
-          }
-        }
-      }
-    },
-    "emptyWelcomeTitle": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Welcome"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Te damos la bienvenida"
           }
         }
       }
@@ -35262,23 +35636,6 @@
         }
       }
     },
-    "menuItem.home": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Home"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Inicio"
-          }
-        }
-      }
-    },
     "menuItem.jumpToLatest": {
       "extractionState": "manual",
       "localizations": {
@@ -38784,13 +39141,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The agent finished its turn"
+            "value": "The agent is done. It is your turn"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El agente terminó su turno"
+            "value": "El agente terminó. Es tu turno"
           }
         }
       }
@@ -38801,13 +39158,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The agent finished its turn on %1$@"
+            "value": "The agent is done on %1$@. It is your turn"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El agente terminó su turno en %1$@"
+            "value": "El agente terminó en %1$@. Es tu turno"
           }
         }
       }
@@ -38818,7 +39175,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ is done"
+            "value": "%1$@ finished"
           }
         },
         "es": {
@@ -38835,13 +39192,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "It stopped and waits for a person"
+            "value": "It stopped and is waiting for you"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Se detuvo y espera a una persona"
+            "value": "Se detuvo y te está esperando"
           }
         }
       }
@@ -38852,13 +39209,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ #%2$@ needs attention"
+            "value": "%1$@ #%2$@ needs your attention"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ #%2$@ requiere atención"
+            "value": "%1$@ #%2$@ necesita tu atención"
           }
         }
       }
@@ -38886,13 +39243,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Its work is done"
+            "value": "Its work is done and it waits for you to test it"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Su trabajo está terminado"
+            "value": "Su trabajo terminó y espera que lo pruebes"
           }
         }
       }
@@ -38903,13 +39260,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pull request #%1$@"
+            "value": "Pull request #%1$@ is waiting for you to test it"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pull request #%1$@"
+            "value": "El pull request #%1$@ espera que lo pruebes"
           }
         }
       }
@@ -38937,13 +39294,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "GitHub refused it"
+            "value": "Fleet cannot read it. Check its access."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "GitHub lo rechazó"
+            "value": "Fleet no puede leerlo. Revisa su acceso."
           }
         }
       }
@@ -38954,13 +39311,81 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ was refused by GitHub"
+            "value": "GitHub refused %1$@"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ fue rechazado por GitHub"
+            "value": "GitHub rechazó %1$@"
+          }
+        }
+      }
+    },
+    "notificationSessionChildNeedsAttentionBody": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A session it started is waiting for your approval or answer"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una sesión que inició espera tu aprobación o tu respuesta"
+          }
+        }
+      }
+    },
+    "notificationSessionFailedPreparationBody": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The session could not start"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La sesión no pudo empezar"
+          }
+        }
+      }
+    },
+    "notificationSessionFailedTitle %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ failed"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ falló"
+          }
+        }
+      }
+    },
+    "notificationSessionFailedTurnBody": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Its last turn ended in an error"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Su último turno terminó con un error"
           }
         }
       }
@@ -38971,13 +39396,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "It waits for an approval"
+            "value": "It is waiting for your approval or answer"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Espera una aprobación"
+            "value": "Espera tu aprobación o tu respuesta"
           }
         }
       }
@@ -38988,13 +39413,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "It waits for an approval on %1$@"
+            "value": "It is waiting for your approval or answer on %1$@"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Espera una aprobación en %1$@"
+            "value": "Espera tu aprobación o tu respuesta en %1$@"
           }
         }
       }
@@ -39005,13 +39430,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ needs attention"
+            "value": "%1$@ needs your attention"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ requiere atención"
+            "value": "%1$@ necesita tu atención"
           }
         }
       }
@@ -39022,13 +39447,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The agents finished their turn. Open Carrier to see which."
+            "value": "The agents are done. It is your turn. Open Carrier to see which."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Los agentes terminaron su turno. Abre Carrier para ver cuáles."
+            "value": "Los agentes terminaron. Es tu turno. Abre Carrier para ver cuáles."
           }
         }
       }
@@ -39039,7 +39464,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ sessions on %2$@ are done"
+            "value": "%1$@ sessions on %2$@ finished"
           }
         },
         "es": {
@@ -39056,13 +39481,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "They wait for an approval. Open Carrier to see which."
+            "value": "They are waiting for your approval or answer. Open Carrier to see which."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Esperan una aprobación. Abre Carrier para ver cuáles."
+            "value": "Esperan tu aprobación o tu respuesta. Abre Carrier para ver cuáles."
           }
         }
       }
@@ -39073,13 +39498,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ sessions on %2$@ need attention"
+            "value": "%1$@ sessions on %2$@ need your attention"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ sesiones en %2$@ requieren atención"
+            "value": "%1$@ sesiones en %2$@ necesitan tu atención"
           }
         }
       }
@@ -39090,13 +39515,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "It stopped without being asked. Open the app to start it again."
+            "value": "Open Carrier to start it again."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Se detuvo sin que nadie lo pidiera. Abre la app para iniciarlo de nuevo."
+            "value": "Abre Carrier para iniciarlo de nuevo."
           }
         }
       }
@@ -39107,13 +39532,30 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fleet stopped"
+            "value": "Fleet stopped unexpectedly"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fleet se detuvo"
+            "value": "Fleet se detuvo de forma inesperada"
+          }
+        }
+      }
+    },
+    "notificationTerminalFallbackTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terminal"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terminal"
           }
         }
       }
@@ -39124,7 +39566,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Notifications work"
+            "value": "Notifications are working"
           }
         },
         "es": {
@@ -39254,19 +39696,70 @@
         }
       }
     },
+    "notificationsChatFailed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Failed"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Falló"
+          }
+        }
+      }
+    },
+    "notificationsChatFailedDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A session could not start, or its turn ended in an error"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una sesión no pudo empezar, o su turno terminó con un error"
+          }
+        }
+      }
+    },
+    "notificationsChatFailedLabel": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chat failed"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chat falló"
+          }
+        }
+      }
+    },
     "notificationsChatNeedsAttentionDetail": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A session waits for an approval"
+            "value": "A session, or one it started, waits for an approval or an answer"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Una sesión espera una aprobación"
+            "value": "Una sesión, o una que inició, espera una aprobación o una respuesta"
           }
         }
       }
@@ -39413,13 +39906,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The Dock icon counts the epics that need a person and the sessions that wait for an approval"
+            "value": "The Dock icon counts what waits for you: epics that need a person or are ready for test, and sessions that wait for an approval"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El icono del Dock cuenta los epics que necesitan a una persona y las sesiones que esperan una aprobación"
+            "value": "El icono del Dock cuenta lo que te espera: epics que necesitan a una persona o están listos para probar, y sesiones que esperan una aprobación"
           }
         }
       }
@@ -39505,6 +39998,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Entrega"
+          }
+        }
+      }
+    },
+    "notificationsGroupTerminal": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terminal"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terminal"
           }
         }
       }
@@ -39862,6 +40372,57 @@
           "stringUnit": {
             "state": "translated",
             "value": "Un aviso reproduce el sonido de notificación"
+          }
+        }
+      }
+    },
+    "notificationsTerminal": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "From programs"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De programas"
+          }
+        }
+      }
+    },
+    "notificationsTerminalDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A program in a terminal asks for a notification, such as a finished build or a tool that waits for you"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un programa en una terminal pide una notificación, como una compilación terminada o una herramienta que te espera"
+          }
+        }
+      }
+    },
+    "notificationsTerminalLabel": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terminal notifications"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notificaciones de la terminal"
           }
         }
       }
@@ -42174,6 +42735,57 @@
           "stringUnit": {
             "state": "translated",
             "value": "MODO DEV"
+          }
+        }
+      }
+    },
+    "pieceDrawingCode": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Code"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Código"
+          }
+        }
+      }
+    },
+    "pieceDrawingExpand": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Expand the diagram"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ampliar el diagrama"
+          }
+        }
+      }
+    },
+    "pieceDrawingShow": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diagram"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diagrama"
           }
         }
       }
@@ -65959,13 +66571,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The Dock icon counts what needs a person"
+            "value": "The Dock icon counts what waits for you"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El icono del Dock cuenta lo que necesita a una persona"
+            "value": "El icono del Dock cuenta lo que te espera"
           }
         }
       }
@@ -67857,23 +68469,6 @@
         }
       }
     },
-    "shortcutHome": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Home"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Inicio"
-          }
-        }
-      }
-    },
     "shortcutLatestMessage": {
       "extractionState": "manual",
       "localizations": {
@@ -68295,40 +68890,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "A continuación"
-          }
-        }
-      }
-    },
-    "sidebarHome": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Home"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Inicio"
-          }
-        }
-      }
-    },
-    "sidebarHomeHelp": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Home (⌘1)"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Inicio (⌘1)"
           }
         }
       }
@@ -89850,6 +90411,23 @@
         }
       }
     },
+    "usageChartHour": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hour"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hora"
+          }
+        }
+      }
+    },
     "usageChartLabel.cost": {
       "extractionState": "manual",
       "localizations": {
@@ -89880,6 +90458,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tokens por día y proveedor"
+          }
+        }
+      }
+    },
+    "usageChartLabelHourly.cost": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hourly cost by provider"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Costo por hora y proveedor"
+          }
+        }
+      }
+    },
+    "usageChartLabelHourly.tokens": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hourly tokens by provider"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tokens por hora y proveedor"
           }
         }
       }
@@ -89948,6 +90560,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tokens por día"
+          }
+        }
+      }
+    },
+    "usageChartTitleHourly.cost": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hourly estimated API cost"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Costo estimado de API por hora"
+          }
+        }
+      }
+    },
+    "usageChartTitleHourly.tokens": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hourly tokens"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tokens por hora"
           }
         }
       }
@@ -91417,6 +92063,23 @@
         }
       }
     },
+    "usageNoMatchLineHours": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear them to see all of the last 24 hours."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quítalos para ver todas las últimas 24 horas."
+          }
+        }
+      }
+    },
     "usageNoMatchTitle": {
       "extractionState": "manual",
       "localizations": {
@@ -91498,6 +92161,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sin uso en los últimos %1$lld días"
+          }
+        }
+      }
+    },
+    "usageNoUsageTitleHours": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No usage in the last 24 hours"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin uso en las últimas 24 horas"
           }
         }
       }
@@ -91634,6 +92314,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$lld d"
+          }
+        }
+      }
+    },
+    "usageRangeHours %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lldh"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld h"
           }
         }
       }

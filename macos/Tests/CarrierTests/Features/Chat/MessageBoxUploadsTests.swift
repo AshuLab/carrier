@@ -8,7 +8,7 @@ import XCTest
 final class MessageBoxUploadsTests: XCTestCase {
     private func box(_ files: [AttachedFile], sent: @escaping () -> Void = {}) -> MessageBox<Text> {
         MessageBox(
-            text: .constant("look at this"), attachments: .constant(files), pastes: .constant([]), placeholder: "", canSend: true, canSendWithText: true, focus: .constant(false),
+            text: .constant("look at this"), attachments: .constant(files), placeholder: "", canSend: true, focus: .constant(false),
             uploads: idleUploads, host: ServerChoice.thisMacID, send: sent
         ) { Text("Claude Code") }
     }

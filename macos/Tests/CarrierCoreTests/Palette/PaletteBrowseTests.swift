@@ -63,9 +63,9 @@ private func drawn(_ rows: [PaletteRow]) -> [String] {
 @Test func browsingSessionsListsThemInTheSidebarsGroupsNewestFirstAndLeavesArchivedOnesOut() {
     #expect(
         drawn(rows("view.sessions")) == [
-            "# Needs you", "Ask for a review", "Write docs", "# Working", "Refactor router", "# Unread", "Check the build", "# Idle", "Fix login",
+            "# Needs you", "Ask for a review", "Write docs", "# Unread", "Check the build", "# Idle", "Fix login", "# Working", "Refactor router",
         ])
-    #expect(rows("view.sessions").map(\.id) == ["session.this-mac/f", "session.this-mac/b", "session.this-mac/d", "session.this-mac/e", "session.this-mac/a"])
+    #expect(rows("view.sessions").map(\.id) == ["session.this-mac/f", "session.this-mac/b", "session.this-mac/e", "session.this-mac/a", "session.this-mac/d"])
 }
 
 @Test func aGroupWithNoSessionIsLeftOut() {
@@ -95,7 +95,7 @@ private func drawn(_ rows: [PaletteRow]) -> [String] {
     #expect(drawn(rows("view.sessions", "ro")) == ["# Working", "Refactor router"])
     // a word of the title, and the project of the session
     #expect(rows("view.sessions", "carrier").map(\.id) == ["session.this-mac/f", "session.this-mac/b", "session.this-mac/a"])
-    #expect(drawn(rows("view.sessions", "o")) == ["# Needs you", "Ask for a review", "Write docs", "# Working", "Refactor router", "# Idle", "Fix login"])
+    #expect(drawn(rows("view.sessions", "o")) == ["# Needs you", "Ask for a review", "Write docs", "# Idle", "Fix login", "# Working", "Refactor router"])
     #expect(rows("view.sessions", "zzz").isEmpty)
     #expect(rows("view.terminal", "logs").map(\.title) == ["logs"])
     #expect(rows("view.terminal", "scratch").map(\.title) == ["scratch"])
@@ -132,7 +132,7 @@ private func drawn(_ rows: [PaletteRow]) -> [String] {
 }
 
 @Test func theGroupTitlesAreInSpanishToo() {
-    #expect(drawn(rows("view.sessions", "", input(spanish))).filter { $0.hasPrefix("#") } == ["# Te necesita", "# Trabajando", "# Sin leer", "# Inactiva"])
+    #expect(drawn(rows("view.sessions", "", input(spanish))).filter { $0.hasPrefix("#") } == ["# Te necesita", "# Sin leer", "# Inactiva", "# Trabajando"])
     #expect(drawn(rows("view.terminal", "", input(spanish))).contains("# Independiente"))
 }
 
@@ -156,7 +156,7 @@ private func drawn(_ rows: [PaletteRow]) -> [String] {
     #expect(wentBack)
     #expect(steps.isEmpty)
     // the list it came from is the one it was
-    #expect(paletteRows("", input: input(), sources: [viewsSource]).map(\.id).first == "view.home")
+    #expect(paletteRows("", input: input(), sources: [viewsSource]).map(\.id).first == "view.sessions")
     wentBack = steps.goBack()
     #expect(wentBack == false)
     // a step that is not a browse list (a choice of projects) is left by esc only

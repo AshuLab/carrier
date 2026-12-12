@@ -7,7 +7,7 @@ Status: spec
 Diego, who uses the app all day, wants to move through it and start things without the mouse, and the app does not let him.
 He asked for it while using the app; the gap is checked against `CarrierCore/Shell/Shortcuts.swift` and the area docs.
 
-What exists is a fixed set of keys for fixed places and actions: ⌘1 to ⌘5 for the views (Home, Sessions, Terminal, Carrier, Archive), ⌘N for a new session, ⌘⌥T for a new terminal, ⌘⌥↑ and ⌘⌥↓ for the next and previous session, and ⌘F, which searches only the list of the section that is open.
+What exists is a fixed set of keys for fixed places and actions: ⌘2 to ⌘5 for the views (Sessions, Terminal, Carrier, Archive), ⌘N for a new session, ⌘⌥T for a new terminal, ⌘⌥↑ and ⌘⌥↓ for the next and previous session, and ⌘F, which searches only the list of the section that is open.
 What does not exist is a way to go to one particular session or terminal by name from wherever he is, one place where every action can be found, or any way to learn a shortcut he does not remember: an action without a key, or whose key he forgot, is a trip to the menu bar or the sidebar.
 Giving every action a key does not scale (the free combinations run out, and nobody remembers thirty).
 
@@ -31,7 +31,7 @@ Everything is named in English and Spanish, as the rest of the app.
 
 **The 37 options** (26 the app already does, 8 that need a little wiring, 3 that are new):
 
-- *Go to, views*: Home ⌘1, Sessions ⌘2, Terminal ⌘3, Carrier ⌘4, Archive ⌘5, Usage, Settings ⌘,.
+- *Go to, views*: Sessions ⌘2, Terminal ⌘3, Carrier ⌘4, Archive ⌘5, Usage, Settings ⌘,.
 - *Go to, things*: each open session (by title or project, the most recent first), each open terminal (by name or folder), the Settings pages (one entry per page, found with the Settings index; the rows inside a page are not mapped), and each project, which opens that project's page in Settings > Projects.
 - *Browse*: from Sessions or Terminal in Go to, → lists them inside the palette the way the sidebar does (sessions by Needs you, Working, Unread, Idle; terminals by group), filterable by typing, while Return still opens the view itself.
 - *Create*:

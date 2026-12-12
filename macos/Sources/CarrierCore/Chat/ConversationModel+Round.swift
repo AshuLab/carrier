@@ -42,6 +42,7 @@ extension ConversationModel {
                 preparingSession = reply.state == .preparing
                 background = facts.archived ? [] : facts.background
                 baseFolder = facts.baseFolder
+                if folder != facts.folder { folder = facts.folder }
             } else {
                 try await readSessionFromLists()
             }

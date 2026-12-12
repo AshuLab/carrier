@@ -1,3 +1,4 @@
+import { chatInstructions } from './instructions.ts';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, truncateSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -30,6 +31,9 @@ afterEach(() => {
   rmSync(dir, { recursive: true, force: true });
   vi.unstubAllEnvs();
 });
+
+/** What a session with no MCP and no handoff is opened with. */
+const PLAIN = chatInstructions({ mcp: false });
 
 const token = `ghp_${'a1B2'.repeat(9)}`;
 
@@ -129,7 +133,7 @@ test('open starts the agent in the real folder with the host environment and the
   const { sessions, claude, onLiveChange } = setup({ agents: { claude: { account: 'claude', model: 'haiku', options: { mode: 'plan' } } } });
   claude.setup = offering(['model', ['haiku', 'sonnet'], 'haiku'], ['mode', ['plan', 'default'], 'plan']);
   const opened = await sessions.open({ agent: 'claude', folder: work, options: { mode: 'default' } });
-  expect(claude.opened).toEqual([{ folder: expect.stringContaining('work'), options: { model: 'haiku', mode: 'default' }, command: undefined, launch: {}, env: { SOME: 'env' } }]);
+  expect(claude.opened).toEqual([{ folder: expect.stringContaining('work'), options: { model: 'haiku', mode: 'default' }, command: undefined, launch: {}, env: { SOME: 'env' }, instructions: PLAIN }]);
   expect(opened.session).toMatchObject({ agent: 'claude', harness: 'claude', state: 'idle', title: null, nativeId: null, archived: false });
   expect(onLiveChange).toHaveBeenCalled();
   expect(sessions.list({}).sessions.map((s) => s.id)).toEqual([opened.session.id]);
@@ -287,7 +291,17 @@ test('a conversation over several turns: events come in order after the cursor, 
   expect(conversation.sent).toEqual(['first line\nsecond line', 'again']);
   expect(sessions.list({}).sessions[0]!.title).toBe('first line'); // the title is the first message's
   // the list says how it went: the last words of the agent on one line, the finished turns and the model of the last
-  expect(sessions.list({}).sessions[0]).toMatchObject({ lastMessage: 'Hello there', turns: 1, model: 'haiku' });
+  expect(sessions.list({}).sessions[0]).toMatchObject({ lastMessage: 'Hello there', turns: 1, model: 'haiku', lastOutcome: 'ok' });
+});
+
+test('the list says how the last turn ended, so a client can tell an idle session that failed from one that finished', async () => {
+  const { sessions, conversation, id } = await openOne();
+  sessions.send({ sessionId: id, text: 'hi' });
+  conversation.emit({ kind: 'error', text: 'The account ran out' }, { kind: 'turn_end', outcome: 'error' });
+  expect(sessions.list({}).sessions[0]).toMatchObject({ state: 'idle', lastOutcome: 'error' });
+  sessions.send({ sessionId: id, text: 'again' });
+  conversation.emit({ kind: 'assistant', text: 'Done' }, { kind: 'turn_end', outcome: 'ok' });
+  expect(sessions.list({}).sessions[0]).toMatchObject({ lastOutcome: 'ok' });
 });
 
 test('what a subagent said is not the last words of the agent, and its calls are not the turn\'s', async () => {
@@ -308,7 +322,7 @@ test('what a subagent said is not the last words of the agent, and its calls are
 
 test('the list has the words of the agent on one line, cut, and nothing for a session it has not answered', async () => {
   const { sessions, conversation, id } = await openOne();
-  expect(sessions.list({}).sessions[0]).toMatchObject({ lastMessage: null, turns: 0, model: null });
+  expect(sessions.list({}).sessions[0]).toMatchObject({ lastMessage: null, turns: 0, model: null, lastOutcome: null });
   sessions.send({ sessionId: id, text: 'hi' });
   conversation.emit({ kind: 'assistant', text: `first\n\n  second ${'x'.repeat(400)}` }, { kind: 'turn_end', outcome: 'ok' });
   const { lastMessage } = sessions.list({}).sessions[0]!;
@@ -1109,7 +1123,7 @@ test('resume opens a closed session again from its native id, folder and options
   clock.time = 5000;
 
   const resumed = await sessions.resume({ sessionId: id });
-  expect(claude.opened[1]).toEqual({ folder: expect.stringContaining('work'), resume: 'native-1', options: { model: 'haiku' }, command: undefined, launch: {}, env: { SOME: 'env' } });
+  expect(claude.opened[1]).toEqual({ folder: expect.stringContaining('work'), resume: 'native-1', options: { model: 'haiku' }, command: undefined, launch: {}, env: { SOME: 'env' }, instructions: PLAIN });
   expect(resumed.session).toMatchObject({ id, title: 'remember pineapple', nativeId: 'native-1', state: 'idle' });
   expect(sessions.list({}).sessions[0]).toMatchObject({ live: true });
   sessions.send({ sessionId: id, text: 'again' });
@@ -1728,6 +1742,53 @@ test('the first message of a session stores source first_line, a plan\'s and a c
   expect(s.sessions.titleSource(a.id)).toBe('renamed');
   const { session } = await s.sessions.openPlan({ plan: { agent: 'claude', workspace: { kind: 'folder', folder: work }, text: 'build it' } });
   expect(storedTitle(s, session.id)).toEqual({ title: 'build it', titleSource: 'first_line' });
+});
+
+test('the title the provider gives goes over the first line and over its own earlier one, and is stored as provider', async () => {
+  const s = titleSetup();
+  const a = await openOne(s);
+  await talked(a, 'ok, mira esto:\nstack trace');
+  a.conversation.emit({ kind: 'title', title: 'Error en List.tsx' });
+  expect(storedTitle(s, a.id)).toEqual({ title: 'Error en List.tsx', titleSource: 'provider' });
+  expect(s.sessions.list({}).sessions[0]).toMatchObject({ title: 'Error en List.tsx' });
+  a.conversation.emit({ kind: 'title', title: 'Null pointer in List.tsx\nand more' });
+  expect(storedTitle(s, a.id)).toEqual({ title: 'Null pointer in List.tsx', titleSource: 'provider' });
+  a.conversation.emit({ kind: 'title', title: '   ' });
+  expect(storedTitle(s, a.id).title).toBe('Null pointer in List.tsx');
+  expect(s.generator.calls).toEqual([]);
+});
+
+test('the title the provider gives is never over the person\'s or over a generated one', async () => {
+  const s = titleSetup();
+  const renamed = await openOne(s);
+  await talked(renamed, 'first message');
+  s.sessions.rename({ sessionId: renamed.id, title: 'Mine' });
+  renamed.conversation.emit({ kind: 'title', title: 'Provider title' });
+  expect(storedTitle(s, renamed.id)).toEqual({ title: 'Mine', titleSource: 'renamed' });
+
+  const generated = await openNext(s);
+  await talked(generated, 'first message', 'a reply');
+  s.generator.answer = 'Generated title';
+  await s.sessions.regenerateTitle({ sessionId: generated.id });
+  generated.conversation.emit({ kind: 'title', title: 'Provider title' });
+  expect(storedTitle(s, generated.id)).toEqual({ title: 'Generated title', titleSource: 'generated' });
+  // and each title went to its own session
+  expect(storedTitle(s, renamed.id).title).toBe('Mine');
+});
+
+test('a title the provider gave before the turn ended leaves the text generator out; with none, the generator writes it', async () => {
+  const s = titleSetup();
+  const given = await openOne(s);
+  await talked(given, 'ok, mira esto:');
+  given.conversation.emit({ kind: 'assistant', text: 'It is a null pointer' }, { kind: 'title', title: 'Puntero nulo' }, { kind: 'turn_end', outcome: 'ok' });
+  await new Promise((done) => setTimeout(done, 20));
+  expect(s.generator.calls).toEqual([]);
+  expect(storedTitle(s, given.id)).toEqual({ title: 'Puntero nulo', titleSource: 'provider' });
+
+  const none = await openNext(s);
+  s.generator.answer = 'Generated by the model';
+  await talked(none, 'ok, mira esto:', 'It is a null pointer');
+  await vi.waitFor(() => expect(storedTitle(s, none.id)).toEqual({ title: 'Generated by the model', titleSource: 'generated' }));
 });
 
 test('a row from before the column, with no source, is first_line when its title is the first line of its first message and renamed otherwise', async () => {
@@ -4466,16 +4527,16 @@ test('a switch can go to another account of the same harness, and the agent take
   expect(s.sessionRow(id).options).toEqual({ model: 'gpt-5-mini' });
 });
 
-test('a session with no message switches with no handoff, and keeps no instructions at all', async () => {
+test('a session with no message switches with no handoff, and is told only what every session is', async () => {
   const s = switching();
   const { session } = await s.sessions.open({ agent: 'a', folder: work });
   await s.sessions.switchAgent({ sessionId: session.id, agent: 'b' });
-  expect(s.codex.opened[0]).not.toHaveProperty('instructions');
+  expect(s.codex.opened[0]!.instructions).toBe(chatInstructions({ mcp: true }));
   expect(s.notices(session.id)).toHaveLength(1);
-  // and a resume of it still has none
+  // and a resume of it still has no handoff
   await s.sessions.close({ sessionId: session.id });
   await s.sessions.resume({ sessionId: session.id });
-  expect(s.codex.opened[1]).not.toHaveProperty('instructions');
+  expect(s.codex.opened[1]!.instructions).toBe(chatInstructions({ mcp: true }));
 });
 
 test('a switch of a closed session works, with no old conversation to close', async () => {
@@ -4503,11 +4564,11 @@ test('after a resume of the switched session the handoff is passed again, built 
   await s.sessions.resume({ sessionId: id });
   expect(s.codex.opened[1]).toMatchObject({ resume: 'codex-1', instructions: first });
   expect(first).not.toContain('Building.');
-  // a session that never switched resumes with none
+  // a session that never switched resumes with no handoff
   const plain = await s.sessions.open({ agent: 'a', folder: work });
   await s.sessions.close({ sessionId: plain.session.id });
   await s.sessions.resume({ sessionId: plain.session.id });
-  expect(s.claude.opened.at(-1)).not.toHaveProperty('instructions');
+  expect(s.claude.opened.at(-1)!.instructions).toBe(chatInstructions({ mcp: true }));
 });
 
 test('a second switch hands over what was said since, the new agent gets the handoff of the whole conversation', async () => {
@@ -5852,7 +5913,7 @@ describe('forking a session', () => {
     await s.sessions.resume({ sessionId: id });
     expect(s.claude.opened.at(-1)).toMatchObject({ resume: 'native-fork' });
     expect(s.claude.opened.at(-1)!.fork).toBeUndefined();
-    expect(s.claude.opened.at(-1)!.instructions).toBeUndefined();
+    expect(s.claude.opened.at(-1)!.instructions).toBe(PLAIN);
   });
 
   test('an agent that names the forked conversation at once has it kept', async () => {

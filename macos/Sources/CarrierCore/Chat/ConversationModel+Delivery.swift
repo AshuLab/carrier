@@ -12,6 +12,7 @@ extension ConversationModel {
             preparingSession = session.state == .preparing
             background = session.background
             baseFolder = session.workspace?.base ?? session.folder
+            folder = session.folder
         } else if let session = try await owner().list(archived: true).first(where: { $0.id == sessionId }) {
             agent = session.agent
             live = false

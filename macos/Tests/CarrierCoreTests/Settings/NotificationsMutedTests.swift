@@ -5,13 +5,6 @@ import Testing
 // A host's mute (docs/adr/server/0078): a switch apart from hiding it. A muted host posts no banner, no reminder, adds nothing to the Dock badge or the menu bar icon's dot, and still updates its memory,
 // so turning it back on never banners what it held meanwhile. This Mac cannot be muted. Also: the menu bar icon's dot for a session that needs a person, and the Dock label of a dev build.
 
-private final class Centre: NotificationCentre {
-    var banners: [EpicNotification] = []
-    var titles: [String] { banners.map(\.title) }
-    func post(_ notifications: [EpicNotification]) { banners += notifications }
-    func sendTest() {}
-}
-
 private let mac = ServerChoice.thisMacID
 private let studio = "studio"
 private let office = "office"
@@ -25,23 +18,8 @@ private func row(_ id: String, _ state: SessionState, host: String = mac, stale:
 
 private func said(_ host: String, _ rows: [SessionRow], stale: Bool = false) -> HostSessions { HostSessions(host: host, read: true, stale: stale, active: rows, epoch: 0) }
 
-/// A watcher whose muted hosts the test changes, with what it set the badge and the icon's count to.
-private final class Rig {
-    let centre = Centre()
-    var muted: Set<String> = []
-    var badge = -1
-    var waiting = -1
-    var now = Date(timeIntervalSince1970: 1_000_000)
-    var watcher: NotificationWatcher!
-
-    init(reminder: ReminderInterval = .never, showsBadge: Bool = true) {
-        watcher = NotificationWatcher(
-            centre: centre, showsBadge: { showsBadge }, setBadge: { [unowned self] in badge = $0 }, muted: { [unowned self] in muted }, setWaiting: { [unowned self] in waiting = $0 },
-            reminder: { reminder }, now: { [unowned self] in now }, bundle: english.bundle, locale: english.locale)
-    }
-
-    func hear(_ change: HostSessions) { watcher.react(toSessions: change, hosts: labels) }
-    func wait(minutes: Double) { now = now.addingTimeInterval(minutes * 60) }
+private extension ChatRig {
+    func hear(_ change: HostSessions) { hear(change, hosts: labels) }
 }
 
 // what is kept
@@ -78,11 +56,11 @@ private final class Rig {
     // a stored value that names This Mac (written by hand) is not a mute either
     defaults.set(mac, forKey: "notify.mutedHosts")
     #expect(mutedHosts(store.mutedHostIds, among: labels).isEmpty && store.isMuted(mac, among: labels) == false)
-    let rig = Rig()
+    let rig = ChatRig()
     rig.muted = [mac]
     rig.hear(said(mac, [row("1", .working)]))
     rig.hear(said(mac, [row("1", .waiting)]))
-    #expect(rig.titles == ["Session 1 needs attention"] && rig.badge == 1, "This Mac still notifies and counts")
+    #expect(rig.titles == ["Session 1 needs your attention"] && rig.badge == 1, "This Mac still notifies and counts")
 }
 
 @Test func muteAndHideAreTwoSwitches() {
@@ -93,92 +71,93 @@ private final class Rig {
     #expect(SidebarStore(defaults: defaults).hiddenHosts == [studio], "muting is not hiding")
 }
 
-private extension Rig { var titles: [String] { centre.titles } }
-
 // what a muted host says
 
 @Test func aMutedHostsTransitionPostsNothingAndUnmutingNeverBannersItsBacklog() {
-    let rig = Rig()
+    let rig = ChatRig()
     rig.hear(said(studio, [row("1", .working, host: studio), row("2", .working, host: studio)]))
     rig.muted = [studio]
     rig.hear(said(studio, [row("1", .waiting, host: studio), row("2", .working, host: studio)]))
-    #expect(rig.centre.banners.isEmpty, "muted: nothing posted")
+    #expect(rig.centre.posted.isEmpty, "muted: nothing posted")
     rig.muted = []
     rig.hear(said(studio, [row("1", .waiting, host: studio), row("2", .working, host: studio)]))
-    #expect(rig.centre.banners.isEmpty, "its memory was kept up while it was muted: session 1 already waited, so unmuting says nothing about it")
+    #expect(rig.centre.posted.isEmpty, "its memory was kept up while it was muted: session 1 already waited, so unmuting says nothing about it")
     rig.hear(said(studio, [row("1", .waiting, host: studio), row("2", .waiting, host: studio)]))
-    #expect(rig.titles == ["Session 2 needs attention"], "and the next real transition notifies")
+    #expect(rig.titles == ["Session 2 needs your attention"], "and the next real transition notifies")
 }
 
 @Test func aHostMutedFromTheStartStillSeedsAndNeverFloodsAfterItIsTurnedBackOn() {
-    let rig = Rig()
+    let rig = ChatRig()
     rig.muted = [studio]
     rig.hear(said(studio, [row("1", .waiting, host: studio)]))
     rig.hear(said(studio, [row("1", .waiting, host: studio), row("2", .waiting, host: studio), row("3", .waiting, host: studio), row("4", .waiting, host: studio)]))
     rig.muted = []
     rig.hear(said(studio, [row("1", .waiting, host: studio), row("2", .waiting, host: studio), row("3", .waiting, host: studio), row("4", .waiting, host: studio)]))
-    #expect(rig.centre.banners.isEmpty)
+    #expect(rig.centre.posted.isEmpty)
 }
 
 @Test func aMutedHostIsOutOfTheBadgeAndTheIconsCountAndAHiddenOneIsNot() {
     let defaults = UserDefaults(suiteName: "muted-\(UUID().uuidString)")!
-    let rig = Rig()
+    let rig = ChatRig()
     rig.hear(said(mac, [row("a", .waiting)]))
     rig.hear(said(studio, [row("b", .waiting, host: studio), row("c", .waiting, host: studio)]))
     #expect(rig.badge == 3 && rig.waiting == 3)
     // hiding a host in the sidebar is a different switch: the watcher never hears of it and still counts the host
     SidebarStore(defaults: defaults).hiddenHosts = [studio]
-    rig.watcher.refreshBadge()
+    rig.refresh()
     #expect(rig.badge == 3 && rig.waiting == 3, "a hidden host still counts")
     rig.muted = [studio]
-    rig.watcher.refreshBadge()
+    rig.refresh()
     #expect(rig.badge == 1 && rig.waiting == 1, "a muted one does not, as soon as the switch is flipped")
     rig.muted = []
-    rig.watcher.refreshBadge()
+    rig.refresh()
     #expect(rig.badge == 3 && rig.waiting == 3)
 }
 
 @Test func theIconsCountIsNotTheDockBadgesSwitch() {
-    let rig = Rig(showsBadge: false)
+    let rig = ChatRig(showsBadge: false)
     rig.hear(said(studio, [row("b", .waiting, host: studio)]))
     #expect(rig.badge == 0 && rig.waiting == 1, "the badge is off, the icon's dot still has its count")
 }
 
 @Test func aMutedHostsRemindersAreNeverSaidAndItsClocksAreDroppedWhileItIsMuted() {
-    let rig = Rig(reminder: .quarterHour)
+    let rig = ChatRig(reminder: .quarterHour)
     rig.hear(said(studio, [row("b", .working, host: studio)]))
     rig.hear(said(studio, [row("b", .waiting, host: studio)]))
-    #expect(rig.centre.banners.count == 1)
+    #expect(rig.centre.posted.count == 1)
     rig.muted = [studio]
+    rig.refresh()  // the app does this at every write of the preferences (AppDelegate), and the hub counts what the source said last
     rig.wait(minutes: 20)
-    rig.watcher.remind()
-    #expect(rig.centre.banners.count == 1, "muted: no reminder")
+    rig.hub.remind()
+    #expect(rig.centre.posted.count == 1, "muted: no reminder")
     // turned back on: its clock starts now, so the reminder is a quarter of an hour from now and not at once
     rig.muted = []
-    rig.watcher.remind()
-    #expect(rig.centre.banners.count == 1, "the clock of what waited while it was muted was dropped")
+    rig.refresh()
+    rig.hub.remind()
+    #expect(rig.centre.posted.count == 1, "the clock of what waited while it was muted was dropped")
     rig.wait(minutes: 16)
-    rig.watcher.remind()
-    #expect(rig.centre.banners.count == 2)
+    rig.hub.remind()
+    #expect(rig.centre.posted.count == 2)
 }
 
 @Test func aMutedStaleHostKeepsNoClockEither() {
-    let rig = Rig(reminder: .quarterHour)
+    let rig = ChatRig(reminder: .quarterHour)
     rig.hear(said(studio, [row("b", .working, host: studio)]))
     rig.hear(said(studio, [row("b", .waiting, host: studio)]))
     rig.hear(said(studio, [row("b", .waiting, host: studio, stale: true)], stale: true))
     rig.muted = [studio]
+    rig.refresh()
     rig.wait(minutes: 20)
-    rig.watcher.remind()
+    rig.hub.remind()
     // back, unmuted, still waiting: it is not reminded the instant it is unmuted
     rig.muted = []
     rig.hear(said(studio, [row("b", .waiting, host: studio)]))
-    rig.watcher.remind()
-    #expect(rig.centre.banners.count == 1)
+    rig.hub.remind()
+    #expect(rig.centre.posted.count == 1)
 }
 
 @Test func twoHostsThatAlternateWithOneMutedOnlyTheOtherSpeaks() {
-    let rig = Rig()
+    let rig = ChatRig()
     rig.muted = [studio]
     rig.hear(said(mac, [row("a", .working)]))
     rig.hear(said(studio, [row("b", .working, host: studio)]))
@@ -186,10 +165,10 @@ private extension Rig { var titles: [String] { centre.titles } }
     rig.hear(said(studio, [row("b", .waiting, host: studio)]))
     rig.hear(said(mac, [row("a", .waiting)]))
     rig.hear(said(studio, [row("b", .waiting, host: studio)]))
-    #expect(rig.titles == ["Session a needs attention"])
+    #expect(rig.titles == ["Session a needs your attention"])
     #expect(rig.badge == 1 && rig.waiting == 1)
     rig.muted = []
-    rig.watcher.refreshBadge()
+    rig.refresh()
     #expect(rig.badge == 2, "unmuted, both count; the muted one's session was kept in memory")
 }
 

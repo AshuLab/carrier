@@ -18,7 +18,7 @@ func browseStep(of command: ShortcutCommand, _ input: PaletteInput) -> PaletteSt
     }
 }
 
-/// The sessions the sidebar lists, in its "By state" groups (Needs you, Working, Unread, Idle, Asleep; a group with none is left out), the newest first in each.
+/// The sessions the sidebar lists, in its "By state" groups (Needs you, Unread, Idle, Asleep, Working; a group with none is left out), the newest first in each.
 func browseSessionRows(_ input: PaletteInput) -> [PaletteRow] {
     sessionGroups(input.sessions, by: .status, bundle: input.bundle, locale: input.locale).flatMap { group in
         group.rows.map { session in

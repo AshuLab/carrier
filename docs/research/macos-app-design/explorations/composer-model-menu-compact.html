@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>Menú de modelo — versiones compactas</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:dark;--acc:#a98bff;--text:#f2f0f7;--dim:#a6a2b3;--line:rgba(255,255,255,.12);--hov:rgba(255,255,255,.07);--sel:rgba(169,139,255,.24);--pop:#2e2b38}
+*{box-sizing:border-box}
+body{margin:0;padding:28px;background:#1b1a21;color:var(--text);font:13px/1.35 -apple-system,BlinkMacSystemFont,sans-serif}
+h1{font-size:19px;margin:0 0 4px}h2{font-size:14px;margin:0 0 2px}
+p{margin:0;color:var(--dim);font-size:12px}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left}
+button:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(500px,1fr));gap:20px;margin-top:20px}
+.card{border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column}
+.stage{min-height:420px;flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;gap:8px;margin-top:12px}
+.pop{background:var(--pop);border-radius:13px;box-shadow:0 14px 40px rgba(0,0,0,.5),0 0 0 .5px rgba(255,255,255,.18) inset;padding:5px}
+.pills{display:flex;gap:6px}
+.pill{background:var(--pop);border-radius:99px;padding:6px 12px;display:flex;gap:6px;align-items:center;white-space:nowrap}
+.pill.on{box-shadow:0 0 0 1px var(--acc) inset}
+.accts{display:flex;gap:2px;padding-bottom:5px;border-bottom:.5px solid var(--line);margin-bottom:5px}
+.acct{flex:1;display:flex;justify-content:center;align-items:center;gap:5px;height:28px;border-radius:8px;font-size:11.5px;color:var(--dim);padding:0 6px}
+.acct:hover{background:var(--hov)}.acct.on{background:var(--sel);color:var(--text);font-weight:600}
+.star{font-size:14px;line-height:1}
+.row{display:flex;align-items:center;gap:8px;width:100%;height:29px;padding:0 9px;border-radius:7px;white-space:nowrap}
+.row:hover{background:var(--hov)}.row.on{background:var(--sel)}
+.row .h{margin-left:auto;color:var(--dim);font-size:11.5px}
+.row .ck{width:12px;color:var(--acc);font-weight:700;flex:none}
+.sep{border-top:.5px solid var(--line);margin:5px 4px}
+.lab{display:flex;justify-content:space-between;font-size:10.5px;font-weight:600;color:var(--dim);text-transform:uppercase;letter-spacing:.05em;padding:3px 9px 5px}
+.seg{display:flex;background:rgba(0,0,0,.28);border-radius:8px;padding:2px;margin:0 4px 5px}
+.seg button{flex:1;text-align:center;height:26px;border-radius:6px;font-size:11.5px;color:var(--dim)}
+.seg button:hover{background:var(--hov);color:var(--text)}
+.seg button.on{background:var(--c,var(--acc));color:#17131f;font-weight:700}
+.desc{padding:0 9px 4px;font-size:11.5px;color:var(--dim)}
+.cols{display:flex}.col{padding:0 4px}.col+.col{border-left:.5px solid var(--line)}
+.sub{display:flex;align-items:flex-end;gap:5px}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--c);flex:none}
+kbd{font:10.5px ui-monospace,monospace;color:var(--dim);border:.5px solid var(--line);border-radius:4px;padding:0 4px}
+</style></head>
+<body>
+<h1>Menú de modelo: 4 versiones compactas</h1>
+<p>Hoy: 380 × 670 px, se ven 3 modelos y medio, dos sliders que hay que arrastrar. Todo lo de abajo se puede clickear. La medida bajo cada título es la real del menú.</p>
+<div class="grid">
+  <section class="card"><h2>A · Segmentado</h2><p id="sa"></p><p>Todo a la vista, 1 clic por cambio. Sliders → botones. Descripción solo de lo elegido.</p><div class="stage" id="a"></div></section>
+  <section class="card"><h2>B · Menú con submenús</h2><p id="sb"></p><p>Como un menú nativo de macOS. Modelo 1 clic; razonamiento y acceso, 2.</p><div class="stage" id="b"></div></section>
+  <section class="card"><h2>C · Tres píldoras</h2><p id="sc"></p><p>La píldora se parte en tres, cada una abre solo lo suyo. La más chica.</p><div class="stage" id="c"></div></section>
+  <section class="card"><h2>D · Tres columnas</h2><p id="sd"></p><p>Baja y ancha. Todas las opciones con nombre completo, filas grandes, 1 clic.</p><div class="stage" id="d"></div></section>
+</div>
+<script>
+const ACC=[['AI','#4db6ac'],['Pro','#f0a030'],['Teams','#6cc04a'],['Lu','#6a5acd'],['codex','#c8c8d0']];
+const MOD=[['Opus 5.5','Complejo'],['Sonnet 5.5','Simple y eficiente'],['Fable 5.2','Lo más difícil'],['Haiku 5.5','Rápido']];
+const EFF=[['Low','Low'],['Medium','Med'],['High','High'],['Extra high','XHigh'],['Max','Max']];
+const ACS=[['Plan only','Plan','#4cd964','Proposes a plan, changes nothing.'],['Ask first','Ask','#a4d442','You approve every change.'],['Accept edits','Edits','#f5b82e','Edits go through, commands ask.'],['Auto','Auto','#ff7a45','Decides by itself what is safe.'],["Don't ask",'All','#ff4f46','Runs everything without asking.']];
+const S={};for(const k of 'abcd')S[k]={acc:1,mod:1,eff:2,acs:3,open:k==='b'?'eff':k==='c'?'mod':null};
+
+const btn=(k,f,v,cls,inner,title='')=>`<button class="${cls}" data-k="${k}" data-f="${f}" data-v="${v}" title="${title}" aria-pressed="${S[k][f]===v}">${inner}</button>`;
+const accts=(k,names=true)=>`<div class="accts">${ACC.map((a,i)=>btn(k,'acc',i,'acct'+(S[k].acc===i?' on':''),`<span class="star" style="color:${a[1]}">✳</span>${names||S[k].acc===i?a[0]:''}`,a[0])).join('')}</div>`;
+const rows=(k,f,list,render)=>list.map((x,i)=>btn(k,f,i,'row'+(S[k][f]===i?' on':''),`<span class="ck">${S[k][f]===i?'✓':''}</span>${render(x,i)}`)).join('');
+const models=(k,hint=true)=>rows(k,'mod',MOD,m=>`${m[0]}${hint?`<span class="h">${m[1]}</span>`:''}`);
+const efforts=k=>rows(k,'eff',EFF,e=>e[0]);
+const access=k=>rows(k,'acs',ACS,a=>`<span class="dot" style="--c:${a[2]}"></span>${a[0]}`);
+const seg=(k,f,list)=>`<div class="seg">${list.map((x,i)=>btn(k,f,i,S[k][f]===i?'on':'',x[1],x[0]).replace('<button',`<button style="--c:${f==='acs'?x[2]:'var(--acc)'}"`)).join('')}</div>`;
+const label=s=>`<span class="star" style="color:${ACC[s.acc][1]}">✳</span>${ACC[s.acc][0]} · ${MOD[s.mod][0]}`;
+const pill=s=>`<div class="pills"><div class="pill">${label(s)} · ${EFF[s.eff][0]} · ${ACS[s.acs][0]}</div></div>`;
+
+const view={
+a:k=>{const s=S[k];return `<div class="pop" style="width:300px">${accts(k,false)}${models(k)}<div class="sep"></div>
+  <div class="lab">Reasoning</div>${seg(k,'eff',EFF)}<div class="lab">Access</div>${seg(k,'acs',ACS)}<div class="desc">${ACS[s.acs][3]}</div></div>${pill(s)}`},
+b:k=>{const s=S[k];const more=(id,name,val)=>btn(k,'open',id,'row'+(s.open===id?' on':''),`<span class="ck"></span>${name}<span class="h">${val} ›</span>`);
+  return `<div class="sub"><div class="pop" style="width:250px">${accts(k,false)}${models(k,false)}<div class="sep"></div>${more('eff','Reasoning',EFF[s.eff][0])}${more('acs','Access',ACS[s.acs][0])}</div>
+  ${s.open?`<div class="pop" style="width:170px">${s.open==='eff'?efforts(k):access(k)}</div>`:''}</div>${pill(s)}`},
+c:k=>{const s=S[k];const p=(id,inner)=>btn(k,'open',id,'pill'+(s.open===id?' on':''),inner+' ⌄');
+  const body={mod:accts(k,false)+models(k),eff:efforts(k),acs:access(k)}[s.open];
+  return `${body?`<div class="pop" style="width:${s.open==='mod'?270:180}px;margin-left:${{mod:0,eff:160,acs:245}[s.open]}px">${body}</div>`:''}
+  <div class="pills">${p('mod',label(s))}${p('eff',EFF[s.eff][0])}${p('acs',`<span class="dot" style="--c:${ACS[s.acs][2]}"></span>${ACS[s.acs][0]}`)}</div>`},
+d:k=>`<div class="pop" style="width:462px">${accts(k)}<div class="cols">
+  <div class="col" style="flex:1.2;padding-left:0"><div class="lab">Model</div>${models(k,false)}</div>
+  <div class="col" style="flex:1"><div class="lab">Reasoning</div>${efforts(k)}</div>
+  <div class="col" style="flex:1.2;padding-right:0"><div class="lab">Access</div>${access(k)}</div></div></div>${pill(S[k])}`
+};
+function draw(){
+  for(const k in view){
+    document.getElementById(k).innerHTML=view[k](S[k]?k:null);
+    const r=[...document.querySelectorAll(`#${k} .pop`)];
+    document.getElementById('s'+k).textContent=r.length?r.map(e=>`${e.offsetWidth} × ${e.offsetHeight} px`).join('  +  '):'cerrado';
+  }
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-k]');if(!b)return;
+  const {k,f,v}=b.dataset,s=S[k];
+  if(f==='open')s.open=s.open===v&&k==='c'?null:v;
+  else{s[f]=+v;if(k==='c'&&f!=='acc')s.open=null}
+  draw();
+});
+draw();
+</script>
+</body></html>

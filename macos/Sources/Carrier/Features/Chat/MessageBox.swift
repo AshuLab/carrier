@@ -11,16 +11,14 @@ struct MessageBox<Selects: View>: View {
     @Environment(\.colorScheme) private var scheme
     @Environment(\.textScale) private var textScale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.promptDraftOrigin) var draftOrigin
     @Binding var text: String
-    /// The files dropped on the box, which go with the next message as paths under it, and the long texts pasted into it, which go in fenced
-    /// blocks under what is typed: the session's, so they are still there when the person comes back to it.
+    /// The files dropped on the box, which go with the next message as paths under it: the session's, so they are still there when the person comes back to it.
+    /// The long texts pasted into it are in `text`, cards in the place they were pasted.
     @Binding var attachments: [AttachedFile]
-    @Binding var pastes: [PastedEntry]
     var placeholder: String
     var minLines = 3
     var canSend: Bool
-    /// Whether the session would take a message if it had a text: a long text pasted into the box is a message without one. Nil when it cannot say.
-    var canSendWithText: Bool?
     var sendHelp = Copy.chatSend()
     /// Whether the agent is answering: the button is Stop, and Enter still sends (the session holds the message until the turn ends).
     var busy = false
@@ -73,7 +71,7 @@ struct MessageBox<Selects: View>: View {
 
     /// The walk back through the messages sent with Up and Down.
     @State var walk = PromptRecall()
-    /// What the box held when the walk began: the walk puts the files and pasted texts of each message in their place and brings these back.
+    /// What the box held when the walk began: the walk puts the files of each message in their place and brings these back.
     @State var held: HeldDraft?
     /// Counts the Ups that found no older message, so the rail gives a nudge, and the Ups that found no message that starts as the text does, so a note says so.
     @State var nudges = 0
@@ -81,20 +79,16 @@ struct MessageBox<Selects: View>: View {
     /// How much room there is at the left of the box, in the pane that holds it: the word that says how far back the walk is hangs there when it fits.
     @State private var roomAtLeft: CGFloat = .infinity
 
-    /// The message `fire` wrote into the box to send it, so that the box does not take its pasted blocks for a message that came back and turn
-    /// them into cards again before the send has read it (the card stayed and nothing was sent).
-    @State private var fired: String?
-
     /// Whether a file is still going to the host: the message waits for it.
     var waitingForFiles: Bool { attachments.contains { $0.uploading != nil } }
 
-    /// Whether there is something to send: a text, or a pasted text when the session would take one; not while a file is still going to the host.
-    private var ready: Bool { waitingForFiles == false && (canSend || (pastes.contains { $0.text.allSatisfy(\.isWhitespace) == false } && canSendWithText == true)) }
+    /// Whether there is something to send: a text, a long pasted one among it; not while a file is still going to the host.
+    private var ready: Bool { waitingForFiles == false && canSend }
 
     private var dictationPresentation: DictationPresentation? { dictation.presentation(for: dictationOwner) }
 
     /// Whether Send may send: not while a dictation listens.
-    private var sendAllowed: Bool { dictationPresentation?.sendEnabled ?? true }
+    var sendAllowed: Bool { dictationPresentation?.sendEnabled ?? true }
 
     /// The word under the caret, while it is a slash and what is typed of a name.
     /// None while a walk through the messages sent is under way: a message that ends in a slash word would open the list under the caret, and Up and Down would move its marker and not the walk.
@@ -113,24 +107,6 @@ struct MessageBox<Selects: View>: View {
                     commandList
                     Divider()
                 }
-                if pastes.isEmpty == false {
-                    VStack(alignment: .leading, spacing: Tokens.Space.s6) {
-                        ForEach(pastes) { pasted in
-                            PastedTextCard(
-                                text: pasted.text, summary: pasted.summary,
-                                edit: { edited in
-                                    endWalk()
-                                    if let at = pastes.firstIndex(where: { $0.id == pasted.id }) { pastes[at].text = edited } },
-                                remove: {
-                                    endWalk()
-                                    withAnimation(.smooth(duration: 0.2)) { pastes.removeAll { $0.id == pasted.id } }
-                                }
-                            )
-                                .transition(.scale(scale: 0.95, anchor: .top).combined(with: .opacity))
-                        }
-                    }
-                    .animation(.smooth(duration: 0.2), value: pastes)
-                }
                 if attachments.isEmpty == false {
                     FlowLayout(spacing: Tokens.Space.s8) {
                         ForEach(attachments) { file in
@@ -142,24 +118,13 @@ struct MessageBox<Selects: View>: View {
                     .attachmentPreview(of: attachments, showing: $previewing)
                 }
                 CommandTextView(
-                    text: $text, cursor: $cursor, tentative: tentative, dictated: walk.shown ?? dictated, focus: focus, placeholder: placeholder, minLines: minLines, commands: commands, onKey: handle, onTyped: { dictation.stop(ownedBy: dictationOwner) }, onFiles: attach, onFileDrag: { dropping = $0 }, onLargePaste: keep,
+                    text: $text, cursor: $cursor, tentative: tentative, dictated: walk.shown ?? dictated, focus: focus, placeholder: placeholder, minLines: minLines, commands: commands, onKey: handle, onTyped: { dictation.stop(ownedBy: dictationOwner) }, onFiles: attach, onFileDrag: { dropping = $0 },
                     sendKey: sendKey, writingTools: writingTools, checksSpelling: checksSpelling, correctsSpelling: correctsSpelling,
                     textSize: textScale.percent
                 )
                 .onChange(of: text) { _, now in
                     highlighted = 0
                     walk.changed(to: now)
-                    // the message this box just put together to send is not one that came back: it goes, and its blocks stay blocks
-                    if now == fired {
-                        fired = nil
-                        return
-                    }
-                    // a message that came back (a refused send, a queued one taken back to edit) has its pasted texts in blocks: they are cards again
-                    guard now.contains("```pasted") else { return }
-                    let split = splitPastes(now)
-                    guard split.pastes.isEmpty == false else { return }
-                    withAnimation(.smooth(duration: 0.2)) { pastes += split.pastes.map { PastedEntry(text: $0) } }
-                    text = split.text
                 }
                 HStack(spacing: Tokens.Space.s8) {
                     selects()
@@ -172,6 +137,7 @@ struct MessageBox<Selects: View>: View {
                         }
                         .layoutPriority(-1)
                     }
+                    PromptDraftButton(holdsMessage: content.isEmpty == false, save: saveDraft, use: useDraft)
                     if let meter { meter }
                     if let presentation = dictationPresentation {
                         DictationButton(presentation: presentation, level: dictation.level, action: dictate)
@@ -333,15 +299,11 @@ struct MessageBox<Selects: View>: View {
             return
         }
         if ready || busy { sent += 1 }
-        // the long texts go in blocks under what is typed, then the files as paths; both are taken out of the box once the message is on its way
+        // the files go as paths under what is typed (the long texts are in it already, where they were pasted); the files are taken out of the box once the message is on its way
         if ready {
-            var message = messageWithPastes(text.trimmingCharacters(in: .whitespacesAndNewlines), pastes: pastes.map(\.text).filter { $0.allSatisfy(\.isWhitespace) == false })
+            var message = text.trimmingCharacters(in: .whitespacesAndNewlines)
             if attachments.isEmpty == false { message = messageWithAttachments(message, files: attachments) }
-            if message != text {
-                fired = message
-                text = message
-            }
-            pastes = heldDraft?.pastes ?? []
+            if message != text { text = message }
             attachments = heldDraft?.files ?? []
         } else {
             held = heldDraft

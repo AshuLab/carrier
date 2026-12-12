@@ -51,8 +51,7 @@ public func agentChoices(_ agents: [ChatAgent]) -> [AgentChoice] {
     @ObservationIgnored var start: NewSessionStart { defaults.start }
     @ObservationIgnored var workIn: WorkIn { defaults.workIn }
     public var text = ""
-    /// The long texts pasted into the box and the files dropped on it: kept, with the text, until the message is sent (see `reopen`).
-    public var pastes: [PastedEntry] = []
+    /// The files dropped on the box: kept, with the text, until the message is sent (see `reopen`, which keeps them).
     public var files: [AttachedFile] = []
     /// Sends the files of the box to the draft's host as they are dropped.
     @ObservationIgnored public lazy var uploads = AttachmentUploads(box: self, carrierFolder: carrierFolder(environment: ProcessInfo.processInfo.environment, home: NSHomeDirectory())) { [weak self] in self?.host }

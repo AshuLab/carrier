@@ -10,9 +10,11 @@ public struct SessionFacts: Equatable {
     public let background: [BackgroundTask]
     /// The folder the session works from: its worktree's base folder, else its own folder; nil from a host that does not say.
     public let baseFolder: String?
+    /// The folder the session's agent runs in (the worktree's own, for a worktree session): where the files it names are; nil from a host that does not say.
+    public let folder: String?
 
-    public init(agent: String? = nil, archived: Bool = false, live: Bool, background: [BackgroundTask] = [], baseFolder: String? = nil) {
-        (self.agent, self.archived, self.live, self.background, self.baseFolder) = (agent, archived, live, background, baseFolder)
+    public init(agent: String? = nil, archived: Bool = false, live: Bool, background: [BackgroundTask] = [], baseFolder: String? = nil, folder: String? = nil) {
+        (self.agent, self.archived, self.live, self.background, self.baseFolder, self.folder) = (agent, archived, live, background, baseFolder, folder)
     }
 }
 
@@ -91,7 +93,7 @@ public struct ChatEvents: Decodable, Equatable {
                 facts = SessionFacts(
                     agent: try? values.decodeIfPresent(String.self, forKey: .agent), archived: (try? values.decodeIfPresent(Bool.self, forKey: .archived)) ?? false,
                     live: live, background: (try? values.decodeIfPresent([BackgroundTask].self, forKey: .background)) ?? [],
-                    baseFolder: Self.base(values)
+                    baseFolder: Self.base(values), folder: (try? values.decodeIfPresent(String.self, forKey: .folder)) ?? nil
                 )
             } else {
                 facts = nil

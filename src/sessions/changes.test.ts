@@ -1,6 +1,10 @@
-import { expect, test } from 'vitest';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { expect, test, vi } from 'vitest';
 import { FakeClock } from '../orchestration/fake.ts';
-import { COALESCE_MS, createChangeHub, type ChangeNotice } from './changes.ts';
+import { COALESCE_MS, FILES_COALESCE_MS, createChangeHub, type ChangeNotice } from './changes.ts';
+import { isQuiet, watchFolder } from './file-watch.ts';
 
 const a = '3f2b6a52-8f5e-4a63-9d5b-0a1d2c3e4f50';
 const b = '4a1c7b63-9a6f-4b74-8e6c-1b2e3d4f5a61';
@@ -11,12 +15,13 @@ function setup() {
   const watchedChanges: string[][] = [];
   const offers = { rev: 'r1' };
   const projects = { rev: 'p1' };
-  const hub = createChangeHub({ clock, cursorOf: (sessionId) => cursors[sessionId], watchedChanged: (ids) => watchedChanges.push(ids), offersRev: () => offers.rev, projectsRev: () => projects.rev });
+  const watches: { sessionId: string; changed: () => void }[] = [];
+  const hub = createChangeHub({ clock, cursorOf: (sessionId) => cursors[sessionId], watchedChanged: (ids) => watchedChanges.push(ids), watchFiles: (sessionId, changed) => (watches.push({ sessionId, changed }), () => void watches.splice(watches.findIndex((w) => w.changed === changed), 1)), offersRev: () => offers.rev, projectsRev: () => projects.rev });
   const connection = () => {
     const notices: ChangeNotice[] = [];
     return { notices, subscription: hub.connect((notice) => notices.push(notice)) };
   };
-  return { clock, cursors, watchedChanges, offers, projects, hub, connection };
+  return { clock, cursors, watchedChanges, watches, offers, projects, hub, connection };
 }
 
 test('subscribe answers the revision of the list and the cursor of each subscribed session that exists; an unknown one is left out', () => {
@@ -270,4 +275,123 @@ test('project notices coalesce like the others and a subscribe without projects 
   s.hub.projectsChanged();
   await s.clock.advance(10 * COALESCE_MS);
   expect(c.notices).toHaveLength(2);
+});
+
+const files = (sessionId: string): ChangeNotice => ({ event: 'changed', topic: 'files', sessionId });
+
+test('a change under the folder is a files notice at once with the session and nothing else, and a hundred more are one notice at the end of the window of 500 ms', async () => {
+  const s = setup();
+  const c = s.connection();
+  c.subscription.replace({ sessions: false, sessionIds: [], fileSessionIds: [a] });
+  expect(s.watches.map((w) => w.sessionId)).toEqual([a]);
+  for (let at = 0; at < 100; at++) s.watches[0]!.changed();
+  expect(c.notices).toEqual([files(a)]);
+  expect(Object.keys(c.notices[0]!).sort()).toEqual(['event', 'sessionId', 'topic']);
+  await s.clock.advance(FILES_COALESCE_MS - 1);
+  expect(c.notices).toHaveLength(1);
+  await s.clock.advance(1);
+  expect(c.notices).toEqual([files(a), files(a)]);
+  await s.clock.advance(10 * FILES_COALESCE_MS); // a quiet window ends it
+  expect(c.notices).toHaveLength(2);
+  s.watches[0]!.changed();
+  expect(c.notices).toHaveLength(3);
+});
+
+test('the notice after a turn is one for each connection subscribed to the session, and none for one subscribed to another', () => {
+  const s = setup();
+  const one = s.connection();
+  const two = s.connection();
+  one.subscription.replace({ sessions: false, sessionIds: [], fileSessionIds: [a] });
+  two.subscription.replace({ sessions: false, sessionIds: [], fileSessionIds: [b] });
+  s.hub.filesChanged(a); // what sessions.ts says when a turn ends
+  expect(one.notices).toEqual([files(a)]);
+  expect(two.notices).toEqual([]);
+  s.hub.filesChanged('5b2d8c74-0b70-4c85-9f7d-2c3f4e5a6b72'); // nobody watches it
+});
+
+test('the folder is watched once while any connection is subscribed, and stops when the last one leaves or the subscription no longer names it', () => {
+  const s = setup();
+  const one = s.connection();
+  const two = s.connection();
+  one.subscription.replace({ sessions: false, sessionIds: [], fileSessionIds: [a] });
+  two.subscription.replace({ sessions: false, sessionIds: [], fileSessionIds: [a] });
+  expect(s.watches).toHaveLength(1);
+  one.subscription.close();
+  expect(s.watches).toHaveLength(1);
+  two.subscription.replace({ sessions: true, sessionIds: [] }); // a set that leaves it out
+  expect(s.watches).toHaveLength(0);
+  s.hub.filesChanged(a);
+  expect(two.notices).toEqual([]);
+  two.subscription.replace({ sessions: false, sessionIds: [], fileSessionIds: [b] });
+  two.subscription.close();
+  expect(s.watches).toHaveLength(0);
+});
+
+test('a trailing files notice that was waiting does not go out once the connection left', async () => {
+  const s = setup();
+  const c = s.connection();
+  c.subscription.replace({ sessions: false, sessionIds: [], fileSessionIds: [a] });
+  s.hub.filesChanged(a);
+  s.hub.filesChanged(a);
+  c.subscription.close();
+  await s.clock.advance(10 * FILES_COALESCE_MS);
+  expect(c.notices).toEqual([files(a)]);
+});
+
+test('a files subscription keeps nothing awake: the session is not watched for the idle close, no cursor is answered and the idle time is not told', () => {
+  const s = setup();
+  const c = s.connection();
+  const reply = c.subscription.replace({ sessions: false, sessionIds: [], fileSessionIds: [a, b] });
+  expect(reply).toEqual({ rev: 0, cursors: {} });
+  expect(s.hub.watched(a)).toBe(false);
+  expect(s.watchedChanges).toEqual([]);
+  s.hub.sessionChanged(a);
+  expect(c.notices).toEqual([]);
+});
+
+test('a folder that cannot be watched leaves the subscription working and sends nothing of its own', () => {
+  const s = setup();
+  const hub = createChangeHub({ clock: s.clock, cursorOf: () => undefined, watchedChanged: () => {}, watchFiles: () => undefined, offersRev: () => '', projectsRev: () => '' });
+  const notices: ChangeNotice[] = [];
+  const subscription = hub.connect((notice) => notices.push(notice));
+  expect(() => subscription.replace({ sessions: false, sessionIds: [], fileSessionIds: [a] })).not.toThrow();
+  hub.filesChanged(a); // the end of a turn still says so
+  expect(notices).toEqual([files(a)]);
+  subscription.close();
+});
+
+test('what happens under .git or under a generated folder name is quiet; anything else is not', () => {
+  for (const quiet of ['.git/index', '.GIT/HEAD', 'node_modules/left-pad/index.js', 'src/dist/a.js', 'a/.build']) expect(isQuiet(quiet), quiet).toBe(true);
+  for (const loud of ['src/a.ts', '.github/ci.yml', 'distance/a.txt', 'notes.md', '.env.local']) expect(isQuiet(loud), loud).toBe(false);
+});
+
+test('a real watched folder says a change and not what happens under .git or a generated folder, and stops when told to', async () => {
+  const folder = mkdtempSync(join(tmpdir(), 'carrier-watch-'));
+  mkdirSync(join(folder, '.git'));
+  mkdirSync(join(folder, 'node_modules'));
+  mkdirSync(join(folder, 'src'));
+  await new Promise((resolve) => setTimeout(resolve, 500)); // the OS says what happened just before a watch began: the folders made above
+  const changed = vi.fn();
+  const stop = watchFolder(folder, changed);
+  try {
+    expect(stop).toBeDefined();
+    writeFileSync(join(folder, '.git', 'index'), 'x');
+    writeFileSync(join(folder, 'node_modules', 'a.js'), 'x');
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    expect(changed).not.toHaveBeenCalled();
+    writeFileSync(join(folder, 'src', 'a.ts'), 'x');
+    await vi.waitFor(() => expect(changed).toHaveBeenCalled(), { timeout: 5_000 });
+    stop!();
+    changed.mockClear();
+    writeFileSync(join(folder, 'src', 'b.ts'), 'x');
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    expect(changed).not.toHaveBeenCalled();
+  } finally {
+    stop?.();
+    rmSync(folder, { recursive: true, force: true });
+  }
+});
+
+test('a folder that is not there is not watched', () => {
+  expect(watchFolder(join(tmpdir(), 'carrier-watch-missing-folder'), () => {})).toBeUndefined();
 });

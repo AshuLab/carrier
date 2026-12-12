@@ -4,7 +4,7 @@ import Foundation
 // message, as rows the view draws unified or side by side. It reads only a file the host lists as changed.
 
 /// What the preview of a changed file shows.
-public enum FilePreviewTab: Equatable, Sendable { case file, changes }
+public enum FilePreviewTab: String, Codable, Equatable, Sendable { case file, changes }
 
 /// What the host said of the open file's diff and why the last read of it failed; what was read stays.
 public struct FileDiffState: Equatable, Sendable {
@@ -54,6 +54,8 @@ extension FileExplorerModel {
 
     public func selectTab(_ next: FilePreviewTab) async {
         tab = next
+        // whoever reads the changes has seen what the notice says
+        if next == .changes { fileChanged = false }
         await readDiff()
     }
 

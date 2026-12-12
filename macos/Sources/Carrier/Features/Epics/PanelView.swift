@@ -95,6 +95,13 @@ struct PanelView: View {
     /// The filter of the sidebar and the Sessions home, one state held by the model.
     private var sessionFilter: Binding<SessionFilter> { Binding(get: { model.filter }, set: { model.filter = $0 }) }
 
+    /// Whether the open session's explorer is open and fills the window.
+    private var explorerFilled: Bool {
+        guard let session = openSession, session.unprepared == false else { return false }
+        let files = model.files.model(for: session.key)
+        return files.isOpen && files.isFilled
+    }
+
     /// The row of the session whose conversation is open.
     var openSession: SessionRow? {
         guard case .session(let key) = model.shell.selection else { return nil }
@@ -266,15 +273,15 @@ struct PanelView: View {
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                     }
                 }
+                // the explorer fills the window: the conversation stays where it is, under it, and is neither seen nor reached
+                .opacity(explorerFilled ? 0 : 1)
+                .allowsHitTesting(explorerFilled == false)
+                .accessibilityHidden(explorerFilled)
                 if let session = openSession, session.unprepared == false, model.files.model(for: session.key).isOpen {
                     let files = model.files.model(for: session.key)
-                    let width = explorerWidth(detail: detailWidth, fileOpen: files.openFile != nil)
-                    FileExplorerPanel(model: files, narrow: explorerIsNarrow(width)) { showFiles(files, false) }
+                    FileExplorerSlot(model: files, detailWidth: detailWidth, layout: layout) { showFiles(files, false) }
                         // one panel per session: what one has under way is not the next one's
                         .id(session.key)
-                        .frame(width: width)
-                        .panelCard(layout)
-                        .padding(.leading, layout.gap)
                         .transition(.move(edge: .trailing).combined(with: .opacity))
                 }
                 // only an epic has something to inspect; the other pages are a single column. The panel is a card the height of the detail,

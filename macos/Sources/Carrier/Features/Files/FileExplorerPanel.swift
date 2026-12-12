@@ -1,4 +1,5 @@
 import CarrierCore
+import AppKit
 import CarrierUI
 import SwiftUI
 
@@ -8,6 +9,7 @@ struct FileExplorerPanel: View {
     /// Whether the panel holds only one of the tree and the preview.
     let narrow: Bool
     let close: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(spacing: Tokens.Space.none) {
@@ -22,7 +24,11 @@ struct FileExplorerPanel: View {
             content.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         }
         // what is read again keeps what it showed
-        .task(id: ObjectIdentifier(model)) { await model.load() }
+        .task(id: ObjectIdentifier(model)) {
+            await model.load()
+            // the host says when something changed and the panel reads again; leaving the panel ends it
+            await model.follow()
+        }
         // a host that does not answer is asked again while the panel shows it
         .task(id: hostDown) {
             while hostDown, Task.isCancelled == false {
@@ -59,6 +65,11 @@ struct FileExplorerPanel: View {
             .menuStyle(.button).buttonStyle(HoverFillButtonStyle(radius: Tokens.Radius.small)).menuIndicator(.hidden).fixedSize()
             .tooltip(Copy.explorerMore())
             .accessibilityLabel(Copy.explorerMore())
+            IconButton(icon: model.isFilled ? .arrowsMinimize : .arrowsMaximize, name: model.isFilled ? Copy.explorerUnfill() : Copy.explorerFill()) {
+                // the conversation goes under the panel, invisible and out of reach: what had the keyboard (the message box, a terminal) must not keep it
+                if model.isFilled == false { NSApp.keyWindow?.makeFirstResponder(nil) }
+                withAnimation(reduceMotion ? nil : .smooth(duration: 0.25)) { model.isFilled.toggle() }
+            }
             IconButton(icon: .close, name: Copy.explorerClose(), action: close)
         }
         .padding(.leading, Tokens.Space.s14).padding(.trailing, Tokens.Space.s10)

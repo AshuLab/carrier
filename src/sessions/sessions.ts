@@ -44,6 +44,7 @@ import { projectEdits } from './project-edits.ts';
 import { createProject, projectFolder, type createProjects } from './projects.ts';
 import type { PullRequests } from './pull-requests.ts';
 import { createChangeHub } from './changes.ts';
+import { watchFolder } from './file-watch.ts';
 import { projectsRev } from './projects-rev.ts';
 import { accountsOffered, contentRevision, type OffersReply } from './offers.ts';
 import { MODELS_LIMIT_MS, ModelsRunFailed, parseAgyModels, runModels, type HarnessModelsHarness, type HarnessModelsReply } from './harness-models.ts';
@@ -628,6 +629,11 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     clock,
     cursorOf: (sessionId) => (exists(sessionId) ? (db.select({ id: chatEvents.id }).from(chatEvents).where(eq(chatEvents.sessionId, sessionId)).orderBy(desc(chatEvents.id)).limit(1).get()?.id ?? 0) : undefined),
     watchedChanged: (sessionIds) => sessionIds.forEach(renew),
+    // the explorer's folder: a session that is gone or not prepared has none, and then nothing is watched
+    watchFiles: (sessionId, changed) => {
+      const found = db.select({ folder: sessions.folder, plan: sessions.plan }).from(sessions).where(eq(sessions.id, sessionId)).get();
+      return found === undefined || found.plan !== null ? undefined : watchFolder(found.folder, changed);
+    },
     offersRev: () => offersRev(),
     projectsRev: () => projectsRev(),
   });
@@ -847,6 +853,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       if (event.outcome === 'ok') keepSnapshot(sessionId, folder, turn.id, waits ? eventId : undefined);
       const ran = live.turn;
       live.turn = undefined;
+      changes.filesChanged(sessionId); // what the turn wrote is in the folder now: the panel reads it again
       if (db.select({ n: count() }).from(chatTurns).where(eq(chatTurns.sessionId, sessionId)).get()?.n === 1) tellCreator(sessionId, event.outcome === 'ok');
       // what the turn ran says what to read again; a turn with no record of it reads everything
       void data.afterTurn(sessionId, ran === undefined ? undefined : { acted: ran.acted, github: githubWorkOf(ran.commands) });

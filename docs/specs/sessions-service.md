@@ -103,13 +103,22 @@ The terminal client polls `events` by cursor every 200 ms; the app subscribes an
 [0076](../adr/server/0076-the-sessions-service-pushes-change-notices-and-the-client-pulls-the-state.md): the service says that something changed and the client pulls the state with `list` and `events`; a notice carries no data.
 
 ```ts
-{ cmd: 'subscribe'; sessions?: boolean; sessionIds?: string[] }   // at least one of the two; sessionIds: at most 50, each a session id
+{ cmd: 'subscribe'; sessions?: boolean; sessionIds?: string[]; fileSessionIds?: string[] }   // at least one field; each list: at most 50, each a session id
 // reply data
 { rev: number; cursors: { [sessionId: string]: number } }
 // notices: one line each, with no `id`, like the hello
 { event: 'changed'; topic: 'sessions'; rev: number }
 { event: 'changed'; topic: 'session'; sessionId: string; cursor: number }
+{ event: 'changed'; topic: 'files'; sessionId: string }
 ```
+
+`fileSessionIds` is for the file explorer ([spec](file-explorer.md#following-changes)): while a connection names a session there, the service watches the session's folder (a recursive watch, in `src/sessions/file-watch.ts`) and says `files` when something under it changed, with no other data.
+What happens under `.git` or under a folder named like a generated one (`GENERATED_FOLDERS` of `explorer.ts`) says nothing.
+A notice goes out at once and then at most one each 500 ms, and a turn that ends says one too (`changes.filesChanged`); the client then reads again what it shows (`sessionRoot`, `sessionFolder`, `sessionFile`, `sessionChanges`).
+The folder is watched once however many connections name it, and no longer once the last one leaves or a `subscribe` that does not name it replaces its set.
+It is not `sessionIds`: it keeps no session awake, answers no cursor, starts no agent and does not renew a session's idle time.
+A session that is gone or not prepared, or a folder that cannot be watched, is not refused: it says nothing but the end of a turn.
+No hello capability names it: a host that does not know the field refuses the `subscribe` as `request.invalid`, and the app subscribes to files only after a host answered `sessionRoot`.
 
 #### Attachments
 

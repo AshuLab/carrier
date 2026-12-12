@@ -31584,6 +31584,57 @@
         }
       }
     },
+    "explorerFileChangedDismiss": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dismiss"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Descartar"
+          }
+        }
+      }
+    },
+    "explorerFileChangedTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This file changed"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este archivo cambió"
+          }
+        }
+      }
+    },
+    "explorerFileChangedView": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "View changes"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ver cambios"
+          }
+        }
+      }
+    },
     "explorerFileCut": {
       "extractionState": "manual",
       "localizations": {
@@ -31682,6 +31733,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Leyendo el archivo"
+          }
+        }
+      }
+    },
+    "explorerFill": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fill the window"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ocupar la ventana"
           }
         }
       }
@@ -32230,6 +32298,23 @@
         }
       }
     },
+    "explorerResize": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Files panel resize handle"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Control para cambiar el ancho del panel Files"
+          }
+        }
+      }
+    },
     "explorerRowAdded": {
       "extractionState": "manual",
       "localizations": {
@@ -32651,6 +32736,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Archivos de la sesión"
+          }
+        }
+      }
+    },
+    "explorerUnfill": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back beside the conversation"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volver junto a la conversación"
           }
         }
       }

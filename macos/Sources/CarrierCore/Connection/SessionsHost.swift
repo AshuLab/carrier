@@ -178,6 +178,9 @@ public protocol SessionsHost {
     /// The folders inside `path` on the host (absolute or `~`), sorted, with the folder as the host resolved it and its parent; refused in words for a path that is relative,
     /// missing, not a folder or unreadable.
     func listDirectory(_ path: String) async throws -> DirectoryListing
+    /// One element each time the host says something under the session's folder changed (or its turn ended), for as long as the stream is iterated; the caller reads again what it shows. The host is told on the kept
+    /// connection and no session is kept awake for it. nil for a host that cannot be asked now or does not push: the caller then reads only when the person acts.
+    func fileNotices(_ id: String) async -> AsyncStream<Void>?
     /// The folder a session works in, for the file explorer: live or closed, without waking its agent. Refused in words for a folder that is gone.
     func sessionRoot(_ id: String) async throws -> SessionRoot
     /// The entries of a folder of the session, `path` relative to its folder ('' is the folder); `generated` brings the generated folders too. Refused in words for a path that leaves it.

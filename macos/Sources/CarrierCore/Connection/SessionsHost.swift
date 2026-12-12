@@ -184,6 +184,8 @@ public protocol SessionsHost {
     func sessionFolder(_ id: String, path: String, generated: Bool) async throws -> SessionFolder
     /// What differs from the folder before the session's first message; refused in words when that is not tracked.
     func sessionChanges(_ id: String) async throws -> SessionChanges
+    /// A file of the session's folder, or why it is not drawn; `secret` says the person asked for a probable secret, which sends no content otherwise.
+    func sessionFile(_ id: String, path: String, secret: Bool) async throws -> SessionFile
     /// Sends a file of this Mac to the host, which keeps it until the message that names it is sent, and answers its id and the path on the host to name it by; refused in words for a file the host will not keep
     /// (too big, too many at once, no room). `progress` is told the bytes the host has so far. The host drops what it has of an upload that is cancelled or whose connection goes.
     func uploadAttachment(_ file: URL, progress: @escaping @Sendable (Int64) -> Void) async throws -> HostAttachment

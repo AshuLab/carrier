@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, expect, test } from 'vitest';
-import { GENERATED_FOLDERS, MAX_ENTRIES, sessionFolder, sessionRoot } from './explorer.ts';
+import { GENERATED_FOLDERS, MAX_ENTRIES, MAX_IMAGE_BYTES, MAX_TEXT_BYTES, sessionFile, sessionFolder, sessionRoot } from './explorer.ts';
 import { realGit } from './git.ts';
 
 let dir: string;
@@ -126,6 +126,95 @@ test('no hook of the repository runs on a read', async () => {
   expect(() => readFileSync(ran)).toThrow();
 });
 
+const read = (path: string, secret?: boolean) => sessionFile(folder, path, secret);
+
+test('a text file is read whole with a digest of its content, a script too, and past the cap it is cut between characters', async () => {
+  file('a.ts', 'const a = 1\n');
+  file('run.sh', '#!/bin/sh\n');
+  chmodSync(join(folder, 'run.sh'), 0o755);
+  const first = await read('a.ts');
+  expect(first).toEqual({ state: 'text', text: 'const a = 1\n', cut: false, rev: expect.stringMatching(/^[0-9a-f]{64}$/) });
+  file('a.ts', 'const a = 2\n');
+  expect((await read('a.ts') as { rev: string }).rev).not.toBe((first as { rev: string }).rev);
+  expect(await read('run.sh')).toMatchObject({ state: 'text', text: '#!/bin/sh\n' });
+  file('exact', 'x'.repeat(MAX_TEXT_BYTES));
+  expect(await read('exact')).toMatchObject({ state: 'text', cut: false });
+  // the cap falls in the middle of the two bytes of the last character
+  file('big', `${'x'.repeat(MAX_TEXT_BYTES - 1)}é and more`);
+  const big = await read('big') as { text: string; cut: boolean };
+  expect(big.cut).toBe(true);
+  expect(big.text).toBe('x'.repeat(MAX_TEXT_BYTES - 1));
+});
+
+test('what is not drawn says why: binary, image, app or installer, empty, missing, and a link that leads out', async () => {
+  file('blob', 'a\0b');
+  file('logo.PNG', 'not really');
+  file('huge.jpg', 'x'.repeat(MAX_IMAGE_BYTES + 1));
+  file('setup.pkg');
+  file('Tool.app/Contents/Info.plist');
+  file('empty', '');
+  writeFileSync(join(dir, 'outside'), 'private');
+  symlinkSync('../outside', join(folder, 'away'));
+  symlinkSync('nowhere', join(folder, 'broken'));
+  execFileSync('mkfifo', [join(folder, 'pipe')]);
+  expect(await read('blob')).toEqual({ state: 'binary', size: 3 });
+  expect(await read('logo.PNG')).toEqual({ state: 'binary', size: 10 });
+  expect(await read('huge.jpg')).toEqual({ state: 'tooLarge', size: MAX_IMAGE_BYTES + 1 });
+  expect(await read('setup.pkg')).toEqual({ state: 'app', size: 1 });
+  expect(await read('Tool.app')).toEqual({ state: 'app' });
+  expect(await read('empty')).toEqual({ state: 'empty', size: 0 });
+  expect(await read('away')).toEqual({ state: 'outside' });
+  for (const path of ['gone', 'gone/deeper', 'blob/deeper', 'broken', 'pipe', 'Tool.app/Contents', '']) expect(await read(path), path).toEqual({ state: 'missing' });
+  file('locked');
+  chmodSync(join(folder, 'locked'), 0);
+  expect(await code(read('locked'))).toBe('files.unreadable');
+  rmSync(folder, { recursive: true, force: true });
+  expect(await read('a')).toEqual({ state: 'missing' });
+});
+
+test('a file read refuses what a folder read refuses', async () => {
+  git('init', '-q');
+  symlinkSync('.git/HEAD', join(folder, 'head'));
+  expect(await code(read(join(folder, 'head')))).toBe('files.absolute');
+  expect(await code(read('../outside'))).toBe('files.climbs');
+  for (const path of ['.git/config', '.GIT/config', 'head']) expect(await code(read(path)), path).toBe('files.git');
+});
+
+test('a probable secret sends nothing until it is asked for, by the name asked or the name it resolves to', async () => {
+  // a line break in the name does not get a file out of the rule
+  for (const name of ['.env', '.ENV.local', 'server.pem', 'a.key', 'b.p12', 'id_rsa', 'id_ed25519', 'sub/.env.production', 'a\nb.pem', '.env.a\nb']) {
+    file(name, 'TOKEN=1');
+    expect(await read(name), name).toEqual({ state: 'secret', size: 7 });
+    expect(await read(name, true), name).toMatchObject({ state: 'text', text: 'TOKEN=1' });
+  }
+  // the name asked is a secret's and what it leads to is not, and the other way round
+  file('plain', 'TOKEN=2');
+  symlinkSync('plain', join(folder, 'x.pem'));
+  symlinkSync('.env', join(folder, 'innocent'));
+  expect(await read('x.pem')).toMatchObject({ state: 'secret' });
+  expect(await read('innocent')).toMatchObject({ state: 'secret' });
+  expect(await read('./.env/.')).toMatchObject({ state: 'secret' });
+  for (const name of ['id_rsa.pub', 'env', 'keys.ts']) {
+    file(name);
+    expect(await read(name), name).toMatchObject({ state: 'text' });
+  }
+});
+
+test('no filter, textconv or fsmonitor of the repository runs on a file read, and what is on disk is what is read', async () => {
+  git('init', '-q');
+  const ran = join(dir, 'ran');
+  const hook = join(dir, 'hook.sh');
+  writeFileSync(hook, `#!/bin/sh\ntouch '${ran}'\ncat\n`);
+  chmodSync(hook, 0o755);
+  file('.gitattributes', '*.txt filter=spy diff=spy\n');
+  file('a.txt', 'as it is');
+  git('add', '.');
+  for (const [key, value] of [['core.fsmonitor', hook], ['filter.spy.clean', hook], ['filter.spy.smudge', hook], ['diff.spy.textconv', hook]]) git('config', key!, value!);
+  rmSync(ran, { force: true }); // `git add` ran the filter
+  expect(await read('a.txt')).toMatchObject({ text: 'as it is' });
+  expect(() => readFileSync(ran)).toThrow();
+});
+
 // the app's fixture server answers from this file, so its shapes are those of real replies
 test('the golden replies of the app have the fields of real ones', async () => {
   const golden = JSON.parse(readFileSync(fileURLToPath(new URL('../../macos/Tests/Fixtures/chat-explorer.json', import.meta.url)), 'utf8'));
@@ -138,5 +227,16 @@ test('the golden replies of the app have the fields of real ones', async () => {
     if (listing.entries === undefined) continue;
     expect(Object.keys(listing).sort()).toEqual(Object.keys(read).sort());
     for (const entry of listing.entries) expect(Object.keys(entry).filter((key) => keys.has(key) === false)).toEqual([]);
+  }
+  file('empty', '');
+  file('.env');
+  const replies = await Promise.all(['src/a', 'empty', '.env', 'gone'].map((path) => sessionFile(folder, path)));
+  const fields = new Map<string, string[]>(replies.map((reply) => [reply.state, Object.keys(reply).sort()]));
+  for (const [path, reply] of Object.entries<any>(golden.files)) {
+    if (reply.state === undefined) continue;
+    // a state that is not `text`, `missing` or `outside` says its size, as `secret` and `empty` do
+    expect(Object.keys(reply.shown ?? {}).sort(), path).toEqual(reply.shown === undefined ? [] : fields.get('text'));
+    const { shown: _, ...content } = reply;
+    expect(Object.keys(content).sort(), path).toEqual(fields.get(reply.state) ?? (reply.state === 'outside' ? fields.get('missing') : fields.get('empty')));
   }
 });

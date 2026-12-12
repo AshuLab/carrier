@@ -13,6 +13,10 @@ struct PiecesGalleryRows: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Tokens.Space.s22) {
+            GalleryEntry("CodeView") {
+                GalleryState(.normal) { CodeView(lines: PiecesGalleryData.codeLines, monospace: MonospaceSettings()).frame(width: 340, height: 130) }
+                GalleryState(.long) { CodeView(lines: PiecesGalleryData.codeLinesLong, monospace: MonospaceSettings(wrapLongLines: false)).frame(width: 340, height: 140) }
+            }
             GalleryEntry("FileTree") {
                 GalleryState(.normal) { tree(PiecesGalleryData.fileTree) }
                 GalleryState(.selected) { tree(PiecesGalleryData.fileTree, selected: "src/index.ts") }

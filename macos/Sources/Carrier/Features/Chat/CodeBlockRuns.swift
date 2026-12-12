@@ -2,21 +2,6 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-extension CodeBlockView.Role {
-    init(_ kind: CodeTokenKind) {
-        switch kind {
-        case .plain: self = .plain
-        case .prompt: self = .prompt
-        case .keyword: self = .keyword
-        case .string: self = .string
-        case .number: self = .number
-        case .comment: self = .comment
-        case .function: self = .function
-        case .type: self = .type
-        }
-    }
-}
-
 extension CodeBlockView.DiffLine {
     init(_ kind: DiffLineKind) {
         switch kind {

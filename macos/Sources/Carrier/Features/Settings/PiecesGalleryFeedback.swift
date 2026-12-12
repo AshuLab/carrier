@@ -19,6 +19,7 @@ struct PiecesGalleryFeedback: View {
             }
             GalleryEntry("EmptyStateView", "EmptyStateActionStyle") {
                 GalleryState(.empty) { EmptyStateView(icon: .archive, title: sample(.title), line: sample(.detail)).frame(width: 320, height: 210) }
+                GalleryState(.withDetail) { EmptyStateView(icon: .lock, title: sample(.title), line: sample(.detail), action: (sample(.action), {}), other: (sample(.cancel), {})).frame(width: 320, height: 250) }
                 GalleryState(.withActions) {
                     EmptyStateView(icon: .archive, title: sample(.title), line: sample(.detail), action: (sample(.action), {}), actionStyle: .secondary).frame(width: 320, height: 250)
                 }

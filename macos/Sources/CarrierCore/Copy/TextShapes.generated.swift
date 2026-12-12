@@ -96,6 +96,7 @@ files.climbs||=
 files.git||=
 files.notTracked||=
 files.outside||=
+files.unreadable||=
 folder.insideCarrier||=folder:s
 folder.linkedWorktree||=
 folder.missing||=

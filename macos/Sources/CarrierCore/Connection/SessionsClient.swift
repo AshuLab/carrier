@@ -55,7 +55,7 @@ public struct SessionsClient: SessionsHost {
     /// Reads the list now and not at the end of the wait; with `archived`, the archived list too (after an archive, a restore or a delete).
     public func refreshSessions(archived: Bool) { link.refresh(archived: archived) }
 
-    private var link: SessionsLink { links(address()) }
+    var link: SessionsLink { links(address()) }
 
     public func open(plan: SessionPlan) async throws -> String {
         let fields = ",\"plan\":" + plan.wire
@@ -186,23 +186,6 @@ public struct SessionsClient: SessionsHost {
         // the host's own limit (src/sessions/server.ts): 1 to 4096 characters
         if path.isEmpty || path.count > 4096 { throw ControlError.remote(.folderUnusable) }
         return try await link.read("listDirectory", fields: ",\"path\":\(jsonString(path))", timeout: 10)
-    }
-
-    /// The host runs git in the folder, so the wait for these two is longer than the 5 seconds of the other requests.
-    public func sessionRoot(_ id: String) async throws -> SessionRoot {
-        try await link.read("sessionRoot", fields: ",\"sessionId\":\(jsonString(id))", timeout: 10)
-    }
-
-    public func sessionFolder(_ id: String, path: String, generated: Bool) async throws -> SessionFolder {
-        // the host's own limit (src/sessions/server.ts): at most 4096 characters
-        if path.utf16.count > 4096 { throw ControlError.remote(.folderUnusable) }
-        let fields = ",\"sessionId\":\(jsonString(id)),\"path\":\(jsonString(path))" + (generated ? ",\"generated\":true" : "")
-        return try await link.read("sessionFolder", fields: fields, timeout: 10)
-    }
-
-    /// git reads every file that moved since it last looked, which in a big repository takes a while.
-    public func sessionChanges(_ id: String) async throws -> SessionChanges {
-        try await link.read("sessionChanges", fields: ",\"sessionId\":\(jsonString(id))", timeout: 30)
     }
 
     /// The version the host's hello said, if it said one.

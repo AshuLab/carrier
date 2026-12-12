@@ -346,9 +346,9 @@ Use for: a refused send, or a failed turn in an agent's transcript, as a `Notice
 
 ### EmptyStateView
 Kind: Feedback · File: `macos/Sources/CarrierUI/Feedback/EmptyStateView.swift` · Web: `<EmptyState>`
-Takes: `icon`, `title`, `line`, `action` (title and closure), `actionIcon`, `actionStyle` (secondary or accent glass), `compact` (a smaller tile and less room, sized by its content: for a card of a list), `tint` (the symbol's colour; red for a problem).
-States: empty; with an action; with an accent glass action and icon; compact; compact in red.
-Use for: nothing to show: icon, title and a line, centred. Not for: a list that is loading (that is `LoadingStateView`).
+Takes: `icon`, `title`, `line`, `action` (title and closure), `other` (a second way out, beside the action or under it when the two do not fit), `actionIcon`, `actionStyle` (secondary or accent glass), `compact` (a smaller tile and less room, sized by its content: for a card of a list), `tint` (the symbol's colour; red for a problem).
+States: empty; with two ways out; with an action; with an accent glass action and icon; compact; compact in red.
+Use for: nothing to show: icon, title and a line, centred, and a file the explorer does not draw (a probable secret, an app, a binary, too large, empty, gone or leading out), with Show anyway or Open with the system's app and Show in Finder as its two ways out. Not for: a list that is loading (that is `LoadingStateView`).
 
 ### SkeletonRow
 Kind: Feedback · File: `macos/Sources/CarrierUI/Feedback/SkeletonRow.swift` · Web: none (`SkeletonBar` is its bar)
@@ -427,6 +427,12 @@ Kind: Fields · File: `macos/Sources/CarrierUI/Fields/SidebarSearch.swift` · We
 Takes: `icon`, `title`, `line`, `clear`.
 States: no results.
 Use for: what a section's list says when a search matches nothing, with a button that empties the field. Not for: a list that is empty.
+
+### CodeView
+Kind: Rows · File: `macos/Sources/CarrierUI/Rows/CodeView.swift` · Web: `<CodeView>`
+Takes: `lines` (`CodeLine`: its number, its tokens and its width, from `codeLines`), `monospace` (the monospace settings: font, line height, wrap).
+States: normal (numbers, the app's code colours, a line that wraps); a long line (scrolls sideways when the settings say not to wrap; a line over 2,000 characters goes on in rows with no number).
+Use for: the text of a file beside its tree, a row at a time so only what is on screen is laid out; the numbers are not read by VoiceOver and a selection stays within its line. Not for: a block of an agent's message (that is `CodeBlockView`) or a line of output (that is `MonoLines`).
 
 ### FileTree
 Kind: Rows · File: `macos/Sources/CarrierUI/Rows/FileTree.swift` · Web: `<FileTree>` (`role="tree"`)

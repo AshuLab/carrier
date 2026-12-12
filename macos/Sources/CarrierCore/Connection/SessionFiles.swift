@@ -41,6 +41,23 @@ public struct SessionEntry: Decodable, Equatable, Sendable {
     public var opens: Bool { kind == .folder || folder == true }
 }
 
+/// The reply of `sessionFile`: a file's text, or why it is not drawn.
+public struct SessionFile: Decodable, Equatable, Sendable {
+    public enum State: String, Decodable, Sendable { case text, secret, app, binary, tooLarge, empty, missing, outside }
+
+    public let state: State
+    /// Said with `text`: the content, whether it was cut and a digest of it.
+    public let text: String?
+    public let cut: Bool?
+    public let rev: String?
+    /// The bytes of a file that is not drawn, when it has them.
+    public let size: Int?
+
+    public init(state: State, text: String? = nil, cut: Bool? = nil, rev: String? = nil, size: Int? = nil) {
+        (self.state, self.text, self.cut, self.rev, self.size) = (state, text, cut, rev, size)
+    }
+}
+
 /// The reply of `sessionFolder`: the entries of one folder, folders first. `truncated` says there are more than the host answers, `hidden` how many generated folders are left out.
 public struct SessionFolder: Decodable, Equatable, Sendable {
     public let entries: [SessionEntry]

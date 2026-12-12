@@ -173,6 +173,7 @@ export const sessionsRequest = z.union([
   z.strictObject({ id, cmd: z.literal('sessionRoot'), sessionId }),
   z.strictObject({ id, cmd: z.literal('sessionFolder'), sessionId, path: relativePath, generated: z.boolean().optional() }),
   z.strictObject({ id, cmd: z.literal('sessionChanges'), sessionId }),
+  z.strictObject({ id, cmd: z.literal('sessionFile'), sessionId, path: relativePath, secret: z.boolean().optional() }),
   // the project icon request: the image of a project's icon, which the service keeps (written by `setProjectIconImage` above)
   z.strictObject({ id, cmd: z.literal('getProjectIconImage'), path: folderPath }),
   usageRequest,
@@ -303,6 +304,8 @@ export type ChatControls = {
   sessionFolder(args: Args<'sessionFolder'>): Promise<unknown>;
   /** `{ files, total, truncated }`: what differs from the folder before the first message, at most 2000 files (`snapshot.ts`); refused as `sessionRoot`, with `files.notTracked` or `files.changesFailed`. */
   sessionChanges(args: Args<'sessionChanges'>): Promise<unknown>;
+  /** A `FileContent`: a file's text or why it is not drawn (`explorer.ts`); refused with `files.absolute`, `files.climbs`, `files.git` or `files.unreadable`. */
+  sessionFile(args: Args<'sessionFile'>): Promise<unknown>;
   /** Live quotas per account and the history of what was used; a `providers.json` that does not match is refused in words. */
   usage(args: Args<'usage'>): Promise<unknown>;
   /** Sets or clears the price of a model; refused in words for a price that cannot be saved. */
@@ -458,6 +461,8 @@ async function run(request: Exclude<Request, { cmd: 'stop' | 'subscribe' }>, con
       return controls.sessionFolder({ sessionId: request.sessionId, path: request.path, generated: request.generated });
     case 'sessionChanges':
       return controls.sessionChanges({ sessionId: request.sessionId });
+    case 'sessionFile':
+      return controls.sessionFile({ sessionId: request.sessionId, path: request.path, secret: request.secret });
     case 'beginAttachment':
       return uploads.begin({ name: request.name, size: request.size });
     case 'putAttachmentChunk':

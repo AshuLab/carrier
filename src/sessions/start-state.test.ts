@@ -229,6 +229,8 @@ test('a plan takes it before the first message reaches the agent', async () => {
   const { session } = await s.sessions.openPlan({ plan: { agent: 'claude', workspace: { kind: 'folder', folder: work }, text: 'build it' } });
   await vi.waitFor(() => expect(atSend).toEqual([`refs/carrier/snapshots/${session.id}/start`]));
   s.claude.conversations.at(-1)!.emit({ kind: 'turn_end', outcome: 'ok' });
+  // the turn's own snapshot is taken beside the test: wait for it, or the folder goes while git still writes in it
+  await vi.waitFor(() => expect(refs()).toHaveLength(2));
   file('a', 'two\n');
   expect(await s.changes(session.id)).toEqual([['M', 'a', 1, 1]]);
 });

@@ -1,6 +1,6 @@
 import Foundation
 
-// What the fixture host answers for the file explorer (`sessionRoot`, `sessionFolder`): `chat-explorer.json`, one made-up tree for every session, and for a few sessions the
+// What the fixture host answers for the file explorer (`sessionRoot`, `sessionFolder`, `sessionFile`): `chat-explorer.json`, one made-up tree for every session, and for a few sessions the
 // state their entry names (macos/README.md lists them), so each state of the panel can be looked at.
 
 extension FixtureServer {
@@ -10,6 +10,7 @@ extension FixtureServer {
         "folder.unreadable": "That folder cannot be read",
         "files.outside": "That link leads out of the session's folder and is not followed",
         "files.changesFailed": "What changed could not be read",
+        "files.unreadable": "That file cannot be read",
         "app.sessionsService.notAnswering": "The sessions service is not answering",
     ]
 
@@ -30,6 +31,15 @@ extension FixtureServer {
             return explorerNoAnswer(id, changes) ?? Self.answer(id, changes)
         }
         let path = request["path"] as? String ?? ""
+        if request["cmd"] as? String == "sessionFile" {
+            // a file with no entry of its own is the sample text
+            let files = chatExplorer["files"] as? [String: [String: Any]] ?? [:]
+            var content = files[path] ?? files["*"] ?? [:]
+            if let unanswered = explorerNoAnswer(id, content) { return unanswered }
+            if request["secret"] as? Bool == true, let shown = content["shown"] as? [String: Any] { content = shown }
+            content["shown"] = nil
+            return Self.answer(id, content)
+        }
         let generated = request["generated"] as? Bool ?? false
         let left = chatExplorer["generated"] as? [String: Any] ?? [:]
         switch own["state"] as? String {

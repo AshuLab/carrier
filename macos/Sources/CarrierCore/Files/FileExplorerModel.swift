@@ -42,6 +42,9 @@ import Observation
     public var width: Double? { didSet { remember() } }
     /// The panel fills the detail, over the conversation. Not remembered: it is how the person looks at it now.
     public var isFilled = false
+    /// The lines selected in the open file, which go with the file (`FileExplorerModel+Selection.swift`), and the conversation of this session, whose box takes what is attached.
+    public internal(set) var selection: LineSelection?
+    @ObservationIgnored public weak var message: ConversationModel?
     /// The names the conversation holds that this session's host has.
     @ObservationIgnored public let links: FileLinks
 
@@ -206,6 +209,7 @@ import Observation
     }
 
     public func closeFile() {
+        selection = nil
         (openFile, file, lines, fileProblem, secretAsked, focus, tab, diff) = (nil, nil, [], nil, false, nil, nil, FileDiffState())
         (image, previewsFolder, folderGone, showsSource, fileChanged) = (nil, false, false, false, false)
     }

@@ -3,16 +3,27 @@ import SwiftUI
 
 /// A tree of files and folders as a list of rows, with the keyboard of a tree (the keys are told, the owner answers with the rows and the selection) and, for VoiceOver,
 /// each row's kind, state and level. The chosen row is filled, in the accent and with a ring while the tree has the keyboard.
+/// With `menu`, a row has a context menu: the owner says, when it opens, the groups of actions the row offers (a divider between groups).
 public struct FileTree: View {
+    /// One line of a row's menu.
+    public struct Action: Identifiable {
+        public let title: String
+        public let run: () -> Void
+        public var id: String { title }
+
+        public init(_ title: String, run: @escaping () -> Void) { (self.title, self.run) = (title, run) }
+    }
+
     let rows: [FileTreeRow]
     let selected: String?
+    let menu: ((FileTreeRow) -> [[Action]])?
     /// A click: the row is chosen, and a folder opened or closed.
     let click: (FileTreeRow) -> Void
     let press: (FileTreeKey) -> Void
     @FocusState private var focused: Bool
 
-    public init(rows: [FileTreeRow], selected: String?, click: @escaping (FileTreeRow) -> Void, press: @escaping (FileTreeKey) -> Void) {
-        (self.rows, self.selected, self.click, self.press) = (rows, selected, click, press)
+    public init(rows: [FileTreeRow], selected: String?, menu: ((FileTreeRow) -> [[Action]])? = nil, click: @escaping (FileTreeRow) -> Void, press: @escaping (FileTreeKey) -> Void) {
+        (self.rows, self.selected, self.menu, self.click, self.press) = (rows, selected, menu, click, press)
     }
 
     private static let keys: [KeyEquivalent: FileTreeKey] = [
@@ -24,7 +35,7 @@ public struct FileTree: View {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: Tokens.Space.s1) {
                     ForEach(rows) { row in
-                        FileTreeLine(row: row, selected: row.selectable && row.path == selected, focused: focused) {
+                        FileTreeLine(row: row, selected: row.selectable && row.path == selected, focused: focused, menu: menu) {
                             focused = true
                             click(row)
                         }
@@ -57,6 +68,7 @@ private struct FileTreeLine: View {
     let row: FileTreeRow
     let selected: Bool
     let focused: Bool
+    let menu: ((FileTreeRow) -> [[FileTree.Action]])?
     let click: () -> Void
     @State private var hovered = false
 
@@ -115,6 +127,14 @@ private struct FileTreeLine: View {
         .accessibilityLabel(row.name)
         .accessibilityValue(spoken)
         .accessibilityAddTraits(selected ? .isSelected : [])
+        // asked when the menu opens: what a row offers may look at the disk
+        .contextMenu {
+            let actions = menu?(row) ?? []
+            ForEach(actions.indices, id: \.self) { group in
+                if group > 0 { Divider() }
+                ForEach(actions[group]) { action in Button(action.title, action: action.run) }
+            }
+        }
     }
 
     private var fill: Color {

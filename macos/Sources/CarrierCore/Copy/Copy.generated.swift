@@ -208,6 +208,46 @@ public enum Copy {
         String(localized: "explorerImageCaption \(width) \(height) \(size)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func explorerLineAttach(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "explorerLineAttach", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func explorerLineAttached(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "explorerLineAttached", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func explorerLineClear(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "explorerLineClear", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func explorerLineCopy(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "explorerLineCopy", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func explorerLineExtend(number: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "explorerLineExtend \(number)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func explorerLineSelect(number: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "explorerLineSelect \(number)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func explorerLinesCopied(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "explorerLinesCopied \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func explorerLinesMany(count: Int, first: Int, last: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "explorerLinesMany \(count) \(first) \(last)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func explorerLinesOne(line: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "explorerLinesOne \(line)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func explorerLinesSelected(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "explorerLinesSelected", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func explorerListFile(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "explorerListFile", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -238,6 +278,14 @@ public enum Copy {
 
     public static func explorerLoadingTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "explorerLoadingTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func explorerMenuAttach(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "explorerMenuAttach", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func explorerMenuCopyPath(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "explorerMenuCopyPath", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func explorerMissingLine(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -286,6 +334,10 @@ public enum Copy {
 
     public static func explorerPath(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "explorerPath", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func explorerPathCopied(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "explorerPathCopied", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func explorerPathHidden(bundle: Bundle? = nil, locale: Locale = .current) -> String {

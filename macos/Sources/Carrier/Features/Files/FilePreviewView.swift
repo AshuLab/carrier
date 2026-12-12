@@ -10,6 +10,8 @@ struct FilePreviewView: View {
     let path: String
     /// The preview has the panel to itself, and its button goes back to the tree.
     let narrow: Bool
+    /// Says a word for a moment: that the lines were attached or copied.
+    let say: (String) -> Void
 
     private var name: String { (path as NSString).lastPathComponent }
 
@@ -69,9 +71,14 @@ struct FilePreviewView: View {
                 if isMarkdownFile(path), model.showsSource == false {
                     MarkdownFileView(text: file.text ?? "").id(path)
                 } else {
-                    CodeView(lines: model.lines, monospace: MonospaceStyle.shared.settings, focus: model.focus).accessibilityLabel(name)
-                        // another file starts at its top
-                        .id(path)
+                    CodeView(
+                        lines: model.lines, monospace: MonospaceStyle.shared.settings, focus: model.focus, selection: model.selectedLines,
+                        select: { model.selectLine($0, extending: $1) }, move: { model.moveSelection($0, extending: $1) }, clear: { model.clearSelection() }, confirm: attachLines
+                    )
+                    .accessibilityLabel(name)
+                    .overlay(alignment: .bottom) { selectionBar }
+                    // another file starts at its top
+                    .id(path)
                 }
             }
         } else if let file = model.file, file.state == .image, let image = model.image {

@@ -4,9 +4,9 @@ import Foundation
 // its pieces for colouring, the lines of a diff, what Copy takes of a shell session. ponytail: a scanner of comments, strings, numbers and
 // words against a keyword list per language, not a grammar; template strings nested in templates, heredocs and the like colour as plain text.
 
-public enum CodeTokenKind: Equatable { case plain, keyword, string, number, comment, function, type, prompt }
+public enum CodeTokenKind: Equatable, Sendable { case plain, keyword, string, number, comment, function, type, prompt }
 
-public struct CodeToken: Equatable {
+public struct CodeToken: Equatable, Sendable {
     public let text: String
     public let kind: CodeTokenKind
 

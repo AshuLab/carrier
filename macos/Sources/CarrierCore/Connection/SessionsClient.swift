@@ -200,6 +200,13 @@ public struct SessionsClient: SessionsHost {
         return try await link.read("sessionFolder", fields: fields, timeout: 10)
     }
 
+    public func sessionFile(_ id: String, path: String, secret: Bool) async throws -> SessionFile {
+        // the host's own limit, as `sessionFolder`'s
+        if path.utf16.count > 4096 { throw ControlError.remote(.folderUnusable) }
+        let fields = ",\"sessionId\":\(jsonString(id)),\"path\":\(jsonString(path))" + (secret ? ",\"secret\":true" : "")
+        return try await link.read("sessionFile", fields: fields, timeout: 10)
+    }
+
     /// The version the host's hello said, if it said one.
     public func hostVersion() async throws -> String? { try await link.hostVersion() }
 

@@ -1,0 +1,74 @@
+import AppKit
+import CarrierCore
+import CarrierUI
+import SwiftUI
+
+/// The preview of the file picked in the tree: its text with line numbers and colours, or why it is not drawn and what can be done (docs/macos/files.md).
+struct FilePreviewView: View {
+    let model: FileExplorerModel
+    let path: String
+    /// The preview has the panel to itself, and its button goes back to the tree.
+    let narrow: Bool
+
+    private var name: String { (path as NSString).lastPathComponent }
+
+    var body: some View {
+        VStack(spacing: Tokens.Space.none) {
+            header
+            SettingsDivider()
+            content.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        }
+    }
+
+    private var header: some View {
+        HStack(spacing: Tokens.Space.s8) {
+            if narrow { IconButton(icon: .chevronLeft, name: Copy.explorerBackToTree()) { model.closeFile() } }
+            FileIconView(path: path, size: 16).frame(width: 16).accessibilityHidden(true)
+            Text(name).scaledFont(12, weight: .medium).lineLimit(1).truncationMode(.middle)
+                .tooltip(path).accessibilityAddTraits(.isHeader)
+            Spacer(minLength: Tokens.Space.none)
+            if narrow == false { IconButton(icon: .close, name: Copy.explorerCloseFile()) { model.closeFile() } }
+        }
+        .padding(.horizontal, Tokens.Space.s10)
+        .frame(minHeight: 36)
+    }
+
+    @ViewBuilder private var content: some View {
+        if let file = model.file, file.state == .text {
+            VStack(spacing: Tokens.Space.none) {
+                if let problem = model.fileProblem { FilesProblemView(problem: problem, file: true) }
+                if file.cut == true { SectionNotice(icon: .info, text: Copy.explorerFileCut(), buttons: [], compact: true).padding(Tokens.Space.s10) }
+                CodeView(lines: model.lines, monospace: MonospaceStyle.shared.settings).accessibilityLabel(name)
+                    // another file starts at its top
+                    .id(path)
+            }
+        } else if let problem = model.fileProblem {
+            // alone, never beside an empty state
+            FilesProblemView(problem: problem, file: true)
+        } else if let file = model.file {
+            withheld(file)
+        } else {
+            LoadingStateView(title: Copy.explorerFileLoadingTitle(), line: Copy.explorerFileLoadingLine())
+        }
+    }
+
+    private func withheld(_ file: SessionFile) -> some View {
+        let ways = model.waysOut
+        let finder = ways.finder.map { url in (title: Copy.chatShowInFinder(), run: { NSWorkspace.shared.activateFileViewerSelecting([url]) }) }
+        // asked again as it is pressed: the file may not be what it was when the button was drawn
+        let open = ways.open.map { url in (title: Copy.explorerOpenWithSystem(), run: { if fileClick(url, command: true) == .open { NSWorkspace.shared.open(url) } }) }
+        let show = (title: Copy.explorerSecretShow(), run: { _ = Task { await model.showSecret() } })
+        let (icon, title, line): (AppIcon, String, String) = switch file.state {
+        case .secret: (.lock, Copy.explorerSecretTitle(), Copy.explorerSecretLine(name: name))
+        case .app: (.package, Copy.explorerAppTitle(), Copy.explorerAppLine())
+        case .tooLarge: (.fileText, Copy.explorerTooLargeTitle(), Copy.explorerTooLargeLine(size: Int64(file.size ?? 0).formatted(.byteCount(style: .file))))
+        case .empty: (.fileText, Copy.explorerFileEmptyTitle(), Copy.explorerFileEmptyLine(name: name))
+        case .missing: (.folderQuestion, Copy.explorerMissingTitle(), Copy.explorerMissingLine())
+        case .outside: (.externalLink, Copy.explorerOutsideTitle(), Copy.explorerOutsideLine())
+        case .binary, .text: (.fileText, Copy.explorerBinaryTitle(), Copy.explorerBinaryLine())
+        }
+        let first = file.state == .secret ? show : open ?? finder
+        let second = file.state == .secret || open != nil ? finder : nil
+        return EmptyStateView(icon: icon, title: title, line: line, action: first, other: second)
+    }
+}

@@ -112,6 +112,112 @@ private func words(_ problem: FilesProblem?) -> String {
     #expect(files.content == .tree && files.problem == .hostDown)
 }
 
+@MainActor @Test func aFilePickedInTheTreeOpensAsRowsAndStaysAsTheHostStops() async throws {
+    let server = try FixtureServer(fixtures: fixtures)
+    defer { server.stop() }
+    let client = SessionsClient(socketPath: { server.sessionsSocketPath })
+    // gone on demand: a stopped fixture can still answer on the connection it had
+    var down = false
+    let files = FileExplorerModel(hosts: { _ in down ? nil : client }, key: SessionKey(host: ServerChoice.thisMacID, id: tree))
+    await files.load()
+
+    await files.pick(try #require(files.rows.first { $0.name == "package.json" }))
+    #expect(files.openFile == "package.json" && files.selected == "package.json")
+    #expect(files.file?.state == .text && files.lines.first?.number == 1 && files.fileProblem == nil)
+    #expect(files.waysOut == FileWaysOut())
+
+    // Return does what a click does
+    files.selected = "README.md"
+    await files.press(.activate)
+    #expect(files.openFile == "README.md" && files.lines.first?.tokens.first?.text == "# carrier")
+
+    down = true
+    await files.open("README.md")
+    #expect(files.file?.state == .text && files.lines.isEmpty == false && files.fileProblem == .hostDown)
+    await files.open("package.json")
+    #expect(files.file == nil && files.lines.isEmpty && files.fileProblem == .hostDown)
+    files.closeFile()
+    #expect(files.openFile == nil && files.fileProblem == nil)
+}
+
+@MainActor @Test func eachStateOfAFileIsToldApartAndASecretComesOnlyWhenAsked() async throws {
+    let server = try FixtureServer(fixtures: fixtures)
+    defer { server.stop() }
+    let files = explorer(of: server)
+    await files.load()
+
+    let states: [(String, SessionFile.State)] = [
+        (".env.local", .secret), ("setup.pkg", .app), ("backup.bin", .binary), ("docs/logo.png", .binary), ("wallpaper.png", .tooLarge), ("empty.txt", .empty), ("gone.md", .missing), ("escape", .outside),
+    ]
+    for (path, state) in states {
+        await files.open(path)
+        #expect(files.file?.state == state && files.lines.isEmpty && files.fileProblem == nil, "\(path)")
+    }
+    await files.open("server.log")
+    #expect(files.file?.cut == true && files.lines.count == 3)
+
+    await files.open(".env.local")
+    #expect(files.file?.text == nil && files.waysOut.finder?.path == "/Users/dev/carrier/.env.local" && files.waysOut.open == nil)
+    await files.showSecret()
+    #expect(files.file?.state == .text && files.lines.isEmpty == false)
+    // a read again keeps showing it; another file, and back, asks again
+    await files.load()
+    #expect(files.file?.state == .text)
+    await files.open("README.md")
+    await files.open(".env.local")
+    #expect(files.file?.state == .secret)
+
+    await files.open("locked.txt")
+    guard case .failed = files.fileProblem else { throw FixtureError.unreadable("\(String(describing: files.fileProblem))") }
+    #expect(files.file == nil)
+}
+
+@MainActor @Test func anAppBundleOpensAsAFolderAndSaysInThePreviewThatItIsAnApp() async throws {
+    let server = try FixtureServer(fixtures: fixtures)
+    defer { server.stop() }
+    let files = explorer(of: server)
+    await files.load()
+    await files.pick(FileTreeRow(path: "setup.pkg", depth: 0, kind: .folder(open: false)))
+    #expect(files.expanded == [] && files.openFile == "setup.pkg" && files.file?.state == .app)
+}
+
+@Test func aTextIsSplitIntoNumberedRowsWithItsColours() {
+    let lines = codeLines("let a = 1\r\n// b\r\n\n/* c\nd */\n", path: "src/a.swift")
+    #expect(lines.map(\.number) == [1, 2, 3, 4, 5] && lines.map(\.id) == [0, 1, 2, 3, 4])
+    #expect(lines[0].tokens.first == CodeToken(text: "let", kind: .keyword))
+    #expect(lines[1].tokens == [CodeToken(text: "// b", kind: .comment)] && lines[2].tokens.isEmpty)
+    // a comment over two lines colours both
+    #expect(lines[3].tokens == [CodeToken(text: "/* c", kind: .comment)] && lines[4].tokens == [CodeToken(text: "d */", kind: .comment)])
+    #expect(codeLines("let a", path: "notes").first?.tokens == [CodeToken(text: "let a", kind: .plain)])
+    // a line too long for one row goes on in rows with no number
+    let long = codeLines("abcdefg\n\th", path: "a.txt", width: 3)
+    #expect(long.map(\.number) == [1, nil, nil, 2])
+    #expect(long.map { $0.tokens.map(\.text).joined() } == ["abc", "def", "g", "\th"] && long[3].columns == 5)
+}
+
+@Test func theWaysOutOfAFileAreThisMacsAndOpenOnlyWhatAClickWouldOpen() throws {
+    let folder = FileManager.default.temporaryDirectory.appendingPathComponent("explorer-\(UUID().uuidString)")
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: folder) }
+    for name in ["shot.png", "tool.sh", "setup.pkg"] { try Data("x".utf8).write(to: folder.appendingPathComponent(name)) }
+    func ways(_ state: SessionFile.State, _ path: String, host: String = ServerChoice.thisMacID) -> (Bool, Bool) {
+        let out = fileWaysOut(state, path: path, root: folder.path, host: host)
+        return (out.finder != nil, out.open != nil)
+    }
+    #expect(ways(.binary, "shot.png") == (true, true) && ways(.tooLarge, "shot.png") == (true, true))
+    #expect(ways(.binary, "tool.sh") == (true, false) && ways(.binary, "setup.pkg") == (true, false))
+    for state in [SessionFile.State.secret, .app, .empty, .outside] { #expect(ways(state, "shot.png") == (true, false), "\(state)") }
+    for state in [SessionFile.State.text, .missing] { #expect(ways(state, "shot.png") == (false, false), "\(state)") }
+    #expect(ways(.binary, "shot.png", host: "remote") == (false, false))
+}
+
+@Test func theExplorerWidensForAFileAsFarAsTheConversationKeepsItsRoom() {
+    #expect(explorerWidth(detail: 1400, fileOpen: false) == 316)
+    #expect(explorerWidth(detail: 1400, fileOpen: true) == 720 && explorerIsNarrow(720) == false)
+    #expect(explorerWidth(detail: 940, fileOpen: true) == 500 && explorerIsNarrow(500))
+    #expect(explorerWidth(detail: 600, fileOpen: true) == 316)
+}
+
 @Test func everyFolderOfTheGoldenFileDecodes() throws {
     let data = try Data(contentsOf: testPaths().fixtures.appendingPathComponent("chat-explorer.json"))
     let golden = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
@@ -120,6 +226,10 @@ private func words(_ problem: FilesProblem?) -> String {
     }
     _ = try decode(SessionRoot.self, golden["root"])
     _ = try decode(SessionFolder.self, golden["generated"])
+    for (path, content) in try #require(golden["files"] as? [String: [String: Any]]) where content["state"] != nil {
+        #expect(throws: Never.self, "\(path)") { try decode(SessionFile.self, content) }
+        if let shown = content["shown"] { #expect(throws: Never.self, "\(path)") { try decode(SessionFile.self, shown) } }
+    }
     for (path, listing) in try #require(golden["folders"] as? [String: [String: Any]]) where listing["entries"] != nil {
         #expect(throws: Never.self, "\(path)") { try decode(SessionFolder.self, listing) }
     }

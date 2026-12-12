@@ -273,6 +273,24 @@ public struct CodeBlockView: View {
     }
 }
 
+extension CodeBlockView.Role {
+    public init(_ kind: CodeTokenKind) {
+        switch kind {
+        case .plain: self = .plain
+        case .prompt: self = .prompt
+        case .keyword: self = .keyword
+        case .string: self = .string
+        case .number: self = .number
+        case .comment: self = .comment
+        case .function: self = .function
+        case .type: self = .type
+        }
+    }
+
+    /// Its colour wherever code is drawn; nil for the text's own.
+    var color: Color? { CodeColors.color(self) }
+}
+
 /// The colours of the pieces of code: a palette for each look, readable on the block's tint.
 private enum CodeColors {
     static func color(_ role: CodeBlockView.Role) -> Color? {

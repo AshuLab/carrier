@@ -347,12 +347,16 @@ private func found(_ query: String, _ language: (bundle: Bundle, locale: Locale)
     #expect(englishIndex.contains { $0.page == .chat && $0.group == "Sessions" && $0.title == "Ask before deleting a session" && $0.rowID == "ask-before-deleting-a-session" })
     #expect(englishIndex.contains { $0.page == .sessions && $0.rowID == "ask-before-deleting-a-session" } == false)
     #expect(found("ask before deleting").first?.page == .chat && found("preguntar antes de eliminar", spanish).first?.page == .chat)
-    // what the app chooses about starting and stopping This Mac's server and the programs it runs are on the Server page; the identity Fleet reads GitHub as is on Identities and the Files of the Carrier folder on Behavior
-    for row in ["serverStartOnOpen", "startOnOpen", "confirmStop", "carrier", "node", "path", "lookAgain"] {
+    // what the app chooses about starting This Mac's server and the programs it runs are on the Server page (programs under the Programs sub-screen); Fleet's starting and stopping switches and Files are on Behavior, and the identity Fleet reads GitHub as is on Identities
+    for row in ["serverStartOnOpen", "programs", "carrier", "node", "git", "gh", "path"] {
         #expect(englishIndex.contains { $0.page == .server && $0.rowID == row }, Comment(rawValue: row))
         #expect(englishIndex.contains { ($0.page == .identities || $0.page == .behavior) && $0.rowID == row } == false, Comment(rawValue: row))
     }
+    for row in ["startOnOpen", "confirmStop"] {
+        #expect(englishIndex.contains { $0.page == .behavior && $0.rowID == row }, Comment(rawValue: row))
+        #expect(englishIndex.contains { $0.page == .server && $0.rowID == row } == false, Comment(rawValue: row))
+    }
     #expect(englishIndex.filter { $0.page == .identities && $0.groupID == "github-identity" }.map(\.rowID) == ["orchestratorProfile"])
     #expect(englishIndex.filter { $0.page == .behavior && $0.groupID == "files" }.map(\.rowID) == ["carrierFolder", "logs", "startLog"])
-    #expect(found("ask before stopping").first?.page == .server && found("look again").first?.page == .server)
+    #expect(found("ask before stopping").first?.page == .behavior && found("carrier").contains { $0.page == .server && $0.path == ["programs"] })
 }

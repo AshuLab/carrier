@@ -6,8 +6,10 @@ import SwiftUI
 /// One tool of step 3: its icon, its name and what is known of it, and its state at the right. A tool that is missing, too old or not signed in has under its words the command that fixes it
 /// in a field, with Copy and Open in Terminal; Node.js has also its download page first.
 struct OnboardingToolRowView: View {
+    var id: String?
     let row: OnboardingToolRow
     let first: Bool
+    @Environment(\.settingsForm) private var form
 
     private var detail: String { onboardingToolDetail(row) }
 
@@ -34,8 +36,10 @@ struct OnboardingToolRowView: View {
                 }
             }
         }
-        .padding(.vertical, Tokens.Space.s10).frame(minHeight: 46)
-        .overlay(alignment: .top) { if first == false { SettingsDivider() } }
+        .padding(.vertical, form ? Tokens.Space.none : Tokens.Space.s10)
+        .frame(minHeight: form ? 36 : 46)
+        .overlay(alignment: .top) { if form == false, first == false { SettingsDivider() } }
+        .settingsAnchored(id)
     }
 
     @ViewBuilder private var icon: some View {

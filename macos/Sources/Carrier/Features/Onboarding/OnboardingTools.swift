@@ -13,6 +13,7 @@ import Observation
     private(set) var isChecking = false
 
     @ObservationIgnored private let probes: OnboardingToolProbes
+    @ObservationIgnored private let includeAgents: Bool
     @ObservationIgnored private let log: (String) -> Void
     @ObservationIgnored private var facts = OnboardingToolFacts()
     /// The look that counts: one that is not the last has its answers dropped, since a newer one is on its way.
@@ -20,8 +21,12 @@ import Observation
     @ObservationIgnored private var look: Task<Void, Never>?
     @ObservationIgnored private var observer: NSObjectProtocol?
 
-    init(probes: OnboardingToolProbes = SystemOnboardingToolProbes(), log: @escaping (String) -> Void = { FileHandle.standardError.write(Data("carrier: \($0)\n".utf8)) }) {
+    init(
+        probes: OnboardingToolProbes = SystemOnboardingToolProbes(), includeAgents: Bool = true,
+        log: @escaping (String) -> Void = { FileHandle.standardError.write(Data("carrier: \($0)\n".utf8)) }
+    ) {
         self.probes = probes
+        self.includeAgents = includeAgents
         self.log = log
         rows = onboardingToolRows(facts)
     }
@@ -71,7 +76,7 @@ import Observation
 
     private func run(_ mine: Int) async {
         await withTaskGroup(of: Void.self) { group in
-            group.addTask { await self.askAgents(mine) }
+            if includeAgents { group.addTask { await self.askAgents(mine) } }
             group.addTask {
                 let node = await self.probes.node()
                 await self.settle(mine) { $0.node = node }

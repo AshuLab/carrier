@@ -12,6 +12,8 @@ struct BehaviorTabView: View {
     /// Opens a place of Settings (the lead reviewer's screen in Roles)
     let go: (SettingsPlace) -> Void
     @ObservedObject private var start = StartController.shared
+    @AppStorage(Preference.engineStartOnOpen) private var startOnOpen
+    @AppStorage(Preference.stopConfirm) private var confirmStop
     @State private var saved = EngineConfig()
     @State private var draft = EngineConfig()
     /// fields whose text is not a number yet
@@ -51,20 +53,34 @@ struct BehaviorTabView: View {
     }
 
     var body: some View {
+        let starting = fleetStartingRows(configured: start.configExists)
         SettingsPageBody(reset: { if unreadable == false { draft = EngineConfig(); unparsable = [] } }) {
-            ServerReadNotice(read: read) { load() }
-            ForEach(behaviorGroups(), id: \.title) { page in
-                SettingsGroup(id: page.id, title: page.title) {
-                    ForEach(Array(page.rows.enumerated()), id: \.element.key) { index, item in
-                        row(item, first: index == 0)
-                        if item.key == "maxLeadRounds", hasLead == false { noLead }
+            SettingsGroup(id: "starting", title: Copy.engineGroupStarting()) {
+                ForEach(Array(starting.enumerated()), id: \.element.id) { index, item in
+                    SettingsTabRow(id: item.id.rawValue, title: item.title, detail: item.detail, first: index == 0) {
+                        switch item.id {
+                        case .startOnOpen: Toggle(item.title, isOn: $startOnOpen).labelsHidden().toggleStyle(.switch).disabled(start.configExists == false)
+                        case .confirmStop: Toggle(item.title, isOn: $confirmStop).labelsHidden().toggleStyle(.switch)
+                        default: EmptyView()
+                        }
                     }
                 }
             }
+            Group {
+                ServerReadNotice(read: read) { load() }
+                ForEach(behaviorGroups(), id: \.title) { page in
+                    SettingsGroup(id: page.id, title: page.title) {
+                        ForEach(Array(page.rows.enumerated()), id: \.element.key) { index, item in
+                            row(item, first: index == 0)
+                            if item.key == "maxLeadRounds", hasLead == false { noLead }
+                        }
+                    }
+                }
+            }
+            // nothing to edit until the server gives the file; it is asked again when the page opens, when the app comes forward and when the server says it has one
+            .disabled(unreadable)
         }
         .buttonStyle(SecondaryCapsuleButtonStyle())
-        // nothing to edit until the server gives the file; it is asked again when the page opens, when the app comes forward and when the server says it has one
-        .disabled(unreadable)
         .preference(key: SettingsHeaderNoteKey.self, value: headerNote)
         .announcesReloadProblems(answers: engine.answers, isProblem: engine.isProblem, words: engine.words())
         .onAppear(perform: load)

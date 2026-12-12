@@ -11342,6 +11342,10 @@ public enum Copy {
         String(localized: "engineGroupPrograms", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func engineGroupEnvironment(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "engineGroupEnvironment", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func engineGroupGitHub(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "engineGroupGitHub", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -13995,6 +13999,22 @@ public enum Copy {
         String(localized: "serverGroupStartup", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func serverVersionInline(version: String, compatibility: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverVersionInline \(version) \(compatibility)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverVersionOnly(version: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverVersionOnly \(version)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverProgramsSummary(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverProgramsSummary", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverProgramsNeedsAttention(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverProgramsNeedsAttention", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func serverStartupTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "serverStartupTitle", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -15532,6 +15552,30 @@ public enum Copy {
 
     public static func settingsIndexEnginePathDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "settingsIndexEnginePathDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func settingsIndexProgramsDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "settingsIndexProgramsDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func settingsIndexProgramsGitTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "settingsIndexProgramsGitTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func settingsIndexProgramsGitDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "settingsIndexProgramsGitDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func settingsIndexProgramsGhTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "settingsIndexProgramsGhTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func settingsIndexProgramsGhDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "settingsIndexProgramsGhDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func settingsIndexServerKeywords(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "settingsIndexServerKeywords", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func settingsIndexEngineLookAgainDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {

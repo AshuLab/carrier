@@ -143,11 +143,18 @@ private struct RefusingTokens: TokenStore {
 
 @Test func theServerPageIsSearchableByItsRowsInBothLanguages() {
     let entries = buildSettingsIndex(bundle: english.bundle, locale: english.locale).filter { $0.page == .server }
-    #expect(entries.map(\.anchor) == ["server", "server.status.server", "server.status.sessions", "server.startup.startup-switch", "server.share.share-switch", "server.tailscale.tailscale-state", "server.ssh.ssh-remote-login", "server.ssh.ssh-line", "server.ssh.ssh-address", "server.ssh.ssh-test", "server.token.token-value", "server.version.installed", "server.version.compatibility",
-        "server.starting.serverStartOnOpen", "server.starting.startOnOpen", "server.starting.confirmStop", "server.programs.carrier", "server.programs.node", "server.programs.path", "server.programs.lookAgain"])
+    #expect(entries.map(\.anchor) == [
+        "server", "server.status.server", "server.startup.serverStartOnOpen", "server.startup.startup-switch", "server.share.share-switch",
+        "server.tailscale.tailscale-state", "server.ssh.ssh-remote-login", "server.ssh.ssh-line", "server.ssh.ssh-address", "server.ssh.ssh-test",
+        "server.token.token-value", "server.programs", "server.programs.carrier", "server.programs.node", "server.programs.git", "server.programs.gh",
+        "server.environment.path",
+    ])
     let spanishEntries = buildSettingsIndex(bundle: spanish.bundle, locale: spanish.locale).filter { $0.page == .server }
-    #expect(spanishEntries.map(\.title) == ["Servidor", "Servidor de Carrier", "Sesiones", "Mantener el servidor encendido", "Permitir que otros dispositivos se conecten", "Tailscale", "Sesión remota", "Túnel", "Dirección para agregar", "Comando de prueba", "Token", "Instalada", "Compatibilidad",
-        "Iniciar el servidor de este Mac al abrir la app", "Iniciar Fleet al abrir la app", "Preguntar antes de detener Fleet", "carrier", "node", "PATH", "Buscar las herramientas de nuevo"])
+    #expect(spanishEntries.map(\.title) == [
+        "Servidor", "Servidor de Carrier", "Iniciar el servidor de este Mac al abrir la app", "Mantener el servidor encendido",
+        "Permitir que otros dispositivos se conecten", "Tailscale", "Sesión remota", "Túnel", "Dirección para agregar", "Comando de prueba",
+        "Token", "Programas", "carrier", "node", "git", "GitHub CLI", "PATH",
+    ])
 }
 
 private func hostRows(_ reach: [UUID: HostReach], appVersion: String = "0.27.0", _ locale: (bundle: Bundle, locale: Locale) = english) -> [RemoteHostRow] {

@@ -94,3 +94,27 @@ public func serverInstalledValue(_ version: String?, bundle: Bundle? = nil, loca
     guard let version = version?.trimmingCharacters(in: .whitespaces), version.isEmpty == false else { return Copy.serverValueNone(bundle: bundle, locale: locale) }
     return version
 }
+
+/// The detail line of the Server status row: status (or uptime when sharing) with version and compatibility inline while running.
+public func serverStatusLine(
+    _ status: ServerStatus, uptime: Date? = nil, version: String?, appVersion: String, bundle: Bundle? = nil, locale: Locale = .current
+) -> String {
+    let trimmed = version?.trimmingCharacters(in: .whitespaces)
+    let versionText: String? = if let trimmed, trimmed.isEmpty == false {
+        switch serverCompatibility(hostVersion: trimmed, appVersion: appVersion) {
+        case .unreadable: Copy.serverVersionOnly(version: trimmed, bundle: bundle, locale: locale)
+        case let compatibility:
+            Copy.serverVersionInline(
+                version: trimmed, compatibility: serverCompatibilityWord(compatibility, bundle: bundle, locale: locale),
+                bundle: bundle, locale: locale)
+        }
+    } else {
+        nil
+    }
+    guard status == .running else {
+        return [serverStatusDetail(status, bundle: bundle, locale: locale), versionText].compactMap { $0 }.joined(separator: " · ")
+    }
+    let head = uptime.map { serverUptime(since: $0, bundle: bundle, locale: locale) }
+        ?? (versionText == nil ? serverStatusDetail(.running, bundle: bundle, locale: locale) : serverStatusWord(.running, bundle: bundle, locale: locale))
+    return [head, versionText].compactMap { $0 }.joined(separator: " · ")
+}

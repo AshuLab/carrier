@@ -78,3 +78,16 @@ private func facts(running: Bool, version: String? = nil) -> HostFacts {
     #expect(serverInstalledValue("0.26.0") == "0.26.0")
     #expect(serverInstalledValue(nil, bundle: english.bundle, locale: english.locale) == "—")
 }
+
+@Test func theServerStatusLineShowsVersionAndCompatibilityInlineWhileRunning() {
+    #expect(serverStatusLine(.running, version: "0.32.0", appVersion: "0.32.0", bundle: english.bundle, locale: english.locale)
+        == "Running · Version 0.32.0 (Compatible)")
+    #expect(serverStatusLine(.running, version: "0.32.0", appVersion: "0.32.0", bundle: spanish.bundle, locale: spanish.locale)
+        == "En marcha · Versión 0.32.0 (Compatible)")
+    #expect(serverStatusLine(.running, version: "0.31.0", appVersion: "0.32.0", bundle: english.bundle, locale: english.locale)
+        == "Running · Version 0.31.0 (Older than the app. Restart it.)")
+    #expect(serverStatusLine(.running, version: "unknown", appVersion: "0.32.0", bundle: english.bundle, locale: english.locale)
+        == "Running · Version unknown")
+    #expect(serverStatusLine(.stopped, version: nil, appVersion: "0.32.0", bundle: english.bundle, locale: english.locale)
+        == "Stopped. The sessions of this Mac are not available.")
+}

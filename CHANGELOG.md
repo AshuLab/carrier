@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- Settings › Server now shows version and compatibility inline in Status (removing the separate Sessions row and Version section), unifies both server startup switches under Startup, moves Fleet's starting and stopping switches to Fleet › Behavior, and moves Programs (with `carrier`, `Node.js`, `git`, `GitHub CLI`, and `PATH` in the Onboarding row style) into a dedicated sub-screen inside Server.
+
 ### Fixed
 
 - Onboarding and Settings › Remote Hosts now refer to a remote host as another machine rather than another Mac, since a server can run on Linux too.

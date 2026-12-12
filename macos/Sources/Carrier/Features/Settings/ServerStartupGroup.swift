@@ -2,17 +2,22 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// The Server page's Startup group: one switch, "Keep the server running", that has the server start when the person logs in and again if it crashes (the login job of `carrier server install`),
-/// so another device can connect without the app open. The row says whether it is on, waiting for Tailscale to come up before it listens, or on and not running.
+/// The Server page's Startup group: when the app starts This Mac's server (`serverStartOnOpen`) and whether a login job keeps it running (`Keep the server running`,
+/// `carrier server install`), so another device can connect without the app open.
 struct ServerStartupGroup: View {
     private let model = ServerShareModel.shared
+    @AppStorage(Preference.serverStartOnOpen) private var serverStartOnOpen
 
     var body: some View {
-        if let status = model.status {
-            let state = ServerStartupState(status)
-            SettingsGroup(id: "startup", title: Copy.serverGroupStartup()) {
+        let appStart = serverStartOnOpenRow()
+        SettingsGroup(id: "startup", title: Copy.serverGroupStartup()) {
+            SettingsTabRow(id: appStart.id.rawValue, title: appStart.title, detail: appStart.detail, first: true) {
+                Toggle(appStart.title, isOn: $serverStartOnOpen).labelsHidden().toggleStyle(.switch)
+            }
+            if let status = model.status {
+                let state = ServerStartupState(status)
                 SettingsTabRow(
-                    id: "startup-switch", title: Copy.serverStartupTitle(), detail: detail(state), first: true, wrapsDetail: true, titleAccessory: AnyView(InfoTip(text: Copy.serverStartupInfo()))
+                    id: "startup-switch", title: Copy.serverStartupTitle(), detail: detail(state), wrapsDetail: true, titleAccessory: AnyView(InfoTip(text: Copy.serverStartupInfo()))
                 ) {
                     if model.busy {
                         ProgressView().controlSize(.small).accessibilityLabel(Copy.serverShareWorking())

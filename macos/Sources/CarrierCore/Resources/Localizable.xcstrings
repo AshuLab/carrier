@@ -22987,6 +22987,23 @@
         }
       }
     },
+    "engineGroupEnvironment": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Environment"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entorno"
+          }
+        }
+      }
+    },
     "engineGroupFiles": {
       "extractionState": "manual",
       "localizations": {
@@ -59688,6 +59705,40 @@
         }
       }
     },
+    "serverProgramsNeedsAttention": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Needs attention"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Requiere atención"
+          }
+        }
+      }
+    },
+    "serverProgramsSummary": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "carrier, Node.js, git, GitHub CLI"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "carrier, Node.js, git, GitHub CLI"
+          }
+        }
+      }
+    },
     "serverSessionsDetail": {
       "extractionState": "manual",
       "localizations": {
@@ -60721,6 +60772,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "El servidor es parte de la app y se actualiza con ella."
+          }
+        }
+      }
+    },
+    "serverVersionInline %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Version %1$@ (%2$@)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Versión %1$@ (%2$@)"
+          }
+        }
+      }
+    },
+    "serverVersionOnly %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Version %1$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Versión %1$@"
           }
         }
       }
@@ -67119,6 +67204,91 @@
         }
       }
     },
+    "settingsIndexProgramsDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "carrier, Node.js, git, GitHub CLI and PATH"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "carrier, Node.js, git, GitHub CLI y PATH"
+          }
+        }
+      }
+    },
+    "settingsIndexProgramsGhDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Optional. For pull requests"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opcional. Para pull requests"
+          }
+        }
+      }
+    },
+    "settingsIndexProgramsGhTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub CLI"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub CLI"
+          }
+        }
+      }
+    },
+    "settingsIndexProgramsGitDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Needed for worktrees"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Necesario para los worktrees"
+          }
+        }
+      }
+    },
+    "settingsIndexProgramsGitTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "git"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "git"
+          }
+        }
+      }
+    },
     "settingsIndexProvidersAccountsThatNeedAttentionDetail": {
       "extractionState": "manual",
       "localizations": {
@@ -67251,6 +67421,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Un segundo revisor comprueba al primero"
+          }
+        }
+      }
+    },
+    "settingsIndexServerKeywords": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "version compatibility installed sessions"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "versión compatibilidad instalada sesiones"
           }
         }
       }

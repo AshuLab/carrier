@@ -122,6 +122,7 @@
   "explorerTooLargeLine": "It is {size}, more than the preview draws.",
   "explorerTooLargeTitle": "Too large to show here",
   "explorerTree": "Session files",
+  "explorerTreeResize": "File tree resize handle",
   "explorerUnfill": "Back beside the conversation",
   "explorerViewPreview": "Preview",
   "explorerViewSource": "Source",

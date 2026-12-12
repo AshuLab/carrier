@@ -9,6 +9,8 @@ struct FileExplorerSlot: View {
     /// The width of the detail, which the panel shares with the conversation.
     let detailWidth: CGFloat
     let layout: LayoutMetrics
+    /// Where the window's buttons end when the panel, filled, is drawn at the window's left edge (the sidebar hidden): the panel's header starts after them. Nil leaves the usual inset.
+    var windowButtonsInset: CGFloat?
     let close: () -> Void
     /// The width the drag began at, and the one it is at; the defaults are written once per drag.
     @State private var began: CGFloat?
@@ -26,7 +28,7 @@ struct FileExplorerSlot: View {
         HStack(spacing: Tokens.Space.none) {
             handle.accessibilityHidden(model.isFilled)
             // a panel wider than its room is drawn over the conversation, to the left of it
-            FileExplorerPanel(model: model, narrow: explorerIsNarrow(drawn), close: close)
+            FileExplorerPanel(model: model, narrow: explorerIsNarrow(drawn), width: drawn, leadingInset: model.isFilled ? windowButtonsInset ?? Tokens.Space.s14 : Tokens.Space.s14, close: close)
                 .frame(width: drawn)
                 .panelCard(layout)
                 .frame(width: beside, alignment: .trailing)

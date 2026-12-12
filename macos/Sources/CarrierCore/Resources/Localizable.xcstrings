@@ -33158,6 +33158,23 @@
         }
       }
     },
+    "explorerTreeResize": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "File tree resize handle"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Control para cambiar el ancho de la lista de archivos"
+          }
+        }
+      }
+    },
     "explorerUnfill": {
       "extractionState": "manual",
       "localizations": {

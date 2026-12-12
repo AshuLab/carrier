@@ -132,8 +132,8 @@ struct FilePreviewView: View {
                 ImagePreview(image: image, name: name).id(path)
             }
         } else if let problem = model.fileProblem {
-            // alone, never beside an empty state
-            FilesProblemView(problem: problem, file: true)
+            // alone, never beside an empty state: where the file would be
+            FilesProblemView(problem: problem, file: true, alone: true)
         } else if let file = model.file {
             withheld(file)
         } else {

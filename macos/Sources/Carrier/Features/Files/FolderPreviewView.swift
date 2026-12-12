@@ -16,7 +16,7 @@ struct FolderPreviewView: View {
             EmptyStateView(icon: .folderQuestion, title: Copy.explorerGoneTitle(), line: Copy.explorerMissingLine())
         case .problem(let problem):
             // alone, never beside an empty state
-            FilesProblemView(problem: problem)
+            FilesProblemView(problem: problem, alone: true)
         case .listing(let listing):
             self.listing(listing)
         }
@@ -37,7 +37,7 @@ struct FolderPreviewView: View {
                 FileList(entries: listing.entries) { entry in Task { await model.open(entry, in: path) } }
                 if listing.truncated {
                     SectionNotice(icon: .info, text: Copy.explorerCut(count: listing.entries.count), buttons: [], compact: true).padding(Tokens.Space.s10)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .frame(maxWidth: .infinity, alignment: .center)
                 }
             }
             // another folder starts at its top

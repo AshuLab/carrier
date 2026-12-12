@@ -279,7 +279,10 @@ struct PanelView: View {
                 .accessibilityHidden(explorerFilled)
                 if let session = openSession, session.unprepared == false, model.files.model(for: session.key).isOpen {
                     let files = model.files.model(for: session.key)
-                    FileExplorerSlot(model: files, detailWidth: detailWidth, layout: layout) { showFiles(files, false) }
+                    FileExplorerSlot(
+                        model: files, detailWidth: detailWidth, layout: layout,
+                        windowButtonsInset: model.shell.sidebarShown ? nil : HeaderMetrics.leadingInset(sidebarShown: false, fullScreen: chrome.isFullScreen)
+                    ) { showFiles(files, false) }
                         // one panel per session: what one has under way is not the next one's
                         .id(session.key)
                         .transition(.move(edge: .trailing).combined(with: .opacity))

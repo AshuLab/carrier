@@ -10,11 +10,13 @@ public struct ExplorerMemory: Codable, Equatable, Sendable {
     public var line: Int?
     public var tab: FilePreviewTab?
     public var width: Double?
+    /// The width the person dragged the tree to, inside the panel (`explorerTreeWidth`); nil leaves it to the default.
+    public var tree: Double?
     /// Sorted, so the same folders are the same record.
     public var expanded: [String] = []
 
-    public init(isOpen: Bool = false, file: String? = nil, folder: Bool = false, line: Int? = nil, tab: FilePreviewTab? = nil, width: Double? = nil, expanded: [String] = []) {
-        (self.isOpen, self.file, self.folder, self.line, self.tab, self.width, self.expanded) = (isOpen, file, folder, line, tab, width, expanded)
+    public init(isOpen: Bool = false, file: String? = nil, folder: Bool = false, line: Int? = nil, tab: FilePreviewTab? = nil, width: Double? = nil, tree: Double? = nil, expanded: [String] = []) {
+        (self.isOpen, self.file, self.folder, self.line, self.tab, self.width, self.tree, self.expanded) = (isOpen, file, folder, line, tab, width, tree, expanded)
     }
 
     /// A record written by another version of the app lacks what that one did not know: each part is read on its own.
@@ -26,6 +28,7 @@ public struct ExplorerMemory: Codable, Equatable, Sendable {
         line = try values.decodeIfPresent(Int.self, forKey: .line)
         tab = try? values.decodeIfPresent(FilePreviewTab.self, forKey: .tab)
         width = try values.decodeIfPresent(Double.self, forKey: .width)
+        tree = try values.decodeIfPresent(Double.self, forKey: .tree)
         expanded = try values.decodeIfPresent([String].self, forKey: .expanded) ?? []
     }
 }

@@ -59,7 +59,7 @@ A Behavior change still waiting when the app quits follows the same rule: it is 
 
 ## The pages
 
-- Server: [settings-server](settings-server.md) (the server of this Mac, first of the sidebar, alone; its last two groups, Starting and stopping and Programs, are the app's choices about starting that server and the programs it runs).
+- Server: [settings-server](settings-server.md) (the server of this Mac, first of the sidebar, alone; Status shows version and compatibility inline, Startup unifies the server's two start switches, and Programs opens as a sub-screen inside Server).
 - Remote Hosts: [settings-servers](settings-servers.md), alone under the Server tile.
 - Work: [settings-app](settings-app.md#providers) (Providers, first, since both the engine and the sessions service read its accounts), [Sessions](#sessions-page) below (the area is [sessions](sessions.md)), [Projects](projects.md#projects-page).
 - Fleet: [settings-carrier](settings-carrier.md) (Watching, Roles, Identities, Behavior); the setup that makes `engine.json` is in [fleet](fleet.md).

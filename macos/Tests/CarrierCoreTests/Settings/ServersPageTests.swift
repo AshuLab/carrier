@@ -68,9 +68,9 @@ func eachProblemWithWhatWasTypedIsSaidInWordsInBothLanguages(problem: ServerProb
     let refusal = Refusal.words("bad token")
     #expect(serverCheckProblem(ControlError.remote(refusal), host: "casa", bundle: english.bundle, locale: english.locale) == refusal.shown(bundle: english.bundle, locale: english.locale))
     #expect(serverCheckProblem(ControlError.timeout, host: "casa", bundle: english.bundle, locale: english.locale)
-        == "Can't reach casa. Check that the other Mac is awake and running carrier server, and that the address is right.")
+        == "Can't reach casa. Check that the other machine is awake and running carrier server, and that the address is right.")
     #expect(serverCheckProblem(ControlError.closed, host: "casa", bundle: spanish.bundle, locale: spanish.locale)
-        == "No se puede llegar a casa. Revisa que la otra Mac esté despierta y ejecutando carrier server, y que la dirección sea correcta.")
+        == "No se puede llegar a casa. Revisa que la otra máquina esté despierta y ejecutando carrier server, y que la dirección sea correcta.")
 }
 
 @Test func everyIconOfAServerHasATitleInBothLanguagesAndOnlyTheCarrierMarkHasNoAppIcon() {
@@ -143,11 +143,18 @@ private struct RefusingTokens: TokenStore {
 
 @Test func theServerPageIsSearchableByItsRowsInBothLanguages() {
     let entries = buildSettingsIndex(bundle: english.bundle, locale: english.locale).filter { $0.page == .server }
-    #expect(entries.map(\.anchor) == ["server", "server.status.server", "server.status.sessions", "server.startup.startup-switch", "server.share.share-switch", "server.tailscale.tailscale-state", "server.ssh.ssh-remote-login", "server.ssh.ssh-line", "server.ssh.ssh-address", "server.ssh.ssh-test", "server.token.token-value", "server.version.installed", "server.version.compatibility",
-        "server.starting.serverStartOnOpen", "server.starting.startOnOpen", "server.starting.confirmStop", "server.programs.carrier", "server.programs.node", "server.programs.path", "server.programs.lookAgain"])
+    #expect(entries.map(\.anchor) == [
+        "server", "server.status.server", "server.startup.serverStartOnOpen", "server.startup.startup-switch", "server.share.share-switch",
+        "server.tailscale.tailscale-state", "server.ssh.ssh-remote-login", "server.ssh.ssh-line", "server.ssh.ssh-address", "server.ssh.ssh-test",
+        "server.token.token-value", "server.programs", "server.programs.carrier", "server.programs.node", "server.programs.git", "server.programs.gh",
+        "server.environment.path",
+    ])
     let spanishEntries = buildSettingsIndex(bundle: spanish.bundle, locale: spanish.locale).filter { $0.page == .server }
-    #expect(spanishEntries.map(\.title) == ["Servidor", "Servidor de Carrier", "Sesiones", "Mantener el servidor encendido", "Permitir que otros dispositivos se conecten", "Tailscale", "Sesión remota", "Túnel", "Dirección para agregar", "Comando de prueba", "Token", "Instalada", "Compatibilidad",
-        "Iniciar el servidor de este Mac al abrir la app", "Iniciar Fleet al abrir la app", "Preguntar antes de detener Fleet", "carrier", "node", "PATH", "Buscar las herramientas de nuevo"])
+    #expect(spanishEntries.map(\.title) == [
+        "Servidor", "Servidor de Carrier", "Iniciar el servidor de este Mac al abrir la app", "Mantener el servidor encendido",
+        "Permitir que otros dispositivos se conecten", "Tailscale", "Sesión remota", "Túnel", "Dirección para agregar", "Comando de prueba",
+        "Token", "Programas", "carrier", "node", "git", "GitHub CLI", "PATH",
+    ])
 }
 
 private func hostRows(_ reach: [UUID: HostReach], appVersion: String = "0.27.0", _ locale: (bundle: Bundle, locale: Locale) = english) -> [RemoteHostRow] {
@@ -159,7 +166,7 @@ private func hostRows(_ reach: [UUID: HostReach], appVersion: String = "0.27.0",
     #expect(rows.map(\.title) == ["Mac de casa", "Office"])
     #expect(rows.map(\.detail) == ["Connected · ws://100.101.102.103:47770 · 0.27.0", "Cannot reach it · wss://carrier.example.com"])
     #expect(rows.map(\.state) == [.connected, .unreachable] && rows.map(\.tone) == [.good, .bad])
-    #expect(rows.map(\.problem) == [nil, "Is the server running there, and is Tailscale up on both Macs? Try carrier server status on that Mac."])
+    #expect(rows.map(\.problem) == [nil, "Is the server running there, and is Tailscale up on both machines? Try carrier server status on that machine."])
     #expect(remoteHostRows(records: []).isEmpty)
 }
 
@@ -173,7 +180,7 @@ private func hostRows(_ reach: [UUID: HostReach], appVersion: String = "0.27.0",
     let older = row(.connected(version: "0.26.0"))
     #expect(older.state == .older && older.status == "Connected, older than the app" && older.tone == .attention && older.version == "0.26.0")
     #expect(older.detail == "Connected, older than the app · ws://100.101.102.103:47770 · 0.26.0")
-    #expect(older.problem == "Update Carrier on that Mac; an older server may lack some features.")
+    #expect(older.problem == "Update Carrier on that machine; an older server may lack some features.")
     let stopped = row(.sessionsDown)
     #expect(stopped.state == .sessionsDown && stopped.status == "Connected, sessions service not running" && stopped.tone == .attention)
     #expect(stopped.problem?.hasPrefix("The server is up but nothing started its sessions service.") == true)

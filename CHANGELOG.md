@@ -10,6 +10,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - A file explorer inside the window: a Files button opens a panel beside the conversation with the session's folder as a tree, for a session of any host, and the files the conversation names open in it. It draws text with highlighting, Markdown (preview or source), images and folders, with breadcrumbs, and says why a file is not drawn (a probable secret, a file too large, a binary, one outside the folder). It marks what changed since the session began and shows the diff of a changed file in a Changes tab, and it follows the folder as files change. A file is found by name from anywhere in the folder (⇧⌘O or the tree's filter), and a word is found in the open file (⌘F when the preview has the keyboard); the preview copies the file and goes back and forward through what was opened. Click a line number (⇧-click for a range) to attach those lines to the message as a chip, `path:36-38`, and the menu of a file offers Attach, Copy path and, on This Mac, Show in Finder and Open with. The panel is resized, can fill the window, and comes back as it was left. Spec: `docs/specs/file-explorer.md`; the area: `docs/macos/files.md`.
 
+### Changed
+
+- Settings › Server now shows version and compatibility inline in Status (removing the separate Sessions row and Version section), unifies both server startup switches under Startup, moves Fleet's starting and stopping switches to Fleet › Behavior, and moves Programs (with `carrier`, `Node.js`, `git`, `GitHub CLI`, and `PATH` in the Onboarding row style) into a dedicated sub-screen inside Server.
+
+### Fixed
+
+- Onboarding and Settings › Remote Hosts now refer to a remote host as another machine rather than another Mac, since a server can run on Linux too.
+
 ## [0.32.0] - 2026-12-12
 
 The app is a front end of a server: it connects to Carrier servers on other machines (over Tailscale or with a token) and shows the sessions of every host at once. It ships as a signed and notarized disk image with the engine inside it, so it needs neither Homebrew nor Node.js, and the headless server ships as a tarball. Fleet, the epic automation, is set up from the app with no terminal.

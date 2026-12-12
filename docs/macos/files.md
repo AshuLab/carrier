@@ -76,6 +76,7 @@ Why it was built and what comes next: the [spec](../specs/file-explorer.md).
   - **An empty file**, **a file that is gone** and **a link that leads out of the folder** say so.
   - **A file that cannot be read** (no permission) says so over the preview, in red.
   Open with and Show in Finder are for a session of This Mac only, and Open with only for what a click with ⌘ on the file's name would open today, so a script or an app is never opened from the panel.
+  A symbolic link (a link row of the tree) has only Show in Finder: the rules apply to the name it resolves to, which may be a secret or outside the folder, and a link out is not followed.
   Another host's files are not on this Mac's disk, so it offers neither.
 - **Around the preview**, in its header: **Back** and **Forward** (arrows, before the breadcrumbs) walk through what was opened in the panel, a file or a folder's list, from the tree, a link or a crumb.
   They are off at the ends; opening something new drops what was ahead, a file opened by a link comes back at its line, and one that is gone since shows its missing state.
@@ -103,6 +104,7 @@ Why it was built and what comes next: the [spec](../specs/file-explorer.md).
   With the panel filling the window the box is hidden under it, and the chip waits there for the person to go back.
 - **The menu of a row** (right-click on a file or a folder of the tree) offers **Attach to message** (a file, not a folder) and **Copy path** (the path from the session's folder), and for a session of This Mac only **Show in Finder** and **Open with the system's app**.
   Open with is offered for a file the panel does not withhold, under the rule the preview has for a file it does not draw: not for a probable secret (by its name), and only for what a click with ⌘ on its name would open, so a script or an app is never opened from the panel.
+  A symbolic link (a link row of the tree) has only Show in Finder: the rules apply to the name it resolves to, which may be a secret or outside the folder, and a link out is not followed.
   Another host's files are not on this Mac's disk, so its sessions have only the first two.
 - **The Changes tab**: a changed file of a repository (not a folder whose changes are not tracked) has two tabs under its name, **File** and **Changes**.
   Changes draws how the file differs from the state of the folder before the session's first message: the removed lines in red and the added ones in green, with git's three lines of context and a quiet row for each hunk's range, **Unified** (one under the other) or **Side by side** (removed on the left, added on the right).

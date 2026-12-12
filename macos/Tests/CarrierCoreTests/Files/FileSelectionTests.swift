@@ -66,6 +66,33 @@ private func range(_ anchor: Int, _ head: Int) -> LineSelection { LineSelection(
     #expect(tokenSpans(in: "x a.ts:36-38 y a.ts:3", tokens: ["a.ts:3", "a.ts:36-38"]).map(\.token) == ["a.ts:36-38", "a.ts:3"])
 }
 
+@Test func aChipIsInTheBoxOnlyAsAWholeWord() {
+    // the start of a longer chip is not the chip, though a pill is drawn for it (`tokenSpans` ends a word more loosely)
+    #expect(appendingChip("a.ts:3", to: "a.ts:3-5 ") == "a.ts:3-5 a.ts:3 ")
+    #expect(appendingChip("src/a.ts", to: "src/a.ts:3-5 ") == "src/a.ts:3-5 src/a.ts ")
+    #expect(appendingChip("docs/a", to: "docs/a.md ") == "docs/a.md docs/a ")
+    #expect(appendingChip("a.ts:3", to: "x.a.ts:3 ") == "x.a.ts:3 a.ts:3 ")
+    // the same chip again, at the start, in the middle or at the end, is not added twice
+    #expect(appendingChip("a.ts:3", to: "a.ts:3 ") == "a.ts:3 ")
+    #expect(appendingChip("a.ts:3", to: "a.ts:3") == "a.ts:3")
+    #expect(appendingChip("a.ts:3", to: "see\na.ts:3\tand") == "see\na.ts:3\tand")
+    #expect(appendingChip("a.ts:3", to: "a.ts:3-5 a.ts:3 ") == "a.ts:3-5 a.ts:3 ")
+}
+
+@MainActor @Test func attachingTheStartOfAChipTheBoxHoldsAddsItAndKeepsTheOthersApart() {
+    let message = box()
+    message.attach(chip: "a.ts:3-5")
+    message.attach(chip: "a.ts:3")
+    #expect(message.draft == "a.ts:3-5 a.ts:3 " && message.lineChips == ["a.ts:3-5", "a.ts:3"])
+    // a chip is still in the box only while its own words are: `a.ts:3` does not hold up when only `a.ts:3-5` is left
+    message.draft = "a.ts:3-5 "
+    message.attach(chip: "src/b.ts")
+    #expect(message.lineChips == ["a.ts:3-5", "src/b.ts"] && message.draft == "a.ts:3-5 src/b.ts ")
+    // the same chip twice stays one
+    message.attach(chip: "src/b.ts")
+    #expect(message.draft == "a.ts:3-5 src/b.ts " && message.lineChips == ["a.ts:3-5", "src/b.ts"])
+}
+
 @Test func theSelectedLinesAreCopiedAsTheFileHasThem() {
     func row(_ id: Int, _ number: Int?, _ text: String) -> CodeLine { CodeLine(id: id, number: number, tokens: [CodeToken(text: text, kind: .plain)], columns: text.count) }
     // line 2 went on in a second row, which has no number
@@ -181,6 +208,11 @@ private func range(_ anchor: Int, _ head: Int) -> LineSelection { LineSelection(
     #expect(here.waysOut(of: row).finder?.path == "/Users/dev/carrier/README.md")
     let secret = try #require(here.rows.first { $0.name == ".env.local" })
     #expect(here.waysOut(of: secret).finder != nil && here.waysOut(of: secret).open == nil)
+
+    // a symbolic link may lead to a secret or out of the folder: Show in Finder only, never Open with
+    let link = FileTreeRow(path: "README.md", depth: 0, kind: .link)
+    #expect(here.waysOut(of: link).finder?.path == "/Users/dev/carrier/README.md" && here.waysOut(of: link).open == nil)
+    #expect(rowWaysOut(path: "src/a.ts", isFolder: false, isLink: true, root: "/Users/dev/carrier", host: ServerChoice.thisMacID, opens: { _ in true }).open == nil)
 
     let remote = explorer(of: server, host: "other")
     await remote.load()

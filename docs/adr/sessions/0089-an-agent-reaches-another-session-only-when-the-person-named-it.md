@@ -1,4 +1,4 @@
-# 0070 - An agent reaches another session only when the person named it
+# 0089 - An agent reaches another session only when the person named it
 
 - Status: proposed
 - Date: 2026-12-11

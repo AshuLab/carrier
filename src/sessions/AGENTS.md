@@ -28,7 +28,7 @@ Adding a `sessions.json` field: [`src/config/AGENTS.md`](../config/AGENTS.md#add
   `openPlan` turns a plan into a `preparing` session whose steps run in the background and are stored as `step` events (ADR 0018, [spec](../../docs/specs/session-prepared-on-first-message.md)); a project's actions (ADR 0039, `runActions`) are read from `projects.json` at each preparation ([projects spec](../../docs/specs/projects.md)).
   A start with no agent takes the `newSession` defaults of `sessions.json` through `startingWith` (ADR 0080, step 4).
   A child session (`parentSessionId`, ADR 0033) inserts its row first, with no `await` before, so it holds one of the parent's four slots while it opens; `refuseChild` keeps its level and identity from changing.
-  Sessions an agent reaches ([spec](../../docs/specs/sessions-an-agent-can-reach.md)): `references` name them, `reaches` keeps them (ADR 0070 of `docs/adr/sessions`); create, send, stop need `Turn.byPerson` (0071 there).
+  Sessions an agent reaches ([spec](../../docs/specs/sessions-an-agent-can-reach.md)): `references` name them, `reaches` keeps them (ADR 0089); create, send, stop need `Turn.byPerson` (ADR 0090).
   `switchAgent` (ADR 0032) opens the new conversation before it closes the old one, so a refusal leaves the session as it was; every request checks `switching`.
   `regenerateTitle` ([ADR 0038](../../docs/adr/agents/0038-a-text-generator-is-declared-in-providers-json-and-the-chat-host-writes-session-titles-with-it.md)), `regenerateTitles` and `autoTitle` write titles with the text generator.
 - `text-generator.ts`, `title-prompt.ts`: the text-generator port (`realTextGenerator`, `FakeTextGenerator` in `fake.ts`) and the title prompt.

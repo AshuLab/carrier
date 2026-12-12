@@ -111,7 +111,7 @@ Typing `@` at the start of a word in the message box lists the agents that can t
 The list works as the one of `/`: arrows, Enter or Tab to take a row, Escape to close.
 A taken row is a tag in the text: a session's has the session icon and its title, an agent's the mark and color of its account with the model and reasoning it will run with.
 An agent's tag always starts on its account's defaults, never on what was picked the time before; the pointer is a hand over it and a click opens a panel to change them for this message only.
-The send carries what the tags stand for beside the text (`references`), which is what lets the agent of this session read that session ([ADR 0070](../adr/sessions/0070-an-agent-reaches-another-session-only-when-the-person-named-it.md)); a name typed by hand, with no tag, gives no access.
+The send carries what the tags stand for beside the text (`references`), which is what lets the agent of this session read that session ([ADR 0089](../adr/sessions/0089-an-agent-reaches-another-session-only-when-the-person-named-it.md)); a name typed by hand, with no tag, gives no access.
 In a sent message a session's tag is a link that opens it.
 The new session screen has the same list.
 

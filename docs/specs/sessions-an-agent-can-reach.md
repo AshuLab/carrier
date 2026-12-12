@@ -42,7 +42,7 @@ In the transcript, clicking it opens that session.
 
 ### The `@` is the key
 
-The agent reads, writes to or stops a session only when the person named it with `@` in this conversation, or when this session created it ([0070](../adr/sessions/0070-an-agent-reaches-another-session-only-when-the-person-named-it.md)).
+The agent reads, writes to or stops a session only when the person named it with `@` in this conversation, or when this session created it ([0089](../adr/sessions/0089-an-agent-reaches-another-session-only-when-the-person-named-it.md)).
 The access lasts for the rest of the conversation.
 The list of sessions with their titles and states is always visible to the agent, so it can find one by title and ask the person to name it.
 The host enforces this, so "only when I ask" does not rest on the agent obeying.
@@ -86,7 +86,7 @@ No turn starts there.
 
 ### Permissions
 
-An agent never gets more than its own permission through another session ([0071](../adr/sessions/0071-a-session-an-agent-drives-never-does-more-than-the-agent-could.md)).
+An agent never gets more than its own permission through another session ([0090](../adr/sessions/0090-a-session-an-agent-drives-never-does-more-than-the-agent-could.md)).
 A created session has the creator's permission level.
 A message to an existing session runs at the lower of the two levels, and the session has its own back when the person next writes to it.
 Only a turn that the person's message started can create, write or stop, so two agents cannot keep each other going.

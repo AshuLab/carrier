@@ -1,4 +1,4 @@
-# 0071 - A session an agent drives never does more than the agent could
+# 0090 - A session an agent drives never does more than the agent could
 
 - Status: proposed
 - Date: 2026-12-11

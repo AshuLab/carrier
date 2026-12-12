@@ -137,7 +137,7 @@ export type PendingApproval = { approvalId: string; tool: string; arg?: string; 
 
 /** A turn in progress: when it began, its own tool calls, whether anything ran in it (its subagents' too), the shell commands still running by call id, and the ones that ended well. */
 type Turn = {
-  /** Whether a message of the person opened it: only then may the agent create, write to or stop a session (ADR 0071). */
+  /** Whether a message of the person opened it: only then may the agent create, write to or stop a session (ADR 0090). */
   byPerson: boolean;
   startedAt: number;
   toolCalls: number;
@@ -1733,7 +1733,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     });
   }
 
-  // ---- the other sessions an agent can reach (ADR 0070, 0071) ----
+  // ---- the other sessions an agent can reach (ADR 0089, 0090) ----
 
   const titleNow = (sessionId: string) => db.select({ title: sessions.title }).from(sessions).where(eq(sessions.id, sessionId)).get()?.title || 'Untitled';
   const reachesOf = (sessionId: string) => row(sessionId).reaches ?? [];
@@ -1768,7 +1768,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       .map((found) => ({ id: found.id, title: found.title || 'Untitled', repository: basename(found.worktreeBase ?? found.folder), agent: found.agent, state: lives.get(found.id)?.state ?? found.state, reachable: reaches.has(found.id) }));
   }
 
-  /** The level of the session that asks to create, write or stop, refused where ADR 0071 does. */
+  /** The level of the session that asks to create, write or stop, refused where ADR 0090 does. */
   const actingLevel = (callerId: string): Level => {
     const caller = row(callerId);
     if (caller.parentSessionId !== null) throw new ChatRefused('session.drive.child', 'A child session cannot create or drive sessions');
@@ -1838,7 +1838,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     }
   }
 
-  /** Sends the caller's message to a session it reaches, which runs it at the lower of the two levels (ADR 0071). */
+  /** Sends the caller's message to a session it reaches, which runs it at the lower of the two levels (ADR 0090). */
   async function sendToSession(callerId: string, targetId: string, { message, requestId }: { message: string; requestId?: string }): Promise<{ sent: true }> {
     const level = actingLevel(callerId);
     const target = reachable(callerId, targetId);
@@ -2313,7 +2313,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       const invoked = command === undefined ? undefined : live.conversation.commands.find((candidate) => candidate.id === command);
       if (command !== undefined && invoked === undefined) throw new ChatRefused('session.command.unknown', 'This session does not list that command');
       checkReferences(sessionId, references);
-      // a message from another session had its permission lowered, and the person writing gives it its own back (ADR 0071). Not under work that is
+      // a message from another session had its permission lowered, and the person writing gives it its own back (ADR 0090). Not under work that is
       // still running in the background, which closing would end: that message runs lowered too.
       if (current.ownOptions !== null && live.tasks.size === 0 && live.background.length === 0) {
         return reopenWith(sessionId, current.ownOptions, null).then(() => api.send({ sessionId, text: written, command, references }));

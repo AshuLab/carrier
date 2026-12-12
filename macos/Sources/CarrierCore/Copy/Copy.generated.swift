@@ -2514,8 +2514,12 @@ public enum Copy {
         String(localized: "chatFileReveal", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func chatFileOpenFolder(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "chatFileOpenFolder", bundle: bundle ?? carrierResources, locale: locale)
+    public static func chatFileOpenInFiles(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatFileOpenInFiles", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatFileOpenInFilesOnThisMac(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatFileOpenInFilesOnThisMac", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func chatSessionUntitled(bundle: Bundle? = nil, locale: Locale = .current) -> String {

@@ -4,11 +4,14 @@ import SwiftUI
 
 /// The text of a file with its line numbers and the colours of code, a row at a time so only what is on screen is laid out. Lines wrap, or scroll sideways,
 /// as the monospace settings say; the numbers show whatever they say. A selection stays within its line.
+/// A line asked for (`focus`) is scrolled to the middle and drawn on a fill of the accent, which is asked for again each time `focus` changes.
 public struct CodeView: View {
+    @Environment(\.pieceTheme) private var theme
     let lines: [CodeLine]
     let monospace: MonospaceSettings
+    let focus: LineFocus?
 
-    public init(lines: [CodeLine], monospace: MonospaceSettings) { (self.lines, self.monospace) = (lines, monospace) }
+    public init(lines: [CodeLine], monospace: MonospaceSettings, focus: LineFocus? = nil) { (self.lines, self.monospace, self.focus) = (lines, monospace, focus) }
 
     private static let size: CGFloat = 11.5
 
@@ -19,18 +22,34 @@ public struct CodeView: View {
         // a monospaced font: the widest row is so many of its characters, after the numbers
         let columns = wrapped ? 0 : (lines.map(\.columns).max() ?? 0) + String(widest).count
         let widestRow = CGFloat(columns) * ("0" as NSString).size(withAttributes: [.font: font]).width + Tokens.Space.s12
+        let marked = markedRows
         GeometryReader { area in
             let room = max(area.size.width - Tokens.Space.s12 * 2, 0)
-            ScrollView(wrapped ? .vertical : [.vertical, .horizontal]) {
-                LazyVStack(alignment: .leading, spacing: monospace.lineHeight.extraSpacing(forSize: font.pointSize)) {
-                    // every row as wide as the widest: a lazy stack would place each by the ones it has drawn so far
-                    ForEach(lines) { row($0, widest: widest).frame(width: max(room, widestRow), alignment: .leading) }
+            ScrollViewReader { proxy in
+                ScrollView(wrapped ? .vertical : [.vertical, .horizontal]) {
+                    LazyVStack(alignment: .leading, spacing: monospace.lineHeight.extraSpacing(forSize: font.pointSize)) {
+                        // every row as wide as the widest: a lazy stack would place each by the ones it has drawn so far
+                        ForEach(lines) { line in
+                            row(line, widest: widest).frame(width: max(room, widestRow), alignment: .leading)
+                                .background(marked.contains(line.id) ? theme.accent.opacity(0.22) : Color.clear)
+                        }
+                    }
+                    .padding(.horizontal, Tokens.Space.s12).padding(.vertical, Tokens.Space.s8)
+                    .frame(minHeight: area.size.height, alignment: .topLeading)
                 }
-                .padding(.horizontal, Tokens.Space.s12).padding(.vertical, Tokens.Space.s8)
-                .frame(minHeight: area.size.height, alignment: .topLeading)
+                .task(id: focus) {
+                    if let first = marked.first { proxy.scrollTo(first, anchor: .center) }
+                }
             }
         }
         .codeFont(Self.size)
+    }
+
+    /// The rows of the line asked for: its first row and the ones its length carried it on to. None when the text has no such line.
+    private var markedRows: Range<Int> {
+        guard let focus, let first = lines.firstIndex(where: { $0.number == focus.line }) else { return 0..<0 }
+        let next = lines[(first + 1)...].firstIndex { $0.number != nil } ?? lines.count
+        return first..<next
     }
 
     private func row(_ line: CodeLine, widest: Int) -> some View {

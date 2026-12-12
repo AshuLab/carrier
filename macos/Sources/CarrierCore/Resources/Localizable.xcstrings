@@ -7356,19 +7356,36 @@
         }
       }
     },
-    "chatFileOpenFolder": {
+    "chatFileOpenInFiles": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Open folder"
+            "value": "Open in Files"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Abrir carpeta"
+            "value": "Abrir en Files"
+          }
+        }
+      }
+    },
+    "chatFileOpenInFilesOnThisMac": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open in Files · ⌥-click to show in Finder"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir en Files · ⌥-clic para mostrar en el Finder"
           }
         }
       }

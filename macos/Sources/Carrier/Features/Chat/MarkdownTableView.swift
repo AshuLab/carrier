@@ -7,6 +7,7 @@ import SwiftUI
 struct MarkdownTableView: View {
     let table: MarkdownTable
     let style: MarkdownStyle
+    var openFile: (String, FileLinkClick) -> Void = { _, _ in }
     @State private var hovering = false
     @State private var copied = false
 
@@ -61,7 +62,7 @@ struct MarkdownTableView: View {
         case .center: .center
         case .trailing: .trailing
         }
-        return MarkdownText(text: style.cell(text, header: header, align: table.aligns[column]))
+        return MarkdownText(text: style.cell(text, header: header, align: table.aligns[column]), openFile: openFile)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: align)
             .padding(.horizontal, Tokens.Space.s12).padding(.vertical, Tokens.Space.s8)
             .background(header ? Color.primary.opacity(0.06) : .clear)

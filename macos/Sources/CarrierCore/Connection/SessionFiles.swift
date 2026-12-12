@@ -41,20 +41,24 @@ public struct SessionEntry: Decodable, Equatable, Sendable {
     public var opens: Bool { kind == .folder || folder == true }
 }
 
-/// The reply of `sessionFile`: a file's text, or why it is not drawn.
+/// The reply of `sessionFile`: a file's text, an image's bytes, or why it is not drawn.
 public struct SessionFile: Decodable, Equatable, Sendable {
-    public enum State: String, Decodable, Sendable { case text, secret, app, binary, tooLarge, empty, missing, outside }
+    public enum State: String, Decodable, Sendable { case text, image, secret, app, binary, tooLarge, empty, missing, outside }
 
     public let state: State
     /// Said with `text`: the content, whether it was cut and a digest of it.
     public let text: String?
     public let cut: Bool?
+    /// A digest of what `text` or `data` was read from.
     public let rev: String?
-    /// The bytes of a file that is not drawn, when it has them.
+    /// The bytes of a file that is not drawn, when it has them; of an image, its bytes.
     public let size: Int?
+    /// Said with `image`: its type and its bytes in base64.
+    public let mime: String?
+    public let data: String?
 
-    public init(state: State, text: String? = nil, cut: Bool? = nil, rev: String? = nil, size: Int? = nil) {
-        (self.state, self.text, self.cut, self.rev, self.size) = (state, text, cut, rev, size)
+    public init(state: State, text: String? = nil, cut: Bool? = nil, rev: String? = nil, size: Int? = nil, mime: String? = nil, data: String? = nil) {
+        (self.state, self.text, self.cut, self.rev, self.size, self.mime, self.data) = (state, text, cut, rev, size, mime, data)
     }
 }
 

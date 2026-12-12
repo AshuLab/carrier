@@ -146,9 +146,8 @@ test('a text file is read whole with a digest of its content, a script too, and 
   expect(big.text).toBe('x'.repeat(MAX_TEXT_BYTES - 1));
 });
 
-test('what is not drawn says why: binary, image, app or installer, empty, missing, and a link that leads out', async () => {
+test('what is not drawn says why: binary, an image that is too large, app or installer, empty, missing, and a link that leads out', async () => {
   file('blob', 'a\0b');
-  file('logo.PNG', 'not really');
   file('huge.jpg', 'x'.repeat(MAX_IMAGE_BYTES + 1));
   file('setup.pkg');
   file('Tool.app/Contents/Info.plist');
@@ -158,7 +157,6 @@ test('what is not drawn says why: binary, image, app or installer, empty, missin
   symlinkSync('nowhere', join(folder, 'broken'));
   execFileSync('mkfifo', [join(folder, 'pipe')]);
   expect(await read('blob')).toEqual({ state: 'binary', size: 3 });
-  expect(await read('logo.PNG')).toEqual({ state: 'binary', size: 10 });
   expect(await read('huge.jpg')).toEqual({ state: 'tooLarge', size: MAX_IMAGE_BYTES + 1 });
   expect(await read('setup.pkg')).toEqual({ state: 'app', size: 1 });
   expect(await read('Tool.app')).toEqual({ state: 'app' });
@@ -170,6 +168,41 @@ test('what is not drawn says why: binary, image, app or installer, empty, missin
   expect(await code(read('locked'))).toBe('files.unreadable');
   rmSync(folder, { recursive: true, force: true });
   expect(await read('a')).toEqual({ state: 'missing' });
+});
+
+test('an image up to 5 MiB is sent as its bytes with its type and a digest, a bigger one is too large, and an empty one is empty', async () => {
+  const bytes = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0, 1, 2, 3]);
+  writeFileSync(join(folder, 'logo.PNG'), bytes);
+  const first = await read('logo.PNG');
+  expect(first).toEqual({ state: 'image', mime: 'image/png', data: bytes.toString('base64'), rev: expect.stringMatching(/^[0-9a-f]{64}$/), size: 8 });
+  writeFileSync(join(folder, 'logo.PNG'), Buffer.from([0x89, 0x50, 0x4e, 0x47, 0, 1, 2, 4]));
+  expect((await read('logo.PNG') as { rev: string }).rev).not.toBe((first as { rev: string }).rev);
+  for (const [name, mime] of [['a.jpg', 'image/jpeg'], ['a.JPEG', 'image/jpeg'], ['a.gif', 'image/gif'], ['a.webp', 'image/webp'], ['a.heic', 'image/heic'], ['a.tiff', 'image/tiff'], ['a.bmp', 'image/bmp'], ['a.ico', 'image/x-icon'], ['a.avif', 'image/avif']]) {
+    file(name!, 'bytes');
+    expect(await read(name!), name).toMatchObject({ state: 'image', mime });
+  }
+  // exactly the cap is drawn, a byte over is not sent
+  file('exact.png', 'x'.repeat(MAX_IMAGE_BYTES));
+  expect(await read('exact.png')).toMatchObject({ state: 'image', size: MAX_IMAGE_BYTES });
+  // in base64 and in a reply, still under the 8 MiB of a message
+  expect(JSON.stringify({ id: 1, ok: true, data: await read('exact.png') }).length).toBeLessThan(8 * 1024 * 1024);
+  file('over.png', 'x'.repeat(MAX_IMAGE_BYTES + 1));
+  expect(await read('over.png')).toEqual({ state: 'tooLarge', size: MAX_IMAGE_BYTES + 1 });
+  file('none.png', '');
+  expect(await read('none.png')).toEqual({ state: 'empty', size: 0 });
+  // the name it leads to says it is an image, and a secret's name still withholds it
+  symlinkSync('logo.PNG', join(folder, 'link'));
+  expect(await read('link')).toMatchObject({ state: 'image', mime: 'image/png' });
+  file('.env.png', 'KEY=1');
+  expect(await read('.env.png')).toEqual({ state: 'secret', size: 5 });
+  expect(await read('.env.png', true)).toMatchObject({ state: 'image' });
+});
+
+test('an image that leaves the folder, or is not there, is not read', async () => {
+  writeFileSync(join(dir, 'outside.png'), 'private');
+  symlinkSync('../outside.png', join(folder, 'away.png'));
+  expect(await read('away.png')).toEqual({ state: 'outside' });
+  expect(await read('gone.png')).toEqual({ state: 'missing' });
 });
 
 test('a file read refuses what a folder read refuses', async () => {
@@ -230,7 +263,8 @@ test('the golden replies of the app have the fields of real ones', async () => {
   }
   file('empty', '');
   file('.env');
-  const replies = await Promise.all(['src/a', 'empty', '.env', 'gone'].map((path) => sessionFile(folder, path)));
+  file('logo.png', 'bytes');
+  const replies = await Promise.all(['src/a', 'empty', '.env', 'gone', 'logo.png'].map((path) => sessionFile(folder, path)));
   const fields = new Map<string, string[]>(replies.map((reply) => [reply.state, Object.keys(reply).sort()]));
   for (const [path, reply] of Object.entries<any>(golden.files)) {
     if (reply.state === undefined) continue;

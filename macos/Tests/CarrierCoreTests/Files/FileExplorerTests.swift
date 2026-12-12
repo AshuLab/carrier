@@ -147,7 +147,7 @@ private func words(_ problem: FilesProblem?) -> String {
     await files.load()
 
     let states: [(String, SessionFile.State)] = [
-        (".env.local", .secret), ("setup.pkg", .app), ("backup.bin", .binary), ("docs/logo.png", .binary), ("wallpaper.png", .tooLarge), ("empty.txt", .empty), ("gone.md", .missing), ("escape", .outside),
+        (".env.local", .secret), ("setup.pkg", .app), ("backup.bin", .binary), ("docs/broken.png", .binary), ("wallpaper.png", .tooLarge), ("empty.txt", .empty), ("gone.md", .missing), ("escape", .outside),
     ]
     for (path, state) in states {
         await files.open(path)

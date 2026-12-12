@@ -304,7 +304,7 @@ export type ChatControls = {
   sessionFolder(args: Args<'sessionFolder'>): Promise<unknown>;
   /** `{ files, total, truncated }`: what differs from the folder before the first message, at most 2000 files (`snapshot.ts`); refused as `sessionRoot`, with `files.notTracked` or `files.changesFailed`. */
   sessionChanges(args: Args<'sessionChanges'>): Promise<unknown>;
-  /** A `FileContent`: a file's text or why it is not drawn (`explorer.ts`); refused with `files.absolute`, `files.climbs`, `files.git` or `files.unreadable`. */
+  /** A `FileContent`: a file's text, an image's bytes or why it is not drawn (`explorer.ts`); refused with `files.absolute`, `files.climbs`, `files.git` or `files.unreadable`. */
   sessionFile(args: Args<'sessionFile'>): Promise<unknown>;
   /** Live quotas per account and the history of what was used; a `providers.json` that does not match is refused in words. */
   usage(args: Args<'usage'>): Promise<unknown>;

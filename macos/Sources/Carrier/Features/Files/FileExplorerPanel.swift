@@ -8,6 +8,8 @@ struct FileExplorerPanel: View {
     let model: FileExplorerModel
     /// Whether the panel holds only one of the tree and the preview.
     let narrow: Bool
+    /// The panel's width, which the tree shares with the preview.
+    var width: CGFloat = 0
     /// How far the header's first item is from the panel's left edge: `Tokens.Space.s14`, or more when the panel is at the window's left edge (filled, sidebar hidden) and must clear
     /// the window's buttons and the sidebar's button (`HeaderMetrics.leadingInset`).
     var leadingInset: CGFloat = Tokens.Space.s14
@@ -15,6 +17,8 @@ struct FileExplorerPanel: View {
     @Environment(\.accessibilityReduceMotion) var reduceMotion
     /// What was just done (attached, copied), floated over the panel for a moment (`say`).
     @State var toast: Said?
+    /// The tree's width while its edge is dragged.
+    @State private var treeDragged: CGFloat?
 
     var body: some View {
         VStack(spacing: Tokens.Space.none) {
@@ -109,7 +113,7 @@ struct FileExplorerPanel: View {
             case .loading:
                 LoadingStateView(title: Copy.explorerLoadingTitle(), line: Copy.explorerLoadingLine())
             case .problem(let problem):
-                FilesProblemView(problem: problem)
+                FilesProblemView(problem: problem, alone: true)
             case .empty:
                 EmptyStateView(icon: .folder, title: Copy.explorerEmptyTitle(), line: Copy.explorerEmptyLine())
             case .allGenerated:
@@ -132,10 +136,10 @@ struct FileExplorerPanel: View {
             if let problem = model.problem { FilesProblemView(problem: problem) }
             HStack(spacing: Tokens.Space.none) {
                 if narrow == false || model.openFile == nil || listOnly {
-                    list().frame(width: model.openFile == nil || listOnly ? nil : Self.treeWidth)
+                    list().frame(width: model.openFile == nil || listOnly ? nil : treeShown)
                 }
                 if let path = model.openFile, listOnly == false {
-                    if narrow == false { SettingsDivider(vertical: true) }
+                    if narrow == false { FileTreeResizeHandle(model: model, panel: width, dragged: $treeDragged) }
                     FilePreviewView(model: model, path: path, narrow: narrow, say: say)
                 }
             }
@@ -165,7 +169,8 @@ struct FileExplorerPanel: View {
         }
     }
 
-    private static let treeWidth: CGFloat = 230
+    /// The tree's width beside the preview: what the person dragged it to, or the default.
+    private var treeShown: CGFloat { treeDragged ?? explorerTreeWidth(panel: width, wanted: model.treeWidth) }
 
     private var tree: some View {
         FileTree(rows: model.rows, selected: model.selected, menu: menu(for:)) { row in
@@ -185,8 +190,34 @@ struct FilesProblemView: View {
     var diff = false
     /// It was a search by name.
     var search = false
+    /// Nothing else is drawn where the problem is: it takes the place of the content, centred like an empty state, and not a notice above what is there.
+    var alone = false
 
     var body: some View {
+        if alone { centred } else { banner }
+    }
+
+    /// The problem as an empty state: red for what failed, orange for what the person can solve.
+    @ViewBuilder private var centred: some View {
+        switch problem {
+        case .folderGone:
+            banner
+        case .hostDown:
+            EmptyStateView(icon: .plug, title: Copy.explorerHostDownTitle(), line: Copy.explorerHostDownDetail(), tint: .orange)
+        case .olderHost:
+            EmptyStateView(icon: .arrowUp, title: Copy.explorerOlderTitle(), line: Copy.explorerOlderDetail(), tint: .orange)
+        case .refused(let words):
+            EmptyStateView(icon: .exclamation, title: Copy.explorerRefusedTitle(), line: words, tint: .orange)
+        case .failed(let words):
+            EmptyStateView(icon: .exclamation, title: failedTitle, line: words, tint: .red)
+        case .changesFailed(let words):
+            EmptyStateView(icon: .exclamation, title: Copy.explorerChangesFailedTitle(), line: words, tint: .red)
+        }
+    }
+
+    private var failedTitle: String { diff ? Copy.explorerDiffFailedTitle() : file ? Copy.explorerFileFailedTitle() : search ? Copy.explorerSearchFailedTitle() : Copy.explorerFailedTitle() }
+
+    @ViewBuilder private var banner: some View {
         switch problem {
         case .folderGone:
             EmptyStateView(icon: .folderQuestion, title: Copy.explorerGoneTitle(), line: Copy.explorerGoneLine())
@@ -197,7 +228,7 @@ struct FilesProblemView: View {
         case .refused(let words):
             notice(ProblemNotice(title: Copy.explorerRefusedTitle(), detail: words))
         case .failed(let words):
-            notice(ProblemNotice(title: diff ? Copy.explorerDiffFailedTitle() : file ? Copy.explorerFileFailedTitle() : search ? Copy.explorerSearchFailedTitle() : Copy.explorerFailedTitle(), detail: words, failed: true))
+            notice(ProblemNotice(title: failedTitle, detail: words, failed: true))
         case .changesFailed(let words):
             notice(ProblemNotice(title: Copy.explorerChangesFailedTitle(), detail: words, failed: true))
         }

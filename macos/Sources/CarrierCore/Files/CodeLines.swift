@@ -82,5 +82,15 @@ public func explorerWidth(detail: CGFloat, fileOpen: Bool, wanted: Double? = nil
     return min(max(CGFloat(wanted), explorerLeastWidth), room)
 }
 
+private let explorerTreeDefault: CGFloat = 230
+private let explorerTreeLeast: CGFloat = 160
+private let explorerPreviewLeast: CGFloat = 240
+
+/// The width of the tree beside the preview inside a panel of `panel` points: what the person dragged it to, or 230, kept between 160 and what leaves the preview its 240.
+public func explorerTreeWidth(panel: CGFloat, wanted: Double? = nil) -> CGFloat {
+    let most = max(panel - explorerPreviewLeast, explorerTreeLeast)
+    return min(max(wanted.map { CGFloat($0) } ?? explorerTreeDefault, explorerTreeLeast), most)
+}
+
 /// Whether that width holds only one of the tree and the preview.
 public func explorerIsNarrow(_ width: CGFloat) -> Bool { width < 560 }

@@ -17,7 +17,7 @@ struct FileChangesView: View {
             LoadingStateView(title: Copy.explorerDiffLoadingTitle(), line: Copy.explorerDiffLoadingLine())
         case .problem(let problem):
             // alone, never beside an empty state
-            FilesProblemView(problem: problem, file: true, diff: true)
+            FilesProblemView(problem: problem, file: true, diff: true, alone: true)
         case .noChanges:
             EmptyStateView(icon: .check, title: Copy.explorerDiffNoChangesTitle(), line: Copy.explorerDiffNoChangesLine(name: name))
         case .binary:

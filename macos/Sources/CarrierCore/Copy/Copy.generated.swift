@@ -500,6 +500,10 @@ public enum Copy {
         String(localized: "explorerTree", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func explorerTreeResize(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "explorerTreeResize", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func explorerUnfill(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "explorerUnfill", bundle: bundle ?? carrierResources, locale: locale)
     }

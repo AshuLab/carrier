@@ -28,7 +28,7 @@ struct FileExplorerSlot: View {
         HStack(spacing: Tokens.Space.none) {
             handle.accessibilityHidden(model.isFilled)
             // a panel wider than its room is drawn over the conversation, to the left of it
-            FileExplorerPanel(model: model, narrow: explorerIsNarrow(drawn), leadingInset: model.isFilled ? windowButtonsInset ?? Tokens.Space.s14 : Tokens.Space.s14, close: close)
+            FileExplorerPanel(model: model, narrow: explorerIsNarrow(drawn), width: drawn, leadingInset: model.isFilled ? windowButtonsInset ?? Tokens.Space.s14 : Tokens.Space.s14, close: close)
                 .frame(width: drawn)
                 .panelCard(layout)
                 .frame(width: beside, alignment: .trailing)

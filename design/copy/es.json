@@ -122,6 +122,7 @@
   "explorerTooLargeLine": "Pesa {size}, más de lo que dibuja la vista previa.",
   "explorerTooLargeTitle": "Demasiado grande para mostrarlo acá",
   "explorerTree": "Archivos de la sesión",
+  "explorerTreeResize": "Control para cambiar el ancho de la lista de archivos",
   "explorerUnfill": "Volver junto a la conversación",
   "explorerViewPreview": "Vista",
   "explorerViewSource": "Fuente",

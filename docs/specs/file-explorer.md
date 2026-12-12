@@ -19,7 +19,7 @@ Everything the panel shows is answered by the sessions service of the host that 
 
 A Files button sits with the Terminal button in one capsule group in the conversation's header.
 The panel resizes by dragging its edge, can fill the window, and shows the tree and the preview side by side or, when it is narrow, one at a time with a Back.
-It remembers per session whether it is open, the file, the line, the tab, the width and the expanded folders, across switching sessions and restarting the app, and that record goes when the session is deleted.
+It remembers per session whether it is open, the file, the line, the tab, the width, the width of the tree and the expanded folders, across switching sessions and restarting the app, and that record goes when the session is deleted.
 History, the filter and the search start over.
 A draft and a session whose folder is not prepared yet have no Files button.
 

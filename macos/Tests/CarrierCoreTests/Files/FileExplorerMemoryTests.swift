@@ -38,6 +38,20 @@ private func suite() throws -> (UserDefaults, OptionsMemory, String) {
     #expect(explorerIsNarrow(explorerWidth(detail: 1400, fileOpen: true, filled: true)) == false)
 }
 
+@Test func theTreeTakesWhatThePersonDraggedItToAndLeavesThePreviewItsRoom() {
+    // nothing chosen: 230, as before
+    #expect(explorerTreeWidth(panel: 720) == 230)
+    // a chosen width holds, and stays between 160 and what leaves the preview 240
+    #expect(explorerTreeWidth(panel: 720, wanted: 300) == 300)
+    #expect(explorerTreeWidth(panel: 720, wanted: 50) == 160)
+    #expect(explorerTreeWidth(panel: 720, wanted: 900) == 480)
+    // a panel too small for both gives the tree its least and no more
+    #expect(explorerTreeWidth(panel: 380) == 160)
+    #expect(explorerTreeWidth(panel: 380, wanted: 300) == 160)
+    // the default gives way when the panel is tight
+    #expect(explorerTreeWidth(panel: 420) == 180)
+}
+
 @MainActor @Test func anExplorerIsFoundAsItWasLeftAfterTheAppRestarts() async throws {
     let (defaults, memory, name) = try suite()
     defer { defaults.removePersistentDomain(forName: name) }
@@ -46,13 +60,14 @@ private func suite() throws -> (UserDefaults, OptionsMemory, String) {
     let before = explorer(of: server, memory: memory)
     await before.reveal("src/login/index.ts", line: 9)
     before.width = 480
+    before.treeWidth = 280
     before.changedOnly = true
     before.isFilled = true
 
     // the app restarts: a model made from what was kept
     let after = explorer(of: server, memory: memory)
     #expect(after.isOpen && after.openFile == "src/login/index.ts" && after.selected == "src/login/index.ts")
-    #expect(after.focus?.line == 9 && after.width == 480 && after.expanded == ["src", "src/login"])
+    #expect(after.focus?.line == 9 && after.width == 480 && after.treeWidth == 280 && after.expanded == ["src", "src/login"])
     // the history, the filter and the search start over, and so does the fill
     #expect(after.changedOnly == false && after.isFilled == false)
     // the panel opens and reads what was left
@@ -61,7 +76,7 @@ private func suite() throws -> (UserDefaults, OptionsMemory, String) {
 
     // each session has its own
     let another = explorer(other, of: server, memory: memory)
-    #expect(another.isOpen == false && another.openFile == nil && another.width == nil && another.expanded.isEmpty)
+    #expect(another.isOpen == false && another.openFile == nil && another.width == nil && another.treeWidth == nil && another.expanded.isEmpty)
 }
 
 @MainActor @Test func aFolderListedInThePreviewIsFoundAsAFolderAndNotAsAMissingFile() async throws {

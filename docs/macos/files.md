@@ -10,6 +10,7 @@ Why it was built and what comes next: the [spec](../specs/file-explorer.md).
   A draft, and a session whose folder is still being prepared, have no Files button.
 - **The header of the panel** has the folder's name, its branch when it is a repository, a menu (⋯) with **Show generated**, a button that fills the window (and goes back) and a close button.
 - **The width**: the edge of the panel, in the gap between it and the conversation, is dragged to make it wider or narrower, from 316 points to what leaves the conversation 440; VoiceOver finds it as an adjustable value and moves it 24 points a step.
+  The edge between the tree and the preview is dragged the same way (VoiceOver finds it as an adjustable value too): the tree is 230 points wide until it is dragged, and stays between 160 and what leaves the preview 240; the width is kept with the session.
   With no width chosen the panel is 316 points wide and, with a file open, as wide as the conversation's room allows, up to 720.
   **Fill the window** (the first button of the header) makes the panel as wide as the whole detail, over the conversation, which stays where it is, hidden and out of reach; the same button goes back to the width chosen.
 - **All files / N changed**, under the header of a session in a repository: the second choice counts the changed files and shows only them, as a flat list by name with each file's folder.
@@ -66,7 +67,7 @@ Why it was built and what comes next: the [spec](../specs/file-explorer.md).
   **An image** up to 5 MiB is drawn at its own size, or smaller to fit the width, on a quiet tile with its pixels and its size under it (`1,024 × 768 px · 312 KB`).
   Bytes that the Mac cannot decode as a picture, and a picture of more than 40 million pixels (a small file can say 30,000 by 30,000 and take a gigabyte to decode), are shown as a binary file.
   **A folder**, picked in the tree or from a crumb, is listed in the preview: icon and name, size and date, folders first, a click on an entry opens it (a folder opens in the tree too, with the folders above it; a file opens in the preview).
-  Picking a folder in the tree also opens or closes it there, as before; a folder with more than 2,000 entries lists the first 2,000 under a notice that says so; an empty folder says it has no files, and one whose entries are all generated says they are hidden, with Show generated.
+  Picking a folder in the tree also opens or closes it there, as before; a folder with more than 2,000 entries lists the first 2,000 under a notice that says so, centred at the bottom of the preview; an empty folder says it has no files, and one whose entries are all generated says they are hidden, with Show generated.
   **The breadcrumbs** at the top of the preview name the path of what is open, from the session's folder: each folder is a button that opens its list in the preview and shows it in the tree, and the last step is the open item.
   When the path does not fit they collapse to the session's folder, a "…" menu with the folders in between and the last steps, and in the end the open item is cut in the middle.
   What the host cannot draw says why, with what can be done:
@@ -74,7 +75,7 @@ Why it was built and what comes next: the [spec](../specs/file-explorer.md).
   - **An app or an installer** is offered in Finder only; its bundle opens as a folder in the tree and also in the preview.
   - **A binary** and **a file too large** (an image over 5 MiB) offer **Open with the system's app**, and Show in Finder.
   - **An empty file**, **a file that is gone** and **a link that leads out of the folder** say so.
-  - **A file that cannot be read** (no permission) says so over the preview, in red.
+  - **A file that cannot be read** (no permission) says so in the middle of the preview, where its content would be, as an empty state with a red mark; a problem the person can solve (the host is down or too old, a request refused) is the same with an orange one. Beside content that is already drawn it stays a notice above it.
   Open with and Show in Finder are for a session of This Mac only, and Open with only for what a click with ⌘ on the file's name would open today, so a script or an app is never opened from the panel.
   A symbolic link (a link row of the tree) has only Show in Finder: the rules apply to the name it resolves to, which may be a secret or outside the folder, and a link out is not followed.
   Another host's files are not on this Mac's disk, so it offers neither.
@@ -129,13 +130,13 @@ Why it was built and what comes next: the [spec](../specs/file-explorer.md).
 - **Reading a file or a folder** says so in the preview, and one read again keeps what it showed.
   A host that does not answer leaves the file as it was, under its notice, and the panel reads it again with the tree.
 - **A diff**: **reading** it says so, with the tab already drawn; a read again keeps the rows it showed, and a host that does not answer leaves them under its notice.
-  **A diff that could not be read** says so in red, alone, and one refused says its words in orange.
+  **A diff that could not be read** says so in red, alone, in the middle of the preview, and one refused says its words in orange.
 - **A refusal** (a link that leads out of the folder) and **a read that failed** (no permission) say their words over the tree; the folder stays closed and has no preview.
 - **A folder that is gone** says so in the preview when it was the one picked, and the tree has it closed.
 
 It reads the host of the session, so it is the same for a session of This Mac and of a remote host.
 Reading, and following the folder, wake no agent and do not keep a session from closing when idle.
-**What is kept**, for each session, across switching sessions and restarting the app: whether the panel is open, the file or the folder listed in the preview, its line, the tab, the width chosen and the folders opened (not Show generated, the filter of changed files, nor whether the panel fills the window: they start over).
+**What is kept**, for each session, across switching sessions and restarting the app: whether the panel is open, the file or the folder listed in the preview, its line, the tab, the width chosen, the tree's width and the folders opened (not Show generated, the filter of changed files, nor whether the panel fills the window: they start over).
 It is read again when the panel opens, so a file that is gone since shows its missing state and a folder that is gone is left closed.
 It is kept in the app's defaults, with the other things kept for a session, and is removed when the session is deleted (an archived session keeps it).
 

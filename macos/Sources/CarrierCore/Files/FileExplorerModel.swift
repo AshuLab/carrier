@@ -40,6 +40,8 @@ import Observation
     public internal(set) var focus: LineFocus? { didSet { remember() } }
     /// The width the person dragged the panel to; nil leaves it to `explorerWidth`.
     public var width: Double? { didSet { remember() } }
+    /// The width the person dragged the tree to inside the panel; nil leaves it to `explorerTreeWidth`.
+    public var treeWidth: Double? { didSet { remember() } }
     /// The panel fills the detail, over the conversation. Not remembered: it is how the person looks at it now.
     public var isFilled = false
     /// The lines selected in the open file, which go with the file (`FileExplorerModel+Selection.swift`), and the conversation of this session, whose box takes what is attached.
@@ -79,12 +81,13 @@ import Observation
         tab = left.tab
         focus = left.line.map { LineFocus(line: $0, count: 1) }
         width = left.width
+        treeWidth = left.tree
         seedHistory(file: left.file, folder: left.folder, line: left.line)
     }
 
     private func remember() {
         guard remembers else { return }
-        let now = ExplorerMemory(isOpen: isOpen, file: openFile, folder: previewsFolder, line: focus?.line, tab: tab, width: width, expanded: expanded.sorted())
+        let now = ExplorerMemory(isOpen: isOpen, file: openFile, folder: previewsFolder, line: focus?.line, tab: tab, width: width, tree: treeWidth, expanded: expanded.sorted())
         guard now != kept else { return }
         kept = now
         memory.saveExplorer(key, now)

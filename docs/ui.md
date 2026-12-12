@@ -420,7 +420,7 @@ Use for: a text field of a form: a quiet fill and the accent as its ring. Not fo
 Kind: Fields · File: `macos/Sources/CarrierUI/Fields/GlassSearchField.swift` · Web: `<SearchField>`
 Takes: `text` (a binding) and `prompt`.
 States: empty; with text (the clear button); focus (live: the system's focus colour as the ring).
-Use for: the search of a Settings page that is a list (Providers, Projects), in a card-less `SettingsGroup(title: "", card: false)`, and the explorer's filter by name under its header: a 28 pt glass capsule, the loupe and the text at 13, Escape clears it. Not for: a field of a form (that is `SettingsField`) nor the search of the sidebar (that is `SidebarSearchField`).
+Use for: the search of a Settings page that is a list (Providers, Projects), in a card-less `SettingsGroup(title: "", card: false)`, and the explorer's filter by name at the top of its tree's column: a 28 pt glass capsule, the loupe and the text at 13, Escape clears it. Not for: a field of a form (that is `SettingsField`) nor the search of the sidebar (that is `SidebarSearchField`).
 
 ### FindBar
 Kind: Fields · File: `macos/Sources/CarrierUI/Fields/FindBar.swift` · Web: `<FindBar>` (`role="search"`)

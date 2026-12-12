@@ -23,8 +23,6 @@ struct FileExplorerPanel: View {
     var body: some View {
         VStack(spacing: Tokens.Space.none) {
             header
-            if model.root != nil { nameFilter }
-            if let root = model.root, root.tracked { filter }
             SettingsDivider()
             if model.root?.tracked == false {
                 SectionNotice(icon: .info, text: Copy.explorerNotTracked(), buttons: [], compact: true)
@@ -88,21 +86,24 @@ struct FileExplorerPanel: View {
         .frame(minHeight: 52)
     }
 
-    /// The filter by name: what is typed is asked of the host, which looks through the whole folder, and the list of what it found takes the tree's place.
-    private var nameFilter: some View {
-        GlassSearchField(text: Binding(get: { model.filter.query }, set: { model.filter.type($0) }), prompt: Copy.explorerFilterPrompt())
-            .padding(.horizontal, Tokens.Space.s10).padding(.bottom, Tokens.Space.s8)
+    /// The top of the tree's column: the filter by name, whose answer takes the tree's place (what is typed is asked of the host, which looks through the whole folder), and beside it the
+    /// toggle that keeps only the changed files, when the folder is a repository.
+    @ViewBuilder private var listControls: some View {
+        if let root = model.root {
+            HStack(spacing: Tokens.Space.s6) {
+                GlassSearchField(text: Binding(get: { model.filter.query }, set: { model.filter.type($0) }), prompt: Copy.explorerFilterPrompt())
+                if root.tracked { FileChangedToggle(model: model) }
+            }
+            .padding(.horizontal, Tokens.Space.s10).padding(.vertical, Tokens.Space.s8)
+        }
     }
 
-    /// All the files or the changed ones, which the second choice counts.
-    private var filter: some View {
-        SegmentedChoice(
-            options: [(false, Copy.explorerAllFiles(), nil), (true, model.changes.map { Copy.explorerChangedCount(count: $0.total) } ?? Copy.explorerChanged(), nil)],
-            selection: Binding(get: { model.changedOnly }, set: { model.changedOnly = $0 }), fills: true
-        )
-        // the filter by name looks through all the files
-        .disabled(model.filter.isActive)
-        .padding(.horizontal, Tokens.Space.s10).padding(.bottom, Tokens.Space.s8)
+    /// A state that takes the whole column keeps the controls above it, so the toggle that brought it can be turned off.
+    private func underControls<V: View>(@ViewBuilder _ state: () -> V) -> some View {
+        VStack(spacing: Tokens.Space.none) {
+            listControls
+            state().frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        }
     }
 
     @ViewBuilder private var content: some View {
@@ -117,12 +118,14 @@ struct FileExplorerPanel: View {
             case .empty:
                 EmptyStateView(icon: .folder, title: Copy.explorerEmptyTitle(), line: Copy.explorerEmptyLine())
             case .allGenerated:
-                SectionNotice(icon: .eyeOff, text: Copy.explorerAllGenerated(), buttons: [.init(Copy.explorerShowGenerated()) { Task { await model.setShowGenerated(true) } }], compact: true)
-                    .padding(Tokens.Space.s14).frame(maxWidth: .infinity, alignment: .leading)
+                underControls {
+                    SectionNotice(icon: .eyeOff, text: Copy.explorerAllGenerated(), buttons: [.init(Copy.explorerShowGenerated()) { Task { await model.setShowGenerated(true) } }], compact: true)
+                        .padding(Tokens.Space.s14).frame(maxWidth: .infinity, alignment: .leading)
+                }
             case .loadingChanges:
-                LoadingStateView(title: Copy.explorerChangesLoadingTitle(), line: Copy.explorerChangesLoadingLine())
+                underControls { LoadingStateView(title: Copy.explorerChangesLoadingTitle(), line: Copy.explorerChangesLoadingLine()) }
             case .noChanges:
-                EmptyStateView(icon: .check, title: Copy.explorerNoChangesTitle(), line: Copy.explorerNoChangesLine())
+                underControls { EmptyStateView(icon: .check, title: Copy.explorerNoChangesTitle(), line: Copy.explorerNoChangesLine()) }
             case .tree:
                 panes { tree }
             }
@@ -136,7 +139,11 @@ struct FileExplorerPanel: View {
             if let problem = model.problem { FilesProblemView(problem: problem) }
             HStack(spacing: Tokens.Space.none) {
                 if narrow == false || model.openFile == nil || listOnly {
-                    list().frame(width: model.openFile == nil || listOnly ? nil : treeShown)
+                    VStack(spacing: Tokens.Space.none) {
+                        listControls
+                        list().frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                    }
+                    .frame(width: model.openFile == nil || listOnly ? nil : treeShown)
                 }
                 if let path = model.openFile, listOnly == false {
                     if narrow == false { FileTreeResizeHandle(model: model, panel: width, dragged: $treeDragged) }

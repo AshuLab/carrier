@@ -104,6 +104,8 @@ final class WindowController: NSObject, NSWindowDelegate {
     func search() {
         open()
         if onboardingShows { return }
+        // the preview of an open file has the key while the keyboard is in it; everywhere else it is the sidebar's search
+        if MainActor.assumeIsolated({ PreviewFocus.find() }) { return }
         model.shell.perform(.search)
     }
 

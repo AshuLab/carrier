@@ -42,6 +42,9 @@ import Observation
     public var width: Double? { didSet { remember() } }
     /// The panel fills the detail, over the conversation. Not remembered: it is how the person looks at it now.
     public var isFilled = false
+    /// What was opened in the preview, for back and forward, and the bar that finds in its text (`FileExplorerModel+History.swift`). Both start over with the app.
+    public internal(set) var history = FileHistory()
+    public let find = FileFind()
     /// The names the conversation holds that this session's host has.
     @ObservationIgnored public let links: FileLinks
     /// The tree's filter by name: what is typed and the files the host found (`FileExplorerModel+Search.swift`).
@@ -73,6 +76,7 @@ import Observation
         tab = left.tab
         focus = left.line.map { LineFocus(line: $0, count: 1) }
         width = left.width
+        seedHistory(file: left.file, folder: left.folder, line: left.line)
     }
 
     private func remember() {
@@ -204,12 +208,14 @@ import Observation
             closeFile()
             (openFile, tab) = (path, kept)
         }
+        recordVisit()
         await readFile()
         await readDiff()
     }
 
     public func closeFile() {
         (openFile, file, lines, fileProblem, secretAsked, focus, tab, diff) = (nil, nil, [], nil, false, nil, nil, FileDiffState())
+        find.close()
         (image, previewsFolder, folderGone, showsSource, fileChanged) = (nil, false, false, false, false)
     }
 
@@ -236,6 +242,7 @@ import Observation
             openFile = path
             previewsFolder = true
         }
+        recordVisit()
     }
 
     /// Opens, in the tree, each folder above `path`, so the row is there to see.
@@ -332,6 +339,7 @@ import Observation
                 read = picture == nil ? SessionFile(state: .binary, size: read.size) : SessionFile(state: .image, rev: read.rev, size: read.size, mime: read.mime)
             }
             (file, lines, image, fileProblem) = (read, made, picture, nil)
+            find.refresh(lines)
             // the host knows a change by the digest of the content; a folder with no tracked changes has nothing to say about it, and the Changes tab draws the new diff itself
             if root?.tracked == true, shownTab == .file, let before, let now = read.rev, before != now { fileChanged = true }
         } catch {

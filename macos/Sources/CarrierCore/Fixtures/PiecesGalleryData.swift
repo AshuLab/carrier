@@ -90,6 +90,8 @@ public enum PiecesGalleryData {
 
     /// The rows of a file for the explorer's code view, and of one with a line too long for its width.
     public static let codeLines = CarrierCore.codeLines(code, path: "read.swift")
+    /// Where "value" is in `codeLines`: three places, for the code view's find.
+    public static let codeMatches = findMatches("value", in: codeLines)
     public static let codeLinesLong = CarrierCore.codeLines(code + "\n// " + String(repeating: "a long line ", count: 12), path: "read.swift", width: 80)
 
     /// The path of an open file, and a deep one that does not fit its width: the crumbs of both.

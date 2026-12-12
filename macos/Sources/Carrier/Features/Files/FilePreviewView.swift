@@ -3,7 +3,8 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// The preview of the file picked in the tree: its text with line numbers and colours, or why it is not drawn and what can be done (docs/macos/files.md).
+/// The preview of the item picked in the tree: a file's text with line numbers and colours, a Markdown file drawn, an image, a folder's entries, or why a file is not drawn
+/// and what can be done (docs/macos/files.md). Its breadcrumbs say where the item is.
 struct FilePreviewView: View {
     let model: FileExplorerModel
     let path: String
@@ -36,9 +37,10 @@ struct FilePreviewView: View {
     private var header: some View {
         HStack(spacing: Tokens.Space.s8) {
             if narrow { IconButton(icon: .chevronLeft, name: Copy.explorerBackToTree()) { model.closeFile() } }
-            FileIconView(path: path, size: 16).frame(width: 16).accessibilityHidden(true)
-            Text(name).scaledFont(12, weight: .medium).lineLimit(1).truncationMode(.middle)
-                .tooltip(path).accessibilityAddTraits(.isHeader)
+            if path.isEmpty { Glyph(.folder, size: 15).foregroundStyle(.secondary).frame(width: 16).accessibilityHidden(true) } else {
+                FileIconView(path: model.previewsFolder ? path + "/" : path, size: 16).frame(width: 16).accessibilityHidden(true)
+            }
+            Breadcrumb(crumbs: breadcrumbs(path: path, root: model.root?.name ?? "")) { crumb in Task { await model.goToFolder(crumb.path) } }
             Spacer(minLength: Tokens.Space.none)
             if narrow == false { IconButton(icon: .close, name: Copy.explorerCloseFile()) { model.closeFile() } }
         }
@@ -47,13 +49,25 @@ struct FilePreviewView: View {
     }
 
     @ViewBuilder private var content: some View {
-        if let file = model.file, file.state == .text {
+        if let folder = model.folderPreview {
+            FolderPreviewView(model: model, path: path, state: folder)
+        } else if let file = model.file, file.state == .text {
             VStack(spacing: Tokens.Space.none) {
                 if let problem = model.fileProblem { FilesProblemView(problem: problem, file: true) }
                 if file.cut == true { SectionNotice(icon: .info, text: Copy.explorerFileCut(), buttons: [], compact: true).padding(Tokens.Space.s10) }
-                CodeView(lines: model.lines, monospace: MonospaceStyle.shared.settings, focus: model.focus).accessibilityLabel(name)
-                    // another file starts at its top
-                    .id(path)
+                if isMarkdownFile(path) { markdownTabs }
+                if isMarkdownFile(path), model.showsSource == false {
+                    MarkdownFileView(text: file.text ?? "").id(path)
+                } else {
+                    CodeView(lines: model.lines, monospace: MonospaceStyle.shared.settings, focus: model.focus).accessibilityLabel(name)
+                        // another file starts at its top
+                        .id(path)
+                }
+            }
+        } else if let file = model.file, file.state == .image, let image = model.image {
+            VStack(spacing: Tokens.Space.none) {
+                if let problem = model.fileProblem { FilesProblemView(problem: problem, file: true) }
+                ImagePreview(image: image, name: name).id(path)
             }
         } else if let problem = model.fileProblem {
             // alone, never beside an empty state
@@ -63,6 +77,15 @@ struct FilePreviewView: View {
         } else {
             LoadingStateView(title: Copy.explorerFileLoadingTitle(), line: Copy.explorerFileLoadingLine())
         }
+    }
+
+    /// A Markdown file is drawn, or shown as the text it is.
+    private var markdownTabs: some View {
+        UnderlineTabs(
+            items: [.init(id: false, title: Copy.explorerViewPreview()), .init(id: true, title: Copy.explorerViewSource())],
+            selection: Binding(get: { model.showsSource }, set: { model.showsSource = $0 })
+        )
+        .padding(.horizontal, Tokens.Space.s12).frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func withheld(_ file: SessionFile) -> some View {
@@ -78,7 +101,7 @@ struct FilePreviewView: View {
         case .empty: (.fileText, Copy.explorerFileEmptyTitle(), Copy.explorerFileEmptyLine(name: name))
         case .missing: (.folderQuestion, Copy.explorerMissingTitle(), Copy.explorerMissingLine())
         case .outside: (.externalLink, Copy.explorerOutsideTitle(), Copy.explorerOutsideLine())
-        case .binary, .text: (.fileText, Copy.explorerBinaryTitle(), Copy.explorerBinaryLine())
+        case .binary, .text, .image: (.fileText, Copy.explorerBinaryTitle(), Copy.explorerBinaryLine())
         }
         let first = file.state == .secret ? show : open ?? finder
         let second = file.state == .secret || open != nil ? finder : nil

@@ -169,12 +169,10 @@ export async function takeStartState(git: Git, folder: string, sessionId: string
   }
 }
 
-/**
- * What differs under `folder` from the starting state: at most `MAX_CHANGES` files by path, relative to `folder`, and how many there are.
- * `U` is one git does not track, `A` one it tracks. Nothing is written but the session's own index. Throws when git fails.
- */
-export async function changesSince(git: Git, folder: string, sessionId: string, start: StartState): Promise<SessionChanges> {
-  const run = await guarded(git, folder);
+type Guarded = Awaited<ReturnType<typeof guarded>>;
+
+/** The session's own index of the starting state, made from its ref when it is not there. */
+async function startIndex(run: Guarded, folder: string, sessionId: string, start: StartState): Promise<string> {
   const gitDir = (await run(folder, ['rev-parse', '--absolute-git-dir'])).trim();
   const index = startIndexIn(gitDir, sessionId);
   // a worktree that came back has a new git folder, without the index: made aside and moved, so two reads at once do not meet on its lock
@@ -183,6 +181,16 @@ export async function changesSince(git: Git, folder: string, sessionId: string, 
     await run(folder, ['read-tree', start.ref], { index: fresh });
     renameSync(fresh, index);
   }
+  return index;
+}
+
+/**
+ * What differs under `folder` from the starting state: at most `MAX_CHANGES` files by path, relative to `folder`, and how many there are.
+ * `U` is one git does not track, `A` one it tracks. Nothing is written but the session's own index. Throws when git fails.
+ */
+export async function changesSince(git: Git, folder: string, sessionId: string, start: StartState): Promise<SessionChanges> {
+  const run = await guarded(git, folder);
+  const index = await startIndex(run, folder, sessionId, start);
   // a submodule's own files are not looked at: git would run that repository's filters
   const diff = (format: string) => run(folder, ['diff', format, ...SAFE_DIFF, '--relative', '--ignore-submodules=dirty', '-z', '--', '.'], { index });
   const statuses = records(await diff('--name-status'));
@@ -221,3 +229,38 @@ export async function changesSince(git: Git, folder: string, sessionId: string, 
 
 /** Whether the starting state is still there to count from: a repository made again has lost it. */
 export const hasStartState = async (git: Git, folder: string, start: StartState) => (await git.run(folder, ['-c', 'core.fsmonitor=false', 'rev-parse', '--verify', '--quiet', `${start.ref}^{commit}`])).ok;
+
+/** How a file differs from the starting state: git's own diff of it (`-U3`, hunks only), or why there is none to draw. */
+export type FileDiffText = { text: string } | { note: 'binary' | 'too-big' | 'no-changes' };
+/** A file of that many changed lines is not read: its diff would not fit the reply. */
+export const MAX_DIFF_LINES = 20_000;
+
+/**
+ * The diff of one file under `folder` (`path` relative to it, a file and not a folder) against the starting state. A file the state has is diffed by git, in
+ * the session's own index, so deleted lines come out as removed ones; one it does not have, and git knows or lists as untracked, is all added (as `files`
+ * reads an untracked file); the rest, an ignored one included, is not a change. No filter, hook, textconv or external diff runs. Throws when git fails.
+ */
+export async function diffSince(git: Git, folder: string, sessionId: string, start: StartState, path: string): Promise<FileDiffText> {
+  const run = await guarded(git, folder);
+  const index = await startIndex(run, folder, sessionId, start);
+  const spec = `:(literal)${path}`;
+  const listed = async (args: string[], options: { index?: string } = {}) => records(await run(folder, ['ls-files', ...args, '-z', '--', spec], options)).includes(path);
+  if (await listed([], { index })) {
+    // a submodule's own files are not looked at, as in `changesSince`
+    const diff = (...format: string[]) => run(folder, ['diff', ...format, ...SAFE_DIFF, '--relative', '--ignore-submodules=dirty', '-z', '--', spec], { index });
+    const numbers = await diff('--numstat');
+    if (numbers.startsWith('-\t-\t')) return { note: 'binary' };
+    const [row] = parseNumstat(numbers);
+    if (row === undefined) return { note: 'no-changes' };
+    if (row.added + row.removed > MAX_DIFF_LINES) return { note: 'too-big' };
+    const text = await diff('-U3');
+    return text === '' ? { note: 'no-changes' } : { text };
+  }
+  if (start.leftOut.includes(path) || ((await listed([])) || (await listed(['-o', '--exclude-standard']))) === false) return { note: 'no-changes' };
+  const content = await readUntracked(folder, path);
+  if (content === 'binary' || content === 'too-big') return { note: content };
+  const count = content === 'gone' ? 0 : lineCount(content);
+  if (count === 0) return { note: 'no-changes' };
+  // the diff git would show once the file is added
+  return { text: `@@ -0,0 +1${count === 1 ? '' : `,${count}`} @@\n` + content.split('\n').slice(0, count).map((line) => `+${line}`).join('\n') + '\n' };
+}

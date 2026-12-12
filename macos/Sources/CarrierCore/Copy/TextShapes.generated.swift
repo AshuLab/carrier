@@ -93,6 +93,7 @@ file.unknown||=
 files.absolute||=
 files.changesFailed||=
 files.climbs||=
+files.diffFailed||=
 files.git||=
 files.notTracked||=
 files.outside||=

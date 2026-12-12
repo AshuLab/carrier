@@ -155,6 +155,11 @@ const controls = (): ChatControls => ({
     if (args.path === '..') throw new ChatRefused('files.climbs', 'A path with ".." is not read');
     return { args };
   },
+  sessionDiff: async (args) => {
+    if (args.path === '..') throw new ChatRefused('files.climbs', 'A path with ".." is not read');
+    if (args.path === 'unread') throw new ChatRefused('files.diffFailed', 'The changes of that file could not be read');
+    return { args };
+  },
   usage: async (args) => ({ args }),
   usageOverride: (args) => {
     if (args.model === 'refused') throw new ChatRefused('usage.priceInvalid', 'That price cannot be saved', { model: 'refused' });
@@ -345,8 +350,12 @@ test('the explorer requests name a session and a relative path, strict, and a re
   expect(await c.ask(`{"id":8,"cmd":"sessionFile","sessionId":"${uuid}","path":"a"}`)).toEqual({ id: 8, ok: true, data: { args: { sessionId: uuid, path: 'a' } } });
   expect(await c.ask(`{"id":9,"cmd":"sessionFile","sessionId":"${uuid}","path":".env","secret":true}`)).toEqual({ id: 9, ok: true, data: { args: { sessionId: uuid, path: '.env', secret: true } } });
   expect(await c.ask(`{"id":10,"cmd":"sessionFile","sessionId":"${uuid}","path":".."}`)).toMatchObject({ id: 10, ok: false, code: 'files.climbs' });
+  expect(await c.ask(`{"id":11,"cmd":"sessionDiff","sessionId":"${uuid}","path":"a"}`)).toEqual({ id: 11, ok: true, data: { args: { sessionId: uuid, path: 'a' } } });
+  expect(await c.ask(`{"id":12,"cmd":"sessionDiff","sessionId":"${uuid}","path":".env","secret":true}`)).toEqual({ id: 12, ok: true, data: { args: { sessionId: uuid, path: '.env', secret: true } } });
+  expect(await c.ask(`{"id":13,"cmd":"sessionDiff","sessionId":"${uuid}","path":".."}`)).toMatchObject({ id: 13, ok: false, code: 'files.climbs' });
+  expect(await c.ask(`{"id":14,"cmd":"sessionDiff","sessionId":"${uuid}","path":"unread"}`)).toMatchObject({ id: 14, ok: false, code: 'files.diffFailed' });
   const invalid = { ok: false, error: 'invalid request', code: 'request.invalid', params: {} };
-  for (const fields of ['"cmd":"sessionChanges"', `"cmd":"sessionChanges","sessionId":"${uuid}","path":""`, '"cmd":"sessionRoot"', '"cmd":"sessionRoot","sessionId":"../x"', `"cmd":"sessionRoot","sessionId":"${uuid}","path":""`, `"cmd":"sessionFolder","sessionId":"${uuid}"`, `"cmd":"sessionFolder","sessionId":"${uuid}","path":"a\\u0000b"`, `"cmd":"sessionFolder","sessionId":"${uuid}","path":"${'x'.repeat(4097)}"`, `"cmd":"sessionFolder","sessionId":"${uuid}","path":"","generated":1`, `"cmd":"sessionFile","sessionId":"${uuid}"`, `"cmd":"sessionFile","sessionId":"${uuid}","path":"a","secret":1`, `"cmd":"sessionFile","sessionId":"${uuid}","path":"a","generated":true`, `"cmd":"sessionFile","sessionId":"${uuid}","path":"a\\u0000b"`]) {
+  for (const fields of [`"cmd":"sessionDiff","sessionId":"${uuid}"`, `"cmd":"sessionDiff","sessionId":"${uuid}","path":"a","secret":1`, `"cmd":"sessionDiff","sessionId":"${uuid}","path":"a","generated":true`, `"cmd":"sessionDiff","sessionId":"${uuid}","path":"a\\u0000b"`, `"cmd":"sessionDiff","sessionId":"${uuid}","path":"${'x'.repeat(4097)}"`, '"cmd":"sessionChanges"', `"cmd":"sessionChanges","sessionId":"${uuid}","path":""`, '"cmd":"sessionRoot"', '"cmd":"sessionRoot","sessionId":"../x"', `"cmd":"sessionRoot","sessionId":"${uuid}","path":""`, `"cmd":"sessionFolder","sessionId":"${uuid}"`, `"cmd":"sessionFolder","sessionId":"${uuid}","path":"a\\u0000b"`, `"cmd":"sessionFolder","sessionId":"${uuid}","path":"${'x'.repeat(4097)}"`, `"cmd":"sessionFolder","sessionId":"${uuid}","path":"","generated":1`, `"cmd":"sessionFile","sessionId":"${uuid}"`, `"cmd":"sessionFile","sessionId":"${uuid}","path":"a","secret":1`, `"cmd":"sessionFile","sessionId":"${uuid}","path":"a","generated":true`, `"cmd":"sessionFile","sessionId":"${uuid}","path":"a\\u0000b"`]) {
     expect(await c.ask(`{"id":5,${fields}}`)).toEqual({ id: 5, ...invalid });
   }
 });

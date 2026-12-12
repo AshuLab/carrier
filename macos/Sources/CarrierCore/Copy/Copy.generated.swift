@@ -80,6 +80,54 @@ public enum Copy {
         String(localized: "explorerCut \(count)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func explorerDiffBinaryLine(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "explorerDiffBinaryLine", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func explorerDiffBinaryTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "explorerDiffBinaryTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func explorerDiffCut(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "explorerDiffCut", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func explorerDiffFailedTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "explorerDiffFailedTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func explorerDiffLoadingLine(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "explorerDiffLoadingLine", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func explorerDiffLoadingTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "explorerDiffLoadingTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func explorerDiffNoChangesLine(name: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "explorerDiffNoChangesLine \(name)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func explorerDiffNoChangesTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "explorerDiffNoChangesTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func explorerDiffSecretLine(name: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "explorerDiffSecretLine \(name)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func explorerDiffSecretTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "explorerDiffSecretTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func explorerDiffTooBigLine(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "explorerDiffTooBigLine", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func explorerDiffTooBigTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "explorerDiffTooBigTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func explorerEmptyLine(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "explorerEmptyLine", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -250,6 +298,18 @@ public enum Copy {
 
     public static func explorerShowGenerated(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "explorerShowGenerated", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func explorerTabChanges(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "explorerTabChanges", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func explorerTabFile(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "explorerTabFile", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func explorerTabs(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "explorerTabs", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func explorerTooLargeLine(size: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {

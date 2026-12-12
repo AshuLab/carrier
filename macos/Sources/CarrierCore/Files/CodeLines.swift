@@ -68,9 +68,18 @@ public func fileWaysOut(_ state: SessionFile.State, path: String, root: String, 
     return FileWaysOut(finder: url, open: (state == .binary || state == .tooLarge) && opens(url) ? url : nil)
 }
 
-/// The explorer's width beside the conversation: the inspector's with no file open; with one, what the detail has left after the conversation's own room.
-public func explorerWidth(detail: CGFloat, fileOpen: Bool) -> CGFloat {
-    fileOpen ? min(max(detail - 440, 316), 720) : 316
+/// What the conversation keeps of the detail's width beside the explorer.
+private let explorerConversationRoom: CGFloat = 440
+/// The narrowest the explorer goes: the inspector's width.
+private let explorerLeastWidth: CGFloat = 316
+
+/// The explorer's width beside the conversation. With no choice of the person it is the inspector's with no file open and, with one, what the detail has left after the
+/// conversation's own room; a width the person dragged to is kept between the narrowest and what leaves the conversation its room. `filled` takes the whole detail.
+public func explorerWidth(detail: CGFloat, fileOpen: Bool, wanted: Double? = nil, filled: Bool = false) -> CGFloat {
+    if filled { return max(detail, explorerLeastWidth) }
+    let room = max(detail - explorerConversationRoom, explorerLeastWidth)
+    guard let wanted else { return fileOpen ? min(room, 720) : explorerLeastWidth }
+    return min(max(CGFloat(wanted), explorerLeastWidth), room)
 }
 
 /// Whether that width holds only one of the tree and the preview.

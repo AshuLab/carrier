@@ -164,6 +164,10 @@ public enum Copy {
         String(localized: "explorerFileLoadingTitle", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func explorerFill(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "explorerFill", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func explorerFolderEmptyLine(name: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "explorerFolderEmptyLine \(name)", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -280,6 +284,10 @@ public enum Copy {
         String(localized: "explorerRefusedTitle", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func explorerResize(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "explorerResize", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func explorerRowAdded(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "explorerRowAdded", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -362,6 +370,10 @@ public enum Copy {
 
     public static func explorerTree(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "explorerTree", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func explorerUnfill(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "explorerUnfill", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func explorerViewPreview(bundle: Bundle? = nil, locale: Locale = .current) -> String {

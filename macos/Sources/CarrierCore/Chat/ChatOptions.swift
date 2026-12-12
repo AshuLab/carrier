@@ -172,6 +172,9 @@ public struct OptionsMemory: Sendable {
     /// What the box holds besides the text (attached files, the message held for the end of the turn), for the same reason.
     public var loadUnsent: @Sendable (SessionKey) -> Unsent
     public var saveUnsent: @Sendable (SessionKey, Unsent) -> Void
+    /// What the file explorer of the session keeps: open or not, the file, the line, the tab, the width and the expanded folders.
+    public var loadExplorer: @Sendable (SessionKey) -> ExplorerMemory
+    public var saveExplorer: @Sendable (SessionKey, ExplorerMemory) -> Void
     /// Drops everything kept for a session that was deleted (not archived: an archived one can come back with its options).
     public var forget: @Sendable (SessionKey) -> Void
 
@@ -181,6 +184,7 @@ public struct OptionsMemory: Sendable {
         loadAgent: @escaping @Sendable (SessionKey) -> String = { _ in "" }, saveAgent: @escaping @Sendable (SessionKey, String) -> Void = { _, _ in },
         loadDraft: @escaping @Sendable (SessionKey) -> String = { _ in "" }, saveDraft: @escaping @Sendable (SessionKey, String) -> Void = { _, _ in },
         loadUnsent: @escaping @Sendable (SessionKey) -> Unsent = { _ in Unsent() }, saveUnsent: @escaping @Sendable (SessionKey, Unsent) -> Void = { _, _ in },
+        loadExplorer: @escaping @Sendable (SessionKey) -> ExplorerMemory = { _ in ExplorerMemory() }, saveExplorer: @escaping @Sendable (SessionKey, ExplorerMemory) -> Void = { _, _ in },
         forget: @escaping @Sendable (SessionKey) -> Void = { _ in }
     ) {
         self.load = load
@@ -193,6 +197,8 @@ public struct OptionsMemory: Sendable {
         self.saveDraft = saveDraft
         self.loadUnsent = loadUnsent
         self.saveUnsent = saveUnsent
+        self.loadExplorer = loadExplorer
+        self.saveExplorer = saveExplorer
         self.forget = forget
     }
 
@@ -230,6 +236,11 @@ public struct OptionsMemory: Sendable {
             saveDraft: { session, text in drafts.set(session, text) },
             loadUnsent: { session in drafts.getUnsent(session) },
             saveUnsent: { session, unsent in drafts.setUnsent(session, unsent) },
+            loadExplorer: { session in defaults.data(forKey: SessionMemoryKind.explorer.key(session)).flatMap { try? JSONDecoder().decode(ExplorerMemory.self, from: $0) } ?? ExplorerMemory() },
+            saveExplorer: { session, kept in
+                // a closed explorer that has nothing to remember leaves no key
+                defaults.set(kept == ExplorerMemory() ? nil : try? JSONEncoder().encode(kept), forKey: SessionMemoryKind.explorer.key(session))
+            },
             forget: { session in
                 for kind in SessionMemoryKind.allCases {
                     defaults.removeObject(forKey: kind.key(session))
@@ -244,7 +255,7 @@ public struct OptionsMemory: Sendable {
 
 /// What the app keeps in the user defaults for each session: a new kind goes here, and `forget` removes it with the session. The key is the session's (`SessionKey.stored`).
 public enum SessionMemoryKind: String, CaseIterable, Sendable {
-    case options, commands, agent
+    case options, commands, agent, explorer
 
     public func key(_ session: SessionKey) -> String { "chat.\(rawValue).\(session.stored)" }
 

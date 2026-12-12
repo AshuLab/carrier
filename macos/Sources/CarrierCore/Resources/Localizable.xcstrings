@@ -31013,6 +31013,91 @@
         }
       }
     },
+    "explorerAppLine": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An app or an installer can run code, so it is not opened from here."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una app o un instalador puede ejecutar código, así que no se abre desde acá."
+          }
+        }
+      }
+    },
+    "explorerAppTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No preview"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin vista previa"
+          }
+        }
+      }
+    },
+    "explorerBackToTree": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back to the tree"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volver al árbol"
+          }
+        }
+      }
+    },
+    "explorerBinaryLine": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This file is not text, so it is not drawn here."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este archivo no es texto, así que no se dibuja acá."
+          }
+        }
+      }
+    },
+    "explorerBinaryTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No preview"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin vista previa"
+          }
+        }
+      }
+    },
     "explorerClose": {
       "extractionState": "manual",
       "localizations": {
@@ -31026,6 +31111,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cerrar Files"
+          }
+        }
+      }
+    },
+    "explorerCloseFile": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Close the file"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cerrar el archivo"
           }
         }
       }
@@ -31094,6 +31196,108 @@
           "stringUnit": {
             "state": "translated",
             "value": "No se pudo leer la carpeta"
+          }
+        }
+      }
+    },
+    "explorerFileCut": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only the first 1 MiB of this file is shown"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo se muestra el primer MiB de este archivo"
+          }
+        }
+      }
+    },
+    "explorerFileEmptyLine %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ has no content."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ no tiene contenido."
+          }
+        }
+      }
+    },
+    "explorerFileEmptyTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empty file"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Archivo vacío"
+          }
+        }
+      }
+    },
+    "explorerFileFailedTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The file could not be read"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo leer el archivo"
+          }
+        }
+      }
+    },
+    "explorerFileLoadingLine": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Asking the host for its content."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pidiendo su contenido al host."
+          }
+        }
+      }
+    },
+    "explorerFileLoadingTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reading the file"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leyendo el archivo"
           }
         }
       }
@@ -31217,6 +31421,40 @@
         }
       }
     },
+    "explorerMissingLine": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It was moved or deleted."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se movió o se borró."
+          }
+        }
+      }
+    },
+    "explorerMissingTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The file is gone"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El archivo ya no está"
+          }
+        }
+      }
+    },
     "explorerMore": {
       "extractionState": "manual",
       "localizations": {
@@ -31264,6 +31502,57 @@
           "stringUnit": {
             "state": "translated",
             "value": "Este host corre un Carrier más viejo"
+          }
+        }
+      }
+    },
+    "explorerOpenWithSystem": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open with the system’s app"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir con la app del sistema"
+          }
+        }
+      }
+    },
+    "explorerOutsideLine": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It points out of the session’s folder, so it is not followed."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apunta fuera de la carpeta de la sesión, así que no se sigue."
+          }
+        }
+      }
+    },
+    "explorerOutsideTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This link leads outside"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este enlace sale de la carpeta"
           }
         }
       }
@@ -31370,6 +31659,57 @@
         }
       }
     },
+    "explorerSecretLine %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ may hold keys or tokens. It is not shown unless you ask."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ puede guardar llaves o tokens. No se muestra salvo que lo pidas."
+          }
+        }
+      }
+    },
+    "explorerSecretShow": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show anyway"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar igual"
+          }
+        }
+      }
+    },
+    "explorerSecretTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This may be a secret"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puede ser un secreto"
+          }
+        }
+      }
+    },
     "explorerShow": {
       "extractionState": "manual",
       "localizations": {
@@ -31400,6 +31740,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mostrar generadas"
+          }
+        }
+      }
+    },
+    "explorerTooLargeLine %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It is %1$@, more than the preview draws."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pesa %1$@, más de lo que dibuja la vista previa."
+          }
+        }
+      }
+    },
+    "explorerTooLargeTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Too large to show here"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Demasiado grande para mostrarlo acá"
           }
         }
       }
@@ -85409,6 +85783,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ese enlace sale de la carpeta de la sesión y no se sigue"
+          }
+        }
+      }
+    },
+    "text.files.unreadable": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That file cannot be read"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ese archivo no se puede leer"
           }
         }
       }

@@ -107,6 +107,14 @@
           "ignored": false
         },
         {
+          "name": "a-very-long-file-name-that-does-not-fit-in-the-panel-at-its-width.test.ts",
+          "kind": "file",
+          "size": 12,
+          "modifiedAt": 1765540800000,
+          "executable": false,
+          "ignored": false
+        },
+        {
           "name": "AGENTS.md",
           "kind": "file",
           "size": 5400,
@@ -115,9 +123,41 @@
           "ignored": false
         },
         {
+          "name": "backup.bin",
+          "kind": "file",
+          "size": 52428,
+          "modifiedAt": 1765540800000,
+          "executable": false,
+          "ignored": false
+        },
+        {
+          "name": "empty.txt",
+          "kind": "file",
+          "size": 0,
+          "modifiedAt": 1765540800000,
+          "executable": false,
+          "ignored": false
+        },
+        {
           "name": "escape",
           "kind": "link",
           "size": 21,
+          "modifiedAt": 1765540800000,
+          "executable": false,
+          "ignored": false
+        },
+        {
+          "name": "gone.md",
+          "kind": "file",
+          "size": 120,
+          "modifiedAt": 1765540800000,
+          "executable": false,
+          "ignored": false
+        },
+        {
+          "name": "locked.txt",
+          "kind": "file",
+          "size": 64,
           "modifiedAt": 1765540800000,
           "executable": false,
           "ignored": false
@@ -147,9 +187,33 @@
           "ignored": false
         },
         {
-          "name": "a-very-long-file-name-that-does-not-fit-in-the-panel-at-its-width.test.ts",
+          "name": "server.log",
           "kind": "file",
-          "size": 12,
+          "size": 2400000,
+          "modifiedAt": 1765540800000,
+          "executable": false,
+          "ignored": true
+        },
+        {
+          "name": "setup.pkg",
+          "kind": "file",
+          "size": 8400000,
+          "modifiedAt": 1765540800000,
+          "executable": false,
+          "ignored": false
+        },
+        {
+          "name": "slow.txt",
+          "kind": "file",
+          "size": 10,
+          "modifiedAt": 1765540800000,
+          "executable": false,
+          "ignored": false
+        },
+        {
+          "name": "wallpaper.png",
+          "kind": "file",
+          "size": 7340032,
           "modifiedAt": 1765540800000,
           "executable": false,
           "ignored": false
@@ -344,6 +408,68 @@
     },
     "shared": {
       "refusal": "files.outside"
+    }
+  },
+  "files": {
+    "*": {
+      "state": "text",
+      "text": "// The file explorer reads this from the session’s host.\nimport { join } from \"node:path\";\n\nexport const MAX_ENTRIES = 2000;\n\n/** The entries of a folder, folders first. */\nexport function list(folder: string, names: string[]): string[] {\n  return names.map((name) => join(folder, name)).slice(0, MAX_ENTRIES);\n}\n",
+      "cut": false,
+      "rev": "r1"
+    },
+    "README.md": {
+      "state": "text",
+      "text": "# carrier\n\nCarrier is a local orchestrator: it polls GitHub repositories for epics that are ready, runs an author agent and a reviewer agent with another identity as child processes on this machine, and leaves each epic ready to test.\nThis line is long on purpose, to be read wrapped and scrolled sideways.\n",
+      "cut": false,
+      "rev": "r2"
+    },
+    "server.log": {
+      "state": "text",
+      "text": "2026-12-12T09:00:00Z started\n2026-12-12T09:00:01Z listening\n2026-12-12T09:00:05Z check: nothing new\n",
+      "cut": true,
+      "rev": "r3"
+    },
+    ".env.local": {
+      "state": "secret",
+      "size": 27,
+      "shown": {
+        "state": "text",
+        "text": "API_URL=http://localhost\n",
+        "cut": false,
+        "rev": "r4"
+      }
+    },
+    "setup.pkg": {
+      "state": "app",
+      "size": 8400000
+    },
+    "backup.bin": {
+      "state": "binary",
+      "size": 52428
+    },
+    "docs/logo.png": {
+      "state": "binary",
+      "size": 4096
+    },
+    "wallpaper.png": {
+      "state": "tooLarge",
+      "size": 7340032
+    },
+    "empty.txt": {
+      "state": "empty",
+      "size": 0
+    },
+    "gone.md": {
+      "state": "missing"
+    },
+    "escape": {
+      "state": "outside"
+    },
+    "locked.txt": {
+      "refusal": "files.unreadable"
+    },
+    "slow.txt": {
+      "silent": true
     }
   },
   "generated": {

@@ -338,6 +338,9 @@
   "files.outside": {
     "params": {}
   },
+  "files.unreadable": {
+    "params": {}
+  },
   "folder.insideCarrier": {
     "params": {
       "folder": "example"

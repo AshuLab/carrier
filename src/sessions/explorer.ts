@@ -1,4 +1,6 @@
-import { lstat, readdir, realpath, stat } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { constants } from 'node:fs';
+import { lstat, open, readdir, realpath, stat } from 'node:fs/promises';
 import { basename, isAbsolute, join, relative, sep } from 'node:path';
 import { createScopedLogger } from '@ashulab/universal-logger';
 import type { Git } from './git.ts';
@@ -10,6 +12,13 @@ import { ChatRefused } from './runner.ts';
 const log = createScopedLogger('sessions');
 
 export const MAX_ENTRIES = 2000;
+export const MAX_TEXT_BYTES = 1024 * 1024;
+export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+
+// by name, without regard to case as a Mac's disk matches it (`u`: the letters that fold to ASCII too)
+const SECRET = /^(\.env(\..*)?|\.netrc|id_(rsa|dsa|ecdsa|ed25519)|.*\.(pem|key|p12|pfx|keystore|jks))$/iu;
+const APP = /\.(app|pkg|mpkg|dmg|iso|msi|exe|deb|rpm|apk|ipa|appimage)$/iu;
+const IMAGE = /\.(png|jpe?g|gif|webp|heic|tiff?|bmp|ico|avif)$/iu;
 
 /** The names of the folders a program makes (dependencies, build output, caches): one is left out of the tree when git ignores it, or, with no git, always. */
 export const GENERATED_FOLDERS: ReadonlySet<string> = new Set([
@@ -22,6 +31,10 @@ export type SessionRoot = { name: string; path: string; branch: string | null; g
 export type Entry = { name: string; kind: 'folder' | 'file' | 'link'; size: number; modifiedAt: number; executable: boolean; ignored: boolean; folder?: true };
 /** `hidden` counts the generated folders left out. */
 export type SessionFolder = { entries: Entry[]; truncated: boolean; hidden: number };
+/** A file as the preview draws it, or why it is not drawn. `rev` is a digest of what `text` was read from. */
+export type FileContent =
+  | { state: 'text'; text: string; cut: boolean; rev: string }
+  | { state: 'secret' | 'app' | 'binary' | 'tooLarge' | 'empty' | 'missing' | 'outside'; size?: number };
 
 const isGit = (name: string) => name.toLowerCase() === '.git';
 const code = (error: unknown) => (error as NodeJS.ErrnoException).code ?? '';
@@ -38,6 +51,8 @@ const resolved = async (path: string) => {
   }
 };
 
+const segmentsOf = (path: string) => path.split('/').filter((segment) => segment !== '' && segment !== '.');
+
 /** The segments of `target` below `root` (both resolved), or null when it is not inside it. */
 function below(root: string, target: string): string[] | null {
   const path = relative(root, target);
@@ -52,7 +67,7 @@ function below(root: string, target: string): string[] | null {
  */
 export async function resolveInside(folder: string, path: string): Promise<{ root: string; target: string }> {
   if (isAbsolute(path)) throw new ChatRefused('files.absolute', "A path in the session's folder cannot be absolute");
-  const segments = path.split('/').filter((segment) => segment !== '' && segment !== '.');
+  const segments = segmentsOf(path);
   if (segments.includes('..')) throw new ChatRefused('files.climbs', 'A path with ".." is not read');
   if (segments.some(isGit)) throw new ChatRefused('files.git', 'Nothing inside .git is read');
   const root = await resolved(folder);
@@ -135,4 +150,46 @@ export async function sessionFolder(git: Git, folder: string, path: string, gene
     }),
   );
   return { entries: entries.flat(), truncated: shown.length > MAX_ENTRIES, hidden: hidden.size };
+}
+
+/**
+ * A file of the session as text, cut at `MAX_TEXT_BYTES`, or the state that says why it is not drawn: never a failure for what the file is.
+ * A probable secret, by the name asked or the name it resolves to, sends nothing until `secret` says the person asked. No git runs.
+ */
+export async function sessionFile(folder: string, path: string, secret = false): Promise<FileContent> {
+  const unreadable = () => new ChatRefused('files.unreadable', 'That file cannot be read');
+  let handle;
+  try {
+    const { target } = await resolveInside(folder, path);
+    // non-blocking: a pipe would wait for a writer; no-follow: what was resolved is what is read
+    handle = await open(target, constants.O_RDONLY | constants.O_NONBLOCK | constants.O_NOFOLLOW);
+    const found = await handle.stat();
+    const names = [segmentsOf(path).at(-1) ?? '', basename(target)];
+    const named = (pattern: RegExp) => names.some((name) => pattern.test(name));
+    // an app is a folder, a bundle
+    if (found.isDirectory()) return { state: named(APP) ? 'app' : 'missing' };
+    if (found.isFile() === false) return { state: 'missing' };
+    const { size } = found;
+    if (secret === false && named(SECRET)) return { state: 'secret', size };
+    if (named(APP)) return { state: 'app', size };
+    if (named(IMAGE)) return { state: size > MAX_IMAGE_BYTES ? 'tooLarge' : 'binary', size };
+    // one byte past the cap tells a cut file from a whole one; read to the end of what is there now, whatever `size` said
+    const buffer = Buffer.alloc(MAX_TEXT_BYTES + 1);
+    let length = 0;
+    for (let read = 1; read > 0 && length < buffer.length; length += read) ({ bytesRead: read } = await handle.read(buffer, length, buffer.length - length, length));
+    const cut = length > MAX_TEXT_BYTES;
+    const bytes = buffer.subarray(0, Math.min(length, MAX_TEXT_BYTES));
+    if (bytes.length === 0) return { state: 'empty', size };
+    if (bytes.includes(0)) return { state: 'binary', size };
+    // `stream`: a character the cut split in two is left out
+    return { state: 'text', text: new TextDecoder().decode(bytes, { stream: cut }), cut, rev: createHash('sha256').update(bytes).update(String(size)).digest('hex') };
+  } catch (error) {
+    const reason = error instanceof ChatRefused ? error.code : code(error);
+    if (reason === 'files.outside') return { state: 'outside' };
+    if (['folder.missing', 'ENOENT', 'ENOTDIR', 'ELOOP', 'ENAMETOOLONG', 'ENXIO', 'EOPNOTSUPP'].includes(reason)) return { state: 'missing' };
+    if (['folder.unreadable', 'EACCES', 'EPERM'].includes(reason)) throw unreadable();
+    throw error;
+  } finally {
+    await handle?.close();
+  }
 }

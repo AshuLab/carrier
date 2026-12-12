@@ -11,16 +11,39 @@ struct FilePreviewView: View {
     /// The preview has the panel to itself, and its button goes back to the tree.
     let narrow: Bool
 
+    @FocusState private var finding: Bool
+    /// The path whose content was just copied: its button says so for a moment.
+    @State private var copied: String?
+
     private var name: String { (path as NSString).lastPathComponent }
 
     var body: some View {
         VStack(spacing: Tokens.Space.none) {
             header
             if model.hasChangesTab { tabs } else { SettingsDivider() }
+            if model.find.isOpen, model.copyableText != nil { findBar }
             Group {
                 if model.shownTab == .changes { FileChangesView(model: model, path: path) } else { content }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        }
+        .background { PreviewAnchor { model.openFind() } }
+        .simultaneousGesture(TapGesture().onEnded { PreviewFocus.claim() })
+    }
+
+    /// Find in the file: it goes between the tabs and the text, and Esc closes it and keeps the keyboard in the preview.
+    private var findBar: some View {
+        VStack(spacing: Tokens.Space.none) {
+            FindBar(
+                placeholder: Copy.explorerFindIn(name: name), query: Bindable(model.find).query, count: model.find.countText(), hasMatches: model.find.matches.isEmpty == false,
+                focus: $finding, previous: { model.find.step(-1) }, next: { model.find.step(1) },
+                close: {
+                    model.find.close()
+                    PreviewFocus.claim()
+                }
+            )
+            .task(id: model.find.asked) { finding = true }
+            SettingsDivider()
         }
     }
 
@@ -37,15 +60,35 @@ struct FilePreviewView: View {
     private var header: some View {
         HStack(spacing: Tokens.Space.s8) {
             if narrow { IconButton(icon: .chevronLeft, name: Copy.explorerBackToTree()) { model.closeFile() } }
+            IconButton(icon: .arrowLeft, name: Copy.explorerGoBack(), enabled: model.canGoBack) { Task { await model.goBack() } }
+            IconButton(icon: .arrowRight, name: Copy.explorerGoForward(), enabled: model.canGoForward) { Task { await model.goForward() } }
             if path.isEmpty { Glyph(.folder, size: 15).foregroundStyle(.secondary).frame(width: 16).accessibilityHidden(true) } else {
                 FileIconView(path: model.previewsFolder ? path + "/" : path, size: 16).frame(width: 16).accessibilityHidden(true)
             }
             Breadcrumb(crumbs: breadcrumbs(path: path, root: model.root?.name ?? "")) { crumb in Task { await model.goToFolder(crumb.path) } }
             Spacer(minLength: Tokens.Space.none)
+            if let text = model.copyableText {
+                let cut = model.file?.cut == true
+                IconButton(icon: copied == path ? .check : .copy, name: copied == path ? Copy.pieceCopied() : cut ? Copy.explorerCopyContentCut() : Copy.explorerCopyContent()) { copy(text) }
+                IconButton(icon: .search, name: Copy.explorerFind(), shortcut: "⌘F", pressed: model.find.isOpen) { model.openFind() }
+            }
             if narrow == false { IconButton(icon: .close, name: Copy.explorerCloseFile()) { model.closeFile() } }
         }
         .padding(.horizontal, Tokens.Space.s10)
         .frame(minHeight: 36)
+    }
+
+    /// Puts the text on the pasteboard and says so: the button shows a check for a moment, and VoiceOver is told.
+    private func copy(_ text: String) {
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(text, forType: .string)
+        copied = path
+        NSAccessibility.post(element: NSApp as Any, notification: .announcementRequested, userInfo: [.announcement: Copy.pieceCopied(), .priority: NSAccessibilityPriorityLevel.high])
+        let copying = path
+        Task {
+            try? await Task.sleep(for: .seconds(1.5))
+            if copied == copying { copied = nil }
+        }
     }
 
     @ViewBuilder private var content: some View {
@@ -59,7 +102,7 @@ struct FilePreviewView: View {
                 if isMarkdownFile(path), model.showsSource == false {
                     MarkdownFileView(text: file.text ?? "").id(path)
                 } else {
-                    CodeView(lines: model.lines, monospace: MonospaceStyle.shared.settings, focus: model.focus).accessibilityLabel(name)
+                    CodeView(lines: model.lines, monospace: MonospaceStyle.shared.settings, focus: model.focus, matches: model.find.matches, current: model.find.current).accessibilityLabel(name)
                         // another file starts at its top
                         .id(path)
                 }

@@ -2,12 +2,22 @@ import Foundation
 
 // The context menu of a row of the tree (docs/specs/file-explorer.md, "Around the preview"): what it offers is told here, and the view draws the items.
 
+/// Whether the name of a file is one the panel withholds as a probable secret: the host's rule (`SECRET` in `src/sessions/explorer.ts`), asked of the name alone since a row has not been read.
+public func looksSecret(_ name: String) -> Bool {
+    let lower = name.lowercased()
+    if lower == ".env" || lower.hasPrefix(".env.") || lower == ".netrc" { return true }
+    if ["id_rsa", "id_dsa", "id_ecdsa", "id_ed25519"].contains(lower) { return true }
+    return ["pem", "key", "p12", "pfx", "keystore", "jks"].contains { lower.hasSuffix("." + $0) }
+}
+
 /// What a row's menu offers beyond Attach and Copy path, for a session of This Mac: another host's files are not on this Mac's disk, so it offers neither. Show in Finder is for any row;
-/// Open with the system's app only for a file that a click with ⌘ on its name would open (`fileClick`), so nothing that could run is opened from the panel, as for a file that is not drawn.
+/// Open with the system's app only for a file that the panel does not withhold (not a probable secret) and that a click with ⌘ on its name would open (`fileClick`),
+/// so nothing that could run, and nothing the preview asks a click for, is opened from the panel: the same rule as for a file that is not drawn (`fileWaysOut`).
 public func rowWaysOut(path: String, isFolder: Bool, root: String, host: String, opens: (URL) -> Bool = { fileClick($0, command: true) == .open }) -> FileWaysOut {
     guard host == ServerChoice.thisMacID, root.hasPrefix("/") else { return FileWaysOut() }
     let url = URL(fileURLWithPath: root).appendingPathComponent(path)
-    return FileWaysOut(finder: url, open: isFolder == false && opens(url) ? url : nil)
+    let name = (path as NSString).lastPathComponent
+    return FileWaysOut(finder: url, open: isFolder == false && looksSecret(name) == false && opens(url) ? url : nil)
 }
 
 extension FileExplorerModel {

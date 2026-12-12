@@ -28,6 +28,8 @@ struct MessageBox<Selects: View>: View {
     var commands: [ChatCommand] = []
     /// What was picked from the `@` list; nil for a box that takes none.
     var picked: Binding<[MessageReference]>?
+    /// What a file explorer attached to the text (`src/a.ts:36-38`): where the text names one it is drawn as a pill, and it is sent as the words it is.
+    var chips: [String] = []
     /// The session being written, which the `@` list leaves out, and its repository's folder, whose sessions it lists first.
     var sessionId: String?
     var folder: String?
@@ -117,7 +119,7 @@ struct MessageBox<Selects: View>: View {
         let shownTuning = Binding(get: { tuning != nil }, set: { if $0 == false { tuning = nil } })
         return CommandTextView(
             text: $text, cursor: $cursor, tentative: tentative, dictated: walk.shown ?? dictated, focus: focus, placeholder: placeholder, minLines: minLines, commands: commands,
-            pills: pills, onPill: { pill, rect in tuning = (pill.reference.token, rect) },
+            pills: pills, chips: chips, onPill: { pill, rect in tuning = (pill.reference.token, rect) },
             onKey: handle, onTyped: { dictation.stop(ownedBy: dictationOwner) }, onFiles: attach, onFileDrag: { dropping = $0 },
             sendKey: sendKey, writingTools: writingTools, checksSpelling: checksSpelling, correctsSpelling: correctsSpelling,
             textSize: textScale.percent

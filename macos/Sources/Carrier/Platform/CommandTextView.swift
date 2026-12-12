@@ -27,6 +27,8 @@ struct CommandTextView: NSViewRepresentable {
     var commands: [ChatCommand]
     /// The references picked from the `@` list: each token of the text that names one is its pill.
     var pills: [ReferencePill] = []
+    /// What the file explorer attached (`src/a.ts:36-38`): each place the text names one is its pill, and the text keeps the words.
+    var chips: [String] = []
     /// A click on an agent's pill, and where the pill is in this view.
     var onPill: (ReferencePill, CGRect) -> Void = { _, _ in }
     /// What a key does for the box; true when the box took it.
@@ -125,7 +127,7 @@ struct CommandTextView: NSViewRepresentable {
         let rescaled = coordinator.textSize != textSize
         coordinator.textSize = textSize
         // what the box itself reported is already in the text view: only a text or a command list that came from outside needs the work
-        let repilled = pills != coordinator.reportedPills
+        let repilled = pills != coordinator.reportedPills || chips != coordinator.reportedChips
         let settled = rescaled == false && repilled == false && text == coordinator.reported && commands == coordinator.reportedCommands && tentative == coordinator.reportedTentative
         if view.hasMarkedText() == false, settled == false {
             let rendered = render(text, commands: commands)
@@ -145,6 +147,7 @@ struct CommandTextView: NSViewRepresentable {
             coordinator.reportedCommands = commands
             coordinator.reportedTentative = tentative
             coordinator.reportedPills = pills
+            coordinator.reportedChips = chips
         }
         if focus {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
@@ -204,6 +207,7 @@ struct CommandTextView: NSViewRepresentable {
         var reportedCommands: [ChatCommand] = []
         var reportedTentative: Range<Int>?
         var reportedPills: [ReferencePill] = []
+        var reportedChips: [String] = []
         /// The height the last layout measured, and what it was measured for.
         var measured: (key: Int, height: CGFloat)?
 
@@ -226,7 +230,7 @@ struct CommandTextView: NSViewRepresentable {
             let text = view.plain
             let cursor = view.plainOffset(of: view.selectedRange().location)
             // a command becomes a pill only where there is a slash: no other text needs rendering again
-            if text.contains("/") || parent.pills.isEmpty == false {
+            if text.contains("/") || parent.pills.isEmpty == false || parent.chips.isEmpty == false {
                 let rendered = parent.render(text, commands: parent.commands)
                 if view.string != rendered.string {
                     updating = true

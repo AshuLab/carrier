@@ -329,10 +329,16 @@
   "files.absolute": {
     "params": {}
   },
+  "files.changesFailed": {
+    "params": {}
+  },
   "files.climbs": {
     "params": {}
   },
   "files.git": {
+    "params": {}
+  },
+  "files.notTracked": {
     "params": {}
   },
   "files.outside": {

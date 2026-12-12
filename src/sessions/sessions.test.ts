@@ -5772,7 +5772,7 @@ describe('forking a session', () => {
   const eventsOf = (s: Forking, sessionId: string) => s.sessions.events({ sessionId, limit: 200 }).events as any[];
   /** A turn that ends ok; answers the id of its `turn_end`. */
   const say = async (s: Forking, sessionId: string, text: string, turnId: string | undefined, conversation = s.claude.conversations.at(-1)!) => {
-    s.sessions.send({ sessionId, text });
+    await s.sessions.send({ sessionId, text }); // the first one of a repository waits for the starting state
     conversation.emit({ kind: 'assistant', text: `re ${text}` }, { kind: 'turn_end', outcome: 'ok', ...(turnId !== undefined && { providerTurnId: turnId }) });
     await tick();
     return eventsOf(s, sessionId).filter((e) => e.kind === 'turn_end').at(-1)!.id as number;

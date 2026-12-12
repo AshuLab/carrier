@@ -147,6 +147,10 @@ const controls = (): ChatControls => ({
     if (args.path === '..') throw new ChatRefused('files.climbs', 'A path with ".." is not read');
     return { args };
   },
+  sessionChanges: async (args) => {
+    if (args.sessionId === '00000000-0000-4000-8000-000000000000') throw new ChatRefused('files.notTracked', 'Changes are not tracked in this folder');
+    return { args };
+  },
   usage: async (args) => ({ args }),
   usageOverride: (args) => {
     if (args.model === 'refused') throw new ChatRefused('usage.priceInvalid', 'That price cannot be saved', { model: 'refused' });
@@ -332,8 +336,10 @@ test('the explorer requests name a session and a relative path, strict, and a re
   expect(await c.ask(`{"id":2,"cmd":"sessionFolder","sessionId":"${uuid}","path":""}`)).toEqual({ id: 2, ok: true, data: { args: { sessionId: uuid, path: '' } } });
   expect(await c.ask(`{"id":3,"cmd":"sessionFolder","sessionId":"${uuid}","path":"src","generated":true}`)).toEqual({ id: 3, ok: true, data: { args: { sessionId: uuid, path: 'src', generated: true } } });
   expect(await c.ask(`{"id":4,"cmd":"sessionFolder","sessionId":"${uuid}","path":".."}`)).toMatchObject({ id: 4, ok: false, code: 'files.climbs' });
+  expect(await c.ask(`{"id":6,"cmd":"sessionChanges","sessionId":"${uuid}"}`)).toEqual({ id: 6, ok: true, data: { args: { sessionId: uuid } } });
+  expect(await c.ask('{"id":7,"cmd":"sessionChanges","sessionId":"00000000-0000-4000-8000-000000000000"}')).toMatchObject({ id: 7, ok: false, code: 'files.notTracked' });
   const invalid = { ok: false, error: 'invalid request', code: 'request.invalid', params: {} };
-  for (const fields of ['"cmd":"sessionRoot"', '"cmd":"sessionRoot","sessionId":"../x"', `"cmd":"sessionRoot","sessionId":"${uuid}","path":""`, `"cmd":"sessionFolder","sessionId":"${uuid}"`, `"cmd":"sessionFolder","sessionId":"${uuid}","path":"a\\u0000b"`, `"cmd":"sessionFolder","sessionId":"${uuid}","path":"${'x'.repeat(4097)}"`, `"cmd":"sessionFolder","sessionId":"${uuid}","path":"","generated":1`]) {
+  for (const fields of ['"cmd":"sessionChanges"', `"cmd":"sessionChanges","sessionId":"${uuid}","path":""`, '"cmd":"sessionRoot"', '"cmd":"sessionRoot","sessionId":"../x"', `"cmd":"sessionRoot","sessionId":"${uuid}","path":""`, `"cmd":"sessionFolder","sessionId":"${uuid}"`, `"cmd":"sessionFolder","sessionId":"${uuid}","path":"a\\u0000b"`, `"cmd":"sessionFolder","sessionId":"${uuid}","path":"${'x'.repeat(4097)}"`, `"cmd":"sessionFolder","sessionId":"${uuid}","path":"","generated":1`]) {
     expect(await c.ask(`{"id":5,${fields}}`)).toEqual({ id: 5, ...invalid });
   }
 });

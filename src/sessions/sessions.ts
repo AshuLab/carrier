@@ -30,8 +30,8 @@ import { ChatRefused, refusedFor, type Reason, type BackgroundTask, type ChatCho
 import { clean } from '../execution/events.ts';
 import { chatEvents, chatTurns, sessions } from './schema.ts';
 import { wordsFor, type Reference } from './references.ts';
-import { sessionFolder as readFolder, sessionRoot as readRoot } from './explorer.ts';
-import { deleteSnapshots, inRepository, restoreSnapshot, takeSnapshot } from './snapshot.ts';
+import { sessionChanges as readChanges, sessionFolder as readFolder, sessionRoot as readRoot } from './explorer.ts';
+import { deleteSnapshots, inRepository, restoreSnapshot, takeSnapshot, takeStartState } from './snapshot.ts';
 import { noTextGenerator, TEXT_GENERATOR_LIMIT_MS, TextGeneratorFailed, type TextGenerator } from './text-generator.ts';
 import { titleSystemMessage, titleText } from './title-prompt.ts';
 import { boundEvent, chatCaps, previewOf, titleOf } from './transcript.ts';
@@ -122,7 +122,7 @@ const WORKTREES_PARALLEL = 4;
 /** A child session as its parent's summary lists it; `level` is the permission level it runs at, and `needsPerson` says that it waits for an approval or a question. */
 export type ChildSummary = { id: string; agent: string; harness: Harness; state: State; level: Level | null; needsPerson: boolean };
 
-export type SessionSummary = Omit<typeof sessions.$inferSelect, 'titleSource' | 'keptAt' | 'prRepo' | 'prNumber' | 'prUrl' | 'prState' | 'prChecks' | 'prCheckedAt' | 'options' | 'pid' | 'pgid' | 'command' | 'plan' | 'workspaceKind' | 'worktreeBranch' | 'worktreeFrom' | 'worktreeBase' | 'worktreePath' | 'delegationRequestId' | 'forkedFromSessionId' | 'forkedAtEventId' | 'forkPending' | 'reaches' | 'createdBySessionId' | 'creatorRequestId' | 'ownOptions'> & {
+export type SessionSummary = Omit<typeof sessions.$inferSelect, 'titleSource' | 'keptAt' | 'prRepo' | 'prNumber' | 'prUrl' | 'prState' | 'prChecks' | 'prCheckedAt' | 'options' | 'pid' | 'pgid' | 'command' | 'plan' | 'workspaceKind' | 'worktreeBranch' | 'worktreeFrom' | 'worktreeBase' | 'worktreePath' | 'delegationRequestId' | 'forkedFromSessionId' | 'forkedAtEventId' | 'forkPending' | 'reaches' | 'createdBySessionId' | 'creatorRequestId' | 'ownOptions' | 'startState'> & {
   workspace: SessionWorkspace;
   /** Set for a fork: the session it was cut from, with the title it has now (null once it is deleted). */
   forkedFrom?: { id: string; title: string | null };
@@ -497,7 +497,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       level: isScaleHarness(child.harness) ? (levelOf(child.harness, optionsOf(child.id, child.options)) ?? null) : null,
       needsPerson: child.state === 'waiting_approval',
     }));
-  const summary = ({ titleSource: _titleSource, keptAt: _keptAt, prRepo: _prRepo, prNumber: _prNumber, prUrl: _prUrl, prState: _prState, prChecks: _prChecks, prCheckedAt: _prCheckedAt, options: _options, pid: _pid, pgid: _pgid, command: _command, delegationRequestId: _delegationRequestId, forkedFromSessionId, forkedAtEventId: _forkedAtEventId, forkPending: _forkPending, reaches: _reaches, createdBySessionId: _createdBySessionId, creatorRequestId: _creatorRequestId, ownOptions: _ownOptions, plan, workspaceKind, worktreeBranch, worktreeFrom, worktreeBase, worktreePath, ...rest }: typeof sessions.$inferSelect): SessionSummary => ({
+  const summary = ({ titleSource: _titleSource, keptAt: _keptAt, prRepo: _prRepo, prNumber: _prNumber, prUrl: _prUrl, prState: _prState, prChecks: _prChecks, prCheckedAt: _prCheckedAt, options: _options, pid: _pid, pgid: _pgid, command: _command, delegationRequestId: _delegationRequestId, forkedFromSessionId, forkedAtEventId: _forkedAtEventId, forkPending: _forkPending, reaches: _reaches, createdBySessionId: _createdBySessionId, creatorRequestId: _creatorRequestId, ownOptions: _ownOptions, startState: _startState, plan, workspaceKind, worktreeBranch, worktreeFrom, worktreeBase, worktreePath, ...rest }: typeof sessions.$inferSelect): SessionSummary => ({
     ...rest,
     ...(forkedFromSessionId !== null && { forkedFrom: { id: forkedFromSessionId, title: db.select({ title: sessions.title }).from(sessions).where(eq(sessions.id, forkedFromSessionId)).get()?.title ?? null } }),
     children: childrenOf(rest.id),
@@ -697,6 +697,28 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
         changes.sessionChanged(sessionId); // `events` marks the turn forkable now
       });
     snapshotting.set(sessionId, done);
+  };
+  // The sessions whose first message waits for the starting state: another message is refused meanwhile.
+  const starting = new Set<string>();
+  /** The starting state is taken once, before the first message reaches the agent (ADR 0092): a session in a repository with none and no message yet. */
+  const needsStart = (sessionId: string, folder: string) => {
+    const found = row(sessionId);
+    return found.startState === null && found.parentSessionId === null && inRepository(folder) && db.select({ id: chatEvents.id }).from(chatEvents).where(and(eq(chatEvents.sessionId, sessionId), eq(chatEvents.kind, 'user'))).limit(1).get() === undefined;
+  };
+  /** Takes it, in the same queue as the turn snapshots, so a delete and the host's stop wait for it. Never rejects: without it the message goes all the same. */
+  const takeStart = (sessionId: string, folder: string) => {
+    const done: Promise<void> = (snapshotting.get(sessionId) ?? Promise.resolve())
+      .then(async () => {
+        if (needsStart(sessionId, folder) === false) return; // another caller's took it while this one waited
+        const startState = await takeStartState(git, folder, sessionId);
+        if (startState !== null) db.update(sessions).set({ startState }).where(eq(sessions.id, sessionId)).run();
+      })
+      .catch((error) => log.error('the starting state of a session could not be taken', error, { sessionId }))
+      .finally(() => {
+        if (snapshotting.get(sessionId) === done) snapshotting.delete(sessionId);
+      });
+    snapshotting.set(sessionId, done);
+    return done;
   };
 
   // Sessions whose steps run in the background and are not live yet: the host is not idle while one does. `abort` stops the running step, `done` ends when the steps stopped.
@@ -990,7 +1012,8 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       if (workspaceKind === 'worktree') await deleteWorktree(git, { path: worktreePath!, branch: worktreeBranch!, from: worktreeFrom!, base: worktreeBase! });
       // the refs are the repository's, which outlives a worktree; a session that kept none runs no git
       const kept = db.selectDistinct({ id: chatTurns.sessionId }).from(chatTurns).where(and(inArray(chatTurns.sessionId, family), isNotNull(chatTurns.snapshot))).all();
-      for (const { id } of kept) await deleteSnapshots(git, worktreeBase ?? folder, id);
+      const started = db.select({ id: sessions.id }).from(sessions).where(and(inArray(sessions.id, family), isNotNull(sessions.startState))).all();
+      for (const id of new Set([...kept, ...started].map((found) => found.id))) await deleteSnapshots(git, worktreeBase ?? folder, id);
       db.transaction((tx) => {
         tx.delete(chatEvents).where(inArray(chatEvents.sessionId, family)).run();
         tx.delete(chatTurns).where(inArray(chatTurns.sessionId, family)).run();
@@ -1266,6 +1289,11 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       const folder = await arrange(sessionId, plan.workspace.kind === newProjectKind ? row(sessionId).folder : base, plan, signal);
       if (folder === undefined || signal.aborted) return;
       if ((plan.worktree !== undefined || plan.branch !== undefined) && (await runActions(sessionId, file, base, 'newWorktree', folder, signal)) === false) return;
+      // before the agent starts, after the project's actions: what they made is not a change of the session
+      if (needsStart(sessionId, folder)) {
+        await takeStart(sessionId, folder);
+        if (signal.aborted) return;
+      }
       stepEvent(sessionId, 'agent', 'running');
       const { chosen } = launch;
       const options = { ...(chosen.model && { model: chosen.model }), ...chosen.options, ...plan.options };
@@ -1874,6 +1902,9 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       await reopenWith(targetId, wanted, wanted === own ? null : own);
     }
 
+    const { folder } = row(targetId);
+    if (lives.has(targetId) && needsStart(targetId, folder)) await takeStart(targetId, folder);
+
     // what was asked for the person's own requests while this one waited (an archive, a delete, a switch) is checked again, as is what the conversation that is live runs with: another resume may have opened it first
     const live = lives.get(targetId);
     if (live === undefined || live.state !== 'idle' || row(targetId).archived || deleting.has(targetId) || switching.has(targetId)) throw busy();
@@ -2002,7 +2033,8 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     providers,
 
     /** The file explorer's reads (`explorer.ts`): they read the row and the disk, and touch neither the row nor the agent. */
-    sessionRoot: async ({ sessionId }: { sessionId: string }) => readRoot(git, exploredFolder(sessionId)),
+    sessionRoot: async ({ sessionId }: { sessionId: string }) => readRoot(git, exploredFolder(sessionId), row(sessionId).startState),
+    sessionChanges: async ({ sessionId }: { sessionId: string }) => readChanges(git, exploredFolder(sessionId), sessionId, row(sessionId).startState),
     sessionFolder: async ({ sessionId, path, generated }: { sessionId: string; path: string; generated?: boolean }) => readFolder(git, exploredFolder(sessionId), path, generated),
 
     /** What the sessions MCP asks of the host. */
@@ -2320,7 +2352,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       const live = lives.get(sessionId);
       if (live === undefined) throw new ChatRefused('session.closed', 'This session is closed');
       // open while only subagents run (the turn is closed): the SDK takes the message as a turn of its own and the background work goes on
-      if (live.state !== 'idle' && (live.state !== 'working' || live.turn !== undefined)) throw new ChatRefused('session.answering', 'The agent is still answering');
+      if (starting.has(sessionId) || (live.state !== 'idle' && (live.state !== 'working' || live.turn !== undefined))) throw new ChatRefused('session.answering', 'The agent is still answering');
       // a command is named by the id the session listed; what the person sees of it is a slash and its name, whatever the provider does with it
       const invoked = command === undefined ? undefined : live.conversation.commands.find((candidate) => candidate.id === command);
       if (command !== undefined && invoked === undefined) throw new ChatRefused('session.command.unknown', 'This session does not list that command');
@@ -2330,13 +2362,26 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       if (current.ownOptions !== null && live.tasks.size === 0 && live.background.length === 0) {
         return reopenWith(sessionId, current.ownOptions, null).then(() => api.send({ sessionId, text: written, command, references }));
       }
-      text = claimAttachments(text, sessionId);
-      const shown = invoked === undefined ? text : `/${invoked.name}${text === '' ? '' : ` ${text}`}`;
-      if (shown.length > chatCaps.message) throw new ChatRefused('session.message.tooLong', `That message has ${shown.length} characters; the most a message can have is ${chatCaps.message}`, { length: shown.length, max: chatCaps.message });
-      if (current.title === null) updateRow(sessionId, { title: titleOf(shown), titleSource: 'first_line' });
-      reach(sessionId, sessionIdsIn(references));
-      deliver(sessionId, live, shown, wordsFor(text, references, titleNow), invoked, { byPerson: true, ...(references.length > 0 && { references }) });
-      return {};
+      const dispatch = () => {
+        text = claimAttachments(text, sessionId);
+        const shown = invoked === undefined ? text : `/${invoked.name}${text === '' ? '' : ` ${text}`}`;
+        if (shown.length > chatCaps.message) throw new ChatRefused('session.message.tooLong', `That message has ${shown.length} characters; the most a message can have is ${chatCaps.message}`, { length: shown.length, max: chatCaps.message });
+        if (row(sessionId).title === null) updateRow(sessionId, { title: titleOf(shown), titleSource: 'first_line' }); // read now: a rename may have come in while the state was taken
+        reach(sessionId, sessionIdsIn(references));
+        deliver(sessionId, live, shown, wordsFor(text, references, titleNow), invoked, { byPerson: true, ...(references.length > 0 && { references }) });
+        return {};
+      };
+      if (needsStart(sessionId, current.folder) === false) return dispatch();
+      // busy from here, so a second message, an archive and a delete are refused while the state is taken
+      starting.add(sessionId);
+      touch(sessionId, live, 'working');
+      return takeStart(sessionId, current.folder).then(() => {
+        starting.delete(sessionId);
+        // closed while the state was taken: nothing was sent
+        if (lives.get(sessionId) !== live) throw new ChatRefused('session.closed', 'This session is closed');
+        touch(sessionId, live, 'idle');
+        return dispatch();
+      });
     },
 
     /** Passes the person's choice for a pending approval to the agent; the adapter says it was answered and the host records that. */

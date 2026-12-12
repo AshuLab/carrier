@@ -1,0 +1,122 @@
+import CarrierCore
+import SwiftUI
+
+/// A tree of files and folders as a list of rows, with the keyboard of a tree (the keys are told, the owner answers with the rows and the selection) and, for VoiceOver,
+/// each row's kind, state and level. The chosen row is filled, in the accent and with a ring while the tree has the keyboard.
+public struct FileTree: View {
+    let rows: [FileTreeRow]
+    let selected: String?
+    /// A click: the row is chosen, and a folder opened or closed.
+    let click: (FileTreeRow) -> Void
+    let press: (FileTreeKey) -> Void
+    @FocusState private var focused: Bool
+
+    public init(rows: [FileTreeRow], selected: String?, click: @escaping (FileTreeRow) -> Void, press: @escaping (FileTreeKey) -> Void) {
+        (self.rows, self.selected, self.click, self.press) = (rows, selected, click, press)
+    }
+
+    private static let keys: [KeyEquivalent: FileTreeKey] = [
+        .upArrow: .up, .downArrow: .down, .leftArrow: .left, .rightArrow: .right, .home: .home, .end: .end, .return: .activate, .space: .activate,
+    ]
+
+    public var body: some View {
+        ScrollViewReader { proxy in
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: Tokens.Space.s1) {
+                    ForEach(rows) { row in
+                        FileTreeLine(row: row, selected: row.selectable && row.path == selected, focused: focused) {
+                            focused = true
+                            click(row)
+                        }
+                        .id(row.id)
+                    }
+                }
+                .padding(Tokens.Space.s6)
+            }
+            .focusable()
+            .focused($focused)
+            .focusEffectDisabled()
+            .onKeyPress(keys: Set(Self.keys.keys)) { event in
+                guard event.modifiers.contains(.command) == false, let key = Self.keys[event.key] else { return .ignored }
+                press(key)
+                return .handled
+            }
+            // the keyboard that arrives with nothing chosen chooses the first row, so there is something to see
+            .onChange(of: focused) { if focused, selected == nil { press(.home) } }
+            .onChange(of: selected) { if let selected { proxy.scrollTo(selected) } }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Copy.explorerTree())
+    }
+}
+
+private struct FileTreeLine: View {
+    @Environment(\.pieceTheme) private var theme
+    let row: FileTreeRow
+    let selected: Bool
+    let focused: Bool
+    let click: () -> Void
+    @State private var hovered = false
+
+    private var indent: CGFloat { CGFloat(row.depth) * Tokens.Space.s14 }
+
+    var body: some View {
+        switch row.kind {
+        case .loading:
+            SkeletonBar(width: 120, height: 10)
+                .padding(.leading, indent + Tokens.Space.s24).padding(.vertical, Tokens.Space.s6)
+                .accessibilityElement()
+                .accessibilityLabel(Copy.explorerRowReading())
+        case .cut(let shown):
+            SectionNotice(icon: .info, text: Copy.explorerCut(count: shown), buttons: [])
+                .padding(.leading, indent + Tokens.Space.s6).padding(.vertical, Tokens.Space.s5)
+        case .folder, .file, .link:
+            entry
+        }
+    }
+
+    private var open: Bool? { if case .folder(let open) = row.kind { open } else { nil } }
+
+    private var entry: some View {
+        Button(action: click) {
+            HStack(spacing: Tokens.Space.s5) {
+                Group {
+                    if let open { Glyph(open ? .chevronDown : .chevronRight, size: 9).foregroundStyle(.secondary) }
+                }
+                .frame(width: 10)
+                FileIconView(path: open == nil ? row.path : row.path + "/", size: 16).frame(width: 16)
+                Text(row.name).scaledFont(12).lineLimit(1).truncationMode(.middle)
+                    .foregroundStyle(row.ignored ? .secondary : .primary)
+                Spacer(minLength: Tokens.Space.none)
+            }
+            .padding(.leading, indent + Tokens.Space.s6).padding(.trailing, Tokens.Space.s6).padding(.vertical, Tokens.Space.s4)
+            .background(RoundedRectangle(cornerRadius: Tokens.Radius.small).fill(fill))
+            .overlay { if selected, focused { RoundedRectangle(cornerRadius: Tokens.Radius.small).strokeBorder(theme.accent, lineWidth: 1) } }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        // the tree holds the keyboard, not each row
+        .focusable(false)
+        .onPointerOver { hovered = $0 }
+        .animation(.easeOut(duration: 0.12), value: hovered)
+        .tooltip(row.path)
+        .accessibilityLabel(row.name)
+        .accessibilityValue(spoken)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+
+    private var fill: Color {
+        if selected { return focused ? theme.accent.opacity(0.22) : Color.primary.opacity(0.1) }
+        return Color.primary.opacity(hovered ? 0.06 : 0)
+    }
+
+    private var spoken: String {
+        let level = row.depth + 1
+        return switch row.kind {
+        case .folder(true): Copy.explorerRowFolderOpen(level: level)
+        case .folder(false): Copy.explorerRowFolderClosed(level: level)
+        case .link: Copy.explorerRowLink(level: level)
+        default: Copy.explorerRowFile(level: level)
+        }
+    }
+}

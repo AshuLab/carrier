@@ -25,6 +25,11 @@ struct PanelView: View {
     /// The right panel's width.
     static let inspectorWidth: CGFloat = 316
 
+    /// Opens or closes the file explorer beside the conversation.
+    func showFiles(_ files: FileExplorerModel, _ open: Bool) {
+        withAnimation(reduceMotion ? nil : .smooth(duration: 0.25)) { files.isOpen = open }
+    }
+
     var snapshot: PanelSnapshot? {
         if case .running(let snapshot)? = model.state { return snapshot }
         return nil
@@ -255,6 +260,16 @@ struct PanelView: View {
                         .id(target.owner)
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                     }
+                }
+                if let session = openSession, session.unprepared == false, model.files.model(for: session.key).isOpen {
+                    let files = model.files.model(for: session.key)
+                    FileExplorerPanel(model: files) { showFiles(files, false) }
+                        // one panel per session: what one has under way is not the next one's
+                        .id(session.key)
+                        .frame(width: Self.inspectorWidth)
+                        .panelCard(layout)
+                        .padding(.leading, layout.gap)
+                        .transition(.move(edge: .trailing).combined(with: .opacity))
                 }
                 // only an epic has something to inspect; the other pages are a single column. The panel is a card the height of the detail,
                 // like the sidebar on the other side. It stays in the tree and the width of its slot (the gap before it and the card) goes between 0

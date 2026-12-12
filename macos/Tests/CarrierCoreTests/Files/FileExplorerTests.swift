@@ -1,0 +1,156 @@
+import Foundation
+import Testing
+@testable import CarrierCore
+
+private let fixtures = testPaths().fixtures.path
+
+// The explorer's model against the fixture host: every state of the panel (chat-explorer.json), and the pure tree.
+
+/// A session of chat-list.json that shows the made-up tree; the others below show the state chat-explorer.json gives them.
+private let tree = "5d1f7c3a-0b6e-4a52-9a1d-3c7e8b2f4a01"
+
+@MainActor private func explorer(_ session: String = tree, of server: FixtureServer) -> FileExplorerModel {
+    let client = SessionsClient(socketPath: { server.sessionsSocketPath })
+    return FileExplorerModel(hosts: { _ in client }, key: SessionKey(host: ServerChoice.thisMacID, id: session))
+}
+
+private func words(_ problem: FilesProblem?) -> String {
+    switch problem {
+    case .refused(let text), .failed(let text): text
+    default: ""
+    }
+}
+
+@MainActor @Test func theExplorerLoadsTheRootAndThenAFolderWhenItIsOpened() async throws {
+    let server = try FixtureServer(fixtures: fixtures)
+    defer { server.stop() }
+    let files = explorer(of: server)
+    #expect(files.content == .loading && files.rows.isEmpty)
+
+    await files.load()
+    #expect(files.root == SessionRoot(name: "carrier", path: "/Users/dev/carrier", branch: "feat/file-explorer", git: true, tracked: false))
+    #expect(files.content == .tree && files.problem == nil)
+    #expect(files.folders.keys.sorted() == [""])
+    #expect(files.rows.first { $0.name == ".env.local" }?.ignored == true)
+    #expect(files.rows.first { $0.name == "release.sh" }?.kind == .file)
+    // a link that leads to a folder opens; one that does not is a link
+    #expect(files.rows.first { $0.name == "linked-docs" }?.kind == .folder(open: false))
+    #expect(files.rows.first { $0.name == "escape" }?.kind == .link)
+
+    await files.toggle("src")
+    await files.toggle("src/sessions")
+    #expect(files.rows.filter { $0.path.hasPrefix("src/sessions/") }.map { [$0.name, String($0.depth)] } == [["explorer.ts", "2"], ["server.ts", "2"]])
+    await files.toggle("src")
+    #expect(files.rows.contains { $0.path.hasPrefix("src/") } == false)
+
+    await files.toggle("large")
+    #expect(files.rows.last { $0.path == "large" }?.kind == .cut(shown: 3))
+}
+
+@MainActor @Test func showGeneratedBringsTheFoldersBack() async throws {
+    let server = try FixtureServer(fixtures: fixtures)
+    defer { server.stop() }
+    let files = explorer(of: server)
+    await files.load()
+    #expect(files.rows.contains { $0.name == "node_modules" } == false)
+    await files.setShowGenerated(true)
+    #expect(files.rows.prefix(2).map(\.name) == ["dist", "node_modules"])
+    await files.setShowGenerated(false)
+    #expect(files.rows.contains { $0.name == "node_modules" } == false)
+
+    let all = explorer("a1000000-0000-4000-8000-000000000001", of: server)
+    await all.load()
+    #expect(all.content == .allGenerated)
+    await all.setShowGenerated(true)
+    #expect(all.content == .tree)
+}
+
+@MainActor @Test func aFolderThatCannotBeReadIsClosedAndSaysWhy() async throws {
+    let server = try FixtureServer(fixtures: fixtures)
+    defer { server.stop() }
+    let files = explorer(of: server)
+    await files.load()
+
+    await files.toggle("locked")
+    guard case .failed = files.problem else { throw FixtureError.unreadable("\(String(describing: files.problem))") }
+    #expect(files.expanded.isEmpty && files.content == .tree)
+
+    await files.toggle("shared")
+    guard case .refused = files.problem else { throw FixtureError.unreadable("\(String(describing: files.problem))") }
+    #expect(words(files.problem).contains("leads out of"))
+    #expect(files.expanded.isEmpty)
+
+    // one that is gone is closed and what holds it is read again
+    await files.toggle("moved")
+    #expect(files.expanded.isEmpty && files.problem == nil && files.content == .tree)
+}
+
+@MainActor @Test func eachStateOfThePanelIsToldApart() async throws {
+    let server = try FixtureServer(fixtures: fixtures)
+    defer { server.stop() }
+    func loaded(_ session: String) async -> FilesContent {
+        let files = explorer(session, of: server)
+        await files.load()
+        return files.content
+    }
+    #expect(await loaded("c3d4e5f6-2a1b-4c8d-9e0f-1a2b3c4d5e03") == .empty)
+    #expect(await loaded("a1000000-0000-4000-8000-000000000002") == .problem(.olderHost))
+    #expect(await loaded("a1000000-0000-4000-8000-000000000004") == .problem(.folderGone))
+    #expect(await loaded("9b8c7d6e-5f4a-4b3c-8d2e-1f0a9b8c7d07") == .problem(.hostDown))
+    guard case .problem(.refused) = await loaded("no-such-session") else {
+        Issue.record("a refused read is its own state")
+        return
+    }
+}
+
+@MainActor @Test func aHostThatStopsKeepsTheTreeUnderItsProblem() async throws {
+    let server = try FixtureServer(fixtures: fixtures)
+    let files = explorer(of: server)
+    await files.load()
+    server.stop()
+    await files.load()
+    #expect(files.content == .tree && files.problem == .hostDown)
+}
+
+@Test func everyFolderOfTheGoldenFileDecodes() throws {
+    let data = try Data(contentsOf: testPaths().fixtures.appendingPathComponent("chat-explorer.json"))
+    let golden = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+    func decode<Value: Decodable>(_ type: Value.Type, _ value: Any?) throws -> Value {
+        try JSONDecoder().decode(type, from: JSONSerialization.data(withJSONObject: try #require(value)))
+    }
+    _ = try decode(SessionRoot.self, golden["root"])
+    _ = try decode(SessionFolder.self, golden["generated"])
+    for (path, listing) in try #require(golden["folders"] as? [String: [String: Any]]) where listing["entries"] != nil {
+        #expect(throws: Never.self, "\(path)") { try decode(SessionFolder.self, listing) }
+    }
+}
+
+private func entry(_ name: String, _ kind: SessionEntry.Kind = .file) -> SessionEntry {
+    SessionEntry(name: name, kind: kind, size: 0, modifiedAt: 0)
+}
+
+@Test func theKeysWalkTheTreeAsATreeDoes() {
+    let folders = [
+        "": SessionFolder(entries: [entry("a", .folder), entry("b")]),
+        "a": SessionFolder(entries: [entry("c")], truncated: true),
+    ]
+    let closed = fileTreeRows(folders: folders, expanded: [])
+    let open = fileTreeRows(folders: folders, expanded: ["a"])
+    #expect(closed.map(\.path) == ["a", "b"] && open.map(\.path) == ["a", "a/c", "a", "b"])
+    #expect(Set(open.map(\.id)).count == open.count)
+    #expect(fileTreeRows(folders: folders, expanded: ["a", "a/c"]).count == 4)
+
+    #expect(fileTreeStep(.down, rows: open, selected: nil) == .select("a"))
+    #expect(fileTreeStep(.end, rows: open, selected: nil) == .select("b"))
+    #expect(fileTreeStep(.down, rows: open, selected: "a/c") == .select("b"))  // the cut note is passed over
+    #expect(fileTreeStep(.up, rows: open, selected: "a") == .stay)
+    #expect(fileTreeStep(.home, rows: open, selected: "b") == .select("a"))
+    #expect(fileTreeStep(.right, rows: closed, selected: "a") == .toggle("a"))
+    #expect(fileTreeStep(.right, rows: open, selected: "a") == .select("a/c"))
+    #expect(fileTreeStep(.right, rows: open, selected: "b") == .stay)
+    #expect(fileTreeStep(.left, rows: open, selected: "a/c") == .select("a"))
+    #expect(fileTreeStep(.left, rows: open, selected: "a") == .toggle("a"))
+    #expect(fileTreeStep(.activate, rows: closed, selected: "a") == .toggle("a"))
+    #expect(fileTreeStep(.activate, rows: closed, selected: "b") == .stay)
+    #expect(fileTreeStep(.down, rows: [], selected: nil) == .stay)
+}

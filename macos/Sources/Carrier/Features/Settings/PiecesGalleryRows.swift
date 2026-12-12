@@ -7,8 +7,18 @@ struct PiecesGalleryRows: View {
     @Environment(\.pieceTheme) private var theme
     private let wide: CGFloat = 420
 
+    private func tree(_ rows: [FileTreeRow], selected: String? = nil) -> some View {
+        FileTree(rows: rows, selected: selected, click: { _ in }, press: { _ in }).frame(width: 260, height: 180)
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: Tokens.Space.s22) {
+            GalleryEntry("FileTree") {
+                GalleryState(.normal) { tree(PiecesGalleryData.fileTree) }
+                GalleryState(.selected) { tree(PiecesGalleryData.fileTree, selected: "src/index.ts") }
+                GalleryState(.loading) { tree(PiecesGalleryData.fileTreeLoading) }
+                GalleryState(.long) { tree(PiecesGalleryData.fileTreeCut) }
+            }
             GalleryEntry("HoverRow") {
                 GalleryState(.normal) { HoverRow(action: {}) { _ in Text(sample(.row)).padding(Tokens.Space.s8) }.frame(width: 240) }
                 GalleryState(.selected) { HoverRow(action: {}, fill: theme.accent.opacity(0.3)) { _ in Text(sample(.row)).padding(Tokens.Space.s8) }.frame(width: 240) }

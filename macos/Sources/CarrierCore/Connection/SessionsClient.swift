@@ -188,6 +188,18 @@ public struct SessionsClient: SessionsHost {
         return try await link.read("listDirectory", fields: ",\"path\":\(jsonString(path))", timeout: 10)
     }
 
+    /// The host runs git in the folder, so the wait for these two is longer than the 5 seconds of the other requests.
+    public func sessionRoot(_ id: String) async throws -> SessionRoot {
+        try await link.read("sessionRoot", fields: ",\"sessionId\":\(jsonString(id))", timeout: 10)
+    }
+
+    public func sessionFolder(_ id: String, path: String, generated: Bool) async throws -> SessionFolder {
+        // the host's own limit (src/sessions/server.ts): at most 4096 characters
+        if path.utf16.count > 4096 { throw ControlError.remote(.folderUnusable) }
+        let fields = ",\"sessionId\":\(jsonString(id)),\"path\":\(jsonString(path))" + (generated ? ",\"generated\":true" : "")
+        return try await link.read("sessionFolder", fields: fields, timeout: 10)
+    }
+
     /// The version the host's hello said, if it said one.
     public func hostVersion() async throws -> String? { try await link.hostVersion() }
 

@@ -326,6 +326,18 @@
   "file.unknown": {
     "params": {}
   },
+  "files.absolute": {
+    "params": {}
+  },
+  "files.climbs": {
+    "params": {}
+  },
+  "files.git": {
+    "params": {}
+  },
+  "files.outside": {
+    "params": {}
+  },
   "folder.insideCarrier": {
     "params": {
       "folder": "example"

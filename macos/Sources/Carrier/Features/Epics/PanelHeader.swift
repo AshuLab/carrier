@@ -55,10 +55,16 @@ extension PanelView {
             }
             .animation(reduceMotion ? nil : .smooth(duration: 0.25), value: SessionHeaderCluster.shows(shell, subagent: shell.subagentHeader))
             let terminal = sessionTerminalAvailable(host: session.host)
-            ToolbarGlassIconButton(icon: .squareTerminal, active: drawerOpen, tall: true, name: terminalButtonName(terminal, drawerOpen: drawerOpen, folder: session.folder)) {
-                toggleSessionTerminal(for: session)
+            SeparatedButtons {
+                ToolbarGlassIconButton(icon: .squareTerminal, active: drawerOpen, tall: true, name: terminalButtonName(terminal, drawerOpen: drawerOpen, folder: session.folder)) {
+                    toggleSessionTerminal(for: session)
+                }
+                .disabled(terminal != .available)
+                if session.unprepared == false {
+                    let files = model.files.model(for: session.key)
+                    ToolbarGlassIconButton(icon: .folder, active: files.isOpen, tall: true, name: files.isOpen ? Copy.explorerHide() : Copy.explorerShow()) { showFiles(files, files.isOpen == false) }
+                }
             }
-            .disabled(terminal != .available)
             .glassSurface(in: .capsule)
         }
         if shell.selection == .usage {

@@ -1,0 +1,48 @@
+import Foundation
+
+// What the fixture host answers for the file explorer (`sessionRoot`, `sessionFolder`): `chat-explorer.json`, one made-up tree for every session, and for a few sessions the
+// state their entry names (macos/README.md lists them), so each state of the panel can be looked at.
+
+extension FixtureServer {
+    private static let explorerRefusals = [
+        "request.invalid": "invalid request",
+        "folder.missing": "That folder does not exist",
+        "folder.unreadable": "That folder cannot be read",
+        "files.outside": "That link leads out of the session's folder and is not followed",
+        "app.sessionsService.notAnswering": "The sessions service is not answering",
+    ]
+
+    /// Empty data is no answer at all, so the app waits until it gives up.
+    func explorerReply(_ id: Int, _ request: [String: Any]) -> Data {
+        guard let session = request["sessionId"] as? String, locked({ chatSessions.contains { $0["id"] as? String == session } }) else {
+            return Self.refused(id, "session.unknown", "There is no such session")
+        }
+        let own = (chatExplorer["sessions"] as? [String: [String: Any]])?[session] ?? [:]
+        if let unanswered = explorerNoAnswer(id, own) { return unanswered }
+        if request["cmd"] as? String == "sessionRoot" { return Self.answer(id, chatExplorer["root"] as? [String: Any] ?? [:]) }
+        let path = request["path"] as? String ?? ""
+        let generated = request["generated"] as? Bool ?? false
+        let left = chatExplorer["generated"] as? [String: Any] ?? [:]
+        switch own["state"] as? String {
+        case "empty": return Self.answer(id, ["entries": [], "truncated": false, "hidden": 0])
+        case "allGenerated": return Self.answer(id, generated ? left : ["entries": [], "truncated": false, "hidden": 2])
+        default: break
+        }
+        guard var listing = (chatExplorer["folders"] as? [String: [String: Any]])?[path] else {
+            // inside a generated folder there is nothing made up
+            return generated ? Self.answer(id, ["entries": [], "truncated": false, "hidden": 0]) : Self.refused(id, "folder.missing", "That folder does not exist")
+        }
+        if let unanswered = explorerNoAnswer(id, listing) { return unanswered }
+        if generated, path.isEmpty {
+            listing["entries"] = (left["entries"] as? [Any] ?? []) + (listing["entries"] as? [Any] ?? [])
+            listing["hidden"] = 0
+        }
+        return Self.answer(id, listing)
+    }
+
+    private func explorerNoAnswer(_ id: Int, _ entry: [String: Any]) -> Data? {
+        if entry["silent"] as? Bool == true { return Data() }
+        guard let code = entry["refusal"] as? String else { return nil }
+        return Self.refused(id, code, Self.explorerRefusals[code] ?? code)
+    }
+}

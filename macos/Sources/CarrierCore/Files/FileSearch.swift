@@ -39,6 +39,9 @@ public enum FileSearchContent: Equatable, Sendable {
     /// Something is typed: the list under the field is the search's.
     public var isActive: Bool { words.isEmpty == false }
 
+    /// The rows on screen are the answer for the words typed now, not for the words before them: what Return opens is only the top row of such an answer.
+    public var isAnswered: Bool { answered == words }
+
     public var content: FileSearchContent {
         guard isActive else { return .idle }
         if let problem { return .problem(problem) }

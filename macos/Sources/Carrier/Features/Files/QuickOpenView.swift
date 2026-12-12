@@ -26,7 +26,9 @@ struct QuickOpenView: View {
     }
 
     private func submit() {
-        if rows.indices.contains(selected) { pick(rows[selected]) }
+        // old rows stay while the new words wait for their answer: Return then does nothing, as it never opens a file of other words
+        guard search.isAnswered, rows.indices.contains(selected) else { return }
+        pick(rows[selected])
     }
 
     private func move(_ step: Int) -> KeyPress.Result {

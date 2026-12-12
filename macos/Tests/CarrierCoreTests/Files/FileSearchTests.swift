@@ -63,6 +63,27 @@ private let tree = "5d1f7c3a-0b6e-4a52-9a1d-3c7e8b2f4a01"
     #expect(files.filter.query == "login ses")
 }
 
+@MainActor @Test func theRowsOfEarlierWordsAreNotTheAnswerForTheWordsTypedNow() async throws {
+    let server = try FixtureServer(fixtures: fixtures)
+    defer { server.stop() }
+    let files = explorer(of: server)
+    await files.load()
+    let quick = files.makeSearch()
+    #expect(quick.isAnswered == false)
+    quick.type("login")
+    #expect(quick.isAnswered == false)
+    await quick.ask()
+    #expect(quick.isAnswered && quick.matches.isEmpty == false)
+    // typing more: the old rows stay on screen but they are not its answer, so Return must not open the top one
+    quick.type("login ses")
+    #expect(quick.content == .results && quick.isAnswered == false)
+    await quick.ask()
+    #expect(quick.isAnswered)
+    // words that differ only by spaces around them are the same words
+    quick.type("  login ses ")
+    #expect(quick.isAnswered)
+}
+
 @MainActor @Test func aCutAnswerEndsWithANoteAndFiftyFilesAtMost() async throws {
     let server = try FixtureServer(fixtures: fixtures)
     defer { server.stop() }

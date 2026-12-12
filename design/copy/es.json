@@ -4336,7 +4336,7 @@
   "shortcutQuickOpen": "Apertura rápida",
   "quickOpenField": "Abrir un archivo por nombre…",
   "quickOpenFooter": "↵ para abrir · esc para cerrar",
-  "quickOpenHintLine": "Escribí parte de su nombre o de su ruta. Busca en toda la carpeta de la sesión.",
+  "quickOpenHintLine": "Escribe parte de su nombre o de su ruta. Busca en toda la carpeta de la sesión.",
   "quickOpenHintTitle": "Buscar un archivo",
   "quickOpenNoMatchLine": "“{query}” no está en la carpeta de la sesión.",
   "quickOpenNoMatchTitle": "Ningún archivo coincide",

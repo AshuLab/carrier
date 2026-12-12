@@ -65,7 +65,7 @@ private let tree = "5d1f7c3a-0b6e-4a52-9a1d-3c7e8b2f4a01"
     find.query = "three"
     #expect(find.matches.count == 1 && find.current == 0 && find.countText(locale: Locale(identifier: "en")) == "1 of 1")
     find.query = "nowhere"
-    #expect(find.matches.isEmpty && find.currentMatch == nil && find.countText(locale: Locale(identifier: "es")) == "Sin resultados")
+    #expect(find.matches.isEmpty && find.currentMatch == nil && find.countText(bundle: spanish.bundle, locale: spanish.locale) == "Sin resultados")
     find.query = ""
     #expect(find.countText().isEmpty)
     find.query = "one"

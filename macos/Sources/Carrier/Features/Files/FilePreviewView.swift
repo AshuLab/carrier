@@ -40,7 +40,8 @@ struct FilePreviewView: View {
                 focus: $finding, previous: { model.find.step(-1) }, next: { model.find.step(1) },
                 close: {
                     model.find.close()
-                    PreviewFocus.claim()
+                    // the find field is inside the preview, so `claim` would see the keyboard as already held and do nothing; this moves it to the preview before the field is gone
+                    PreviewFocus.takeFromField()
                 }
             )
             .task(id: model.find.asked) { finding = true }

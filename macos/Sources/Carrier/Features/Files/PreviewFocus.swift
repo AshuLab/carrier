@@ -18,6 +18,12 @@ import SwiftUI
         guard let anchor, let window = anchor.window, window.isKeyWindow, anchor.hasKeyboard == false else { return }
         window.makeFirstResponder(anchor)
     }
+
+    /// Esc in the find field: the field goes away, so the keyboard goes to the preview's anchor even though the field is inside the preview.
+    static func takeFromField() {
+        guard let anchor, let window = anchor.window, window.isKeyWindow else { return }
+        window.makeFirstResponder(anchor)
+    }
 }
 
 /// The view under the preview's content. It takes the keyboard when the preview is clicked and draws nothing.

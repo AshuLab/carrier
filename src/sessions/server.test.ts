@@ -139,6 +139,14 @@ const controls = (): ChatControls => ({
     return { path, parent: null, entries: [], truncated: false };
   },
   getProjectIconImage: (args) => getProjectIconImage(args, home()),
+  sessionRoot: async (args) => {
+    if (args.sessionId === '00000000-0000-4000-8000-000000000000') throw new ChatRefused('session.unknown', 'There is no such session');
+    return { args };
+  },
+  sessionFolder: async (args) => {
+    if (args.path === '..') throw new ChatRefused('files.climbs', 'A path with ".." is not read');
+    return { args };
+  },
   usage: async (args) => ({ args }),
   usageOverride: (args) => {
     if (args.model === 'refused') throw new ChatRefused('usage.priceInvalid', 'That price cannot be saved', { model: 'refused' });
@@ -315,6 +323,19 @@ test('usage passes its filters on, and an override reaches the controls with the
   expect(await c.ask('{"id":4,"cmd":"usageOverride","model":"qwen","action":"alias","aliasTo":"gpt-5"}')).toMatchObject({ ok: true, data: { args: { aliasTo: 'gpt-5' } } });
   expect(await c.ask('{"id":5,"cmd":"usageOverride","model":"qwen","action":"custom","inputPerMillionUsd":0,"outputPerMillionUsd":2.5,"cacheWritePerMillionUsd":1}')).toMatchObject({ ok: true, data: { args: { inputPerMillionUsd: 0, outputPerMillionUsd: 2.5, cacheWritePerMillionUsd: 1 } } });
   expect(await c.ask('{"id":6,"cmd":"usageOverride","model":"refused","action":"clear"}')).toEqual({ id: 6, ok: false, error: 'That price cannot be saved', code: 'usage.priceInvalid', params: { model: 'refused' } });
+});
+
+test('the explorer requests name a session and a relative path, strict, and a refusal reaches the client with its code', async () => {
+  await open();
+  const c = await client();
+  expect(await c.ask(`{"id":1,"cmd":"sessionRoot","sessionId":"${uuid}"}`)).toEqual({ id: 1, ok: true, data: { args: { sessionId: uuid } } });
+  expect(await c.ask(`{"id":2,"cmd":"sessionFolder","sessionId":"${uuid}","path":""}`)).toEqual({ id: 2, ok: true, data: { args: { sessionId: uuid, path: '' } } });
+  expect(await c.ask(`{"id":3,"cmd":"sessionFolder","sessionId":"${uuid}","path":"src","generated":true}`)).toEqual({ id: 3, ok: true, data: { args: { sessionId: uuid, path: 'src', generated: true } } });
+  expect(await c.ask(`{"id":4,"cmd":"sessionFolder","sessionId":"${uuid}","path":".."}`)).toMatchObject({ id: 4, ok: false, code: 'files.climbs' });
+  const invalid = { ok: false, error: 'invalid request', code: 'request.invalid', params: {} };
+  for (const fields of ['"cmd":"sessionRoot"', '"cmd":"sessionRoot","sessionId":"../x"', `"cmd":"sessionRoot","sessionId":"${uuid}","path":""`, `"cmd":"sessionFolder","sessionId":"${uuid}"`, `"cmd":"sessionFolder","sessionId":"${uuid}","path":"a\\u0000b"`, `"cmd":"sessionFolder","sessionId":"${uuid}","path":"${'x'.repeat(4097)}"`, `"cmd":"sessionFolder","sessionId":"${uuid}","path":"","generated":1`]) {
+    expect(await c.ask(`{"id":5,${fields}}`)).toEqual({ id: 5, ...invalid });
+  }
 });
 
 test('stopTask passes the session and the task on', async () => {

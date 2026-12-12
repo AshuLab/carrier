@@ -30,6 +30,7 @@ import { ChatRefused, refusedFor, type Reason, type BackgroundTask, type ChatCho
 import { clean } from '../execution/events.ts';
 import { chatEvents, chatTurns, sessions } from './schema.ts';
 import { wordsFor, type Reference } from './references.ts';
+import { sessionFolder as readFolder, sessionRoot as readRoot } from './explorer.ts';
 import { deleteSnapshots, inRepository, restoreSnapshot, takeSnapshot } from './snapshot.ts';
 import { noTextGenerator, TEXT_GENERATOR_LIMIT_MS, TextGeneratorFailed, type TextGenerator } from './text-generator.ts';
 import { titleSystemMessage, titleText } from './title-prompt.ts';
@@ -1980,6 +1981,13 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     }
   }
 
+  /** The folder the explorer reads: that of a session whose preparation is done, live or closed. */
+  const exploredFolder = (sessionId: string) => {
+    const found = row(sessionId);
+    if (found.plan !== null) throw new ChatRefused('session.preparationUnfinished', 'This session did not finish preparing');
+    return found.folder;
+  };
+
   const api = {
     liveCount: () => new Set([...lives.keys(), ...preparing.keys(), ...restoring.keys()]).size,
 
@@ -1992,6 +2000,10 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     harnessModels,
 
     providers,
+
+    /** The file explorer's reads (`explorer.ts`): they read the row and the disk, and touch neither the row nor the agent. */
+    sessionRoot: async ({ sessionId }: { sessionId: string }) => readRoot(git, exploredFolder(sessionId)),
+    sessionFolder: async ({ sessionId, path, generated }: { sessionId: string; path: string; generated?: boolean }) => readFolder(git, exploredFolder(sessionId), path, generated),
 
     /** What the sessions MCP asks of the host. */
     mcpView: {

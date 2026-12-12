@@ -222,7 +222,7 @@ Use for: the glass capsule at the leading end of the main window's header (`Pane
 Kind: Buttons · File: `macos/Sources/CarrierUI/Buttons/SeparatedButtons.swift` · Web: `<SeparatedButtons>`
 Takes: `height` (of the hairline, 16), its buttons as content (each child is a segment; one that is not there leaves no line).
 States: at rest (a hairline between each two); the pointer over a segment (the one or two hairlines beside it at 0 opacity, same size, no layout shift, 0.12 s, none with Reduce Motion).
-Use for: buttons that sit side by side with a hairline between them: ‹ › of the header, the Subagents and Processes capsule of a session's header. Not for: a separator that is part of a menu or a list (that is a `Divider`).
+Use for: buttons that sit side by side with a hairline between them: ‹ › of the header, the Subagents and Processes capsule of a session's header and its Terminal and Files capsule. Not for: a separator that is part of a menu or a list (that is a `Divider`).
 
 ### ToolbarSearchField
 Kind: Buttons · File: `macos/Sources/CarrierUI/Buttons/ToolbarPillButton.swift` · Web: `<ToolbarSearchField>`
@@ -428,6 +428,12 @@ Takes: `icon`, `title`, `line`, `clear`.
 States: no results.
 Use for: what a section's list says when a search matches nothing, with a button that empties the field. Not for: a list that is empty.
 
+### FileTree
+Kind: Rows · File: `macos/Sources/CarrierUI/Rows/FileTree.swift` · Web: `<FileTree>` (`role="tree"`)
+Takes: `rows` (`FileTreeRow`: path, depth, kind and whether git ignores it, from `fileTreeRows`), `selected`, `click` (a row) and `press` (a `FileTreeKey`; the owner answers with the rows and the selection, `fileTreeStep`).
+States: normal (closed and open folders, a file, a link, an ignored one dimmed); hover; chosen (a quiet fill, and an accent ring while the tree has the keyboard); a folder on its way (`SkeletonBar` rows); a folder cut (a `SectionNotice` at its end); a long name (cut in the middle).
+Use for: folders and files that open in place. A row is 24 pt and grows with the text, indented by its level; VoiceOver reads the name, the kind, open or closed and the level. Not for: a flat list of files (a changed-files row).
+
 ### Glyph
 Kind: Icons · File: `macos/Sources/CarrierUI/Icons/Icons.swift` · Web: `<Icon>`
 Takes: `icon` (an `AppIcon`), `size`, `bold`, `label` (for an icon that is a state on its own); `Label(_:icon:)`; the effects `glyphSpinning`, `glyphBouncing`, `glyphKick`, `glyphPulsing`.
@@ -445,6 +451,12 @@ Kind: Icons · File: `macos/Sources/CarrierUI/Icons/FileIconImages.swift` · Web
 Takes: `image(_:)` with the URL `fileIcon(_:in:)` gives; a view reads the set from `pieceTheme.fileIconSet`.
 States: each file icon set (Material, Catppuccin, Symbols, Charmed), files and folders, in its own colours, with its light variant on a light appearance where the set has one.
 Use for: the icon of a file's type or of a folder. Not for: an icon of the interface (that is `Glyph`).
+
+### FileIconView
+Kind: Icons · File: `macos/Sources/CarrierUI/Icons/FileIconView.swift` · Web: the file icon theme's `<img>`
+Takes: `path` (one that ends in `/` is a folder), `size`; the set is `pieceTheme.fileIconSet`.
+States: each file icon set, a file and a folder.
+Use for: a file's or a folder's icon in a row. Not for: an icon of the interface (that is `Glyph`).
 
 ### AccountMark
 Kind: Icons · File: `macos/Sources/CarrierUI/Icons/AccountMark.swift` · Web: `<AccountMark>`

@@ -100,6 +100,8 @@ public struct SessionRow: Equatable {
     public var orderedAt: Date?
     /// Its host did not answer at the last read: this is the row it last gave, drawn dimmed, and its state is not told as current (docs/adr/server/0078). The app sets it, the host does not know.
     public var stale = false
+    /// Its folder is being prepared, or its preparation failed: there is nothing to browse yet.
+    public var unprepared = false
 
     /// What names it across hosts (docs/adr/server/0077).
     public var key: SessionKey { SessionKey(host: host, id: id) }

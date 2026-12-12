@@ -68,6 +68,8 @@ export const removeAccountRequest = z.strictObject({ id, cmd: z.literal('removeA
 export const setTextGeneratorRequest = z.strictObject({ id, cmd: z.literal('setTextGenerator'), choice: z.strictObject({ server: z.string().max(40), model: z.string().max(200) }).nullable() });
 // `projects.json` and `projectsFolder` of `sessions.json` (the same requests). The file's schema refuses a wrong value with its key path and kind; these only bound what a client may send.
 const folderPath = z.string().min(1).max(4096);
+// relative to a session's folder ('' is the folder); what it may not say is refused with its own code (`explorer.ts`)
+const relativePath = z.string().max(4096).refine((path) => path.includes('\0') === false);
 const projectText = z.string().max(4096).nullable();
 const projectAction = z.strictObject({ name: z.string().max(4096), command: z.string().max(65_536), when: z.string().max(100), on: z.boolean().optional(), onFail: z.string().max(100).optional() });
 const tagList = z.array(z.string().max(200)).max(200);
@@ -167,6 +169,9 @@ export const sessionsRequest = z.union([
   z.strictObject({ id, cmd: z.literal('hostInfo') }),
   z.strictObject({ id, cmd: z.literal('listProjects') }),
   z.strictObject({ id, cmd: z.literal('listDirectory'), path: folderPath }),
+  // the file explorer's requests (docs/specs/file-explorer.md): read-only, each names a session and a path relative to its folder, '' being the folder
+  z.strictObject({ id, cmd: z.literal('sessionRoot'), sessionId }),
+  z.strictObject({ id, cmd: z.literal('sessionFolder'), sessionId, path: relativePath, generated: z.boolean().optional() }),
   // the project icon request: the image of a project's icon, which the service keeps (written by `setProjectIconImage` above)
   z.strictObject({ id, cmd: z.literal('getProjectIconImage'), path: folderPath }),
   usageRequest,
@@ -291,6 +296,10 @@ export type ChatControls = {
   listDirectory(args: Args<'listDirectory'>): Promise<unknown>;
   /** `{ image: { mime, data } | null }`: the image of a project's icon (`data` is base64) from the service's own icons folder; null for a project with none or whose file is gone. Refused with `project.missing` for a path that is not a project. */
   getProjectIconImage(args: Args<'getProjectIconImage'>): unknown;
+  /** `{ name, path, branch, git, tracked }`: the folder a session works in. Refused with `session.unknown`, `session.preparationUnfinished`, `folder.missing` or `folder.unreadable`. */
+  sessionRoot(args: Args<'sessionRoot'>): Promise<unknown>;
+  /** `{ entries, truncated, hidden }`: a folder of the session's, at most 2000 entries (`explorer.ts`); refused as `sessionRoot`, with `folder.notDirectory`, `files.absolute`, `files.climbs`, `files.git` or `files.outside`. Neither wakes an agent nor renews a session's idle time. */
+  sessionFolder(args: Args<'sessionFolder'>): Promise<unknown>;
   /** Live quotas per account and the history of what was used; a `providers.json` that does not match is refused in words. */
   usage(args: Args<'usage'>): Promise<unknown>;
   /** Sets or clears the price of a model; refused in words for a price that cannot be saved. */
@@ -440,6 +449,10 @@ async function run(request: Exclude<Request, { cmd: 'stop' | 'subscribe' }>, con
       return controls.listDirectory({ path: request.path });
     case 'getProjectIconImage':
       return controls.getProjectIconImage({ path: request.path });
+    case 'sessionRoot':
+      return controls.sessionRoot({ sessionId: request.sessionId });
+    case 'sessionFolder':
+      return controls.sessionFolder({ sessionId: request.sessionId, path: request.path, generated: request.generated });
     case 'beginAttachment':
       return uploads.begin({ name: request.name, size: request.size });
     case 'putAttachmentChunk':

@@ -1,0 +1,103 @@
+import CarrierCore
+import CarrierUI
+import SwiftUI
+
+/// The file explorer's panel, beside the conversation: the session's folder with its name and branch, and its tree (docs/macos/files.md).
+struct FileExplorerPanel: View {
+    let model: FileExplorerModel
+    let close: () -> Void
+
+    var body: some View {
+        VStack(spacing: Tokens.Space.none) {
+            header
+            SettingsDivider()
+            content.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        }
+        // what is read again keeps what it showed
+        .task(id: ObjectIdentifier(model)) { await model.load() }
+        // a host that does not answer is asked again while the panel shows it
+        .task(id: model.problem == .hostDown) {
+            while model.problem == .hostDown, Task.isCancelled == false {
+                try? await Task.sleep(for: .seconds(5))
+                if Task.isCancelled == false { await model.load() }
+            }
+        }
+    }
+
+    private var header: some View {
+        HStack(spacing: Tokens.Space.s8) {
+            Glyph(.folder, size: 15).foregroundStyle(.secondary).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: Tokens.Space.s1) {
+                Text(model.root?.name ?? "").scaledFont(13, weight: .semibold).lineLimit(1).truncationMode(.middle)
+                if let branch = model.root?.branch {
+                    HStack(spacing: Tokens.Space.s3) {
+                        Glyph(.gitBranch, size: 10).accessibilityHidden(true)
+                        Text(branch).scaledFont(11).lineLimit(1).truncationMode(.middle)
+                    }
+                    .foregroundStyle(.secondary)
+                }
+            }
+            .tooltip(model.root?.path ?? "")
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isHeader)
+            Spacer(minLength: Tokens.Space.none)
+            Menu {
+                Toggle(Copy.explorerShowGenerated(), isOn: Binding(get: { model.showGenerated }, set: { on in Task { await model.setShowGenerated(on) } }))
+            } label: {
+                Glyph(.dots, size: 14).frame(width: IconButton.side, height: IconButton.side).contentShape(Rectangle())
+            }
+            .menuStyle(.button).buttonStyle(HoverFillButtonStyle(radius: Tokens.Radius.small)).menuIndicator(.hidden).fixedSize()
+            .tooltip(Copy.explorerMore())
+            .accessibilityLabel(Copy.explorerMore())
+            IconButton(icon: .close, name: Copy.explorerClose(), action: close)
+        }
+        .padding(.leading, Tokens.Space.s14).padding(.trailing, Tokens.Space.s10)
+        .frame(minHeight: 52)
+    }
+
+    @ViewBuilder private var content: some View {
+        switch model.content {
+        case .loading:
+            LoadingStateView(title: Copy.explorerLoadingTitle(), line: Copy.explorerLoadingLine())
+        case .problem(let problem):
+            FilesProblemView(problem: problem)
+        case .empty:
+            EmptyStateView(icon: .folder, title: Copy.explorerEmptyTitle(), line: Copy.explorerEmptyLine())
+        case .allGenerated:
+            SectionNotice(icon: .eyeOff, text: Copy.explorerAllGenerated(), buttons: [.init(Copy.explorerShowGenerated()) { Task { await model.setShowGenerated(true) } }], compact: true)
+                .padding(Tokens.Space.s14).frame(maxWidth: .infinity, alignment: .leading)
+        case .tree:
+            VStack(spacing: Tokens.Space.none) {
+                if let problem = model.problem { FilesProblemView(problem: problem) }
+                FileTree(rows: model.rows, selected: model.selected) { row in
+                    model.selected = row.path
+                    if case .folder = row.kind { Task { await model.toggle(row.path) } }
+                } press: { key in
+                    Task { await model.press(key) }
+                }
+            }
+        }
+    }
+}
+
+/// A problem of the panel: a folder that is gone is an empty state, and the rest a notice, orange for what the person can solve and red for what failed.
+struct FilesProblemView: View {
+    let problem: FilesProblem
+
+    var body: some View {
+        switch problem {
+        case .folderGone:
+            EmptyStateView(icon: .folderQuestion, title: Copy.explorerGoneTitle(), line: Copy.explorerGoneLine())
+        case .hostDown:
+            notice(ProblemNotice(title: Copy.explorerHostDownTitle(), detail: Copy.explorerHostDownDetail(), symbol: .plug))
+        case .olderHost:
+            notice(ProblemNotice(title: Copy.explorerOlderTitle(), detail: Copy.explorerOlderDetail(), symbol: .arrowUp))
+        case .refused(let words):
+            notice(ProblemNotice(title: Copy.explorerRefusedTitle(), detail: words))
+        case .failed(let words):
+            notice(ProblemNotice(title: Copy.explorerFailedTitle(), detail: words, failed: true))
+        }
+    }
+
+    private func notice(_ notice: ProblemNotice) -> some View { notice.padding(Tokens.Space.s10) }
+}

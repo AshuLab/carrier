@@ -25,6 +25,10 @@ struct PiecesGalleryIcons: View {
                     }
                 }
             }
+            GalleryEntry("FileIconView") {
+                GalleryState(.normal) { HStack(spacing: Tokens.Space.s10) { ForEach(["src/", "a.ts", "README.md", "unknown.zzz"], id: \.self) { FileIconView(path: $0) } } }
+                GalleryState(.small) { HStack(spacing: Tokens.Space.s10) { ForEach(["src/", "a.ts", "README.md", "unknown.zzz"], id: \.self) { FileIconView(path: $0, size: 14) } } }
+            }
             GalleryEntry("FileIconImages") {
                 GalleryState(.sets) {
                     // folders and files in each set: Material's pnpm and toml have a light variant, every Catppuccin and Charmed icon does and no Symbols one

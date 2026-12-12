@@ -188,6 +188,26 @@ The per-session state of the panel is kept where the app keeps its other per-ses
 The limits above are the budget: 2,000 entries a folder, 2,000 changed files, 50 search results, 1 MiB of text and 5 MiB of image.
 The slice that builds the listing and the search measures them on this repository and on a tree of 50,000 files, locally and over a remote connection, and records the numbers in the spec of the area.
 
+#### Listing, measured
+
+`sessionRoot` and `sessionFolder`, median of 21 requests on an Apple M2 Max with Node 26, against a sessions service and `carrier server` of a scratch Carrier folder.
+The tree of 50,000 files is one git repository: a flat folder of 10,000, 100 folders of 390 and 997 under an ignored `node_modules`.
+
+| Request | Entries | Unix socket | `carrier server` on loopback | Reply |
+|---|---|---|---|---|
+| this repository, `sessionRoot` | | 9 ms | 9 ms | 0.3 KB |
+| this repository, its root | 24 | 14 ms | 14 ms | 3 KB |
+| this repository, a folder of 116 files | 116 | 6 ms | 6 ms | 13 KB |
+| 50,000 files, `sessionRoot` | | 8 ms | 9 ms | 0.1 KB |
+| 50,000 files, its root | 5 | 16 ms | 16 ms | 0.6 KB |
+| 50,000 files, a folder of 100 folders | 100 | 6 ms | 5 ms | 11 KB |
+| 50,000 files, a folder of 390 files | 390 | 8 ms | 8 ms | 43 KB |
+| 50,000 files, the folder of 10,000 files, cut | 2,000 | 26 ms | 27 ms | 220 KB |
+
+Asking git which names it ignores against the index cost 600 ms of that last listing, because `check-ignore` reads the whole index once per name; the service asks the patterns first and the index only about what matches.
+A folder with thousands of ignored files still pays that second pass.
+Loopback leaves out the time of a real network.
+
 ### Documentation
 
 It is written with each slice and not after: a new area doc `docs/macos/files.md`, the click on a file in `docs/macos/chat.md`, an entry in `docs/ui.md` and a gallery entry for each new piece, the requests in `docs/specs/sessions-service.md`, the Spanish copy and a `CHANGELOG` line.

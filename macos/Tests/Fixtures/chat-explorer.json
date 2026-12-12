@@ -1,0 +1,391 @@
+{
+  "root": {
+    "name": "carrier",
+    "path": "/Users/dev/carrier",
+    "branch": "feat/file-explorer",
+    "git": true,
+    "tracked": false
+  },
+  "folders": {
+    "": {
+      "entries": [
+        {
+          "name": ".github",
+          "kind": "folder",
+          "size": 96,
+          "modifiedAt": 1765540800000,
+          "executable": false,
+          "ignored": false
+        },
+        {
+          "name": "docs",
+          "kind": "folder",
+          "size": 96,
+          "modifiedAt": 1765540800000,
+          "executable": false,
+          "ignored": false
+        },
+        {
+          "name": "empty",
+          "kind": "folder",
+          "size": 96,
+          "modifiedAt": 1765540800000,
+          "executable": false,
+          "ignored": false
+        },
+        {
+          "name": "large",
+          "kind": "folder",
+          "size": 96,
+          "modifiedAt": 1765540800000,
+          "executable": false,
+          "ignored": false
+        },
+        {
+          "name": "linked-docs",
+          "kind": "link",
+          "size": 4,
+          "modifiedAt": 1765540800000,
+          "executable": false,
+          "ignored": false,
+          "folder": true
+        },
+        {
+          "name": "locked",
+          "kind": "folder",
+          "size": 96,
+          "modifiedAt": 1765540800000,
+          "executable": false,
+          "ignored": false
+        },
+        {
+          "name": "moved",
+          "kind": "folder",
+          "size": 96,
+          "modifiedAt": 1765540800000,
+          "executable": false,
+          "ignored": false
+        },
+        {
+          "name": "shared",
+          "kind": "folder",
+          "size": 96,
+          "modifiedAt": 1765540800000,
+          "executable": false,
+          "ignored": false
+        },
+        {
+          "name": "slow",
+          "kind": "folder",
+          "size": 96,
+          "modifiedAt": 1765540800000,
+          "executable": false,
+          "ignored": false
+        },
+        {
+          "name": "src",
+          "kind": "folder",
+          "size": 96,
+          "modifiedAt": 1765540800000,
+          "executable": false,
+          "ignored": false
+        },
+        {
+          "name": ".env.local",
+          "kind": "file",
+          "size": 210,
+          "modifiedAt": 1765540800000,
+          "executable": false,
+          "ignored": true
+        },
+        {
+          "name": ".gitignore",
+          "kind": "file",
+          "size": 64,
+          "modifiedAt": 1765540800000,
+          "executable": false,
+          "ignored": false
+        },
+        {
+          "name": "AGENTS.md",
+          "kind": "file",
+          "size": 5400,
+          "modifiedAt": 1765540800000,
+          "executable": false,
+          "ignored": false
+        },
+        {
+          "name": "escape",
+          "kind": "link",
+          "size": 21,
+          "modifiedAt": 1765540800000,
+          "executable": false,
+          "ignored": false
+        },
+        {
+          "name": "package.json",
+          "kind": "file",
+          "size": 900,
+          "modifiedAt": 1765540800000,
+          "executable": false,
+          "ignored": false
+        },
+        {
+          "name": "README.md",
+          "kind": "file",
+          "size": 3100,
+          "modifiedAt": 1765540800000,
+          "executable": false,
+          "ignored": false
+        },
+        {
+          "name": "release.sh",
+          "kind": "file",
+          "size": 800,
+          "modifiedAt": 1765540800000,
+          "executable": true,
+          "ignored": false
+        },
+        {
+          "name": "a-very-long-file-name-that-does-not-fit-in-the-panel-at-its-width.test.ts",
+          "kind": "file",
+          "size": 12,
+          "modifiedAt": 1765540800000,
+          "executable": false,
+          "ignored": false
+        }
+      ],
+      "truncated": false,
+      "hidden": 2
+    },
+    ".github": {
+      "entries": [
+        {
+          "name": "workflows",
+          "kind": "folder",
+          "size": 96,
+          "modifiedAt": 1765540800000,
+          "executable": false,
+          "ignored": false
+        },
+        {
+          "name": "CODEOWNERS",
+          "kind": "file",
+          "size": 40,
+          "modifiedAt": 1765540800000,
+          "executable": false,
+          "ignored": false
+        }
+      ],
+      "truncated": false,
+      "hidden": 0
+    },
+    ".github/workflows": {
+      "entries": [
+        {
+          "name": "ci.yml",
+          "kind": "file",
+          "size": 1200,
+          "modifiedAt": 1765540800000,
+          "executable": false,
+          "ignored": false
+        }
+      ],
+      "truncated": false,
+      "hidden": 0
+    },
+    "docs": {
+      "entries": [
+        {
+          "name": "logo.png",
+          "kind": "file",
+          "size": 20480,
+          "modifiedAt": 1765540800000,
+          "executable": false,
+          "ignored": false
+        },
+        {
+          "name": "ui.md",
+          "kind": "file",
+          "size": 9000,
+          "modifiedAt": 1765540800000,
+          "executable": false,
+          "ignored": false
+        }
+      ],
+      "truncated": false,
+      "hidden": 0
+    },
+    "linked-docs": {
+      "entries": [
+        {
+          "name": "logo.png",
+          "kind": "file",
+          "size": 20480,
+          "modifiedAt": 1765540800000,
+          "executable": false,
+          "ignored": false
+        },
+        {
+          "name": "ui.md",
+          "kind": "file",
+          "size": 9000,
+          "modifiedAt": 1765540800000,
+          "executable": false,
+          "ignored": false
+        }
+      ],
+      "truncated": false,
+      "hidden": 0
+    },
+    "empty": {
+      "entries": [],
+      "truncated": false,
+      "hidden": 0
+    },
+    "large": {
+      "entries": [
+        {
+          "name": "part-0001.json",
+          "kind": "file",
+          "size": 1200,
+          "modifiedAt": 1765540800000,
+          "executable": false,
+          "ignored": false
+        },
+        {
+          "name": "part-0002.json",
+          "kind": "file",
+          "size": 1200,
+          "modifiedAt": 1765540800000,
+          "executable": false,
+          "ignored": false
+        },
+        {
+          "name": "part-0003.json",
+          "kind": "file",
+          "size": 1200,
+          "modifiedAt": 1765540800000,
+          "executable": false,
+          "ignored": false
+        }
+      ],
+      "truncated": true,
+      "hidden": 0
+    },
+    "locked": {
+      "refusal": "folder.unreadable"
+    },
+    "moved": {
+      "refusal": "folder.missing"
+    },
+    "slow": {
+      "silent": true
+    },
+    "src": {
+      "entries": [
+        {
+          "name": "sessions",
+          "kind": "folder",
+          "size": 96,
+          "modifiedAt": 1765540800000,
+          "executable": false,
+          "ignored": false
+        },
+        {
+          "name": "index.ts",
+          "kind": "file",
+          "size": 640,
+          "modifiedAt": 1765540800000,
+          "executable": false,
+          "ignored": false
+        },
+        {
+          "name": "main.swift",
+          "kind": "file",
+          "size": 2100,
+          "modifiedAt": 1765540800000,
+          "executable": false,
+          "ignored": false
+        },
+        {
+          "name": "styles.css",
+          "kind": "file",
+          "size": 300,
+          "modifiedAt": 1765540800000,
+          "executable": false,
+          "ignored": false
+        }
+      ],
+      "truncated": false,
+      "hidden": 0
+    },
+    "src/sessions": {
+      "entries": [
+        {
+          "name": "explorer.ts",
+          "kind": "file",
+          "size": 6200,
+          "modifiedAt": 1765540800000,
+          "executable": false,
+          "ignored": false
+        },
+        {
+          "name": "server.ts",
+          "kind": "file",
+          "size": 38000,
+          "modifiedAt": 1765540800000,
+          "executable": false,
+          "ignored": false
+        }
+      ],
+      "truncated": false,
+      "hidden": 0
+    },
+    "shared": {
+      "refusal": "files.outside"
+    }
+  },
+  "generated": {
+    "entries": [
+      {
+        "name": "dist",
+        "kind": "folder",
+        "size": 96,
+        "modifiedAt": 1765540800000,
+        "executable": false,
+        "ignored": true
+      },
+      {
+        "name": "node_modules",
+        "kind": "folder",
+        "size": 96,
+        "modifiedAt": 1765540800000,
+        "executable": false,
+        "ignored": true
+      }
+    ],
+    "truncated": false,
+    "hidden": 0
+  },
+  "sessions": {
+    "c3d4e5f6-2a1b-4c8d-9e0f-1a2b3c4d5e03": {
+      "state": "empty"
+    },
+    "a1000000-0000-4000-8000-000000000001": {
+      "state": "allGenerated"
+    },
+    "a1000000-0000-4000-8000-000000000002": {
+      "refusal": "request.invalid"
+    },
+    "a1000000-0000-4000-8000-000000000004": {
+      "refusal": "folder.missing"
+    },
+    "a1000000-0000-4000-8000-000000000008": {
+      "silent": true
+    },
+    "9b8c7d6e-5f4a-4b3c-8d2e-1f0a9b8c7d07": {
+      "refusal": "app.sessionsService.notAnswering"
+    }
+  }
+}

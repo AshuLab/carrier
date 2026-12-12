@@ -694,6 +694,22 @@ test('a question approval takes answers keyed by its questions and refuses the r
   expect(() => sessions.answer({ sessionId: id, approvalId: 'a1', choiceId: 'allow', answers: { x: 'y' } })).toThrow('asks no questions');
 });
 
+test('the explorer reads a live and a closed session without waking its agent or renewing its idle time', async () => {
+  const s = setup();
+  const { sessions, conversation, id, clock } = await openOne(s);
+  const before = rows('sessions')[0].lastActiveAt;
+  await clock.advance(IDLE_CLOSE_MS - 1);
+  expect(await sessions.sessionRoot({ sessionId: id })).toMatchObject({ name: 'work', path: realpathSync(work), git: false, tracked: false });
+  expect((await sessions.sessionFolder({ sessionId: id, path: '' })).entries).toEqual([]);
+  await clock.advance(1);
+  expect(conversation.closed).toBe(true);
+  expect((await sessions.sessionFolder({ sessionId: id, path: '' })).entries).toEqual([]);
+  expect(s.claude.conversations).toHaveLength(1);
+  expect(sessions.liveCount()).toBe(0);
+  expect(rows('sessions')[0].lastActiveAt).toBe(before);
+  await expect(sessions.sessionRoot({ sessionId: '00000000-0000-4000-8000-000000000000' })).rejects.toMatchObject({ code: 'session.unknown' });
+});
+
 test('a live session that is idle and that no request names is closed after the idle time: the runner closes it and the row stays; a working one is kept', async () => {
   const s = setup();
   const idleOne = await openOne(s);

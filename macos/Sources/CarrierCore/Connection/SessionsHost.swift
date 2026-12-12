@@ -178,6 +178,10 @@ public protocol SessionsHost {
     /// The folders inside `path` on the host (absolute or `~`), sorted, with the folder as the host resolved it and its parent; refused in words for a path that is relative,
     /// missing, not a folder or unreadable.
     func listDirectory(_ path: String) async throws -> DirectoryListing
+    /// The folder a session works in, for the file explorer: live or closed, without waking its agent. Refused in words for a folder that is gone.
+    func sessionRoot(_ id: String) async throws -> SessionRoot
+    /// The entries of a folder of the session, `path` relative to its folder ('' is the folder); `generated` brings the generated folders too. Refused in words for a path that leaves it.
+    func sessionFolder(_ id: String, path: String, generated: Bool) async throws -> SessionFolder
     /// Sends a file of this Mac to the host, which keeps it until the message that names it is sent, and answers its id and the path on the host to name it by; refused in words for a file the host will not keep
     /// (too big, too many at once, no room). `progress` is told the bytes the host has so far. The host drops what it has of an upload that is cancelled or whose connection goes.
     func uploadAttachment(_ file: URL, progress: @escaping @Sendable (Int64) -> Void) async throws -> HostAttachment

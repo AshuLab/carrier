@@ -1,0 +1,7 @@
+@testable import CarrierCore
+
+// The fake hosts of these tests are about other requests: none of them has a folder to explore. The explorer's own tests read a `SessionsClient` of the fixture host.
+extension SessionsHost {
+    func sessionRoot(_ id: String) async throws -> SessionRoot { throw ControlError.closed }
+    func sessionFolder(_ id: String, path: String, generated: Bool) async throws -> SessionFolder { throw ControlError.closed }
+}

@@ -68,6 +68,18 @@ public enum PiecesGalleryData {
     /// The stage the skill picker is drawn for: a publish stage that runs a skill of the person's, with Solve's `code-post` as its default.
     public static let pickerStage = ResolvedStage(stage: RoleSlot.reviewer.stages()[1], skill: StageSkill(name: "team-lint", origin: .role))
 
+    /// A tree of the file explorer: an open folder, a closed one, an ignored file, a link, a name too long for its width, a folder on its way and a cut one.
+    public static let fileTree: [FileTreeRow] = [
+        FileTreeRow(path: "src", depth: 0, kind: .folder(open: true)),
+        FileTreeRow(path: "src/sessions", depth: 1, kind: .folder(open: false)),
+        FileTreeRow(path: "src/index.ts", depth: 1, kind: .file),
+        FileTreeRow(path: ".env.local", depth: 0, kind: .file, ignored: true),
+        FileTreeRow(path: "escape", depth: 0, kind: .link),
+        FileTreeRow(path: "a-very-long-file-name-that-does-not-fit-in-the-panel.test.ts", depth: 0, kind: .file),
+    ]
+    public static let fileTreeLoading: [FileTreeRow] = [FileTreeRow(path: "src", depth: 0, kind: .folder(open: true)), FileTreeRow(path: "src", depth: 1, kind: .loading)]
+    public static let fileTreeCut: [FileTreeRow] = [FileTreeRow(path: "part-2000.json", depth: 0, kind: .file), FileTreeRow(path: "", depth: 0, kind: .cut(shown: 2000))]
+
     /// The skills of an account, made up: Solve's, the person's own (one that is off), a plugin's and claude.ai's; or forty of them with names and descriptions as long as they come; `approximate` is the list read from folders because the harness did not answer.
     public static func pickerList(long: Bool = false, approximate: Bool = false) -> SkillListState {
         func skill(_ name: String, _ origin: ListedSkill.Origin, _ description: String, on: Bool = true) -> ListedSkill { ListedSkill(name: name, description: description, origin: origin, on: on) }

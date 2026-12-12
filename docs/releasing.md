@@ -10,7 +10,7 @@ A release is a pushed tag `vX.Y.Z`. The tag is the version: nothing is committed
 git tag vX.Y.Z <commit> && git push origin vX.Y.Z
 ```
 
-To rehearse, run the workflow by hand from a branch: `gh workflow run release.yml --ref <branch>`. A manual run is a dry run unless it is on a tag and `dry-run` is switched off. It builds, packs, installs the formula from the tarball, builds the app (Apple Silicon, and Intel cross-compiled on the same runner), puts it in disk images, signs them and, when the Apple secrets are set, notarizes them (without them it signs ad hoc and says so as a warning), packs the server tarballs, checks the appcasts and the cask, and publishes nothing.
+To rehearse, run the workflow by hand from `main`: `gh workflow run release.yml --ref main` (a branch is refused by the Environment `release`, which holds the secrets and only lets `main` and the tags `v*` use them; to rehearse a branch before it is merged, add it to the Environment's deployment branches for the day and take it out after). A manual run is a dry run unless it is on a tag and `dry-run` is switched off. It builds, packs, installs the formula from the tarball, builds the app (Apple Silicon, and Intel cross-compiled on the same runner), puts it in disk images, signs them and, when the Apple secrets are set, notarizes them (without them it signs ad hoc and says so as a warning), packs the server tarballs, checks the appcasts and the cask, and publishes nothing.
 
 The run is eight jobs of `release.yml`; the tag is the version of all of them, so the engine and the app stay in sync. Jobs that do not wait for each other run side by side:
 
@@ -124,16 +124,16 @@ Never paste a certificate, a `.p12`, a `.p8` or a password into a chat, a file o
    It builds the release app, signs it inside out, makes and signs the disk image, has Apple notarize it, staples it, runs `spctl -a -t open --context context:primary-signature -vv` on the image and `spctl -a -vv` on the app, and prints the image's path (`macos/release/Carrier-X.Y.Z.dmg`) and its sha256.
    It refuses before it builds when the identity is not a Developer ID one (for a signed image with no notarization, `CARRIER_SKIP_NOTARIZE=1`).
    A version gives the app the id of the installed Carrier: run it where that is fine.
-6. **Give the secrets to GitHub** (Settings, Secrets and variables, Actions, or `gh secret set <NAME> --repo AshuLab/carrier`).
+6. **Give the secrets to GitHub, to the Environment `release`** (Settings, Environments, release, or `gh secret set <NAME> --env release --repo AshuLab/carrier`). Repository-level secrets are readable by any workflow run, a branch with an edited workflow included; the Environment is restricted to `main` and the tags `v*` and a reviewer approves each run. `TAP_TOKEN` and `SPARKLE_PRIVATE_KEY` go there too.
    All five, or none:
-   - `MACOS_CERTIFICATE_P12`: the `.p12` in base64, `gh secret set MACOS_CERTIFICATE_P12 --repo AshuLab/carrier < <(base64 -i Carrier-DeveloperID.p12)`.
+   - `MACOS_CERTIFICATE_P12`: the `.p12` in base64, `gh secret set MACOS_CERTIFICATE_P12 --env release --repo AshuLab/carrier < <(base64 -i Carrier-DeveloperID.p12)`.
    - `MACOS_CERTIFICATE_PASSWORD`: its password (`gh secret set` asks for it).
    - `NOTARY_API_KEY_P8`: the `.p8` in base64, the same way.
    - `NOTARY_API_KEY_ID`: the Key ID.
    - `NOTARY_API_ISSUER_ID`: the Issuer ID.
    Then delete the exported `.p12` and `.p8` from the disk, keeping them in your password manager or safe storage.
 7. **See it in CI before a tag.**
-   `gh workflow run release.yml --ref <branch>` runs the dry run: the log of "Import the signing certificate" says `SIGNING: Developer ID Application`, "Notarize and staple" ends with "notarized and stapled", and nothing is published.
+   `gh workflow run release.yml --ref main` runs the dry run (and the reviewer approves its jobs that use the Environment): the log of "Import the signing certificate" says `SIGNING: Developer ID Application`, "Notarize and staple" ends with "notarized and stapled", and nothing is published.
    Without the secrets the same run says `SIGNING: AD HOC, NOT NOTARIZED` as a warning and still passes.
 8. **Keep it going.**
    The certificate lasts about thirteen months (the one made on 2026-12-11 expires on 2028-01-10; read its `notAfter` with `security find-certificate -c "Developer ID Application" -p | openssl x509 -noout -dates`) and the Developer Program renews every year; put both dates somewhere you will see them. The first release after the expiry fails at "Import the signing certificate".

@@ -12,7 +12,7 @@
 # and only then the Release is published. A run that fails leaves a draft and the feed on the previous release; "Re-run failed jobs" finishes it.
 # Run by hand with dry-run on, it does everything up to the publishing and pushes nothing.
 # npm publishes through trusted publishing (OIDC, configured for this workflow on the package): no npm token.
-# Secrets: TAP_TOKEN (push to AshuLab/homebrew-tap), SPARKLE_PRIVATE_KEY (the update key's private half: signs the app's disk image, also in a dry run),
+# Secrets, all in the Environment `release` (only `main` and the tags `v*` may use it, and a reviewer approves each run: a branch with an edited workflow gets none of them): TAP_TOKEN (push to AshuLab/homebrew-tap), SPARKLE_PRIVATE_KEY (the update key's private half: signs the app's disk image, also in a dry run),
 # and the Apple ones of ADR 0087, all or none (docs/releasing.md, "Setting up signing"):
 #   MACOS_CERTIFICATE_P12 (the Developer ID Application certificate with its private key, exported as .p12, base64), MACOS_CERTIFICATE_PASSWORD (the password of that .p12),
 #   NOTARY_API_KEY_P8 (the App Store Connect API key's .p8 file, base64), NOTARY_API_KEY_ID (its key id) and NOTARY_API_ISSUER_ID (the issuer UUID).
@@ -177,6 +177,7 @@ jobs:
   formula:
     name: Formula
     needs: pack
+    environment: release # the secrets of this job live in that Environment (docs/releasing.md, "Setting up signing")
     runs-on: macos-26
     timeout-minutes: 20
     env:
@@ -291,6 +292,7 @@ jobs:
   app:
     name: App (${{ matrix.arch }})
     needs: pack
+    environment: release # the secrets of this job live in that Environment (docs/releasing.md, "Setting up signing")
     runs-on: macos-26
     # 45 was the build; notarization adds Apple's queue (CARRIER_NOTARY_TIMEOUT below is 30 minutes of it)
     timeout-minutes: 75
@@ -515,6 +517,7 @@ jobs:
   release:
     name: Publish
     needs: [pack, verify, app-tests, server, formula, npm, app]
+    environment: release # the secrets of this job live in that Environment (docs/releasing.md, "Setting up signing")
     runs-on: macos-26
     timeout-minutes: 20
     permissions:

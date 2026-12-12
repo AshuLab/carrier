@@ -293,6 +293,10 @@ A command palette (`⌘P`) to go anywhere and run actions from the keyboard, and
 - The plain text field of a skill, the Skills group without its picker and the read-only extra reviewers of Settings are gone: the app no longer falls back to them when the engine does not answer.
 - The engine's control socket no longer answers the requests that moved to the chat host (`setWatchedRepos`, `editBehavior`, the role and extra-reviewer edits, `editSkills`, `listSkills`, `createSkill`), and `carrier config` sends them to the chat host or writes them in-process.
 
+### Fixed
+
+- ⌘V in a terminal pane with an image on the clipboard now reaches Claude Code, which pastes the image: the pane sends an empty bracketed paste, as Ghostty and iTerm do, instead of nothing.
+
 ## [0.26.0] - 2026-12-03
 
 Carrier's own terminal replaces Ghostty in the app, with blocks, a native command line and a Settings › Terminal you can tune to the pixel; skills are picked from what the harness finds, and you can create your own from the app.

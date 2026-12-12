@@ -701,6 +701,7 @@ test('the explorer reads a live and a closed session without waking its agent or
   await clock.advance(IDLE_CLOSE_MS - 1);
   expect(await sessions.sessionRoot({ sessionId: id })).toMatchObject({ name: 'work', path: realpathSync(work), git: false, tracked: false });
   expect((await sessions.sessionFolder({ sessionId: id, path: '' })).entries).toEqual([]);
+  expect(await sessions.sessionFile({ sessionId: id, path: 'none' })).toEqual({ state: 'missing' });
   await clock.advance(1);
   expect(conversation.closed).toBe(true);
   expect((await sessions.sessionFolder({ sessionId: id, path: '' })).entries).toEqual([]);

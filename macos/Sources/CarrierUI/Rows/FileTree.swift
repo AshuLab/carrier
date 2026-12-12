@@ -44,6 +44,8 @@ public struct FileTree: View {
             // the keyboard that arrives with nothing chosen chooses the first row, so there is something to see
             .onChange(of: focused) { if focused, selected == nil { press(.home) } }
             .onChange(of: selected) { if let selected { proxy.scrollTo(selected) } }
+            // a tree that comes back, after a file had the panel to itself, shows what is chosen
+            .onAppear { if let selected { proxy.scrollTo(selected) } }
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Copy.explorerTree())

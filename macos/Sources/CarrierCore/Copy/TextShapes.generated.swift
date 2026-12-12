@@ -94,6 +94,7 @@ files.absolute||=
 files.climbs||=
 files.git||=
 files.outside||=
+files.unreadable||=
 folder.insideCarrier||=folder:s
 folder.linkedWorktree||=
 folder.missing||=

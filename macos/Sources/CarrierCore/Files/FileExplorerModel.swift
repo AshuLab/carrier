@@ -20,7 +20,7 @@ public enum FilesProblem: Equatable, Sendable {
         if refusal.has(Refusal.hostNotAnswering.code ?? "") { return .hostDown }
         if atRoot, refusal.has("folder.missing") { return .folderGone }
         let words = refusal.shown(bundle: bundle, locale: locale)
-        return refusal.has("request.internal") || refusal.has("folder.unreadable") ? .failed(words) : .refused(words)
+        return ["request.internal", "folder.unreadable", "files.unreadable"].contains(where: refusal.has) ? .failed(words) : .refused(words)
     }
 }
 
@@ -44,11 +44,25 @@ public enum FilesContent: Equatable, Sendable {
     public private(set) var problem: FilesProblem?
     public private(set) var showGenerated = false
     public var selected: String?
+    /// The file the preview shows, what the host said of it and, for one that is text, its rows.
+    public private(set) var openFile: String?
+    public private(set) var file: SessionFile?
+    public private(set) var lines: [CodeLine] = []
+    /// Why the last read of the file failed; what was read stays.
+    public private(set) var fileProblem: FilesProblem?
 
+    /// Whether the person asked for the open file, a probable secret; asked again for the next one.
+    @ObservationIgnored private var secretAsked = false
     @ObservationIgnored private let hosts: SessionHosts
     @ObservationIgnored private let key: SessionKey
 
     public init(hosts: @escaping SessionHosts, key: SessionKey) { (self.hosts, self.key) = (hosts, key) }
+
+    /// What can be done with the open file when it is not drawn.
+    public var waysOut: FileWaysOut {
+        guard let openFile, let file, let root else { return FileWaysOut() }
+        return fileWaysOut(file.state, path: openFile, root: root.path, host: key.host)
+    }
 
     public var rows: [FileTreeRow] { fileTreeRows(folders: folders, expanded: expanded) }
 
@@ -62,7 +76,7 @@ public enum FilesContent: Equatable, Sendable {
         return .tree
     }
 
-    /// Reads the root and every expanded folder: when the panel opens, and again to see whether the host is back.
+    /// Reads the root, every expanded folder and the open file: when the panel opens, and again to see whether the host is back.
     public func load() async {
         guard let host = hosts(key) else {
             problem = .hostDown
@@ -77,6 +91,7 @@ public enum FilesContent: Equatable, Sendable {
         problem = nil
         // sorted: a folder before what it holds
         for path in [""] + expanded.sorted() where path.isEmpty || expanded.contains(path) { await read(path) }
+        await readFile()
     }
 
     /// Opens or closes a folder; an opened one is read each time, keeping what it showed.
@@ -93,7 +108,36 @@ public enum FilesContent: Equatable, Sendable {
         await load()
     }
 
+    /// A row chosen by a click or by Return: a folder opens or closes, a file goes to the preview, and an app's bundle does both.
+    public func pick(_ row: FileTreeRow) async {
+        guard row.selectable else { return }
+        selected = row.path
+        guard case .folder = row.kind else { return await open(row.path) }
+        await toggle(row.path)
+        if ["app", "pkg", "mpkg"].contains((row.path as NSString).pathExtension.lowercased()) { await open(row.path) }
+    }
+
+    /// Reads a file into the preview; the one it already shows is read again, keeping what it showed.
+    public func open(_ path: String) async {
+        if path != openFile {
+            closeFile()
+            openFile = path
+        }
+        await readFile()
+    }
+
+    public func closeFile() {
+        (openFile, file, lines, fileProblem, secretAsked) = (nil, nil, [], nil, false)
+    }
+
+    /// The person asked for the probable secret that is open.
+    public func showSecret() async {
+        (file, secretAsked) = (nil, true)
+        await readFile()
+    }
+
     public func press(_ key: FileTreeKey) async {
+        if key == .activate, let row = rows.first(where: { $0.selectable && $0.path == selected }) { return await pick(row) }
         switch fileTreeStep(key, rows: rows, selected: selected) {
         case .select(let path): selected = path
         case .toggle(let path): await toggle(path)
@@ -126,6 +170,29 @@ public enum FilesContent: Equatable, Sendable {
         }
     }
 
+    private func readFile() async {
+        guard let path = openFile else { return }
+        guard let host = hosts(key) else {
+            fileProblem = .hostDown
+            return
+        }
+        let secret = secretAsked
+        do {
+            let read = try await host.sessionFile(key.id, path: path, secret: secret)
+            var made = lines
+            if read.rev == nil || read.rev != file?.rev {
+                // a megabyte of code takes a moment to colour, away from the interface
+                made = if let text = read.text { await Task.detached { codeLines(text, path: path) }.value } else { [] }
+            }
+            // another file was picked meanwhile: its own read says what it holds
+            guard path == openFile, secret == secretAsked else { return }
+            (file, lines, fileProblem) = (read, made, nil)
+        } catch {
+            guard path == openFile, secret == secretAsked else { return }
+            fileProblem = FilesProblem.reading(error, atRoot: false)
+        }
+    }
+
     private func isMissing(_ error: Error) -> Bool {
         guard case ControlError.remote(let refusal) = error else { return false }
         return refusal.has("folder.missing") || refusal.has("folder.notDirectory")
@@ -134,7 +201,10 @@ public enum FilesContent: Equatable, Sendable {
     private func fail(_ problem: FilesProblem) {
         self.problem = problem
         // nothing of a folder that is gone is kept
-        if problem == .folderGone { (root, folders) = (nil, [:]) }
+        if problem == .folderGone {
+            (root, folders) = (nil, [:])
+            closeFile()
+        }
     }
 }
 

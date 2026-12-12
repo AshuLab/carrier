@@ -5,6 +5,8 @@ import SwiftUI
 /// The file explorer's panel, beside the conversation: the session's folder with its name and branch, and its tree (docs/macos/files.md).
 struct FileExplorerPanel: View {
     let model: FileExplorerModel
+    /// Whether the panel holds only one of the tree and the preview.
+    let narrow: Bool
     let close: () -> Void
 
     var body: some View {
@@ -16,13 +18,15 @@ struct FileExplorerPanel: View {
         // what is read again keeps what it showed
         .task(id: ObjectIdentifier(model)) { await model.load() }
         // a host that does not answer is asked again while the panel shows it
-        .task(id: model.problem == .hostDown) {
-            while model.problem == .hostDown, Task.isCancelled == false {
+        .task(id: hostDown) {
+            while hostDown, Task.isCancelled == false {
                 try? await Task.sleep(for: .seconds(5))
                 if Task.isCancelled == false { await model.load() }
             }
         }
     }
+
+    private var hostDown: Bool { model.problem == .hostDown || model.fileProblem == .hostDown }
 
     private var header: some View {
         HStack(spacing: Tokens.Space.s8) {
@@ -69,13 +73,26 @@ struct FileExplorerPanel: View {
         case .tree:
             VStack(spacing: Tokens.Space.none) {
                 if let problem = model.problem { FilesProblemView(problem: problem) }
-                FileTree(rows: model.rows, selected: model.selected) { row in
-                    model.selected = row.path
-                    if case .folder = row.kind { Task { await model.toggle(row.path) } }
-                } press: { key in
-                    Task { await model.press(key) }
+                HStack(spacing: Tokens.Space.none) {
+                    if narrow == false || model.openFile == nil {
+                        tree.frame(width: model.openFile == nil ? nil : Self.treeWidth)
+                    }
+                    if let path = model.openFile {
+                        if narrow == false { SettingsDivider(vertical: true) }
+                        FilePreviewView(model: model, path: path, narrow: narrow)
+                    }
                 }
             }
+        }
+    }
+
+    private static let treeWidth: CGFloat = 230
+
+    private var tree: some View {
+        FileTree(rows: model.rows, selected: model.selected) { row in
+            Task { await model.pick(row) }
+        } press: { key in
+            Task { await model.press(key) }
         }
     }
 }
@@ -83,6 +100,8 @@ struct FileExplorerPanel: View {
 /// A problem of the panel: a folder that is gone is an empty state, and the rest a notice, orange for what the person can solve and red for what failed.
 struct FilesProblemView: View {
     let problem: FilesProblem
+    /// It was a file that was being read.
+    var file = false
 
     var body: some View {
         switch problem {
@@ -95,7 +114,7 @@ struct FilesProblemView: View {
         case .refused(let words):
             notice(ProblemNotice(title: Copy.explorerRefusedTitle(), detail: words))
         case .failed(let words):
-            notice(ProblemNotice(title: Copy.explorerFailedTitle(), detail: words, failed: true))
+            notice(ProblemNotice(title: file ? Copy.explorerFileFailedTitle() : Copy.explorerFailedTitle(), detail: words, failed: true))
         }
     }
 

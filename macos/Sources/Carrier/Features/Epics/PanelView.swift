@@ -22,6 +22,8 @@ struct PanelView: View {
     @State var paletteReturn: PaletteReturn?
     /// Whether the window is full screen, which has no buttons for the header to leave room for.
     @Environment(WindowChrome.self) var chrome
+    /// The width of the detail, which the file explorer takes part of.
+    @State private var detailWidth: CGFloat = 0
     /// The right panel's width.
     static let inspectorWidth: CGFloat = 316
 
@@ -263,10 +265,11 @@ struct PanelView: View {
                 }
                 if let session = openSession, session.unprepared == false, model.files.model(for: session.key).isOpen {
                     let files = model.files.model(for: session.key)
-                    FileExplorerPanel(model: files) { showFiles(files, false) }
+                    let width = explorerWidth(detail: detailWidth, fileOpen: files.openFile != nil)
+                    FileExplorerPanel(model: files, narrow: explorerIsNarrow(width)) { showFiles(files, false) }
                         // one panel per session: what one has under way is not the next one's
                         .id(session.key)
-                        .frame(width: Self.inspectorWidth)
+                        .frame(width: width)
                         .panelCard(layout)
                         .padding(.leading, layout.gap)
                         .transition(.move(edge: .trailing).combined(with: .opacity))
@@ -286,6 +289,7 @@ struct PanelView: View {
                         .allowsHitTesting(shell.inspectorShown)
                 }
             }
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { detailWidth = $0 }
             .windowCorners(layout)
             .padding(layout.gap)
             // the header is where the title bar is: the page starts at the window's top, not under the title bar's 32 pt

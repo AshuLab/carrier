@@ -20,8 +20,32 @@ public enum Copy {
         String(localized: "explorerAllGenerated", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func explorerAppLine(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "explorerAppLine", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func explorerAppTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "explorerAppTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func explorerBackToTree(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "explorerBackToTree", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func explorerBinaryLine(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "explorerBinaryLine", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func explorerBinaryTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "explorerBinaryTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func explorerClose(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "explorerClose", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func explorerCloseFile(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "explorerCloseFile", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func explorerCut(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -38,6 +62,30 @@ public enum Copy {
 
     public static func explorerFailedTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "explorerFailedTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func explorerFileCut(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "explorerFileCut", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func explorerFileEmptyLine(name: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "explorerFileEmptyLine \(name)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func explorerFileEmptyTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "explorerFileEmptyTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func explorerFileFailedTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "explorerFileFailedTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func explorerFileLoadingLine(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "explorerFileLoadingLine", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func explorerFileLoadingTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "explorerFileLoadingTitle", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func explorerGoneLine(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -68,6 +116,14 @@ public enum Copy {
         String(localized: "explorerLoadingTitle", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func explorerMissingLine(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "explorerMissingLine", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func explorerMissingTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "explorerMissingTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func explorerMore(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "explorerMore", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -78,6 +134,18 @@ public enum Copy {
 
     public static func explorerOlderTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "explorerOlderTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func explorerOpenWithSystem(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "explorerOpenWithSystem", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func explorerOutsideLine(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "explorerOutsideLine", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func explorerOutsideTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "explorerOutsideTitle", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func explorerRefusedTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -104,12 +172,32 @@ public enum Copy {
         String(localized: "explorerRowReading", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func explorerSecretLine(name: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "explorerSecretLine \(name)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func explorerSecretShow(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "explorerSecretShow", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func explorerSecretTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "explorerSecretTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func explorerShow(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "explorerShow", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func explorerShowGenerated(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "explorerShowGenerated", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func explorerTooLargeLine(size: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "explorerTooLargeLine \(size)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func explorerTooLargeTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "explorerTooLargeTitle", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func explorerTree(bundle: Bundle? = nil, locale: Locale = .current) -> String {

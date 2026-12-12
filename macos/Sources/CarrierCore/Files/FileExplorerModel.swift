@@ -35,18 +35,21 @@ import Observation
     /// What the host said of how the open file differs, and why a read of it failed (`FileExplorerModel+Diff.swift`).
     public internal(set) var diff = FileDiffState()
     /// The line a link took the open file to, with a count that moves each time a link asks, so the same line asked again is shown again.
-    public private(set) var focus: LineFocus? { didSet { remember() } }
+    public internal(set) var focus: LineFocus? { didSet { remember() } }
     /// The width the person dragged the panel to; nil leaves it to `explorerWidth`.
     public var width: Double? { didSet { remember() } }
     /// The panel fills the detail, over the conversation. Not remembered: it is how the person looks at it now.
     public var isFilled = false
+    /// What was opened in the preview, for back and forward, and the bar that finds in its text (`FileExplorerModel+History.swift`). Both start over with the app.
+    public internal(set) var history = FileHistory()
+    public let find = FileFind()
     /// The names the conversation holds that this session's host has.
     @ObservationIgnored public let links: FileLinks
 
     /// Whether the person asked for the open file, a probable secret; asked again for the next one.
     @ObservationIgnored private var secretAsked = false
     /// The generated folders a link led into: their branch is in the tree though the filter hides the rest.
-    @ObservationIgnored private var reached: Set<String> = []
+    @ObservationIgnored var reached: Set<String> = []
     @ObservationIgnored let hosts: SessionHosts
     @ObservationIgnored let key: SessionKey
     /// Where the record of this session is kept, and what it holds now; `discard` stops it for a session that was deleted.
@@ -68,6 +71,7 @@ import Observation
         tab = left.tab
         focus = left.line.map { LineFocus(line: $0, count: 1) }
         width = left.width
+        seedHistory(file: left.file, folder: left.folder, line: left.line)
     }
 
     private func remember() {
@@ -199,12 +203,14 @@ import Observation
             closeFile()
             (openFile, tab) = (path, kept)
         }
+        recordVisit()
         await readFile()
         await readDiff()
     }
 
     public func closeFile() {
         (openFile, file, lines, fileProblem, secretAsked, focus, tab, diff) = (nil, nil, [], nil, false, nil, nil, FileDiffState())
+        find.close()
         (image, previewsFolder, folderGone, showsSource) = (nil, false, false, false)
     }
 
@@ -241,6 +247,7 @@ import Observation
             openFile = path
         }
         focus = line.map { LineFocus(line: $0, count: (focus?.count ?? 0) + 1) }
+        recordVisit()
         await readFile()
     }
 
@@ -266,10 +273,11 @@ import Observation
             openFile = path
             previewsFolder = true
         }
+        recordVisit()
     }
 
     /// Opens, in the tree, each folder above `path`, so the row is there to see.
-    private func expandAncestors(of path: String) async {
+    func expandAncestors(of path: String) async {
         var above: [String] = []
         var folder = (path as NSString).deletingLastPathComponent
         while folder.isEmpty == false {
@@ -337,21 +345,6 @@ import Observation
         }
     }
 
-    /// The generated folders of `path` that a link led into, which the host left out, put in their place among the entries.
-    private func including(reachedIn path: String, _ listing: SessionFolder, host: SessionsHost) async -> SessionFolder {
-        let wanted = Set(reached.compactMap { dir -> String? in
-            let parts = dir.split(separator: "/").map(String.init)
-            return parts.dropLast().joined(separator: "/") == path ? parts.last : nil
-        })
-        guard wanted.isEmpty == false, let all = try? await host.sessionFolder(key.id, path: path, generated: true) else { return listing }
-        let shown = Set(listing.entries.map(\.name))
-        let extra = all.entries.filter { wanted.contains($0.name) && shown.contains($0.name) == false }
-        guard extra.isEmpty == false else { return listing }
-        // the host's order: what opens first, then by name without regard to case
-        let entries = (listing.entries + extra).sorted { ($0.opens ? 0 : 1, $0.name.lowercased(), $0.name) < ($1.opens ? 0 : 1, $1.name.lowercased(), $1.name) }
-        return SessionFolder(entries: entries, truncated: listing.truncated, hidden: listing.hidden - extra.count)
-    }
-
     private func readFile() async {
         guard let path = openFile, previewsFolder == false else { return }
         guard let host = hosts(key) else {
@@ -375,6 +368,7 @@ import Observation
                 read = picture == nil ? SessionFile(state: .binary, size: read.size) : SessionFile(state: .image, rev: read.rev, size: read.size, mime: read.mime)
             }
             (file, lines, image, fileProblem) = (read, made, picture, nil)
+            find.refresh(lines)
         } catch {
             guard path == openFile, secret == secretAsked else { return }
             fileProblem = FilesProblem.reading(error, atRoot: false)

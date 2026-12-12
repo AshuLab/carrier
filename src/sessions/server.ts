@@ -11,6 +11,7 @@ import { version } from '../protocol/version.ts';
 import { addExtraReviewerRequest, createEngineConfigRequest, createSkillRequest, editBehaviorRequest, editFailoverRequest, editPersonaRequest, editRepoRoleRequest, editRoleRequest, editSkillsRequest, getEngineConfigRequest, getEngineSetupRequest, listForgeAgentsRequest, listSkillsRequest, listWatchedReposRequest, removeExtraReviewerRequest, setLeadReviewerRequest, setOrchestratorProfileRequest, setRepoExtraReviewersRequest, setWatchedReposRequest, unwatchProjectRequest, watchProjectRequest } from './engine-config-schemas.ts';
 import { MAX_SUBSCRIBED_SESSIONS, type ChangeHub, type Subscription } from './changes.ts';
 import { harnessModelsHarnesses } from './harness-models.ts';
+import { MAX_LINK_NAMES } from './links.ts';
 import { plan } from './plan.ts';
 import { MAX_CHUNK_BASE64, type AttachmentConnection, type AttachmentUploads } from './attachment-uploads.ts';
 import { MAX_ICON_BASE64 } from './project-icons.ts';
@@ -174,6 +175,8 @@ export const sessionsRequest = z.union([
   z.strictObject({ id, cmd: z.literal('sessionFolder'), sessionId, path: relativePath, generated: z.boolean().optional() }),
   z.strictObject({ id, cmd: z.literal('sessionChanges'), sessionId }),
   z.strictObject({ id, cmd: z.literal('sessionFile'), sessionId, path: relativePath, secret: z.boolean().optional() }),
+  // the one that takes names a path of the host may be: absolute, or under `~`, as the agent wrote them
+  z.strictObject({ id, cmd: z.literal('sessionLinks'), sessionId, names: z.array(relativePath).min(1).max(MAX_LINK_NAMES) }),
   // the project icon request: the image of a project's icon, which the service keeps (written by `setProjectIconImage` above)
   z.strictObject({ id, cmd: z.literal('getProjectIconImage'), path: folderPath }),
   usageRequest,
@@ -306,6 +309,8 @@ export type ChatControls = {
   sessionChanges(args: Args<'sessionChanges'>): Promise<unknown>;
   /** A `FileContent`: a file's text or why it is not drawn (`explorer.ts`); refused with `files.absolute`, `files.climbs`, `files.git` or `files.unreadable`. */
   sessionFile(args: Args<'sessionFile'>): Promise<unknown>;
+  /** `{ links }`: which of the names a conversation holds are a file or a folder of the host, at most 200 asked, each as the agent wrote it (`links.ts`); refused as `sessionRoot`. It is the one explorer request that takes a name that may be absolute or under `~`, and it answers only whether it is there, what it is and where. */
+  sessionLinks(args: Args<'sessionLinks'>): Promise<unknown>;
   /** Live quotas per account and the history of what was used; a `providers.json` that does not match is refused in words. */
   usage(args: Args<'usage'>): Promise<unknown>;
   /** Sets or clears the price of a model; refused in words for a price that cannot be saved. */
@@ -463,6 +468,8 @@ async function run(request: Exclude<Request, { cmd: 'stop' | 'subscribe' }>, con
       return controls.sessionChanges({ sessionId: request.sessionId });
     case 'sessionFile':
       return controls.sessionFile({ sessionId: request.sessionId, path: request.path, secret: request.secret });
+    case 'sessionLinks':
+      return controls.sessionLinks({ sessionId: request.sessionId, names: request.names });
     case 'beginAttachment':
       return uploads.begin({ name: request.name, size: request.size });
     case 'putAttachmentChunk':

@@ -6,6 +6,12 @@ import Testing
     #expect(fileMentions(in: text).map(\.path) == ["src/chat/sessions.ts", "README.md", "LICENSE", "macos/Package.swift"])
 }
 
+@Test func aFileNamedWithItsLineAsksTheHostForTheNameAsItWasWritten() {
+    let text = "See src/a.ts:42, src/b.ts:3:7, `src/c.ts:9-12`, docs/d.md. and e.md:5."
+    #expect(fileMentions(in: text).map(\.name) == ["src/a.ts:42", "src/b.ts:3:7", "src/c.ts:9-12", "docs/d.md", "e.md:5"])
+    #expect(fileMentions(in: "src/c.ts:9-12", whole: true).map(\.name) == ["src/c.ts:9-12"])
+}
+
 @Test func codeThatLooksLikeAFileIsNotOne() {
     #expect(fileMentions(in: "await res.json() on self.lock with process.env, Node.js 0.28.0, e.g. AccountMark and the license").isEmpty)
 }

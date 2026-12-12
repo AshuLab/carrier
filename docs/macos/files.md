@@ -25,6 +25,11 @@ Why it was built and what comes next: the [spec](../specs/file-explorer.md).
   A folder under a repository counts only what is under it, and a fork counts from the files it was opened with.
   The list has at most 2,000 files and says so when it was cut; the count is the whole.
   The changes are read when the panel opens and when a folder is opened.
+- **A link in the conversation** opens the panel at the file it names, if the panel was closed, expands the tree down to it and shows it in the preview at its line, which is scrolled to the middle and drawn on a fill of the accent (`a.ts:42`).
+  A link to a folder expands it in the tree and chooses it.
+  A file or folder inside a generated folder that the tree hides (`node_modules`) shows its branch only, with the rest of the generated ones still left out and **Show generated** still off.
+  The filter of changed files is left, so the tree shows the file.
+  What the conversation does with a link, and on which host, is in [chat](chat.md#files-the-agent-names-are-links).
 - **The keyboard**: up and down walk the rows, right opens a folder and then goes into it, left closes it and then goes to the folder that holds the row, Home and End go to the ends, and Return or Space opens or closes.
   VoiceOver reads each row's name, kind, state and level.
 
@@ -51,6 +56,7 @@ Why it was built and what comes next: the [spec](../specs/file-explorer.md).
 - **A folder that is gone**, the session's own, says the folder is not there.
 - **A host that does not answer**: the tree that was read stays, under a notice, and the panel reads again every five seconds.
 - **A host with an older Carrier** says that it needs a newer one.
+  Its conversations draw no file links, since it cannot say which names are files, and the same while a host does not answer: they come back when a turn ends.
 - **Reading a file** says so in the preview, and a file read again keeps what it showed.
   A host that does not answer leaves the file as it was, under its notice, and the panel reads it again with the tree.
 - **A refusal** (a link that leads out of the folder) and **a read that failed** (no permission) say their words over the tree; the folder stays closed.
@@ -62,10 +68,12 @@ Whether the panel is open and what is expanded are kept while the app runs, not 
 ## Where it lives in the code
 
 `CarrierCore/Files/` has the model (`FileExplorerModel`) and the tree's rows and keys (`FileTree.swift`), `CodeLines.swift` splits a text into numbered, coloured rows and says the ways out of a file, `CarrierUI/Rows/FileTree.swift` draws the tree, `CarrierUI/Rows/CodeView.swift` the text, `Carrier/Features/Files/FileExplorerPanel.swift` the panel and `FilePreviewView.swift` the preview.
-The host answers `sessionRoot`, `sessionFolder`, `sessionFile` and `sessionChanges` (`src/sessions/explorer.ts`; the state before the first message is kept by `src/sessions/snapshot.ts`, [the protocol](../specs/sessions-service.md#the-socket)).
-Tests: `FileExplorerTests` drives the model through `FixtureServer` (the golden `chat-explorer.json`), `explorer.test.ts` and `start-state.test.ts` the service against real folders and repositories.
+The host answers `sessionRoot`, `sessionFolder`, `sessionFile` and `sessionChanges` (`src/sessions/explorer.ts`) and, for the names of a conversation, `sessionLinks` (`src/sessions/links.ts`; `FileLinks` asks and remembers, `fileLinkAction` says what a click does, `FileExplorerModel.reveal` opens the file; the state before the first message is kept by `src/sessions/snapshot.ts`, [the protocol](../specs/sessions-service.md#the-socket)).
+Tests: `FileExplorerTests` and `FileLinkRevealTests` drive the model through `FixtureServer` (the golden `chat-explorer.json`), `FileLinkTests` the links, `explorer.test.ts`, `links.test.ts` and `start-state.test.ts` the service against real folders and repositories.
 
 Under `--fixture` every session shows one made-up tree, whose files `.env.local` (a secret), `setup.pkg` (an installer), `backup.bin`, `docs/logo.png` (binary), `wallpaper.png` (too large), `empty.txt`, `gone.md`, `escape` (a link out), `server.log` (cut), `locked.txt` (a failed read) and `slow.txt` (on its way: the host never answers it) show each state of the preview, and whose folders `locked`, `moved`, `shared`, `slow` and `large` show a failed read, a folder gone, a refusal, a folder on its way and a cut one.
 With `--fixture Tests/Fixtures`, these sessions show the other states: "Explore the pricing page layout" (empty), "Fix the sidebar order" (all generated), "Wait for CI on the release" (older host), "Write the changelog entry" (folder gone), "Review the diff of the scheduler change" (reading, then not answering) and "Build the dev app" (not answering).
 The tree marks seven changed files; "Fix the flaky login test" (not tracked), "Which database should we use for the cache?" (no changes), "Port the usage chart to the new colors" (changes on their way), "Drop the legacy checkout flow" (changes not read) and "Add dark mode to the landing page" (a cut list) show the states of the changes.
 "Prepare the staging branch" has no Files button.
+In the conversations of `--fixture`, `README.md`, `AGENTS.md`, `src/login/index.ts:9`, `src/login/session.ts`, `src/login/session.test.ts:2`, `docs/` and `src/sessions/` are links to the tree (a click opens the panel at the file and its line), and `~/notes.md` and `/Users/dev/Downloads/` are links outside the session's folder, which show in Finder; the other names are not links.
+`node_modules/left-pad/index.js` is a link into a generated folder.

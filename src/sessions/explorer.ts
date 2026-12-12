@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { constants } from 'node:fs';
-import { lstat, open, readdir, realpath, stat } from 'node:fs/promises';
+import { lstat, open, readdir, realpath, stat, type FileHandle } from 'node:fs/promises';
 import { basename, isAbsolute, join, relative, sep } from 'node:path';
 import { createScopedLogger } from '@ashulab/universal-logger';
 import type { Git } from './git.ts';
@@ -20,6 +20,7 @@ export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 export const SECRET = /^(\.env(\..*)?|\.netrc|id_(rsa|dsa|ecdsa|ed25519)|.*\.(pem|key|p12|pfx|keystore|jks))$/isu;
 const APP = /\.(app|pkg|mpkg|dmg|iso|msi|exe|deb|rpm|apk|ipa|appimage)$/iu;
 const IMAGE = /\.(png|jpe?g|gif|webp|heic|tiff?|bmp|ico|avif)$/iu;
+const IMAGE_MIME: Record<string, string> = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', heic: 'image/heic', tif: 'image/tiff', tiff: 'image/tiff', bmp: 'image/bmp', ico: 'image/x-icon', avif: 'image/avif' };
 
 /** The names of the folders a program makes (dependencies, build output, caches): one is left out of the tree when git ignores it, or, with no git, always. */
 export const GENERATED_FOLDERS: ReadonlySet<string> = new Set([
@@ -32,9 +33,10 @@ export type SessionRoot = { name: string; path: string; branch: string | null; g
 export type Entry = { name: string; kind: 'folder' | 'file' | 'link'; size: number; modifiedAt: number; executable: boolean; ignored: boolean; folder?: true };
 /** `hidden` counts the generated folders left out. */
 export type SessionFolder = { entries: Entry[]; truncated: boolean; hidden: number };
-/** A file as the preview draws it, or why it is not drawn. `rev` is a digest of what `text` was read from. */
+/** A file as the preview draws it, or why it is not drawn. `rev` is a digest of what `text` or `data` (the image's bytes in base64) was read from. */
 export type FileContent =
   | { state: 'text'; text: string; cut: boolean; rev: string }
+  | { state: 'image'; mime: string; data: string; rev: string; size: number }
   | { state: 'secret' | 'app' | 'binary' | 'tooLarge' | 'empty' | 'missing' | 'outside'; size?: number };
 
 const isGit = (name: string) => name.toLowerCase() === '.git';
@@ -165,8 +167,19 @@ export async function sessionFolder(git: Git, folder: string, path: string, gene
   return { entries: entries.flat(), truncated: shown.length > MAX_ENTRIES, hidden: hidden.size };
 }
 
+const digest = (bytes: Uint8Array, size: number) => createHash('sha256').update(bytes).update(String(size)).digest('hex');
+
+/** The first `max` bytes of the file and one more when there is one, which tells a cut file from a whole one; read to the end of what is there now, whatever `stat` said. */
+async function readUpTo(handle: FileHandle, max: number): Promise<[Buffer, number]> {
+  const buffer = Buffer.alloc(max + 1);
+  let length = 0;
+  for (let read = 1; read > 0 && length < buffer.length; length += read) ({ bytesRead: read } = await handle.read(buffer, length, buffer.length - length, length));
+  return [buffer, length];
+}
+
 /**
- * A file of the session as text, cut at `MAX_TEXT_BYTES`, or the state that says why it is not drawn: never a failure for what the file is.
+ * A file of the session as text, cut at `MAX_TEXT_BYTES`, or as an image up to `MAX_IMAGE_BYTES`, or the state that says why it is not drawn: never a failure for what the file is.
+ * An image is named as one by its extension and its bytes are sent as they are: the app says it cannot draw one it cannot decode.
  * A probable secret, by the name asked or the name it resolves to, sends nothing until `secret` says the person asked. No git runs.
  */
 export async function sessionFile(folder: string, path: string, secret = false): Promise<FileContent> {
@@ -185,17 +198,23 @@ export async function sessionFile(folder: string, path: string, secret = false):
     const { size } = found;
     if (secret === false && named(SECRET)) return { state: 'secret', size };
     if (named(APP)) return { state: 'app', size };
-    if (named(IMAGE)) return { state: size > MAX_IMAGE_BYTES ? 'tooLarge' : 'binary', size };
-    // one byte past the cap tells a cut file from a whole one; read to the end of what is there now, whatever `size` said
-    const buffer = Buffer.alloc(MAX_TEXT_BYTES + 1);
-    let length = 0;
-    for (let read = 1; read > 0 && length < buffer.length; length += read) ({ bytesRead: read } = await handle.read(buffer, length, buffer.length - length, length));
+    if (named(IMAGE)) {
+      if (size === 0) return { state: 'empty', size };
+      if (size > MAX_IMAGE_BYTES) return { state: 'tooLarge', size };
+      const [bytes, length] = await readUpTo(handle, MAX_IMAGE_BYTES);
+      // it grew while it was read
+      if (length > MAX_IMAGE_BYTES) return { state: 'tooLarge', size: length };
+      const image = bytes.subarray(0, length);
+      const extension = (names.find((name) => IMAGE.test(name)) ?? '').split('.').at(-1)?.toLowerCase() ?? '';
+      return { state: 'image', mime: IMAGE_MIME[extension] ?? 'application/octet-stream', data: image.toString('base64'), rev: digest(image, length), size: length };
+    }
+    const [buffer, length] = await readUpTo(handle, MAX_TEXT_BYTES);
     const cut = length > MAX_TEXT_BYTES;
     const bytes = buffer.subarray(0, Math.min(length, MAX_TEXT_BYTES));
     if (bytes.length === 0) return { state: 'empty', size };
     if (bytes.includes(0)) return { state: 'binary', size };
     // `stream`: a character the cut split in two is left out
-    return { state: 'text', text: new TextDecoder().decode(bytes, { stream: cut }), cut, rev: createHash('sha256').update(bytes).update(String(size)).digest('hex') };
+    return { state: 'text', text: new TextDecoder().decode(bytes, { stream: cut }), cut, rev: digest(bytes, size) };
   } catch (error) {
     const reason = error instanceof ChatRefused ? error.code : code(error);
     if (reason === 'files.outside') return { state: 'outside' };

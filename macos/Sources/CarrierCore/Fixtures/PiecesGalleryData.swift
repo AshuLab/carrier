@@ -89,6 +89,25 @@ public enum PiecesGalleryData {
     public static let codeLines = CarrierCore.codeLines(code, path: "read.swift")
     public static let codeLinesLong = CarrierCore.codeLines(code + "\n// " + String(repeating: "a long line ", count: 12), path: "read.swift", width: 80)
 
+    /// The path of an open file, and a deep one that does not fit its width: the crumbs of both.
+    public static let crumbs = breadcrumbs(path: "src/sessions/explorer.ts", root: "carrier")
+    public static let crumbsDeep = breadcrumbs(path: "docs/guides/getting-started/a-long-chapter-name-about-setting-up-the-panel.md", root: "carrier")
+
+    /// A folder's entries: a folder, a link to one, an ignored file, a name too long for its width and an empty file.
+    public static let folderEntries = [
+        SessionEntry(name: "sessions", kind: .folder, size: 96, modifiedAt: 1_765_540_800_000),
+        SessionEntry(name: "linked-docs", kind: .link, size: 4, modifiedAt: 1_765_540_800_000, folder: true),
+        SessionEntry(name: ".env.local", kind: .file, size: 210, modifiedAt: 1_765_540_800_000, ignored: true),
+        SessionEntry(name: "a-very-long-file-name-that-does-not-fit-in-the-panel-at-its-width.test.ts", kind: .file, size: 12_400, modifiedAt: 1_765_540_800_000),
+        SessionEntry(name: "empty.txt", kind: .file, size: 0, modifiedAt: 1_765_540_800_000),
+    ]
+
+    /// A picture of four coloured blocks, 64 by 40 pixels, as the host would send a PNG.
+    public static let image: FileImage? = fileImage(SessionFile(
+        state: .image, size: 157, mime: "image/png",
+        data: "iVBORw0KGgoAAAANSUhEUgAAAEAAAAAoCAYAAABOzvzpAAAAZElEQVR42u3RMRXAIABDQYR1ZkYEIqqJGTmIwAEVkamPG76AXMpqz0naM6uNHlXfFVUAAAAAAAAAAAAAAAAAAAAAAAAAALgM4O8D0gMBAAAAAAAAAAAAAAAAAAAAAAAAALgM4ANF7Jd4Oq0QaQAAAABJRU5ErkJggg=="
+    ))
+
     /// The rows of a file's diff for the explorer: a hunk with removed and added lines, context, a second hunk and a line too long for its width.
     public static let diffRows: [DiffRow] = [
         DiffRow(sign: .hunk, text: "@@ -1,5 +1,6 @@"),

@@ -1,4 +1,5 @@
 import { execFile } from 'node:child_process';
+import { networkInterfaces } from 'node:os';
 
 /** What Tailscale says about this machine, for the address a person gives another device. `state` is Tailscale's own backend state ("Running", "NeedsLogin", "Stopped"...). */
 export type TailscaleInfo =
@@ -72,13 +73,14 @@ const NO_TTL_MS = 5_000;
 /**
  * Whether a connection that arrives on a tailnet address is one of this machine's owner's own devices, which is what lets it in with no token: Tailscale itself says who the device
  * belongs to (`whois`) and it is the user this machine is signed in as, and the device has no tags. An address outside the tailnet (a loopback client, an SSH tunnel) is never one, and
- * what Tailscale answered is kept for 30 seconds (5 for a refusal), so a removed device is out within the half minute and a connection costs no process.
+ * neither is one of this machine's own addresses: a local process that dials this host's tailnet IP arrives from that very IP, and `whois` would call it the owner's, so it goes to the token
+ * like any local client. What Tailscale answered is kept for 30 seconds (5 for a refusal), so a removed device is out within the half minute and a connection costs no process.
  */
-export function ownDeviceCheck({ whois = tailscaleWhois, selfUser = tailscaleSelfUser, now = Date.now }: { whois?: (ip: string) => Promise<TailnetIdentity | undefined>; selfUser?: () => Promise<number | undefined>; now?: () => number } = {}) {
+export function ownDeviceCheck({ whois = tailscaleWhois, selfUser = tailscaleSelfUser, now = Date.now, own = ownAddresses }: { whois?: (ip: string) => Promise<TailnetIdentity | undefined>; selfUser?: () => Promise<number | undefined>; now?: () => number; own?: () => string[] } = {}) {
   const kept = new Map<string, { until: number; ok: boolean }>();
   return async (remote: string | undefined): Promise<boolean> => {
     const ip = remote?.replace(/^::ffff:/, '');
-    if (ip === undefined || isTailnetAddress(ip) === false) return false;
+    if (ip === undefined || isTailnetAddress(ip) === false || own().some((mine) => mine.toLowerCase().replace(/^::ffff:/, '') === ip)) return false;
     const known = kept.get(ip);
     if (known !== undefined && known.until > now()) return known.ok;
     const [who, me] = await Promise.all([whois(ip), selfUser()]);
@@ -87,6 +89,9 @@ export function ownDeviceCheck({ whois = tailscaleWhois, selfUser = tailscaleSel
     return ok;
   };
 }
+
+/** Every address of this machine's network interfaces, loopback included. */
+const ownAddresses = () => Object.values(networkInterfaces()).flatMap((list) => (list ?? []).map((entry) => entry.address));
 
 /** An IPv4 address in Tailscale's range, 100.64.0.0/10. */
 export function isTailnetAddress(ip: string): boolean {

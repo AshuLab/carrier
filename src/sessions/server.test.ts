@@ -16,6 +16,7 @@ import { getProjectIconImage } from './browse.ts';
 import { projectEdits } from './project-edits.ts';
 import { providersRequests } from './providers-requests.ts';
 import { ChatRefused, textCode } from './runner.ts';
+import { chatCaps } from './transcript.ts';
 import { MAX_ICON_BASE64 } from './project-icons.ts';
 import { realClock } from '../orchestration/clock.ts';
 import { MAX_ATTACHMENT_BYTES, MAX_CHUNK_BYTES, createAttachmentUploads } from './attachment-uploads.ts';
@@ -171,7 +172,7 @@ let modelsRefusal: string | undefined;
 let cursors: Record<string, number>;
 let watchedChanges: string[][];
 let hub: ChangeHub;
-async function open({ stop = async () => {}, clients = noClients } = {}) {
+async function open({ stop = async () => {}, clients = noClients, send }: { stop?: () => Promise<void>; clients?: typeof noClients; send?: ChatControls['send'] } = {}) {
   refuseBulkTitles = false;
   const ofThis = { cursors: {} as Record<string, number>, watched: [] as string[][] }; // a connection of the last test that closes late says so to its own hub
   [cursors, watchedChanges] = [ofThis.cursors, ofThis.watched];
@@ -179,7 +180,7 @@ async function open({ stop = async () => {}, clients = noClients } = {}) {
   projectsRevNow = 'p1';
   modelsRefusal = undefined;
   hub = createChangeHub({ clock: realClock, cursorOf: (sessionId) => ofThis.cursors[sessionId], watchedChanged: (sessionIds) => ofThis.watched.push(sessionIds), offersRev: () => offersRevNow, projectsRev: () => projectsRevNow });
-  const server = await startSessionsServer({ stateDir: dir, startedAt: 1234, controls: controls(), changes: hub, uploads: createAttachmentUploads(home()), stop, clients });
+  const server = await startSessionsServer({ stateDir: dir, startedAt: 1234, controls: { ...controls(), ...(send !== undefined && { send }) }, changes: hub, uploads: createAttachmentUploads(home()), stop, clients });
   closers.push(server.close);
 }
 
@@ -850,6 +851,8 @@ test('getEngineSetup takes no field and says the login, and the bots with no wor
 
 test('createEngineConfig makes engine.json from the roles it is told, and is refused the second time with the first file as it was', async () => {
   addProjects(home(), ['acme/web']);
+  writeFileSync(join(dir, 'agents.json'), JSON.stringify({ agents: [{ name: 'nova' }] })); // the bot the Reviewer signs as is in the registry
+  vi.stubEnv('AGENT_FORGE_CONFIG', join(dir, 'agents.json'));
   const role = { identity: { kind: 'gh' }, provider: 'claude' };
   await open();
   const c = await client();
@@ -1506,6 +1509,32 @@ describe('subscribe and the notices (ADR 0076)', () => {
       hub.sessionChanged(uuid);
       await vi.waitFor(() => expect(frames.slice(2)).toEqual([{ event: 'changed', topic: 'sessions', rev: 1 }, { event: 'changed', topic: 'session', sessionId: uuid, cursor: 4 }]));
       expect(Math.max(...frames.slice(2).map((frame) => JSON.stringify(frame).length))).toBeLessThan(200); // one short line each: far under the 64 KiB of a frame
+    } finally {
+      client.terminate();
+    }
+  });
+
+  test('a send of the most a message may have (64,000 characters of 3 bytes) crosses the remote gateway and is answered, and one character more gets the refusal of its own, not a 1009 close', async () => {
+    await open({ send: ({ text }) => {
+      if (text.length > chatCaps.message) throw new ChatRefused('session.message.tooLong', 'too long', { length: text.length, max: chatCaps.message });
+      return { sent: text.length };
+    } });
+    const gateway = await startGateway({ address: { host: '127.0.0.1', port: 0 }, token: 'a'.repeat(64), serverId: '0b3c7a4e-5d6f-4a1b-8c9d-0e1f2a3b4c5d', version: '9.9.9', sockets: { engine: join(dir, 'engine.sock'), sessions: join(dir, 'sessions.sock') } });
+    closers.push(gateway.close);
+    const client = new WebSocket(`ws://127.0.0.1:${gateway.port}/sessions`, { headers: { Authorization: `Bearer ${'a'.repeat(64)}` } });
+    const frames: any[] = [];
+    let closedWith: number | undefined;
+    client.on('message', (data) => frames.push(JSON.parse(data.toString())));
+    client.on('close', (code) => (closedWith = code));
+    await new Promise<void>((resolve) => client.once('open', () => resolve()));
+    try {
+      const request = (id: number, length: number) => JSON.stringify({ id, cmd: 'send', sessionId: uuid, text: '字'.repeat(length) });
+      expect(Buffer.byteLength(request(1, chatCaps.message))).toBeGreaterThan(64 * 1024);
+      client.send(request(1, chatCaps.message));
+      await vi.waitFor(() => expect(frames.find((frame) => frame.id === 1)).toMatchObject({ ok: true, data: { sent: chatCaps.message } }));
+      client.send(request(2, chatCaps.message + 1));
+      await vi.waitFor(() => expect(frames.find((frame) => frame.id === 2)).toMatchObject({ ok: false, code: 'session.message.tooLong', params: { length: chatCaps.message + 1, max: chatCaps.message } }));
+      expect(closedWith).toBeUndefined();
     } finally {
       client.terminate();
     }

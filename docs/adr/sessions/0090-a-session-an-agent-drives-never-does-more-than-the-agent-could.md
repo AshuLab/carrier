@@ -35,3 +35,4 @@ What the person allowed for the session in the receiver would outlive the lower 
 A rule the person saved in the harness's own settings still applies.
 Reopening a conversation ends what it waits for in the background, so a message that would have to reopen a session under such work is refused as busy.
 Antigravity has no permission levels, so its sessions cannot be created or driven this way.
+This binds the MCP only: an agent with a shell can open `sessions.sock` (same user) or read the SQLite file, and a `send` over the socket counts as the person's (`byPerson: true`), so the levels are advisory against a hostile agent and a guard against a mistaken one.

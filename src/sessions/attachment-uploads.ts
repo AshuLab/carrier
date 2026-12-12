@@ -6,7 +6,7 @@ import { sessionsPlacesOf } from '../config/places.ts';
 import { ChatRefused } from './runner.ts';
 
 // A client that is not on the host's machine cannot copy a file into `sessions/pending`: it sends it over the connection, in chunks small enough for a frame of the
-// remote connection (64 KiB), and the host writes it there itself, in the layout `claimAttachments` understands (`pending/<id>/<name>`), and says the path when it is whole.
+// remote connection (kept far under its 1 MiB), and the host writes it there itself, in the layout `claimAttachments` understands (`pending/<id>/<name>`), and says the path when it is whole.
 // While it is not whole it lives in `pending/<id>.part/`, which is no id `claimAttachments` takes and which the day sweep of pending removes like any other entry.
 // A connection that closes takes its unfinished uploads with it; a whole one stays until the message that names it is sent, `discardAttachment` or the day sweep.
 
@@ -14,7 +14,7 @@ const log = createScopedLogger('sessions');
 
 /** The most a file may weigh: the app's own limit (`attachmentSizeLimit`), which a host does not raise. */
 export const MAX_ATTACHMENT_BYTES = 25 * 1024 * 1024;
-/** The most a chunk may carry: its base64 (`MAX_CHUNK_BASE64`) with the rest of the request is far under the 64 KiB a remote frame holds. */
+/** The most a chunk may carry: its base64 (`MAX_CHUNK_BASE64`) with the rest of the request is far under the 1 MiB a remote frame holds. */
 export const MAX_CHUNK_BYTES = 32 * 1024;
 export const MAX_CHUNK_BASE64 = Math.ceil(MAX_CHUNK_BYTES / 3) * 4;
 /** The most `sessions/pending` holds, what is being uploaded counted at its whole size: a client cannot fill the host's disk. */
@@ -127,10 +127,12 @@ export function createAttachmentUploads(folder?: string) {
           open.delete(attachment);
           return { path: join(whole, upload.name) };
         },
-        // an upload that is open goes at once, a whole one goes from pending, and one that is not there is already as the client wants it
+        // an upload that is open goes at once, and only for the connection that began it; a whole one goes from pending, and one that is not there is already as the client wants it
         discard({ attachment }) {
-          if (open.has(attachment)) forget(attachment);
-          else rmSync(join(pending(), attachment), { recursive: true, force: true });
+          if (open.has(attachment)) {
+            own(attachment);
+            forget(attachment);
+          } else rmSync(join(pending(), attachment), { recursive: true, force: true });
           return {};
         },
         close() {

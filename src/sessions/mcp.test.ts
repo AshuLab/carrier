@@ -355,6 +355,29 @@ test('session_read pages the messages view from the start to a null nextPosition
   }
 });
 
+test('session_read says a message another session sent is from an agent, with the sender, and never reads it as the person\'s', async () => {
+  const from = { sessionId: 's9', title: 'The other one' };
+  const sent: Stored[] = [
+    { sessionId: 's1', position: 1, kind: 'user', data: { text: 'typed by the person' } },
+    { sessionId: 's1', position: 2, kind: 'user', data: { text: 'sent by an agent', from } },
+  ];
+  const own = await startMcpServer({ registry, tools: [sessionRead], sessions: { ...store, storedEvents: (_id, { kinds }) => sent.filter((e) => kinds.includes(e.kind)), storedEvent: (_id, position) => sent.find((e) => e.position === position) } });
+  try {
+    const token = issue();
+    const ask = async (args?: unknown) => {
+      const res = (await (await fetch(own.url, { method: 'POST', headers: { authorization: `Bearer ${token}` }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'session_read', ...(args !== undefined && { arguments: args }) } }) })).json()) as any;
+      return JSON.parse(res.result.content[0].text);
+    };
+    const { events } = await ask();
+    expect(events[0]).toEqual({ position: 1, id: '1', kind: 'user', text: 'typed by the person' });
+    expect(events[1]).toEqual({ position: 2, id: '2', kind: 'agent', from, text: 'sent by an agent' });
+    expect(await ask({ itemId: '2' })).toEqual({ itemId: '2', kind: 'agent', from, text: 'sent by an agent', nextTextOffset: null });
+    expect(await ask({ itemId: '1' })).toEqual({ itemId: '1', text: 'typed by the person', nextTextOffset: null });
+  } finally {
+    await own.close();
+  }
+});
+
 test('session_read called with no arguments defaults to 40 events and pages via nextPosition until null', async () => {
   const many: Stored[] = Array.from({ length: 45 }, (_, i) => ({ sessionId: 's1', position: i + 1, kind: i % 2 === 0 ? 'user' : 'assistant', data: { text: `msg-${i + 1}` } }));
   const own = await startMcpServer({

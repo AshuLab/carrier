@@ -41,7 +41,7 @@ function accountsOf(folder: string): string[] {
 }
 
 // ponytail: a registry that does not read is no bot at all, and the refusal says the bot is not in the list; the wizard's reader throws, the app's showed a note.
-function botNames(): string[] {
+export function botNames(): string[] {
   try {
     return readForgeAgents().map((agent) => agent.name);
   } catch {

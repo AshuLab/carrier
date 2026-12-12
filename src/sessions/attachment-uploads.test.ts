@@ -120,15 +120,18 @@ test('finishing twice, or putting after it, is refused: the upload is gone', () 
   expect(readdirSync(join(pending(), attachment))).toEqual(['a.txt']);
 });
 
-test('an upload is its connection\'s: another one cannot write to it, finish it or see it; but discarding by id works from anywhere', () => {
+test('an upload is its connection\'s: another one cannot write to it, finish it, discard it or see it; a whole one has no connection, and any can discard it', () => {
   const uploads = createAttachmentUploads(folder);
   const [one, two] = [uploads.connect(), uploads.connect()];
   const { attachment } = one.begin({ name: 'a.txt', size: 3 });
   expect(refusalOf(() => two.put({ attachment, offset: 0, data: b64('abc') }))).toBe('attachment.unknown');
   expect(refusalOf(() => two.finish({ attachment }))).toBe('attachment.unknown');
-  two.discard({ attachment });
+  expect(refusalOf(() => two.discard({ attachment }))).toBe('attachment.unknown');
+  expect(readdirSync(pending())).toEqual([`${attachment}.part`]); // still there
+  one.put({ attachment, offset: 0, data: b64('abc') }); // and still the owner's
+  expect(existsSync(one.finish({ attachment }).path)).toBe(true);
+  two.discard({ attachment }); // whole: no connection owns it
   expect(readdirSync(pending())).toEqual([]);
-  expect(refusalOf(() => one.put({ attachment, offset: 0, data: b64('abc') }))).toBe('attachment.unknown');
 });
 
 test('two uploads at once, interleaved, keep their own bytes', () => {

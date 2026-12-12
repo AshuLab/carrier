@@ -81,7 +81,7 @@ The app keeps one connection open for what it reads again and again (`list`, `ev
 { cmd: 'beginAttachment'; name: string; size: number }      // starts keeping a file for the next message: `{ attachment }`, an id the host makes (see Attachments)
 { cmd: 'putAttachmentChunk'; attachment: string; offset: number; data: string } // the next bytes of it, base64, at most 32 KiB of bytes: `{ received }`
 { cmd: 'finishAttachment'; attachment: string }            // the file is whole: `{ path }` on the host, which the message names
-{ cmd: 'discardAttachment'; attachment: string }           // takes a file away, open or whole; `{}`, and no error for one that is gone
+{ cmd: 'discardAttachment'; attachment: string }           // takes a file away: an open upload only from the connection that began it, a whole one from any; `{}`, and no error for one that is gone
 { cmd: 'stop' }                                            // the host: close every session and exit
 ```
 

@@ -14,11 +14,14 @@ const noItem = () => new ChatRefused('session.read.noItem', 'There is no such it
 const textOf = (event: StoredEvent, status: Record<string, 'ok' | 'err'>) =>
   event.kind === 'tool_start' ? `${String(event.data.tool)}${typeof event.data.arg === 'string' && event.data.arg !== '' ? ` ${event.data.arg}` : ''} (${status[String(event.data.callId)] ?? 'running'})` : String(event.data.text ?? '');
 
+/** A message another session sent is stored as the person's with who sent it (`from`): it reads as an agent's, with the sender, and never as something the person said. */
+const sender = (event: StoredEvent) => (event.kind === 'user' && event.data.from !== undefined ? { kind: 'agent' as const, from: event.data.from } : {});
+
 /** The stored events of the calling session, so an agent that took over from another can read what came before; also those of its children or its parent, and of a session it reaches (ADR 0089), and nothing else. */
 export const sessionRead = defineTool({
   name: 'session_read',
   description:
-    "Reads the stored events of this session, or of another when sessionId names it (one of its children, its parent, or a session the person named with @ or this one created), oldest first. view 'messages' (default) lists what the person and the assistant said; 'activity' also lists each tool call as one line, with no output. Reasoning is never returned. " +
+    "Reads the stored events of this session, or of another when sessionId names it (one of its children, its parent, or a session the person named with @ or this one created), oldest first. view 'messages' (default) lists what the person and the assistant said (a message another session sent has kind 'agent' and `from`, the sender's session id and title, since the person did not say it); 'activity' also lists each tool call as one line, with no output. Reasoning is never returned. " +
     `A list holds at most limit events (1 to 100, default 40) after afterPosition (-1, the default, starts at the beginning); each event has a position, its id, and its text cut to ${LIST_TEXT} characters. ` +
     `Call again with afterPosition set to nextPosition until it is null. To read one event whole, pass its id as itemId: it answers ${PART} characters at a time with nextTextOffset, which you pass back as textOffset until it is null.`,
   access: 'readsAsSession',
@@ -44,7 +47,7 @@ export const sessionRead = defineTool({
       if (event === undefined) throw noItem();
       const text = textOf(event, sessions.toolStatuses(sessionId, event.kind === 'tool_start' ? [String(event.data.callId)] : []));
       const next = textOffset + PART;
-      return { itemId, text: text.slice(textOffset, next), nextTextOffset: next < text.length ? next : null };
+      return { itemId, ...sender(event), text: text.slice(textOffset, next), nextTextOffset: next < text.length ? next : null };
     }
 
     // one more than asked, to know whether the end was reached
@@ -52,7 +55,7 @@ export const sessionRead = defineTool({
     const page = found.slice(0, limit);
     const status = sessions.toolStatuses(sessionId, page.filter((event) => event.kind === 'tool_start').map((event) => String(event.data.callId)));
     return {
-      events: page.map((event) => ({ position: event.position, id: String(event.position), kind: event.kind === 'tool_start' ? 'tool' : event.kind, text: textOf(event, status).slice(0, LIST_TEXT) })),
+      events: page.map((event) => ({ position: event.position, id: String(event.position), kind: event.kind === 'tool_start' ? 'tool' : event.kind, ...sender(event), text: textOf(event, status).slice(0, LIST_TEXT) })),
       nextPosition: found.length > limit ? page.at(-1)!.position : null,
     };
   },

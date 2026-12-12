@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest';
+import { networkInterfaces } from 'node:os';
 import { isTailnetAddress, ownDeviceCheck, parseTailscaleStatus, tailscaleInfo, tailscaleSelfUser, tailscaleWhois } from './tailscale.ts';
 
 const running = JSON.stringify({ BackendState: 'Running', Self: { TailscaleIPs: ['100.101.102.103', 'fd7a:115c:a1e0::1'], DNSName: 'mac-casa.tail1234.ts.net.' } });
@@ -57,6 +58,23 @@ test('a device of the same user with no tags is the owner\'s own; any other is n
   asked.length = 0;
   for (const ip of ['127.0.0.1', '::1', '192.168.1.5', undefined]) expect(await check({ user: 7, tagged: false })(ip)).toBe(false);
   expect(asked).toEqual([]);
+});
+
+test('a connection from one of this machine\'s own addresses is never the owner\'s other device, even with its tailnet address: it goes to the token', async () => {
+  const asked: string[] = [];
+  const check = ownDeviceCheck({ whois: async (ip) => { asked.push(ip); return { user: 7, tagged: false }; }, selfUser: async () => 7, own: () => ['127.0.0.1', '::1', '192.168.1.5', '100.100.1.1', 'fd7a:115c:a1e0::1'] });
+  expect(await check('100.100.1.1')).toBe(false);
+  expect(await check('::ffff:100.100.1.1')).toBe(false); // the same address, as an IPv4-mapped IPv6 one
+  expect(asked).toEqual([]);
+  expect(await check('100.100.1.2')).toBe(true); // another device of the same user still needs no token
+  expect(asked).toEqual(['100.100.1.2']);
+});
+
+test('the addresses of this machine are read from its network interfaces by default', async () => {
+  const mine = Object.values(networkInterfaces()).flatMap((list) => list ?? []).map((entry) => entry.address).find((address) => isTailnetAddress(address));
+  const check = ownDeviceCheck({ whois: async () => ({ user: 7, tagged: false }), selfUser: async () => 7 });
+  expect(await check('100.127.255.254')).toBe(true);
+  if (mine !== undefined) expect(await check(mine)).toBe(false); // only on a machine that has a tailnet address
 });
 
 test('what Tailscale said is kept for 30 seconds, a refusal for 5', async () => {

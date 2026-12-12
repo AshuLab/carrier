@@ -227,8 +227,21 @@ test('a frame over the cap ends the connection (1009)', async () => {
   const g = await gateway();
   const c = open(g.port, '/sessions');
   await c.opened;
-  c.client.send('x'.repeat(70 * 1024));
+  c.client.send('x'.repeat(1024 * 1024 + 1)); // one byte over the 1 MiB a line may weigh on the sessions socket
   expect(await c.closedWith).toBe(1009);
+});
+
+test('a frame of the most a request can carry, 64,000 characters of 3 bytes each as a message, crosses whole', async () => {
+  const received = await fakeService('sessions');
+  const g = await gateway();
+  const c = open(g.port, '/sessions');
+  await c.opened;
+  await c.next();
+  const line = JSON.stringify({ id: 1, cmd: 'send', text: '字'.repeat(64_000) });
+  expect(Buffer.byteLength(line)).toBeGreaterThan(64 * 1024);
+  c.client.send(line);
+  expect(await c.next()).toEqual({ echo: line });
+  expect(received).toEqual([line]);
 });
 
 test('the service hanging up closes the client, and the client hanging up closes the service connection', async () => {

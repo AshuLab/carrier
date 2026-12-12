@@ -31,3 +31,4 @@ The person would answer a question about a session they had just named.
 "How did we fix the diagrams?" with no reference does not work by itself: the agent can find the session by its title in the list and has to ask the person to name it.
 The title of every session is visible to every agent, and a title is often the first line of its first message.
 The host has to record which sessions each conversation was given, and keep it across a restart.
+This binds the MCP only: an agent with a shell can open `sessions.sock` (same user) or read the SQLite file, and a `send` over the socket counts as the person's (`byPerson: true`), so the boundary is advisory against a hostile agent and a guard against a mistaken one.

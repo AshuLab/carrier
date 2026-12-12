@@ -2,7 +2,7 @@ import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'n
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { afterEach, beforeEach, describe, expect, test } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { antigravityModel, defaultChoice } from '../harnesses/starting-model.ts';
 import { engineCreateRequest, type EngineCreateSource } from './engine-create.ts';
 import { ConfigRefused } from './engine-edit.ts';
@@ -14,8 +14,14 @@ let folder: string;
 beforeEach(() => {
   folder = mkdtempSync(join(tmpdir(), 'ec-'));
   addProjects(folder, ['acme/web', 'acme/api']);
+  // the bots a role may sign as: the Agent Forge registry (one of them named like the person's own profile, which is refused)
+  writeFileSync(join(folder, 'agents.json'), JSON.stringify({ agents: [{ name: 'nova' }, { name: 'artanis-agent' }, { name: 'gh' }] }));
+  vi.stubEnv('AGENT_FORGE_CONFIG', join(folder, 'agents.json'));
 });
-afterEach(() => rmSync(folder, { recursive: true, force: true }));
+afterEach(() => {
+  vi.unstubAllEnvs();
+  rmSync(folder, { recursive: true, force: true });
+});
 
 const source = (over: Partial<EngineCreateSource> = {}): EngineCreateSource => ({
   codexModel: () => undefined,
@@ -26,6 +32,7 @@ const source = (over: Partial<EngineCreateSource> = {}): EngineCreateSource => (
 });
 const accountsFile = (providers: Record<string, unknown>) => writeFileSync(providersPathOf(folder), JSON.stringify({ providers }));
 const gh = { kind: 'gh' } as const;
+const forge = (agent: string) => ({ kind: 'forge', agent }) as const;
 const refusal = async (run: Promise<unknown>) => {
   try {
     await run;
@@ -54,7 +61,7 @@ describe('the starting model of each account', () => {
     const input = { author: { identity: gh, provider: name }, reviewer: { identity: { kind: 'forge' as const, agent: 'nova' }, provider: name }, repos: ['acme/web'] };
     if (expected === undefined) {
       expect(await refusal(engineCreateRequest(input, folder, source(over)))).toEqual(['config.problem', { path: 'agents.author.model', problem: 'empty' }]);
-      expect(readdirSync(folder).sort()).toEqual(['projects', 'projects.json', 'providers.json']);
+      expect(readdirSync(folder).sort()).toEqual(['agents.json', 'projects', 'projects.json', 'providers.json']);
       return;
     }
     const { saved, engine } = await engineCreateRequest(input, folder, source(over));
@@ -97,10 +104,16 @@ describe('the file it makes', () => {
     ['an Author account that is not there', { author: { identity: gh, provider: 'ghost' } }, 'agents.author.provider', 'invalid'],
     ['a Reviewer account that is not there', { reviewer: { identity: gh, provider: 'constructor' } }, 'agents.reviewer.provider', 'invalid'],
     ['a lead reviewer account that is not there', { leadReviewer: { identity: gh, provider: 'ghost' } }, 'agents.leadReviewer.provider', 'invalid'],
+    ['an Author bot the registry does not list', { author: { identity: forge('ghost'), provider: 'claude' } }, 'agents.author.profile', 'botNotListed'],
+    ['a Reviewer bot the registry does not list', { reviewer: { identity: forge('ghost'), provider: 'codex' } }, 'agents.reviewer.profile', 'botNotListed'],
+    ['a lead reviewer bot the registry does not list', { leadReviewer: { identity: forge('ghost'), provider: 'claude' } }, 'agents.leadReviewer.profile', 'botNotListed'],
+    // `gh` is what the person's own login is called: a bot of that name would make the Reviewer, signed as the login, sign as the Author's bot
+    ['an Author bot named gh, with the Reviewer signing as the login', { author: { identity: forge('gh'), provider: 'claude' } }, 'agents.author.profile', 'invalid'],
+    ['a lead reviewer bot named gh', { leadReviewer: { identity: forge('gh'), provider: 'claude' } }, 'agents.leadReviewer.profile', 'invalid'],
   ])('%s is refused with its key path and kind, and nothing is written', async (_what, over, path, kind) => {
     const input = { author: { identity: gh, provider: 'claude' }, reviewer: { identity: gh, provider: 'codex' }, repos: ['acme/web'], ...over };
     expect(await refusal(engineCreateRequest(input, folder, source()))).toEqual(['config.problem', { path, problem: kind }]);
-    expect(readdirSync(folder).sort()).toEqual(['projects', 'projects.json']);
+    expect(readdirSync(folder).sort()).toEqual(['agents.json', 'projects', 'projects.json']);
   });
 
   test('a providers.json that does not match is refused as such', async () => {

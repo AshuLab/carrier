@@ -113,7 +113,7 @@ The records are [0091](../adr/app/0091-the-explorer-shows-only-the-sessions-fold
 
 ### The requests
 
-They go in the sessions service as its other requests do ([the checklist](../../src/control/AGENTS.md#adding-a-request-to-a-socket)): strict objects, a capability in the hello, golden files, and a text code for every refusal.
+They go in the sessions service as its other requests do ([the checklist](../../src/control/AGENTS.md#adding-a-request-to-a-socket)): strict objects, golden files, and a text code for every refusal. The sessions hello lists no capabilities, so none is added: a host that does not know a request refuses it, and the panel says it runs an older Carrier.
 The names below may gain fields in the code, not lose these.
 
 ```ts
@@ -217,7 +217,7 @@ It is written with each slice and not after: a new area doc `docs/macos/files.md
 | Stories | Seam | What it pins down |
 |---|---|---|
 | 1-6, 10, 11 | the service's explorer functions against real temp folders and repositories, as `src/control/files.test.ts` does | listing, generated folders, the file states, every refusal (climbing out, `.git` in any case, a symlink out or into `.git`, a secret through a symlink), search, caps |
-| 1-6, 12, 14, 15 | `src/sessions/server.test.ts` | each request's shape, limits and capability |
+| 1-6, 12, 14, 15 | `src/sessions/server.test.ts` | each request's shape and limits |
 | 14, 15, 18 | the same real repositories, driving `send` and a plan with the fake runner | when the starting state is taken, the five rules it must hold, the second message refused, deletion removing it |
 | 16, 17 | `src/sessions/changes.test.ts` with the fake clock, and one test with a real watched folder | coalescing, the notice after a turn, subscribing and leaving |
 | 1-9, 11, 14-18 | the app's explorer model driven through `FixtureServer` | every state of the panel, history, selection to chip, what is remembered, the changed-file notice |

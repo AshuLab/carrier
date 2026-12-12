@@ -1,6 +1,6 @@
 import Foundation
 
-// What the file explorer asks of its host: the folder, a folder's entries, what changed and a file (docs/specs/file-explorer.md).
+// What the file explorer asks of its host: the folder, a folder's entries, what changed, a file and its diff (docs/specs/file-explorer.md).
 
 extension SessionsClient {
     /// The host runs git in the folder, so the wait for these two is longer than the 5 seconds of the other requests.
@@ -25,5 +25,14 @@ extension SessionsClient {
         if path.utf16.count > 4096 { throw ControlError.remote(.folderUnusable) }
         let fields = ",\"sessionId\":\(jsonString(id)),\"path\":\(jsonString(path))" + (secret ? ",\"secret\":true" : "")
         return try await link.read("sessionFile", fields: fields, timeout: 10)
+    }
+
+    /// The diff of a changed file against the state before the session's first message; `secret` says the person asked for the diff of a probable secret, which is withheld otherwise.
+    public func sessionDiff(_ id: String, path: String, secret: Bool) async throws -> SessionFileDiff {
+        // the host's own limit, as `sessionFolder`'s
+        if path.utf16.count > 4096 { throw ControlError.remote(.folderUnusable) }
+        let fields = ",\"sessionId\":\(jsonString(id)),\"path\":\(jsonString(path))" + (secret ? ",\"secret\":true" : "")
+        // git reads the file against the state kept for the session, which in a big repository takes a while
+        return try await link.read("sessionDiff", fields: fields, timeout: 30)
     }
 }

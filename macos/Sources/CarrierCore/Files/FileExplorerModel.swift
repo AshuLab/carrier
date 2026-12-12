@@ -23,7 +23,7 @@ public enum FilesProblem: Equatable, Sendable {
         if atRoot, refusal.has("folder.missing") { return .folderGone }
         let words = refusal.shown(bundle: bundle, locale: locale)
         if refusal.has("files.changesFailed") { return .changesFailed(words) }
-        return ["request.internal", "folder.unreadable", "files.unreadable"].contains(where: refusal.has) ? .failed(words) : .refused(words)
+        return ["request.internal", "folder.unreadable", "files.unreadable", "files.diffFailed"].contains(where: refusal.has) ? .failed(words) : .refused(words)
     }
 }
 
@@ -69,6 +69,10 @@ public enum FilesContent: Equatable, Sendable {
     public private(set) var lines: [CodeLine] = []
     /// Why the last read of the file failed; what was read stays.
     public private(set) var fileProblem: FilesProblem?
+    /// The tab the person chose for the open file; nil is the file, or the changes of one that was deleted (`shownTab`).
+    public var tab: FilePreviewTab?
+    /// What the host said of how the open file differs, and why a read of it failed (`FileExplorerModel+Diff.swift`).
+    public internal(set) var diff = FileDiffState()
     /// The line a link took the open file to, with a count that moves each time a link asks, so the same line asked again is shown again.
     public private(set) var focus: LineFocus?
     /// The names the conversation holds that this session's host has.
@@ -78,8 +82,8 @@ public enum FilesContent: Equatable, Sendable {
     @ObservationIgnored private var secretAsked = false
     /// The generated folders a link led into: their branch is in the tree though the filter hides the rest.
     @ObservationIgnored private var reached: Set<String> = []
-    @ObservationIgnored private let hosts: SessionHosts
-    @ObservationIgnored private let key: SessionKey
+    @ObservationIgnored let hosts: SessionHosts
+    @ObservationIgnored let key: SessionKey
 
     public init(hosts: @escaping SessionHosts, key: SessionKey) {
         (self.hosts, self.key) = (hosts, key)
@@ -131,6 +135,7 @@ public enum FilesContent: Equatable, Sendable {
         for path in [""] + expanded.sorted() where path.isEmpty || expanded.contains(path) { await read(path) }
         await readChanges()
         await readFile()
+        await readDiff()
     }
 
     /// Opens or closes a folder; an opened one is read each time, keeping what it showed.
@@ -162,14 +167,17 @@ public enum FilesContent: Equatable, Sendable {
     /// Reads a file into the preview; the one it already shows is read again, keeping what it showed.
     public func open(_ path: String) async {
         if path != openFile {
+            // someone reading the changes of one file goes on reading those of the next
+            let kept = tab == .changes ? tab : nil
             closeFile()
-            openFile = path
+            (openFile, tab) = (path, kept)
         }
         await readFile()
+        await readDiff()
     }
 
     public func closeFile() {
-        (openFile, file, lines, fileProblem, secretAsked, focus) = (nil, nil, [], nil, false, nil)
+        (openFile, file, lines, fileProblem, secretAsked, focus, tab, diff) = (nil, nil, [], nil, false, nil, nil, FileDiffState())
     }
 
     /// A link of the conversation: opens the panel, expands the tree to the file or folder, a generated folder on the way included, and opens a file at its line.

@@ -335,6 +335,9 @@
   "files.climbs": {
     "params": {}
   },
+  "files.diffFailed": {
+    "params": {}
+  },
   "files.git": {
     "params": {}
   },

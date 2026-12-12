@@ -552,6 +552,9 @@
     },
     "slow.txt": {
       "silent": true
+    },
+    "docs/old-notes.md": {
+      "state": "missing"
     }
   },
   "generated": {
@@ -774,9 +777,594 @@
         "status": "U",
         "added": 4,
         "removed": 0
+      },
+      {
+        "path": ".env.local",
+        "status": "M",
+        "added": 1,
+        "removed": 1
+      },
+      {
+        "path": ".gitignore",
+        "status": "M",
+        "added": 0,
+        "removed": 0
+      },
+      {
+        "path": "AGENTS.md",
+        "status": "M",
+        "added": 520,
+        "removed": 480
+      },
+      {
+        "path": "backup.bin",
+        "status": "U",
+        "added": 0,
+        "removed": 0
+      },
+      {
+        "path": "locked.txt",
+        "status": "M",
+        "added": 2,
+        "removed": 1
+      },
+      {
+        "path": "server.log",
+        "status": "U",
+        "added": 3000,
+        "removed": 0
+      },
+      {
+        "path": "slow.txt",
+        "status": "M",
+        "added": 1,
+        "removed": 0
       }
     ],
-    "total": 7,
+    "total": 14,
     "truncated": false
+  },
+  "diffs": {
+    "*": {
+      "rows": [],
+      "truncated": false,
+      "note": "no-changes"
+    },
+    "README.md": {
+      "rows": [
+        {
+          "sign": "@",
+          "text": "@@ -1,5 +1,6 @@"
+        },
+        {
+          "sign": " ",
+          "text": "# carrier"
+        },
+        {
+          "sign": " ",
+          "text": ""
+        },
+        {
+          "sign": "-",
+          "text": "Carrier is a local orchestrator."
+        },
+        {
+          "sign": "+",
+          "text": "Carrier is a local orchestrator: it polls GitHub repositories for epics that are ready,"
+        },
+        {
+          "sign": "+",
+          "text": "runs an author agent and a reviewer agent with another identity as child processes on this machine,"
+        },
+        {
+          "sign": "+",
+          "text": "and leaves each epic ready to test."
+        },
+        {
+          "sign": " ",
+          "text": ""
+        },
+        {
+          "sign": " ",
+          "text": "## Install"
+        },
+        {
+          "sign": "@",
+          "text": "@@ -20,6 +21,13 @@"
+        },
+        {
+          "sign": " ",
+          "text": ""
+        },
+        {
+          "sign": " ",
+          "text": "## Files"
+        },
+        {
+          "sign": "+",
+          "text": ""
+        },
+        {
+          "sign": "+",
+          "text": "A read-only panel to the right of the conversation shows the folder the session works in."
+        },
+        {
+          "sign": "+",
+          "text": "It marks what changed since the session began, and draws the diff of each changed file."
+        },
+        {
+          "sign": "+",
+          "text": ""
+        },
+        {
+          "sign": "+",
+          "text": "- Unified, or removed and added side by side."
+        },
+        {
+          "sign": "+",
+          "text": "- A line is cut at 2,000 characters."
+        },
+        {
+          "sign": "+",
+          "text": "- A probable secret asks for a click."
+        },
+        {
+          "sign": " ",
+          "text": ""
+        },
+        {
+          "sign": " ",
+          "text": "## Licence"
+        },
+        {
+          "sign": "-",
+          "text": "MIT"
+        },
+        {
+          "sign": "-",
+          "text": ""
+        },
+        {
+          "sign": " ",
+          "text": "See LICENSE."
+        },
+        {
+          "sign": "@",
+          "text": "@@ -40,3 +47,5 @@"
+        },
+        {
+          "sign": " ",
+          "text": ""
+        },
+        {
+          "sign": "+",
+          "text": "<!-- this line is long on purpose, to be read wrapped or scrolled sideways: a very long comment that goes on and on a very long comment that goes on and on a very long comment that goes on and on a very long comment that goes on and on a very long comment that goes on and on a very long comment that goes on and on -->"
+        },
+        {
+          "sign": " ",
+          "text": "The end."
+        },
+        {
+          "sign": "+",
+          "text": ""
+        }
+      ],
+      "truncated": false,
+      "note": null
+    },
+    "docs/old-notes.md": {
+      "rows": [
+        {
+          "sign": "@",
+          "text": "@@ -1,41 +0,0 @@"
+        },
+        {
+          "sign": "-",
+          "text": "# Old notes"
+        },
+        {
+          "sign": "-",
+          "text": ""
+        },
+        {
+          "sign": "-",
+          "text": "- note 1: something that was written down once and is not needed any more"
+        },
+        {
+          "sign": "-",
+          "text": "- note 2: something that was written down once and is not needed any more"
+        },
+        {
+          "sign": "-",
+          "text": "- note 3: something that was written down once and is not needed any more"
+        },
+        {
+          "sign": "-",
+          "text": "- note 4: something that was written down once and is not needed any more"
+        },
+        {
+          "sign": "-",
+          "text": "- note 5: something that was written down once and is not needed any more"
+        },
+        {
+          "sign": "-",
+          "text": "- note 6: something that was written down once and is not needed any more"
+        },
+        {
+          "sign": "-",
+          "text": "- note 7: something that was written down once and is not needed any more"
+        },
+        {
+          "sign": "-",
+          "text": "- note 8: something that was written down once and is not needed any more"
+        },
+        {
+          "sign": "-",
+          "text": "- note 9: something that was written down once and is not needed any more"
+        },
+        {
+          "sign": "-",
+          "text": "- note 10: something that was written down once and is not needed any more"
+        },
+        {
+          "sign": "-",
+          "text": "- note 11: something that was written down once and is not needed any more"
+        }
+      ],
+      "truncated": false,
+      "note": null
+    },
+    "package.json": {
+      "rows": [
+        {
+          "sign": "@",
+          "text": "@@ -12,5 +12,5 @@"
+        },
+        {
+          "sign": " ",
+          "text": "    \"test\": \"vitest run\","
+        },
+        {
+          "sign": " ",
+          "text": "    \"typecheck\": \"tsc --noEmit\","
+        },
+        {
+          "sign": "-",
+          "text": "    \"design\": \"node design/generate.ts\","
+        },
+        {
+          "sign": "+",
+          "text": "    \"design\": \"node design/generate.ts --write\","
+        },
+        {
+          "sign": " ",
+          "text": "    \"design:check\": \"node design/generate.ts --check\","
+        },
+        {
+          "sign": " ",
+          "text": "  },"
+        }
+      ],
+      "truncated": false,
+      "note": null
+    },
+    "release.sh": {
+      "rows": [
+        {
+          "sign": "@",
+          "text": "@@ -0,0 +1,28 @@"
+        },
+        {
+          "sign": "+",
+          "text": "#!/bin/sh"
+        },
+        {
+          "sign": "+",
+          "text": "set -eu"
+        },
+        {
+          "sign": "+",
+          "text": ""
+        },
+        {
+          "sign": "+",
+          "text": "# Builds and signs the release."
+        },
+        {
+          "sign": "+",
+          "text": "version=\"${1:?version}\""
+        },
+        {
+          "sign": "+",
+          "text": ""
+        },
+        {
+          "sign": "+",
+          "text": "echo \"building $version\""
+        },
+        {
+          "sign": "+",
+          "text": "pnpm install --frozen-lockfile"
+        },
+        {
+          "sign": "+",
+          "text": "pnpm build"
+        },
+        {
+          "sign": "+",
+          "text": ""
+        },
+        {
+          "sign": "+",
+          "text": "for target in arm64 x86_64; do"
+        },
+        {
+          "sign": "+",
+          "text": "  echo \"packaging $target\""
+        },
+        {
+          "sign": "+",
+          "text": "  ./package.sh \"$target\" \"$version\""
+        },
+        {
+          "sign": "+",
+          "text": "done"
+        },
+        {
+          "sign": "+",
+          "text": ""
+        }
+      ],
+      "truncated": false,
+      "note": null
+    },
+    "src/sessions/explorer.ts": {
+      "rows": [
+        {
+          "sign": "@",
+          "text": "@@ -0,0 +1,6 @@"
+        },
+        {
+          "sign": "+",
+          "text": "import { createHash } from 'node:crypto';"
+        },
+        {
+          "sign": "+",
+          "text": ""
+        },
+        {
+          "sign": "+",
+          "text": "// What the file explorer reads of a session's folder."
+        },
+        {
+          "sign": "+",
+          "text": "export const MAX_ENTRIES = 2000;"
+        },
+        {
+          "sign": "+",
+          "text": "export const MAX_TEXT_BYTES = 1024 * 1024;"
+        }
+      ],
+      "truncated": false,
+      "note": null
+    },
+    "src/sessions/server.ts": {
+      "rows": [
+        {
+          "sign": "@",
+          "text": "@@ -170,6 +170,8 @@"
+        },
+        {
+          "sign": " ",
+          "text": "  z.strictObject({ id, cmd: z.literal('sessionRoot'), sessionId }),"
+        },
+        {
+          "sign": "+",
+          "text": "  z.strictObject({ id, cmd: z.literal('sessionDiff'), sessionId, path: relativePath }),"
+        },
+        {
+          "sign": "+",
+          "text": "  z.strictObject({ id, cmd: z.literal('sessionFile'), sessionId, path: relativePath }),"
+        },
+        {
+          "sign": " ",
+          "text": "  usageRequest,"
+        },
+        {
+          "sign": " ",
+          "text": "  usageOverrideRequest,"
+        },
+        {
+          "sign": "@",
+          "text": "@@ -300,4 +302,4 @@"
+        },
+        {
+          "sign": "-",
+          "text": "  sessionRoot(args: Args<'sessionRoot'>): Promise<unknown>;"
+        },
+        {
+          "sign": "+",
+          "text": "  sessionRoot(args: Args<'sessionRoot'>): Promise<unknown>; // the folder"
+        },
+        {
+          "sign": " ",
+          "text": "  sessionFolder(args: Args<'sessionFolder'>): Promise<unknown>;"
+        }
+      ],
+      "truncated": false,
+      "note": null
+    },
+    "a-very-long-file-name-that-does-not-fit-in-the-panel-at-its-width.test.ts": {
+      "rows": [
+        {
+          "sign": "@",
+          "text": "@@ -0,0 +1,3 @@"
+        },
+        {
+          "sign": "+",
+          "text": "import { expect, test } from 'vitest';"
+        },
+        {
+          "sign": "+",
+          "text": ""
+        },
+        {
+          "sign": "+",
+          "text": "test('it fits', () => expect(1).toBe(1));"
+        }
+      ],
+      "truncated": false,
+      "note": null
+    },
+    ".env.local": {
+      "rows": [],
+      "truncated": false,
+      "note": "secret",
+      "shown": {
+        "rows": [
+          {
+            "sign": "@",
+            "text": "@@ -1,2 +1,2 @@"
+          },
+          {
+            "sign": "-",
+            "text": "API_URL=http://localhost"
+          },
+          {
+            "sign": "+",
+            "text": "API_URL=http://localhost:4000"
+          },
+          {
+            "sign": " ",
+            "text": "PORT=3000"
+          }
+        ],
+        "truncated": false,
+        "note": null
+      }
+    },
+    ".gitignore": {
+      "rows": [],
+      "truncated": false,
+      "note": "no-changes"
+    },
+    "AGENTS.md": {
+      "rows": [],
+      "truncated": false,
+      "note": "too-big"
+    },
+    "backup.bin": {
+      "rows": [],
+      "truncated": false,
+      "note": "binary"
+    },
+    "locked.txt": {
+      "refusal": "files.diffFailed"
+    },
+    "server.log": {
+      "rows": [
+        {
+          "sign": "@",
+          "text": "@@ -0,0 +1,1000 @@"
+        },
+        {
+          "sign": "+",
+          "text": "2026-12-12T09:00:00Z checked, nothing new"
+        },
+        {
+          "sign": "+",
+          "text": "2026-12-12T09:00:01Z checked, nothing new"
+        },
+        {
+          "sign": "+",
+          "text": "2026-12-12T09:00:02Z checked, nothing new"
+        },
+        {
+          "sign": "+",
+          "text": "2026-12-12T09:00:03Z checked, nothing new"
+        },
+        {
+          "sign": "+",
+          "text": "2026-12-12T09:00:04Z checked, nothing new"
+        },
+        {
+          "sign": "+",
+          "text": "2026-12-12T09:00:05Z checked, nothing new"
+        },
+        {
+          "sign": "+",
+          "text": "2026-12-12T09:00:06Z checked, nothing new"
+        },
+        {
+          "sign": "+",
+          "text": "2026-12-12T09:00:07Z checked, nothing new"
+        },
+        {
+          "sign": "+",
+          "text": "2026-12-12T09:00:08Z checked, nothing new"
+        },
+        {
+          "sign": "+",
+          "text": "2026-12-12T09:00:09Z checked, nothing new"
+        },
+        {
+          "sign": "+",
+          "text": "2026-12-12T09:00:10Z checked, nothing new"
+        },
+        {
+          "sign": "+",
+          "text": "2026-12-12T09:00:11Z checked, nothing new"
+        },
+        {
+          "sign": "+",
+          "text": "2026-12-12T09:00:12Z checked, nothing new"
+        },
+        {
+          "sign": "+",
+          "text": "2026-12-12T09:00:13Z checked, nothing new"
+        },
+        {
+          "sign": "+",
+          "text": "2026-12-12T09:00:14Z checked, nothing new"
+        },
+        {
+          "sign": "+",
+          "text": "2026-12-12T09:00:15Z checked, nothing new"
+        },
+        {
+          "sign": "+",
+          "text": "2026-12-12T09:00:16Z checked, nothing new"
+        },
+        {
+          "sign": "+",
+          "text": "2026-12-12T09:00:17Z checked, nothing new"
+        },
+        {
+          "sign": "+",
+          "text": "2026-12-12T09:00:18Z checked, nothing new"
+        },
+        {
+          "sign": "+",
+          "text": "2026-12-12T09:00:19Z checked, nothing new"
+        },
+        {
+          "sign": "+",
+          "text": "2026-12-12T09:00:20Z checked, nothing new"
+        },
+        {
+          "sign": "+",
+          "text": "2026-12-12T09:00:21Z checked, nothing new"
+        },
+        {
+          "sign": "+",
+          "text": "2026-12-12T09:00:22Z checked, nothing new"
+        }
+      ],
+      "truncated": true,
+      "note": null
+    },
+    "slow.txt": {
+      "silent": true
+    }
   }
 }

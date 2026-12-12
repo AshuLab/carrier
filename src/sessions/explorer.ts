@@ -17,7 +17,7 @@ export const MAX_TEXT_BYTES = 1024 * 1024;
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 
 // by name, without regard to case as a Mac's disk matches it (`u`: the letters that fold to ASCII too; `s`: a name may hold a line break and `.` must cross it)
-const SECRET = /^(\.env(\..*)?|\.netrc|id_(rsa|dsa|ecdsa|ed25519)|.*\.(pem|key|p12|pfx|keystore|jks))$/isu;
+export const SECRET = /^(\.env(\..*)?|\.netrc|id_(rsa|dsa|ecdsa|ed25519)|.*\.(pem|key|p12|pfx|keystore|jks))$/isu;
 const APP = /\.(app|pkg|mpkg|dmg|iso|msi|exe|deb|rpm|apk|ipa|appimage)$/iu;
 const IMAGE = /\.(png|jpe?g|gif|webp|heic|tiff?|bmp|ico|avif)$/iu;
 
@@ -52,7 +52,7 @@ const resolved = async (path: string) => {
   }
 };
 
-const segmentsOf = (path: string) => path.split('/').filter((segment) => segment !== '' && segment !== '.');
+export const segmentsOf = (path: string) => path.split('/').filter((segment) => segment !== '' && segment !== '.');
 
 /** The segments of `target` below `root` (both resolved), or null when it is not inside it. */
 function below(root: string, target: string): string[] | null {

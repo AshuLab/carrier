@@ -63,7 +63,7 @@ public struct ResumeDescriptor: Codable, Equatable {
 }
 
 public struct ExecEvent: Codable, Equatable {
-    public struct DiffLine: Codable, Equatable {
+    public struct DiffLine: Codable, Equatable, Sendable {
         public var sign: String
         public var text: String
     }

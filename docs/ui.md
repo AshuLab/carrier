@@ -348,7 +348,7 @@ Use for: a refused send, or a failed turn in an agent's transcript, as a `Notice
 Kind: Feedback · File: `macos/Sources/CarrierUI/Feedback/EmptyStateView.swift` · Web: `<EmptyState>`
 Takes: `icon`, `title`, `line`, `action` (title and closure), `other` (a second way out, beside the action or under it when the two do not fit), `actionIcon`, `actionStyle` (secondary or accent glass), `compact` (a smaller tile and less room, sized by its content: for a card of a list), `tint` (the symbol's colour; red for a problem).
 States: empty; with two ways out; with an action; with an accent glass action and icon; compact; compact in red.
-Use for: nothing to show: icon, title and a line, centred, and a file the explorer does not draw (a probable secret, an app, a binary, too large, empty, gone or leading out), with Show anyway or Open with the system's app and Show in Finder as its two ways out. Not for: a list that is loading (that is `LoadingStateView`).
+Use for: nothing to show: icon, title and a line, centred, and a file the explorer does not draw (a probable secret, an app, a binary, too large, empty, gone or leading out), with Show anyway or Open with the system's app and Show in Finder as its two ways out. The same for the Changes tab of a file whose diff there is nothing to draw of (no changes, a binary, too big, or a probable secret withheld, with Show anyway). Not for: a list that is loading (that is `LoadingStateView`).
 
 ### SkeletonRow
 Kind: Feedback · File: `macos/Sources/CarrierUI/Feedback/SkeletonRow.swift` · Web: none (`SkeletonBar` is its bar)
@@ -433,6 +433,12 @@ Kind: Rows · File: `macos/Sources/CarrierUI/Rows/CodeView.swift` · Web: `<Code
 Takes: `lines` (`CodeLine`: its number, its tokens and its width, from `codeLines`), `monospace` (the monospace settings: font, line height, wrap), `focus` (a `LineFocus`: the line a link of the conversation asked for, with a count that moves each time one asks).
 States: normal (numbers, the app's code colours, a line that wraps); a long line (scrolls sideways when the settings say not to wrap; a line over 2,000 characters goes on in rows with no number); at a line (`focus`: the line is scrolled to the middle and drawn on a fill of the accent, as are the rows a long line goes on in; a line the text does not have draws and scrolls nothing).
 Use for: the text of a file beside its tree, a row at a time so only what is on screen is laid out; the numbers are not read by VoiceOver and a selection stays within its line. Not for: a block of an agent's message (that is `CodeBlockView`) or a line of output (that is `MonoLines`).
+
+### FileDiffView
+Kind: Rows · File: `macos/Sources/CarrierUI/Rows/FileDiffView.swift` · Web: `<FileDiffView>`
+Takes: `rows` (`DiffRow`: its sign and text, from `cardDiff`), `style` (`DiffStyle`: unified or split), `monospace` (the monospace settings: font, line height, wrap).
+States: normal (unified: removed lines in the failed colour and added ones in the done colour, each over a quiet tint of it, and a quiet row with each hunk's range); split (removed on the left and added on the right, paired in order, a hunk across both); long (a line that scrolls sideways when the settings say not to wrap).
+Use for: the diff of one file beside its tree, a row at a time so only what is on screen is laid out; the sign is a column of its own, so a selection copies only the text and stays within its line. A change is said to VoiceOver by its word ("added", "deleted") and not by the colour alone. Not for: an edit's lines in the conversation's console (that is `DiffView`) or the files of an epic with their counts (a changed-files row).
 
 ### FileTree
 Kind: Rows · File: `macos/Sources/CarrierUI/Rows/FileTree.swift` · Web: `<FileTree>` (`role="tree"`)
@@ -612,7 +618,7 @@ Use for: the rows of a subsection that most people never touch, folded at its en
 Kind: Layout · File: `macos/Sources/CarrierUI/Layout/UnderlineTabs.swift` · Web: `<Tabs>`
 Takes: `items` (id, title, icon, count, count colour), `selection`, `fill`.
 States: normal; with icons and counts; filling the width.
-Use for: a row of tabs with no box and a line under the chosen one. Not for: a few choices that exclude each other (that is `SegmentedChoice`).
+Use for: a row of tabs with no box and a line under the chosen one. The explorer's preview has two for a changed file, File and Changes. Not for: a few choices that exclude each other (that is `SegmentedChoice`).
 
 ### QuotaBar
 Kind: Meters · File: `macos/Sources/CarrierUI/Meters/QuotaBar.swift` · Web: `<QuotaBar>`

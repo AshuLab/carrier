@@ -738,3 +738,8 @@ struct TerminalCoreTests {
         #expect(registry.adjacentPaneId(offset: 1, inTab: t1.id) == p3)
     }
 }
+
+@Test func aSessionOfAnotherHostHasNoTerminalAndSaysWhy() {
+    #expect(sessionTerminalAvailable(host: ServerChoice.thisMacID) == .available)
+    #expect(sessionTerminalAvailable(host: "2F4C1A9E-0000-4000-8000-000000000001", bundle: english.bundle, locale: english.locale) == .unavailable(reason: "The terminal is on This Mac only"))
+}

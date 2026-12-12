@@ -280,7 +280,15 @@ private struct FeedActionsKey: EnvironmentKey { static let defaultValue = FeedAc
 /// The folder the open session works from, so a file the agent names with a relative path can be found and be a link.
 private struct WorkingFolderKey: EnvironmentKey { static let defaultValue: String? = nil }
 
+/// The host the open session lives on: its files are on that host, so only a session of This Mac has links to files.
+private struct WorkingHostKey: EnvironmentKey { static let defaultValue = ServerChoice.thisMacID }
+
 extension EnvironmentValues {
+    var workingHost: String {
+        get { self[WorkingHostKey.self] }
+        set { self[WorkingHostKey.self] = newValue }
+    }
+
     var workingFolder: String? {
         get { self[WorkingFolderKey.self] }
         set { self[WorkingFolderKey.self] = newValue }

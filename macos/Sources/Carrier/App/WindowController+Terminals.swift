@@ -23,7 +23,7 @@ extension WindowController {
         guard window?.isVisible == true, onboardingShows == false else { return nil }
         switch model.shell.selection {
         case .session(let key):
-            guard let session = model.sessions.rows.first(where: { $0.key == key }) else { return nil }
+            guard let session = model.sessions.rows.first(where: { $0.key == key }), sessionTerminalAvailable(host: session.host) == .available else { return nil }
             let owner = TerminalOwner.session(session.key)
             return (
                 isOpen: model.shell.isTerminalDrawerOpen(for: owner),

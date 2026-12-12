@@ -30787,6 +30787,23 @@
         }
       }
     },
+    "epicsToolbarTerminalThisMacOnly": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The terminal is on This Mac only"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La terminal solo está en esta Mac"
+          }
+        }
+      }
+    },
     "epicsTryAgain": {
       "extractionState": "manual",
       "localizations": {

@@ -54,9 +54,11 @@ extension PanelView {
                 }
             }
             .animation(reduceMotion ? nil : .smooth(duration: 0.25), value: SessionHeaderCluster.shows(shell, subagent: shell.subagentHeader))
-            ToolbarGlassIconButton(icon: .squareTerminal, active: drawerOpen, tall: true, name: drawerOpen ? Copy.epicsToolbarHideTerminal() : Copy.epicsToolbarOpenTerminal(path: abbreviatedTerminalPath(session.folder))) {
+            let terminal = sessionTerminalAvailable(host: session.host)
+            ToolbarGlassIconButton(icon: .squareTerminal, active: drawerOpen, tall: true, name: terminalButtonName(terminal, drawerOpen: drawerOpen, folder: session.folder)) {
                 toggleSessionTerminal(for: session)
             }
+            .disabled(terminal != .available)
             .glassSurface(in: .capsule)
         }
         if shell.selection == .usage {
@@ -77,6 +79,12 @@ extension PanelView {
             ToolbarPillButton(title: Copy.epicsToolbarStop(), icon: .stopFilled, iconTint: .red) { MenuControls.shared.stopCarrier() }
                 .help(Copy.epicsToolbarStopCarrier())
         }
+    }
+
+    /// What the terminal button says: why it is off, or what it hides or opens.
+    private func terminalButtonName(_ terminal: SessionTerminal, drawerOpen: Bool, folder: String) -> String {
+        if case .unavailable(let reason) = terminal { return reason }
+        return drawerOpen ? Copy.epicsToolbarHideTerminal() : Copy.epicsToolbarOpenTerminal(path: abbreviatedTerminalPath(folder))
     }
 
     /// The sidebar's button: over the sidebar's top row or the detail's header, right after the window's buttons, in the same place with the sidebar shown or hidden

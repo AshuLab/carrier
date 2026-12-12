@@ -37,3 +37,9 @@ import Testing
     #expect(fileClick(script, command: true) == .reveal && fileClick(tool, command: true) == .reveal && fileClick(command, command: true) == .reveal)
     #expect(fileClick(bundle, command: true) == .reveal)
 }
+
+@Test func aFileOfASessionOfAnotherHostIsNeverLookedForOnThisMacsDisk() {
+    #expect(resolvedFile("/tmp/x", in: "/work", host: "2F4C1A9E-0000-4000-8000-000000000001", exists: { _ in true }) == nil)
+    #expect(resolvedFile("~/notes.md", in: nil, host: "2F4C1A9E-0000-4000-8000-000000000001", exists: { _ in true }) == nil)
+    #expect(resolvedFile("/tmp/x", in: "/work", host: ServerChoice.thisMacID, exists: { _ in true }) != nil)
+}

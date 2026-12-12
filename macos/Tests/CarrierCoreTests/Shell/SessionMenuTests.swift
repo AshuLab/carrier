@@ -159,3 +159,9 @@ private func process(_ id: String, _ description: String) -> BackgroundTask { Ba
     #expect(processesStopped(running).isEmpty)
     #expect(sessionMenu(row("a"), bundle: english.bundle, locale: english.locale).flatMap { $0 }.first { $0.title == "Archive" }?.disabledReason == nil)
 }
+
+@Test func aSessionOfAnotherHostHasNoOpenInTerminalBecauseItsFolderIsNotOnThisMac() {
+    var remote = row("a")
+    remote.host = "2F4C1A9E-0000-4000-8000-000000000001"
+    #expect(titles(sessionMenu(remote, bundle: english.bundle, locale: english.locale)) == [["Pin", "Snooze", "Send to sleep"], ["Rename…", "Regenerate title"], ["Copy"], ["Archive", "Delete…"]])
+}

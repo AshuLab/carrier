@@ -5056,6 +5056,10 @@ public enum Copy {
         String(localized: "epicsToolbarOpenTerminal \(path)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func epicsToolbarTerminalThisMacOnly(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "epicsToolbarTerminalThisMacOnly", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func epicsToolbarCheckUsageHelp(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "epicsToolbarCheckUsageHelp", bundle: bundle ?? carrierResources, locale: locale)
     }

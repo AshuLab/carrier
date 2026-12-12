@@ -95,6 +95,7 @@ struct ConversationView: View {
             }
             .environment(\.feedActions, FeedActions(model: model, opens: { forked(SessionKey(host: model.key.host, id: $0)) }))
             .environment(\.workingFolder, model.folder)
+            .environment(\.workingHost, model.key.host)
             .onChange(of: subagents, initial: true) { before, stack in
                 model.show(subagent: stack.last)
                 if stack.isEmpty == false {

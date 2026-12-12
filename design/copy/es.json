@@ -1554,6 +1554,7 @@
   "epicsToolbarStopSubagentHelp": "Detén este subagente; el agente principal sigue",
   "epicsToolbarHideTerminal": "Ocultar la terminal",
   "epicsToolbarOpenTerminal": "Abrir la terminal en {path}",
+  "epicsToolbarTerminalThisMacOnly": "La terminal solo está en esta Mac",
   "epicsToolbarCheckUsageHelp": "Vuelve a preguntar a cada proveedor, sin esperar el minuto que el servicio de sesiones guarda su respuesta",
   "epicsToolbarCheckNow": "Comprobar ahora",
   "epicsToolbarChecking": "Comprobando GitHub…",

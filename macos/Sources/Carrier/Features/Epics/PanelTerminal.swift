@@ -45,6 +45,7 @@ extension PanelView {
     }
 
     func toggleSessionTerminal(for session: SessionRow) {
+        guard sessionTerminalAvailable(host: session.host) == .available else { return }
         let owner = TerminalOwner.session(session.key)
         if model.shell.isTerminalDrawerOpen(for: owner) == false,
            terminalStore.tabs(for: owner).isEmpty {

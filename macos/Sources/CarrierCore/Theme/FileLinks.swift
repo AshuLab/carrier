@@ -2,8 +2,10 @@ import Foundation
 import UniformTypeIdentifiers
 
 /// Where a path an agent wrote is on this Mac: absolute, under `~`, or relative to the folder the session works from. Nil when there is no
-/// such file or folder, so a name that only looks like one (a file the agent has not made, one of another machine) is no link.
-public func resolvedFile(_ path: String, in folder: String?, home: String = NSHomeDirectory(), exists: (String) -> Bool = { FileManager.default.fileExists(atPath: $0) }) -> URL? {
+/// such file or folder (or the session is of another host), so a name that only looks like one (a file the agent has not made, one of another machine) is no link.
+public func resolvedFile(_ path: String, in folder: String?, host: String = ServerChoice.thisMacID, home: String = NSHomeDirectory(), exists: (String) -> Bool = { FileManager.default.fileExists(atPath: $0) }) -> URL? {
+    // a path of another host is not on this Mac's disk, whatever is there
+    guard host == ServerChoice.thisMacID else { return nil }
     var text = path
     // `file.swift:42` is the file
     if let colon = text.firstIndex(of: ":"), text[text.index(after: colon)...].allSatisfy({ $0.isNumber || $0 == ":" || $0 == "-" }) { text = String(text[..<colon]) }

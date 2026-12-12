@@ -1554,6 +1554,7 @@
   "epicsToolbarStopSubagentHelp": "Stop this subagent; the main agent goes on",
   "epicsToolbarHideTerminal": "Hide terminal",
   "epicsToolbarOpenTerminal": "Open terminal in {path}",
+  "epicsToolbarTerminalThisMacOnly": "The terminal is on This Mac only",
   "epicsToolbarCheckUsageHelp": "Asks every provider again, skipping the minute the sessions service keeps its answer",
   "epicsToolbarCheckNow": "Check now",
   "epicsToolbarChecking": "Checking GitHub…",

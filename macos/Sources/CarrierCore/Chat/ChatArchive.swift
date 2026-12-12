@@ -282,10 +282,11 @@ public func sessionMenu(
         open.append(SessionMenuItem(newSessionTitle(row, bundle: bundle, locale: locale), row.branch == nil ? "plus" : "arrow.triangle.branch", .newSession(base: row.base, branch: row.branch)))
     }
     if context.projectKnown { open.append(SessionMenuItem(Copy.sessionMenuProjectSettings(bundle: bundle, locale: locale), "gearshape", .openProject(base: row.base))) }
-    open += [
-        SessionMenuItem(Copy.sessionMenuOpenInTerminal(bundle: bundle, locale: locale), "terminal", .openInTerminal(path: row.folder)),
-        SessionMenuItem(Copy.sessionMenuCopy(bundle: bundle, locale: locale), "doc.on.doc", nil, children: copies),
-    ]
+    // the folder is a path on the row's host: Terminal opens it on this Mac only
+    if row.host == ServerChoice.thisMacID {
+        open.append(SessionMenuItem(Copy.sessionMenuOpenInTerminal(bundle: bundle, locale: locale), "terminal", .openInTerminal(path: row.folder)))
+    }
+    open.append(SessionMenuItem(Copy.sessionMenuCopy(bundle: bundle, locale: locale), "doc.on.doc", nil, children: copies))
     if canFilter {
         open.append(SessionMenuItem(Copy.sessionMenuFilterBy(workspace: row.workspace, bundle: bundle, locale: locale), "line.3.horizontal.decrease", .filterWorkspace(row.workspace)))
     }

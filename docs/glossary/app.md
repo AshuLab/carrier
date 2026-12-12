@@ -105,3 +105,21 @@ _Avoid_: profile type, account type.
 Skipping and finishing both mean the person has seen it, so it does not open by itself again; an install that was used before it existed is marked as seen without showing it.
 See [onboarding](../macos/onboarding.md) and [0083](../adr/app/0083-the-first-run-is-a-full-window-onboarding-that-marks-itself-done-on-skip.md).
 _Avoid_: setup wizard (nothing is installed or required), welcome screen (that is its first step), tour.
+
+**File explorer** - The read-only panel to the right of a session's conversation that shows the folder the session works in: a tree, a preview of the open file, a Changes tab with its diff and a quick open. It opens from the Files button, which sits with the Terminal button, or from a file link, and it is drawn from what the session's host answers, so it works for a session of any host ([0091](../adr/app/0091-the-explorer-shows-only-the-sessions-folder-and-only-reads-it.md), [0093](../adr/app/0093-the-explorer-reads-through-read-only-requests-of-the-sessions-service-that-name-a-session-and-never-a-path-of-this-mac.md)).
+_Avoid_: file browser, Files view, Files panel (the Files changed tab is the epic's, a different thing).
+
+**Session root** - The folder the explorer reaches: the session's workspace, or its session worktree, on the host that owns the session. A path is inside the session or outside it, and only what is inside opens in the explorer.
+_Avoid_: project folder, base folder (that is the workspace's own folder as opposed to a worktree made from it), working directory.
+
+**File link** - A file or folder the agent writes in its text, drawn as a link when the host says it is there. A click opens it in the explorer if it is inside the session root; outside it, on This Mac, it shows it in Finder, and on another host it is no link. On This Mac, ⌥-click shows it in Finder and ⌘-click opens it with the system's app when it cannot run.
+_Avoid_: file reference, path link.
+
+**Changed file** - In the explorer, a file that differs from the state of the session root when the session began, read from git; it is marked in the tree, counted and given a diff, and it never says who changed it ([0092](../adr/app/0092-the-explorer-marks-what-changed-since-the-session-began-from-git-and-never-says-who-changed-it.md)). A folder with no git has none.
+_Avoid_: modified file, dirty file, edited file, touched file.
+
+**Generated folder** - A folder a program makes (dependencies, build output, caches) that the explorer does not show: one whose name is on the list of generated ones and that git ignores, or, in a folder with no git, whose name is on the list. A link into one opens the file anyway, and the Show generated switch turns the filter off.
+_Avoid_: ignored folder (an ignored file such as `.env.local` is shown), build folder.
+
+**Withheld file** - A file the explorer lists but does not draw, with the reason and what can be done: a probable secret that asks for a click, an app or an installer which is shown in Finder only, a binary, an image over the size the preview takes, a symlink that leads out of the session root, or an empty one. A script is drawn and never opened from the explorer.
+_Avoid_: blocked file, unsupported file, hidden file.

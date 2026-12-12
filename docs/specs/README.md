@@ -68,6 +68,7 @@ Specs of one area that build on each other are listed oldest first.
 ## macOS app: sessions
 
 - [sessions-in-the-app](sessions-in-the-app.md): holding a session with an agent from the app. Implemented (v0.1.0).
+- [file-explorer](file-explorer.md): a read-only explorer beside the conversation, to read what the agent names and what it changed without Finder. Spec.
 
 ## macOS app: settings
 

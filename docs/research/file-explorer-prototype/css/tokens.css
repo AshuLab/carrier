@@ -1,0 +1,46 @@
+/* ============================================================================
+   TOKENS. Mismos nombres y valores que design/tokens.json de la app (Tokens.Radius, Tokens.Space,
+   Tokens.Syntax, Tokens.Console) y que las Preferences (tamaño de texto, monoespaciada, densidad).
+   Ninguna regla de ui.css / files.css escribe un número suelto: todo sale de acá.
+   ========================================================================== */
+:root {
+  /* Tokens.Radius */
+  --r-hair:2px; --r-tiny:3px; --r-small:6px; --r-control:8px; --r-tile:10px; --r-card:12px; --r-roomy:14px; --r-panel:16px; --r-sheet:18px;
+  /* Tokens.Space (el nombre del paso es su valor) */
+  --s1:1px; --s2:2px; --s3:3px; --s4:4px; --s5:5px; --s6:6px; --s8:8px; --s10:10px; --s12:12px; --s14:14px; --s16:16px; --s18:18px; --s20:20px; --s24:24px; --s32:32px; --s40:40px;
+  --gap:var(--s8); --radius:var(--r-card);
+
+  /* Preferencias de lectura (Settings › Appearance). Cada una tiene su control en el prototipo. */
+  --ts:1;                 /* tamaño de texto: 0.90 a 1.30 */
+  --mono-size:12;         /* MonospaceSettings.size, 9...20 */
+  --mono-lh:1.45;         /* tight 1.2 · normal 1.45 · loose 1.7 */
+  --row-pad:4px;          /* Density.rowPadding: compact 4 · comfortable 7 */
+
+  /* Escala tipográfica: la base × el tamaño de texto del usuario (.scaledFont) */
+  --fs-label:calc(10px * var(--ts));    /* etiquetas en mayúsculas y pills */
+  --fs-detail:calc(11px * var(--ts));   /* detalle, meta, rutas */
+  --fs-body:calc(12px * var(--ts));     /* controles, filas, pestañas */
+  --fs-base:calc(13px * var(--ts));     /* texto corrido y títulos de fila */
+  --fs-title:calc(15px * var(--ts));    /* títulos de estados vacíos */
+  --fs-mono:calc(var(--mono-size) * 1px * var(--ts));
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,monospace;
+
+  /* Alturas (UI/Buttons, WindowHeader, Density) */
+  --h-icon:24px; --h-icon-large:30px; --h-capsule:24px; --h-pill:28px; --h-glass:36px; --h-header:52px;
+  --row-line:calc(16px * var(--ts)); --row-h:calc(var(--row-line) + 2 * var(--row-pad));
+  --indent:14px;          /* sangría del árbol por nivel */
+
+  --accent:#3b82f6; --thought:#c9a1ff; --ok:#34c759; --warn:#ff9f0a; --bad:#ff453a;
+  --ease:.12s;
+}
+/* Tokens.Syntax (par claro/oscuro) y Tokens.Console */
+.light { --win:#e9e7ea; --card:#f7f6f8; --card-border:rgba(0,0,0,.07); --text:#1d1d1f; --text2:rgba(0,0,0,.62); --text3:rgba(0,0,0,.50); --fill:rgba(0,0,0,.05); --fill2:rgba(0,0,0,.09); --line:rgba(0,0,0,.08); --hit:rgba(59,130,246,.16); --code:#fbfafc;
+  --syn-keyword:#8250df; --syn-string:#1a7f37; --syn-number:#b35900; --syn-comment:#6e7781; --syn-function:#0969da; --syn-type:#9a6700; }
+.dark { --win:#1b1b1d; --card:#242427; --card-border:rgba(255,255,255,.07); --text:#f2f2f4; --text2:rgba(255,255,255,.66); --text3:rgba(255,255,255,.52); --fill:rgba(255,255,255,.06); --fill2:rgba(255,255,255,.11); --line:rgba(255,255,255,.08); --hit:rgba(59,130,246,.28); --code:#1d1d20;
+  --syn-keyword:#c792ea; --syn-string:#a8e08a; --syn-number:#f2a65a; --syn-comment:#8a83a8; --syn-function:#7cc4ff; --syn-type:#ffd479; }
+:root { --console-text:#d6d6db; --console-added:#7de887; --console-removed:#ff7a73; --console-bg:#0d0d10; }
+
+/* Vidrio: un solo interruptor (como en carrier-layout-proto) */
+.window, .stage { --g-blur:blur(22px) saturate(1.5); --g-mix:64%; --g-edge:inset 0 1px 0 rgba(255,255,255,.62); --g-shadow:0 1px 2px rgba(0,0,0,.05),0 8px 24px rgba(0,0,0,.07); }
+.window.dark, .stage.dark { --g-edge:inset 0 1px 0 rgba(255,255,255,.09); }

@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>Carrier · explorador de archivos (prototipo v3 · sistema de componentes)</title>
+<link rel="stylesheet" href="css/tokens.css"><link rel="stylesheet" href="css/ui.css"><link rel="stylesheet" href="css/files.css"><link rel="stylesheet" href="css/app.css">
+</head><body>
+<div class="controls">
+  <div class="g"><em>Vista</em><div class="seg" id="sV"><button data-v="proto" class="on">Prototipo</button><button data-v="catalog">Catálogo de piezas</button></div></div>
+  <div class="g"><em>Esquema</em><div class="seg" id="sS"><button data-v="light" class="on">Claro</button><button data-v="dark">Oscuro</button></div></div>
+  <div class="g"><em>Superficie</em><div class="seg" id="sF"><button data-v="cards" class="on">Con cards</button><button data-v="nocard">Sin cards</button></div></div>
+  <div class="g"><em>Anotaciones</em><div class="seg" id="sN"><button data-v="on" class="on">Con números</button><button data-v="off">Sin números</button></div></div>
+  <div class="g"><em>Sidebar</em><div class="seg" id="sB"><button data-v="on" class="on">Visible</button><button data-v="off">Oculto</button></div></div>
+  <div class="g" id="gW"><em>Ancho del panel</em><div class="seg" id="sW"><button data-v="40%">40%</button><button data-v="52%" class="on">52%</button><button data-v="70%">70%</button></div></div>
+  <div class="sep"></div>
+  <div class="g"><em>Iconos de archivo</em><div class="seg" id="sI"><button data-v="material" class="on">Material</button><button data-v="catppuccin">Catppuccin</button><button data-v="symbols">Symbols</button><button data-v="charmed">Charmed</button></div></div>
+  <div class="g"><em>Tamaño de texto</em><input type="range" id="rTs" min="90" max="130" step="5" value="100"><output id="oTs">100 %</output></div>
+  <div class="g"><em>Monoespaciada</em><input type="range" id="rMono" min="10" max="16" step="1" value="12"><output id="oMono">12</output></div>
+  <div class="g"><em>Interlineado</em><div class="seg" id="sL"><button data-v="tight">Justo</button><button data-v="normal" class="on">Normal</button><button data-v="loose">Amplio</button></div></div>
+  <div class="g"><em>Densidad</em><div class="seg" id="sD"><button data-v="compact" class="on">Compacta</button><button data-v="comfortable">Cómoda</button></div></div>
+  <div class="g"><em>Carpetas compactas</em><div class="seg" id="sK"><button data-v="on" class="on">Sí</button><button data-v="off">No</button></div></div>
+  <div class="sep"></div>
+  <div class="g"><em>Casos</em><div class="seg cases" id="sC"><button data-v="code">Código</button><button data-v="diff">Cambios</button><button data-v="md">Markdown</button><button data-v="img">Imagen</button><button data-v="dir">Carpeta</button><button data-v="stale">Claude editó</button><button data-v="manual">Editaste vos</button><button data-v="dmg">Instalador</button><button data-v="sh">Script</button><button data-v="secret">Secreto</button><button data-v="binary">Video</button><button data-v="large">Muy grande</button><button data-v="empty">Vacío</button></div></div>
+</div>
+
+<div class="window light" id="win"></div>
+<div class="legend" id="legend"></div>
+<div id="catalog"></div>
+<div class="hint">Prototipo descartable · /tmp/carrier-file-explorer-proto/v3/index.html · probá: links azules del chat, ⌘P, flechas en el árbol, click derecho, ⌘F</div>
+
+<div class="notes">
+  <h3>Cómo está armado (y qué mirar)</h3>
+  <ol>
+    <li><b>Capas.</b> <code>core/</code> lógica sin vista · <code>ui/</code> piezas generales · <code>platform/</code> adaptadores · <code>features/files/</code> solo composición. Cada capa mira solo hacia abajo, igual que <code>macos/AGENTS.md</code>.</li>
+    <li><b>Piezas agnósticas.</b> Cada pieza recibe por props todo lo que necesita (textos, datos, id de acción) y no lee estado. Abrí el «Catálogo de piezas» arriba: cada una viva, en claro y oscuro, con sus props.</li>
+    <li><b>Iconos.</b> Salen de los 4 sets reales de la app (<code>fileIcon</code>). Cambiá el set arriba y mirá la tabla de mapeo del catálogo: dónde un set no cubre un archivo, cae a un símbolo por categoría.</li>
+    <li><b>Tokens.</b> Radios, espaciado, alturas y colores de sintaxis con los nombres y valores de <code>design/tokens.json</code>. Tamaño de texto, monoespaciada, interlineado y densidad son las preferencias que ya existen.</li>
+    <li><b>Legibilidad.</b> Nombres que se cortan en el medio y dejan la extensión visible · carpetas compactas · guías de sangría · cifras de ancho fijo en tamaños y números de línea · medida de lectura en Markdown · diff con números de los dos lados y signo · contraste de texto secundario subido · estados vacíos que dicen por qué y ofrecen salida · foco visible y roles ARIA (árbol, migas, pestañas, menús).</li>
+    <li><b>Qué no cambia.</b> Todo lo que ya viste en la versión anterior (panel a la derecha, anotaciones, autoría agente/persona, sin cards con vidrio) sigue igual. Las anotaciones del prototipo se pueden apagar arriba.</li>
+  </ol>
+</div>
+<script src="data/contents.js"></script>
+<script src="data/diffs.js"></script>
+<script src="data/fixtures.js"></script>
+<script src="data/icons.js"></script>
+<script src="js/core/namespace.js"></script>
+<script src="js/core/paths.js"></script>
+<script src="js/core/fileicons.js"></script>
+<script src="js/core/filetypes.js"></script>
+<script src="js/core/tree.js"></script>
+<script src="js/core/syntax.js"></script>
+<script src="js/core/markdown.js"></script>
+<script src="js/core/diff.js"></script>
+<script src="js/core/search.js"></script>
+<script src="js/platform/fakefs.js"></script>
+<script src="js/ui/glyphs.js"></script>
+<script src="js/ui/base.js"></script>
+<script src="js/ui/buttons.js"></script>
+<script src="js/ui/fields.js"></script>
+<script src="js/ui/navigation.js"></script>
+<script src="js/ui/fileicon.js"></script>
+<script src="js/ui/tree.js"></script>
+<script src="js/ui/code.js"></script>
+<script src="js/ui/feedback.js"></script>
+<script src="js/ui/overlays.js"></script>
+<script src="js/ui/layout.js"></script>
+<script src="js/features/files/model.js"></script>
+<script src="js/features/files/views.js"></script>
+<script src="js/features/chat/host.js"></script>
+<script src="js/app/main.js"></script>
+<script src="js/app/annotations.js"></script>
+<script src="js/app/catalog.js"></script>
+<script src="js/app/controls.js"></script>
+</body></html>

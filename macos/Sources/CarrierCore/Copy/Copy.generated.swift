@@ -377,7 +377,7 @@ public enum Copy {
         }
     }
 
-    public enum PieceState: Sendable { case fix; case publish; case review; case ship; case approximate; case atEnd; case bold; case byShape; case changes; case checking; case closed; case danger; case disabled; case done; case empty; case error; case failed; case finished; case flat; case folded; case high; case idle; case image; case info; case initials; case inline; case large; case loading; case long; case noBorder; case noCards; case noResults; case normal; case open; case plain; case quiet; case record; case selected; case sets; case small; case still; case symbol; case tinted; case tool; case waiting; case warning; case withActions; case withBadge; case withDetail; case withFooter; case withIcon; case withInfo; case withLeadingCell; case withLink; case withoutDetail; case working }
+    public enum PieceState: Sendable { case fix; case publish; case review; case ship; case approximate; case atEnd; case bold; case byShape; case changes; case checking; case closed; case danger; case disabled; case done; case empty; case error; case failed; case finished; case flat; case folded; case high; case idle; case image; case info; case initials; case inline; case large; case loading; case long; case noBorder; case noCards; case noResults; case normal; case open; case plain; case quiet; case record; case selected; case sets; case small; case split; case still; case symbol; case tinted; case tool; case waiting; case warning; case withActions; case withBadge; case withDetail; case withFooter; case withIcon; case withInfo; case withLeadingCell; case withLink; case withoutDetail; case working }
     public static func pieceState(which: PieceState, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         switch which {
         case .fix: return String(localized: "pieceState.fix", bundle: bundle ?? carrierResources, locale: locale)
@@ -420,6 +420,7 @@ public enum Copy {
         case .selected: return String(localized: "pieceState.selected", bundle: bundle ?? carrierResources, locale: locale)
         case .sets: return String(localized: "pieceState.sets", bundle: bundle ?? carrierResources, locale: locale)
         case .small: return String(localized: "pieceState.small", bundle: bundle ?? carrierResources, locale: locale)
+        case .split: return String(localized: "pieceState.split", bundle: bundle ?? carrierResources, locale: locale)
         case .still: return String(localized: "pieceState.still", bundle: bundle ?? carrierResources, locale: locale)
         case .symbol: return String(localized: "pieceState.symbol", bundle: bundle ?? carrierResources, locale: locale)
         case .tinted: return String(localized: "pieceState.tinted", bundle: bundle ?? carrierResources, locale: locale)

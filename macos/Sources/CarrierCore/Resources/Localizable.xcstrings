@@ -45839,6 +45839,23 @@
         }
       }
     },
+    "pieceState.split": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Side by side"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En paralelo"
+          }
+        }
+      }
+    },
     "pieceState.still": {
       "extractionState": "manual",
       "localizations": {

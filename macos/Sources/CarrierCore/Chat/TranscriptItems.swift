@@ -59,7 +59,7 @@ public enum ToolKind: Hashable {
 public let collapsedDiffRows = 30
 
 /// `hunk` is the quiet separator between fragments that are not adjacent; its text is git's `@@ -a,b +c,d @@`.
-public enum DiffSign: Equatable { case added, removed, context, hunk }
+public enum DiffSign: Equatable, Sendable { case added, removed, context, hunk }
 
 /// Diff rows as a card first shows them: `collapsedDiffRows` rows, and how many are left out. All of them once expanded.
 public func visibleDiffRows(_ rows: [DiffRow], expanded: Bool) -> (rows: [DiffRow], hidden: Int) {
@@ -67,7 +67,7 @@ public func visibleDiffRows(_ rows: [DiffRow], expanded: Bool) -> (rows: [DiffRo
     return (Array(rows.prefix(collapsedDiffRows)), rows.count - collapsedDiffRows)
 }
 
-public struct DiffRow: Equatable {
+public struct DiffRow: Equatable, Sendable {
     public var sign: DiffSign
     public var text: String
 }

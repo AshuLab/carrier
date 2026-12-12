@@ -17,6 +17,11 @@ struct PiecesGalleryRows: View {
                 GalleryState(.normal) { CodeView(lines: PiecesGalleryData.codeLines, monospace: MonospaceSettings()).frame(width: 340, height: 130) }
                 GalleryState(.long) { CodeView(lines: PiecesGalleryData.codeLinesLong, monospace: MonospaceSettings(wrapLongLines: false)).frame(width: 340, height: 140) }
             }
+            GalleryEntry("FileDiffView") {
+                GalleryState(.normal) { FileDiffView(rows: PiecesGalleryData.diffRows, style: .unified, monospace: MonospaceSettings()).frame(width: 340, height: 160) }
+                GalleryState(.split) { FileDiffView(rows: PiecesGalleryData.diffRows, style: .split, monospace: MonospaceSettings()).frame(width: 420, height: 160) }
+                GalleryState(.long) { FileDiffView(rows: PiecesGalleryData.diffRows, style: .unified, monospace: MonospaceSettings(wrapLongLines: false)).frame(width: 340, height: 160) }
+            }
             GalleryEntry("FileTree") {
                 GalleryState(.normal) { tree(PiecesGalleryData.fileTree) }
                 GalleryState(.selected) { tree(PiecesGalleryData.fileTree, selected: "src/index.ts") }

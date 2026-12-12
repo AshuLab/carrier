@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, truncateSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, truncateSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
@@ -22,7 +22,7 @@ beforeEach(() => {
   vi.stubEnv('CARRIER_HOME', join(dir, 'home'));
 });
 afterEach(() => {
-  rmSync(dir, { recursive: true, force: true });
+  rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
   vi.unstubAllEnvs();
 });
 
@@ -218,4 +218,24 @@ test('a folder under a repository diffs what is under it, by its own paths', asy
   expect(text((await s.diff('a')).rows)).toEqual(['@@ -1 +1 @@', '-one', '+two']);
   // above the session's folder is not under it
   await expect(s.diff('../outside')).rejects.toMatchObject({ code: 'files.climbs' });
+});
+
+test('the app\'s fixture host answers sessionDiff in the shape of a real reply', async () => {
+  repository('a');
+  const s = await begun();
+  file('a', 'two\n');
+  const real = await s.diff('a');
+  const golden = JSON.parse(readFileSync(new URL('../../macos/Tests/Fixtures/chat-explorer.json', import.meta.url), 'utf8')).diffs as Record<string, Record<string, unknown>>;
+  const notes = new Set(['binary', 'too-big', 'no-changes', 'secret']);
+  for (const [path, reply] of Object.entries(golden)) {
+    for (const answer of [reply, ...(reply.shown === undefined ? [] : [reply.shown as Record<string, unknown>])]) {
+      if ('refusal' in answer || 'silent' in answer) continue; // a refusal and no answer at all
+      expect(Object.keys(answer).filter((key) => key !== 'shown').sort(), path).toEqual(Object.keys(real).sort());
+      for (const row of answer.rows as { sign: string; text: string }[]) {
+        expect(Object.keys(row).sort(), path).toEqual(['sign', 'text']);
+        expect(['+', '-', ' ', '@']).toContain(row.sign);
+      }
+      expect(answer.note === null || notes.has(answer.note as string), path).toBe(true);
+    }
+  }
 });

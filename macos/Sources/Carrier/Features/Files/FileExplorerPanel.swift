@@ -31,7 +31,7 @@ struct FileExplorerPanel: View {
         }
     }
 
-    private var hostDown: Bool { model.problem == .hostDown || model.fileProblem == .hostDown }
+    private var hostDown: Bool { model.problem == .hostDown || model.fileProblem == .hostDown || model.diff.problem == .hostDown }
 
     private var header: some View {
         HStack(spacing: Tokens.Space.s8) {
@@ -120,6 +120,8 @@ struct FilesProblemView: View {
     let problem: FilesProblem
     /// It was a file that was being read.
     var file = false
+    /// It was the changes of a file.
+    var diff = false
 
     var body: some View {
         switch problem {
@@ -132,7 +134,7 @@ struct FilesProblemView: View {
         case .refused(let words):
             notice(ProblemNotice(title: Copy.explorerRefusedTitle(), detail: words))
         case .failed(let words):
-            notice(ProblemNotice(title: file ? Copy.explorerFileFailedTitle() : Copy.explorerFailedTitle(), detail: words, failed: true))
+            notice(ProblemNotice(title: diff ? Copy.explorerDiffFailedTitle() : file ? Copy.explorerFileFailedTitle() : Copy.explorerFailedTitle(), detail: words, failed: true))
         case .changesFailed(let words):
             notice(ProblemNotice(title: Copy.explorerChangesFailedTitle(), detail: words, failed: true))
         }

@@ -89,6 +89,20 @@ public enum PiecesGalleryData {
     public static let codeLines = CarrierCore.codeLines(code, path: "read.swift")
     public static let codeLinesLong = CarrierCore.codeLines(code + "\n// " + String(repeating: "a long line ", count: 12), path: "read.swift", width: 80)
 
+    /// The rows of a file's diff for the explorer: a hunk with removed and added lines, context, a second hunk and a line too long for its width.
+    public static let diffRows: [DiffRow] = [
+        DiffRow(sign: .hunk, text: "@@ -1,5 +1,6 @@"),
+        DiffRow(sign: .context, text: "func read(_ text: String) -> Int {"),
+        DiffRow(sign: .removed, text: "    let value = Int(text)"),
+        DiffRow(sign: .added, text: "    let value = Int(text) ?? 0"),
+        DiffRow(sign: .added, text: "    log(value)"),
+        DiffRow(sign: .context, text: "    return value"),
+        DiffRow(sign: .context, text: "}"),
+        DiffRow(sign: .hunk, text: "@@ -20,3 +21,3 @@"),
+        DiffRow(sign: .removed, text: "    // " + String(repeating: "an old comment that goes on ", count: 6)),
+        DiffRow(sign: .added, text: "    // a short one"),
+    ]
+
     /// The skills of an account, made up: Solve's, the person's own (one that is off), a plugin's and claude.ai's; or forty of them with names and descriptions as long as they come; `approximate` is the list read from folders because the harness did not answer.
     public static func pickerList(long: Bool = false, approximate: Bool = false) -> SkillListState {
         func skill(_ name: String, _ origin: ListedSkill.Origin, _ description: String, on: Bool = true) -> ListedSkill { ListedSkill(name: name, description: description, origin: origin, on: on) }

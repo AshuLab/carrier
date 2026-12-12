@@ -9,7 +9,9 @@ struct FileExplorerPanel: View {
     /// Whether the panel holds only one of the tree and the preview.
     let narrow: Bool
     let close: () -> Void
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceMotion) var reduceMotion
+    /// What was just done (attached, copied), floated over the panel for a moment (`say`).
+    @State var toast: Said?
 
     var body: some View {
         VStack(spacing: Tokens.Space.none) {
@@ -22,6 +24,9 @@ struct FileExplorerPanel: View {
                     .padding(.horizontal, Tokens.Space.s14).padding(.top, Tokens.Space.s10).frame(maxWidth: .infinity, alignment: .leading)
             }
             content.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        }
+        .overlay(alignment: .bottom) {
+            if let toast { Toast(toast.words).padding(.bottom, Tokens.Space.s74).transition(.opacity) }
         }
         // what is read again keeps what it showed
         .task(id: ObjectIdentifier(model)) {
@@ -128,7 +133,7 @@ struct FileExplorerPanel: View {
                 }
                 if let path = model.openFile, listOnly == false {
                     if narrow == false { SettingsDivider(vertical: true) }
-                    FilePreviewView(model: model, path: path, narrow: narrow)
+                    FilePreviewView(model: model, path: path, narrow: narrow, say: say)
                 }
             }
         }
@@ -148,7 +153,7 @@ struct FileExplorerPanel: View {
         case .problem(let problem):
             FilesProblemView(problem: problem, search: true)
         case .results:
-            FileTree(rows: model.foundRows, selected: model.selected) { row in
+            FileTree(rows: model.foundRows, selected: model.selected, menu: menu(for:)) { row in
                 // a narrow panel shows one thing at a time: the file takes the list's place
                 Task { if narrow { await model.reveal(row.path) } else { await model.openFound(row.path) } }
             } press: { key in
@@ -160,7 +165,7 @@ struct FileExplorerPanel: View {
     private static let treeWidth: CGFloat = 230
 
     private var tree: some View {
-        FileTree(rows: model.rows, selected: model.selected) { row in
+        FileTree(rows: model.rows, selected: model.selected, menu: menu(for:)) { row in
             Task { await model.pick(row) }
         } press: { key in
             Task { await model.press(key) }

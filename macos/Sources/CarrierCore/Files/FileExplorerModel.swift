@@ -42,6 +42,9 @@ import Observation
     public var width: Double? { didSet { remember() } }
     /// The panel fills the detail, over the conversation. Not remembered: it is how the person looks at it now.
     public var isFilled = false
+    /// The lines selected in the open file, which go with the file (`FileExplorerModel+Selection.swift`), and the conversation of this session, whose box takes what is attached.
+    public internal(set) var selection: LineSelection?
+    @ObservationIgnored public weak var message: ConversationModel?
     /// What was opened in the preview, for back and forward, and the bar that finds in its text (`FileExplorerModel+History.swift`). Both start over with the app.
     public internal(set) var history = FileHistory()
     public let find = FileFind()
@@ -214,6 +217,7 @@ import Observation
     }
 
     public func closeFile() {
+        selection = nil
         (openFile, file, lines, fileProblem, secretAsked, focus, tab, diff) = (nil, nil, [], nil, false, nil, nil, FileDiffState())
         find.close()
         (image, previewsFolder, folderGone, showsSource, fileChanged) = (nil, false, false, false, false)

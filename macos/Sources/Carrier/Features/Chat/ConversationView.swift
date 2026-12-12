@@ -110,6 +110,9 @@ struct ConversationView: View {
             .onChange(of: model.openSubagent?.header) { _, shown in header = shown }
             .onChange(of: model.subagents, initial: true) { _, list in subagentsList = list }
             .onChange(of: model.processesCard, initial: true) { _, card in processes = card }
+            // what the explorer attaches goes to this session's box
+            .onAppear { explorer?.message = model }
+            .onDisappear { if explorer?.message === model { explorer?.message = nil } }
             // the agent may have made the files its messages name by now
             .onChange(of: model.busy) { was, busy in if was, busy == false { explorer?.links.turnEnded() } }
     }

@@ -82,6 +82,9 @@ public enum PiecesGalleryData {
         SessionChange(path: "README.md", status: .modified), SessionChange(path: "src/sessions/explorer.ts", status: .added),
         SessionChange(path: "notes.txt", status: .untracked), SessionChange(path: "docs/old-notes.md", status: .deleted),
     ], total: 2431, truncated: true))
+    /// The files a search by name found, best first, one of them changed, cut at the end.
+    public static let fileTreeFound: [FileTreeRow] = fileSearchRows(
+        ["src/sessions/explorer.ts", "src/sessions/explorer.test.ts", "docs/specs/file-explorer.md", "explorer.config"], cut: true, changes: [SessionChange(path: "src/sessions/explorer.ts", status: .modified)])
     public static let fileTreeLoading: [FileTreeRow] = [FileTreeRow(path: "src", depth: 0, kind: .folder(open: true)), FileTreeRow(path: "src", depth: 1, kind: .loading)]
     public static let fileTreeCut: [FileTreeRow] = [FileTreeRow(path: "part-2000.json", depth: 0, kind: .file), FileTreeRow(path: "", depth: 0, kind: .cut(shown: 2000))]
 

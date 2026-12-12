@@ -20,6 +20,8 @@ struct PanelView: View {
     @State var checkAsked: CheckAsked?
     /// What had the keyboard when the command palette opened, to give it back on close.
     @State var paletteReturn: PaletteReturn?
+    /// The box over the window is the quick open of the open session's files (⌘⇧O) and not the command palette.
+    @State var quickOpenShown = false
     /// Whether the window is full screen, which has no buttons for the header to leave room for.
     @Environment(WindowChrome.self) var chrome
     /// The width of the detail, which the file explorer takes part of.
@@ -346,7 +348,29 @@ struct PanelView: View {
         // inside `windowSizeShared`, which its sheet reads
         .viewsDiagrams()
         .windowSizeShared()
-        .overlay { if shell.paletteOpen { CommandPaletteView(shell: shell, sessions: { model.sessions.rows }, terminals: { terminalStore.sidebarSections() }, pane: paletteReturn?.pane, close: closePalette) } }
+        .overlay {
+            if shell.paletteOpen {
+                if quickOpenShown, let session = openSession {
+                    let files = model.files.model(for: session.key)
+                    QuickOpenView(explorer: files, open: { path in
+                        showFiles(files, true)
+                        Task { await files.reveal(path) }
+                    }, close: closePalette)
+                } else {
+                    CommandPaletteView(shell: shell, sessions: { model.sessions.rows }, terminals: { terminalStore.sidebarSections() }, pane: paletteReturn?.pane, close: closePalette)
+                }
+            }
+        }
+        .onChange(of: shell.quickOpenRequest) {
+            guard shell.quickOpenRequest != nil else { return }
+            // ⌘⇧O closes the quick open, and does nothing over the command palette; a draft and a session whose folder is not prepared have no files
+            if shell.paletteOpen {
+                if quickOpenShown { closePalette() }
+            } else if openSession?.unprepared == false {
+                quickOpenShown = true
+                openPalette()
+            }
+        }
         .onChange(of: shell.paletteRequest) {
             // a window reset clears the request, which is not a ⌘P
             guard shell.paletteRequest != nil else { return }

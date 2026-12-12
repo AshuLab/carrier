@@ -38,6 +38,8 @@ import Observation
     public private(set) var focus: LineFocus?
     /// The names the conversation holds that this session's host has.
     @ObservationIgnored public let links: FileLinks
+    /// The tree's filter by name: what is typed and the files the host found (`FileExplorerModel+Search.swift`).
+    public let filter: FileSearch
 
     /// Whether the person asked for the open file, a probable secret; asked again for the next one.
     @ObservationIgnored private var secretAsked = false
@@ -49,6 +51,7 @@ import Observation
     public init(hosts: @escaping SessionHosts, key: SessionKey) {
         (self.hosts, self.key) = (hosts, key)
         links = FileLinks(hosts: hosts, key: key)
+        filter = FileSearch(hosts: hosts, key: key)
     }
 
     /// What can be done with the open file when it is not drawn.
@@ -181,6 +184,7 @@ import Observation
     /// A link of the conversation: opens the panel, expands the tree to the file or folder, a generated folder on the way included, and opens a file at its line.
     public func reveal(_ path: String, line: Int? = nil, folder: Bool = false) async {
         (isOpen, changedOnly, problem) = (true, false, nil)
+        filter.clear()
         let names = path.split(separator: "/").map(String.init)
         var holder = ""
         var shown = true
@@ -239,7 +243,7 @@ import Observation
     }
 
     /// Opens, in the tree, each folder above `path`, so the row is there to see.
-    private func expandAncestors(of path: String) async {
+    func expandAncestors(of path: String) async {
         var above: [String] = []
         var folder = (path as NSString).deletingLastPathComponent
         while folder.isEmpty == false {

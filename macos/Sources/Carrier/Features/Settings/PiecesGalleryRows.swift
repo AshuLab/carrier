@@ -33,6 +33,7 @@ struct PiecesGalleryRows: View {
                 GalleryState(.loading) { tree(PiecesGalleryData.fileTreeLoading) }
                 GalleryState(.long) { tree(PiecesGalleryData.fileTreeCut) }
                 GalleryState(.withDetail) { tree(PiecesGalleryData.fileTreeChanged) }
+                GalleryState(.withFooter) { tree(PiecesGalleryData.fileTreeFound) }
             }
             GalleryEntry("ImagePreview") {
                 GalleryState(.image) {

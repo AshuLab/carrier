@@ -42,6 +42,8 @@ public enum ShortcutAction: Equatable {
     case back, forward
     /// Open the command palette, or close it when it is open.
     case palette
+    /// Open the quick open of the open session's files, or close it when it is open.
+    case quickOpen
     /// The session after or before the open one in the order the sidebar shows, stopping at the ends.
     case nextSession, previousSession
     /// Archive the open session.
@@ -81,7 +83,7 @@ public struct SearchRequest: Equatable {
     public let count: Int
 }
 
-/// A request to open or close the command palette; `count` makes asking twice a change the view can see.
+/// A request to open or close the command palette or the quick open; `count` makes asking twice a change the view can see.
 public struct PaletteRequest: Equatable {
     public let count: Int
 }
@@ -178,6 +180,8 @@ public struct ArchiveRequest: Equatable {
     public private(set) var conversationRequest: ConversationRequest?
     /// The last ⌘P, for the window to open or close the palette.
     public private(set) var paletteRequest: PaletteRequest?
+    /// The last ⇧⌘O, for the window to open or close the quick open of the open session's files; none when the open page is not a session.
+    public private(set) var quickOpenRequest: PaletteRequest?
     /// Whether the command palette is over the window: set by the view that draws it; while it is, the key monitor leaves the other shortcuts alone.
     public var paletteOpen = false
     /// The last ⇧⌘A, for the window to archive that session through the host.
@@ -233,6 +237,8 @@ public struct ArchiveRequest: Equatable {
         case .search:
             if let open { searchRequest = SearchRequest(section: open, count: (searchRequest?.count ?? 0) + 1) }
         case .palette: paletteRequest = PaletteRequest(count: (paletteRequest?.count ?? 0) + 1)
+        case .quickOpen:
+            if case .session = selection { quickOpenRequest = PaletteRequest(count: (quickOpenRequest?.count ?? 0) + 1) }
         case .back: goBack()
         case .forward: goForward()
         case .nextSession, .previousSession:
@@ -268,6 +274,7 @@ public struct ArchiveRequest: Equatable {
         terminalDrawerOwners = []
         searchRequest = nil
         paletteRequest = nil
+        quickOpenRequest = nil
         paletteOpen = false
         conversationRequest = nil
         archiveRequest = nil

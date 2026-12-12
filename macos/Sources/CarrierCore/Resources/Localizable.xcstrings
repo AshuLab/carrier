@@ -31686,6 +31686,57 @@
         }
       }
     },
+    "explorerFilterClear": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear filter"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quitar el filtro"
+          }
+        }
+      }
+    },
+    "explorerFilterNoMatch %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No file matches “%1$@”."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ningún archivo coincide con “%1$@”."
+          }
+        }
+      }
+    },
+    "explorerFilterPrompt": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filter files by name"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filtrar archivos por nombre"
+          }
+        }
+      }
+    },
     "explorerFolderEmptyLine %@": {
       "extractionState": "manual",
       "localizations": {
@@ -32345,6 +32396,74 @@
           "stringUnit": {
             "state": "translated",
             "value": "sin seguimiento"
+          }
+        }
+      }
+    },
+    "explorerSearchCut %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only the best %1$lld matches are shown"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo se muestran las %1$lld mejores coincidencias"
+          }
+        }
+      }
+    },
+    "explorerSearchFailedTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The search could not be read"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo leer la búsqueda"
+          }
+        }
+      }
+    },
+    "explorerSearchLoadingLine": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Asking the host for the files that match."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pidiéndole al host los archivos que coinciden."
+          }
+        }
+      }
+    },
+    "explorerSearchLoadingTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Searching"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buscando"
           }
         }
       }
@@ -37726,6 +37845,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sesión anterior"
+          }
+        }
+      }
+    },
+    "menuItem.quickOpen": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quick Open…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apertura rápida…"
           }
         }
       }
@@ -55895,6 +56031,108 @@
         }
       }
     },
+    "quickOpenField": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open a file by name…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir un archivo por nombre…"
+          }
+        }
+      }
+    },
+    "quickOpenFooter": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "↵ to open · esc to close"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "↵ para abrir · esc para cerrar"
+          }
+        }
+      }
+    },
+    "quickOpenHintLine": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Type part of its name or path. It looks through the whole folder of the session."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escribí parte de su nombre o de su ruta. Busca en toda la carpeta de la sesión."
+          }
+        }
+      }
+    },
+    "quickOpenHintTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Find a file"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buscar un archivo"
+          }
+        }
+      }
+    },
+    "quickOpenNoMatchLine %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%1$@” is not in the session’s folder."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%1$@” no está en la carpeta de la sesión."
+          }
+        }
+      }
+    },
+    "quickOpenNoMatchTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No file matches"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ningún archivo coincide"
+          }
+        }
+      }
+    },
     "rolesAddReviewer": {
       "extractionState": "manual",
       "localizations": {
@@ -70644,6 +70882,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sesión anterior"
+          }
+        }
+      }
+    },
+    "shortcutQuickOpen": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quick open"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apertura rápida"
           }
         }
       }

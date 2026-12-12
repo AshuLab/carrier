@@ -12,6 +12,7 @@ struct FileExplorerPanel: View {
     var body: some View {
         VStack(spacing: Tokens.Space.none) {
             header
+            if model.root != nil { nameFilter }
             if let root = model.root, root.tracked { filter }
             SettingsDivider()
             if model.root?.tracked == false {
@@ -64,42 +65,83 @@ struct FileExplorerPanel: View {
         .frame(minHeight: 52)
     }
 
+    /// The filter by name: what is typed is asked of the host, which looks through the whole folder, and the list of what it found takes the tree's place.
+    private var nameFilter: some View {
+        GlassSearchField(text: Binding(get: { model.filter.query }, set: { model.filter.type($0) }), prompt: Copy.explorerFilterPrompt())
+            .padding(.horizontal, Tokens.Space.s10).padding(.bottom, Tokens.Space.s8)
+    }
+
     /// All the files or the changed ones, which the second choice counts.
     private var filter: some View {
         SegmentedChoice(
             options: [(false, Copy.explorerAllFiles(), nil), (true, model.changes.map { Copy.explorerChangedCount(count: $0.total) } ?? Copy.explorerChanged(), nil)],
             selection: Binding(get: { model.changedOnly }, set: { model.changedOnly = $0 }), fills: true
         )
+        // the filter by name looks through all the files
+        .disabled(model.filter.isActive)
         .padding(.horizontal, Tokens.Space.s10).padding(.bottom, Tokens.Space.s8)
     }
 
     @ViewBuilder private var content: some View {
-        switch model.content {
-        case .loading:
-            LoadingStateView(title: Copy.explorerLoadingTitle(), line: Copy.explorerLoadingLine())
-        case .problem(let problem):
-            FilesProblemView(problem: problem)
-        case .empty:
-            EmptyStateView(icon: .folder, title: Copy.explorerEmptyTitle(), line: Copy.explorerEmptyLine())
-        case .allGenerated:
-            SectionNotice(icon: .eyeOff, text: Copy.explorerAllGenerated(), buttons: [.init(Copy.explorerShowGenerated()) { Task { await model.setShowGenerated(true) } }], compact: true)
-                .padding(Tokens.Space.s14).frame(maxWidth: .infinity, alignment: .leading)
-        case .loadingChanges:
-            LoadingStateView(title: Copy.explorerChangesLoadingTitle(), line: Copy.explorerChangesLoadingLine())
-        case .noChanges:
-            EmptyStateView(icon: .check, title: Copy.explorerNoChangesTitle(), line: Copy.explorerNoChangesLine())
-        case .tree:
-            VStack(spacing: Tokens.Space.none) {
-                if let problem = model.problem { FilesProblemView(problem: problem) }
-                HStack(spacing: Tokens.Space.none) {
-                    if narrow == false || model.openFile == nil {
-                        tree.frame(width: model.openFile == nil ? nil : Self.treeWidth)
-                    }
-                    if let path = model.openFile {
-                        if narrow == false { SettingsDivider(vertical: true) }
-                        FilePreviewView(model: model, path: path, narrow: narrow)
-                    }
+        if model.filter.isActive {
+            panes { found }
+        } else {
+            switch model.content {
+            case .loading:
+                LoadingStateView(title: Copy.explorerLoadingTitle(), line: Copy.explorerLoadingLine())
+            case .problem(let problem):
+                FilesProblemView(problem: problem)
+            case .empty:
+                EmptyStateView(icon: .folder, title: Copy.explorerEmptyTitle(), line: Copy.explorerEmptyLine())
+            case .allGenerated:
+                SectionNotice(icon: .eyeOff, text: Copy.explorerAllGenerated(), buttons: [.init(Copy.explorerShowGenerated()) { Task { await model.setShowGenerated(true) } }], compact: true)
+                    .padding(Tokens.Space.s14).frame(maxWidth: .infinity, alignment: .leading)
+            case .loadingChanges:
+                LoadingStateView(title: Copy.explorerChangesLoadingTitle(), line: Copy.explorerChangesLoadingLine())
+            case .noChanges:
+                EmptyStateView(icon: .check, title: Copy.explorerNoChangesTitle(), line: Copy.explorerNoChangesLine())
+            case .tree:
+                panes { tree }
+            }
+        }
+    }
+
+    /// The list on the left, under the problem of the last read, and the preview beside it; in a narrow panel one at a time, the list while a filter is asked.
+    private func panes<List: View>(@ViewBuilder _ list: () -> List) -> some View {
+        let listOnly = narrow && model.filter.isActive
+        return VStack(spacing: Tokens.Space.none) {
+            if let problem = model.problem { FilesProblemView(problem: problem) }
+            HStack(spacing: Tokens.Space.none) {
+                if narrow == false || model.openFile == nil || listOnly {
+                    list().frame(width: model.openFile == nil || listOnly ? nil : Self.treeWidth)
                 }
+                if let path = model.openFile, listOnly == false {
+                    if narrow == false { SettingsDivider(vertical: true) }
+                    FilePreviewView(model: model, path: path, narrow: narrow)
+                }
+            }
+        }
+    }
+
+    /// What the host found for the filter, in its order: no match says so and offers to clear the filter.
+    @ViewBuilder private var found: some View {
+        switch model.filter.content {
+        case .idle, .loading:
+            LoadingStateView(title: Copy.explorerSearchLoadingTitle(), line: Copy.explorerSearchLoadingLine())
+        case .noMatch:
+            SectionNotice(
+                icon: .search, text: Copy.explorerFilterNoMatch(query: model.filter.query.trimmingCharacters(in: .whitespacesAndNewlines)),
+                buttons: [.init(Copy.explorerFilterClear()) { model.filter.clear() }], compact: true
+            )
+            .padding(Tokens.Space.s14).frame(maxWidth: .infinity, alignment: .leading)
+        case .problem(let problem):
+            FilesProblemView(problem: problem, search: true)
+        case .results:
+            FileTree(rows: model.foundRows, selected: model.selected) { row in
+                // a narrow panel shows one thing at a time: the file takes the list's place
+                Task { if narrow { await model.reveal(row.path) } else { await model.openFound(row.path) } }
+            } press: { key in
+                Task { await model.pressFound(key) }
             }
         }
     }
@@ -122,6 +164,8 @@ struct FilesProblemView: View {
     var file = false
     /// It was the changes of a file.
     var diff = false
+    /// It was a search by name.
+    var search = false
 
     var body: some View {
         switch problem {
@@ -134,7 +178,7 @@ struct FilesProblemView: View {
         case .refused(let words):
             notice(ProblemNotice(title: Copy.explorerRefusedTitle(), detail: words))
         case .failed(let words):
-            notice(ProblemNotice(title: diff ? Copy.explorerDiffFailedTitle() : file ? Copy.explorerFileFailedTitle() : Copy.explorerFailedTitle(), detail: words, failed: true))
+            notice(ProblemNotice(title: diff ? Copy.explorerDiffFailedTitle() : file ? Copy.explorerFileFailedTitle() : search ? Copy.explorerSearchFailedTitle() : Copy.explorerFailedTitle(), detail: words, failed: true))
         case .changesFailed(let words):
             notice(ProblemNotice(title: Copy.explorerChangesFailedTitle(), detail: words, failed: true))
         }

@@ -1,6 +1,6 @@
 import Foundation
 
-// What the fixture host answers for the file explorer (`sessionRoot`, `sessionFolder`, `sessionFile`, `sessionDiff`, `sessionLinks`): `chat-explorer.json`, one made-up tree for every session, and for a few sessions the
+// What the fixture host answers for the file explorer (`sessionRoot`, `sessionFolder`, `sessionFile`, `sessionDiff`, `sessionLinks`, `sessionSearch`): `chat-explorer.json`, one made-up tree for every session, and for a few sessions the
 // state their entry names (macos/README.md lists them), so each state of the panel can be looked at.
 
 extension FixtureServer {
@@ -35,6 +35,12 @@ extension FixtureServer {
             // the names the tree has, as the host answers them; the others are not there
             let known = chatExplorer["links"] as? [String: [String: Any]] ?? [:]
             return Self.answer(id, ["links": (request["names"] as? [String] ?? []).compactMap { known[$0] }])
+        }
+        if request["cmd"] as? String == "sessionSearch" {
+            // the words typed have an answer of their own, or nothing matches: the host ranks, so the golden has the order
+            let found = chatExplorer["search"] as? [String: [String: Any]] ?? [:]
+            let answer = found[(request["query"] as? String ?? "").lowercased()] ?? found["*"] ?? [:]
+            return explorerNoAnswer(id, answer) ?? Self.answer(id, answer)
         }
         let path = request["path"] as? String ?? ""
         if request["cmd"] as? String == "sessionDiff" {

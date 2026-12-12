@@ -368,6 +368,18 @@ Takes: `title`, `line`.
 States: loading (it appears after a quarter of a second, so a quick load never flashes it).
 Use for: the shape of an empty state while its content is on its way. Not for: a button that works (that keeps its label and shows a small spinner).
 
+### FloatingActionBar
+Kind: Feedback · File: `macos/Sources/CarrierUI/Feedback/FloatingActionBar.swift` · Web: none yet
+Takes: `title` (what is selected, in words), `name` (what VoiceOver calls the bar), `actions` (`FloatingActionBar.Action`: a title and a closure; the last one is the main one), `closeName`, `close`.
+States: with actions (the words, a quiet capsule button for each action but the last, the last in the accent, and a button that lets go); one action.
+Use for: what can be done to a selection, floated at the foot of what it is a selection of: the lines of a file (Copy, Attach to message). It sits on glass over the content and moves nothing. Not for: a notice (that is `NoticeCard`) or a word that says something was done (that is `Toast`).
+
+### Toast
+Kind: Feedback · File: `macos/Sources/CarrierUI/Feedback/Toast.swift` · Web: none yet
+Takes: `text`.
+States: normal; long (two lines at most).
+Use for: a short word, on glass, that floats over the content for a moment to say that what the person asked for is done and nothing else on screen shows it (Attached to the message, Path copied). It takes no clicks. The owner puts it up and takes it down after about two seconds, and tells VoiceOver (`NSAccessibility.post(.announcementRequested)`), which does not read what appears. Not for: a problem (that is `ProblemNotice` or `BannerView`) or a choice (that is a notice with actions).
+
 ### GlowEdge
 Kind: Feedback · File: `macos/Sources/CarrierUI/Feedback/GlowEdge.swift` · Web: `<GlowEdge>`
 Takes: `color`, `waiting`, `moves`, `cornerRadius`.
@@ -430,9 +442,9 @@ Use for: what a section's list says when a search matches nothing, with a button
 
 ### CodeView
 Kind: Rows · File: `macos/Sources/CarrierUI/Rows/CodeView.swift` · Web: `<CodeView>`
-Takes: `lines` (`CodeLine`: its number, its tokens and its width, from `codeLines`), `monospace` (the monospace settings: font, line height, wrap), `focus` (a `LineFocus`: the line a link of the conversation asked for, with a count that moves each time one asks).
-States: normal (numbers, the app's code colours, a line that wraps); a long line (scrolls sideways when the settings say not to wrap; a line over 2,000 characters goes on in rows with no number); at a line (`focus`: the line is scrolled to the middle and drawn on a fill of the accent, as are the rows a long line goes on in; a line the text does not have draws and scrolls nothing).
-Use for: the text of a file beside its tree, a row at a time so only what is on screen is laid out; the numbers are not read by VoiceOver and a selection stays within its line. Not for: a block of an agent's message (that is `CodeBlockView`) or a line of output (that is `MonoLines`).
+Takes: `lines` (`CodeLine`: its number, its tokens and its width, from `codeLines`), `monospace` (the monospace settings: font, line height, wrap), `focus` (a `LineFocus`: the line a link of the conversation asked for, with a count that moves each time one asks), `selection` (a `LineSelection`: the lines the person selected), `select` (the number of a line and whether ⇧ was held; nil leaves the numbers as text), `move` (an arrow, and whether ⇧ was held), `clear` and `confirm` (Escape and Return).
+States: normal (numbers, the app's code colours, a line that wraps); a long line (scrolls sideways when the settings say not to wrap; a line over 2,000 characters goes on in rows with no number); at a line (`focus`: the line is scrolled to the middle and drawn on a fill of the accent, as are the rows a long line goes on in; a line the text does not have draws and scrolls nothing); a selection (the number of a line is a button, ⇧ goes on from the last one as a range, and the selected lines are drawn on a stronger fill of the accent, a line that went on in rows as a whole; once the text has the keyboard the arrows move the selection, ⇧ extends it, Return confirms it and Escape lets go of it, and a click on the text lets go of it).
+Use for: the text of a file beside its tree, a row at a time so only what is on screen is laid out; with `select` each number is read by VoiceOver as "Select line N", with an action to select up to it, and without it the numbers are not read; a selection of the text stays within its line. Not for: a block of an agent's message (that is `CodeBlockView`) or a line of output (that is `MonoLines`).
 
 ### FileList
 Kind: Rows · File: `macos/Sources/CarrierUI/Rows/FileList.swift` · Web: `<FileList>`
@@ -448,8 +460,8 @@ Use for: the diff of one file beside its tree, a row at a time so only what is o
 
 ### FileTree
 Kind: Rows · File: `macos/Sources/CarrierUI/Rows/FileTree.swift` · Web: `<FileTree>` (`role="tree"`)
-Takes: `rows` (`FileTreeRow`: path, depth, kind, whether git ignores it, its change mark, whether a folder holds changes and the folder of a row of a flat list, from `fileTreeRows` or `changedFileRows`), `selected`, `click` (a row) and `press` (a `FileTreeKey`; the owner answers with the rows and the selection, `fileTreeStep`).
-States: normal (closed and open folders, a file, a link, an ignored one dimmed); hover; chosen (a quiet fill, and an accent ring while the tree has the keyboard); a folder on its way (`SkeletonBar` rows); a folder cut (a `SectionNotice` at its end); a long name (cut in the middle); changed (a letter at the right, M in the attention colour, A and U in the done colour, D in the failed one; a folder with changes inside has a dot in the attention colour); a flat list (each name with its folder after it, cut at the front, and a `SectionNotice` at its end when cut).
+Takes: `rows` (`FileTreeRow`: path, depth, kind, whether git ignores it, its change mark, whether a folder holds changes and the folder of a row of a flat list, from `fileTreeRows` or `changedFileRows`), `selected`, `menu` (optional: the groups of `FileTree.Action` a row offers, as its context menu), `click` (a row) and `press` (a `FileTreeKey`; the owner answers with the rows and the selection, `fileTreeStep`).
+States: normal (closed and open folders, a file, a link, an ignored one dimmed); hover; chosen (a quiet fill, and an accent ring while the tree has the keyboard); a folder on its way (`SkeletonBar` rows); a folder cut (a `SectionNotice` at its end); a long name (cut in the middle); changed (a letter at the right, M in the attention colour, A and U in the done colour, D in the failed one; a folder with changes inside has a dot in the attention colour); a flat list (each name with its folder after it, cut at the front, and a `SectionNotice` at its end when cut); a context menu (live, with `menu`: the owner says when it opens the groups of actions the row offers, a divider between groups).
 Use for: folders and files that open in place. A row is 24 pt and grows with the text, indented by its level; VoiceOver reads the name, the kind, open or closed and the level. A change is said by its letter and, to VoiceOver, by its word, never by the colour alone. Not for: the changed files of an epic, with their counts (a changed-files row).
 
 ### ImagePreview

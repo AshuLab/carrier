@@ -19,6 +19,7 @@ struct PiecesGalleryFeedback: View {
             }
             GalleryEntry("EmptyStateView", "EmptyStateActionStyle") {
                 GalleryState(.empty) { EmptyStateView(icon: .archive, title: sample(.title), line: sample(.detail)).frame(width: 320, height: 210) }
+                GalleryState(.withDetail) { EmptyStateView(icon: .lock, title: sample(.title), line: sample(.detail), action: (sample(.action), {}), other: (sample(.cancel), {})).frame(width: 320, height: 250) }
                 GalleryState(.withActions) {
                     EmptyStateView(icon: .archive, title: sample(.title), line: sample(.detail), action: (sample(.action), {}), actionStyle: .secondary).frame(width: 320, height: 250)
                 }
@@ -34,6 +35,21 @@ struct PiecesGalleryFeedback: View {
             }
             GalleryEntry("LoadingStateView") {
                 GalleryState(.loading) { LoadingStateView(title: sample(.title), line: sample(.detail)).frame(width: 320, height: 210) }
+            }
+            GalleryEntry("FloatingActionBar") {
+                GalleryState(.withActions) {
+                    FloatingActionBar(
+                        title: Copy.explorerLinesMany(count: 3, first: 36, last: 38), name: sample(.label),
+                        actions: [.init(sample(.cancel)) {}, .init(sample(.action)) {}], closeName: sample(.label)
+                    ) {}
+                }
+                GalleryState(.small) {
+                    FloatingActionBar(title: Copy.explorerLinesOne(line: 36), name: sample(.label), actions: [.init(sample(.action)) {}], closeName: sample(.label)) {}
+                }
+            }
+            GalleryEntry("Toast") {
+                GalleryState(.normal) { Toast(Copy.explorerLineAttached()) }
+                GalleryState(.long) { Toast(sample(.detail)).frame(width: 220) }
             }
             GalleryEntry("GlowEdge") {
                 GalleryState(.working) { glow(waiting: false, moves: true) }

@@ -694,6 +694,27 @@ test('a question approval takes answers keyed by its questions and refuses the r
   expect(() => sessions.answer({ sessionId: id, approvalId: 'a1', choiceId: 'allow', answers: { x: 'y' } })).toThrow('asks no questions');
 });
 
+test('the explorer reads a live and a closed session without waking its agent or renewing its idle time', async () => {
+  const s = setup();
+  const { sessions, conversation, id, clock } = await openOne(s);
+  const before = rows('sessions')[0].lastActiveAt;
+  await clock.advance(IDLE_CLOSE_MS - 1);
+  expect(await sessions.sessionRoot({ sessionId: id })).toMatchObject({ name: 'work', path: realpathSync(work), git: false, tracked: false });
+  expect((await sessions.sessionFolder({ sessionId: id, path: '' })).entries).toEqual([]);
+  expect(await sessions.sessionFile({ sessionId: id, path: 'none' })).toEqual({ state: 'missing' });
+  expect(await sessions.sessionLinks({ sessionId: id, names: ['none', '.'] })).toEqual({ links: [{ name: '.', kind: 'folder', inside: true, path: '' }] });
+  expect(await sessions.sessionSearch({ sessionId: id, query: 'none' })).toEqual({ matches: [], truncated: false });
+  await clock.advance(1);
+  expect(conversation.closed).toBe(true);
+  expect((await sessions.sessionFolder({ sessionId: id, path: '' })).entries).toEqual([]);
+  expect((await sessions.sessionLinks({ sessionId: id, names: ['.'] })).links).toHaveLength(1);
+  expect((await sessions.sessionSearch({ sessionId: id, query: 'none' })).matches).toEqual([]);
+  expect(s.claude.conversations).toHaveLength(1);
+  expect(sessions.liveCount()).toBe(0);
+  expect(rows('sessions')[0].lastActiveAt).toBe(before);
+  await expect(sessions.sessionRoot({ sessionId: '00000000-0000-4000-8000-000000000000' })).rejects.toMatchObject({ code: 'session.unknown' });
+});
+
 test('a live session that is idle and that no request names is closed after the idle time: the runner closes it and the row stays; a working one is kept', async () => {
   const s = setup();
   const idleOne = await openOne(s);
@@ -5568,6 +5589,22 @@ describe('live updates: what the service tells a connection that subscribed (ADR
     expect(watched.conversation.closed).toBe(true);
   });
 
+  test('the end of a turn is a files notice to a connection subscribed to that session\'s files, which does not keep the session from closing when idle', async () => {
+    const s = setup();
+    const one = await openOne(s);
+    const notices: ChangeNotice[] = [];
+    const subscription = s.sessions.changes.connect((notice) => notices.push(notice));
+    subscription.replace({ sessions: false, sessionIds: [], fileSessionIds: [one.id] });
+    expect(s.sessions.changes.watched(one.id)).toBe(false);
+    s.sessions.send({ sessionId: one.id, text: 'hello' });
+    one.conversation.emit({ kind: 'turn_end', outcome: 'ok' });
+    await s.clock.advance(1_000);
+    expect(notices).toEqual([{ event: 'changed', topic: 'files', sessionId: one.id }]);
+    await s.clock.advance(2 * IDLE_CLOSE_MS);
+    expect(one.conversation.closed).toBe(true);
+    subscription.close();
+  });
+
   test('a subscription made after the idle time began stops it, and a connection that closes starts it again', async () => {
     const s = setup();
     const one = await openOne(s);
@@ -5652,7 +5689,7 @@ describe('turn snapshots', () => {
     const one = await openOne(s);
     await say(one);
     await say(one);
-    expect(git.calls.filter(({ args }) => args[0] === 'add').at(-1)!.args).toEqual(['add', '-A', '--', ':/', ':(exclude,literal)big file.bin']);
+    expect(git.calls.filter(({ args }) => args.includes('add')).map(({ args }) => args.slice(args.indexOf('add'))).at(-1)).toEqual(['add', '-A', '--', ':/', ':(exclude,literal)big file.bin']);
     expect(s.sessions.events({ sessionId: one.id, limit: 50 }).events.filter((e) => e.kind === 'notice')).toEqual([expect.objectContaining({ code: 'session.notice.leftOutOfSnapshot', params: { file: 'big file.bin' } })]);
   });
 
@@ -5756,7 +5793,7 @@ describe('forking a session', () => {
   const eventsOf = (s: Forking, sessionId: string) => s.sessions.events({ sessionId, limit: 200 }).events as any[];
   /** A turn that ends ok; answers the id of its `turn_end`. */
   const say = async (s: Forking, sessionId: string, text: string, turnId: string | undefined, conversation = s.claude.conversations.at(-1)!) => {
-    s.sessions.send({ sessionId, text });
+    await s.sessions.send({ sessionId, text }); // the first one of a repository waits for the starting state
     conversation.emit({ kind: 'assistant', text: `re ${text}` }, { kind: 'turn_end', outcome: 'ok', ...(turnId !== undefined && { providerTurnId: turnId }) });
     await tick();
     return eventsOf(s, sessionId).filter((e) => e.kind === 'turn_end').at(-1)!.id as number;
@@ -6008,7 +6045,7 @@ describe('forking a session', () => {
     await s.sessions.delete({ sessionId: again });
     expect(rowOf(again)).toBeUndefined();
     expect(rowOf(source.id)).toEqual(before);
-    expect(Object.keys(s.repo.snapshots!).filter((ref) => ref.includes(source.id))).toHaveLength(2);
+    expect(Object.keys(s.repo.snapshots!).filter((ref) => ref.includes(source.id) && ref.endsWith('/start') === false)).toHaveLength(2); // the turns' snapshots, not its starting state
   });
 
   test('cancelling a fork that is preparing takes it and its worktree away, with no plan to put back', async () => {

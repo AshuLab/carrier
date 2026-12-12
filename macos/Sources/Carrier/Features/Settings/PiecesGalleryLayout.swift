@@ -82,6 +82,11 @@ struct PiecesGalleryLayout: View {
                     .frame(width: 420)
                 }
             }
+            GalleryEntry("Breadcrumb") {
+                GalleryState(.normal) { Breadcrumb(crumbs: PiecesGalleryData.crumbs, go: { _ in }).frame(width: 360, alignment: .leading) }
+                GalleryState(.long) { Breadcrumb(crumbs: PiecesGalleryData.crumbsDeep, go: { _ in }).frame(width: 360, alignment: .leading) }
+                GalleryState(.small) { Breadcrumb(crumbs: PiecesGalleryData.crumbsDeep, go: { _ in }).frame(width: 190, alignment: .leading) }
+            }
             GalleryEntry("FineTuning") {
                 GalleryState(.closed) { FineTuningSample(open: false).frame(width: 320) }
                 GalleryState(.open) { FineTuningSample(open: true).frame(width: 320) }

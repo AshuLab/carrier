@@ -31,6 +31,19 @@ final class PillAttachment: PlainTextAttachment {
         show(Self.image(for: pill))
     }
 
+    /// The lines of a file, or a file, that the explorer attached: `src/a.ts:36-38` in the text and a pill with a file's icon in the box.
+    @MainActor init(chip: String) {
+        super.init(plainText: chip)
+        show(Self.image(forChip: chip))
+    }
+
+    @MainActor static func image(forChip chip: String) -> NSImage {
+        let tint = NSColor(AppTheme.shared.accent)
+        let image = pill(chip.count > 48 ? "…" + chip.suffix(47) : chip, font: NSFont.scaledMono(12, weight: .medium), tint: tint) { IconImages.image(.fileText, bold: true).tinted(tint) }
+        image.accessibilityDescription = chip
+        return image
+    }
+
     private func show(_ image: NSImage) {
         self.image = image
         bounds = CGRect(x: 0, y: -6, width: image.size.width, height: image.size.height)

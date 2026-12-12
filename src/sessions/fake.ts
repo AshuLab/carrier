@@ -226,7 +226,11 @@ export class FakeGit implements Git {
       this.repos.set(folder, { head: args[2]!, branches: [] });
       return { ok: true, out: '' };
     }
-    const failure = this.failures.get(args.join(' '));
+    // the guard of a snapshot, `-c key=value` pairs, is no part of the command
+    let first = 0;
+    while (args[first] === '-c') first += 2;
+    const plain = args.slice(first);
+    const failure = this.failures.get(plain.join(' '));
     if (failure !== undefined) return failure;
     // a snapshot is restored in a worktree git made here, which has no entry of its own
     if ((args[0] === 'restore' || args[0] === 'reset') && [...this.repos.values()].some((known) => known.worktrees?.some((made) => made.path === folder))) return { ok: true, out: '' };
@@ -239,7 +243,7 @@ export class FakeGit implements Git {
       mkdirSync(path, { recursive: true });
       writeFileSync(join(path, '.git'), `gitdir: ${path}.private\n`);
     };
-    const [verb, ...rest] = args[0] === '--no-optional-locks' ? args.slice(1) : args;
+    const [verb, ...rest] = plain[0] === '--no-optional-locks' ? plain.slice(1) : plain;
     // the commands of a turn snapshot and of its restore
     if (verb === 'rev-parse' && rest.includes('--absolute-git-dir')) return rest.includes('--show-toplevel') ? out(folder, join(folder, '.git')) : out(join(folder, '.git'));
     if (verb === 'rev-parse' && rest.at(-1) === 'HEAD^{commit}') return repo.commit === undefined ? no : out(repo.commit);
@@ -295,6 +299,7 @@ export class FakeGit implements Git {
     if (verb === 'rev-parse' && rest[0] === '--show-prefix') return out(repo.prefix ?? '');
     if (verb === 'rev-parse') return out(String(repo.bare === true), repo.linked ? '/elsewhere/.git/worktrees/w' : '.git', repo.linked ? '/elsewhere/.git' : '.git', repo.fetchHead ?? '.git/FETCH_HEAD');
     if (verb === 'remote' && rest[0] === 'get-url') return repo.origin === undefined ? { ok: false as const, code: 2, stderr: '' } : out(repo.origin);
+    if (verb === 'config' && rest[0] === '--list') return out(); // no filter to switch off
     if (verb === 'config') return repo.origin === undefined ? no : out(repo.origin);
     if (verb === 'symbolic-ref' && rest.includes('refs/remotes/origin/HEAD')) return repo.originHead === undefined ? no : out(`refs/remotes/origin/${repo.originHead}`);
     if (verb === 'symbolic-ref') return repo.head === null ? no : out(repo.head);

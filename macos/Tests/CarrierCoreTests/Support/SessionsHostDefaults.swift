@@ -26,6 +26,7 @@ extension SessionsHost {
     func liveEvents(of id: String) async -> AsyncStream<Int>? { nil }
     func offerNotices() async -> AsyncStream<String>? { nil }
     func projectNotices() async -> AsyncStream<String>? { nil }
+    func fileNotices(_ id: String) async -> AsyncStream<Void>? { nil }
     func readProjects() async throws -> ProjectsRead { ProjectsRead(projects: try await listProjects(), rev: "") }
     func offers() async throws -> HostOffers { HostOffers(rev: "", agents: try await agents()) }
     func harnessModels(_ harness: String) async throws -> [ModelOption] { throw NotFaked(request: "harnessModels") }

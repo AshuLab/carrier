@@ -15,6 +15,7 @@ extension CommandTextView {
                 guard let pill = pills.last(where: { $0.reference.token == span.reference.token }) else { continue }
                 spans.append((span.range, { PillAttachment(pill) }))
             }
+            for span in tokenSpans(in: part, tokens: chips) { spans.append((span.range, { PillAttachment(chip: span.token) })) }
             var from = 0
             for span in spans.sorted(by: { $0.range.location < $1.range.location }) where span.range.location >= from {
                 out.append(NSAttributedString(string: words.substring(with: NSRange(location: from, length: span.range.location - from))))

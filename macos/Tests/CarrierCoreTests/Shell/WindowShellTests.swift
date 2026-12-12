@@ -453,6 +453,40 @@ private let fakeSessions = [
     #expect(shell.paletteRequest == nil && shell.paletteOpen == false)
 }
 
+@Test func shiftCommandOAsksForTheQuickOpenOnlyOverASessionAndLeavesCommandPAlone() {
+    let table = freshTable()
+    #expect(shortcutAction(key: "o", modifiers: [.command, .shift], in: table) == .quickOpen)
+    #expect(shortcutAction(key: "O", modifiers: [.command, .shift], in: table) == .quickOpen)
+    #expect(shortcutAction(key: "o", modifiers: .command, in: table) == nil)
+    #expect(shortcutAction(key: "p", modifiers: .command, in: table) == .palette)
+    let shell = WindowShell()
+    // a draft, and every page that is not a session, have no files to open
+    for place: Selection in [.newSession, .sessions, .terminals, .carrier, .archive, .usage] {
+        shell.selection = place
+        shell.perform(.quickOpen)
+    }
+    #expect(shell.quickOpenRequest == nil && shell.paletteRequest == nil)
+    shell.selection = .session(SessionKey(host: ServerChoice.thisMacID, id: "s"))
+    shell.perform(.quickOpen)
+    #expect(shell.quickOpenRequest == PaletteRequest(count: 1) && shell.paletteRequest == nil)
+    shell.perform(.quickOpen)
+    #expect(shell.quickOpenRequest == PaletteRequest(count: 2))
+    shell.reset()
+    #expect(shell.quickOpenRequest == nil)
+}
+
+@Test func theQuickOpenIsAnEntryOfTheTableThatCanBeMovedAndTakesTheKeyOfTheCommandPaletteForNothing() {
+    let table = freshTable()
+    #expect(table.combo(for: .quickOpen)?.text == "⇧⌘O" && table.combo(for: .palette)?.text == "⌘P")
+    let own = KeyCombo(key: "j", modifiers: [.command, .shift])
+    table.set(own, for: .quickOpen)
+    #expect(shortcutAction(key: "j", modifiers: [.command, .shift], in: table) == .quickOpen)
+    #expect(shortcutAction(key: "o", modifiers: [.command, .shift], in: table) == nil)
+    #expect(shortcutAction(key: "p", modifiers: .command, in: table) == .palette)
+    // the key it has by default is one the system keeps for nobody
+    #expect(KeyCombo(key: "o", modifiers: [.command, .shift])?.isReserved == false)
+}
+
 // A session is its host and its id: two hosts with the same id are two sessions.
 
 private func hostedRow(_ id: String, host: String, ago: TimeInterval = 0) -> SessionRow {

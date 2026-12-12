@@ -35,11 +35,14 @@ import SwiftUI
         actions.forgetDeletedSessions(in: .userDefaults)
         return actions
     }()
+    /// The file explorer of each session: what it has read, and how it was left (`ExplorerMemory`).
+    let files = MainActor.assumeIsolated { FileExplorers(memory: .userDefaults) { HostConnections.shared.client(for: $0) } }
     init() {
         // after the terminals of the session are closed, the window leaves it if it is the one on screen
         let closeTerminals = actions.didRemoveSession
-        actions.didRemoveSession = { [shell] key in
+        actions.didRemoveSession = { [shell, files] key in
             closeTerminals(key)
+            MainActor.assumeIsolated { files.forget(key) }
             shell.sessionRemoved(key)
         }
         // New session takes its host from the place the window was at, before any view reads the draft

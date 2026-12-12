@@ -11,6 +11,8 @@ enum HostNotice: Equatable, Sendable {
     case offers(rev: String)
     /// The host's projects list changed (capability `projectsNotices`); `rev` is the revision `listProjects` answers now, so a client that holds it has nothing to read.
     case projects(rev: String)
+    /// Something under the folder of a session the connection subscribed to the files of (`fileSessionIds`) changed, or its turn ended: the file explorer reads again what it shows.
+    case files(sessionId: String)
 
     /// The notice a line says; nil for an event this app does not know (a newer service may say more), and for a line that does not say what it should.
     init?(line: Data) {
@@ -28,6 +30,9 @@ enum HostNotice: Equatable, Sendable {
         case "projects":
             guard let rev = object["rev"] as? String else { return nil }
             self = .projects(rev: rev)
+        case "files":
+            guard let id = object["sessionId"] as? String else { return nil }
+            self = .files(sessionId: id)
         default:
             return nil
         }

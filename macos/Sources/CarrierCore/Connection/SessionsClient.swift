@@ -55,7 +55,7 @@ public struct SessionsClient: SessionsHost {
     /// Reads the list now and not at the end of the wait; with `archived`, the archived list too (after an archive, a restore or a delete).
     public func refreshSessions(archived: Bool) { link.refresh(archived: archived) }
 
-    private var link: SessionsLink { links(address()) }
+    var link: SessionsLink { links(address()) }
 
     public func open(plan: SessionPlan) async throws -> String {
         let fields = ",\"plan\":" + plan.wire
@@ -181,6 +181,7 @@ public struct SessionsClient: SessionsHost {
     }
 
     public func projectNotices() async -> AsyncStream<String>? { await link.projectNotices() }
+    public func fileNotices(_ id: String) async -> AsyncStream<Void>? { await link.fileNotices(id) }
 
     public func listDirectory(_ path: String) async throws -> DirectoryListing {
         // the host's own limit (src/sessions/server.ts): 1 to 4096 characters
@@ -289,7 +290,8 @@ public struct SessionsClient: SessionsHost {
         let fields = ",\"sessionId\":\"\(try wireId(id))\",\"text\":" + jsonString(text) + (command.map { ",\"command\":" + jsonString($0) } ?? "")
             + (references.isEmpty ? "" : ",\"references\":" + referencesJSON(references))
         let target = address()
-        let _: AnyReply = try await sessionsRequest(target, "send", fields: fields)
+        // the first message of a session waits while the host keeps the state of its folder, which reads every file of a repository
+        let _: AnyReply = try await sessionsRequest(target, "send", fields: fields, timeout: 60)
     }
 
     public func interrupt(_ id: String) async throws {

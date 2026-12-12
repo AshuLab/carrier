@@ -127,11 +127,11 @@ public actor SessionsLink {
         }
     }
 
-    private let address: ServiceAddress
-    private let connection = KeptConnection()
+    let address: ServiceAddress
+    let connection = KeptConnection()
     private let reader: SessionsReader
     private let nap = PollNap()
-    private let board: NoticeBoard
+    let board: NoticeBoard
     private let subscribing = Serial()
     private let pace: @Sendable () -> TimeInterval
     private let looking: @Sendable () -> Bool
@@ -147,7 +147,7 @@ public actor SessionsLink {
     private var loop: Task<Void, Never>?
     private var answering = true
     /// The connection the host has been told what to push on, and what it was told; nil when there is none or the host does not push.
-    private var live: (connection: ServiceConnection, sent: Subscription)?
+    var live: (connection: ServiceConnection, sent: Subscription)?
     /// A connection whose host refused `subscribe`: its reads go on as polls and it is not asked again.
     private var refused: ServiceConnection?
 
@@ -281,22 +281,27 @@ public actor SessionsLink {
         var offers = false
         /// The host's projects list, left out of the request unless wanted.
         var projects = false
+        /// The sessions whose folders the host says changes of: no session is kept awake for it.
+        var files: [String] = []
 
-        var fields: String { ",\"sessions\":\(sessions),\"sessionIds\":[" + ids.map(jsonString).joined(separator: ",") + "]" + (offers ? ",\"offers\":true" : "") + (projects ? ",\"projects\":true" : "") }
+        var fields: String {
+            ",\"sessions\":\(sessions),\"sessionIds\":[" + ids.map(jsonString).joined(separator: ",") + "]" + (offers ? ",\"offers\":true" : "") + (projects ? ",\"projects\":true" : "")
+                + (files.isEmpty ? "" : ",\"fileSessionIds\":[" + files.map(jsonString).joined(separator: ",") + "]")
+        }
     }
 
     private var wanted: Subscription {
-        Subscription(sessions: loop != nil, ids: board.ids, offers: board.watchesOffers, projects: board.watchesProjects)
+        Subscription(sessions: loop != nil, ids: board.ids, offers: board.watchesOffers, projects: board.watchesProjects, files: board.fileIds)
     }
 
     /// Whether the host pushes on the connection in use (the one it was told what to push on, still open), and, with `sessions`, pushes the sessions list's changes.
-    private func isLive(sessions: Bool) async -> Bool {
+    func isLive(sessions: Bool) async -> Bool {
         guard let live, sessions == false || live.sent.sessions else { return false }
         return await live.connection.isOpen
     }
 
     /// Before each read: the host is told what to push on this connection, when it is a new one (the host forgets the set with the connection) or when the set changed.
-    private func prepare(_ connection: ServiceConnection) async throws {
+    func prepare(_ connection: ServiceConnection) async throws {
         try await subscribing.run { try await self.subscribe(on: connection) }
     }
 
@@ -305,7 +310,7 @@ public actor SessionsLink {
         let sent = live?.connection === connection ? live?.sent : nil
         guard sent != wanted, connection !== refused else { return }
         // a connection nobody asked anything of has nothing to push
-        if sent == nil, wanted.sessions == false, wanted.ids.isEmpty, wanted.offers == false, wanted.projects == false { return }
+        if sent == nil, wanted.sessions == false, wanted.ids.isEmpty, wanted.offers == false, wanted.projects == false, wanted.files.isEmpty { return }
         if sent == nil {
             await connection.observe(notice: { [board] in board.route($0) }, ended: { [board] in board.connectionEnded() })
         }
@@ -315,6 +320,8 @@ public actor SessionsLink {
             live = (connection, wanted)
             // for a session that was not subscribed on this connection before, the answer closes the gap between its conversation's last read and now (the rev of the list is not used: it restarts with the service)
             board.deliver(reply.cursors.filter { sent?.ids.contains($0.key) != true })
+            // and the files: what changed since the explorer's last read, or while the connection was down, is read again
+            board.deliver(files: wanted.files.filter { sent?.files.contains($0) != true })
             // the same for the projects: what the host holds now closes the gap since the watcher's last read, and is nothing to read when it is the revision the watcher holds
             // unless a notice came after the host answered (it is read before this runs, and its revision is newer than the answer's, which would take its place in the watcher's buffer)
             if wanted.projects, sent?.projects != true, let rev = reply.projectsRev, board.projectNotices == noticed { board.deliver(projects: rev) }
@@ -326,7 +333,7 @@ public actor SessionsLink {
     }
 
     /// After the set changed (a conversation closed, the last listener left): tells the host, when it is pushing.
-    private func resubscribe() async {
+    func resubscribe() async {
         guard live != nil else { return }
         do { try await connection.perform(address) { try await self.prepare($0) } } catch {
             log("could not change what the sessions service pushes: \(error)")

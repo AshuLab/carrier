@@ -22,7 +22,6 @@ struct CommandPaletteView: View {
     @State private var starting = false
     @State private var startTask: Task<Void, Never>?
     @AppStorage(Preference.paletteLastTerminalGroup) private var lastTerminalGroup
-    @FocusState private var focused: Bool
 
     private var rows: [PaletteRow] {
         if let step = steps.last { return step.rows(query, input: input) }
@@ -158,31 +157,7 @@ struct CommandPaletteView: View {
     }
 
     var body: some View {
-        ZStack(alignment: .top) {
-            Color.black.opacity(0.24)
-                .ignoresSafeArea()
-                .onTapGesture(perform: close)
-                .accessibilityHidden(true)
-            VStack(spacing: Tokens.Space.none) {
-                TextField(steps.last?.field ?? Copy.paletteField(), text: $query)
-                    .settingsField(icon: .search, focused: $focused)
-                    .scaledFont(15)
-                    .padding(Tokens.Space.s12)
-                    .onSubmit(submit)
-                SettingsDivider()
-                list
-                SettingsDivider()
-                Text(footer)
-                    .scaledFont(11.5)
-                    .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, Tokens.Space.s16)
-                    .padding(.vertical, Tokens.Space.s8)
-            }
-            .frame(width: 640)
-            .glassSurface(material: .regularMaterial, in: RoundedRectangle(cornerRadius: Tokens.Radius.sheet, style: .continuous))
-            .shadow(color: .black.opacity(0.25), radius: 20, y: 8)
-            .offset(y: 92)
+        PaletteBox(field: steps.last?.field ?? Copy.paletteField(), label: Copy.shortcutPalette(), query: $query, footer: footer, close: close, submit: submit) { list }
             .onKeyPress(.escape) {
                 back()
                 return .handled
@@ -207,20 +182,15 @@ struct CommandPaletteView: View {
             .onChange(of: notSent) { _, reason in
                 if let reason { AccessibilityNotification.Announcement(reason).post() }
             }
-            .accessibilityElement(children: .contain)
-            .accessibilityLabel(Copy.shortcutPalette())
-            .accessibilityAddTraits(.isModal)
-        }
-        .onAppear { focused = true }
-        .onDisappear { startTask?.cancel() }
-        // what each host says a new session opens with, for the plan a project's row shows
-        .task {
-            await withTaskGroup(of: Void.self) { group in
-                for connection in HostConnections.shared.shown where connection.reach.answers {
-                    group.addTask { await SessionsDefaultsStore.shared.refresh(host: connection.id, client: connection.client) }
+            .onDisappear { startTask?.cancel() }
+            // what each host says a new session opens with, for the plan a project's row shows
+            .task {
+                await withTaskGroup(of: Void.self) { group in
+                    for connection in HostConnections.shared.shown where connection.reach.answers {
+                        group.addTask { await SessionsDefaultsStore.shared.refresh(host: connection.id, client: connection.client) }
+                    }
                 }
             }
-        }
     }
 
     @ViewBuilder private var list: some View {

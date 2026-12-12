@@ -100,6 +100,10 @@ public final class FixtureServer {
     let chatProviders: [String: Any]
     /// `chat-directories.json`: the made-up folders `listDirectory` lists, by absolute path.
     let chatDirectories: [String: [String: Any]]
+    /// `chat-explorer.json`: what the file explorer's requests answer.
+    let chatExplorer: [String: Any]
+    /// What the tests wrote over a file of the made-up tree (`FixtureServer+Explorer.swift`), by path; read and written with `lock`.
+    var explorerFileEdits: [String: [String: Any]] = [:]
     let chatNames: [String: Any]
     /// The golden `usage` reply, for any filter.
     let chatUsage: [String: Any]
@@ -214,6 +218,7 @@ public final class FixtureServer {
         harnessModelsGolden = ((try golden("chat-harness-models.json", as: [String: Any].self))["reply"] as? [String: Any])?["data"] as? [String: Any] ?? [:]
         chatDirectories = try golden("chat-directories.json", as: [String: [String: Any]].self)
         chatNames = try golden("chat-names.json", as: [String: Any].self)
+        chatExplorer = try golden("chat-explorer.json", as: [String: Any].self)
         chatUsage = try golden("chat-usage.json", as: [String: Any].self)
         guard let previews = (try? JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: fixtures + "/chat-delete-preview.json"))) as? [String: Any])?["sessions"] as? [[String: Any]]
         else { throw FixtureError.unreadable("\(fixtures)/chat-delete-preview.json") }

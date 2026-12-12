@@ -139,6 +139,35 @@ const controls = (): ChatControls => ({
     return { path, parent: null, entries: [], truncated: false };
   },
   getProjectIconImage: (args) => getProjectIconImage(args, home()),
+  sessionRoot: async (args) => {
+    if (args.sessionId === '00000000-0000-4000-8000-000000000000') throw new ChatRefused('session.unknown', 'There is no such session');
+    return { args };
+  },
+  sessionFolder: async (args) => {
+    if (args.path === '..') throw new ChatRefused('files.climbs', 'A path with ".." is not read');
+    return { args };
+  },
+  sessionChanges: async (args) => {
+    if (args.sessionId === '00000000-0000-4000-8000-000000000000') throw new ChatRefused('files.notTracked', 'Changes are not tracked in this folder');
+    return { args };
+  },
+  sessionFile: async (args) => {
+    if (args.path === '..') throw new ChatRefused('files.climbs', 'A path with ".." is not read');
+    return { args };
+  },
+  sessionDiff: async (args) => {
+    if (args.path === '..') throw new ChatRefused('files.climbs', 'A path with ".." is not read');
+    if (args.path === 'unread') throw new ChatRefused('files.diffFailed', 'The changes of that file could not be read');
+    return { args };
+  },
+  sessionLinks: async (args) => {
+    if (args.sessionId === '00000000-0000-4000-8000-000000000000') throw new ChatRefused('session.unknown', 'There is no such session');
+    return { args };
+  },
+  sessionSearch: async (args) => {
+    if (args.sessionId === '00000000-0000-4000-8000-000000000000') throw new ChatRefused('session.unknown', 'There is no such session');
+    return { args };
+  },
   usage: async (args) => ({ args }),
   usageOverride: (args) => {
     if (args.model === 'refused') throw new ChatRefused('usage.priceInvalid', 'That price cannot be saved', { model: 'refused' });
@@ -179,7 +208,7 @@ async function open({ stop = async () => {}, clients = noClients, send }: { stop
   offersRevNow = 'r1';
   projectsRevNow = 'p1';
   modelsRefusal = undefined;
-  hub = createChangeHub({ clock: realClock, cursorOf: (sessionId) => ofThis.cursors[sessionId], watchedChanged: (sessionIds) => ofThis.watched.push(sessionIds), offersRev: () => offersRevNow, projectsRev: () => projectsRevNow });
+  hub = createChangeHub({ clock: realClock, cursorOf: (sessionId) => ofThis.cursors[sessionId], watchedChanged: (sessionIds) => ofThis.watched.push(sessionIds), watchFiles: () => undefined, offersRev: () => offersRevNow, projectsRev: () => projectsRevNow });
   const server = await startSessionsServer({ stateDir: dir, startedAt: 1234, controls: { ...controls(), ...(send !== undefined && { send }) }, changes: hub, uploads: createAttachmentUploads(home()), stop, clients });
   closers.push(server.close);
 }
@@ -315,6 +344,38 @@ test('usage passes its filters on, and an override reaches the controls with the
   expect(await c.ask('{"id":4,"cmd":"usageOverride","model":"qwen","action":"alias","aliasTo":"gpt-5"}')).toMatchObject({ ok: true, data: { args: { aliasTo: 'gpt-5' } } });
   expect(await c.ask('{"id":5,"cmd":"usageOverride","model":"qwen","action":"custom","inputPerMillionUsd":0,"outputPerMillionUsd":2.5,"cacheWritePerMillionUsd":1}')).toMatchObject({ ok: true, data: { args: { inputPerMillionUsd: 0, outputPerMillionUsd: 2.5, cacheWritePerMillionUsd: 1 } } });
   expect(await c.ask('{"id":6,"cmd":"usageOverride","model":"refused","action":"clear"}')).toEqual({ id: 6, ok: false, error: 'That price cannot be saved', code: 'usage.priceInvalid', params: { model: 'refused' } });
+});
+
+test('the explorer requests name a session and a relative path, strict, and a refusal reaches the client with its code', async () => {
+  await open();
+  const c = await client();
+  expect(await c.ask(`{"id":1,"cmd":"sessionRoot","sessionId":"${uuid}"}`)).toEqual({ id: 1, ok: true, data: { args: { sessionId: uuid } } });
+  expect(await c.ask(`{"id":2,"cmd":"sessionFolder","sessionId":"${uuid}","path":""}`)).toEqual({ id: 2, ok: true, data: { args: { sessionId: uuid, path: '' } } });
+  expect(await c.ask(`{"id":3,"cmd":"sessionFolder","sessionId":"${uuid}","path":"src","generated":true}`)).toEqual({ id: 3, ok: true, data: { args: { sessionId: uuid, path: 'src', generated: true } } });
+  expect(await c.ask(`{"id":4,"cmd":"sessionFolder","sessionId":"${uuid}","path":".."}`)).toMatchObject({ id: 4, ok: false, code: 'files.climbs' });
+  expect(await c.ask(`{"id":6,"cmd":"sessionChanges","sessionId":"${uuid}"}`)).toEqual({ id: 6, ok: true, data: { args: { sessionId: uuid } } });
+  expect(await c.ask('{"id":7,"cmd":"sessionChanges","sessionId":"00000000-0000-4000-8000-000000000000"}')).toMatchObject({ id: 7, ok: false, code: 'files.notTracked' });
+  expect(await c.ask(`{"id":8,"cmd":"sessionFile","sessionId":"${uuid}","path":"a"}`)).toEqual({ id: 8, ok: true, data: { args: { sessionId: uuid, path: 'a' } } });
+  expect(await c.ask(`{"id":9,"cmd":"sessionFile","sessionId":"${uuid}","path":".env","secret":true}`)).toEqual({ id: 9, ok: true, data: { args: { sessionId: uuid, path: '.env', secret: true } } });
+  expect(await c.ask(`{"id":10,"cmd":"sessionFile","sessionId":"${uuid}","path":".."}`)).toMatchObject({ id: 10, ok: false, code: 'files.climbs' });
+  expect(await c.ask(`{"id":11,"cmd":"sessionDiff","sessionId":"${uuid}","path":"a"}`)).toEqual({ id: 11, ok: true, data: { args: { sessionId: uuid, path: 'a' } } });
+  expect(await c.ask(`{"id":12,"cmd":"sessionDiff","sessionId":"${uuid}","path":".env","secret":true}`)).toEqual({ id: 12, ok: true, data: { args: { sessionId: uuid, path: '.env', secret: true } } });
+  expect(await c.ask(`{"id":13,"cmd":"sessionDiff","sessionId":"${uuid}","path":".."}`)).toMatchObject({ id: 13, ok: false, code: 'files.climbs' });
+  expect(await c.ask(`{"id":14,"cmd":"sessionDiff","sessionId":"${uuid}","path":"unread"}`)).toMatchObject({ id: 14, ok: false, code: 'files.diffFailed' });
+  // a name may be absolute or under `~`, as the agent wrote it
+  expect(await c.ask(`{"id":17,"cmd":"sessionLinks","sessionId":"${uuid}","names":["src/a.ts:42","/etc/hosts","~/notes.md","../x"]}`)).toEqual({ id: 17, ok: true, data: { args: { sessionId: uuid, names: ['src/a.ts:42', '/etc/hosts', '~/notes.md', '../x'] } } });
+  expect(await c.ask(`{"id":16,"cmd":"sessionLinks","sessionId":"00000000-0000-4000-8000-000000000000","names":["a"]}`)).toMatchObject({ id: 16, ok: false, code: 'session.unknown' });
+  // what is typed: words of at most 256 characters
+  expect(await c.ask(`{"id":18,"cmd":"sessionSearch","sessionId":"${uuid}","query":"src sess"}`)).toEqual({ id: 18, ok: true, data: { args: { sessionId: uuid, query: 'src sess' } } });
+  expect(await c.ask(`{"id":19,"cmd":"sessionSearch","sessionId":"00000000-0000-4000-8000-000000000000","query":"a"}`)).toMatchObject({ id: 19, ok: false, code: 'session.unknown' });
+  expect(await c.ask(`{"id":20,"cmd":"sessionSearch","sessionId":"${uuid}","query":"${'x'.repeat(256)}"}`)).toMatchObject({ id: 20, ok: true });
+  const names200 = JSON.stringify(Array.from({ length: 200 }, (_, i) => `f${i}.ts`));
+  expect(await c.ask(`{"id":15,"cmd":"sessionLinks","sessionId":"${uuid}","names":${names200}}`)).toMatchObject({ id: 15, ok: true });
+  const invalid = { ok: false, error: 'invalid request', code: 'request.invalid', params: {} };
+  const names201 = JSON.stringify(Array.from({ length: 201 }, (_, i) => `f${i}.ts`));
+  for (const fields of [`"cmd":"sessionSearch","sessionId":"${uuid}"`, `"cmd":"sessionSearch","query":"a"`, `"cmd":"sessionSearch","sessionId":"${uuid}","query":""`, `"cmd":"sessionSearch","sessionId":"${uuid}","query":1`, `"cmd":"sessionSearch","sessionId":"${uuid}","query":"a\\u0000b"`, `"cmd":"sessionSearch","sessionId":"${uuid}","query":"${'x'.repeat(257)}"`, `"cmd":"sessionSearch","sessionId":"${uuid}","query":"a","path":""`, `"cmd":"sessionSearch","sessionId":"${uuid}","query":"a","generated":true`, `"cmd":"sessionDiff","sessionId":"${uuid}"`, `"cmd":"sessionDiff","sessionId":"${uuid}","path":"a","secret":1`, `"cmd":"sessionDiff","sessionId":"${uuid}","path":"a","generated":true`, `"cmd":"sessionDiff","sessionId":"${uuid}","path":"a\\u0000b"`, `"cmd":"sessionDiff","sessionId":"${uuid}","path":"${'x'.repeat(4097)}"`, `"cmd":"sessionLinks","sessionId":"${uuid}","names":${names201}`, `"cmd":"sessionLinks","sessionId":"${uuid}","names":[]`, `"cmd":"sessionLinks","sessionId":"${uuid}"`, `"cmd":"sessionLinks","names":["a"]`, `"cmd":"sessionLinks","sessionId":"${uuid}","names":"a"`, `"cmd":"sessionLinks","sessionId":"${uuid}","names":[1]`, `"cmd":"sessionLinks","sessionId":"${uuid}","names":["a\\u0000b"]`, `"cmd":"sessionLinks","sessionId":"${uuid}","names":["${'x'.repeat(4097)}"]`, `"cmd":"sessionLinks","sessionId":"${uuid}","names":["a"],"path":""`, '"cmd":"sessionChanges"', `"cmd":"sessionChanges","sessionId":"${uuid}","path":""`, '"cmd":"sessionRoot"', '"cmd":"sessionRoot","sessionId":"../x"', `"cmd":"sessionRoot","sessionId":"${uuid}","path":""`, `"cmd":"sessionFolder","sessionId":"${uuid}"`, `"cmd":"sessionFolder","sessionId":"${uuid}","path":"a\\u0000b"`, `"cmd":"sessionFolder","sessionId":"${uuid}","path":"${'x'.repeat(4097)}"`, `"cmd":"sessionFolder","sessionId":"${uuid}","path":"","generated":1`, `"cmd":"sessionFile","sessionId":"${uuid}"`, `"cmd":"sessionFile","sessionId":"${uuid}","path":"a","secret":1`, `"cmd":"sessionFile","sessionId":"${uuid}","path":"a","generated":true`, `"cmd":"sessionFile","sessionId":"${uuid}","path":"a\\u0000b"`]) {
+    expect(await c.ask(`{"id":5,${fields}}`)).toEqual({ id: 5, ...invalid });
+  }
 });
 
 test('stopTask passes the session and the task on', async () => {
@@ -1581,6 +1642,29 @@ describe('subscribe and the notices (ADR 0076)', () => {
     }
   }, 30_000);
 
+  test('a subscribe with fileSessionIds answers like any other, is told of a change of those folders with a line of its own, and a later subscribe that leaves them out stops it', async () => {
+    await open();
+    const c = await client();
+    const id = '3f2b6a52-8f5e-4a63-9d5b-0a1d2c3e4f50';
+    expect(await c.ask(`{"id":1,"cmd":"subscribe","fileSessionIds":["${id}"]}`)).toEqual({ id: 1, ok: true, data: { rev: 0, cursors: {} } });
+    hub.filesChanged(id);
+    expect(await c.next()).toEqual({ event: 'changed', topic: 'files', sessionId: id });
+    expect(await c.ask('{"id":2,"cmd":"subscribe","sessions":true}')).toMatchObject({ id: 2, ok: true });
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    hub.filesChanged(id);
+    expect(await c.ask('{"id":3,"cmd":"list"}')).toMatchObject({ id: 3, ok: true }); // nothing was sent before this reply
+  });
+
+  test('fileSessionIds is a list of session ids, at most 50, and nothing else', async () => {
+    await open();
+    const c = await client();
+    const id = '3f2b6a52-8f5e-4a63-9d5b-0a1d2c3e4f50';
+    for (const bad of ['"x"', '["not-an-id"]', `[${Array.from({ length: 51 }, () => `"${id}"`).join(',')}]`, '[1]']) {
+      expect(await c.ask(`{"id":1,"cmd":"subscribe","fileSessionIds":${bad}}`), bad).toMatchObject({ id: 1, ok: false, code: 'request.invalid' });
+    }
+    expect(await c.ask(`{"id":2,"cmd":"subscribe","fileSessionIds":[]}`)).toMatchObject({ id: 2, ok: true });
+  });
+
   test('offers answers what the controls say, and a subscribe to the offers is told of a change of the revision with a line of its own', async () => {
     await open();
     const c = await client();
@@ -1642,11 +1726,11 @@ describe('subscribe and the notices (ADR 0076)', () => {
 
   test('macos/Tests/Fixtures/chat-live-updates.json is what the service says: its requests are valid and its replies and notices have the shapes of the types', async () => {
     const fixture = JSON.parse(readFileSync(fileURLToPath(new URL('../../macos/Tests/Fixtures/chat-live-updates.json', import.meta.url)), 'utf8'));
-    for (const { request, reply } of [fixture.subscribe, fixture.unsubscribeAll]) {
+    for (const { request, reply } of [fixture.subscribe, fixture.unsubscribeAll, fixture.subscribeFiles]) {
       expect(sessionsRequest.safeParse(request).success).toBe(true);
       expect(Object.keys(reply.data).sort()).toEqual(['cursors', 'rev']);
       expect(Object.values(reply.data.cursors).every((cursor) => Number.isInteger(cursor))).toBe(true);
     }
-    expect(fixture.notices.map((notice: object) => Object.keys(notice).sort())).toEqual([['event', 'rev', 'topic'], ['cursor', 'event', 'sessionId', 'topic']]);
+    expect(fixture.notices.map((notice: object) => Object.keys(notice).sort())).toEqual([['event', 'rev', 'topic'], ['cursor', 'event', 'sessionId', 'topic'], ['event', 'sessionId', 'topic']]);
   });
 });

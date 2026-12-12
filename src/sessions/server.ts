@@ -11,6 +11,8 @@ import { version } from '../protocol/version.ts';
 import { addExtraReviewerRequest, createEngineConfigRequest, createSkillRequest, editBehaviorRequest, editFailoverRequest, editPersonaRequest, editRepoRoleRequest, editRoleRequest, editSkillsRequest, getEngineConfigRequest, getEngineSetupRequest, listForgeAgentsRequest, listSkillsRequest, listWatchedReposRequest, removeExtraReviewerRequest, setLeadReviewerRequest, setOrchestratorProfileRequest, setRepoExtraReviewersRequest, setWatchedReposRequest, unwatchProjectRequest, watchProjectRequest } from './engine-config-schemas.ts';
 import { MAX_SUBSCRIBED_SESSIONS, type ChangeHub, type Subscription } from './changes.ts';
 import { harnessModelsHarnesses } from './harness-models.ts';
+import { MAX_LINK_NAMES } from './links.ts';
+import { MAX_QUERY } from './search.ts';
 import { plan } from './plan.ts';
 import { MAX_CHUNK_BASE64, type AttachmentConnection, type AttachmentUploads } from './attachment-uploads.ts';
 import { MAX_ICON_BASE64 } from './project-icons.ts';
@@ -68,6 +70,8 @@ export const removeAccountRequest = z.strictObject({ id, cmd: z.literal('removeA
 export const setTextGeneratorRequest = z.strictObject({ id, cmd: z.literal('setTextGenerator'), choice: z.strictObject({ server: z.string().max(40), model: z.string().max(200) }).nullable() });
 // `projects.json` and `projectsFolder` of `sessions.json` (the same requests). The file's schema refuses a wrong value with its key path and kind; these only bound what a client may send.
 const folderPath = z.string().min(1).max(4096);
+// relative to a session's folder ('' is the folder); what it may not say is refused with its own code (`explorer.ts`)
+const relativePath = z.string().max(4096).refine((path) => path.includes('\0') === false);
 const projectText = z.string().max(4096).nullable();
 const projectAction = z.strictObject({ name: z.string().max(4096), command: z.string().max(65_536), when: z.string().max(100), on: z.boolean().optional(), onFail: z.string().max(100).optional() });
 const tagList = z.array(z.string().max(200)).max(200);
@@ -167,6 +171,16 @@ export const sessionsRequest = z.union([
   z.strictObject({ id, cmd: z.literal('hostInfo') }),
   z.strictObject({ id, cmd: z.literal('listProjects') }),
   z.strictObject({ id, cmd: z.literal('listDirectory'), path: folderPath }),
+  // the file explorer's requests (docs/specs/file-explorer.md): read-only, each names a session and a path relative to its folder, '' being the folder
+  z.strictObject({ id, cmd: z.literal('sessionRoot'), sessionId }),
+  z.strictObject({ id, cmd: z.literal('sessionFolder'), sessionId, path: relativePath, generated: z.boolean().optional() }),
+  z.strictObject({ id, cmd: z.literal('sessionChanges'), sessionId }),
+  z.strictObject({ id, cmd: z.literal('sessionFile'), sessionId, path: relativePath, secret: z.boolean().optional() }),
+  z.strictObject({ id, cmd: z.literal('sessionDiff'), sessionId, path: relativePath, secret: z.boolean().optional() }),
+  // what is typed to find a file by name: words, never a path
+  z.strictObject({ id, cmd: z.literal('sessionSearch'), sessionId, query: z.string().min(1).max(MAX_QUERY).refine((query) => query.includes('\0') === false) }),
+  // the one that takes names a path of the host may be: absolute, or under `~`, as the agent wrote them
+  z.strictObject({ id, cmd: z.literal('sessionLinks'), sessionId, names: z.array(relativePath).min(1).max(MAX_LINK_NAMES) }),
   // the project icon request: the image of a project's icon, which the service keeps (written by `setProjectIconImage` above)
   z.strictObject({ id, cmd: z.literal('getProjectIconImage'), path: folderPath }),
   usageRequest,
@@ -207,9 +221,10 @@ export const sessionsRequest = z.union([
   // `subscribe`: what this connection is told changed (ADR 0076). It replaces every subscription the connection had; a field left out is off.
   // `offers` subscribes to the notices of a change of the host's agents and accounts, with the same rules: left out, it is off.
   // `projects` (ADR 0081) subscribes to the notices of a change of the projects list and puts the revision `listProjects` answers now (`projectsRev`) in the reply; left out, it is off.
+  // `fileSessionIds` subscribes to the `files` notices of those sessions' folders (the file explorer); it keeps no session awake, unlike `sessionIds`, and left out, it is off.
   z
-    .strictObject({ id, cmd: z.literal('subscribe'), sessions: z.boolean().optional(), sessionIds: z.array(sessionId).max(MAX_SUBSCRIBED_SESSIONS).optional(), offers: z.boolean().optional(), projects: z.boolean().optional() })
-    .refine((r) => r.sessions !== undefined || r.sessionIds !== undefined || r.offers !== undefined || r.projects !== undefined),
+    .strictObject({ id, cmd: z.literal('subscribe'), sessions: z.boolean().optional(), sessionIds: z.array(sessionId).max(MAX_SUBSCRIBED_SESSIONS).optional(), offers: z.boolean().optional(), projects: z.boolean().optional(), fileSessionIds: z.array(sessionId).max(MAX_SUBSCRIBED_SESSIONS).optional() })
+    .refine((r) => r.sessions !== undefined || r.sessionIds !== undefined || r.offers !== undefined || r.projects !== undefined || r.fileSessionIds !== undefined),
   z.strictObject({ id, cmd: z.literal('stop') }),
 ]);
 type Request = z.infer<typeof sessionsRequest>;
@@ -291,6 +306,20 @@ export type ChatControls = {
   listDirectory(args: Args<'listDirectory'>): Promise<unknown>;
   /** `{ image: { mime, data } | null }`: the image of a project's icon (`data` is base64) from the service's own icons folder; null for a project with none or whose file is gone. Refused with `project.missing` for a path that is not a project. */
   getProjectIconImage(args: Args<'getProjectIconImage'>): unknown;
+  /** `{ name, path, branch, git, tracked }`: the folder a session works in. Refused with `session.unknown`, `session.preparationUnfinished`, `folder.missing` or `folder.unreadable`. */
+  sessionRoot(args: Args<'sessionRoot'>): Promise<unknown>;
+  /** `{ entries, truncated, hidden }`: a folder of the session's, at most 2000 entries (`explorer.ts`); refused as `sessionRoot`, with `folder.notDirectory`, `files.absolute`, `files.climbs`, `files.git` or `files.outside`. Neither wakes an agent nor renews a session's idle time. */
+  sessionFolder(args: Args<'sessionFolder'>): Promise<unknown>;
+  /** `{ files, total, truncated }`: what differs from the folder before the first message, at most 2000 files (`snapshot.ts`); refused as `sessionRoot`, with `files.notTracked` or `files.changesFailed`. */
+  sessionChanges(args: Args<'sessionChanges'>): Promise<unknown>;
+  /** A `FileContent`: a file's text, an image's bytes or why it is not drawn (`explorer.ts`); refused with `files.absolute`, `files.climbs`, `files.git` or `files.unreadable`. */
+  sessionFile(args: Args<'sessionFile'>): Promise<unknown>;
+  /** `{ rows, truncated, note }`: how one file differs from the folder before the first message, the rows of the engine's `fileDiff` (`diff.ts`), at most 1000 and 4 MiB; `note` says why there are none (`binary`, `too-big`, `no-changes`, or `secret` for a probable secret until `secret` is true). Refused as `sessionFile` for its path, and with `files.notTracked` or `files.diffFailed`. Neither wakes an agent nor renews a session's idle time. */
+  sessionDiff(args: Args<'sessionDiff'>): Promise<unknown>;
+  /** `{ links }`: which of the names a conversation holds are a file or a folder of the host, at most 200 asked, each as the agent wrote it (`links.ts`); refused as `sessionRoot`. It is the one explorer request that takes a name that may be absolute or under `~`, and it answers only whether it is there, what it is and where. */
+  sessionLinks(args: Args<'sessionLinks'>): Promise<unknown>;
+  /** `{ matches, truncated }`: the files of the session's folder whose name or path the words of `query` match, at most 50, best first, over what the tree shows (`search.ts`); refused as `sessionRoot`. */
+  sessionSearch(args: Args<'sessionSearch'>): Promise<unknown>;
   /** Live quotas per account and the history of what was used; a `providers.json` that does not match is refused in words. */
   usage(args: Args<'usage'>): Promise<unknown>;
   /** Sets or clears the price of a model; refused in words for a price that cannot be saved. */
@@ -440,6 +469,20 @@ async function run(request: Exclude<Request, { cmd: 'stop' | 'subscribe' }>, con
       return controls.listDirectory({ path: request.path });
     case 'getProjectIconImage':
       return controls.getProjectIconImage({ path: request.path });
+    case 'sessionRoot':
+      return controls.sessionRoot({ sessionId: request.sessionId });
+    case 'sessionFolder':
+      return controls.sessionFolder({ sessionId: request.sessionId, path: request.path, generated: request.generated });
+    case 'sessionChanges':
+      return controls.sessionChanges({ sessionId: request.sessionId });
+    case 'sessionFile':
+      return controls.sessionFile({ sessionId: request.sessionId, path: request.path, secret: request.secret });
+    case 'sessionDiff':
+      return controls.sessionDiff({ sessionId: request.sessionId, path: request.path, secret: request.secret });
+    case 'sessionLinks':
+      return controls.sessionLinks({ sessionId: request.sessionId, names: request.names });
+    case 'sessionSearch':
+      return controls.sessionSearch({ sessionId: request.sessionId, query: request.query });
     case 'beginAttachment':
       return uploads.begin({ name: request.name, size: request.size });
     case 'putAttachmentChunk':
@@ -548,7 +591,7 @@ async function answer(line: string, controls: ChatControls, stopAfterReply: () =
     stopAfterReply();
     return { id: parsed.data.id, ok: true };
   }
-  if (parsed.data.cmd === 'subscribe') return { id: parsed.data.id, ok: true, data: subscription.replace({ sessions: parsed.data.sessions ?? false, sessionIds: parsed.data.sessionIds ?? [], offers: parsed.data.offers ?? false, projects: parsed.data.projects ?? false }) };
+  if (parsed.data.cmd === 'subscribe') return { id: parsed.data.id, ok: true, data: subscription.replace({ sessions: parsed.data.sessions ?? false, sessionIds: parsed.data.sessionIds ?? [], offers: parsed.data.offers ?? false, projects: parsed.data.projects ?? false, fileSessionIds: parsed.data.fileSessionIds ?? [] }) };
   try {
     return { id: parsed.data.id, ok: true, data: await run(parsed.data, controls, uploads) };
   } catch (error) {

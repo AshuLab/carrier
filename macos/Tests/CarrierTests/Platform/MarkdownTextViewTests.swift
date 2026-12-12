@@ -22,28 +22,40 @@ import Testing
     #expect(view.selectedWords == "Run build.sh on src/a.ts, see docs")
 }
 
-@MainActor @Test func aFileTheAgentNamesIsALinkOnlyWhenItIsThere() throws {
-    let folder = FileManager.default.temporaryDirectory.appendingPathComponent("md-links-\(UUID().uuidString)")
-    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-    defer { try? FileManager.default.removeItem(at: folder) }
-    try "x".write(to: folder.appendingPathComponent("a.swift"), atomically: true, encoding: .utf8)
+@MainActor @Test func aFileTheAgentNamesIsALinkOnlyWhenTheHostHasIt() async throws {
+    let server = try FixtureServer(fixtures: testPaths().fixtures.path)
+    defer { server.stop() }
+    let client = SessionsClient(socketPath: { server.sessionsSocketPath })
+    let key = SessionKey(host: ServerChoice.thisMacID, id: "5d1f7c3a-0b6e-4a52-9a1d-3c7e8b2f4a01")
+    let links = FileLinks(hosts: { _ in client }, key: key)
+    await links.ask(["README.md", "src/login/index.ts:9", "docs/", "~/notes.md", "missing.swift"])
     var style = MarkdownStyle(size: 13, lineSpacing: 0, accent: .systemBlue, dark: true)
-    style.folder = folder.path
-    func links(_ text: String, in style: MarkdownStyle) -> [URL] {
+    style.links = links
+    struct Drawn { let url: URL; let tip: String }
+    func drawn(_ text: String, in style: MarkdownStyle) -> [Drawn] {
         let out = style.paragraphs(markdownBlocks(text))
-        var found: [URL] = []
-        out.enumerateAttribute(.link, in: NSRange(location: 0, length: out.length)) { value, _, _ in if let url = value as? URL { found.append(url) } }
+        var found: [Drawn] = []
+        out.enumerateAttribute(.link, in: NSRange(location: 0, length: out.length)) { value, range, _ in
+            if let url = value as? URL, fileLinkName(url) != nil { found.append(Drawn(url: url, tip: out.attribute(.toolTip, at: range.location, effectiveRange: nil) as? String ?? "")) }
+        }
         return found
     }
-    // a code span and a name in the running text, relative to the folder; one that is not there and an address stay as they were
-    #expect(links("Edit `a.swift` and then a.swift again", in: style).map(\.lastPathComponent) == ["a.swift", "a.swift"])
-    #expect(links("Not `missing.swift` here", in: style).isEmpty)
-    #expect(links("The folder `\(folder.path)/` has it", in: style).map(\.path) == [folder.standardizedFileURL.path])
+    // a code span and a name in the running text, as written, the line after it included; one the host does not have stays as it was
+    #expect(drawn("Edit `README.md` and then README.md again", in: style).map { fileLinkName($0.url) } == ["README.md", "README.md"])
+    #expect(drawn("See src/login/index.ts:9 and `docs/`", in: style).map { fileLinkName($0.url) } == ["src/login/index.ts:9", "docs/"])
+    #expect(drawn("Not `missing.swift` here", in: style).isEmpty)
+    // the tooltip says what a click does: inside the folder it opens Files, outside it shows the file in Finder
+    #expect(drawn("`README.md`", in: style).map(\.tip) == [Copy.chatFileOpenInFilesOnThisMac()])
+    #expect(drawn("`~/notes.md`", in: style).map(\.tip) == [Copy.chatFileReveal()])
+    // another host: a click opens Files and Finder is not mentioned, and a file outside the folder is no link
+    var elsewhere = style
+    elsewhere.host = "2F4C1A9E-0000-4000-8000-000000000001"
+    #expect(drawn("`README.md` and `~/notes.md`", in: elsewhere).map(\.tip) == [Copy.chatFileOpenInFiles()])
     // a table's cell has no icons and the link all the same
-    let marked = style.cell(try AttributedString(markdown: "`a.swift`"), header: false, align: .leading)
+    let marked = style.cell(try AttributedString(markdown: "`README.md`"), header: false, align: .leading)
     var linked = false
     marked.enumerateAttribute(.link, in: NSRange(location: 0, length: marked.length)) { value, _, _ in if value is URL { linked = true } }
     #expect(linked)
-    // no folder: a relative name cannot be found
-    #expect(links("Edit `a.swift`", in: MarkdownStyle(size: 13, lineSpacing: 0, accent: .systemBlue, dark: true)).isEmpty)
+    // with no store nothing is a link
+    #expect(drawn("Edit `README.md`", in: MarkdownStyle(size: 13, lineSpacing: 0, accent: .systemBlue, dark: true)).isEmpty)
 }

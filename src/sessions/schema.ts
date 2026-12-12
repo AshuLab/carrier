@@ -1,5 +1,6 @@
 import { type AnySQLiteColumn, index, integer, real, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
 import type { ForkPlan, Plan } from './plan.ts';
+import type { StartState } from './snapshot.ts';
 
 export const sessionStates = ['working', 'waiting_approval', 'idle', 'preparing'] as const;
 
@@ -47,6 +48,7 @@ export const sessions = sqliteTable(
     createdBySessionId: text(), // set for a session another one created, which may be deleted since
     creatorRequestId: text(), // the `requestId` of the `session_create` that made it, so a retry returns it
     ownOptions: text({ mode: 'json' }).$type<Record<string, string>>(), // the options to go back to, while a message from another session has them lowered (ADR 0090)
+    startState: text({ mode: 'json' }).$type<StartState>(), // what the folder held before the first message (ADR 0092); null with no git, or when it could not be taken
   },
   (table) => [uniqueIndex('sessions_delegation_request').on(table.parentSessionId, table.delegationRequestId)],
 );

@@ -69,6 +69,8 @@ public func rowMentions(_ events: [ChatEvent]) -> [String: RowMention] {
     @ObservationIgnored public lazy var uploads = AttachmentUploads(box: self, carrierFolder: carrierFolder(environment: ProcessInfo.processInfo.environment, home: NSHomeDirectory())) { [weak self] in try? self?.owner() }
     /// What was picked from the `@` list, which the draft or the queued message names (the host's own sessions and agents).
     public var picked: [MessageReference] = [] { didSet { if picked != oldValue { keepUnsent() } } }
+    /// The chips a file explorer put in the box (`attach(chip:)`): the box draws the ones its text still holds as pills. Not kept with the draft, so a restored one is plain text.
+    public internal(set) var lineChips: [String] = []
     /// What the messages and notices name, by the id of their row.
     public internal(set) var mentions: [String: RowMention] = [:]
     /// The tags of the message sent last, which its row shows until the host's event brings them (the row of a switch's message is renamed meanwhile).

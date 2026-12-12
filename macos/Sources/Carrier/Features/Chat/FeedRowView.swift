@@ -277,16 +277,24 @@ struct FeedActions: Equatable {
 
 private struct FeedActionsKey: EnvironmentKey { static let defaultValue = FeedActions(model: nil) }
 
-/// The folder the open session works from, so a file the agent names with a relative path can be found and be a link.
+/// The folder the open session works from on its host: where a click on a file inside it is shown in Finder, on This Mac.
 private struct WorkingFolderKey: EnvironmentKey { static let defaultValue: String? = nil }
 
-/// The host the open session lives on: its files are on that host, so only a session of This Mac has links to files.
+/// The host the open session lives on: a file outside the session's folder is a link only on This Mac, where Finder can show it.
 private struct WorkingHostKey: EnvironmentKey { static let defaultValue = ServerChoice.thisMacID }
+
+/// The file explorer of the open session, which says which names of the conversation are files and opens one; with none, no name is a link.
+private struct FileExplorerKey: EnvironmentKey { static let defaultValue: FileExplorerModel? = nil }
 
 extension EnvironmentValues {
     var workingHost: String {
         get { self[WorkingHostKey.self] }
         set { self[WorkingHostKey.self] = newValue }
+    }
+
+    var fileExplorer: FileExplorerModel? {
+        get { self[FileExplorerKey.self] }
+        set { self[FileExplorerKey.self] = newValue }
     }
 
     var workingFolder: String? {

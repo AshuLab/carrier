@@ -39,9 +39,9 @@ export type FileContent =
   | { state: 'image'; mime: string; data: string; rev: string; size: number }
   | { state: 'secret' | 'app' | 'binary' | 'tooLarge' | 'empty' | 'missing' | 'outside'; size?: number };
 
-const isGit = (name: string) => name.toLowerCase() === '.git';
+export const isGit = (name: string) => name.toLowerCase() === '.git';
 const code = (error: unknown) => (error as NodeJS.ErrnoException).code ?? '';
-const refusedRead = (error: unknown) => {
+export const refusedRead = (error: unknown) => {
   if (['ENOENT', 'ENOTDIR', 'ELOOP', 'ENAMETOOLONG'].includes(code(error))) return new ChatRefused('folder.missing', 'That folder does not exist');
   if (['EACCES', 'EPERM'].includes(code(error))) return new ChatRefused('folder.unreadable', 'That folder cannot be read');
   return error;
@@ -57,7 +57,7 @@ const resolved = async (path: string) => {
 export const segmentsOf = (path: string) => path.split('/').filter((segment) => segment !== '' && segment !== '.');
 
 /** The segments of `target` below `root` (both resolved), or null when it is not inside it. */
-function below(root: string, target: string): string[] | null {
+export function below(root: string, target: string): string[] | null {
   const path = relative(root, target);
   if (path === '') return [];
   const segments = path.split(sep);
@@ -104,7 +104,7 @@ export async function sessionChanges(git: Git, folder: string, sessionId: string
 }
 
 /** The names of `folder` that git ignores; null when git cannot say (no repository). */
-async function ignoredAmong(git: Git, folder: string, names: string[]): Promise<Set<string> | null> {
+export async function ignoredAmong(git: Git, folder: string, names: string[]): Promise<Set<string> | null> {
   // The patterns alone first: against the index git reads all of it once per name (600 ms for 2,000 names in a repository of 50,000 files),
   // so only what matches is asked again, to leave out what is tracked.
   const matched = await checkIgnore(git, folder, ['--no-index'], names);

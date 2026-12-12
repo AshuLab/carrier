@@ -82,11 +82,16 @@ public enum PiecesGalleryData {
         SessionChange(path: "README.md", status: .modified), SessionChange(path: "src/sessions/explorer.ts", status: .added),
         SessionChange(path: "notes.txt", status: .untracked), SessionChange(path: "docs/old-notes.md", status: .deleted),
     ], total: 2431, truncated: true))
+    /// The files a search by name found, best first, one of them changed, cut at the end.
+    public static let fileTreeFound: [FileTreeRow] = fileSearchRows(
+        ["src/sessions/explorer.ts", "src/sessions/explorer.test.ts", "docs/specs/file-explorer.md", "explorer.config"], cut: true, changes: [SessionChange(path: "src/sessions/explorer.ts", status: .modified)])
     public static let fileTreeLoading: [FileTreeRow] = [FileTreeRow(path: "src", depth: 0, kind: .folder(open: true)), FileTreeRow(path: "src", depth: 1, kind: .loading)]
     public static let fileTreeCut: [FileTreeRow] = [FileTreeRow(path: "part-2000.json", depth: 0, kind: .file), FileTreeRow(path: "", depth: 0, kind: .cut(shown: 2000))]
 
     /// The rows of a file for the explorer's code view, and of one with a line too long for its width.
     public static let codeLines = CarrierCore.codeLines(code, path: "read.swift")
+    /// Where "value" is in `codeLines`: three places, for the code view's find.
+    public static let codeMatches = findMatches("value", in: codeLines)
     public static let codeLinesLong = CarrierCore.codeLines(code + "\n// " + String(repeating: "a long line ", count: 12), path: "read.swift", width: 80)
 
     /// The path of an open file, and a deep one that does not fit its width: the crumbs of both.

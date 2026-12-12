@@ -8,4 +8,5 @@ extension SessionsHost {
     func sessionFile(_ id: String, path: String, secret: Bool) async throws -> SessionFile { throw ControlError.closed }
     func sessionDiff(_ id: String, path: String, secret: Bool) async throws -> SessionFileDiff { throw ControlError.closed }
     func sessionLinks(_ id: String, names: [String]) async throws -> [SessionLink] { throw ControlError.closed }
+    func sessionSearch(_ id: String, query: String) async throws -> SessionSearchReply { throw ControlError.closed }
 }

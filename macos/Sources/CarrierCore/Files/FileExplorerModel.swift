@@ -45,8 +45,13 @@ import Observation
     /// The lines selected in the open file, which go with the file (`FileExplorerModel+Selection.swift`), and the conversation of this session, whose box takes what is attached.
     public internal(set) var selection: LineSelection?
     @ObservationIgnored public weak var message: ConversationModel?
+    /// What was opened in the preview, for back and forward, and the bar that finds in its text (`FileExplorerModel+History.swift`). Both start over with the app.
+    public internal(set) var history = FileHistory()
+    public let find = FileFind()
     /// The names the conversation holds that this session's host has.
     @ObservationIgnored public let links: FileLinks
+    /// The tree's filter by name: what is typed and the files the host found (`FileExplorerModel+Search.swift`).
+    public let filter: FileSearch
 
     /// Whether the person asked for the open file, a probable secret; asked again for the next one.
     @ObservationIgnored private var secretAsked = false
@@ -63,6 +68,7 @@ import Observation
     public init(hosts: @escaping SessionHosts, key: SessionKey, memory: OptionsMemory = .none) {
         (self.hosts, self.key, self.memory) = (hosts, key, memory)
         links = FileLinks(hosts: hosts, key: key)
+        filter = FileSearch(hosts: hosts, key: key)
         let left = memory.loadExplorer(key)
         kept = left
         isOpen = left.isOpen
@@ -73,6 +79,7 @@ import Observation
         tab = left.tab
         focus = left.line.map { LineFocus(line: $0, count: 1) }
         width = left.width
+        seedHistory(file: left.file, folder: left.folder, line: left.line)
     }
 
     private func remember() {
@@ -204,6 +211,7 @@ import Observation
             closeFile()
             (openFile, tab) = (path, kept)
         }
+        recordVisit()
         await readFile()
         await readDiff()
     }
@@ -211,6 +219,7 @@ import Observation
     public func closeFile() {
         selection = nil
         (openFile, file, lines, fileProblem, secretAsked, focus, tab, diff) = (nil, nil, [], nil, false, nil, nil, FileDiffState())
+        find.close()
         (image, previewsFolder, folderGone, showsSource, fileChanged) = (nil, false, false, false, false)
     }
 
@@ -237,10 +246,11 @@ import Observation
             openFile = path
             previewsFolder = true
         }
+        recordVisit()
     }
 
     /// Opens, in the tree, each folder above `path`, so the row is there to see.
-    private func expandAncestors(of path: String) async {
+    func expandAncestors(of path: String) async {
         var above: [String] = []
         var folder = (path as NSString).deletingLastPathComponent
         while folder.isEmpty == false {
@@ -333,6 +343,7 @@ import Observation
                 read = picture == nil ? SessionFile(state: .binary, size: read.size) : SessionFile(state: .image, rev: read.rev, size: read.size, mime: read.mime)
             }
             (file, lines, image, fileProblem) = (read, made, picture, nil)
+            find.refresh(lines)
             // the host knows a change by the digest of the content; a folder with no tracked changes has nothing to say about it, and the Changes tab draws the new diff itself
             if root?.tracked == true, shownTab == .file, let before, let now = read.rev, before != now { fileChanged = true }
         } catch {

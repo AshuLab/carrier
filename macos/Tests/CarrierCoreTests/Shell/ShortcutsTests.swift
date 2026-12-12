@@ -13,7 +13,7 @@ private func freshTable() -> (ShortcutTable, UserDefaults) {
     let (table, _) = freshTable()
     let shown = ShortcutCommand.allCases.filter { $0.group != .carrier }.map { "\($0.group.title(bundle: english.bundle, locale: english.locale)) \($0.title(bundle: english.bundle, locale: english.locale)) \(table.combo(for: $0)?.text ?? "")" }
     #expect(shown == [
-        "Go to Sessions ⌘2", "Go to Terminal ⌘3", "Go to Fleet ⌘4", "Go to Archive ⌘5", "Go to Back ⌘[", "Go to Forward ⌘]", "Go to Command palette ⌘P",
+        "Go to Sessions ⌘2", "Go to Terminal ⌘3", "Go to Fleet ⌘4", "Go to Archive ⌘5", "Go to Back ⌘[", "Go to Forward ⌘]", "Go to Command palette ⌘P", "Go to Quick open ⇧⌘O",
         "Sessions New session ⌘N", "Sessions Search ⌘F", "Sessions Next session ⌥⌘↓", "Sessions Previous session ⌥⌘↑", "Sessions Archive the session ⇧⌘A",
         "Conversation Focus the message box ⌘L", "Conversation Stop the agent ⌘.", "Conversation Jump to the latest message ⌘↓", "Conversation Fold or unfold the tool calls ⌥⌘E",
         "Conversation Copy the last answer ⇧⌘C",

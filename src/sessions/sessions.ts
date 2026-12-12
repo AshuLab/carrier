@@ -32,6 +32,7 @@ import { chatEvents, chatTurns, sessions } from './schema.ts';
 import { wordsFor, type Reference } from './references.ts';
 import { sessionDiff as readDiff } from './diff.ts';
 import { sessionLinks as readLinks } from './links.ts';
+import { sessionSearch as readSearch } from './search.ts';
 import { sessionChanges as readChanges, sessionFile as readFileContent, sessionFolder as readFolder, sessionRoot as readRoot } from './explorer.ts';
 import { deleteSnapshots, inRepository, restoreSnapshot, takeSnapshot, takeStartState } from './snapshot.ts';
 import { noTextGenerator, TEXT_GENERATOR_LIMIT_MS, TextGeneratorFailed, type TextGenerator } from './text-generator.ts';
@@ -2048,6 +2049,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     sessionFile: async ({ sessionId, path, secret }: { sessionId: string; path: string; secret?: boolean }) => readFileContent(exploredFolder(sessionId), path, secret),
     sessionDiff: async ({ sessionId, path, secret }: { sessionId: string; path: string; secret?: boolean }) => readDiff(git, exploredFolder(sessionId), sessionId, row(sessionId).startState, path, secret),
     sessionLinks: async ({ sessionId, names }: { sessionId: string; names: string[] }) => readLinks(exploredFolder(sessionId), names),
+    sessionSearch: async ({ sessionId, query }: { sessionId: string; query: string }) => readSearch(git, exploredFolder(sessionId), query),
 
     /** What the sessions MCP asks of the host. */
     mcpView: {

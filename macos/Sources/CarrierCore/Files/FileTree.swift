@@ -11,6 +11,8 @@ public struct FileTreeRow: Identifiable, Equatable, Sendable {
         case cut(shown: Int)
         /// More changed files than the host lists; not selected.
         case changesCut(shown: Int)
+        /// The host cut the files a search found; not selected.
+        case searchCut(shown: Int)
     }
 
     /// Relative to the session's folder; for `loading` and `cut`, the folder they speak of.
@@ -34,7 +36,7 @@ public struct FileTreeRow: Identifiable, Equatable, Sendable {
     public var selectable: Bool {
         switch kind {
         case .folder, .file, .link: true
-        case .loading, .cut, .changesCut: false
+        case .loading, .cut, .changesCut, .searchCut: false
         }
     }
     /// A path never holds a NUL, so a note's id is no entry's.

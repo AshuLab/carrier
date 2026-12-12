@@ -6,6 +6,7 @@ extension FileExplorerModel {
     /// A link of the conversation: opens the panel, expands the tree to the file or folder, a generated folder on the way included, and opens a file at its line.
     public func reveal(_ path: String, line: Int? = nil, folder: Bool = false) async {
         (isOpen, changedOnly, problem) = (true, false, nil)
+        filter.clear()
         let names = path.split(separator: "/").map(String.init)
         var holder = ""
         var shown = true
@@ -36,6 +37,7 @@ extension FileExplorerModel {
             openFile = path
         }
         focus = line.map { LineFocus(line: $0, count: (focus?.count ?? 0) + 1) }
+        recordVisit()
         await readFile()
     }
 

@@ -24,6 +24,9 @@ struct PiecesGalleryRows: View {
                     )
                     .frame(width: 340, height: 130)
                 }
+                GalleryState(.withMatches) {
+                    CodeView(lines: PiecesGalleryData.codeLines, monospace: MonospaceSettings(), matches: PiecesGalleryData.codeMatches, current: 1).frame(width: 340, height: 130)
+                }
             }
             GalleryEntry("FileDiffView") {
                 GalleryState(.normal) { FileDiffView(rows: PiecesGalleryData.diffRows, style: .unified, monospace: MonospaceSettings()).frame(width: 340, height: 160) }
@@ -40,6 +43,7 @@ struct PiecesGalleryRows: View {
                 GalleryState(.loading) { tree(PiecesGalleryData.fileTreeLoading) }
                 GalleryState(.long) { tree(PiecesGalleryData.fileTreeCut) }
                 GalleryState(.withDetail) { tree(PiecesGalleryData.fileTreeChanged) }
+                GalleryState(.withFooter) { tree(PiecesGalleryData.fileTreeFound) }
             }
             GalleryEntry("ImagePreview") {
                 GalleryState(.image) {

@@ -14,7 +14,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Every "nothing here" and loading state is drawn the same way, on a page, a card, a popover and the sidebar: the title is larger than the line under it in the small ones too, both follow the app's text size, and Remote Hosts and the Settings search with no results match the rest.
 - Lists with no results, or still loading, say so with one line drawn the same way, and the new terminal button reads "New Terminal" everywhere.
 - Start Fleet, the arrows of an attachment's preview, a subagent's back and Stop, and the small × of a chip look like the rest of the app's buttons.
-- A conversation's dividers (You stopped, Context cleared, Forked) no longer cut their words off while there is room for them.
+- A conversation's dividers (You stopped, Context cleared, Forked, the change of agent) no longer cut their words off while there is room for them.
+- The options of the sort and grouping menus, the copy and fork buttons and the folder steps take the same fill under the pointer as the rest.
+- Notices, banners and warnings are drawn the same way everywhere: the colour says what it is (grey, blue, orange or red), the buttons move under the text when there is no room, and the notice of a sleeping session is grey instead of indigo.
 
 ## [0.33.0] - 2026-12-12
 

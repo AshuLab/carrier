@@ -71,16 +71,15 @@ struct TerminalTabView: View {
         SectionCard(
             title: screen.title(), detail: screen.detail(), icon: screen.icon, tint: screen.tint,
             action: { go(SettingsPlace(.terminal, path: screen.path)) },
-            status: { if terminalScreenIsHidden(screen, hidden: hidden) { notice(screen, compact: true) } }
+            status: { if terminalScreenIsHidden(screen, hidden: hidden) { notice(screen) } }
         )
     }
 
     /// Why the screen is hidden, and the button of each cause; Command line also says ⌘F stays, because its find bar does.
-    private func notice(_ screen: TerminalScreen, compact: Bool = false) -> some View {
-        SectionNotice(
-            icon: .lock,
-            text: (hidden.map { $0.notice() } + (screen == .commandLine ? [Copy.terminalFindStaysAvailable()] : [])).joined(separator: " · "),
-            buttons: hidden.map { cause in SectionNotice.Button(cause.button()) { cause.fix() } }, compact: compact)
+    private func notice(_ screen: TerminalScreen) -> some View {
+        AlertView(icon: .lock, line: (hidden.map { $0.notice() } + (screen == .commandLine ? [Copy.terminalFindStaysAvailable()] : [])).joined(separator: " · "))
+            .actions { ForEach(hidden, id: \.self) { cause in Button(cause.button()) { cause.fix() } } }
+            .plain()
     }
 
     // MARK: the screens

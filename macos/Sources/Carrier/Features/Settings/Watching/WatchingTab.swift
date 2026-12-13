@@ -159,7 +159,7 @@ struct WatchingTabView: View {
             }
         }
         if case .refused(let reason)? = reloaded.outcome {
-            SettingsGroup(title: "") { RefusalBannerView(banner: refusalBanner(reason)) { go(SettingsPlace($0)) } }
+            SettingsGroup(title: "", card: false) { RefusalBannerView(banner: refusalBanner(reason)) { go(SettingsPlace($0)) } }
         }
     }
 

@@ -25,7 +25,7 @@ struct FolderPreviewView: View {
     @ViewBuilder private func listing(_ listing: SessionFolder) -> some View {
         if listing.entries.isEmpty {
             if listing.hidden > 0 {
-                SectionNotice(icon: .eyeOff, text: Copy.explorerAllGenerated(), buttons: [.init(Copy.explorerShowGenerated()) { Task { await model.setShowGenerated(true) } }], compact: true)
+                AlertView(icon: .eyeOff, line: Copy.explorerAllGenerated(), action: (Copy.explorerShowGenerated(), { Task { await model.setShowGenerated(true) } })).plain()
                     .padding(Tokens.Space.s14).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             } else {
                 let name = path.isEmpty ? (model.root?.name ?? "") : (path as NSString).lastPathComponent
@@ -36,7 +36,7 @@ struct FolderPreviewView: View {
                 if let problem = model.fileProblem { FilesProblemView(problem: problem) }
                 FileList(entries: listing.entries) { entry in Task { await model.open(entry, in: path) } }
                 if listing.truncated {
-                    SectionNotice(icon: .info, text: Copy.explorerCut(count: listing.entries.count), buttons: [], compact: true).padding(Tokens.Space.s10)
+                    AlertView(line: Copy.explorerCut(count: listing.entries.count)).plain().padding(Tokens.Space.s10)
                         .frame(maxWidth: .infinity, alignment: .center)
                 }
             }

@@ -18,8 +18,6 @@ public struct CarrierButtonStyle: ButtonStyle {
         case glass
         /// Words in the accent, underlined under the pointer.
         case link
-        /// An action of a `NoticeCard`, in the card's own colour.
-        case tinted
         /// A label that draws itself (a row, an icon in its own frame): the style only gives it the fill under the pointer.
         case bare
     }
@@ -119,8 +117,6 @@ public struct CarrierButtonStyle: ButtonStyle {
         @Environment(\.isEnabled) private var enabled
         @Environment(\.pieceTheme) private var theme
         @Environment(\.carrierGroup) private var group
-        @Environment(\.noticeTint) private var notice
-        @Environment(\.colorScheme) private var scheme
         @State private var hovered = false
 
         private var destructive: Bool { configuration.role == .destructive }
@@ -196,7 +192,6 @@ public struct CarrierButtonStyle: ButtonStyle {
             case .secondary: destructive ? .red : .primary
             case .ghost: destructive || warns ? .red : style.tint ?? (over || grouped ? .primary : .secondary)
             case .link: destructive ? .red : theme.accent
-            case .tinted: notice.mix(with: scheme == .dark ? .white : .black, by: scheme == .dark ? 0.4 : 0.45)
             case .bare: .primary
             }
         }
@@ -212,7 +207,6 @@ public struct CarrierButtonStyle: ButtonStyle {
                     : Color.secondary.opacity(0.18)
             case .secondary: Color.primary.opacity(pressed ? 0.2 : over ? 0.15 : 0.09)
             case .ghost: (destructive || warns ? Color.red : Color.primary).opacity(pressed ? 0.16 : over ? 0.1 : 0)
-            case .tinted: notice.opacity(pressed ? 0.46 : over ? 0.38 : 0.24)
             // a bare button's `selected` is a neutral fill: what it opened is beside it
             case .bare: Color.primary.opacity(enabled ? (pressed ? 0.2 : style.selected ? (over ? 0.2 : 0.15) : over ? 0.1 : 0) : 0)
             case .glass, .link: .clear

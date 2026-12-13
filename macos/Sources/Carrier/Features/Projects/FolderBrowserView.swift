@@ -108,7 +108,7 @@ struct FolderBrowserView: View {
                 .accessibilityLabel(spokenTitle(of: crumb)).accessibilityAddTraits(.isSelected)
         } else {
             Button { model.go(to: crumb.path) } label: { label.padding(.horizontal, Tokens.Space.s4).padding(.vertical, Tokens.Space.s2).contentShape(Rectangle()) }
-                .buttonStyle(.plain).foregroundStyle(.secondary)
+                .buttonStyle(.carrier(.bare)).foregroundStyle(.secondary)
                 .accessibilityLabel(spokenTitle(of: crumb))
         }
     }

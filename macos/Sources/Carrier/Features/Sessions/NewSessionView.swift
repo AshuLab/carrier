@@ -261,8 +261,6 @@ struct UncommittedNotice: View {
     let useWorktree: () -> Void
 
     var body: some View {
-        NoticeCard(symbol: .exclamation, tint: .orange, title: title, detail: detail) {
-            if offersWorktree { Button(Copy.newSessionUseWorktree(), action: useWorktree).buttonStyle(CarrierButtonStyle(.tinted)) }
-        }
+        AlertView(.warning, title: title, line: detail, action: offersWorktree ? (Copy.newSessionUseWorktree(), useWorktree) : nil)
     }
 }

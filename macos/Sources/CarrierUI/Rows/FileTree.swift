@@ -82,13 +82,13 @@ private struct FileTreeLine: View {
                 .accessibilityElement()
                 .accessibilityLabel(Copy.explorerRowReading())
         case .cut(let shown):
-            SectionNotice(icon: .info, text: Copy.explorerCut(count: shown), buttons: [])
+            AlertView(line: Copy.explorerCut(count: shown)).plain()
                 .padding(.leading, indent + Tokens.Space.s6).padding(.vertical, Tokens.Space.s5)
         case .changesCut(let shown):
-            SectionNotice(icon: .info, text: Copy.explorerChangesCut(count: shown), buttons: [])
+            AlertView(line: Copy.explorerChangesCut(count: shown)).plain()
                 .padding(.leading, indent + Tokens.Space.s6).padding(.vertical, Tokens.Space.s5)
         case .searchCut(let shown):
-            SectionNotice(icon: .info, text: Copy.explorerSearchCut(count: shown), buttons: [])
+            AlertView(line: Copy.explorerSearchCut(count: shown)).plain()
                 .padding(.leading, indent + Tokens.Space.s6).padding(.vertical, Tokens.Space.s5)
         case .folder, .file, .link:
             entry

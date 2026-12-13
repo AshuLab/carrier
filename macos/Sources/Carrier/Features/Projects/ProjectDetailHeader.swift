@@ -9,15 +9,11 @@ extension ProjectDetailView {
     /// What is wrong before anything else: the host does not answer (its last answer shows, dimmed), or the folder is not on it any more; and, for a project of another host, that the page only shows it.
     @ViewBuilder var banner: some View {
         if host.isDown {
-            NoticeCard(symbol: .cloudOff, tint: .red, title: Copy.projectsDetailHostDown(host: host.server.title)) {
-                Button(Copy.projectsDetailViewHost(), action: host.view).buttonStyle(CarrierButtonStyle(.tinted))
-            }
+            AlertView(.error, icon: .cloudOff, title: Copy.projectsDetailHostDown(host: host.server.title), action: (Copy.projectsDetailViewHost(), host.view))
         } else if row.status != .ready {
-            NoticeCard(symbol: .warning, tint: .orange, title: Copy.projectsDetailFolderGone(host: host.server.title)) {
-                if writes.canChange { Button(Copy.projectsLocate(), action: locate).buttonStyle(CarrierButtonStyle(.tinted)) }
-            }
+            AlertView(.warning, title: Copy.projectsDetailFolderGone(host: host.server.title), action: writes.canChange ? (Copy.projectsLocate(), locate) : nil)
         }
-        if let reason = writes.reason(), host.isDown == false { NoticeCard(symbol: .lock, tint: .gray, title: reason) {} }
+        if let reason = writes.reason(), host.isDown == false { AlertView(icon: .lock, title: reason) }
     }
 
     /// The header is not a card: the project's icon (a click changes it), its name as a field, the host it is on with its repository, and its tags.

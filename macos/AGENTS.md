@@ -51,7 +51,7 @@ Interface icons: `AppIcon` in three sets (`IconSets.swift`, `IconsTests`), drawn
 ## Settings
 
 The window is `SettingsWindow.swift`, a page's pieces `CarrierUI/` ([settings](../docs/macos/settings.md)); `SettingsIndexDriftTests` keeps the search's `settingsIndex` in step with them.
-The Pieces gallery under `--fixture` (`Carrier/Features/Settings/PiecesGalleryView.swift` and its siblings, its data `CarrierCore/Fixtures/PiecesGalleryData.swift`) is looked at, not tested; `scripts/check-structure.sh` fails for a piece with no `GalleryEntry` ([ui](../docs/ui.md#the-gallery)).
+The Components window of the development build (`Carrier/Features/Components/`) is looked at, not tested ([ui](../docs/ui.md#the-components-window)).
 Where each page lives in the code and what is tested (Providers, Projects, Roles, Sessions): [settings](../docs/macos/settings.md#where-the-pages-live-in-the-code).
 Writes of Watching, Behavior, Roles, skills and extra reviewers go to the sessions service, engine stopped or running (`EngineConfigSender`); a host older than the app is refused in words that say to restart it.
 

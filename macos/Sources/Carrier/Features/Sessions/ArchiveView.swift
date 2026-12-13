@@ -80,18 +80,10 @@ struct ArchiveView: View {
         VStack(alignment: .leading, spacing: Tokens.Space.s4) {
             Text(Copy.sessionsSortBy()).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
             ForEach(ArchiveSort.allCases, id: \.self) { option in
-                Button {
+                CheckRow(option.title, chosen: sort == option) {
                     sort = option
                     sortOpen = false
-                } label: {
-                    HStack {
-                        Text(option.title)
-                        Spacer(minLength: 0)
-                        if sort == option { Glyph(.check) }
-                    }
-                    .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain).accessibilityAddTraits(sort == option ? .isSelected : [])
             }
         }
         .padding(Tokens.Space.s12).frame(width: 200)

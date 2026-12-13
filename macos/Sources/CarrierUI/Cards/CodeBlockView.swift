@@ -326,7 +326,7 @@ private struct CodeCopyButton: View {
             Glyph(copied ? .check : .copy, size: 11).foregroundStyle(copied ? Color.green : Color.secondary)
                 .frame(width: 26, height: 22).contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.carrier(.bare))
         .help(Copy.pieceCopyCode()).accessibilityLabel(Copy.pieceCopyCode())
         .opacity(visible || copied ? 1 : 0)
     }

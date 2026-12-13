@@ -14,14 +14,14 @@ struct ResumeCardView: View {
     private var resuming: Bool { store.resuming.contains(epic) }
 
     var body: some View {
-        NoticeCard(symbol: .exclamation, tint: card.attention.color, title: card.title, detail: card.words) {
-            if card.showsButton {
-                Button { confirming = true } label: { Label(resuming ? Copy.epicsResuming() : Copy.epicsResume(), icon: .playFilled) }
-                    .buttonStyle(CarrierButtonStyle()).labelStyle(.titleAndIcon).disabled(resuming)
+        AlertView(card.attention.alert, title: card.title, line: card.words)
+            .actions {
+                if card.showsButton {
+                    Button { confirming = true } label: { Label(resuming ? Copy.epicsResuming() : Copy.epicsResume(), icon: .playFilled) }
+                        .labelStyle(.titleAndIcon).disabled(resuming)
+                }
             }
-        } below: {
-            if let refusal = store.resumeRefusals[epic] { ProblemLine(text: refusal, size: 11.5).padding(.top, Tokens.Space.s6) }
-        }
+            .footer { if let refusal = store.resumeRefusals[epic] { ProblemLine(text: refusal, size: 11.5) } }
         .sheet(isPresented: $confirming) { confirmation.themed() }
     }
 

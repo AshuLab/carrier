@@ -5,11 +5,11 @@ import SwiftUI
 /// applied as a small accent capsule, and the icon turning while `spinning`. The caller puts the glass on the pill (`.glassSurface(in: .capsule)`, on the button or on the row of buttons that share one) and hides the toolbar's own (`sharedBackgroundVisibility(.hidden)`):
 /// the toolbar's glass is taller than these labels need and cannot be made smaller.
 public struct ToolbarPillButton: View {
-    public static let height: CGFloat = 28
+    public static let height = CarrierButtonStyle.Size.regular.height
     /// The height of the toolbar's own buttons (the sidebar's, ‹ ›): the buttons that stand beside them on glass of their own are this tall.
-    public static let toolbarHeight: CGFloat = 36
+    public static let toolbarHeight = CarrierButtonStyle.Size.toolbar.height
     /// The size of an icon on glass that tall, as the toolbar's own buttons draw theirs.
-    public static let toolbarGlyph: CGFloat = 17
+    public static let toolbarGlyph = CarrierButtonStyle.Size.toolbar.glyph
 
     let title: String
     var icon: AppIcon?
@@ -56,84 +56,5 @@ public struct ToolbarPillButton: View {
             .foregroundStyle(.primary)
         }
         .buttonStyle(.carrier(.ghost, size: .regular))
-    }
-}
-
-/// The header's Search toggle, which opens in place into a 220 pt search field on a quiet flat capsule: the button's own width grows to the field's while the two cross-fade, and
-/// what is beside it moves over with it (the width is this view's own, so the row follows each frame of it), and the same way back.
-public struct ToolbarSearchField: View {
-    @Binding var query: String?
-    let placeholder: String
-    let focused: FocusState<Bool>.Binding
-    var onDismiss: (() -> Void)? = nil
-    /// What the closed button measures, so the width has a number to leave from and come back to.
-    @State private var closedWidth: CGFloat?
-    @State private var closeHovered = false
-
-    public init(
-        query: Binding<String?>,
-        placeholder: String,
-        focused: FocusState<Bool>.Binding,
-        onDismiss: (() -> Void)? = nil
-    ) {
-        self._query = query
-        self.placeholder = placeholder
-        self.focused = focused
-        self.onDismiss = onDismiss
-    }
-
-    private static let openWidth: CGFloat = 220
-
-    public var body: some View {
-        let open = query != nil
-        ZStack {
-            if open {
-                field.transition(.opacity)
-            } else {
-                ToolbarPillButton(title: Copy.pieceSearch(), icon: .search) {
-                    query = ""
-                    focused.wrappedValue = true
-                }
-                .fixedSize()
-                .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { closedWidth = $0 }
-                .transition(.opacity)
-            }
-        }
-        .frame(width: open ? Self.openWidth : closedWidth, height: ToolbarPillButton.height)
-        .background(Capsule().fill(Color.primary.opacity(open ? 0.07 : 0)))
-        .clipShape(Capsule())
-        .animation(.smooth(duration: 0.25), value: open)
-    }
-
-    private var field: some View {
-        HStack(spacing: Tokens.Space.s6) {
-            Glyph(.search)
-                .foregroundStyle(.secondary)
-                .frame(width: 16, height: 16)
-                .accessibilityHidden(true)
-            TextField(placeholder, text: Binding(get: { query ?? "" }, set: { query = $0 }))
-                .textFieldStyle(.plain)
-                .scaledFont(12)
-                .focused(focused)
-                .onKeyPress(.escape) {
-                    dismiss()
-                    return .handled
-                }
-            // the sidebar search's clear button (`SidebarSearchField`): the same glyph at its size, brighter under the pointer
-            Button(action: dismiss) {
-                Glyph(.closeCircleFilled).foregroundStyle(closeHovered ? .primary : .secondary)
-            }
-            .buttonStyle(.plain)
-            .onHover { closeHovered = $0 }
-            .help(Copy.pieceCloseSearchHelp())
-            .accessibilityLabel(Copy.pieceCloseSearch())
-        }
-        .padding(.horizontal, Tokens.Space.s12)
-        .frame(width: Self.openWidth)
-    }
-
-    private func dismiss() {
-        query = nil
-        onDismiss?()
     }
 }

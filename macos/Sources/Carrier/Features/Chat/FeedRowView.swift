@@ -111,7 +111,7 @@ struct FeedRowView: View, Equatable {
         case .notice(_, .conversationLost, let text):
             ContextCutDivider(glyph: .warning, title: SessionNotice.conversationLost.title(), detail: text, tint: .orange, arrives: arrives)
         case .notice(_, let notice, let text):
-            NoticeCard(symbol: .exclamation, tint: .orange, title: notice.title(), detail: text) { EmptyView() }
+            AlertView(.warning, title: notice.title(), line: text)
         case .switched(_, let switched), .switching(_, let switched):
             // one branch for both: the divider that was working is the same view when the host has recorded it, so its spinner turns into the arrow in place
             AgentSwitchDivider(switched: switched, host: host, working: { if case .switching = row { true } else { false } }())
@@ -180,7 +180,7 @@ extension FeedRowView {
     /// Copies the message as it was written (its Markdown) and says so with a green tick for a moment. An agent message also offers its plain text, with the
     /// Markdown marks taken out, from the menu next to the button.
     @ViewBuilder private func copyControl(_ text: String, asks: Bool) -> some View {
-        let label = footerIcon(copied ? .check : .copy, tint: copied ? .green : .secondary, over: overCopy)
+        let label = footerIcon(copied ? .check : .copy, tint: copied ? .green : .secondary)
         Group {
             if asks {
                 Menu {
@@ -192,23 +192,22 @@ extension FeedRowView {
                 Button { copy(text) } label: { label }
             }
         }
-        .buttonStyle(.plain).fixedSize()
+        .buttonStyle(.carrier(.bare)).fixedSize()
         .onHover { overCopy = $0 }
         .help(Copy.chatCopyMessage()).accessibilityLabel(Copy.chatCopyMessage())
     }
 
     private func forkControl(_ eventId: Int) -> some View {
-        Button { actions.fork(at: eventId) } label: { footerIcon(.gitBranch, tint: .secondary, over: overFork) }
-            .buttonStyle(.plain).fixedSize()
+        Button { actions.fork(at: eventId) } label: { footerIcon(.gitBranch, tint: .secondary) }
+            .buttonStyle(.carrier(.bare)).fixedSize()
             .onHover { overFork = $0 }
             .help(Copy.chatForkFromHere()).accessibilityLabel(Copy.chatForkFromHere())
     }
 
-    /// The face of a button of the footer: its glyph, with a faint fill under the pointer.
-    private func footerIcon(_ icon: AppIcon, tint: Color, over: Bool) -> some View {
+    /// The face of a button of the footer; `.bare` gives it the fill under the pointer.
+    private func footerIcon(_ icon: AppIcon, tint: Color) -> some View {
         Glyph(icon, size: 14).foregroundStyle(tint)
             .frame(width: 26, height: 22)
-            .background(RoundedRectangle(cornerRadius: Tokens.Radius.small).fill(Color.secondary.opacity(over ? 0.16 : 0)))
             .contentShape(RoundedRectangle(cornerRadius: Tokens.Radius.small))
     }
 

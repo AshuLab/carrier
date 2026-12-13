@@ -9,9 +9,7 @@ struct FleetInvalidView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Tokens.Space.s14) {
-            NoticeCard(symbol: .warningFilled, tint: .orange, title: Copy.fleetInvalidTitle(), detail: detail) {
-                Button(action: openSettings) { Text(Copy.lifecycleOpenSettings()) }.buttonStyle(CarrierButtonStyle(.tinted))
-            }
+            AlertView(.warning, title: Copy.fleetInvalidTitle(), line: detail, action: (Copy.lifecycleOpenSettings(), openSettings))
             .frame(maxWidth: 560)
             Spacer(minLength: Tokens.Space.none)
         }

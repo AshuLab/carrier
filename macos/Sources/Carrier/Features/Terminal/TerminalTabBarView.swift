@@ -153,20 +153,11 @@ struct TerminalBarButton: View {
     let icon: AppIcon
     let name: String
     let action: () -> Void
-    @State private var hovered = false
 
     var body: some View {
-        Button(action: action) {
-            Glyph(icon, size: 16)
-                .foregroundStyle(hovered ? .primary : .secondary)
-                .frame(width: 36, height: 36)
-                .background(Circle().fill(Color.primary.opacity(hovered ? 0.1 : 0)))
-                .contentShape(Circle())
-        }
-        .buttonStyle(.plain)
-        .onHover { hovered = $0 }
-        .animation(.easeOut(duration: 0.12), value: hovered)
-        .help(name)
-        .accessibilityLabel(name)
+        Button(action: action) { Glyph(icon, size: 16) }
+            .buttonStyle(.carrier(.ghost, size: .toolbar, iconOnly: true, corners: .capsule))
+            .help(name)
+            .accessibilityLabel(name)
     }
 }

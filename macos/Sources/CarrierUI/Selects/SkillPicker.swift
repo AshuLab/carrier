@@ -54,7 +54,7 @@ public struct SkillPicker: View {
 
 /// What the picker opens: a filter, the count and the skills of the list by where they come from, with the way back to Solve's default, none on a publish stage and the typed name that is not on the list.
 /// Up and Down move through the rows that can be chosen from the filter, Return chooses the one they are on and Escape closes it; a skill that is off is drawn and cannot be reached.
-/// `query` is what the filter starts with (the gallery draws a filtered menu); `choose` gets what the row writes. With `create` the menu also has New skill and Create «name», which hand it the name (nil for none) instead.
+/// `choose` gets what the row writes. With `create` the menu also has New skill and Create «name», which hand it the name (nil for none) instead.
 public struct SkillPickerPanel: View {
     @Environment(\.pieceTheme) private var theme
     let list: SkillListState?
@@ -63,13 +63,12 @@ public struct SkillPickerPanel: View {
     let choose: (String) -> Void
     let create: ((String?) -> Void)?
     let footer: SkillPickerFooter?
-    @State private var query: String
+    @State private var query = ""
     @State private var highlighted: String?
     @FocusState private var filtering: Bool
 
-    public init(list: SkillListState?, stage: ResolvedStage, which: SkillStage, query: String = "", footer: SkillPickerFooter? = nil, create: ((String?) -> Void)? = nil, choose: @escaping (String) -> Void) {
+    public init(list: SkillListState?, stage: ResolvedStage, which: SkillStage, footer: SkillPickerFooter? = nil, create: ((String?) -> Void)? = nil, choose: @escaping (String) -> Void) {
         (self.list, self.stage, self.which, self.footer, self.create, self.choose) = (list, stage, which, footer, create, choose)
-        _query = State(initialValue: query)
     }
 
     private var menu: SkillPickerMenu { SkillPickerMenu(list: list, stage: stage, which: which, query: query, canCreate: create != nil) }

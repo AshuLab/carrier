@@ -27,15 +27,7 @@ struct SessionFilterPopover: View {
             if let sort {
                 heading(Copy.sessionsSortBy())
                 ForEach(sorts, id: \.self) { option in
-                    Button { sort.wrappedValue = option } label: {
-                        HStack {
-                            Text(option.title)
-                            Spacer(minLength: 0)
-                            if sort.wrappedValue == option { Glyph(.check) }
-                        }
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain).accessibilityAddTraits(sort.wrappedValue == option ? .isSelected : [])
+                    CheckRow(option.title, chosen: sort.wrappedValue == option) { sort.wrappedValue = option }
                 }
                 Divider().padding(.vertical, Tokens.Space.s4)
             }

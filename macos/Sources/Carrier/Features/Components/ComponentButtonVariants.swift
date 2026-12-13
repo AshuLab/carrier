@@ -3,75 +3,70 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// The button's page: each variant in its three sizes, in each state it can be in.
+/// The button's page: each variant, then what it carries, its corners, and each state across the variants. Every example is in the four sizes.
 struct ComponentButtonVariants: View {
+    private typealias Variant = CarrierButtonStyle.Variant
+    /// `.bare` draws only a fill under the pointer: there is nothing to look at.
+    private let all = Variant.allCases.filter { $0 != .bare }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: Tokens.Space.s22) {
-            ForEach(CarrierButtonStyle.Variant.allCases.filter { $0 != .bare }, id: \.self) { variant in
-                VStack(alignment: .leading, spacing: Tokens.Space.s8) {
-                    Text(".\(variant)").scaledFont(13, weight: .semibold, design: .monospaced)
-                    FlowLayout(spacing: Tokens.Space.s20) {
-                        row("small · regular · large · toolbar") { words($0, variant) }
-                        row("icon + words") { size in
-                            Button {} label: { Label(sample(.action), icon: .plus, size: size.glyph) }.buttonStyle(.carrier(variant, size: size))
-                        }
-                        row("trailingIcon") { size in
-                            Button {} label: { Label(sample(.action), icon: .arrowRight, size: size.glyph) }.buttonStyle(.carrier(variant, size: size, trailingIcon: true))
-                        }
-                        if variant != .link {
-                            row("iconOnly") { size in
-                                Button {} label: { Glyph(.plus, size: size.iconOnlyGlyph) }.buttonStyle(.carrier(variant, size: size, iconOnly: true)).accessibilityLabel(sample(.action))
-                            }
-                            if variant == .ghost {
-                                // side by side with no capsule and no lines: a preview's header, a row under the pointer
-                                row("iconOnly, side by side") { size in
-                                    HStack(spacing: Tokens.Space.s4) {
-                                        ForEach([AppIcon.copy, .search, .close], id: \.self) { icon in
-                                            Button {} label: { Glyph(icon, size: size.iconOnlyGlyph) }.buttonStyle(.carrier(variant, size: size, iconOnly: true))
-                                                .accessibilityLabel(sample(.action))
-                                        }
-                                    }
-                                    .padding(.trailing, Tokens.Space.s14)
-                                }
-                            }
-                            row("loading") { words($0, variant, loading: true) }
-                        }
-                        if variant == .secondary || variant == .ghost {
-                            row("selected") { size in
-                                Button {} label: { Glyph(.folder, size: size.iconOnlyGlyph) }.buttonStyle(.carrier(variant, size: size, iconOnly: true, selected: true))
-                                    .accessibilityLabel(sample(.action))
-                            }
-                        }
-                        row("role: .destructive") { size in
-                            Button(sample(.cancel), role: .destructive) {}.buttonStyle(.carrier(variant, size: size))
-                        }
-                        row("disabled") { words($0, variant).disabled(true) }
-                        if variant != .link {
-                            row("corners: .rounded") { size in
-                                Button {} label: { Label(sample(.action), icon: .plus, size: size.glyph) }.buttonStyle(.carrier(variant, size: size, corners: .rounded))
-                            }
-                            row("corners: .capsule, iconOnly") { size in
-                                Button {} label: { Glyph(.plus, size: size.iconOnlyGlyph) }.buttonStyle(.carrier(variant, size: size, iconOnly: true, corners: .capsule))
-                                    .accessibilityLabel(sample(.action))
-                            }
-                        }
+        ComponentSection("1 · variant — small · regular · large · toolbar") {
+            ForEach(all, id: \.self) { variant in ComponentSizes(".\(variant)") { words($0, variant) } }
+        }
+        ComponentSection("2 · content") {
+            ComponentSizes("words") { words($0, .secondary) }
+            ComponentSizes("icon + words") { size in
+                Button {} label: { Label(sample(.action), icon: .plus, size: size.glyph) }.buttonStyle(.carrier(.secondary, size: size))
+            }
+            ComponentSizes("trailingIcon") { size in
+                Button {} label: { Label(sample(.action), icon: .arrowRight, size: size.glyph) }.buttonStyle(.carrier(.secondary, size: size, trailingIcon: true))
+            }
+            ComponentSizes("iconOnly") { glyph($0, .secondary) }
+            // side by side with no capsule and no lines: a preview's header, a row under the pointer
+            ComponentSizes(".ghost, iconOnly, side by side") { size in
+                HStack(spacing: Tokens.Space.s4) {
+                    ForEach([AppIcon.copy, .search, .close], id: \.self) { icon in
+                        Button {} label: { Glyph(icon, size: size.iconOnlyGlyph) }.buttonStyle(.carrier(.ghost, size: size, iconOnly: true))
+                            .accessibilityLabel(sample(.action))
                     }
+                }
+                .padding(.trailing, Tokens.Space.s14)
+            }
+        }
+        ComponentSection("3 · corners") {
+            ComponentSizes("corners: .rounded") { size in
+                Button {} label: { Label(sample(.action), icon: .plus, size: size.glyph) }.buttonStyle(.carrier(.secondary, size: size, corners: .rounded))
+            }
+            ComponentSizes("corners: .capsule, iconOnly") { glyph($0, .secondary, corners: .capsule) }
+        }
+        ComponentSection("4 · disabled") {
+            ForEach(all, id: \.self) { variant in ComponentSizes(".\(variant)") { words($0, variant).disabled(true) } }
+        }
+        ComponentSection("5 · role: .destructive") {
+            ForEach(all, id: \.self) { variant in
+                ComponentSizes(".\(variant)") { size in Button(sample(.cancel), role: .destructive) {}.buttonStyle(.carrier(variant, size: size)) }
+            }
+        }
+        ComponentSection("6 · loading") {
+            ForEach(all.filter { $0 != .link }, id: \.self) { variant in ComponentSizes(".\(variant)") { words($0, variant, loading: true) } }
+        }
+        ComponentSection("7 · selected") {
+            ForEach([Variant.secondary, .ghost], id: \.self) { variant in
+                ComponentSizes(".\(variant), iconOnly") { size in
+                    Button {} label: { Glyph(.folder, size: size.iconOnlyGlyph) }.buttonStyle(.carrier(variant, size: size, iconOnly: true, selected: true))
+                        .accessibilityLabel(sample(.action))
                 }
             }
         }
     }
 
-    private func words(_ size: CarrierButtonStyle.Size, _ variant: CarrierButtonStyle.Variant, loading: Bool = false) -> some View {
+    private func words(_ size: CarrierButtonStyle.Size, _ variant: Variant, loading: Bool = false) -> some View {
         Button(sample(.action)) {}.buttonStyle(.carrier(variant, size: size, loading: loading))
     }
 
-    private func row<Content: View>(_ code: String, @ViewBuilder _ content: @escaping (CarrierButtonStyle.Size) -> Content) -> some View {
-        VStack(alignment: .leading, spacing: Tokens.Space.s5) {
-            Text(code).scaledFont(11, design: .monospaced).foregroundStyle(.tertiary)
-            HStack(spacing: Tokens.Space.s10) { ForEach(CarrierButtonStyle.Size.allCases, id: \.self) { content($0) } }
-                .padding(Tokens.Space.s10)
-                .background(RoundedRectangle(cornerRadius: Tokens.Radius.panel).fill(Color.primary.opacity(0.035)))
-        }
+    private func glyph(_ size: CarrierButtonStyle.Size, _ variant: Variant, corners: CarrierButtonStyle.Corners? = nil) -> some View {
+        Button {} label: { Glyph(.plus, size: size.iconOnlyGlyph) }.buttonStyle(.carrier(variant, size: size, iconOnly: true, corners: corners))
+            .accessibilityLabel(sample(.action))
     }
 }
 #endif

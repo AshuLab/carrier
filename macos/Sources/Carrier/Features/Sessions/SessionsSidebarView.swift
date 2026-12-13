@@ -258,14 +258,13 @@ struct SessionsRows: View {
                     }
                 }
                 if layout.hidden.isEmpty == false {
-                    SectionNotice(
-                        icon: .eyeOff, text: Copy.hostHiddenCount(count: layout.hidden.count), buttons: [.init(Copy.hostShowHidden()) { hiddenStored = "" }], compact: true
-                    )
-                    .padding(.horizontal, SidebarMetrics.inset).padding(.top, Tokens.Space.s8)
+                    AlertView(icon: .eyeOff, line: Copy.hostHiddenCount(count: layout.hidden.count), action: (Copy.hostShowHidden(), { hiddenStored = "" }))
+                        .plain()
+                        .padding(.horizontal, SidebarMetrics.inset).padding(.top, Tokens.Space.s8)
                 }
                 // while the sections by host are not there to say it, a host that does not answer is told at the end
                 ForEach(layout.notAnswering) { host in
-                    SectionNotice(icon: .warning, text: host.stripText(), buttons: [], compact: true).padding(.horizontal, SidebarMetrics.inset).padding(.top, Tokens.Space.s8)
+                    AlertView(.warning, line: host.stripText()).plain().padding(.horizontal, SidebarMetrics.inset).padding(.top, Tokens.Space.s8)
                 }
             }
             .animation(reduceMotion ? nil : .smooth(duration: 0.35), value: items.map(\.id))

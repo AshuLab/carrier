@@ -32,7 +32,7 @@ struct ProjectsTabView: View {
                         if let failure = chosen.model.failure { ProblemLine(text: failure) }
                         // the actions of another host's project are shown and never written (docs/adr/server/0080)
                         let writes = ProjectPageWrites(hostIsHere: chosen.model.hostIsHere, hostName: chosen.host.server.title)
-                        if let reason = writes.reason() { NoticeCard(symbol: .lock, tint: .gray, title: reason) {} }
+                        if let reason = writes.reason() { AlertView(icon: .lock, title: reason) }
                         ProjectActionsView(
                             savedActions: chosen.row.actions,
                             save: { await chosen.model.saveActions(path: chosen.row.path, actions: $0) }

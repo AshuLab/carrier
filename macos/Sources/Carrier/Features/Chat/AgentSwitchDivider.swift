@@ -31,6 +31,8 @@ struct AgentSwitchDivider: View {
                 .glassSurface(.regular, flat: Color.primary.opacity(0.07), in: Capsule())
                 // a divider that is born working comes in; one already recorded (the history of a session) is simply there
                 .modifier(CutEntrance.Capsule(arrives: working))
+                // its words are read before the lines on its sides grow
+                .layoutPriority(1)
                 line(grows: .leading)
             }
             if working == false {

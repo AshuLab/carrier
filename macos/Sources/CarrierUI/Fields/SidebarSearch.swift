@@ -20,7 +20,6 @@ public struct SidebarSearchField: View {
         self.focus = focus
         self.close = close
     }
-    @State private var clearHovered = false
 
     public var body: some View {
         TextField(placeholder, text: $text)
@@ -32,17 +31,30 @@ public struct SidebarSearchField: View {
             }
             .overlay(alignment: .trailing) {
                 if text.isEmpty == false {
-                    Button {
+                    ClearButton(name: Copy.pieceClear()) {
                         text = ""
                         focus.wrappedValue = true
-                    } label: {
-                        Glyph(.closeCircleFilled).foregroundStyle(clearHovered ? .primary : .secondary).padding(.trailing, Tokens.Space.s5)
                     }
-                    .buttonStyle(.plain)
-                    .onHover { clearHovered = $0 }
-                    .help(Copy.pieceClear())
-                    .accessibilityLabel(Copy.pieceClear())
+                    .padding(.trailing, Tokens.Space.s5)
                 }
             }
+    }
+}
+
+/// The × that empties a field or closes a search: brighter under the pointer. `name` is what VoiceOver reads, `help` the tooltip when it says more.
+public struct ClearButton: View {
+    let name: String
+    var help: String?
+    let action: () -> Void
+    @State private var hovered = false
+
+    public init(name: String, help: String? = nil, action: @escaping () -> Void) { (self.name, self.help, self.action) = (name, help, action) }
+
+    public var body: some View {
+        Button(action: action) { Glyph(.closeCircleFilled).foregroundStyle(hovered ? .primary : .secondary) }
+            .buttonStyle(.plain)
+            .onHover { hovered = $0 }
+            .help(help ?? name)
+            .accessibilityLabel(name)
     }
 }

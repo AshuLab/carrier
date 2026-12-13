@@ -25,7 +25,7 @@ struct FileExplorerPanel: View {
             header
             SettingsDivider()
             if model.root?.tracked == false {
-                SectionNotice(icon: .info, text: Copy.explorerNotTracked(), buttons: [], compact: true)
+                AlertView(line: Copy.explorerNotTracked()).plain()
                     .padding(.horizontal, Tokens.Space.s14).padding(.top, Tokens.Space.s10).frame(maxWidth: .infinity, alignment: .leading)
             }
             content.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
@@ -119,7 +119,7 @@ struct FileExplorerPanel: View {
                 EmptyStateView(icon: .folder, title: Copy.explorerEmptyTitle(), line: Copy.explorerEmptyLine())
             case .allGenerated:
                 underControls {
-                    SectionNotice(icon: .eyeOff, text: Copy.explorerAllGenerated(), buttons: [.init(Copy.explorerShowGenerated()) { Task { await model.setShowGenerated(true) } }], compact: true)
+                    AlertView(icon: .eyeOff, line: Copy.explorerAllGenerated(), action: (Copy.explorerShowGenerated(), { Task { await model.setShowGenerated(true) } })).plain()
                         .padding(Tokens.Space.s14).frame(maxWidth: .infinity, alignment: .leading)
                 }
             case .loadingChanges:

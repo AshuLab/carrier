@@ -81,9 +81,9 @@ struct SettingsSidebar: View {
                 }
                 if found.count < all.count {
                     Section {
-                        SectionNotice(
-                            icon: .lock, text: Copy.terminalResultsHidden(),
-                            buttons: hidden.map { cause in SectionNotice.Button(cause.button()) { cause.fix() } }, compact: true)
+                        AlertView(icon: .lock, line: Copy.terminalResultsHidden())
+                            .actions { ForEach(hidden, id: \.self) { cause in Button(cause.button()) { cause.fix() } } }
+                            .plain()
                     }
                 }
             }

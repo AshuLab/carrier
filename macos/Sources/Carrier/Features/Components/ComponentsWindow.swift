@@ -24,7 +24,7 @@ import SwiftUI
         window.title = Copy.componentsTitle()
         window.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
         window.isReleasedWhenClosed = false
-        window.setContentSize(NSSize(width: 1000, height: 660))
+        window.setContentSize(NSSize(width: 1280, height: 800))
         window.center()
         _ = window.setFrameAutosaveName("CarrierComponentsWindow")
         return window

@@ -142,7 +142,7 @@ Its pages are `Carrier/Features/Components/`.
 
 ## The catalog
 
-The components that have been unified are listed beside their code, in [`CarrierUI/COMPONENTS.md`](../macos/Sources/CarrierUI/COMPONENTS.md), and not here: `EmptyStateView`, `EmptyLine`, `CarrierButtonStyle`, `CarrierButtonGroup`, `IconButton`, `ToolbarPillButton`, `CheckButton`, `AlertView`.
+The components that have been unified are listed beside their code, in [`CarrierUI/COMPONENTS.md`](../macos/Sources/CarrierUI/COMPONENTS.md), and not here: `CarrierButtonStyle`, `CarrierButtonGroup`, `EmptyStateView`, `EmptyLine`, `AlertView`.
 
 One entry per piece: every type declared at the top level of a file under `CarrierUI/`, outside `Tokens/` and `Modifiers/`, and the pieces that are modifiers (`SettingsField`, `HoverCard`, `WorkCard`) or families of one file.
 `Kind` is the folder, `File` is where it lives, `Web` is its name in a web front-end, `Takes` is its API, `States` are the ones it has (hover and pressed are the live piece's, where a piece has them).
@@ -938,7 +938,9 @@ Keep the sets few, since every new icon of the app has to be found in each.
 
 ## Buttons
 
-Every button wears `CarrierButtonStyle`; which button piece to use and the few buttons with a face of their own are in [COMPONENTS.md](../macos/Sources/CarrierUI/COMPONENTS.md#buttons), and their variants and sizes in the code.
+Every button wears `CarrierButtonStyle` ([components](../macos/Sources/CarrierUI/COMPONENTS.md#carrierbuttonstyle-and-carrierbuttongroup)).
+Built on it: `IconButton` (an icon with its name), `ToolbarPillButton` (a word on a glass pill of the toolbar) and `CheckButton` (Check again).
+These draw their own face on purpose, because what they draw is the control: `DictationButton`, `ContextUsageButton`, the key cap of `KeybindingsTab`, the theme tiles (`OnboardingThemeStrip`, `ThemeGallery`), `SelectButtonStyle`, `RestoreButton`, the header's counts (`BackgroundSegment`) and its Subagents and Processes capsule (`SessionHeaderCluster`).
 Here are only the rules of use.
 
 - One `.primary` per form or row, the rest `.secondary`; `.ghost` for the actions of a page header and the chevron.

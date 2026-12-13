@@ -68,6 +68,65 @@ public enum PiecesGalleryData {
     /// The stage the skill picker is drawn for: a publish stage that runs a skill of the person's, with Solve's `code-post` as its default.
     public static let pickerStage = ResolvedStage(stage: RoleSlot.reviewer.stages()[1], skill: StageSkill(name: "team-lint", origin: .role))
 
+    /// A tree of the file explorer: an open folder, a closed one, an ignored file, a link, a name too long for its width, a folder on its way and a cut one.
+    public static let fileTree: [FileTreeRow] = [
+        FileTreeRow(path: "src", depth: 0, kind: .folder(open: true), holdsChanges: true),
+        FileTreeRow(path: "src/sessions", depth: 1, kind: .folder(open: false), holdsChanges: true),
+        FileTreeRow(path: "src/index.ts", depth: 1, kind: .file, mark: .modified),
+        FileTreeRow(path: ".env.local", depth: 0, kind: .file, ignored: true),
+        FileTreeRow(path: "escape", depth: 0, kind: .link),
+        FileTreeRow(path: "a-very-long-file-name-that-does-not-fit-in-the-panel.test.ts", depth: 0, kind: .file),
+    ]
+    /// The flat list of the changed files, one of each mark, cut.
+    public static let fileTreeChanged: [FileTreeRow] = changedFileRows(SessionChanges(files: [
+        SessionChange(path: "README.md", status: .modified), SessionChange(path: "src/sessions/explorer.ts", status: .added),
+        SessionChange(path: "notes.txt", status: .untracked), SessionChange(path: "docs/old-notes.md", status: .deleted),
+    ], total: 2431, truncated: true))
+    /// The files a search by name found, best first, one of them changed, cut at the end.
+    public static let fileTreeFound: [FileTreeRow] = fileSearchRows(
+        ["src/sessions/explorer.ts", "src/sessions/explorer.test.ts", "docs/specs/file-explorer.md", "explorer.config"], cut: true, changes: [SessionChange(path: "src/sessions/explorer.ts", status: .modified)])
+    public static let fileTreeLoading: [FileTreeRow] = [FileTreeRow(path: "src", depth: 0, kind: .folder(open: true)), FileTreeRow(path: "src", depth: 1, kind: .loading)]
+    public static let fileTreeCut: [FileTreeRow] = [FileTreeRow(path: "part-2000.json", depth: 0, kind: .file), FileTreeRow(path: "", depth: 0, kind: .cut(shown: 2000))]
+
+    /// The rows of a file for the explorer's code view, and of one with a line too long for its width.
+    public static let codeLines = CarrierCore.codeLines(code, path: "read.swift")
+    /// Where "value" is in `codeLines`: three places, for the code view's find.
+    public static let codeMatches = findMatches("value", in: codeLines)
+    public static let codeLinesLong = CarrierCore.codeLines(code + "\n// " + String(repeating: "a long line ", count: 12), path: "read.swift", width: 80)
+
+    /// The path of an open file, and a deep one that does not fit its width: the crumbs of both.
+    public static let crumbs = breadcrumbs(path: "src/sessions/explorer.ts", root: "carrier")
+    public static let crumbsDeep = breadcrumbs(path: "docs/guides/getting-started/a-long-chapter-name-about-setting-up-the-panel.md", root: "carrier")
+
+    /// A folder's entries: a folder, a link to one, an ignored file, a name too long for its width and an empty file.
+    public static let folderEntries = [
+        SessionEntry(name: "sessions", kind: .folder, size: 96, modifiedAt: 1_765_540_800_000),
+        SessionEntry(name: "linked-docs", kind: .link, size: 4, modifiedAt: 1_765_540_800_000, folder: true),
+        SessionEntry(name: ".env.local", kind: .file, size: 210, modifiedAt: 1_765_540_800_000, ignored: true),
+        SessionEntry(name: "a-very-long-file-name-that-does-not-fit-in-the-panel-at-its-width.test.ts", kind: .file, size: 12_400, modifiedAt: 1_765_540_800_000),
+        SessionEntry(name: "empty.txt", kind: .file, size: 0, modifiedAt: 1_765_540_800_000),
+    ]
+
+    /// A picture of four coloured blocks, 64 by 40 pixels, as the host would send a PNG.
+    public static let image: FileImage? = fileImage(SessionFile(
+        state: .image, size: 157, mime: "image/png",
+        data: "iVBORw0KGgoAAAANSUhEUgAAAEAAAAAoCAYAAABOzvzpAAAAZElEQVR42u3RMRXAIABDQYR1ZkYEIqqJGTmIwAEVkamPG76AXMpqz0naM6uNHlXfFVUAAAAAAAAAAAAAAAAAAAAAAAAAALgM4O8D0gMBAAAAAAAAAAAAAAAAAAAAAAAAALgM4ANF7Jd4Oq0QaQAAAABJRU5ErkJggg=="
+    ))
+
+    /// The rows of a file's diff for the explorer: a hunk with removed and added lines, context, a second hunk and a line too long for its width.
+    public static let diffRows: [DiffRow] = [
+        DiffRow(sign: .hunk, text: "@@ -1,5 +1,6 @@"),
+        DiffRow(sign: .context, text: "func read(_ text: String) -> Int {"),
+        DiffRow(sign: .removed, text: "    let value = Int(text)"),
+        DiffRow(sign: .added, text: "    let value = Int(text) ?? 0"),
+        DiffRow(sign: .added, text: "    log(value)"),
+        DiffRow(sign: .context, text: "    return value"),
+        DiffRow(sign: .context, text: "}"),
+        DiffRow(sign: .hunk, text: "@@ -20,3 +21,3 @@"),
+        DiffRow(sign: .removed, text: "    // " + String(repeating: "an old comment that goes on ", count: 6)),
+        DiffRow(sign: .added, text: "    // a short one"),
+    ]
+
     /// The skills of an account, made up: Solve's, the person's own (one that is off), a plugin's and claude.ai's; or forty of them with names and descriptions as long as they come; `approximate` is the list read from folders because the harness did not answer.
     public static func pickerList(long: Bool = false, approximate: Bool = false) -> SkillListState {
         func skill(_ name: String, _ origin: ListedSkill.Origin, _ description: String, on: Bool = true) -> ListedSkill { ListedSkill(name: name, description: description, origin: origin, on: on) }

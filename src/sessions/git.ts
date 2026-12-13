@@ -9,8 +9,8 @@ export type GitResult = { ok: true; out: string } | { ok: false; code: number | 
 export interface Git {
   /** The host `ssh` really reaches for `host`, which may be an alias of the person's ssh config (`ssh -G`); `host` itself when ssh cannot say. Never rejects. */
   sshHost(host: string): Promise<string>;
-  /** Runs `git <args>` in `folder`: no shell, so every argument stays one argument. Never rejects. `timeoutMs` replaces the default limit; `env` is added to the host's (credentials travel here, never in `args`); `signal` kills git when it aborts. `onProgress` is called with each line git writes to stderr while it runs (git is told `--progress`, since it only reports on a terminal otherwise): the caller keeps what it may show, as stderr can hold a URL. */
-  run(folder: string, args: string[], options?: { timeoutMs?: number; env?: NodeJS.ProcessEnv; signal?: AbortSignal; onProgress?: (line: string) => void }): Promise<GitResult>;
+  /** Runs `git <args>` in `folder`: no shell, so every argument stays one argument. Never rejects. `timeoutMs` replaces the default limit; `env` is added to the host's (credentials travel here, never in `args`); `signal` kills git when it aborts; `input` is written to its stdin, for a command that reads a list there. `onProgress` is called with each line git writes to stderr while it runs (git is told `--progress`, since it only reports on a terminal otherwise): the caller keeps what it may show, as stderr can hold a URL. */
+  run(folder: string, args: string[], options?: { timeoutMs?: number; env?: NodeJS.ProcessEnv; signal?: AbortSignal; input?: string; onProgress?: (line: string) => void }): Promise<GitResult>;
 }
 
 const TIMEOUT_MS = 20_000;
@@ -45,6 +45,10 @@ export const realGit: Git = {
             if (code === 'ENOENT') return reject(error); // `withGit` decides whether the binary is gone
             resolve({ ok: false, code: typeof code === 'number' ? code : null, stderr: stderr || error.message });
           });
+          if (options?.input !== undefined) {
+            child.stdin?.on('error', () => {}); // a git that ended before reading it all: its exit says why
+            child.stdin?.end(options.input);
+          }
           if (onProgress !== undefined) {
             // git ends a progress line with a carriage return, so it is not a line until the next one comes
             let partial = '';

@@ -13,6 +13,8 @@ public struct EmptyStateView: View {
     let line: String
     /// An optional button under the line, for a state the person can get out of by themselves.
     let action: (title: String, run: () -> Void)?
+    /// A second way out, beside the first or under it when the two do not fit.
+    let other: (title: String, run: () -> Void)?
     /// The icon before the button's words.
     let actionIcon: AppIcon?
     let actionStyle: EmptyStateActionStyle
@@ -26,6 +28,7 @@ public struct EmptyStateView: View {
         title: String,
         line: String,
         action: (title: String, run: () -> Void)? = nil,
+        other: (title: String, run: () -> Void)? = nil,
         actionIcon: AppIcon? = nil,
         actionStyle: EmptyStateActionStyle = .secondary,
         compact: Bool = false,
@@ -35,6 +38,7 @@ public struct EmptyStateView: View {
         self.title = title
         self.line = line
         self.action = action
+        self.other = other
         self.actionIcon = actionIcon
         self.actionStyle = actionStyle
         self.compact = compact
@@ -54,21 +58,28 @@ public struct EmptyStateView: View {
             Text(line).font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true).frame(minWidth: 200, maxWidth: 280)
             if let action {
-                switch actionStyle {
-                case .secondary:
-                    Button(action: action.run) {
-                        if let actionIcon { Label(action.title, icon: actionIcon).labelStyle(.titleAndIcon) } else { Text(action.title) }
-                    }
-                    .buttonStyle(SecondaryCapsuleButtonStyle())
-                    .padding(.top, Tokens.Space.s8)
-                case .accentGlass:
-                    AccentGlassPillButton(title: action.title, icon: actionIcon, action: action.run)
-                        .padding(.top, Tokens.Space.s8)
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: Tokens.Space.s8) { buttons(action) }
+                    VStack(spacing: Tokens.Space.s8) { buttons(action) }
                 }
+                .padding(.top, Tokens.Space.s8)
             }
         }
         .padding(compact ? Tokens.Space.s16 : Tokens.Space.s22)
         .frame(maxWidth: .infinity, maxHeight: compact ? nil : .infinity)
+    }
+
+    @ViewBuilder private func buttons(_ action: (title: String, run: () -> Void)) -> some View {
+        switch actionStyle {
+        case .secondary:
+            Button(action: action.run) {
+                if let actionIcon { Label(action.title, icon: actionIcon).labelStyle(.titleAndIcon) } else { Text(action.title) }
+            }
+            .buttonStyle(SecondaryCapsuleButtonStyle())
+        case .accentGlass:
+            AccentGlassPillButton(title: action.title, icon: actionIcon, action: action.run)
+        }
+        if let other { Button(other.title, action: other.run).buttonStyle(SecondaryCapsuleButtonStyle()) }
     }
 }
 

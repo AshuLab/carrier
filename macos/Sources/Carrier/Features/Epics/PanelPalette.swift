@@ -29,6 +29,7 @@ extension PanelView {
     /// The message box takes it back directly: a request through the shell would be overwritten by the action the row runs in the same turn.
     func closePalette() {
         model.shell.paletteOpen = false
+        quickOpenShown = false
         NSApp.keyWindow?.makeFirstResponder(nil)
         switch paletteReturn {
         case .pane(let id): terminalStore.focus(paneId: id)

@@ -7,8 +7,52 @@ struct PiecesGalleryRows: View {
     @Environment(\.pieceTheme) private var theme
     private let wide: CGFloat = 420
 
+    private func tree(_ rows: [FileTreeRow], selected: String? = nil) -> some View {
+        FileTree(rows: rows, selected: selected, click: { _ in }, press: { _ in }).frame(width: 260, height: 180)
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: Tokens.Space.s22) {
+            GalleryEntry("CodeView") {
+                GalleryState(.normal) { CodeView(lines: PiecesGalleryData.codeLines, monospace: MonospaceSettings()).frame(width: 340, height: 130) }
+                GalleryState(.long) { CodeView(lines: PiecesGalleryData.codeLinesLong, monospace: MonospaceSettings(wrapLongLines: false)).frame(width: 340, height: 140) }
+                GalleryState(.selected) { CodeView(lines: PiecesGalleryData.codeLines, monospace: MonospaceSettings(), focus: LineFocus(line: 3, count: 1)).frame(width: 340, height: 130) }
+                GalleryState(.selection) {
+                    CodeView(
+                        lines: PiecesGalleryData.codeLines, monospace: MonospaceSettings(), selection: LineSelection(anchor: 2, head: 3),
+                        select: { _, _ in }, move: { _, _ in }, clear: {}, confirm: {}
+                    )
+                    .frame(width: 340, height: 130)
+                }
+                GalleryState(.withMatches) {
+                    CodeView(lines: PiecesGalleryData.codeLines, monospace: MonospaceSettings(), matches: PiecesGalleryData.codeMatches, current: 1).frame(width: 340, height: 130)
+                }
+            }
+            GalleryEntry("FileDiffView") {
+                GalleryState(.normal) { FileDiffView(rows: PiecesGalleryData.diffRows, style: .unified, monospace: MonospaceSettings()).frame(width: 340, height: 160) }
+                GalleryState(.split) { FileDiffView(rows: PiecesGalleryData.diffRows, style: .split, monospace: MonospaceSettings()).frame(width: 420, height: 160) }
+                GalleryState(.long) { FileDiffView(rows: PiecesGalleryData.diffRows, style: .unified, monospace: MonospaceSettings(wrapLongLines: false)).frame(width: 340, height: 160) }
+            }
+            GalleryEntry("FileList") {
+                GalleryState(.normal) { FileList(entries: PiecesGalleryData.folderEntries, open: { _ in }).frame(width: 420, height: 170) }
+                GalleryState(.long) { FileList(entries: PiecesGalleryData.folderEntries, open: { _ in }).frame(width: 240, height: 170) }
+            }
+            GalleryEntry("FileTree") {
+                GalleryState(.normal) { tree(PiecesGalleryData.fileTree) }
+                GalleryState(.selected) { tree(PiecesGalleryData.fileTree, selected: "src/index.ts") }
+                GalleryState(.loading) { tree(PiecesGalleryData.fileTreeLoading) }
+                GalleryState(.long) { tree(PiecesGalleryData.fileTreeCut) }
+                GalleryState(.withDetail) { tree(PiecesGalleryData.fileTreeChanged) }
+                GalleryState(.withFooter) { tree(PiecesGalleryData.fileTreeFound) }
+            }
+            GalleryEntry("ImagePreview") {
+                GalleryState(.image) {
+                    if let image = PiecesGalleryData.image { ImagePreview(image: image, name: PiecesGalleryData.file).frame(width: 300, height: 190) }
+                }
+                GalleryState(.long) {
+                    if let image = PiecesGalleryData.image { ImagePreview(image: image, name: PiecesGalleryData.file).frame(width: 120, height: 150) }
+                }
+            }
             GalleryEntry("HoverRow") {
                 GalleryState(.normal) { HoverRow(action: {}) { _ in Text(sample(.row)).padding(Tokens.Space.s8) }.frame(width: 240) }
                 GalleryState(.selected) { HoverRow(action: {}, fill: theme.accent.opacity(0.3)) { _ in Text(sample(.row)).padding(Tokens.Space.s8) }.frame(width: 240) }

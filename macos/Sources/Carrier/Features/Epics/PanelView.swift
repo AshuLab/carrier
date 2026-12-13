@@ -20,10 +20,19 @@ struct PanelView: View {
     @State var checkAsked: CheckAsked?
     /// What had the keyboard when the command palette opened, to give it back on close.
     @State var paletteReturn: PaletteReturn?
+    /// The box over the window is the quick open of the open session's files (⌘⇧O) and not the command palette.
+    @State var quickOpenShown = false
     /// Whether the window is full screen, which has no buttons for the header to leave room for.
     @Environment(WindowChrome.self) var chrome
+    /// The width of the detail, which the file explorer takes part of.
+    @State private var detailWidth: CGFloat = 0
     /// The right panel's width.
     static let inspectorWidth: CGFloat = 316
+
+    /// Opens or closes the file explorer beside the conversation.
+    func showFiles(_ files: FileExplorerModel, _ open: Bool) {
+        withAnimation(reduceMotion ? nil : .smooth(duration: 0.25)) { files.isOpen = open }
+    }
 
     var snapshot: PanelSnapshot? {
         if case .running(let snapshot)? = model.state { return snapshot }
@@ -85,6 +94,13 @@ struct PanelView: View {
 
     /// The filter of the sidebar and the Sessions home, one state held by the model.
     private var sessionFilter: Binding<SessionFilter> { Binding(get: { model.filter }, set: { model.filter = $0 }) }
+
+    /// Whether the open session's explorer is open and fills the window.
+    private var explorerFilled: Bool {
+        guard let session = openSession, session.unprepared == false else { return false }
+        let files = model.files.model(for: session.key)
+        return files.isOpen && files.isFilled
+    }
 
     /// The row of the session whose conversation is open.
     var openSession: SessionRow? {
@@ -196,6 +212,7 @@ struct PanelView: View {
                                 model.newSession.restore(plan)
                                 shell.selection = .newSession
                             }.id(key)
+                                .environment(\.fileExplorer, model.files.model(for: key))
                                 .environment(\.promptDraftOrigin, openSession?.title ?? "")
                         } else if shell.selection == .carrier, fleetState == .notSet {
                             // no `engine.json`: the setup is the page, and the page that follows it is chosen by the file the host then has
@@ -256,6 +273,20 @@ struct PanelView: View {
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                     }
                 }
+                // the explorer fills the window: the conversation stays where it is, under it, and is neither seen nor reached
+                .opacity(explorerFilled ? 0 : 1)
+                .allowsHitTesting(explorerFilled == false)
+                .accessibilityHidden(explorerFilled)
+                if let session = openSession, session.unprepared == false, model.files.model(for: session.key).isOpen {
+                    let files = model.files.model(for: session.key)
+                    FileExplorerSlot(
+                        model: files, detailWidth: detailWidth, layout: layout,
+                        windowButtonsInset: model.shell.sidebarShown ? nil : HeaderMetrics.leadingInset(sidebarShown: false, fullScreen: chrome.isFullScreen)
+                    ) { showFiles(files, false) }
+                        // one panel per session: what one has under way is not the next one's
+                        .id(session.key)
+                        .transition(.move(edge: .trailing).combined(with: .opacity))
+                }
                 // only an epic has something to inspect; the other pages are a single column. The panel is a card the height of the detail,
                 // like the sidebar on the other side. It stays in the tree and the width of its slot (the gap before it and the card) goes between 0
                 // and its own, the card anchored to the slot's left edge so it leaves through the window's right one; a view that came and went with
@@ -271,6 +302,7 @@ struct PanelView: View {
                         .allowsHitTesting(shell.inspectorShown)
                 }
             }
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { detailWidth = $0 }
             .windowCorners(layout)
             .padding(layout.gap)
             // the header is where the title bar is: the page starts at the window's top, not under the title bar's 32 pt
@@ -326,7 +358,29 @@ struct PanelView: View {
         // inside `windowSizeShared`, which its sheet reads
         .viewsDiagrams()
         .windowSizeShared()
-        .overlay { if shell.paletteOpen { CommandPaletteView(shell: shell, sessions: { model.sessions.rows }, terminals: { terminalStore.sidebarSections() }, pane: paletteReturn?.pane, close: closePalette) } }
+        .overlay {
+            if shell.paletteOpen {
+                if quickOpenShown, let session = openSession {
+                    let files = model.files.model(for: session.key)
+                    QuickOpenView(explorer: files, open: { path in
+                        showFiles(files, true)
+                        Task { await files.reveal(path) }
+                    }, close: closePalette)
+                } else {
+                    CommandPaletteView(shell: shell, sessions: { model.sessions.rows }, terminals: { terminalStore.sidebarSections() }, pane: paletteReturn?.pane, close: closePalette)
+                }
+            }
+        }
+        .onChange(of: shell.quickOpenRequest) {
+            guard shell.quickOpenRequest != nil else { return }
+            // ⌘⇧O closes the quick open, and does nothing over the command palette; a draft and a session whose folder is not prepared have no files
+            if shell.paletteOpen {
+                if quickOpenShown { closePalette() }
+            } else if openSession?.unprepared == false {
+                quickOpenShown = true
+                openPalette()
+            }
+        }
         .onChange(of: shell.paletteRequest) {
             // a window reset clears the request, which is not a ⌘P
             guard shell.paletteRequest != nil else { return }

@@ -27,7 +27,7 @@ private let spanish = (bundle: Copy.bundle("es"), locale: Locale(identifier: "es
         #expect(titles(menu, "Archivo") == ["Nueva sesión", "Sesión siguiente", "Sesión anterior", "Archivar sesión", "Cerrar ventana"])
         #expect(titles(menu, "Edición") == ["Deshacer", "Rehacer", "Cortar", "Copiar", "Pegar", "Seleccionar todo", "Buscar…"])
         #expect(titles(menu, "Visualización") == [
-            "Sesiones", "Terminal", "Carrier", "Archivadas", "Atrás", "Adelante", "Paleta de comandos", "Mostrar u ocultar la barra lateral", "Mostrar u ocultar el inspector", "Entrar en pantalla completa",
+            "Sesiones", "Terminal", "Carrier", "Archivadas", "Atrás", "Adelante", "Paleta de comandos", "Apertura rápida…", "Mostrar u ocultar la barra lateral", "Mostrar u ocultar el inspector", "Entrar en pantalla completa",
         ])
         #expect(titles(menu, "Conversación") == [
             "Enfocar la caja de mensajes", "Detener al agente", "Ir al último mensaje", "Plegar o desplegar las llamadas a herramientas", "Copiar la última respuesta",

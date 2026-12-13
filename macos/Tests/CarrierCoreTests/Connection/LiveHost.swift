@@ -13,6 +13,8 @@ final class LiveHost: @unchecked Sendable {
     private var cursors: [String: Int] = [:]
     private var revision = 1
     private var sets: [(sessions: Bool, ids: [String])] = []
+    /// The `fileSessionIds` of each `subscribe`, in order (empty when it named none).
+    private var fileSets: [[String]] = []
     private var subscriptions: [Int32: (sessions: Bool, ids: [String])] = [:]
     /// The projects the host lists, the revision it gives them, how long it holds each `listProjects` and which connections subscribed to them (docs/adr/server/0081).
     private var projectPaths: [String] = []
@@ -54,6 +56,7 @@ final class LiveHost: @unchecked Sendable {
                     say(connection, "{\"id\":\(id),\"ok\":true,\"data\":{\"rev\":\"r\(rev)\",\"projects\":[\(rows)]}}\n")
                 case "subscribe":
                     let wanted = (sessions: request?["sessions"] as? Bool ?? false, ids: request?["sessionIds"] as? [String] ?? [])
+                    locked { fileSets.append(request?["fileSessionIds"] as? [String] ?? []) }
                     let projects = request?["projects"] as? Bool ?? false
                     let (rev, known, held) = locked { () -> (Int, [String: Int], Int) in
                         sets.append(wanted)
@@ -104,6 +107,8 @@ final class LiveHost: @unchecked Sendable {
     var requests: [String] { locked { log } }
     /// What each `subscribe` asked for, in order.
     var subscribeSets: [(sessions: Bool, ids: [String])] { locked { sets } }
+    /// The sessions whose files each `subscribe` asked for, in order.
+    var subscribeFileSets: [[String]] { locked { fileSets } }
     func set(active: [String]) { locked { activeIds = active } }
     func hold(lists seconds: TimeInterval) { locked { delay = seconds } }
     /// Says this line, as a notice, just before the reply to each `list`.

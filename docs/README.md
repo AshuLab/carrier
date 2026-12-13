@@ -24,6 +24,7 @@ Specs and research are history (each says whether it was built); the area docs s
 - [sessions](macos/sessions.md): Sessions: the home, the archive and how the app reads the sessions service.
 - [new-session](macos/new-session.md): Sessions: a new session as a plan, its workspace, worktree and preparation.
 - [chat](macos/chat.md): Chat: the conversation, changing the agent, and the context and limits beside the microphone.
+- [files](macos/files.md): Files: the panel beside a conversation that shows the folder the session works in.
 - [epics](macos/epics.md): Epics: the resume card, the pipeline, slices and findings, and the Agent output.
 - [fleet](macos/fleet.md): Fleet: where it stands (the badge), the setup wizard that makes `engine.json`, what Settings shows with no file, and the old-host and already-exists cases.
 - [projects](macos/projects.md): Projects: the Projects page, a new project, a folder chosen for a session and a project's defaults.

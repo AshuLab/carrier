@@ -18,19 +18,19 @@ Adding a `sessions.json` field: [`src/config/AGENTS.md`](../config/AGENTS.md#add
 - `offers.ts`: what the host offers and its revision ([ADR 0079](../../docs/adr/server/0079-a-host-says-its-own-models-and-accounts.md), [spec](../../docs/specs/sessions-service.md#offers)); `changes.ts` says it changed (`subscribe { offers }`).
 - `projects-rev.ts`: the revision of the projects list ([ADR 0081](../../docs/adr/server/0081-a-host-says-when-its-projects-change.md), [spec](../../docs/specs/sessions-service.md#projects-notices)); `changes.ts` says it changed (`subscribe { projects }`).
   A new writer of `projects.json` in the service calls `changes.projectsChanged()` after it writes, or no client hears it.
-- `harness-models.ts`: the full model ids of a harness as a role names them (`harnessModels`, Antigravity's, from `agy models` on the host; [spec](../../docs/specs/sessions-service.md#models-of-a-harness-for-a-role), [ADR 0079](../../docs/adr/server/0079-a-host-says-its-own-models-and-accounts.md), [0084](../../docs/adr/server/0084-the-models-of-antigravity-that-a-role-names-come-from-the-host-even-now-that-the-chat-serves-antigravity.md)).
+- `harness-models.ts`: the full model ids of a harness as a role names them (`harnessModels`; Antigravity's come from `agy models` on the host; [spec](../../docs/specs/sessions-service.md#models-of-a-harness-for-a-role), [ADR 0079](../../docs/adr/server/0079-a-host-says-its-own-models-and-accounts.md), ADR 0084).
 - `changes.ts`: the change hub, the one place that says the sessions changed ([ADR 0076](../../docs/adr/server/0076-the-sessions-service-pushes-change-notices-and-the-client-pulls-the-state.md), [spec](../../docs/specs/sessions-service.md#change-notices)).
   A write that `list` or `events` shows calls `rowChanged(id)` (a row written through `updateRow`, or the live, background and preparation marks) or `store` (an event), or `changes.sessionsChanged()` and `changes.sessionChanged(id)` for what has no row to write; `session-data.ts` says `changed` when a row's lines or pull request differ.
   A new write to a session that a list or `events` shows goes through them, or no client hears it.
+  `filesChanged(id)` is the explorer's `files` notice (`subscribe { fileSessionIds }`): `file-watch.ts` and a turn that ends call it; it keeps nothing awake.
 - `idle.ts`: the rule that ends the host.
 - `sessions.ts`: what the requests do (open, send, events, close, the idle close, `openPlan`, `fork`, children, `switchAgent`; [spec](../../docs/specs/sessions-service.md#the-code-behind-the-requests)).
   An archive of a live idle session does not wait for its agent to end; a delete does: its worktree cannot go under a running agent.
   `openPlan` turns a plan into a `preparing` session whose steps run in the background and are stored as `step` events (ADR 0018, [spec](../../docs/specs/session-prepared-on-first-message.md)); a project's actions (ADR 0039, `runActions`) are read from `projects.json` at each preparation ([projects spec](../../docs/specs/projects.md)).
-  A start with no agent takes the `newSession` defaults of `sessions.json` through `startingWith` (ADR 0080, step 4).
   A child session (`parentSessionId`, ADR 0033) inserts its row first, with no `await` before, so it holds one of the parent's four slots while it opens; `refuseChild` keeps its level and identity from changing.
   Sessions an agent reaches ([spec](../../docs/specs/sessions-an-agent-can-reach.md)): `references` name them, `reaches` keeps them (ADR 0089); create, send, stop need `Turn.byPerson` (ADR 0090).
   `switchAgent` (ADR 0032) opens the new conversation before it closes the old one, so a refusal leaves the session as it was; every request checks `switching`.
-  `regenerateTitle` ([ADR 0038](../../docs/adr/agents/0038-a-text-generator-is-declared-in-providers-json-and-the-chat-host-writes-session-titles-with-it.md)), `regenerateTitles` and `autoTitle` write titles with the text generator.
+  `regenerateTitle` (ADR 0038), `regenerateTitles` and `autoTitle` write titles with the text generator.
 - `text-generator.ts`, `title-prompt.ts`: the text-generator port (`realTextGenerator`, `FakeTextGenerator` in `fake.ts`) and the title prompt.
 - `session-data.ts`, `pull-requests.ts`: the `diff` and `pr` of a `list` row, read in a background sweep ([spec](../../docs/specs/sessions-service.md#decisions)).
 - `plan.ts`: the plan's request schema and step types.
@@ -40,14 +40,12 @@ Adding a `sessions.json` field: [`src/config/AGENTS.md`](../config/AGENTS.md#add
 - `folder.ts`: the check of a session's folder (never inside `<folder>/engine/`), `checkProjectsFolder` and `checkProjectFolder` (shared table: `macos/Tests/Fixtures/project-folder.json`), and `sameRepository` (`macos/Tests/Fixtures/same-repository.json`).
 - `projects.ts`: what the service brings onto the Mac with the person's `gh` login (ADR 0015, 0063): `cloneRepo`, `githubRepos`, `repoBranches`, the projects requests ([spec](../../docs/specs/sessions-service.md#the-code-behind-the-requests), [worktrees](../../docs/specs/worktree-state-in-projects.md)).
   A preparation that succeeded registers its folder in `projects.json` if a project can be there.
-  `deleteProjectFolder { path }` is in `project-delete.ts` and `sessions.ts`.
 - `disk.ts`: what a project takes on disk, behind `projects` ([how](../../docs/specs/sessions-service.md#refusals-and-config-requests-in-the-code)).
 - `browse.ts`: `hostInfo`, `listProjects` and `listDirectory`, what a front-end asks of the host's disk (same section).
 - `ChatRefused`, `project-edits.ts`, `providers-requests.ts`, `engine-reload.ts`: [refusals and config requests](../../docs/specs/sessions-service.md#refusals-and-config-requests-in-the-code).
 - `providers.ts`: the `providers` request (accounts with their state, the editor's fields; from `doctor/detect.ts`).
 - `engine-requests.ts` also answers `getEngineConfig`, `listForgeAgents` and `getEngineSetup` (the `gh` login and the bots), the reads that go with its writes, and `createEngineConfig`, which makes `engine.json` once and never over a file ([ADR 0088](../../docs/adr/app/0088-the-epic-automation-is-called-fleet-and-the-app-creates-engine-json-through-the-host.md)); the reads name no capability.
 - `mcp.ts`: the sessions MCP (ADR 0024), a loopback HTTP server the host starts before `sessions.sock`; toolkits under `mcp/` ([spec](../../docs/specs/sessions-mcp-engine.md)).
-  `session_read` also reads `related` sessions.
   `defineTool`: every tool declares its access level and is listed and callable only for a token with the capability it needs (`delegate_start` needs `act`); a `delegation` tool also needs `sessions.delegationRefusal` (`levels.ts`) to find none, checked again on the call.
 - `instructions.ts`: what every agent is told (`chatInstructions`: Carrier, Mermaid, MCP tools), sent on every non-probe open; a new MCP tool must be named here or its test fails.
   Claude always runs on the `claude_code` preset with this appended after any `--append-system-prompt[-file]` launch args; Codex appends it after `developer_instructions`.

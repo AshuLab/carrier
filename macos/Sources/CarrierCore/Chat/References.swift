@@ -100,26 +100,30 @@ public func inserting(_ reference: MessageReference, over word: ReferenceWord, i
     return (replaced, word.range.location + (reference.token as NSString).length + 1)
 }
 
-/// Where the text names each reference, in order. A token counts where it starts a word and no letter or digit follows it; where two
-/// overlap, the longer one.
-public func referenceSpans(in text: String, among references: [MessageReference]) -> [(range: NSRange, reference: MessageReference)] {
-    guard references.isEmpty == false else { return [] }
+/// Where the text names each of `tokens`, in order. A token counts where it starts a word and no letter or digit follows it; where two overlap, the longer one.
+public func tokenSpans(in text: String, tokens: [String]) -> [(range: NSRange, token: String)] {
     let ns = text as NSString
-    var spans: [(range: NSRange, reference: MessageReference)] = []
-    // the last pick of a token is the one that stands
-    let latest = Dictionary(references.map { ($0.token, $0) }, uniquingKeysWith: { _, last in last })
-    for reference in latest.values.sorted(by: { $0.token.count > $1.token.count }) {
+    var spans: [(range: NSRange, token: String)] = []
+    for token in Set(tokens).sorted(by: { $0.count > $1.count }) where token.isEmpty == false {
         var from = 0
         while from < ns.length {
-            let found = ns.range(of: reference.token, options: .literal, range: NSRange(location: from, length: ns.length - from))
+            let found = ns.range(of: token, options: .literal, range: NSRange(location: from, length: ns.length - from))
             guard found.location != NSNotFound else { break }
             from = NSMaxRange(found)
             let starts = found.location == 0 || isBlank(ns.character(at: found.location - 1))
             let ends = from == ns.length || UnicodeScalar(ns.character(at: from)).map { CharacterSet.alphanumerics.contains($0) } != true
-            if starts, ends, spans.contains(where: { NSIntersectionRange($0.range, found).length > 0 }) == false { spans.append((found, reference)) }
+            if starts, ends, spans.contains(where: { NSIntersectionRange($0.range, found).length > 0 }) == false { spans.append((found, token)) }
         }
     }
     return spans.sorted { $0.range.location < $1.range.location }
+}
+
+/// Where the text names each reference, in order (`tokenSpans`).
+public func referenceSpans(in text: String, among references: [MessageReference]) -> [(range: NSRange, reference: MessageReference)] {
+    guard references.isEmpty == false else { return [] }
+    // the last pick of a token is the one that stands
+    let latest = Dictionary(references.map { ($0.token, $0) }, uniquingKeysWith: { _, last in last })
+    return tokenSpans(in: text, tokens: Array(latest.keys)).compactMap { span in latest[span.token].map { (span.range, $0) } }
 }
 
 /// What a send carries: the picked references its text still names, each once.

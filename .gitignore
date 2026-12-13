@@ -24,6 +24,7 @@ node_modules/
 dist/
 
 # macOS app
+/.build/
 macos/.build/
 macos/Carrier.app/
 macos/Carrier.dSYM/

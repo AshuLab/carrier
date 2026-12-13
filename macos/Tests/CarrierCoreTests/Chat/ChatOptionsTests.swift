@@ -322,6 +322,7 @@ private func keptKeys(_ defaults: UserDefaults, for session: SessionKey) -> Set<
         memory.saveCommands(id, [command])
         memory.saveAgent(id, "claude")
         memory.saveDraft(id, "half a thought")
+        memory.saveExplorer(id, ExplorerMemory(isOpen: true, file: "a.ts", width: 400))
     }
     #expect(keptKeys(defaults, for: ids[0]) == Set(SessionMemoryKind.allCases.map { $0.key(ids[0]) }))
 
@@ -332,6 +333,7 @@ private func keptKeys(_ defaults: UserDefaults, for session: SessionKey) -> Set<
     #expect(memory.loadUnsent(ids[0]) == Unsent() && memory.loadUnsent(ids[1]) == unsent)
     #expect(memory.load(ids[1]).count == claude.count && memory.loadCommands(ids[1]).count == 1)
     #expect(memory.loadAgent(ids[1]) == "claude" && memory.loadDraft(ids[1]) == "half a thought")
+    #expect(memory.loadExplorer(ids[0]) == ExplorerMemory() && memory.loadExplorer(ids[1]).file == "a.ts")
 }
 
 @MainActor @Test func theAppWiringForgetsADeletedSessionAndKeepsAnArchivedOne() async throws {

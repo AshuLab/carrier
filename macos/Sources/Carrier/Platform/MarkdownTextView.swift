@@ -18,11 +18,14 @@ struct MarkdownText: NSViewRepresentable {
     /// Takes only the width its text needs, up to the width offered (a bubble that is as wide as what it says); by default, all of it.
     var hugs = false
     var openSession: (String) -> Void = { _ in }
+    /// Told the name of a file the text names that was clicked, and the keys held.
+    var openFile: (String, FileLinkClick) -> Void = { _, _ in }
 
     func makeNSView(context: Context) -> MarkdownTextView { .make() }
 
     func updateNSView(_ view: MarkdownTextView, context: Context) {
         view.openSession = openSession
+        view.openFile = openFile
         view.show(text)
     }
 
@@ -40,6 +43,7 @@ final class MarkdownTextView: NSTextView {
     private var storage: NSTextStorage?
     private var measured: (width: CGFloat?, size: CGSize)?
     var openSession: (String) -> Void = { _ in }
+    var openFile: (String, FileLinkClick) -> Void = { _, _ in }
 
     static func make() -> MarkdownTextView {
         let storage = NSTextStorage()
@@ -107,16 +111,13 @@ final class MarkdownTextView: NSTextView {
         type == .string || type.rawValue == "NSStringPboardType" ? pboard.setString(selectedWords, forType: type) : super.writeSelection(to: pboard, type: type)
     }
 
-    /// A web address opens in the browser; a file of this Mac is shown in Finder; a session's tag opens the session.
+    /// A web address opens in the browser; a file the agent named is `FileLinkClick`'s; a session's tag opens the session.
     override func clicked(onLink link: Any, at charIndex: Int) {
         if let url = link as? URL, let id = sessionOfLink(url) {
             openSession(id)
-        } else if let url = link as? URL, url.isFileURL {
-            // a file the agent named: shown in Finder, or opened with ⌘ when it is a kind that cannot run (`fileClick`)
-            switch fileClick(url, command: NSEvent.modifierFlags.contains(.command)) {
-            case .reveal: NSWorkspace.shared.activateFileViewerSelecting([url])
-            case .open: NSWorkspace.shared.open(url)
-            }
+        } else if let url = link as? URL, let name = fileLinkName(url) {
+            let keys = NSEvent.modifierFlags
+            openFile(name, FileLinkClick(option: keys.contains(.option), command: keys.contains(.command)))
         } else if let url = browserURL((link as? URL)?.absoluteString ?? link as? String ?? "") {
             NSWorkspace.shared.open(url)
         }

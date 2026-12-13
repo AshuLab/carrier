@@ -178,6 +178,23 @@ public protocol SessionsHost {
     /// The folders inside `path` on the host (absolute or `~`), sorted, with the folder as the host resolved it and its parent; refused in words for a path that is relative,
     /// missing, not a folder or unreadable.
     func listDirectory(_ path: String) async throws -> DirectoryListing
+    /// One element each time the host says something under the session's folder changed (or its turn ended), for as long as the stream is iterated; the caller reads again what it shows. The host is told on the kept
+    /// connection and no session is kept awake for it. nil for a host that cannot be asked now or does not push: the caller then reads only when the person acts.
+    func fileNotices(_ id: String) async -> AsyncStream<Void>?
+    /// The folder a session works in, for the file explorer: live or closed, without waking its agent. Refused in words for a folder that is gone.
+    func sessionRoot(_ id: String) async throws -> SessionRoot
+    /// The entries of a folder of the session, `path` relative to its folder ('' is the folder); `generated` brings the generated folders too. Refused in words for a path that leaves it.
+    func sessionFolder(_ id: String, path: String, generated: Bool) async throws -> SessionFolder
+    /// What differs from the folder before the session's first message; refused in words when that is not tracked.
+    func sessionChanges(_ id: String) async throws -> SessionChanges
+    /// A file of the session's folder, or why it is not drawn; `secret` says the person asked for a probable secret, which sends no content otherwise.
+    func sessionFile(_ id: String, path: String, secret: Bool) async throws -> SessionFile
+    /// How a file differs from the folder before the session's first message; `secret` says the person asked for the diff of a probable secret, which is withheld otherwise.
+    func sessionDiff(_ id: String, path: String, secret: Bool) async throws -> SessionFileDiff
+    /// Which of the names a conversation holds are a file or a folder of the host (at most `SessionLink.most` at once, each as the agent wrote it); the others are left out of the answer.
+    func sessionLinks(_ id: String, names: [String]) async throws -> [SessionLink]
+    /// The files of the session's folder, as the tree shows it, whose name or path the words typed match: at most `SessionSearchReply.most`, best first.
+    func sessionSearch(_ id: String, query: String) async throws -> SessionSearchReply
     /// Sends a file of this Mac to the host, which keeps it until the message that names it is sent, and answers its id and the path on the host to name it by; refused in words for a file the host will not keep
     /// (too big, too many at once, no room). `progress` is told the bytes the host has so far. The host drops what it has of an upload that is cancelled or whose connection goes.
     func uploadAttachment(_ file: URL, progress: @escaping @Sendable (Int64) -> Void) async throws -> HostAttachment

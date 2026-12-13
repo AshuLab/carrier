@@ -1,0 +1,1710 @@
+{
+  "root": {
+    "name": "carrier",
+    "path": "/Users/dev/carrier",
+    "branch": "feat/file-explorer",
+    "git": true,
+    "tracked": true
+  },
+  "folders": {
+    "": {
+      "entries": [
+        {
+          "name": ".github",
+          "kind": "folder",
+          "size": 96,
+          "modifiedAt": 1765540800000,
+          "executable": false,
+          "ignored": false
+        },
+        {
+          "name": "docs",
+          "kind": "folder",
+          "size": 96,
+          "modifiedAt": 1765540800000,
+          "executable": false,
+          "ignored": false
+        },
+        {
+          "name": "empty",
+          "kind": "folder",
+          "size": 96,
+          "modifiedAt": 1765540800000,
+          "executable": false,
+          "ignored": false
+        },
+        {
+          "name": "large",
+          "kind": "folder",
+          "size": 96,
+          "modifiedAt": 1765540800000,
+          "executable": false,
+          "ignored": false
+        },
+        {
+          "name": "linked-docs",
+          "kind": "link",
+          "size": 4,
+          "modifiedAt": 1765540800000,
+          "executable": false,
+          "ignored": false,
+          "folder": true
+        },
+        {
+          "name": "locked",
+          "kind": "folder",
+          "size": 96,
+          "modifiedAt": 1765540800000,
+          "executable": false,
+          "ignored": false
+        },
+        {
+          "name": "moved",
+          "kind": "folder",
+          "size": 96,
+          "modifiedAt": 1765540800000,
+          "executable": false,
+          "ignored": false
+        },
+        {
+          "name": "shared",
+          "kind": "folder",
+          "size": 96,
+          "modifiedAt": 1765540800000,
+          "executable": false,
+          "ignored": false
+        },
+        {
+          "name": "slow",
+          "kind": "folder",
+          "size": 96,
+          "modifiedAt": 1765540800000,
+          "executable": false,
+          "ignored": false
+        },
+        {
+          "name": "src",
+          "kind": "folder",
+          "size": 96,
+          "modifiedAt": 1765540800000,
+          "executable": false,
+          "ignored": false
+        },
+        {
+          "name": ".env.local",
+          "kind": "file",
+          "size": 210,
+          "modifiedAt": 1765540800000,
+          "executable": false,
+          "ignored": true
+        },
+        {
+          "name": ".gitignore",
+          "kind": "file",
+          "size": 64,
+          "modifiedAt": 1765540800000,
+          "executable": false,
+          "ignored": false
+        },
+        {
+          "name": "a-very-long-file-name-that-does-not-fit-in-the-panel-at-its-width.test.ts",
+          "kind": "file",
+          "size": 12,
+          "modifiedAt": 1765540800000,
+          "executable": false,
+          "ignored": false
+        },
+        {
+          "name": "AGENTS.md",
+          "kind": "file",
+          "size": 5400,
+          "modifiedAt": 1765540800000,
+          "executable": false,
+          "ignored": false
+        },
+        {
+          "name": "backup.bin",
+          "kind": "file",
+          "size": 52428,
+          "modifiedAt": 1765540800000,
+          "executable": false,
+          "ignored": false
+        },
+        {
+          "name": "empty.txt",
+          "kind": "file",
+          "size": 0,
+          "modifiedAt": 1765540800000,
+          "executable": false,
+          "ignored": false
+        },
+        {
+          "name": "escape",
+          "kind": "link",
+          "size": 21,
+          "modifiedAt": 1765540800000,
+          "executable": false,
+          "ignored": false
+        },
+        {
+          "name": "gone.md",
+          "kind": "file",
+          "size": 120,
+          "modifiedAt": 1765540800000,
+          "executable": false,
+          "ignored": false
+        },
+        {
+          "name": "locked.txt",
+          "kind": "file",
+          "size": 64,
+          "modifiedAt": 1765540800000,
+          "executable": false,
+          "ignored": false
+        },
+        {
+          "name": "package.json",
+          "kind": "file",
+          "size": 900,
+          "modifiedAt": 1765540800000,
+          "executable": false,
+          "ignored": false
+        },
+        {
+          "name": "README.md",
+          "kind": "file",
+          "size": 3100,
+          "modifiedAt": 1765540800000,
+          "executable": false,
+          "ignored": false
+        },
+        {
+          "name": "release.sh",
+          "kind": "file",
+          "size": 800,
+          "modifiedAt": 1765540800000,
+          "executable": true,
+          "ignored": false
+        },
+        {
+          "name": "server.log",
+          "kind": "file",
+          "size": 2400000,
+          "modifiedAt": 1765540800000,
+          "executable": false,
+          "ignored": true
+        },
+        {
+          "name": "setup.pkg",
+          "kind": "file",
+          "size": 8400000,
+          "modifiedAt": 1765540800000,
+          "executable": false,
+          "ignored": false
+        },
+        {
+          "name": "slow.txt",
+          "kind": "file",
+          "size": 10,
+          "modifiedAt": 1765540800000,
+          "executable": false,
+          "ignored": false
+        },
+        {
+          "name": "wallpaper.png",
+          "kind": "file",
+          "size": 7340032,
+          "modifiedAt": 1765540800000,
+          "executable": false,
+          "ignored": false
+        }
+      ],
+      "truncated": false,
+      "hidden": 2
+    },
+    ".github": {
+      "entries": [
+        {
+          "name": "workflows",
+          "kind": "folder",
+          "size": 96,
+          "modifiedAt": 1765540800000,
+          "executable": false,
+          "ignored": false
+        },
+        {
+          "name": "CODEOWNERS",
+          "kind": "file",
+          "size": 40,
+          "modifiedAt": 1765540800000,
+          "executable": false,
+          "ignored": false
+        }
+      ],
+      "truncated": false,
+      "hidden": 0
+    },
+    ".github/workflows": {
+      "entries": [
+        {
+          "name": "ci.yml",
+          "kind": "file",
+          "size": 1200,
+          "modifiedAt": 1765540800000,
+          "executable": false,
+          "ignored": false
+        }
+      ],
+      "truncated": false,
+      "hidden": 0
+    },
+    "docs": {
+      "entries": [
+        {
+          "name": "guides",
+          "kind": "folder",
+          "size": 96,
+          "modifiedAt": 1765540800000,
+          "executable": false,
+          "ignored": false
+        },
+        {
+          "name": "broken.png",
+          "kind": "file",
+          "size": 21,
+          "modifiedAt": 1765540800000,
+          "executable": false,
+          "ignored": false
+        },
+        {
+          "name": "logo.png",
+          "kind": "file",
+          "size": 20480,
+          "modifiedAt": 1765540800000,
+          "executable": false,
+          "ignored": false
+        },
+        {
+          "name": "ui.md",
+          "kind": "file",
+          "size": 9000,
+          "modifiedAt": 1765540800000,
+          "executable": false,
+          "ignored": false
+        }
+      ],
+      "truncated": false,
+      "hidden": 0
+    },
+    "linked-docs": {
+      "entries": [
+        {
+          "name": "logo.png",
+          "kind": "file",
+          "size": 20480,
+          "modifiedAt": 1765540800000,
+          "executable": false,
+          "ignored": false
+        },
+        {
+          "name": "ui.md",
+          "kind": "file",
+          "size": 9000,
+          "modifiedAt": 1765540800000,
+          "executable": false,
+          "ignored": false
+        }
+      ],
+      "truncated": false,
+      "hidden": 0
+    },
+    "empty": {
+      "entries": [],
+      "truncated": false,
+      "hidden": 0
+    },
+    "large": {
+      "entries": [
+        {
+          "name": "part-0001.json",
+          "kind": "file",
+          "size": 1200,
+          "modifiedAt": 1765540800000,
+          "executable": false,
+          "ignored": false
+        },
+        {
+          "name": "part-0002.json",
+          "kind": "file",
+          "size": 1200,
+          "modifiedAt": 1765540800000,
+          "executable": false,
+          "ignored": false
+        },
+        {
+          "name": "part-0003.json",
+          "kind": "file",
+          "size": 1200,
+          "modifiedAt": 1765540800000,
+          "executable": false,
+          "ignored": false
+        }
+      ],
+      "truncated": true,
+      "hidden": 0
+    },
+    "locked": {
+      "refusal": "folder.unreadable"
+    },
+    "moved": {
+      "refusal": "folder.missing"
+    },
+    "slow": {
+      "silent": true
+    },
+    "src": {
+      "entries": [
+        {
+          "name": "login",
+          "kind": "folder",
+          "size": 96,
+          "modifiedAt": 1765540800000,
+          "executable": false,
+          "ignored": false
+        },
+        {
+          "name": "sessions",
+          "kind": "folder",
+          "size": 96,
+          "modifiedAt": 1765540800000,
+          "executable": false,
+          "ignored": false
+        },
+        {
+          "name": "index.ts",
+          "kind": "file",
+          "size": 640,
+          "modifiedAt": 1765540800000,
+          "executable": false,
+          "ignored": false
+        },
+        {
+          "name": "main.swift",
+          "kind": "file",
+          "size": 2100,
+          "modifiedAt": 1765540800000,
+          "executable": false,
+          "ignored": false
+        },
+        {
+          "name": "styles.css",
+          "kind": "file",
+          "size": 300,
+          "modifiedAt": 1765540800000,
+          "executable": false,
+          "ignored": false
+        }
+      ],
+      "truncated": false,
+      "hidden": 0
+    },
+    "src/sessions": {
+      "entries": [
+        {
+          "name": "explorer.ts",
+          "kind": "file",
+          "size": 6200,
+          "modifiedAt": 1765540800000,
+          "executable": false,
+          "ignored": false
+        },
+        {
+          "name": "server.ts",
+          "kind": "file",
+          "size": 38000,
+          "modifiedAt": 1765540800000,
+          "executable": false,
+          "ignored": false
+        }
+      ],
+      "truncated": false,
+      "hidden": 0
+    },
+    "shared": {
+      "refusal": "files.outside"
+    },
+    "src/login": {
+      "entries": [
+        {
+          "name": "index.test.ts",
+          "kind": "file",
+          "size": 410,
+          "modifiedAt": 1765540800000,
+          "executable": false,
+          "ignored": false
+        },
+        {
+          "name": "index.ts",
+          "kind": "file",
+          "size": 520,
+          "modifiedAt": 1765540800000,
+          "executable": false,
+          "ignored": false
+        },
+        {
+          "name": "session.test.ts",
+          "kind": "file",
+          "size": 880,
+          "modifiedAt": 1765540800000,
+          "executable": false,
+          "ignored": false
+        },
+        {
+          "name": "session.ts",
+          "kind": "file",
+          "size": 1320,
+          "modifiedAt": 1765540800000,
+          "executable": false,
+          "ignored": false
+        }
+      ],
+      "truncated": false,
+      "hidden": 0
+    },
+    "node_modules": {
+      "entries": [
+        {
+          "name": "left-pad",
+          "kind": "folder",
+          "size": 96,
+          "modifiedAt": 1765540800000,
+          "executable": false,
+          "ignored": true
+        }
+      ],
+      "truncated": false,
+      "hidden": 0
+    },
+    "node_modules/left-pad": {
+      "entries": [
+        {
+          "name": "index.js",
+          "kind": "file",
+          "size": 300,
+          "modifiedAt": 1765540800000,
+          "executable": false,
+          "ignored": true
+        },
+        {
+          "name": "package.json",
+          "kind": "file",
+          "size": 120,
+          "modifiedAt": 1765540800000,
+          "executable": false,
+          "ignored": true
+        }
+      ],
+      "truncated": false,
+      "hidden": 0
+    },
+    "docs/guides": {
+      "entries": [
+        {
+          "name": "getting-started",
+          "kind": "folder",
+          "size": 96,
+          "modifiedAt": 1765540800000,
+          "executable": false,
+          "ignored": false
+        }
+      ],
+      "truncated": false,
+      "hidden": 0
+    },
+    "docs/guides/getting-started": {
+      "entries": [
+        {
+          "name": "a-long-chapter-name-about-setting-up-the-panel.md",
+          "kind": "file",
+          "size": 700,
+          "modifiedAt": 1765540800000,
+          "executable": false,
+          "ignored": false
+        },
+        {
+          "name": "index.md",
+          "kind": "file",
+          "size": 300,
+          "modifiedAt": 1765540800000,
+          "executable": false,
+          "ignored": false
+        }
+      ],
+      "truncated": false,
+      "hidden": 0
+    }
+  },
+  "files": {
+    "*": {
+      "state": "text",
+      "text": "// The file explorer reads this from the session’s host.\nimport { join } from \"node:path\";\n\nexport const MAX_ENTRIES = 2000;\n\n/** The entries of a folder, folders first. */\nexport function list(folder: string, names: string[]): string[] {\n  return names.map((name) => join(folder, name)).slice(0, MAX_ENTRIES);\n}\n",
+      "cut": false,
+      "rev": "r1"
+    },
+    "README.md": {
+      "state": "text",
+      "text": "# carrier\n\nCarrier is a local orchestrator: it polls GitHub repositories for epics that are ready, runs an author agent and a reviewer agent with another identity as child processes on this machine, and leaves each epic ready to test.\nThis line is long on purpose, to be read wrapped and scrolled sideways.\n",
+      "cut": false,
+      "rev": "r2"
+    },
+    "server.log": {
+      "state": "text",
+      "text": "2026-12-12T09:00:00Z started\n2026-12-12T09:00:01Z listening\n2026-12-12T09:00:05Z check: nothing new\n",
+      "cut": true,
+      "rev": "r3"
+    },
+    ".env.local": {
+      "state": "secret",
+      "size": 27,
+      "shown": {
+        "state": "text",
+        "text": "API_URL=http://localhost\n",
+        "cut": false,
+        "rev": "r4"
+      }
+    },
+    "setup.pkg": {
+      "state": "app",
+      "size": 8400000
+    },
+    "backup.bin": {
+      "state": "binary",
+      "size": 52428
+    },
+    "docs/logo.png": {
+      "state": "image",
+      "mime": "image/png",
+      "data": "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FRAVEBUQFRAVEBUQFRAVEBUQFRAVEBUQFRAVEBUQFRAVEBUQFRAVEBUQFRAVEBUQFRAVEBUQFRAVEBUQFRAVEBUQFRAVEBUQFRAVEBUQFRAVEBUQFRAVEBUQFRAVEBUQFRAVEBUQFRAVEBUQFRAVEBUQFRD9DYgJiAmICYgJiAmICYgJiAmICYgJiAmICYgJiAmICYgJiAmICYgJiAmICYgJiAmICYgJiAmICYgJiAmICYgJiAmICYgJiAmICYgJiAmICYgJiAmICYgJiAmICYgJiAmICYgJiAmICYgJiAmICYgJiAmICYgJiAmICYgJiAmICYgJiAmICYgJiAmICYgJiAmICYgJiAmICYgJiAmICYgJiAmICYgJiAmICYgJiAmICYgJiAmICYgJiAmICYgJiAmI/QbEBcQFxAXEBcQFxAXEBcQFxAXEBcQFxAXEBcQFxAXEBcQFxAXEBcQFxAXEBcQFxAXEBcQFxAXEBcQFxAXEBcQFxAXEBcQFxAXEBcQFxAXEBcQFxAXEBcQFxAXEBcQFxAXEBcQFxAXEBcQFxAXEBcQFxAXEBcQFxAXEBcQFxAXEBcQFxAXEBcQFxAXEBcQFxAXEBcQFxAXEBcQFxAXEBcQFxAXEBcQFxAXEBcQFxAXEBcQFxAXEBcQFxAXEBcQFxH8DEgISAhICEgISAhICEgISAhICEgISAhICEgISAhICEgISAhICEgISAhICEgISAhICEgISAhICEgISAhICEgISAhICEgISAhICEgISAhICEgISAhICEgISAhICEgISAhICEgISAhICEgISAhICEgISAhICEgISAhICEgISAhICEgISAhICEgISAhICEgISAhICEgISAhICEgISAhICEgISAhICEgISAhICEgISAhICEgISAhICEgISAhICEgISAhK/AUkBSQFJAUkBSQFJAUkBSQFJAUkBSQFJAUkBSQFJAUkBSQFJAUkBSQFJAUkBSQFJAUkBSQFJAUkBSQFJAUkBSQFJAUkBSQFJAUkBSQFJAUkBSQFJAUkBSQFJAUkBSQFJAUkBSQFJAUkBSQFJAUkBSQFJAUkBSQFJAUkBSQFJAUkBSQFJAUkBSQFJAUkBSQFJAUkBSQFJAUkBSQFJAUkBSQFJAUkBSQFJAUkBSQFJAUkBSQFJAUkBSQFJAUkBSQHJ34CUgJSAlICUgJSAlICUgJSAlICUgJSAlICUgJSAlICUgJSAlICUgJSAlICUgJSAlICUgJSAlICUgJSAlICUgJSAlICUgJSAlICUgJSAlICUgJSAlICUgJSAlICUgJSAlICUgJSAlICUgJSAlICUgJSAlICUgJSAlICUgJSAlICUgJSAlICUgJSAlICUgJSAlICUgJSAlICUgJSAlICUgJSAlICUgJSAlICUgJSAlICUgJSAlICUgJSAlICUgJSA1G9AWkBaQFpAWkBaQFpAWkBaQFpAWkBaQFpAWkBaQFpAWkBaQFpAWkBaQFpAWkBaQFpAWkBaQFpAWkBaQFpAWkBaQFpAWkBaQFpAWkBaQFpAWkBaQFpAWkBaQFpAWkBaQFpAWkBaQFpAWkBaQFpAWkBaQFpAWkBaQFpAWkBaQFpAWkBaQFpAWkBaQFpAWkBaQFpAWkBaQFpAWkBaQFpAWkBaQFpAWkBaQFpAWkBaQFpAWkBaQFpAWkBaQFpAWkBaQPo3ICMgIyAjICMgIyAjICMgIyAjICMgIyAjICMgIyAjICMgIyAjICMgIyAjICMgIyAjICMgIyAjICMgIyAjICMgIyAjICMgIyAjICMgIyAjICMgIyAjICMgIyAjICMgIyAjICMgIyAjICMgIyAjICMgIyAjICMgIyAjICMgIyAjICMgIyAjICMgIyAjICMgIyAjICMgIyAjICMgIyAjICMgIyAjICMgIyAjICMgIyAjICMgIyAjICMgIyAjICMgIyDzG5AVkBWQFZAVkBWQFZAVkBWQFZAVkBWQFZAVkBWQFZAVkBWQFZAVkBWQFZAVkBWQFZAVkBWQFZAVkBWQFZAVkBWQFZAVkBWQFZAVkBWQFZAVkBWQFZAVkBWQFZAVkBWQFZAVkBWQFZAVkBWQFZAVkBWQFZAVkBWQFZAVkBWQFZAVkBWQFZAVkBWQFZAVkBWQFZAVkBWQFZAVkBWQFZAVkBWQFZAVkBWQFZAVkBWQFZAVkBWQFZAVkBWQFZAVkBWQ/Q3ICcgJyAnICcgJyAnICcgJyAnICcgJyAnICcgJyAnICcgJyAnICcgJyAnICcgJyAnICcgJyAnICcgJyAnICcgJyAnICcgJyAnICcgJyAnICcgJyAnICcgJyAnICcgJyAnICcgJyAnICcgJyAnICcgJyAnICcgJyAnICcgJyAnICcgJyAnICcgJyAnICcgJyAnICcgJyAnICcgJyAnICcgJyAnICcgJyAnICcgJyAnICcgJyAnICcgJyAnICcgJyP0G5AXkBeQF5AXkBeQF5AXkBeQF5AXkBeQF5AXkBeQF5AXkBeQF5AXkBeQF5AXkBeQF5AXkBeQF5AXkBeQF5AXkBeQF5AXkBeQF5AXkBeQF5AXkBeQF5AXkBeQF5AXkBeQF5AXkBeQF5AXkBeQF5AXkBeQF5AXkBeQF5AXkBeQF5AXkBeQF5AXkBeQF5AXkBeQF5AXkBeQF5AXkBeQF5AXkBeQF5AXkBeQF5AXkBeQF5AXkBeQF5AXkBeQF5AXkBeR/AwoCCgIKAgoCCgIKAgoCCgIKAgoCCgIKAgoCCgIKAgoCCgIKAgoCCgIKAgoCCgIKAgoCCgIKAgoCCgIKAgoCCgIKAgoCCgIKAgoCCgIKAgoCCgIKAgoCCgIKAgoCCgIKAgoCCgIKAgoCCgIKAgoCCgIKAgoCCgIKAgoCCgIKAgoCCgIKAgoCCgIKAgoCCgIKAgoCCgIKAgoCCgIKAgoCCgIKAgoCCgIKAgoCCgIKAgoCCgIKAgoCCgIKAgoCCgIKvwFFAUUBRQFFAUUBRQFFAUUBRQFFAUUBRQFFAUUBRQFFAUUBRQFFAUUBRQFFAUUBRQFFAUUBRQFFAUUBRQFFAUUBRQFFAUUBRQFFAUUBRQFFAUUBRQFFAUUBRQFFAUUBRQFFAUUBRQFFAUUBRQFFAUUBRQFFAUUBRQFFAUUBRQFFAUUBRQFFAUUBRQFFAUUBRQFFAUUBRQFFAUUBRQFFAUUBRQFFAUUBRQFFAUUBRQFFAUUBRQFFAUUBRQFFAUUBxd+AkoCSgJKAkoCSgJKAkoCSgJKAkoCSgJKAkoCSgJKAkoCSgJKAkoCSgJKAkoCSgJKAkoCSgJKAkoCSgJKAkoCSgJKAkoCSgJKAkoCSgJKAkoCSgJKAkoCSgJKAkoCSgJKAkoCSgJKAkoCSgJKAkoCSgJKAkoCSgJKAkoCSgJKAkoCSgJKAkoCSgJKAkoCSgJKAkoCSgJKAkoCSgJKAkoCSgJKAkoCSgJKAkoCSgJKAkoCSgJKAkoCSgJKAkoCSgNJvwJeALwFfAr4EfAn4EvAl4EvAl4AvAV8CvgR8CfgS8CXgS8CXgC8BXwK+BHwJ+BLwJeBLwJeALwFfAr4EfAn4EvAl4EvAl4AvAV8CvgR8CfgS8CXgS8CXgC8BXwK+BHwJ+BLwJeBLwJeALwFfAr4EfAn4EvAl4EvAl4AvAV8CvgR8CfgS8CXgS8CXgC8BXwK+BHwJ+BLwJeBLwJeALwFfAr4EfAn4EvAl4EvAl4AvAV8CvgR8CfgS8CXgS8CXgC8BXwK+BHwJ+BLwJeDrN6AsoCygLKAsoCygLKAsoCygLKAsoCygLKAsoCygLKAsoCygLKAsoCygLKAsoCygLKAsoCygLKAsoCygLKAsoCygLKAsoCygLKAsoCygLKAsoCygLKAsoCygLKAsoCygLKAsoCygLKAsoCygLKAsoCygLKAsoCygLKAsoCygLKAsoCygLKAsoCygLKAsoCygLKAsoCygLKAsoCygLKAsoCygLKAsoCygLKAsoCygLKAsoCygLKAsoCygLKAsoCyg/BtQEVARUBFQEVARUBFQEVARUBFQEVARUBFQEVARUBFQEVARUBFQEVARUBFQEVARUBFQEVARUBFQEVARUBFQEVARUBFQEVARUBFQEVARUBFQEVARUBFQEVARUBFQEVARUBFQEVARUBFQEVARUBFQEVARUBFQEVARUBFQEVARUBFQEVARUBFQEVARUBFQEVARUBFQEVARUBFQEVARUBFQEVARUBFQEVARUBFQEVARUBFQEVARUBFQEVARUBFQEVARUPkNqAqoCqgKqAqoCqgKqAqoCqgKqAqoCqgKqAqoCqgKqAqoCqgKqAqoCqgKqAqoCqgKqAqoCqgKqAqoCqgKqAqoCqgKqAqoCqgKqAqoCqgKqAqoCqgKqAqoCqgKqAqoCqgKqAqoCqgKqAqoCqgKqAqoCqgKqAqoCqgKqAqoCqgKqAqoCqgKqAqoCqgKqAqoCqgKqAqoCqgKqAqoCqgKqAqoCqgKqAqoCqgKqAqoCqgKqAqoCqgKqAqoCqgKqAqoCqj+BtQE1ATUBNQE1ATUBNQE1ATUBNQE1ATUBNQE1ATUBNQE1ATUBNQE1ATUBNQE1ATUBNQE1ATUBNQE1ATUBNQE1ATUBNQE1ATUBNQE1ATUBNQE1ATUBNQE1ATUBNQE1ATUBNQE1ATUBNQE1ATUBNQE1ATUBNQE1ATUBNQE1ATUBNQE1ATUBNQE1ATUBNQE1ATUBNQE1ATUBNQE1ATUBNQE1ATUBNQE1ATUBNQE1ATUBNQE1ATUBNQE1ATUBNQE1ATUfgPqAuoC6gLqAuoC6gLqAuoC6gLqAuoC6gLqAuoC6gLqAuoC6gLqAuoC6gLqAuoC6gLqAuoC6gLqAuoC6gLqAuoC6gLqAuoC6gLqAuoC6gLqAuoC6gLqAuoC6gLqAuoC6gLqAuoC6gLqAuoC6gLqAuoC6gLqAuoC6gLqAuoC6gLqAuoC6gLqAuoC6gLqAuoC6gLqAuoC6gLqAuoC6gLqAuoC6gLqAuoC6gLqAuoC6gLqAuoC6gLqAuoC6gLqAuoC6r8BDQENAQ0BDQENAQ0BDQENAQ0BDQENAQ0BDQENAQ0BDQENAQ0BDQENAQ0BDQENAQ0BDQENAQ0BDQENAQ0BDQENAQ0BDQENAQ0BDQENAQ0BDQENAQ0BDQENAQ0BDQENAQ0BDQENAQ0BDQENAQ0BDQENAQ0BDQENAQ0BDQENAQ0BDQENAQ0BDQENAQ0BDQENAQ0BDQENAQ0BDQENAQ0BDQENAQ0BDQENAQ0BDQENAQ0BDQENAQ0BDQENAQ0BDQENAY3fgKaApoCmgKaApoCmgKaApoCmgKaApoCmgKaApoCmgKaApoCmgKaApoCmgKaApoCmgKaApoCmgKaApoCmgKaApoCmgKaApoCmgKaApoCmgKaApoCmgKaApoCmgKaApoCmgKaApoCmgKaApoCmgKaApoCmgKaApoCmgKaApoCmgKaApoCmgKaApoCmgKaApoCmgKaApoCmgKaApoCmgKaApoCmgKaApoCmgKaApoCmgKaApoCmgKaApoCmgKaApoDmb0BLQEtAS0BLQEtAS0BLQEtAS0BLQEtAS0BLQEtAS0BLQEtAS0BLQEtAS0BLQEtAS0BLQEtAS0BLQEtAS0BLQEtAS0BLQEtAS0BLQEtAS0BLQEtAS0BLQEtAS0BLQEtAS0BLQEtAS0BLQEtAS0BLQEtAS0BLQEtAS0BLQEtAS0BLQEtAS0BLQEtAS0BLQEtAS0BLQEtAS0BLQEtAS0BLQEtAS0BLQEtAS0BLQEtAS0BLQEtAS0BLQEtAS0BLQEtA6zegLaAtoC2gLaAtoC2gLaAtoC2gLaAtoC2gLaAtoC2gLaAtoC2gLaAtoC2gLaAtoC2gLaAtoC2gLaAtoC2gLaAtoC2gLaAtoC2gLaAtoC2gLaAtoC2gLaAtoC2gLaAtoC2gLaAtoC2gLaAtoC2gLaAtoC2gLaAtoC2gLaAtoC2gLaAtoC2gLaAtoC2gLaAtoC2gLaAtoC2gLaAtoC2gLaAtoC2gLaAtoC2gLaAtoC2gLaAtoC2gLaAtoC2gLaAtoP0b0BHQEdAR0BHQEdAR0BHQEdAR0BHQEdAR0BHQEdAR0BHQEdAR0BHQEdAR0BHQEdAR0BHQEdAR0BHQEdAR0BHQEdAR0BHQEdAR0BHQEdAR0BHQEdAR0BHQEdAR0BHQEdAR0BHQEdAR0BHQEdAR0BHQEdAR0BHQEdAR0BHQEdAR0BHQEdAR0BHQEdAR0BHQEdAR0BHQEdAR0BHQEdAR0BHQEdAR0BHQEdAR0BHQEdAR0BHQEdAR0BHQEdAR0BHQEdD5DegK6AroCugK6AroCugK6AroCugK6AroCugK6AroCugK6AroCugK6AroCugK6AroCugK6AroCugK6AroCugK6AroCugK6AroCugK6AroCugK6AroCugK6AroCugK6AroCugK6AroCugK6AroCugK6AroCugK6AroCugK6AroCugK6AroCugK6AroCugK6AroCugK6AroCugK6AroCugK6AroCugK6AroCugK6AroCugK6AroCugK6AroCugK6Aro/gb0BPQE9AT0BPQE9AT0BPQE9AT0BPQE9AT0BPQE9AT0BPQE9AT0BPQE9AT0BPQE9AT0BPQE9AT0BPQE9AT0BPQE9AT0BPQE9AT0BPQE9AT0BPQE9AT0BPQE9AT0BPQE9AT0BPQE9AT0BPQE9AT0BPQE9AT0BPQE9AT0BPQE9AT0BPQE9AT0BPQE9AT0BPQE9AT0BPQE9AT0BPQE9AT0BPQE9AT0BPQE9AT0BPQE9AT0BPQE9AT0BPQE9AT0BPQE9H4D+gL6AvoC+gL6AvoC+gL6AvoC+gL6AvoC+gL6AvoC+gL6AvoC+gL6AvoC+gL6AvoC+gL6AvoC+gL6AvoC+gL6AvoC+gL6AvoC+gL6AvoC+gL6AvoC+gL6AvoC+gL6AvoC+gL6AvoC+gL6AvoC+gL6AvoC+gL6AvoC+gL6AvoC+gL6AvoC+gL6AvoC+gL6AvoC+gL6AvoC+gL6AvoC+gL6AvoC+gL6AvoC+gL6AvoC+gL6AvoC+gL6AvoC+gL6Avq/AQMBAwEDAQMBAwEDAQMBAwEDAQMBAwEDAQMBAwEDAQMBAwEDAQMBAwEDAQMBAwEDAQMBAwEDAQMBAwEDAQMBAwEDAQMBAwEDAQMBAwEDAQMBAwEDAQMBAwEDAQMBAwEDAQMBAwEDAQMBAwEDAQMBAwEDAQMBAwEDAQMBAwEDAQMBAwEDAQMBAwEDAQMBAwEDAQMBAwEDAQMBAwEDAQMBAwEDAQMBAwEDAQMBAwEDAQMBAwEDAQMBAwEDAQMBAwGD34ChgKGAoYChgKGAoYChgKGAoYChgKGAoYChgKGAoYChgKGAoYChgKGAoYChgKGAoYChgKGAoYChgKGAoYChgKGAoYChgKGAoYChgKGAoYChgKGAoYChgKGAoYChgKGAoYChgKGAoYChgKGAoYChgKGAoYChgKGAoYChgKGAoYChgKGAoYChgKGAoYChgKGAoYChgKGAoYChgKGAoYChgKGAoYChgKGAoYChgKGAoYChgKGAoYChgKGAoYChgKGA4W/At4BvAd8CvgV8C/gW8C3gW8C3gG8B3wK+BXwL+BbwLeBbwLeAbwHfAr4FfAv4FvAt4FvAt4BvAd8CvgV8C/gW8C3gW8C3gG8B3wK+BXwL+BbwLeBbwLeAbwHfAr4FfAv4FvAt4FvAt4BvAd8CvgV8C/gW8C3gW8C3gG8B3wK+BXwL+BbwLeBbwLeAbwHfAr4FfAv4FvAt4FvAt4BvAd8CvgV8C/gW8C3gW8C3gG8B3wK+BXwL+BbwLeBbwLeAbwHfAr4FfAv4FvAt4Ps3YCRgJGAkYCRgJGAkYCRgJGAkYCRgJGAkYCRgJGAkYCRgJGAkYCRgJGAkYCRgJGAkYCRgJGAkYCRgJGAkYCRgJGAkYCRgJGAkYCRgJGAkYCRgJGAkYCRgJGAkYCRgJGAkYCRgJGAkYCRgJGAkYCRgJGAkYCRgJGAkYCRgJGAkYCRgJGAkYCRgJGAkYCRgJGAkYCRgJGAkYCRgJGAkYCRgJGAkYCRgJGAkYCRgJGAkYCRgJGAkYCRgJGAkYCRgJGD0GzAWMBYwFjAWMBYwFjAWMBYwFjAWMBYwFjAWMBYwFjAWMBYwFjAWMBYwFjAWMBYwFjAWMBYwFjAWMBYwFjAWMBYwFjAWMBYwFjAWMBYwFjAWMBYwFjAWMBYwFjAWMBYwFjAWMBYwFjAWMBYwFjAWMBYwFjAWMBYwFjAWMBYwFjAWMBYwFjAWMBYwFjAWMBYwFjAWMBYwFjAWMBYwFjAWMBYwFjAWMBYwFjAWMBYwFjAWMBYwFjAWMBYwFjAWMBYw/g2YCJgImAiYCJgImAiYCJgImAiYCJgImAiYCJgImAiYCJgImAiYCJgImAiYCJgImAiYCJgImAiYCJgImAiYCJgImAiYCJgImAiYCJgImAiYCJgImAiYCJgImAiYCJgImAiYCJgImAiYCJgImAiYCJgImAiYCJgImAiYCJgImAiYCJgImAiYCJgImAiYCJgImAiYCJgImAiYCJgImAiYCJgImAiYCJgImAiYCJgImAiYCJgImAiYCJgImAiYCJgImPwGTAVMBUwFTAVMBUwFTAVMBUwFTAVMBUwFTAVMBUwFTAVMBUwFTAVMBUwFTAVMBUwFTAVMBUwFTAVMBUwFTAVMBUwFTAVMBUwFTAVMBUwFTAVMBUwFTAVMBUwFTAVMBUwFTAVMBUwFTAVMBUwFTAVMBUwFTAVMBUwFTAVMBUwFTAVMBUwFTAVMBUwFTAVMBUwFTAVMBUwFTAVMBUwFTAVMBUwFTAVMBUwFTAVMBUwFTAVMBUwFTAVMBUwFTAVMBUx/A2YCZgJmAmYCZgJmAmYCZgJmAmYCZgJmAmYCZgJmAmYCZgJmAmYCZgJmAmYCZgJmAmYCZgJmAmYCZgJmAmYCZgJmAmYCZgJmAmYCZgJmAmYCZgJmAmYCZgJmAmYCZgJmAmYCZgJmAmYCZgJmAmYCZgJmAmYCZgJmAmYCZgJmAmYCZgJmAmYCZgJmAmYCZgJmAmYCZgJmAmYCZgJmAmYCZgJmAmYCZgJmAmYCZgJmAmYCZgJmAmYCZgJmAmYCZgJmvwFzAXMBcwFzAXMBcwFzAXMBcwFzAXMBcwFzAXMBcwFzAXMBcwFzAXMBcwFzAXMBcwFzAXMBcwFzAXMBcwFzAXMBcwFzAXMBcwFzAXMBcwFzAXMBcwFzAXMBcwFzAXMBcwFzAXMBcwFzAXMBcwFzAXMBcwFzAXMBcwFzAXMBcwFzAXMBcwFzAXMBcwFzAXMBcwFzAXMBcwFzAXMBcwFzAXMBcwFzAXMBcwFzAXMBcwFzAXMBcwFzAXMBcwFzAXMB89+AhYCFgIWAhYCFgIWAhYCFgIWAhYCFgIWAhYCFgIWAhYCFgIWAhYCFgIWAhYCFgIWAhYCFgIWAhYCFgIWAhYCFgIWAhYCFgIWAhYCFgIWAhYCFgIWAhYCFgIWAhYCFgIWAhYCFgIWAhYCFgIWAhYCFgIWAhYCFgIWAhYCFgIWAhYCFgIWAhYCFgIWAhYCFgIWAhYCFgIWAhYCFgIWAhYCFgIWAhYCFgIWAhYCFgIWAhYCFgIWAhYCFgIWAhYCFgMVvwFLAUsBSwFLAUsBSwFLAUsBSwFLAUsBSwFLAUsBSwFLAUsBSwFLAUsBSwFLAUsBSwFLAUsBSwFLAUsBSwFLAUsBSwFLAUsBSwFLAUsBSwFLAUsBSwFLAUsBSwFLAUsBSwFLAUsBSwFLAUsBSwFLAUsBSwFLAUsBSwFLAUsBSwFLAUsBSwFLAUsBSwFLAUsBSwFLAUsBSwFLAUsBSwFLAUsBSwFLAUsBSwFLAUsBSwFLAUsBSwFLAUsBSwFLAUsDyN2AlYCVgJWAlYCVgJWAlYCVgJWAlYCVgJWAlYCVgJWAlYCVgJWAlYCVgJWAlYCVgJWAlYCVgJWAlYCVgJWAlYCVgJWAlYCVgJWAlYCVgJWAlYCVgJWAlYCVgJWAlYCVgJWAlYCVgJWAlYCVgJWAlYCVgJWAlYCVgJWAlYCVgJWAlYCVgJWAlYCVgJWAlYCVgJWAlYCVgJWAlYCVgJWAlYCVgJWAlYCVgJWAlYCVgJWAlYCVgJWAlYCVgJWAlYCVg9RuwFrAWsBawFrAWsBawFrAWsBawFrAWsBawFrAWsBawFrAWsBawFrAWsBawFrAWsBawFrAWsBawFrAWsBawFrAWsBawFrAWsBawFrAWsBawFrAWsBawFrAWsBawFrAWsBawFrAWsBawFrAWsBawFrAWsBawFrAWsBawFrAWsBawFrAWsBawFrAWsBawFrAWsBawFrAWsBawFrAWsBawFrAWsBawFrAWsBawFrAWsBawFrAWsBawFrAWsBawFrAWsP4N2AjYCNgI2AjYCNgI2AjYCNgI2AjYCNgI2AjYCNgI2AjYCNgI2AjYCNgI2AjYCNgI2AjYCNgI2AjYCNgI2AjYCNgI2AjYCNgI2AjYCNgI2AjYCNgI2AjYCNgI2AjYCNgI2AjYCNgI2AjYCNgI2AjYCNgI2AjYCNgI2AjYCNgI2AjYCNgI2AjYCNgI2AjYCNgI2AjYCNgI2AjYCNgI2AjYCNgI2AjYCNgI2AjYCNgI2AjYCNgI2AjYCNgI2AjYCNj8BmwFbAVsBWwFbAVsBWwFbAVsBWwFbAVsBWwFbAVsBWwFbAVsBWwFbAVsBWwFbAVsBWwFbAVsBWwFbAVsBWwFbAVsBWwFbAVsBWwFbAVsBWwFbAVsBWwFbAVsBWwFbAVsBWwFbAVsBWwFbAVsBWwFbAVsBWwFbAVsBWwFbAVsBWwFbAVsBWwFbAVsBWwFbAVsBWwFbAVsBWwFbAVsBWwFbAVsBWwFbAVsBWwFbAVsBWwFbAVsBWwFbAVsBWwFbAVsfwN2AnYCdgJ2AnYCdgJ2AnYCdgJ2AnYCdgJ2AnYCdgJ2AnYCdgJ2AnYCdgJ2AnYCdgJ2AnYCdgJ2AnYCdgJ2AnYCdgJ2AnYCdgJ2AnYCdgJ2AnYCdgJ2AnYCdgJ2AnYCdgJ2AnYCdgJ2AnYCdgJ2AnYCdgJ2AnYCdgJ2AnYCdgJ2AnYCdgJ2AnYCdgJ2AnYCdgJ2AnYCdgJ2AnYCdgJ2AnYCdgJ2AnYCdgJ2AnYCdgJ2AnYCdgJ2AnYCdgJ2AnYCdr8BewF7AXsBewF7AXsBewF7AXsBewF7AXsBewF7AXsBewF7AXsBewF7AXsBewF7AXsBewF7AXsBewF7AXsBewF7AXsBewF7AXsBewF7AXsBewF7AXsBewF7AXsBewF7AXsBewF7AXsBewF7AXsBewF7AXsBewF7AXsBewF7AXsBewF7AXsBewF7AXsBewF7AXsBewF7AXsBewF7AXsBewF7AXsBewF7AXsBewF7AXsBewF7AXsBewF7AXsBewF7AfvfgIOAg4CDgIOAg4CDgIOAg4CDgIOAg4CDgIOAg4CDgIOAg4CDgIOAg4CDgIOAg4CDgIOAg4CDgIOAg4CDgIOAg4CDgIOAg4CDgIOAg4CDgIOAg4CDgIOAg4CDgIOAg4CDgIOAg4CDgIOAg4CDgIOAg4CDgIOAg4CDgIOAg4CDgIOAg4CDgIOAg4CDgIOAg4CDgIOAg4CDgIOAg4CDgIOAg4CDgIOAg4CDgIOAg4CDgIOAg4CDgIOAg4CDgIOAg4DDb8BRwFHAUcBRwFHAUcBRwFHAUcBRwFHAUcBRwFHAUcBRwFHAUcBRwFHAUcBRwFHAUcBRwFHAUcBRwFHAUcBRwFHAUcBRwFHAUcBRwFHAUcBRwFHAUcBRwFHAUcBRwFHAUcBRwFHAUcBRwFHAUcBRwFHAUcBRwFHAUcBRwFHAUcBRwFHAUcBRwFHAUcBRwFHAUcBRwFHAUcBRwFHAUcBRwFHAUcBRwFHAUcBRwFHAUcBRwFHAUcBRwFHAUcBRwFHA8TfgJOAk4CTgJOAk4CTgJOAk4CTgJOAk4CTgJOAk4CTgJOAk4CTgJOAk4CTgJOAk4CTgJOAk4CTgJOAk4CTgJOAk4CTgJOAk4CTgJOAk4CTgJOAk4CTgJOAk4CTgJOAk4CTgJOAk4CTgJOAk4CTgJOAk4CTgJOAk4CTgJOAk4CTgJOAk4CTgJOAk4CTgJOAk4CTgJOAk4CTgJOAk4CTgJOAk4CTgJOAk4CTgJOAk4CTgJOAk4CTgJOAk4CTgJOAk4PQbcBZwFnAWcBZwFnAWcBZwFnAWcBZwFnAWcBZwFnAWcBZwFnAWcBZwFnAWcBZwFnAWcBZwFnAWcBZwFnAWcBZwFnAWcBZwFnAWcBZwFnAWcBZwFnAWcBZwFnAWcBZwFnAWcBZwFnAWcBZwFnAWcBZwFnAWcBZwFnAWcBZwFnAWcBZwFnAWcBZwFnAWcBZwFnAWcBZwFnAWcBZwFnAWcBZwFnAWcBZwFnAWcBZwFnAWcBZwFnAWcBZwFnAWcBZwFnD+DbgIuAi4CLgIuAi4CLgIuAi4CLgIuAi4CLgIuAi4CLgIuAi4CLgIuAi4CLgIuAi4CLgIuAi4CLgIuAi4CLgIuAi4CLgIuAi4CLgIuAi4CLgIuAi4CLgIuAi4CLgIuAi4CLgIuAi4CLgIuAi4CLgIuAi4CLgIuAi4CLgIuAi4CLgIuAi4CLgIuAi4CLgIuAi4CLgIuAi4CLgIuAi4CLgIuAi4CLgIuAi4CLgIuAi4CLgIuAi4CLgIuAi4CLgIuAi4/AZcBVwFXAVcBVwFXAVcBVwFXAVcBVwFXAVcBVwFXAVcBVwFXAVcBVwFXAVcBVwFXAVcBVwFXAVcBVwFXAVcBVwFXAVcBVwFXAVcBVwFXAVcBVwFXAVcBVwFXAVcBVwFXAVcBVwFXAVcBVwFXAVcBVwFXAVcBVwFXAVcBVwFXAVcBVwFXAVcBVwFXAVcBVwFXAVcBVwFXAVcBVwFXAVcBVwFXAVcBVwFXAVcBVwFXAVcBVwFXAVcBVwFXAVcBVwFXH8DbgJuAm4CbgJuAm4CbgJuAm4CbgJuAm4CbgJuAm4CbgJuAm4CbgJuAm4CbgJuAm4CbgJuAm4CbgJuAm4CbgJuAm4CbgJuAm4CbgJuAm4CbgJuAm4CbgJuAm4CbgJuAm4CbgJuAm4CbgJuAm4CbgJuAm4CbgJuAm4CbgJuAm4CbgJuAm4CbgJuAm4CbgJuAm4CbgJuAm4CbgJuAm4CbgJuAm4CbgJuAm4CbgJuAm4CbgJuAm4CbgJuAm4CbgJuAm6/AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwF3AXcBdwH334CHgIeAh4CHgIeAh4CHgIeAh4CHgIeAh4CHgIeAh4CHgIeAh4CHgIeAh4CHgIeAh4CHgIeAh4CHgIeAh4CHgIeAh4CHgIeAh4CHgIeAh4CHgIeAh4CHgIeAh4CHgIeAh4CHgIeAh4CHgIeAh4CHgIeAh4CHgIeAh4CHgIeAh4CHgIeAh4CHgIeAh4CHgIeAh4CHgIeAh4CHgIeAh4CHgIeAh4CHgIeAh4CHgIeAh4CHgIeAh4CHgIeAh4CHgIeAx2/Aj4AfAT8CfgT8CPgR8CPgR8CPgB8BPwJ+BPwI+BHwI+BHwI+AHwE/An4E/Aj4EfAj4EfAj4AfAT8CfgT8CPgR8CPgR8CPgB8BPwJ+BPwI+BHwI+BHwI+AHwE/An4E/Aj4EfAj4EfAj4AfAT8CfgT8CPgR8CPgR8CPgB8BPwJ+BPwI+BHwI+BHwI+AHwE/An4E/Aj4EfAj4EfAj4AfAT8CfgT8CPgR8CPgR8CPgB8BPwJ+BPwI+BHwI+BHwI+AHwE/An4E/Aj4EfAj4Oc34CngKeAp4CngKeAp4CngKeAp4CngKeAp4CngKeAp4CngKeAp4CngKeAp4CngKeAp4CngKeAp4CngKeAp4CngKeAp4CngKeAp4CngKeAp4CngKeAp4CngKeAp4CngKeAp4CngKeAp4CngKeAp4CngKeAp4CngKeAp4CngKeAp4CngKeAp4CngKeAp4CngKeAp4CngKeAp4CngKeAp4CngKeAp4CngKeAp4CngKeAp4CngKeAp4CngKeAp4CngKeD5G/AS8BLwEvAS8BLwEvAS8BLwEvAS8BLwEvAS8BLwEvAS8BLwEvAS8BLwEvAS8BLwEvAS8BLwEvAS8BLwEvAS8BLwEvAS8BLwEvAS8BLwEvAS8BLwEvAS8BLwEvAS8BLwEvAS8BLwEvAS8BLwEvAS8BLwEvAS8BLwEvAS8BLwEvAS8BLwEvAS8BLwEvAS8BLwEvAS8BLwEvAS8BLwEvAS8BLwEvAS8BLwEvAS8BLwEvAS8BLwEvAS8BLwEvAS8BLwirz/fwpl78EqoRA5AAAAAElFTkSuQmCC",
+      "rev": "r4",
+      "size": 12777
+    },
+    "wallpaper.png": {
+      "state": "tooLarge",
+      "size": 7340032
+    },
+    "empty.txt": {
+      "state": "empty",
+      "size": 0
+    },
+    "gone.md": {
+      "state": "missing"
+    },
+    "escape": {
+      "state": "outside"
+    },
+    "locked.txt": {
+      "refusal": "files.unreadable"
+    },
+    "slow.txt": {
+      "silent": true
+    },
+    "docs/old-notes.md": {
+      "state": "missing"
+    },
+    "docs/broken.png": {
+      "state": "image",
+      "mime": "image/png",
+      "data": "dGhpcyBpcyBub3QgYSBwaWN0dXJl",
+      "rev": "r5",
+      "size": 21
+    },
+    "docs/ui.md": {
+      "state": "text",
+      "text": "# Using the explorer\n\nThe explorer is a **read-only** view of the session's folder. It never edits a file; it only *reads* what the host answers.\n\n## What it draws\n\n- Text, with line numbers and the colours of code\n- Markdown, as the conversation draws it\n- Images, with their size\n- Folders, as a list of their entries\n\n> A file the host cannot draw says why, and what can be done.\n\n### A little code\n\n```swift\nlet panel = FileExplorer(session: session)\npanel.open(\"docs/ui.md\")\n```\n\n| Kind | Drawn as |\n|---|---|\n| Markdown | text, or its source |\n| Image | the picture |\n\n1. Pick a file in the tree.\n2. Read it here.\n3. Switch to **Source** to see the Markdown itself.\n\nSee [the spec](docs/specs/file-explorer.md) and `README.md`.\n",
+      "cut": false,
+      "rev": "r6"
+    },
+    "docs/guides/getting-started/index.md": {
+      "state": "text",
+      "text": "# Getting started\n\nOpen **Files** in a session's header.\n",
+      "cut": false,
+      "rev": "r7"
+    },
+    "docs/guides/getting-started/a-long-chapter-name-about-setting-up-the-panel.md": {
+      "state": "text",
+      "text": "# Setting up the panel\n\nResize it by dragging its edge.\n",
+      "cut": false,
+      "rev": "r8"
+    }
+  },
+  "generated": {
+    "entries": [
+      {
+        "name": "dist",
+        "kind": "folder",
+        "size": 96,
+        "modifiedAt": 1765540800000,
+        "executable": false,
+        "ignored": true
+      },
+      {
+        "name": "node_modules",
+        "kind": "folder",
+        "size": 96,
+        "modifiedAt": 1765540800000,
+        "executable": false,
+        "ignored": true
+      }
+    ],
+    "truncated": false,
+    "hidden": 0
+  },
+  "links": {
+    "README.md": {
+      "name": "README.md",
+      "kind": "file",
+      "inside": true,
+      "path": "README.md"
+    },
+    "AGENTS.md": {
+      "name": "AGENTS.md",
+      "kind": "file",
+      "inside": true,
+      "path": "AGENTS.md"
+    },
+    "src/login/index.ts": {
+      "name": "src/login/index.ts",
+      "kind": "file",
+      "inside": true,
+      "path": "src/login/index.ts"
+    },
+    "src/login/index.ts:9": {
+      "name": "src/login/index.ts:9",
+      "kind": "file",
+      "inside": true,
+      "path": "src/login/index.ts",
+      "line": 9
+    },
+    "src/login/session.ts": {
+      "name": "src/login/session.ts",
+      "kind": "file",
+      "inside": true,
+      "path": "src/login/session.ts"
+    },
+    "src/login/session.test.ts": {
+      "name": "src/login/session.test.ts",
+      "kind": "file",
+      "inside": true,
+      "path": "src/login/session.test.ts"
+    },
+    "src/login/session.test.ts:2": {
+      "name": "src/login/session.test.ts:2",
+      "kind": "file",
+      "inside": true,
+      "path": "src/login/session.test.ts",
+      "line": 2
+    },
+    "src/login/index.test.ts": {
+      "name": "src/login/index.test.ts",
+      "kind": "file",
+      "inside": true,
+      "path": "src/login/index.test.ts"
+    },
+    "src/sessions/server.ts": {
+      "name": "src/sessions/server.ts",
+      "kind": "file",
+      "inside": true,
+      "path": "src/sessions/server.ts"
+    },
+    "src/sessions/explorer.ts:120": {
+      "name": "src/sessions/explorer.ts:120",
+      "kind": "file",
+      "inside": true,
+      "path": "src/sessions/explorer.ts",
+      "line": 120
+    },
+    "docs/": {
+      "name": "docs/",
+      "kind": "folder",
+      "inside": true,
+      "path": "docs"
+    },
+    "src/sessions/": {
+      "name": "src/sessions/",
+      "kind": "folder",
+      "inside": true,
+      "path": "src/sessions"
+    },
+    "node_modules/left-pad/index.js": {
+      "name": "node_modules/left-pad/index.js",
+      "kind": "file",
+      "inside": true,
+      "path": "node_modules/left-pad/index.js"
+    },
+    "~/notes.md": {
+      "name": "~/notes.md",
+      "kind": "file",
+      "inside": false,
+      "path": "/Users/dev/notes.md"
+    },
+    "/Users/dev/Downloads/": {
+      "name": "/Users/dev/Downloads/",
+      "kind": "folder",
+      "inside": false,
+      "path": "/Users/dev/Downloads"
+    }
+  },
+  "search": {
+    "login": {
+      "matches": [
+        {
+          "path": "src/login/index.ts"
+        },
+        {
+          "path": "src/login/session.ts"
+        },
+        {
+          "path": "src/login/index.test.ts"
+        },
+        {
+          "path": "src/login/session.test.ts"
+        },
+        {
+          "path": "a-very-long-file-name-that-does-not-fit-in-the-panel-at-its-width.test.ts"
+        }
+      ],
+      "truncated": false
+    },
+    "readme": {
+      "matches": [
+        {
+          "path": "README.md"
+        }
+      ],
+      "truncated": false
+    },
+    "env": {
+      "matches": [
+        {
+          "path": ".env.local"
+        }
+      ],
+      "truncated": false
+    },
+    "md": {
+      "matches": [
+        {
+          "path": "docs/ui.md"
+        },
+        {
+          "path": "gone.md"
+        },
+        {
+          "path": "docs/guides/getting-started/index.md"
+        },
+        {
+          "path": "AGENTS.md"
+        },
+        {
+          "path": "README.md"
+        },
+        {
+          "path": "docs/guides/getting-started/a-long-chapter-name-about-setting-up-the-panel.md"
+        }
+      ],
+      "truncated": false
+    },
+    "test": {
+      "matches": [
+        {
+          "path": "src/login/index.test.ts"
+        },
+        {
+          "path": "src/login/session.test.ts"
+        },
+        {
+          "path": "a-very-long-file-name-that-does-not-fit-in-the-panel-at-its-width.test.ts"
+        }
+      ],
+      "truncated": false
+    },
+    "part": {
+      "matches": [
+        {
+          "path": "large/part-0001.json"
+        },
+        {
+          "path": "large/part-0002.json"
+        },
+        {
+          "path": "large/part-0003.json"
+        }
+      ],
+      "truncated": false
+    },
+    "item": {
+      "matches": [
+        {
+          "path": "large/item-01.ts"
+        },
+        {
+          "path": "large/item-02.ts"
+        },
+        {
+          "path": "large/item-03.ts"
+        },
+        {
+          "path": "large/item-04.ts"
+        },
+        {
+          "path": "large/item-05.ts"
+        },
+        {
+          "path": "large/item-06.ts"
+        },
+        {
+          "path": "large/item-07.ts"
+        },
+        {
+          "path": "large/item-08.ts"
+        },
+        {
+          "path": "large/item-09.ts"
+        },
+        {
+          "path": "large/item-10.ts"
+        },
+        {
+          "path": "large/item-11.ts"
+        },
+        {
+          "path": "large/item-12.ts"
+        },
+        {
+          "path": "large/item-13.ts"
+        },
+        {
+          "path": "large/item-14.ts"
+        },
+        {
+          "path": "large/item-15.ts"
+        },
+        {
+          "path": "large/item-16.ts"
+        },
+        {
+          "path": "large/item-17.ts"
+        },
+        {
+          "path": "large/item-18.ts"
+        },
+        {
+          "path": "large/item-19.ts"
+        },
+        {
+          "path": "large/item-20.ts"
+        },
+        {
+          "path": "large/item-21.ts"
+        },
+        {
+          "path": "large/item-22.ts"
+        },
+        {
+          "path": "large/item-23.ts"
+        },
+        {
+          "path": "large/item-24.ts"
+        },
+        {
+          "path": "large/item-25.ts"
+        },
+        {
+          "path": "large/item-26.ts"
+        },
+        {
+          "path": "large/item-27.ts"
+        },
+        {
+          "path": "large/item-28.ts"
+        },
+        {
+          "path": "large/item-29.ts"
+        },
+        {
+          "path": "large/item-30.ts"
+        },
+        {
+          "path": "large/item-31.ts"
+        },
+        {
+          "path": "large/item-32.ts"
+        },
+        {
+          "path": "large/item-33.ts"
+        },
+        {
+          "path": "large/item-34.ts"
+        },
+        {
+          "path": "large/item-35.ts"
+        },
+        {
+          "path": "large/item-36.ts"
+        },
+        {
+          "path": "large/item-37.ts"
+        },
+        {
+          "path": "large/item-38.ts"
+        },
+        {
+          "path": "large/item-39.ts"
+        },
+        {
+          "path": "large/item-40.ts"
+        },
+        {
+          "path": "large/item-41.ts"
+        },
+        {
+          "path": "large/item-42.ts"
+        },
+        {
+          "path": "large/item-43.ts"
+        },
+        {
+          "path": "large/item-44.ts"
+        },
+        {
+          "path": "large/item-45.ts"
+        },
+        {
+          "path": "large/item-46.ts"
+        },
+        {
+          "path": "large/item-47.ts"
+        },
+        {
+          "path": "large/item-48.ts"
+        },
+        {
+          "path": "large/item-49.ts"
+        },
+        {
+          "path": "large/item-50.ts"
+        }
+      ],
+      "truncated": true
+    },
+    "slow": {
+      "silent": true
+    },
+    "locked": {
+      "refusal": "folder.unreadable"
+    },
+    "*": {
+      "matches": [],
+      "truncated": false
+    }
+  },
+  "sessions": {
+    "a1000000-0000-4000-8000-000000000003": {
+      "editsFile": {
+        "path": "README.md",
+        "after": 4
+      }
+    },
+    "c3d4e5f6-2a1b-4c8d-9e0f-1a2b3c4d5e03": {
+      "state": "empty"
+    },
+    "a1000000-0000-4000-8000-000000000001": {
+      "state": "allGenerated"
+    },
+    "a1000000-0000-4000-8000-000000000002": {
+      "refusal": "request.invalid"
+    },
+    "a1000000-0000-4000-8000-000000000004": {
+      "refusal": "folder.missing"
+    },
+    "a1000000-0000-4000-8000-000000000008": {
+      "silent": true
+    },
+    "9b8c7d6e-5f4a-4b3c-8d2e-1f0a9b8c7d07": {
+      "refusal": "app.sessionsService.notAnswering"
+    },
+    "f6a7b8c9-5d4e-4f10-8b3c-4d5e6f7a8b06": {
+      "tracked": false
+    },
+    "a1000000-0000-4000-8000-000000000009": {
+      "changes": {
+        "files": [],
+        "total": 0,
+        "truncated": false
+      }
+    },
+    "a1000000-0000-4000-8000-00000000000a": {
+      "changes": {
+        "silent": true
+      }
+    },
+    "a1000000-0000-4000-8000-000000000006": {
+      "changes": {
+        "refusal": "files.changesFailed"
+      }
+    },
+    "a1000000-0000-4000-8000-000000000005": {
+      "changes": {
+        "files": [
+          {
+            "path": "package.json",
+            "status": "M",
+            "added": 1,
+            "removed": 1
+          },
+          {
+            "path": "src/sessions/server.ts",
+            "status": "M",
+            "added": 14,
+            "removed": 2
+          }
+        ],
+        "total": 2431,
+        "truncated": true
+      }
+    }
+  },
+  "changes": {
+    "files": [
+      {
+        "path": "README.md",
+        "status": "M",
+        "added": 12,
+        "removed": 3
+      },
+      {
+        "path": "docs/old-notes.md",
+        "status": "D",
+        "added": 0,
+        "removed": 41
+      },
+      {
+        "path": "package.json",
+        "status": "M",
+        "added": 1,
+        "removed": 1
+      },
+      {
+        "path": "release.sh",
+        "status": "A",
+        "added": 28,
+        "removed": 0
+      },
+      {
+        "path": "src/sessions/explorer.ts",
+        "status": "A",
+        "added": 137,
+        "removed": 0
+      },
+      {
+        "path": "src/sessions/server.ts",
+        "status": "M",
+        "added": 14,
+        "removed": 2
+      },
+      {
+        "path": "a-very-long-file-name-that-does-not-fit-in-the-panel-at-its-width.test.ts",
+        "status": "U",
+        "added": 4,
+        "removed": 0
+      },
+      {
+        "path": ".env.local",
+        "status": "M",
+        "added": 1,
+        "removed": 1
+      },
+      {
+        "path": ".gitignore",
+        "status": "M",
+        "added": 0,
+        "removed": 0
+      },
+      {
+        "path": "AGENTS.md",
+        "status": "M",
+        "added": 520,
+        "removed": 480
+      },
+      {
+        "path": "backup.bin",
+        "status": "U",
+        "added": 0,
+        "removed": 0
+      },
+      {
+        "path": "locked.txt",
+        "status": "M",
+        "added": 2,
+        "removed": 1
+      },
+      {
+        "path": "server.log",
+        "status": "U",
+        "added": 3000,
+        "removed": 0
+      },
+      {
+        "path": "slow.txt",
+        "status": "M",
+        "added": 1,
+        "removed": 0
+      }
+    ],
+    "total": 14,
+    "truncated": false
+  },
+  "diffs": {
+    "*": {
+      "rows": [],
+      "truncated": false,
+      "note": "no-changes"
+    },
+    "README.md": {
+      "rows": [
+        {
+          "sign": "@",
+          "text": "@@ -1,5 +1,6 @@"
+        },
+        {
+          "sign": " ",
+          "text": "# carrier"
+        },
+        {
+          "sign": " ",
+          "text": ""
+        },
+        {
+          "sign": "-",
+          "text": "Carrier is a local orchestrator."
+        },
+        {
+          "sign": "+",
+          "text": "Carrier is a local orchestrator: it polls GitHub repositories for epics that are ready,"
+        },
+        {
+          "sign": "+",
+          "text": "runs an author agent and a reviewer agent with another identity as child processes on this machine,"
+        },
+        {
+          "sign": "+",
+          "text": "and leaves each epic ready to test."
+        },
+        {
+          "sign": " ",
+          "text": ""
+        },
+        {
+          "sign": " ",
+          "text": "## Install"
+        },
+        {
+          "sign": "@",
+          "text": "@@ -20,6 +21,13 @@"
+        },
+        {
+          "sign": " ",
+          "text": ""
+        },
+        {
+          "sign": " ",
+          "text": "## Files"
+        },
+        {
+          "sign": "+",
+          "text": ""
+        },
+        {
+          "sign": "+",
+          "text": "A read-only panel to the right of the conversation shows the folder the session works in."
+        },
+        {
+          "sign": "+",
+          "text": "It marks what changed since the session began, and draws the diff of each changed file."
+        },
+        {
+          "sign": "+",
+          "text": ""
+        },
+        {
+          "sign": "+",
+          "text": "- Unified, or removed and added side by side."
+        },
+        {
+          "sign": "+",
+          "text": "- A line is cut at 2,000 characters."
+        },
+        {
+          "sign": "+",
+          "text": "- A probable secret asks for a click."
+        },
+        {
+          "sign": " ",
+          "text": ""
+        },
+        {
+          "sign": " ",
+          "text": "## Licence"
+        },
+        {
+          "sign": "-",
+          "text": "MIT"
+        },
+        {
+          "sign": "-",
+          "text": ""
+        },
+        {
+          "sign": " ",
+          "text": "See LICENSE."
+        },
+        {
+          "sign": "@",
+          "text": "@@ -40,3 +47,5 @@"
+        },
+        {
+          "sign": " ",
+          "text": ""
+        },
+        {
+          "sign": "+",
+          "text": "<!-- this line is long on purpose, to be read wrapped or scrolled sideways: a very long comment that goes on and on a very long comment that goes on and on a very long comment that goes on and on a very long comment that goes on and on a very long comment that goes on and on a very long comment that goes on and on -->"
+        },
+        {
+          "sign": " ",
+          "text": "The end."
+        },
+        {
+          "sign": "+",
+          "text": ""
+        }
+      ],
+      "truncated": false,
+      "note": null
+    },
+    "docs/old-notes.md": {
+      "rows": [
+        {
+          "sign": "@",
+          "text": "@@ -1,41 +0,0 @@"
+        },
+        {
+          "sign": "-",
+          "text": "# Old notes"
+        },
+        {
+          "sign": "-",
+          "text": ""
+        },
+        {
+          "sign": "-",
+          "text": "- note 1: something that was written down once and is not needed any more"
+        },
+        {
+          "sign": "-",
+          "text": "- note 2: something that was written down once and is not needed any more"
+        },
+        {
+          "sign": "-",
+          "text": "- note 3: something that was written down once and is not needed any more"
+        },
+        {
+          "sign": "-",
+          "text": "- note 4: something that was written down once and is not needed any more"
+        },
+        {
+          "sign": "-",
+          "text": "- note 5: something that was written down once and is not needed any more"
+        },
+        {
+          "sign": "-",
+          "text": "- note 6: something that was written down once and is not needed any more"
+        },
+        {
+          "sign": "-",
+          "text": "- note 7: something that was written down once and is not needed any more"
+        },
+        {
+          "sign": "-",
+          "text": "- note 8: something that was written down once and is not needed any more"
+        },
+        {
+          "sign": "-",
+          "text": "- note 9: something that was written down once and is not needed any more"
+        },
+        {
+          "sign": "-",
+          "text": "- note 10: something that was written down once and is not needed any more"
+        },
+        {
+          "sign": "-",
+          "text": "- note 11: something that was written down once and is not needed any more"
+        }
+      ],
+      "truncated": false,
+      "note": null
+    },
+    "package.json": {
+      "rows": [
+        {
+          "sign": "@",
+          "text": "@@ -12,5 +12,5 @@"
+        },
+        {
+          "sign": " ",
+          "text": "    \"test\": \"vitest run\","
+        },
+        {
+          "sign": " ",
+          "text": "    \"typecheck\": \"tsc --noEmit\","
+        },
+        {
+          "sign": "-",
+          "text": "    \"design\": \"node design/generate.ts\","
+        },
+        {
+          "sign": "+",
+          "text": "    \"design\": \"node design/generate.ts --write\","
+        },
+        {
+          "sign": " ",
+          "text": "    \"design:check\": \"node design/generate.ts --check\","
+        },
+        {
+          "sign": " ",
+          "text": "  },"
+        }
+      ],
+      "truncated": false,
+      "note": null
+    },
+    "release.sh": {
+      "rows": [
+        {
+          "sign": "@",
+          "text": "@@ -0,0 +1,28 @@"
+        },
+        {
+          "sign": "+",
+          "text": "#!/bin/sh"
+        },
+        {
+          "sign": "+",
+          "text": "set -eu"
+        },
+        {
+          "sign": "+",
+          "text": ""
+        },
+        {
+          "sign": "+",
+          "text": "# Builds and signs the release."
+        },
+        {
+          "sign": "+",
+          "text": "version=\"${1:?version}\""
+        },
+        {
+          "sign": "+",
+          "text": ""
+        },
+        {
+          "sign": "+",
+          "text": "echo \"building $version\""
+        },
+        {
+          "sign": "+",
+          "text": "pnpm install --frozen-lockfile"
+        },
+        {
+          "sign": "+",
+          "text": "pnpm build"
+        },
+        {
+          "sign": "+",
+          "text": ""
+        },
+        {
+          "sign": "+",
+          "text": "for target in arm64 x86_64; do"
+        },
+        {
+          "sign": "+",
+          "text": "  echo \"packaging $target\""
+        },
+        {
+          "sign": "+",
+          "text": "  ./package.sh \"$target\" \"$version\""
+        },
+        {
+          "sign": "+",
+          "text": "done"
+        },
+        {
+          "sign": "+",
+          "text": ""
+        }
+      ],
+      "truncated": false,
+      "note": null
+    },
+    "src/sessions/explorer.ts": {
+      "rows": [
+        {
+          "sign": "@",
+          "text": "@@ -0,0 +1,6 @@"
+        },
+        {
+          "sign": "+",
+          "text": "import { createHash } from 'node:crypto';"
+        },
+        {
+          "sign": "+",
+          "text": ""
+        },
+        {
+          "sign": "+",
+          "text": "// What the file explorer reads of a session's folder."
+        },
+        {
+          "sign": "+",
+          "text": "export const MAX_ENTRIES = 2000;"
+        },
+        {
+          "sign": "+",
+          "text": "export const MAX_TEXT_BYTES = 1024 * 1024;"
+        }
+      ],
+      "truncated": false,
+      "note": null
+    },
+    "src/sessions/server.ts": {
+      "rows": [
+        {
+          "sign": "@",
+          "text": "@@ -170,6 +170,8 @@"
+        },
+        {
+          "sign": " ",
+          "text": "  z.strictObject({ id, cmd: z.literal('sessionRoot'), sessionId }),"
+        },
+        {
+          "sign": "+",
+          "text": "  z.strictObject({ id, cmd: z.literal('sessionDiff'), sessionId, path: relativePath }),"
+        },
+        {
+          "sign": "+",
+          "text": "  z.strictObject({ id, cmd: z.literal('sessionFile'), sessionId, path: relativePath }),"
+        },
+        {
+          "sign": " ",
+          "text": "  usageRequest,"
+        },
+        {
+          "sign": " ",
+          "text": "  usageOverrideRequest,"
+        },
+        {
+          "sign": "@",
+          "text": "@@ -300,4 +302,4 @@"
+        },
+        {
+          "sign": "-",
+          "text": "  sessionRoot(args: Args<'sessionRoot'>): Promise<unknown>;"
+        },
+        {
+          "sign": "+",
+          "text": "  sessionRoot(args: Args<'sessionRoot'>): Promise<unknown>; // the folder"
+        },
+        {
+          "sign": " ",
+          "text": "  sessionFolder(args: Args<'sessionFolder'>): Promise<unknown>;"
+        }
+      ],
+      "truncated": false,
+      "note": null
+    },
+    "a-very-long-file-name-that-does-not-fit-in-the-panel-at-its-width.test.ts": {
+      "rows": [
+        {
+          "sign": "@",
+          "text": "@@ -0,0 +1,3 @@"
+        },
+        {
+          "sign": "+",
+          "text": "import { expect, test } from 'vitest';"
+        },
+        {
+          "sign": "+",
+          "text": ""
+        },
+        {
+          "sign": "+",
+          "text": "test('it fits', () => expect(1).toBe(1));"
+        }
+      ],
+      "truncated": false,
+      "note": null
+    },
+    ".env.local": {
+      "rows": [],
+      "truncated": false,
+      "note": "secret",
+      "shown": {
+        "rows": [
+          {
+            "sign": "@",
+            "text": "@@ -1,2 +1,2 @@"
+          },
+          {
+            "sign": "-",
+            "text": "API_URL=http://localhost"
+          },
+          {
+            "sign": "+",
+            "text": "API_URL=http://localhost:4000"
+          },
+          {
+            "sign": " ",
+            "text": "PORT=3000"
+          }
+        ],
+        "truncated": false,
+        "note": null
+      }
+    },
+    ".gitignore": {
+      "rows": [],
+      "truncated": false,
+      "note": "no-changes"
+    },
+    "AGENTS.md": {
+      "rows": [],
+      "truncated": false,
+      "note": "too-big"
+    },
+    "backup.bin": {
+      "rows": [],
+      "truncated": false,
+      "note": "binary"
+    },
+    "locked.txt": {
+      "refusal": "files.diffFailed"
+    },
+    "server.log": {
+      "rows": [
+        {
+          "sign": "@",
+          "text": "@@ -0,0 +1,1000 @@"
+        },
+        {
+          "sign": "+",
+          "text": "2026-12-12T09:00:00Z checked, nothing new"
+        },
+        {
+          "sign": "+",
+          "text": "2026-12-12T09:00:01Z checked, nothing new"
+        },
+        {
+          "sign": "+",
+          "text": "2026-12-12T09:00:02Z checked, nothing new"
+        },
+        {
+          "sign": "+",
+          "text": "2026-12-12T09:00:03Z checked, nothing new"
+        },
+        {
+          "sign": "+",
+          "text": "2026-12-12T09:00:04Z checked, nothing new"
+        },
+        {
+          "sign": "+",
+          "text": "2026-12-12T09:00:05Z checked, nothing new"
+        },
+        {
+          "sign": "+",
+          "text": "2026-12-12T09:00:06Z checked, nothing new"
+        },
+        {
+          "sign": "+",
+          "text": "2026-12-12T09:00:07Z checked, nothing new"
+        },
+        {
+          "sign": "+",
+          "text": "2026-12-12T09:00:08Z checked, nothing new"
+        },
+        {
+          "sign": "+",
+          "text": "2026-12-12T09:00:09Z checked, nothing new"
+        },
+        {
+          "sign": "+",
+          "text": "2026-12-12T09:00:10Z checked, nothing new"
+        },
+        {
+          "sign": "+",
+          "text": "2026-12-12T09:00:11Z checked, nothing new"
+        },
+        {
+          "sign": "+",
+          "text": "2026-12-12T09:00:12Z checked, nothing new"
+        },
+        {
+          "sign": "+",
+          "text": "2026-12-12T09:00:13Z checked, nothing new"
+        },
+        {
+          "sign": "+",
+          "text": "2026-12-12T09:00:14Z checked, nothing new"
+        },
+        {
+          "sign": "+",
+          "text": "2026-12-12T09:00:15Z checked, nothing new"
+        },
+        {
+          "sign": "+",
+          "text": "2026-12-12T09:00:16Z checked, nothing new"
+        },
+        {
+          "sign": "+",
+          "text": "2026-12-12T09:00:17Z checked, nothing new"
+        },
+        {
+          "sign": "+",
+          "text": "2026-12-12T09:00:18Z checked, nothing new"
+        },
+        {
+          "sign": "+",
+          "text": "2026-12-12T09:00:19Z checked, nothing new"
+        },
+        {
+          "sign": "+",
+          "text": "2026-12-12T09:00:20Z checked, nothing new"
+        },
+        {
+          "sign": "+",
+          "text": "2026-12-12T09:00:21Z checked, nothing new"
+        },
+        {
+          "sign": "+",
+          "text": "2026-12-12T09:00:22Z checked, nothing new"
+        }
+      ],
+      "truncated": true,
+      "note": null
+    },
+    "slow.txt": {
+      "silent": true
+    }
+  }
+}

@@ -326,6 +326,30 @@
   "file.unknown": {
     "params": {}
   },
+  "files.absolute": {
+    "params": {}
+  },
+  "files.changesFailed": {
+    "params": {}
+  },
+  "files.climbs": {
+    "params": {}
+  },
+  "files.diffFailed": {
+    "params": {}
+  },
+  "files.git": {
+    "params": {}
+  },
+  "files.notTracked": {
+    "params": {}
+  },
+  "files.outside": {
+    "params": {}
+  },
+  "files.unreadable": {
+    "params": {}
+  },
   "folder.insideCarrier": {
     "params": {
       "folder": "example"

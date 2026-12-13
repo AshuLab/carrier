@@ -7,6 +7,8 @@ final class NoticeBoard: Sendable {
     private struct State {
         var followers: [String: [Int: AsyncStream<Int>.Continuation]] = [:]
         var tokens = 0
+        /// Who is told, for each session, that something under its folder changed.
+        var fileWatchers: [String: [Int: AsyncStream<Void>.Continuation]] = [:]
         /// Who is told the revision of the host's offers each time a notice says it changed.
         var offerWatchers: [Int: AsyncStream<String>.Continuation] = [:]
         /// Who is told the revision of the host's projects each time a notice says it changed, and when a new connection is subscribed to them.
@@ -34,6 +36,8 @@ final class NoticeBoard: Sendable {
         case .projects(let rev):
             state.withLock { $0.projectNotices += 1 }
             deliver(projects: rev)
+        case .files(let id):
+            deliver(files: [id])
         }
     }
 
@@ -58,6 +62,33 @@ final class NoticeBoard: Sendable {
         state.withLock { state in
             state.followers[id]?[token] = nil
             if state.followers[id]?.isEmpty == true { state.followers[id] = nil }
+        }
+    }
+
+    /// Registers `continuation` to be told that something under the folder of `id` changed; nil, and nothing registered, for a session beyond the 50 a connection can subscribe to.
+    func addFiles(_ id: String, _ continuation: AsyncStream<Void>.Continuation) -> Int? {
+        state.withLock { state in
+            guard state.fileWatchers[id] != nil || state.fileWatchers.count < maxSubscribedSessions else { return nil }
+            state.tokens += 1
+            state.fileWatchers[id, default: [:]][state.tokens] = continuation
+            return state.tokens
+        }
+    }
+
+    func removeFiles(_ id: String, _ token: Int) {
+        state.withLock { state in
+            state.fileWatchers[id]?[token] = nil
+            if state.fileWatchers[id]?.isEmpty == true { state.fileWatchers[id] = nil }
+        }
+    }
+
+    /// The sessions whose files someone wants, in a fixed order.
+    var fileIds: [String] { state.withLock { $0.fileWatchers.keys.sorted() } }
+
+    /// Tells those who watch the files of each session that something changed: a notice, or a new subscription, which closes the gap since their last read.
+    func deliver(files ids: [String]) {
+        for id in ids {
+            for watcher in state.withLock({ state in state.fileWatchers[id].map { Array($0.values) } ?? [] }) { watcher.yield() }
         }
     }
 

@@ -104,6 +104,8 @@ final class WindowController: NSObject, NSWindowDelegate {
     func search() {
         open()
         if onboardingShows { return }
+        // the preview of an open file has the key while the keyboard is in it; everywhere else it is the sidebar's search
+        if MainActor.assumeIsolated({ PreviewFocus.find() }) { return }
         model.shell.perform(.search)
     }
 
@@ -241,7 +243,7 @@ final class WindowController: NSObject, NSWindowDelegate {
                 let command = ShortcutTable().command(for: combo)
             else { return event }
             // the palette over the window takes the keyboard: the table's other keys do nothing, and are not left to the menu either
-            if self.model.shell.paletteOpen, command != .palette { return nil }
+            if self.model.shell.paletteOpen, command != .palette, command != .quickOpen { return nil }
             // the first-run flow covers the window: the keys that act on the sidebar and the selection do nothing, and are not left to the menu either
             if self.onboardingShows { return command.action == nil ? event : nil }
             guard let action = command.action else { return event }

@@ -18,7 +18,7 @@ public func sessionRows(_ sessions: [SessionRecord], host: String = ServerChoice
         case (true, .working): .working
         case (true, .waitingApproval): .waiting
         }
-        return SessionRow(
+        var row = SessionRow(
             id: session.id, host: host, title: session.title ?? Copy.chatSessionUntitled(bundle: bundle, locale: locale), workspace: titles[base(session)] ?? "", agent: session.agent, state: state,
             updatedAt: Date(timeIntervalSince1970: Double(session.lastActiveAt) / 1000), archived: session.archived,
             branch: session.workspace?.branch, branchFrom: session.workspace?.from, folder: session.folder, base: base(session), providers: session.providers, titled: session.title != nil,
@@ -29,6 +29,8 @@ public func sessionRows(_ sessions: [SessionRecord], host: String = ServerChoice
             failure: state == .idle ? (session.preparation == .failed ? .preparation : session.lastOutcome == .error ? .turn : nil) : nil,
             childrenWaiting: session.children.filter(\.needsPerson).count
         )
+        row.unprepared = session.preparation != nil
+        return row
     }
 }
 

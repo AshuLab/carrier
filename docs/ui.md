@@ -222,7 +222,7 @@ Use for: the glass capsule at the leading end of the main window's header (`Pane
 Kind: Buttons · File: `macos/Sources/CarrierUI/Buttons/SeparatedButtons.swift` · Web: `<SeparatedButtons>`
 Takes: `height` (of the hairline, 16), its buttons as content (each child is a segment; one that is not there leaves no line).
 States: at rest (a hairline between each two); the pointer over a segment (the one or two hairlines beside it at 0 opacity, same size, no layout shift, 0.12 s, none with Reduce Motion).
-Use for: buttons that sit side by side with a hairline between them: ‹ › of the header, the Subagents and Processes capsule of a session's header. Not for: a separator that is part of a menu or a list (that is a `Divider`).
+Use for: buttons that sit side by side with a hairline between them: ‹ › of the header, the Subagents and Processes capsule of a session's header and its Terminal and Files capsule. Not for: a separator that is part of a menu or a list (that is a `Divider`).
 
 ### ToolbarSearchField
 Kind: Buttons · File: `macos/Sources/CarrierUI/Buttons/ToolbarPillButton.swift` · Web: `<ToolbarSearchField>`
@@ -234,7 +234,7 @@ Use for: the search of a toolbar, which opens in place into a 220 pt pill: the b
 Kind: Cards · File: `macos/Sources/CarrierUI/Cards/NoticeCard.swift` · Web: `<NoticeCard>`
 Takes: `symbol`, `tint`, `title`, `detail`, `hint`, `tag`, `detailLines`, `inline` (the detail on the title's line, cut at the end), `account`, `onTap`, `actions` and `below` (slots).
 States: each tint (info, warning, error); with and without detail; inline (the detail on the title's line); with actions; a disabled action.
-Use for: a notice about the whole page or conversation, over the message box. Not for: a problem of one field (that is `ProblemLine`).
+Use for: a notice about the whole page or conversation, over the message box, and the file explorer's "this file changed" over the preview, with View changes and Dismiss. Not for: a problem of one field (that is `ProblemLine`).
 
 ### OverviewCard
 Kind: Cards · File: `macos/Sources/CarrierUI/Cards/OverviewCard.swift` · Web: `<OverviewCard>`
@@ -346,9 +346,9 @@ Use for: a refused send, or a failed turn in an agent's transcript, as a `Notice
 
 ### EmptyStateView
 Kind: Feedback · File: `macos/Sources/CarrierUI/Feedback/EmptyStateView.swift` · Web: `<EmptyState>`
-Takes: `icon`, `title`, `line`, `action` (title and closure), `actionIcon`, `actionStyle` (secondary or accent glass), `compact` (a smaller tile and less room, sized by its content: for a card of a list), `tint` (the symbol's colour; red for a problem).
-States: empty; with an action; with an accent glass action and icon; compact; compact in red.
-Use for: nothing to show: icon, title and a line, centred. Not for: a list that is loading (that is `LoadingStateView`).
+Takes: `icon`, `title`, `line`, `action` (title and closure), `other` (a second way out, beside the action or under it when the two do not fit), `actionIcon`, `actionStyle` (secondary or accent glass), `compact` (a smaller tile and less room, sized by its content: for a card of a list), `tint` (the symbol's colour; red for a problem).
+States: empty; with two ways out; with an action; with an accent glass action and icon; compact; compact in red.
+Use for: nothing to show: icon, title and a line, centred, a file the explorer does not draw (a probable secret, an app, a binary, too large, empty, gone or leading out) and a folder that is empty or gone, with Show anyway or Open with the system's app and Show in Finder as its two ways out. The same for the Changes tab of a file whose diff there is nothing to draw of (no changes, a binary, too big, or a probable secret withheld, with Show anyway). Not for: a list that is loading (that is `LoadingStateView`).
 
 ### SkeletonRow
 Kind: Feedback · File: `macos/Sources/CarrierUI/Feedback/SkeletonRow.swift` · Web: none (`SkeletonBar` is its bar)
@@ -367,6 +367,18 @@ Kind: Feedback · File: `macos/Sources/CarrierUI/Feedback/EmptyStateView.swift` 
 Takes: `title`, `line`.
 States: loading (it appears after a quarter of a second, so a quick load never flashes it).
 Use for: the shape of an empty state while its content is on its way. Not for: a button that works (that keeps its label and shows a small spinner).
+
+### FloatingActionBar
+Kind: Feedback · File: `macos/Sources/CarrierUI/Feedback/FloatingActionBar.swift` · Web: none yet
+Takes: `title` (what is selected, in words), `name` (what VoiceOver calls the bar), `actions` (`FloatingActionBar.Action`: a title and a closure; the last one is the main one), `closeName`, `close`.
+States: with actions (the words, a quiet capsule button for each action but the last, the last in the accent, and a button that lets go); one action.
+Use for: what can be done to a selection, floated at the foot of what it is a selection of: the lines of a file (Copy, Attach to message). It sits on glass over the content and moves nothing. Not for: a notice (that is `NoticeCard`) or a word that says something was done (that is `Toast`).
+
+### Toast
+Kind: Feedback · File: `macos/Sources/CarrierUI/Feedback/Toast.swift` · Web: none yet
+Takes: `text`.
+States: normal; long (two lines at most).
+Use for: a short word, on glass, that floats over the content for a moment to say that what the person asked for is done and nothing else on screen shows it (Attached to the message, Path copied). It takes no clicks. The owner puts it up and takes it down after about two seconds, and tells VoiceOver (`NSAccessibility.post(.announcementRequested)`), which does not read what appears. Not for: a problem (that is `ProblemNotice` or `BannerView`) or a choice (that is a notice with actions).
 
 ### GlowEdge
 Kind: Feedback · File: `macos/Sources/CarrierUI/Feedback/GlowEdge.swift` · Web: `<GlowEdge>`
@@ -408,7 +420,13 @@ Use for: a text field of a form: a quiet fill and the accent as its ring. Not fo
 Kind: Fields · File: `macos/Sources/CarrierUI/Fields/GlassSearchField.swift` · Web: `<SearchField>`
 Takes: `text` (a binding) and `prompt`.
 States: empty; with text (the clear button); focus (live: the system's focus colour as the ring).
-Use for: the search of a Settings page that is a list (Providers, Projects), in a card-less `SettingsGroup(title: "", card: false)`: a 28 pt glass capsule, the loupe and the text at 13, Escape clears it. Not for: a field of a form (that is `SettingsField`) nor the search of the sidebar (that is `SidebarSearchField`).
+Use for: the search of a Settings page that is a list (Providers, Projects), in a card-less `SettingsGroup(title: "", card: false)`, and the explorer's filter by name at the top of its tree's column: a 28 pt glass capsule, the loupe and the text at 13, Escape clears it. Not for: a field of a form (that is `SettingsField`) nor the search of the sidebar (that is `SidebarSearchField`).
+
+### FindBar
+Kind: Fields · File: `macos/Sources/CarrierUI/Fields/FindBar.swift` · Web: `<FindBar>` (`role="search"`)
+Takes: `placeholder` ("Find in README.md"), `query`, `count` (what it says of the matches), `hasMatches`, `focus` (held by the caller, which gives the keyboard to the field when the bar opens), `previous`, `next`, `close`.
+States: empty (nothing typed, no count, the move buttons off); with matches ("2 of 5", the move buttons on; Return goes to the next and ⇧Return to the previous); no results ("No results", the move buttons off). Esc runs `close`.
+Use for: finding a word in what is open, a bar of its own under the tabs of the explorer's preview; it counts and moves, the caller draws the matches (`CodeView`'s `matches`). The count is read to VoiceOver as it changes. Not for: the search of a sidebar section (that is `SidebarSearchField`) or of a Settings list (that is `GlassSearchField`).
 
 ### SidebarSearchField
 Kind: Fields · File: `macos/Sources/CarrierUI/Fields/SidebarSearch.swift` · Web: `<SidebarSearchField>`
@@ -428,6 +446,36 @@ Takes: `icon`, `title`, `line`, `clear`.
 States: no results.
 Use for: what a section's list says when a search matches nothing, with a button that empties the field. Not for: a list that is empty.
 
+### CodeView
+Kind: Rows · File: `macos/Sources/CarrierUI/Rows/CodeView.swift` · Web: `<CodeView>`
+Takes: `lines` (`CodeLine`: its number, its tokens and its width, from `codeLines`), `monospace` (the monospace settings: font, line height, wrap), `focus` (a `LineFocus`: the line a link of the conversation asked for, with a count that moves each time one asks), `matches` (`FindMatch`: a row and where in it, from `findMatches`), `current` (the index of the one the person is on), `selection` (a `LineSelection`: the lines the person selected), `select` (the number of a line and whether ⇧ was held; nil leaves the numbers as text), `move` (an arrow, and whether ⇧ was held), `clear` and `confirm` (Escape and Return).
+States: normal (numbers, the app's code colours, a line that wraps); a long line (scrolls sideways when the settings say not to wrap; a line over 2,000 characters goes on in rows with no number); at a line (`focus`: the line is scrolled to the middle and drawn on a fill of the accent, as are the rows a long line goes on in; a line the text does not have draws and scrolls nothing); with matches (each drawn on a quiet fill of the accent and the current one on a stronger one, scrolled to the middle each time it changes); a selection (the number of a line is a button, ⇧ goes on from the last one as a range, and the selected lines are drawn on a stronger fill of the accent, a line that went on in rows as a whole; once the text has the keyboard the arrows move the selection, ⇧ extends it, Return confirms it and Escape lets go of it, and a click on the text lets go of it).
+Use for: the text of a file beside its tree, a row at a time so only what is on screen is laid out; with `select` each number is read by VoiceOver as "Select line N", with an action to select up to it, and without it the numbers are not read; a selection of the text stays within its line. Not for: a block of an agent's message (that is `CodeBlockView`) or a line of output (that is `MonoLines`).
+
+### FileList
+Kind: Rows · File: `macos/Sources/CarrierUI/Rows/FileList.swift` · Web: `<FileList>`
+Takes: `entries` (`SessionEntry`, folders first as the host sends them), `open` (an entry).
+States: normal (icon and name, size and date); long (a name too long for its width is cut in the middle, and the date column then the size column go before the name does); an ignored file is dimmed; hover (live).
+Use for: the entries of a folder when it is the open item of the explorer: a click opens a folder in the tree and a file in the preview; a folder has no size, since its directory's says nothing. VoiceOver reads the name and its kind. Not for: the folders and files of a tree (that is `FileTree`).
+
+### FileDiffView
+Kind: Rows · File: `macos/Sources/CarrierUI/Rows/FileDiffView.swift` · Web: `<FileDiffView>`
+Takes: `rows` (`DiffRow`: its sign and text, from `cardDiff`), `style` (`DiffStyle`: unified or split), `monospace` (the monospace settings: font, line height, wrap).
+States: normal (unified: removed lines in the failed colour and added ones in the done colour, each over a quiet tint of it, and a quiet row with each hunk's range); split (removed on the left and added on the right, paired in order, a hunk across both); long (a line that scrolls sideways when the settings say not to wrap).
+Use for: the diff of one file beside its tree, a row at a time so only what is on screen is laid out; the sign is a column of its own, so a selection copies only the text and stays within its line. A change is said to VoiceOver by its word ("added", "deleted") and not by the colour alone. Not for: an edit's lines in the conversation's console (that is `DiffView`) or the files of an epic with their counts (a changed-files row).
+
+### FileTree
+Kind: Rows · File: `macos/Sources/CarrierUI/Rows/FileTree.swift` · Web: `<FileTree>` (`role="tree"`)
+Takes: `rows` (`FileTreeRow`: path, depth, kind, whether git ignores it, its change mark, whether a folder holds changes and the folder of a row of a flat list, from `fileTreeRows`, `changedFileRows` or `fileSearchRows`), `selected`, `menu` (optional: the groups of `FileTree.Action` a row offers, as its context menu), `click` (a row) and `press` (a `FileTreeKey`; the owner answers with the rows and the selection, `fileTreeStep`).
+States: normal (closed and open folders, a file, a link, an ignored one dimmed); hover; chosen (a quiet fill, and an accent ring while the tree has the keyboard); a folder on its way (`SkeletonBar` rows); a folder cut (a `SectionNotice` at its end); a long name (cut in the middle); changed (a letter at the right, M in the attention colour, A and U in the done colour, D in the failed one; a folder with changes inside has a dot in the attention colour); a flat list (each name with its folder after it, cut at the front, and a `SectionNotice` at its end when cut); the files a search found (the same list, in the host's order, with the note "only the best 50 matches are shown" at its end); a context menu (live, with `menu`: the owner says when it opens the groups of actions the row offers, a divider between groups).
+Use for: folders and files that open in place. A row is 24 pt and grows with the text, indented by its level; VoiceOver reads the name, the kind, open or closed and the level. A change is said by its letter and, to VoiceOver, by its word, never by the colour alone. Not for: the changed files of an epic, with their counts (a changed-files row).
+
+### ImagePreview
+Kind: Rows · File: `macos/Sources/CarrierUI/Rows/ImagePreview.swift` · Web: `<ImagePreview>`
+Takes: `image` (`FileImage`: the bytes the host sent, their pixels and their size in bytes, from `fileImage`), `name` (the file's, for VoiceOver).
+States: image (at its own size on a quiet tile, with "W × H px · size" under it); long (narrower than the picture: it shrinks to the room and never grows past its own size).
+Use for: a picture of the explorer's preview, decoded once when it arrives. Not for: a picture the app draws itself (an icon, a project's picture).
+
 ### Glyph
 Kind: Icons · File: `macos/Sources/CarrierUI/Icons/Icons.swift` · Web: `<Icon>`
 Takes: `icon` (an `AppIcon`), `size`, `bold`, `label` (for an icon that is a state on its own); `Label(_:icon:)`; the effects `glyphSpinning`, `glyphBouncing`, `glyphKick`, `glyphPulsing`.
@@ -445,6 +493,12 @@ Kind: Icons · File: `macos/Sources/CarrierUI/Icons/FileIconImages.swift` · Web
 Takes: `image(_:)` with the URL `fileIcon(_:in:)` gives; a view reads the set from `pieceTheme.fileIconSet`.
 States: each file icon set (Material, Catppuccin, Symbols, Charmed), files and folders, in its own colours, with its light variant on a light appearance where the set has one.
 Use for: the icon of a file's type or of a folder. Not for: an icon of the interface (that is `Glyph`).
+
+### FileIconView
+Kind: Icons · File: `macos/Sources/CarrierUI/Icons/FileIconView.swift` · Web: the file icon theme's `<img>`
+Takes: `path` (one that ends in `/` is a folder), `size`; the set is `pieceTheme.fileIconSet`.
+States: each file icon set, a file and a folder.
+Use for: a file's or a folder's icon in a row. Not for: an icon of the interface (that is `Glyph`).
 
 ### AccountMark
 Kind: Icons · File: `macos/Sources/CarrierUI/Icons/AccountMark.swift` · Web: `<AccountMark>`
@@ -594,7 +648,13 @@ Use for: the rows of a subsection that most people never touch, folded at its en
 Kind: Layout · File: `macos/Sources/CarrierUI/Layout/UnderlineTabs.swift` · Web: `<Tabs>`
 Takes: `items` (id, title, icon, count, count colour), `selection`, `fill`.
 States: normal; with icons and counts; filling the width.
-Use for: a row of tabs with no box and a line under the chosen one. Not for: a few choices that exclude each other (that is `SegmentedChoice`).
+Use for: a row of tabs with no box and a line under the chosen one. The explorer's preview has two for a changed file, File and Changes, and for a Markdown file Preview and Source. Not for: a few choices that exclude each other (that is `SegmentedChoice`).
+
+### Breadcrumb
+Kind: Layout · File: `macos/Sources/CarrierUI/Layout/Breadcrumb.swift` · Web: `<Breadcrumb>` (`<nav>`)
+Takes: `crumbs` (`Crumb`: path and title, from `breadcrumbs(path:root:)`, the session's folder first and the open item last), `go` (a folder step).
+States: normal (every step fits); long (the first, a "…" menu with the folders in between, and the last ones, from `collapseCrumbs`); small (the open item is cut in the middle too).
+Use for: where the open item is, in the header of the explorer's preview. Each folder is a button that goes to it; the open item is text, a heading to VoiceOver. It collapses to fit with `ViewThatFits`, trying every step, then five, four and three. Not for: a title that only says where a page is (that is `Text`).
 
 ### QuotaBar
 Kind: Meters · File: `macos/Sources/CarrierUI/Meters/QuotaBar.swift` · Web: `<QuotaBar>`

@@ -253,7 +253,8 @@ struct AccountEditor: View {
                 if let choice {
                     Circle().fill(choice.color)
                 } else {
-                    Circle().strokeBorder(Color.secondary, lineWidth: 1.5).overlay(Glyph(.ban, size: 9).foregroundStyle(.secondary))
+                    // the clear symbol of the terminal tabs' close
+                    Image(systemName: "xmark.circle.fill").resizable().foregroundStyle(.secondary)
                 }
             }
             .frame(width: 20, height: 20).padding(Tokens.Space.s5)

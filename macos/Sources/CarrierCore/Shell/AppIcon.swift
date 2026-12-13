@@ -15,7 +15,6 @@ public enum AppIcon: String, CaseIterable, Sendable {
     case arrowsMaximize
     case arrowsMinimize
     case arrowsMove
-    case ban
     case bell
     case bellOff
     case bolt

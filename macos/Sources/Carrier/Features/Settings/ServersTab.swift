@@ -55,16 +55,7 @@ struct ServersTabView: View {
 
     /// No server added: a globe, what the page is for, and the way in; the info button has the steps on the other Mac.
     private var emptyState: some View {
-        VStack(spacing: Tokens.Space.s10) {
-            Glyph(.world, size: 28).foregroundStyle(theme.accent)
-                .frame(width: 56, height: 56).background(RoundedRectangle(cornerRadius: Tokens.Radius.tile, style: .continuous).fill(Color.primary.opacity(0.07)))
-                .accessibilityHidden(true)
-            Text(Copy.serversEmptyTitle()).scaledFont(14, weight: .semibold)
-            Text(Copy.serversEmptyDetail()).scaledFont(12).foregroundStyle(.secondary).multilineTextAlignment(.center)
-                .frame(maxWidth: 460).fixedSize(horizontal: false, vertical: true)
-            Button { adding = true } label: { Text(Copy.serversAddHost()) }.buttonStyle(SecondaryCapsuleButtonStyle())
-            InfoTip(text: [Copy.serversEmptyHowTitle(), Copy.serversEmptyHow1(), Copy.serversEmptyHow2(), Copy.serversEmptyHow3()].joined(separator: "\n"))
-        }
-        .frame(maxWidth: .infinity).padding(.vertical, Tokens.Space.s24).padding(.horizontal, Tokens.Space.s20)
+        EmptyStateView(icon: .world, title: Copy.serversEmptyTitle(), line: Copy.serversEmptyDetail(), action: (Copy.serversAddHost(), { adding = true }), size: .compact)
+            .footer { InfoTip(text: [Copy.serversEmptyHowTitle(), Copy.serversEmptyHow1(), Copy.serversEmptyHow2(), Copy.serversEmptyHow3()].joined(separator: "\n")) }
     }
 }

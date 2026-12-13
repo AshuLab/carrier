@@ -56,7 +56,7 @@ struct SettingsSidebar: View {
         let found = all.filter { terminalResultIsListed($0, hidden: hidden) }
         let words = query.split(whereSeparator: \.isWhitespace).map(String.init)
         if all.isEmpty {
-            ContentUnavailableView.search(text: query)
+            EmptyStateView.noResults(query: query) { query = "" }.frame(maxHeight: .infinity, alignment: .top)
         } else {
             List {
                 ForEach(SettingsPage.allCases.filter { page in found.contains { $0.page == page } }, id: \.self) { page in

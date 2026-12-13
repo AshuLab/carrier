@@ -24,6 +24,6 @@ struct FleetNotSetUpView: View {
     var body: some View {
         EmptyStateView(
             icon: .send, title: Copy.fleetNotSetUpTitle(), line: Copy.fleetNotSetUpDetail(), action: (Copy.fleetNotSetUpAction(), { WindowController.shared.show(.carrier) }),
-            actionStyle: .accentGlass)
+            actionStyle: .glass)
     }
 }

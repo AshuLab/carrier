@@ -129,6 +129,8 @@
   "tokensUsed": "{tokens, number} tokens usados",
   "epicState": "{state, select, running {En marcha} paused {En pausa} other {Detenido}}",
   "epicsByState": "{state, select, running {{count, plural, one {# epic en marcha} other {# epics en marcha}}} other {{count, plural, one {# epic detenido} other {# epics detenidos}}}}",
+  "componentsTitle": "Componentes",
+  "componentsSearchPrompt": "Buscar componentes",
   "piecesTitle": "Piezas",
   "piecesHint": "Cada pieza de la app en los estados que lista su entrada del catálogo, dibujada con datos inventados. Apunta a una pieza y púlsala para ver cómo se ve al pasar el puntero y al pulsarla. Para ver esta página en inglés, abre Carrier Dev de nuevo con -AppleLanguages (en).",
   "piecesScheme": "{which, select, light {Claro} dark {Oscuro}}",

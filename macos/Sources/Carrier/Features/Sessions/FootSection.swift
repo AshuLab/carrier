@@ -125,8 +125,8 @@ struct FootSection: View {
                     switch SidebarListState(shown: groups.count, of: held, query: query ?? "") {
                     case .empty:
                         // the Snoozed is only drawn with a session in it, so it has no empty state
-                        if archive { SidebarEmptyBlock(state: .nothingArchived) }
-                    case .noMatch(let typed): SidebarNoResults(query: typed, clear: { query = "" })
+                        if archive { EmptyStateView(state: .nothingArchived, size: .compact) }
+                    case .noMatch(let typed): EmptyStateView.noResults(query: typed, clear: { query = "" })
                     case .rows: list(groups)
                     }
                 }

@@ -29,14 +29,6 @@ struct PiecesGalleryFields: View {
                 GalleryState(.withMatches) { FindBarSample(text: sample(.query), count: Copy.explorerFindCount(current: 1, total: PiecesGalleryData.codeMatches.count), matches: true) }
                 GalleryState(.noResults) { FindBarSample(text: sample(.query), count: Copy.explorerFindNone(), matches: false) }
             }
-            GalleryEntry("SidebarEmptyBlock", "SidebarNoResults") {
-                GalleryState(.empty) { SidebarEmptyBlock(icon: .archive, title: sample(.title), line: sample(.detail)) { EmptyView() }.frame(width: 240) }
-                GalleryState(.withActions) {
-                    SidebarEmptyBlock(icon: .archive, title: sample(.title), line: sample(.detail)) { Button(sample(.action)) {}.buttonStyle(SecondaryCapsuleButtonStyle()) }
-                        .frame(width: 240)
-                }
-                GalleryState(.noResults) { SidebarNoResults(icon: .search, title: sample(.title), line: sample(.query), clear: {}).frame(width: 240) }
-            }
         }
     }
 }

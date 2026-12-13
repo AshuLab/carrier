@@ -148,6 +148,8 @@ A new piece gets a `GalleryEntry("<Name>")` in the file of its kind, or `check-s
 
 ## The catalog
 
+The components that have been unified are documented beside their code, in [`CarrierUI/COMPONENTS.md`](../macos/Sources/CarrierUI/COMPONENTS.md), and not here: `EmptyStateView`, `CarrierButtonStyle`, `CarrierButtonGroup`.
+
 One entry per piece: every type declared at the top level of a file under `CarrierUI/`, outside `Tokens/` and `Modifiers/`, and the pieces that are modifiers (`SettingsField`, `HoverCard`, `WorkCard`) or families of one file.
 `Kind` is the folder, `File` is where it lives, `Web` is its name in a web front-end, `Takes` is its API, `States` are the ones the gallery draws (hover and pressed are the live piece's, where a piece has them).
 Detail on how a screen uses a piece is in the sections after the catalog.
@@ -204,7 +206,7 @@ Use for: a word with its icon on a glass pill of the toolbar: Search, Filter, St
 Kind: Buttons · File: `macos/Sources/CarrierUI/Buttons/ToolbarPillButton.swift` · Web: `<AccentGlassPillButton>`
 Takes: `title`, `icon`, `action`.
 States: normal; with an icon; disabled (dimmed, the glass stops answering the pointer).
-Use for: the main action of a header or of an empty state, on accent glass: New session, Add. Not for: a form's Save (that is `PrimaryCapsuleButtonStyle`).
+Use for: the main action of a header, on accent glass: New session, Add. Not for: a form's Save (that is `PrimaryCapsuleButtonStyle`).
 
 ### ToolbarGlassIconButton
 Kind: Buttons · File: `macos/Sources/CarrierUI/Buttons/ToolbarPillButton.swift` · Web: `<ToolbarGlassIconButton>`
@@ -344,29 +346,11 @@ Takes: `title`, `detail`, `hint`, `tint`, `account`, `copyDetails` (nil leaves t
 States: error; warning; record (no retry).
 Use for: a refused send, or a failed turn in an agent's transcript, as a `NoticeCard`. Not for: a failed turn of the conversation (that is a cut, `ContextCutDivider`) or a notice that is not a failure (that is `NoticeCard`).
 
-### EmptyStateView
-Kind: Feedback · File: `macos/Sources/CarrierUI/Feedback/EmptyStateView.swift` · Web: `<EmptyState>`
-Takes: `icon`, `title`, `line`, `action` (title and closure), `other` (a second way out, beside the action or under it when the two do not fit), `actionIcon`, `actionStyle` (secondary or accent glass), `compact` (a smaller tile and less room, sized by its content: for a card of a list), `tint` (the symbol's colour; red for a problem).
-States: empty; with two ways out; with an action; with an accent glass action and icon; compact; compact in red.
-Use for: nothing to show: icon, title and a line, centred, a file the explorer does not draw (a probable secret, an app, a binary, too large, empty, gone or leading out) and a folder that is empty or gone, with Show anyway or Open with the system's app and Show in Finder as its two ways out. The same for the Changes tab of a file whose diff there is nothing to draw of (no changes, a binary, too big, or a probable secret withheld, with Show anyway). Not for: a list that is loading (that is `LoadingStateView`).
-
 ### SkeletonRow
 Kind: Feedback · File: `macos/Sources/CarrierUI/Feedback/SkeletonRow.swift` · Web: none (`SkeletonBar` is its bar)
 Takes: `variant` (the lines' lengths, so rows in a column do not look stamped). `SkeletonBar` takes `width`, `height` and `radius`.
 States: loading (a light sweeps over the grey bars; still with Reduce Motion).
-Use for: the shape of a project's row (a tile and three lines) while the list it belongs to is first read, so the card keeps its height when the rows arrive; `SkeletonBar` alone for a line of text that is on its way. Not for: a screen with nothing yet to shape (that is `LoadingStateView`) or a list that is being read again (it keeps its rows).
-
-### EmptyStateActionStyle
-Kind: Feedback · File: `macos/Sources/CarrierUI/Feedback/EmptyStateView.swift` · Web: `<EmptyState actionStyle>`
-Takes: A value of `EmptyStateView`: `secondary` or `accentGlass`.
-States: drawn with `EmptyStateView`.
-Use for: which button an empty state's action wears. Not for: any other button.
-
-### LoadingStateView
-Kind: Feedback · File: `macos/Sources/CarrierUI/Feedback/EmptyStateView.swift` · Web: `<LoadingState>`
-Takes: `title`, `line`.
-States: loading (it appears after a quarter of a second, so a quick load never flashes it).
-Use for: the shape of an empty state while its content is on its way. Not for: a button that works (that keeps its label and shows a small spinner).
+Use for: the shape of a project's row (a tile and three lines) while the list it belongs to is first read, so the card keeps its height when the rows arrive; `SkeletonBar` alone for a line of text that is on its way. Not for: a screen with nothing yet to shape (that is `EmptyStateView`'s loading) or a list that is being read again (it keeps its rows).
 
 ### FloatingActionBar
 Kind: Feedback · File: `macos/Sources/CarrierUI/Feedback/FloatingActionBar.swift` · Web: none yet
@@ -433,18 +417,6 @@ Kind: Fields · File: `macos/Sources/CarrierUI/Fields/SidebarSearch.swift` · We
 Takes: `placeholder`, `text`, `focus`, `close`.
 States: empty; with text (a clear button).
 Use for: the search of a sidebar section, a row of its own. Not for: a toolbar search (that is `ToolbarSearchField`).
-
-### SidebarEmptyBlock
-Kind: Fields · File: `macos/Sources/CarrierUI/Fields/SidebarSearch.swift` · Web: `<SidebarEmptyBlock>`
-Takes: `icon`, `title`, `line`, `action` (a slot).
-States: empty; with an action.
-Use for: what a section's list says when it has nothing. Not for: a page that is empty (that is `EmptyStateView`).
-
-### SidebarNoResults
-Kind: Fields · File: `macos/Sources/CarrierUI/Fields/SidebarSearch.swift` · Web: `<SidebarNoResults>`
-Takes: `icon`, `title`, `line`, `clear`.
-States: no results.
-Use for: what a section's list says when a search matches nothing, with a button that empties the field. Not for: a list that is empty.
 
 ### CodeView
 Kind: Rows · File: `macos/Sources/CarrierUI/Rows/CodeView.swift` · Web: `<CodeView>`
@@ -862,7 +834,7 @@ A sidebar row's mark is the system's `.badge` count: the Server's is what Carrie
 | `.settingsCard()` | The card's background as a modifier (rounded 14, `secondary` at 7 %), for a list, a note or a card that is not a group of rows. Never write the fill out again. |
 | `.sectionLabel()` | The type and colour of the small uppercase title (`caption2`, semibold, `secondary`, upper case by `textCase`), for a title that cannot be a `SettingsGroup` (a list's label, the owners of a picker). The caller adds the padding its place needs; write the text as a normal sentence, not in capitals. |
 | `SettingsDivider` | The line between two rows: 1 pt, `primary` at 7 %. `SettingsDivider(vertical: true)` is the line between two columns (Usage's four figures); give their `HStack` `.fixedSize(horizontal: false, vertical: true)` so the line takes the height of the tallest. |
-| `EmptyStateView` | Icon, title and one line, centred. For nothing to show: not installed, not running, no model. Give it `.frame(minHeight: 260)` inside a page, or the height of what it stands for inside a card (Usage's chart, 220, so the card does not jump). Its `action` is the way out (Clear filters), a `SecondaryCapsuleButtonStyle` capsule by default or an `AccentGlassPillButton` (`actionStyle: .accentGlass`) with `actionIcon` before its words. `LoadingStateView` is its twin while something loads. |
+| `EmptyStateView` | Nothing to show, or its content on its way ([components](../macos/Sources/CarrierUI/COMPONENTS.md#emptystateview)). |
 | `ShortcutRecorderRow` | A row to record a global shortcut (`GlobalDictationGroup.swift`, used by Dictation's and Keep awake's pages): the keys in a cap, Record (Esc cancels) and, with `emptyText`, Clear. Every parameter that belongs to a consumer is required (`current`, `save`, `taken`, its words), so a new consumer cannot write over Dictation's by leaving one out; `problem` is why a recorded shortcut is not registered and `taken` refuses keys another feature has. While it listens it lets go of both global shortcuts, or pressing the old keys would run them instead of recording. |
 | `SettingsPreview` | A sample of what the rows around it change, inside their group (the time format's, Dictation's widget style). |
 | `LayoutPreview` | The sketch of the window that Appearance's Layout group shows above its rows (cards, border, glass). |
@@ -882,7 +854,7 @@ A row is read aloud with its title, chip, detail or problem, what asks for the p
 While the person's repositories are read from GitHub a small `ProgressView` with "Loading your repositories…" sits under the field, and the card of a pasted repository whose visibility is being asked turns a small `ProgressView` (labelled "Checking on GitHub…") before its button.
 A row says only what asks for the person: an orange `StatusChip` for a folder that is not found (its tile is grey and its badge is `Locate…`, always shown) or for a worktree with work not pushed; never red, and none when nothing asks.
 What a pasted address or path answers is not a row but a card of its own over the groups (`resultCard`): a `ProjectIcon` tile, a 14 pt semibold name with a `StatusChip` (Private or Public), an optional 12 pt line (the description, or the folder of a path), the sheet's one `PrimaryCapsuleButtonStyle` at the trailing side (Clone and add, Clone and use, Add as project, Use this folder, or Use for what already is a project), and under them, for a clone, the folder it will be saved in with a small Secondary `Change…` (Settings only) or, when something is wrong, the reason in orange (`ProblemLine`) with the button off.
-A host whose projects could not be read has a `HostProblemCard` under its heading (`Carrier/Features/Projects/HostProblemCard.swift`, a feature view: it knows `HostReadProblem`; `EmptyStateView` is a centred column and this is a row): a settings card (`settingsCard()`, 14 pt radius) of 14 pt padding across and 12 down, a 40 pt tile (`Tokens.Radius.tile`) filled orange at 14 % with a 20 pt orange symbol that says what the problem is (arrow up for a host older than the app, plug for one that does not answer, warning for any other refusal), a 13 pt semibold title and, under it, a 12 pt `secondary` sentence that says what to do and names the host (the host's own words for a refusal), and at the trailing side one `SecondaryCapsuleButtonStyle` (Reconnect for a host that does not answer, Try again for the others) that VoiceOver reads with the host's name and that is off while it works. Orange, never red, and the card does not announce itself, since every host that cannot be read draws one at once. The same card is drawn for the host the sheet acts on, so there is one look for the problem. The Projects page's own states (`EmptyStateView`, compact) and Settings show the long message and are not this card.
+A host whose projects could not be read has a `HostProblemCard` under its heading (`Carrier/Features/Projects/HostProblemCard.swift`, a feature view: it knows `HostReadProblem`; `EmptyStateView` is a centred column and this is a row): a settings card (`settingsCard()`, 14 pt radius) of 14 pt padding across and 12 down, a 40 pt tile (`Tokens.Radius.tile`) filled orange at 14 % with a 20 pt orange symbol that says what the problem is (arrow up for a host older than the app, plug for one that does not answer, warning for any other refusal), a 13 pt semibold title and, under it, a 12 pt `secondary` sentence that says what to do and names the host (the host's own words for a refusal), and at the trailing side one `SecondaryCapsuleButtonStyle` (Reconnect for a host that does not answer, Try again for the others) that VoiceOver reads with the host's name and that is off while it works. Orange, never red, and the card does not announce itself, since every host that cannot be read draws one at once. The same card is drawn for the host the sheet acts on, so there is one look for the problem. The Projects page's own states (`EmptyStateView`, `.compact`) and Settings show the long message and are not this card.
 A page that is a column (`SettingsPage.isColumn`, `settingsColumnWidth`) is centered by `.contentMargins(.horizontal, _, for: .scrollContent)` on its scroll view and never by narrowing the view: the scroll bar stays at the window's edge and what scrolls under the toolbar reaches both sides of it.
 
 **What can be searched is `settingsIndex`** (`CarrierCore/Settings/SettingsIndex.swift`): a new row or group is added there in the same change, with its page, its group and the copy keys of the words it says (the keys its page reads for the row, in English and in Spanish), and the row (`SettingsTabRow(id: "icon-style", title: …)`, also `SettingsStackedRow` and `SettingsGroup`) carries the same identifier; `SettingsIndexDriftTests` pairs them by identifier and fails for a row drawn with no entry and for an entry no view draws. A row is found by the identifiers of its page, group and row, never by a title, so a title can be changed or translated without the index; a row that is not searched (a value, an account) is drawn with no `id`. The test reads identifiers only, not descriptions: when a setting changes what it does (a text size that stops reaching the messages, a density that stops setting their gap), grep the old words in `settingsIndex`, the row's own detail, `docs/macos/settings.md` and the specs, and fix each description that now says otherwise.

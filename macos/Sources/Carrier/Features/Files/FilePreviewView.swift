@@ -137,7 +137,7 @@ struct FilePreviewView: View {
         } else if let file = model.file {
             withheld(file)
         } else {
-            LoadingStateView(title: Copy.explorerFileLoadingTitle(), line: Copy.explorerFileLoadingLine())
+            EmptyStateView(loading: Copy.explorerFileLoadingTitle(), line: Copy.explorerFileLoadingLine())
         }
     }
 

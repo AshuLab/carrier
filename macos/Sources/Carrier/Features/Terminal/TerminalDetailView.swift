@@ -62,7 +62,7 @@ struct TerminalDetailView: View {
                     state: .noTerminals,
                     action: (Copy.terminalNewSession(), newTerminal),
                     actionIcon: .plus,
-                    actionStyle: .accentGlass
+                    actionStyle: .glass
                 )
             }
         }

@@ -194,25 +194,21 @@ struct SessionsRows: View {
                         .padding(.horizontal, SidebarMetrics.inset).padding(.bottom, Tokens.Space.s4)
                 }
                 if let notice = sessionsHostNotice(missing: SessionsHostStarter.shared.missing) {
-                    SidebarEmptyBlock(icon: .warning, title: notice.title, line: notice.line) { EmptyView() }
+                    EmptyStateView(icon: .warning, title: notice.title, line: notice.line, size: .compact)
                 }
                 if SessionsHostStarter.shared.restartAdvised {
-                    SidebarEmptyBlock(icon: .refresh, title: sessionsHostRestartNotice().title, line: sessionsHostRestartNotice().line) { EmptyView() }
+                    EmptyStateView(icon: .refresh, title: sessionsHostRestartNotice().title, line: sessionsHostRestartNotice().line, size: .compact)
                 }
                 switch SidebarListState(shown: layout.shown, of: sessions.open, query: query ?? "") {
                 case .empty where SessionsHostStarter.shared.missing.isEmpty && sessions.open == 0:
                     let empty = EmptyState.noSessions
-                    SidebarEmptyBlock(icon: empty.icon, title: empty.title(), line: empty.line()) {
-                        // the pill of the title bar's New session
-                        AccentGlassPillButton(title: Copy.sessionsNew(), icon: .plus, action: newSession).help(Copy.sessionsNew())
-                    }
+                    // the pill of the title bar's New session
+                    EmptyStateView(state: empty, action: (Copy.sessionsNew(), newSession), actionIcon: .plus, actionStyle: .glass, size: .compact)
                 case .empty where sessions.open > 0 && filter.count > 0:
                     // sessions that the filter leaves none of
                     let empty = EmptyState.noSessionsMatch
-                    SidebarEmptyBlock(icon: empty.icon, title: empty.title(), line: empty.line()) {
-                        Button(Copy.sessionsClearFilters()) { filter = SessionFilter() }
-                    }
-                case .noMatch(let typed): SidebarNoResults(query: typed, clear: { query = "" })
+                    EmptyStateView(state: empty, action: (Copy.sessionsClearFilters(), { filter = SessionFilter() }), size: .compact)
+                case .noMatch(let typed): EmptyStateView.noResults(query: typed, clear: { query = "" })
                 case .rows, .empty: EmptyView()
                 }
                 // one flat list, so a session that changes group (working to needs you, an answer to unread) or moves up as it gets newer keeps its

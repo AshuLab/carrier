@@ -145,6 +145,10 @@ extension AppDelegate {
         let window = submenu(of: main, title: t(.window), role: .windowMenu)
         item(window, t(.minimize), #selector(NSWindow.performMiniaturize(_:)), key: "m")
         item(window, t(.zoom), #selector(NSWindow.performZoom(_:)))
+        // the development build's catalog of components, not for a person who uses Carrier
+        #if !CARRIER_RELEASE
+        if isDevBuild { item(window, Copy.componentsTitle(bundle: bundle, locale: locale), #selector(showComponents), target: self) }
+        #endif
         window.addItem(.separator())
         item(window, t(.bringAllToFront), #selector(NSApplication.arrangeInFront(_:)))
 
@@ -191,6 +195,9 @@ extension AppDelegate {
     @objc func showAbout() { WindowController.shared.showAbout() }
     @objc func showWelcome() { WindowController.shared.showOnboarding() }
     @objc func openSettings() { WindowController.shared.showSettings() }
+    #if !CARRIER_RELEASE
+    @objc func showComponents() { MainActor.assumeIsolated { ComponentsWindowController.shared.show() } }
+    #endif
     @objc func openWindow() { WindowController.shared.open() }
     @objc func newSession() { WindowController.shared.show(.newSession) }
     @objc func showSessions() { WindowController.shared.show(.sessions) }

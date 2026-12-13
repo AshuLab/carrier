@@ -25,6 +25,8 @@ for arg in "$@"; do
   if [ "$arg" = "--open" ]; then OPEN=true; else VERSION="$arg"; GIVEN=true; fi
 done
 if [ "$GIVEN" = true ]; then
+  # what is only for developing Carrier (`#if !CARRIER_RELEASE`) stays out of the binary; a plain `swift build` has it, so CI compiles it
+  CHANNEL_FLAGS=(-Xswiftc -DCARRIER_RELEASE)
   CHANNEL=release; NAME=Carrier; BUNDLE_ID=dev.ashulab.carrier; ICON=AppIcon
   # the updater starts only from a bundle with a feed (AppUpdater.start), so a dev build has none
   UPDATER="<key>SUFeedURL</key><string>https://github.com/AshuLab/carrier/releases/latest/download/$FEED</string>
@@ -32,6 +34,7 @@ if [ "$GIVEN" = true ]; then
 <key>SUEnableAutomaticChecks</key><true/>
 <key>SUScheduledCheckInterval</key><integer>3600</integer>"
 else
+  CHANNEL_FLAGS=()
   CHANNEL=dev; NAME="Carrier Dev"; BUNDLE_ID=dev.ashulab.carrier.dev; ICON=AppIconDev; UPDATER=""
 fi
 # the version lands in the plist as XML, so only X.Y.Z gets in
@@ -78,12 +81,12 @@ fi
 terminal/fetch-vt.sh
 # where SwiftPM leaves the release products: ask it, since `.build/release` is a symlink that not every toolchain's build system makes (Swift 6.3's swiftbuild does not)
 # (${ARCH_FLAGS[@]+...}: bash 3.2 of macOS, under set -u, takes an empty array as unset)
-BIN="$(swift build --build-system swiftbuild -c release ${ARCH_FLAGS[@]+"${ARCH_FLAGS[@]}"} --show-bin-path)"
+BIN="$(swift build --build-system swiftbuild -c release ${ARCH_FLAGS[@]+"${ARCH_FLAGS[@]}"} ${CHANNEL_FLAGS[@]+"${CHANNEL_FLAGS[@]}"} --show-bin-path)"
 if [ "${CARRIER_REUSE_BUILD:-}" = 1 ]; then
   [ -x "$BIN/Carrier" ] || { echo "error: CARRIER_REUSE_BUILD=1 but $BIN/Carrier does not exist" >&2; exit 1; }
 else
   # --build-system swiftbuild: Swift 6.3's default (native) build system copies Localizable.xcstrings instead of compiling it into en.lproj and es.lproj; 6.4 defaults to swiftbuild
-  swift build --build-system swiftbuild -c release ${ARCH_FLAGS[@]+"${ARCH_FLAGS[@]}"}
+  swift build --build-system swiftbuild -c release ${ARCH_FLAGS[@]+"${ARCH_FLAGS[@]}"} ${CHANNEL_FLAGS[@]+"${CHANNEL_FLAGS[@]}"}
 fi
 # each app must hold the binary of its own architecture and nothing else, whatever the build directory was left holding
 WANT_ARCH="${CARRIER_ARCH:-arm64}"

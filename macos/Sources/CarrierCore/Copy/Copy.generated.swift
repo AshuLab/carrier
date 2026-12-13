@@ -537,6 +537,14 @@ public enum Copy {
         }
     }
 
+    public static func componentsTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "componentsTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func componentsSearchPrompt(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "componentsSearchPrompt", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func piecesTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "piecesTitle", bundle: bundle ?? carrierResources, locale: locale)
     }

@@ -17,24 +17,22 @@ struct PiecesGalleryFeedback: View {
                     SettingsTabCard { ForEach(0..<2, id: \.self) { SkeletonRow(variant: $0).padding(.horizontal, Tokens.Space.s14) } }.frame(width: 420)
                 }
             }
-            GalleryEntry("EmptyStateView", "EmptyStateActionStyle") {
+            GalleryEntry("EmptyStateView", "EmptyStateSize") {
                 GalleryState(.empty) { EmptyStateView(icon: .archive, title: sample(.title), line: sample(.detail)).frame(width: 320, height: 210) }
                 GalleryState(.withDetail) { EmptyStateView(icon: .lock, title: sample(.title), line: sample(.detail), action: (sample(.action), {}), other: (sample(.cancel), {})).frame(width: 320, height: 250) }
                 GalleryState(.withActions) {
                     EmptyStateView(icon: .archive, title: sample(.title), line: sample(.detail), action: (sample(.action), {}), actionStyle: .secondary).frame(width: 320, height: 250)
                 }
                 GalleryState(.withIcon) {
-                    EmptyStateView(icon: .archive, title: sample(.title), line: sample(.detail), action: (sample(.action), {}), actionIcon: .plus, actionStyle: .accentGlass).frame(width: 320, height: 250)
+                    EmptyStateView(icon: .archive, title: sample(.title), line: sample(.detail), action: (sample(.action), {}), actionIcon: .plus, actionStyle: .glass).frame(width: 320, height: 250)
                 }
                 GalleryState(.small) {
-                    EmptyStateView(icon: .archive, title: sample(.title), line: sample(.detail), action: (sample(.action), {}), compact: true).frame(width: 420)
+                    EmptyStateView(icon: .archive, title: sample(.title), line: sample(.detail), action: (sample(.action), {}), size: .compact).frame(width: 420)
                 }
+                GalleryState(.loading) { EmptyStateView(loading: sample(.title), line: sample(.detail)).frame(width: 320, height: 210) }
                 GalleryState(.danger) {
-                    EmptyStateView(icon: .cloudOff, title: sample(.title), line: sample(.detail), compact: true, tint: .red).frame(width: 420)
+                    EmptyStateView(icon: .cloudOff, title: sample(.title), line: sample(.detail), size: .compact, tint: .red).frame(width: 420)
                 }
-            }
-            GalleryEntry("LoadingStateView") {
-                GalleryState(.loading) { LoadingStateView(title: sample(.title), line: sample(.detail)).frame(width: 320, height: 210) }
             }
             GalleryEntry("FloatingActionBar") {
                 GalleryState(.withActions) {

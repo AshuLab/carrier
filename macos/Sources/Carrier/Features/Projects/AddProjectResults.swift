@@ -8,7 +8,7 @@ import SwiftUI
 extension AddProjectSheet {
     @ViewBuilder func resultsList(_ current: ProjectSheetState) -> some View {
         if current.items.isEmpty && hasHostProblems == false {
-            emptyState(compact: false).frame(maxWidth: .infinity, maxHeight: .infinity)
+            emptyState(.regular).frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: Tokens.Space.s14) {
@@ -21,7 +21,7 @@ extension AddProjectSheet {
                     } else if current.items.isEmpty {
                         VStack(alignment: .leading, spacing: Tokens.Space.s6) {
                             hostHeading(nil)
-                            emptyState(compact: true)
+                            emptyState(.compact)
                         }
                     }
                     ForEach(Array(current.sections.enumerated()), id: \.element.id) { position, section in
@@ -70,7 +70,7 @@ extension AddProjectSheet {
     }
 
     /// Nothing to list: a folder or nothing that matches, as the host answered (a compact one sits under a host's heading, beside the cards of the hosts that could not be read).
-    private func emptyState(compact: Bool) -> some View {
+    private func emptyState(_ size: EmptyStateSize) -> some View {
         let emptyQuery = query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         return EmptyStateView(
             icon: emptyQuery ? .folder : .search,
@@ -79,7 +79,7 @@ extension AddProjectSheet {
             line: emptyQuery
                 ? (model.hostIsHere ? Copy.projectsSheetEmptyLine() : Copy.projectsSheetEmptyLineRemote())
                 : Copy.projectsSheetNoMatchLine(),
-            compact: compact
+            size: size
         )
     }
 

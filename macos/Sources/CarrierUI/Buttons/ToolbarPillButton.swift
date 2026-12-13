@@ -136,6 +136,7 @@ public struct ToolbarGlassIconButton: View {
         .help(name)
         .accessibilityLabel(name)
         .accessibilityAddTraits(active ? .isSelected : [])
+        .segmentSelected(active)
     }
 }
 

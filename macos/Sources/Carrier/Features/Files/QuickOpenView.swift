@@ -59,11 +59,11 @@ struct QuickOpenView: View {
     @ViewBuilder private var list: some View {
         switch search.content {
         case .idle:
-            EmptyStateView(icon: .search, title: Copy.quickOpenHintTitle(), line: Copy.quickOpenHintLine(), compact: true).frame(minHeight: 170)
+            EmptyStateView(icon: .search, title: Copy.quickOpenHintTitle(), line: Copy.quickOpenHintLine(), size: .compact).frame(minHeight: 170)
         case .loading:
-            LoadingStateView(title: Copy.explorerSearchLoadingTitle(), line: Copy.explorerSearchLoadingLine()).frame(height: 190)
+            EmptyStateView(loading: Copy.explorerSearchLoadingTitle(), line: Copy.explorerSearchLoadingLine()).frame(height: 190)
         case .noMatch:
-            EmptyStateView(icon: .search, title: Copy.quickOpenNoMatchTitle(), line: Copy.quickOpenNoMatchLine(query: query.trimmingCharacters(in: .whitespacesAndNewlines)), compact: true).frame(minHeight: 170)
+            EmptyStateView(icon: .search, title: Copy.quickOpenNoMatchTitle(), line: Copy.quickOpenNoMatchLine(query: query.trimmingCharacters(in: .whitespacesAndNewlines)), size: .compact).frame(minHeight: 170)
         case .problem(let problem):
             FilesProblemView(problem: problem, search: true)
         case .results:

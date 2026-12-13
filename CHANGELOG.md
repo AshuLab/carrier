@@ -9,6 +9,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Fixed
 
 - In an account's color picker (Settings › Providers), "no color" is drawn with the same clear symbol as a terminal tab's close, centered, instead of an off-center ring.
+- In a session's header, no line is drawn beside the Terminal, Files or counts button while what it opens is open.
+- Every "nothing here" and loading state is drawn the same way, on a page, a card, a popover and the sidebar: the title is larger than the line under it in the small ones too, both follow the app's text size, and Remote Hosts and the Settings search with no results match the rest.
 
 ## [0.33.0] - 2026-12-12
 

@@ -20,3 +20,11 @@ import Testing
     #expect(pointer.index == 1)
     #expect(pointer.hides(1) && pointer.hides(2))
 }
+
+@MainActor @Test func aSelectedSegmentHasNoHairlineBesideIt() {
+    let pointer = PointerSegment()
+    pointer.select(1, true)
+    #expect(pointer.hides(1) && pointer.hides(2) && pointer.hides(3) == false)
+    pointer.select(1, false)
+    #expect(pointer.hides(1) == false)
+}

@@ -11,7 +11,7 @@ struct FolderPreviewView: View {
     var body: some View {
         switch state {
         case .loading:
-            LoadingStateView(title: Copy.explorerLoadingTitle(), line: Copy.explorerLoadingLine())
+            EmptyStateView(loading: Copy.explorerLoadingTitle(), line: Copy.explorerLoadingLine())
         case .missing:
             EmptyStateView(icon: .folderQuestion, title: Copy.explorerGoneTitle(), line: Copy.explorerMissingLine())
         case .problem(let problem):

@@ -21,7 +21,7 @@ struct WatchingListScreen: View {
                 EmptyStateView(
                     icon: .inbox, title: Copy.watchingEmptyTitle(),
                     line: Copy.watchingEmptyLine(),
-                    action: (title: Copy.watchingWatchProject(), run: watch), actionIcon: .plus, actionStyle: .accentGlass
+                    action: (title: Copy.watchingWatchProject(), run: watch), actionIcon: .plus, actionStyle: .glass
                 )
                 .frame(minHeight: 260)
             } else {

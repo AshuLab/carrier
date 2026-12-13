@@ -24,7 +24,7 @@ struct UsageView: View {
                 if store.quotas.isEmpty, store.error == nil {
                     SettingsTabCard {
                         if store.isLoading {
-                            LoadingStateView(title: Copy.usageLoadingTitle(), line: Copy.usageLoadingLine()).frame(minHeight: 240)
+                            EmptyStateView(loading: Copy.usageLoadingTitle(), line: Copy.usageLoadingLine()).frame(minHeight: 240)
                         } else {
                             EmptyStateView(icon: .chartBar, title: Copy.usageNoAccountsTitle(), line: Copy.usageNoAccountsLine()).frame(minHeight: 240)
                         }

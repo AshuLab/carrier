@@ -6,6 +6,13 @@ import SwiftUI
 struct PiecesGalleryButtons: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Tokens.Space.s22) {
+            GalleryEntry("CarrierButtonGroup", "CarrierButtonGroupSurface") {
+                GalleryState(.normal) { CarrierButtonGroup { Button(sample(.action)) {}; Button(sample(.cancel)) {} } }
+            }
+            GalleryEntry("CarrierButtonStyle") {
+                GalleryState(.normal) { Button(sample(.action)) {}.buttonStyle(.carrier(.primary)) }
+                GalleryState(.plain) { Button(sample(.action)) {}.buttonStyle(.carrier()) }
+            }
             GalleryEntry("IconButton") {
                 GalleryState(.normal) { IconButton(icon: .refresh, name: sample(.label), action: {}) }
                 GalleryState(.open) { IconButton(icon: .refresh, name: sample(.label), pressed: true, action: {}) }

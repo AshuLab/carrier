@@ -129,6 +129,8 @@
   "tokensUsed": "{tokens, number} tokens used",
   "epicState": "{state, select, running {Running} paused {Paused} other {Stopped}}",
   "epicsByState": "{state, select, running {{count, plural, one {# epic running} other {# epics running}}} other {{count, plural, one {# epic stopped} other {# epics stopped}}}}",
+  "componentsTitle": "Components",
+  "componentsSearchPrompt": "Search components",
   "piecesTitle": "Pieces",
   "piecesHint": "Every piece of the app in the states its catalog entry lists, drawn with made-up data. Point at a piece and press it to see its hover and pressed states. To see this page in Spanish, open Carrier Dev again with -AppleLanguages (es).",
   "piecesScheme": "{which, select, light {Light} dark {Dark}}",

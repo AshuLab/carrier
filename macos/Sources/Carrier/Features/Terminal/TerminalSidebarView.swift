@@ -154,13 +154,12 @@ struct TerminalRows: View {
                 switch SidebarListState(shown: sections.displayedTerminals.count, of: terminalCount, query: query ?? "") {
                 case .empty:
                     let empty = EmptyState.noTerminals
-                    SidebarEmptyBlock(icon: empty.icon, title: empty.title(), line: empty.line()) {
-                        // the pill of the title bar's New Terminal
-                        AccentGlassPillButton(title: Copy.terminalNewButton(), icon: .plus, action: newTerminal)
-                            .help(Copy.terminalNewSessionHelp())
-                    }
+                    // the pill of the title bar's New Terminal
+                    EmptyStateView(
+                        state: empty, action: (Copy.terminalNewButton(), newTerminal), actionIcon: .plus, actionHelp: Copy.terminalNewSessionHelp(),
+                        actionStyle: .glass, size: .compact)
                 case .noMatch(let typed):
-                    SidebarNoResults(query: typed, clear: { query = "" })
+                    EmptyStateView.noResults(query: typed, clear: { query = "" })
                 case .rows:
                     EmptyView()
                 }

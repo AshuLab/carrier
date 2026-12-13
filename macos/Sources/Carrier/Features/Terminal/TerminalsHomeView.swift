@@ -52,7 +52,7 @@ struct TerminalsHomeView: View {
                 state: .noTerminals,
                 action: (Copy.terminalNewSession(), newTerminal),
                 actionIcon: .plus,
-                actionStyle: .accentGlass
+                actionStyle: .glass
             )
         } else if shown.isEmpty {
             EmptyStateView(

@@ -99,7 +99,7 @@ struct ProjectsTabView: View {
                 SettingsGroup(title: "") {
                     EmptyStateView(
                         icon: .folder, title: Copy.projectsNoneYet(), line: Copy.projectsNoneYetLine(),
-                        action: (title: Copy.projectsAddProject(), run: { adding = true }), actionIcon: .folderPlus, actionStyle: .accentGlass
+                        action: (title: Copy.projectsAddProject(), run: { adding = true }), actionIcon: .folderPlus, actionStyle: .glass
                     )
                     .frame(minHeight: 260)
                 }
@@ -141,19 +141,19 @@ struct ProjectsTabView: View {
         case .unreachable:
             EmptyStateView(
                 icon: .cloudOff, title: Copy.serversReachUnreachable(), line: Copy.projectsHostDown(),
-                action: section.isRemote ? (title: Copy.projectsHostView(), run: { go(SettingsPlace(.servers)) }) : nil, compact: true, tint: .red)
+                action: section.isRemote ? (title: Copy.projectsHostView(), run: { go(SettingsPlace(.servers)) }) : nil, size: .compact, tint: .red)
         case .problem:
             EmptyStateView(
                 icon: .cloudWarning, title: Copy.projectsHostProblemTitle(), line: section.line ?? "",
-                action: section.isRemote ? (title: Copy.projectsHostView(), run: { go(SettingsPlace(.servers)) }) : nil, compact: true, tint: .orange)
+                action: section.isRemote ? (title: Copy.projectsHostView(), run: { go(SettingsPlace(.servers)) }) : nil, size: .compact, tint: .orange)
         case .empty:
             EmptyStateView(
                 icon: .folder, title: Copy.projectsHostEmpty(), line: Copy.projectsHostEmptyLine(),
-                action: (title: Copy.projectsAddProject(), run: { adding = true }), actionIcon: .folderPlus, compact: true)
+                action: (title: Copy.projectsAddProject(), run: { adding = true }), actionIcon: .folderPlus, size: .compact)
         case .noMatch:
             EmptyStateView(
                 icon: .search, title: Copy.projectsNothingMatches(), line: Copy.projectsNothingMatchesLine(),
-                action: (title: Copy.projectsClearSearch(), run: { query = "" }), compact: true)
+                action: (title: Copy.projectsClearSearch(), run: { query = "" }), size: .compact)
         }
     }
 

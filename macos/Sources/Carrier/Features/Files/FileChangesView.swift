@@ -14,7 +14,7 @@ struct FileChangesView: View {
     var body: some View {
         switch model.diffContent {
         case .loading:
-            LoadingStateView(title: Copy.explorerDiffLoadingTitle(), line: Copy.explorerDiffLoadingLine())
+            EmptyStateView(loading: Copy.explorerDiffLoadingTitle(), line: Copy.explorerDiffLoadingLine())
         case .problem(let problem):
             // alone, never beside an empty state
             FilesProblemView(problem: problem, file: true, diff: true, alone: true)

@@ -112,7 +112,7 @@ struct FileExplorerPanel: View {
         } else {
             switch model.content {
             case .loading:
-                LoadingStateView(title: Copy.explorerLoadingTitle(), line: Copy.explorerLoadingLine())
+                EmptyStateView(loading: Copy.explorerLoadingTitle(), line: Copy.explorerLoadingLine())
             case .problem(let problem):
                 FilesProblemView(problem: problem, alone: true)
             case .empty:
@@ -123,7 +123,7 @@ struct FileExplorerPanel: View {
                         .padding(Tokens.Space.s14).frame(maxWidth: .infinity, alignment: .leading)
                 }
             case .loadingChanges:
-                underControls { LoadingStateView(title: Copy.explorerChangesLoadingTitle(), line: Copy.explorerChangesLoadingLine()) }
+                underControls { EmptyStateView(loading: Copy.explorerChangesLoadingTitle(), line: Copy.explorerChangesLoadingLine()) }
             case .noChanges:
                 underControls { EmptyStateView(icon: .check, title: Copy.explorerNoChangesTitle(), line: Copy.explorerNoChangesLine()) }
             case .tree:
@@ -157,7 +157,7 @@ struct FileExplorerPanel: View {
     @ViewBuilder private var found: some View {
         switch model.filter.content {
         case .idle, .loading:
-            LoadingStateView(title: Copy.explorerSearchLoadingTitle(), line: Copy.explorerSearchLoadingLine())
+            EmptyStateView(loading: Copy.explorerSearchLoadingTitle(), line: Copy.explorerSearchLoadingLine())
         case .noMatch:
             SectionNotice(
                 icon: .search, text: Copy.explorerFilterNoMatch(query: model.filter.query.trimmingCharacters(in: .whitespacesAndNewlines)),

@@ -13,6 +13,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Fixed
 
 - Onboarding and Settings › Remote Hosts now refer to a remote host as another machine rather than another Mac, since a server can run on Linux too.
+- Line numbers in Settings › Appearance now decides whether code blocks and command output are numbered (diffs never are), so blocks of five lines or more lose their numbers until you turn it on.
 
 ## [0.32.0] - 2026-12-12
 

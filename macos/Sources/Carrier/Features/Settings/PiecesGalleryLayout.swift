@@ -126,11 +126,11 @@ private struct HeaderSample: View {
 
     var body: some View {
         WindowHeader(leadingInset: HeaderMetrics.leadingInset(sidebarShown: sidebarShown, fullScreen: false)) {
-            HeaderNavigation { SeparatedButtons { IconButton(icon: .chevronLeft, name: sample(.label), large: true) {}; IconButton(icon: .chevronRight, name: sample(.label), enabled: false, large: true) {} } }
+            CarrierButtonGroup { IconButton(icon: .chevronLeft, name: sample(.label), size: .large) {}; IconButton(icon: .chevronRight, name: sample(.label), enabled: false, size: .large) {} }
             HeaderTitle(title: title, subtitle: sample(.detail))
         } trailing: {
             ToolbarPillButton(title: sample(.action), icon: .refresh) {}
-            ToolbarGlassIconButton(icon: .squareTerminal, tall: true, name: sample(.label)) {}.glassSurface(in: .capsule)
+            IconButton(icon: .squareTerminal, name: sample(.label), size: .toolbar) {}.glassSurface(in: .capsule)
         }
         .frame(width: 420)
         .background(Color.themeWindow)

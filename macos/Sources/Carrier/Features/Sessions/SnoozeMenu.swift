@@ -32,7 +32,7 @@ struct SnoozeMenu: View {
                     .padding(.horizontal, Tokens.Space.s8).padding(.vertical, Tokens.Space.s5)
                     .contentShape(Rectangle())
                 }
-                .buttonStyle(HoverFillButtonStyle(radius: Tokens.Radius.small))
+                .buttonStyle(CarrierButtonStyle(.bare))
             }
             Divider().padding(.vertical, Tokens.Space.s2)
             Button {
@@ -42,7 +42,7 @@ struct SnoozeMenu: View {
             } label: {
                 Text(Copy.snoozeCustom()).padding(.horizontal, Tokens.Space.s8).padding(.vertical, Tokens.Space.s5).frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
             }
-            .buttonStyle(HoverFillButtonStyle(radius: Tokens.Radius.small))
+            .buttonStyle(CarrierButtonStyle(.bare))
         }
         .scaledFont(13)
         .frame(width: 230)
@@ -62,7 +62,7 @@ struct SnoozeMenu: View {
                 // today with an hour that has passed is not a time to come back at; the clock is read again when it is pressed, since the minute
                 // that was picked can pass while the popover is open, and then the popover stays and the button is off
                 Button(Copy.snoozeCustomConfirm()) { if date > Date() { pick(date) } else { now = Date() } }
-                    .keyboardShortcut(.defaultAction).disabled(date <= now).help(date <= now ? Copy.snoozeCustomPast() : "")
+                    .buttonStyle(.carrier(.primary)).keyboardShortcut(.defaultAction).disabled(date <= now).help(date <= now ? Copy.snoozeCustomPast() : "")
             }
         }
         .padding(Tokens.Space.s6)

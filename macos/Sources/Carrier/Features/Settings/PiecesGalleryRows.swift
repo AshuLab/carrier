@@ -95,7 +95,7 @@ struct PiecesGalleryRows: View {
                 }
                 GalleryState(.disabled) { card { SettingsTabRow(title: sample(.row), detail: sample(.rowDetail), first: true) { Toggle(sample(.label), isOn: .constant(true)).labelsHidden() } }.disabled(true) }
             }
-            GalleryEntry("RestoreIcon", "SettingsRowRestore") {
+            GalleryEntry("RestoreIcon", "SettingsRowRestore", "RestoreButton") {
                 GalleryState(.normal) {
                     card { SettingsTabRow(id: "blink-cursor", title: sample(.row), detail: sample(.rowDetail), first: true) { Toggle(sample(.label), isOn: .constant(true)).labelsHidden() } }
                         .environment(\.settingsRestore, SettingsRowRestore(isModified: { _ in false }, restore: { _ in }))

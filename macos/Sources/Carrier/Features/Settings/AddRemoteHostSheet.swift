@@ -48,14 +48,14 @@ struct AddRemoteHostSheet: View {
             SettingsDivider()
             HStack(spacing: Tokens.Space.s8) {
                 Spacer(minLength: Tokens.Space.none)
-                Button { dismiss() } label: { Text(Copy.serversCancel()) }.buttonStyle(SecondaryCapsuleButtonStyle()).keyboardShortcut(.cancelAction)
+                Button { dismiss() } label: { Text(Copy.serversCancel()) }.buttonStyle(CarrierButtonStyle()).keyboardShortcut(.cancelAction)
                 Button { add() } label: {
                     HStack(spacing: Tokens.Space.s6) {
                         if checking { ProgressView().controlSize(.small) }
                         Text(checking ? Copy.serversAddChecking() : Copy.serversAdd())
                     }
                 }
-                .buttonStyle(PrimaryCapsuleButtonStyle()).keyboardShortcut(.defaultAction).disabled(canAdd == false)
+                .buttonStyle(CarrierButtonStyle(.primary)).keyboardShortcut(.defaultAction).disabled(canAdd == false)
             }
             .padding(.horizontal, Tokens.Space.s18).padding(.vertical, Tokens.Space.s12)
         }

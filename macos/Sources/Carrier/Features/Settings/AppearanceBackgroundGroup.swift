@@ -31,9 +31,9 @@ struct AppearanceBackgroundGroup: View {
         SettingsGroup(id: "background", title: page.background, footer: none == false && reduceTransparency ? page.backgroundHidden : nil) {
             SettingsTabRow(id: "image", title: page.backgroundImage.title, detail: page.backgroundImage.detail, first: true, problem: problem) {
                 HStack(spacing: Tokens.Space.s8) {
-                    Button(Copy.appearanceBackgroundChoose(), action: choose).buttonStyle(SecondaryCapsuleButtonStyle())
+                    Button(Copy.appearanceBackgroundChoose(), action: choose).buttonStyle(CarrierButtonStyle())
                     // Remove is for the picture the person chose: a preset is left with "No background"
-                    Button(Copy.appearanceBackgroundRemove(), action: remove).buttonStyle(SecondaryCapsuleButtonStyle()).disabled(none || choice.preset != nil)
+                    Button(Copy.appearanceBackgroundRemove(), action: remove).buttonStyle(CarrierButtonStyle()).disabled(none || choice.preset != nil)
                 }
             }
             SettingsStackedRow(id: "presets", title: page.backgroundPresets.title, detail: page.backgroundPresets.detail) {

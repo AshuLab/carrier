@@ -83,7 +83,7 @@ struct DictationTabView: View {
                     Text(Copy.dictationOffNotice()).scaledFont(12).foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                     Spacer(minLength: 8)
-                    Button(Copy.dictationTurnOn()) { dictation.setEnabled(true) }.buttonStyle(SecondaryCapsuleButtonStyle()).fixedSize()
+                    Button(Copy.dictationTurnOn()) { dictation.setEnabled(true) }.buttonStyle(CarrierButtonStyle()).fixedSize()
                 }
                 .accessibilityElement(children: .contain)
             }

@@ -326,7 +326,7 @@ struct RolesTabView: View {
                 HStack(spacing: Tokens.Space.s12) {
                     ReviewerMeter(used: 1 + offer.count, max: 1 + RoleSlot.maxExtra)
                     Button(action: add) { Text(Copy.rolesParallelAdd()) }
-                        .buttonStyle(SecondaryCapsuleButtonStyle()).disabled(offer.canAdd == false)
+                        .buttonStyle(CarrierButtonStyle()).disabled(offer.canAdd == false)
                 }
             }
         }

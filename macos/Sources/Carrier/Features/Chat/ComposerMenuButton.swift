@@ -111,7 +111,7 @@ struct ComposerMenuButton: View {
                     ModelRow(title: model.label, hint: modelLine(model), ticked: ticked) { pendingModel = model.id; choose("model", model.id) }
                     .id(model.id)
                 }
-                if shown.isEmpty { Text(Copy.chatComposerNoMatch()).scaledFont(12).foregroundStyle(.secondary).frame(maxWidth: .infinity).padding(Tokens.Space.s14) }
+                if shown.isEmpty { EmptyLine(Copy.chatComposerNoMatch()) }
             }
             .padding(Tokens.Space.s5)
         }

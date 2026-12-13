@@ -116,7 +116,7 @@ struct ProvidersTabView: View {
         // card: false puts it in the section's header, outside the container a grouped form draws behind rows, at a card's width
         SettingsGroup(title: "", card: false) { GlassSearchField(text: $filter, prompt: Copy.providersFilter()) }
         if list.isEmpty {
-            SettingsGroup(title: "") { Text(Copy.providersNothingMatches(filter: filter)).foregroundStyle(.secondary) }
+            SettingsGroup(title: "") { EmptyLine(Copy.providersNothingMatches(filter: filter)) }
         }
         if list.attention.isEmpty == false {
             let shown = showsAllAttention ? list.attention : Array(list.attention.prefix(Self.attentionShown))
@@ -134,7 +134,7 @@ struct ProvidersTabView: View {
                     }
                 }
                 if list.attention.count > shown.count {
-                    Button(Copy.providersShowMore(count: list.attention.count - shown.count)) { showsAllAttention = true }.buttonStyle(HoverTextButtonStyle(tint: nil))
+                    Button(Copy.providersShowMore(count: list.attention.count - shown.count)) { showsAllAttention = true }.buttonStyle(CarrierButtonStyle(.ghost))
                 }
             }
         }
@@ -184,7 +184,7 @@ struct ProvidersTabView: View {
                 SettingsTabRow(title: Copy.providersFoundHere(), detail: Copy.providersNotAddedYet(), first: true) {
                     HStack(spacing: Tokens.Space.s10) {
                         if let problem = store.addProblem { ProblemLine(text: problem) }
-                        Button(Copy.providersAdd()) { Task { await store.add(harness: tool.id) } }.buttonStyle(SecondaryCapsuleButtonStyle()).disabled(store.busy)
+                        Button(Copy.providersAdd()) { Task { await store.add(harness: tool.id) } }.buttonStyle(CarrierButtonStyle()).disabled(store.busy)
                     }
                 }
             }
@@ -200,7 +200,7 @@ struct ProvidersTabView: View {
                 }
                 if tool.id != "agy" {
                     Button { store.dismissProblem(); go(here(tool.id, Self.addAccountPath)) } label: { Text(Copy.providersAddAccount()) }
-                        .buttonStyle(HoverTextButtonStyle(tint: nil)).help(Copy.providersAnotherLogin(tool: tool.title))
+                        .buttonStyle(CarrierButtonStyle(.ghost)).help(Copy.providersAnotherLogin(tool: tool.title))
                 }
             }
             details(tool)
@@ -214,13 +214,13 @@ struct ProvidersTabView: View {
             SettingsTabRow(title: Copy.providersVersion(), detail: tool.version ?? Copy.providersNotKnown(), first: true, note: tool.path) {
                 if tool.version != nil || tool.path != nil {
                     Button(Copy.providersUpdate()) { open(.update, harness: tool.id, command: tool.command, configDir: nil) }
-                        .buttonStyle(SecondaryCapsuleButtonStyle()).help(Copy.providersUpdateHelp(tool: tool.id))
+                        .buttonStyle(CarrierButtonStyle()).help(Copy.providersUpdateHelp(tool: tool.id))
                 }
             }
             SettingsTabRow(title: Copy.providersSignInsQuotas(), detail: Copy.providersTokensOnUsage()) {
                 HStack(spacing: Tokens.Space.s8) {
                     checkButton
-                    Button(Copy.providersOpenUsage()) { WindowController.shared.showUsage() }.buttonStyle(SecondaryCapsuleButtonStyle()).fixedSize()
+                    Button(Copy.providersOpenUsage()) { WindowController.shared.showUsage() }.buttonStyle(CarrierButtonStyle()).fixedSize()
                 }
             }
         }
@@ -233,14 +233,14 @@ struct ProvidersTabView: View {
             SettingsGroup(title: "") {
                 SettingsTabRow(title: Copy.providersStatus(which: .signedOut), detail: Copy.providersSignedOutDetail(), first: true) {
                     Button(Copy.providersSignIn()) { open(.signIn, harness: tool.id, command: account.command, configDir: account.configDir) }
-                        .buttonStyle(SecondaryCapsuleButtonStyle())
+                        .buttonStyle(CarrierButtonStyle())
                 }
             }
         }
         if account.state == .ready, account.uses.isEmpty {
             SettingsGroup(title: "") {
                 SettingsTabRow(title: Copy.providersUseInRole(), detail: Copy.providersUseInRoleDetail(account: account.name), first: true) {
-                    Button(Copy.providersOpenRoles(), action: openRoles).buttonStyle(SecondaryCapsuleButtonStyle())
+                    Button(Copy.providersOpenRoles(), action: openRoles).buttonStyle(CarrierButtonStyle())
                 }
             }
         }

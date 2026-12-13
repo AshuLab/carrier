@@ -76,7 +76,7 @@ struct IdentitiesTabView: View {
             SettingsGroup(title: "") {
                 SettingsTabRow(id: "open-on-github", title: Copy.identitiesOpenOnGitHub(), detail: Copy.identitiesOpenOnGitHubDetail(), first: true) {
                     Button { NSWorkspace.shared.open(url) } label: { Text(Copy.identitiesOpenOnGitHub()) }
-                        .buttonStyle(SecondaryCapsuleButtonStyle())
+                        .buttonStyle(CarrierButtonStyle())
                 }
             }
         }

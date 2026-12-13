@@ -97,16 +97,10 @@ struct BranchSheet: View {
     @ViewBuilder private func tabList(_ rows: [BranchRow], tab: WorktreeStart, otherHas: Bool) -> some View {
         if rows.isEmpty {
             let other = tab == .remote ? WorktreeStart.local : .remote
-            VStack(spacing: Tokens.Space.s8) {
-                Glyph(query.isEmpty ? tab.icon : .search, size: 32).foregroundStyle(.secondary).accessibilityHidden(true)
-                Text(tabEmptyTitle(tab)).font(.headline)
-                Text(
-                    query.isEmpty ? (tab == .remote ? Copy.newSessionNothingOnOrigin() : Copy.newSessionNoLocalBranch())
-                        : otherHas ? Copy.newSessionOtherTabHas(tab: other.tabTitle()) : Copy.newSessionSearchTab()
-                )
-                .font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center).frame(maxWidth: 360)
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            EmptyStateView(
+                icon: query.isEmpty ? tab.icon : .search, title: tabEmptyTitle(tab),
+                line: query.isEmpty ? (tab == .remote ? Copy.newSessionNothingOnOrigin() : Copy.newSessionNoLocalBranch())
+                    : otherHas ? Copy.newSessionOtherTabHas(tab: other.tabTitle()) : Copy.newSessionSearchTab())
         } else {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: Tokens.Space.s4) {
@@ -224,7 +218,7 @@ struct BranchSheet: View {
                 Glyph(.cloud).foregroundStyle(.secondary).accessibilityHidden(true)
                 Text(Copy.newSessionBranchesFromGitHub()).font(.subheadline)
                 Spacer(minLength: 16)
-                Button(Copy.projectsCancel()) { dismiss() }.buttonStyle(SecondaryCapsuleButtonStyle()).keyboardShortcut(.cancelAction)
+                Button(Copy.projectsCancel()) { dismiss() }.buttonStyle(CarrierButtonStyle()).keyboardShortcut(.cancelAction)
             }
             .padding(.horizontal, Tokens.Space.s20).padding(.vertical, Tokens.Space.s12)
         } else {
@@ -255,7 +249,7 @@ struct BranchSheet: View {
                 }
                     .controlSize(.small).disabled(model.fetching).help(Copy.newSessionFetchHelp())
                 Spacer(minLength: 16)
-                Button(Copy.projectsCancel()) { dismiss() }.buttonStyle(SecondaryCapsuleButtonStyle()).keyboardShortcut(.cancelAction)
+                Button(Copy.projectsCancel()) { dismiss() }.buttonStyle(CarrierButtonStyle()).keyboardShortcut(.cancelAction)
             }
             if let problem = model.fetchProblem {
                 HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s8) {

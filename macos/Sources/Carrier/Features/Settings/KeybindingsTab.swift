@@ -41,7 +41,7 @@ struct KeybindingsTabView: View {
                     Button { table.set(command.defaultCombo, for: command); revision += 1 } label: {
                         Text(text.defaultButton)
                     }
-                    .buttonStyle(HoverTextButtonStyle(tint: nil)).accessibilityLabel(text.backToDefault)
+                    .buttonStyle(CarrierButtonStyle(.ghost)).accessibilityLabel(text.backToDefault)
                 }
                 Button(text.keys) { startRecording(command) }
                     .buttonStyle(KeyCapButtonStyle(recording: recording == command, empty: combo == nil))

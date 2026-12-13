@@ -24,9 +24,8 @@ struct CopyButton: View {
                 Glyph(copied ? .check : .copy, size: 14).frame(width: 14, height: 14)
                 Text(copied ? Copy.chatCopied() : Copy.chatCopy()).frame(minWidth: 40, alignment: .leading)
             }
-            .scaledFont(11).foregroundStyle(.secondary).contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.carrier(.ghost))
         .help(help)
     }
 }
@@ -83,7 +82,7 @@ struct DiffView: View {
             }
             if rows.count > collapsedDiffRows {
                 Button(showAll ? Copy.chatDiffShowLess() : Copy.chatDiffShowMore(count: shown.hidden)) { showAll.toggle() }
-                    .buttonStyle(.plain).scaledFont(11).foregroundStyle(.tint)
+                    .buttonStyle(.carrier(.link))
                     .padding(.horizontal, Tokens.Space.s14).padding(.top, Tokens.Space.s8).padding(.bottom, Tokens.Space.s1)
             }
             if let cut {

@@ -67,9 +67,9 @@ struct ServerTailscaleGroup: View {
     @ViewBuilder private func link(_ title: String, _ url: URL?, primary: Bool) -> some View {
         if let url {
             if primary {
-                Button { NSWorkspace.shared.open(url) } label: { Text(title) }.buttonStyle(PrimaryCapsuleButtonStyle())
+                Button { NSWorkspace.shared.open(url) } label: { Text(title) }.buttonStyle(CarrierButtonStyle(.primary))
             } else {
-                Button { NSWorkspace.shared.open(url) } label: { Text(title) }.buttonStyle(SecondaryCapsuleButtonStyle())
+                Button { NSWorkspace.shared.open(url) } label: { Text(title) }.buttonStyle(CarrierButtonStyle())
             }
         }
     }

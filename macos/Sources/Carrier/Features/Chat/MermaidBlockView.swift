@@ -78,7 +78,7 @@ private struct DiagramSheet: View {
                 IconButton(icon: .plus, name: Copy.chatDiagramZoomIn()) { zoom = clamped(chosen * 1.25) }
                     .keyboardShortcut("=", modifiers: .command)
                 Button(Copy.chatDiagramFit()) { zoom = nil }
-                    .buttonStyle(SecondaryCapsuleButtonStyle()).controlSize(.small)
+                    .buttonStyle(CarrierButtonStyle())
                     .disabled(zoom == nil)
                     .keyboardShortcut("0", modifiers: .command)
                 Spacer(minLength: 0)

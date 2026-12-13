@@ -140,7 +140,7 @@ struct SidebarView: View {
                             .frame(height: 22).padding(.horizontal, SidebarMetrics.inset)
                             .contentShape(Rectangle())
                         }
-                        .buttonStyle(HoverFillButtonStyle())
+                        .buttonStyle(CarrierButtonStyle(.bare))
                         .padding(.top, SidebarMetrics.groupTop)
                         .accessibilityElement(children: .combine)
                         .accessibilityHint(expanded ? Copy.sidebarFoldGroup() : Copy.sidebarUnfoldGroup())

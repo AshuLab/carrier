@@ -125,16 +125,16 @@ struct HostSheet: View {
             if confirming {
                 Text(Copy.serversRemoveConfirm(server: record.name)).scaledFont(12).fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: Tokens.Space.s8)
-                Button { confirming = false } label: { Text(Copy.serversKeep()) }.buttonStyle(SecondaryCapsuleButtonStyle()).keyboardShortcut(.cancelAction)
-                Button(role: .destructive) { remove() } label: { Text(Copy.serversRemove()) }.buttonStyle(PrimaryCapsuleButtonStyle())
+                Button { confirming = false } label: { Text(Copy.serversKeep()) }.buttonStyle(CarrierButtonStyle()).keyboardShortcut(.cancelAction)
+                Button(role: .destructive) { remove() } label: { Text(Copy.serversRemove()) }.buttonStyle(CarrierButtonStyle(.primary))
             } else {
-                Button(role: .destructive) { confirming = true } label: { Text(Copy.serversRemoveButton()) }.buttonStyle(SecondaryCapsuleButtonStyle())
+                Button(role: .destructive) { confirming = true } label: { Text(Copy.serversRemoveButton()) }.buttonStyle(CarrierButtonStyle())
                 Spacer(minLength: Tokens.Space.none)
                 Button { Task { await hosts.check(record) } } label: { Text(Copy.serversCheckAgain()) }
-                    .buttonStyle(SecondaryCapsuleButtonStyle()).disabled(row.state == .checking)
-                Button { dismiss() } label: { Text(Copy.serversCancel()) }.buttonStyle(SecondaryCapsuleButtonStyle()).keyboardShortcut(.cancelAction)
+                    .buttonStyle(CarrierButtonStyle()).disabled(row.state == .checking)
+                Button { dismiss() } label: { Text(Copy.serversCancel()) }.buttonStyle(CarrierButtonStyle()).keyboardShortcut(.cancelAction)
                 Button { save() } label: { Text(Copy.serversSave()) }
-                    .buttonStyle(PrimaryCapsuleButtonStyle()).keyboardShortcut(.defaultAction).disabled(address.trimmingCharacters(in: .whitespaces).isEmpty)
+                    .buttonStyle(CarrierButtonStyle(.primary)).keyboardShortcut(.defaultAction).disabled(address.trimmingCharacters(in: .whitespaces).isEmpty)
             }
         }
         .padding(.horizontal, Tokens.Space.s18).padding(.vertical, Tokens.Space.s12)

@@ -13,12 +13,8 @@ private struct CopyOnHover: ViewModifier {
     func body(content: Content) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s4) {
             content
-            Button(action: copy) {
-                Glyph(copied ? .check : .copy, size: 11)
-                    .foregroundStyle(copied ? Color.green : Color.secondary).frame(width: 20, height: 20)
-                    .background(Circle().fill(Color.primary.opacity(0.1))).contentShape(Circle())
-            }
-            .buttonStyle(.plain).help(Copy.settingsCopy()).accessibilityLabel(Copy.settingsCopy())
+            IconButton(icon: copied ? .check : .copy, name: Copy.settingsCopy(), size: .mini, action: copy)
+                .foregroundStyle(copied ? Color.green : Color.secondary)
             .opacity(hovered || copied ? 1 : 0).allowsHitTesting(hovered || copied)
             .animation(.easeOut(duration: 0.15), value: hovered)
         }

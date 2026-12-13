@@ -17,6 +17,10 @@ struct PiecesGalleryFeedback: View {
                     SettingsTabCard { ForEach(0..<2, id: \.self) { SkeletonRow(variant: $0).padding(.horizontal, Tokens.Space.s14) } }.frame(width: 420)
                 }
             }
+            GalleryEntry("EmptyLine") {
+                GalleryState(.normal) { EmptyLine(sample(.detail)).frame(width: 320) }
+                GalleryState(.loading) { EmptyLine(sample(.title), loading: true).frame(width: 320) }
+            }
             GalleryEntry("EmptyStateView", "EmptyStateSize") {
                 GalleryState(.empty) { EmptyStateView(icon: .archive, title: sample(.title), line: sample(.detail)).frame(width: 320, height: 210) }
                 GalleryState(.withDetail) { EmptyStateView(icon: .lock, title: sample(.title), line: sample(.detail), action: (sample(.action), {}), other: (sample(.cancel), {})).frame(width: 320, height: 250) }

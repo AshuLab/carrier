@@ -16,7 +16,7 @@ struct ServerReadNotice<Value: Equatable & Sendable>: View {
                     ProblemLine(text: note)
                     if read.hostIsDown {
                         Button(Copy.serverStart()) { SessionsHostStarter.shared.startThisMac { _ in retry() } }
-                            .buttonStyle(SecondaryCapsuleButtonStyle())
+                            .buttonStyle(CarrierButtonStyle())
                     }
                 }
             }

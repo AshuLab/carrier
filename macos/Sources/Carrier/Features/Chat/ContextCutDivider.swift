@@ -33,7 +33,8 @@ struct ContextCutDivider: View {
         VStack(spacing: Tokens.Space.s8) {
             HStack(spacing: Tokens.Space.s12) {
                 line(grows: .trailing)
-                capsule.modifier(CutEntrance.Capsule(arrives: arrives))
+                // its words are read before the lines on its sides grow
+                capsule.modifier(CutEntrance.Capsule(arrives: arrives)).layoutPriority(1)
                 line(grows: .leading)
             }
             if let detail { quiet(detail) }

@@ -18,10 +18,10 @@ struct QueuedMessageCard: View {
             detail: messagePreview(text), detailLines: 2, onTap: edit
         ) {
             if interrupts == false {
-                Button(Copy.chatQueuedSendNow(), action: sendNow).buttonStyle(NoticeActionStyle()).help(Copy.chatQueuedSendNowHelp())
+                Button(Copy.chatQueuedSendNow(), action: sendNow).buttonStyle(CarrierButtonStyle(.tinted)).help(Copy.chatQueuedSendNowHelp())
             }
             Button(action: cancel) { Glyph(.close, size: 10) }
-                .buttonStyle(NoticeActionStyle(quiet: true)).help(Copy.chatQueuedCancel()).accessibilityLabel(Copy.chatQueuedCancel())
+                .buttonStyle(CarrierButtonStyle(.ghost, tint: .primary)).help(Copy.chatQueuedCancel()).accessibilityLabel(Copy.chatQueuedCancel())
         }
         .help(Copy.chatQueuedEditHelp())
     }
@@ -61,7 +61,7 @@ struct ArchivedSessionNotice: View {
     var body: some View {
         // two lines at most: with no limit this detail made the whole window lay out taller than it is, the notice below its edge
         NoticeCard(symbol: .archive, tint: .gray, title: archivedSessionNotice().title, detail: archivedSessionNotice().detail, detailLines: 2) {
-            Button(Copy.sessionResume(), action: resume).buttonStyle(NoticeActionStyle())
+            Button(Copy.sessionResume(), action: resume).buttonStyle(CarrierButtonStyle(.tinted))
         }
     }
 }

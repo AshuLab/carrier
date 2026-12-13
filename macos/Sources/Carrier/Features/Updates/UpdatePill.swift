@@ -24,10 +24,8 @@ struct UpdatePill: View {
                         // the words that leave roll out of the pill, not over the row
                         ZStack { label }.clipped()
                     }
-                    .padding(.horizontal, Tokens.Space.s12).frame(height: ToolbarPillButton.height)
-                    .contentShape(Capsule())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.carrier(.ghost, size: .regular, tint: .primary))
                 .glassSurface(in: .capsule)
                 .overlay {
                     // mounted only while it shows: at opacity 0 its timeline still ran at the display's rate, for as long as an update waited

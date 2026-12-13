@@ -18,14 +18,14 @@ struct PiecesGalleryCards: View {
                 GalleryState(.inline) { NoticeCard(symbol: .exclamation, tint: .gray, title: sample(.title), detail: sample(.detail), inline: true) {}.frame(width: wide) }
                 GalleryState(.withActions) {
                     NoticeCard(symbol: .exclamation, tint: .orange, title: sample(.title), detail: sample(.detail)) {
-                        Button(sample(.cancel)) {}.buttonStyle(NoticeActionStyle(quiet: true))
-                        Button(sample(.action)) {}.buttonStyle(NoticeActionStyle())
+                        Button(sample(.cancel)) {}.buttonStyle(CarrierButtonStyle(.ghost, tint: .primary))
+                        Button(sample(.action)) {}.buttonStyle(CarrierButtonStyle(.tinted))
                     }
                     .frame(width: wide)
                 }
                 GalleryState(.disabled) {
                     NoticeCard(symbol: .exclamation, tint: .orange, title: sample(.title)) {
-                        Button(sample(.action)) {}.buttonStyle(NoticeActionStyle()).disabled(true)
+                        Button(sample(.action)) {}.buttonStyle(CarrierButtonStyle(.tinted)).disabled(true)
                     }
                     .frame(width: wide)
                 }
@@ -72,10 +72,10 @@ struct PiecesGalleryCards: View {
                     .frame(width: 420)
                 }
                 GalleryState(.withActions) {
-                    SettingsGroup(title: sample(.group), accessory: { Button(sample(.cancel)) {}.buttonStyle(SecondaryCapsuleButtonStyle()) }) {
+                    SettingsGroup(title: sample(.group), accessory: { Button(sample(.cancel)) {}.buttonStyle(CarrierButtonStyle()) }) {
                         SettingsTabRow(title: sample(.row), detail: sample(.rowDetail), first: true) { EmptyView() }
                     }
-                    .below { Button(sample(.action)) {}.buttonStyle(SecondaryCapsuleButtonStyle()) }
+                    .below { Button(sample(.action)) {}.buttonStyle(CarrierButtonStyle()) }
                     .frame(width: 420)
                 }
             }

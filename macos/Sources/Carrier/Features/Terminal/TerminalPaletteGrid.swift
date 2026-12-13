@@ -51,10 +51,7 @@ private struct PaletteSwatchPopover: View {
             HStack(spacing: Tokens.Space.s4) {
                 Text(name).scaledFont(12, weight: .medium)
                 if TerminalRestore.isModified(stored: stored, default: nil) {
-                    Button { stored = nil } label: {
-                        Glyph(.rotate, size: 12, bold: true).foregroundStyle(pieceTheme.accentInk(scheme)).frame(width: 22, height: 22).contentShape(Circle())
-                    }
-                    .buttonStyle(.plain).accessibilityLabel(Copy.pieceRestoreRow(title: name))
+                    RestoreButton(title: name) { stored = nil }
                 }
             }
             TerminalColorDiscs(stored: $stored, theme: theme).accessibilityElement(children: .contain).accessibilityLabel(name)

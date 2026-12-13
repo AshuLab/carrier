@@ -133,13 +133,11 @@ struct SettingsRoot: View {
                 .navigationSubtitle(title?.subtitle ?? navigator.page.detail())
                 .toolbar {
                     ToolbarItem(placement: .navigation) {
-                        HeaderNavigation {
-                            SeparatedButtons {
-                                IconButton(icon: .chevronLeft, name: Copy.settingsBack(), enabled: navigator.history.canGoBack, large: true, action: navigator.back)
-                                    .keyboardShortcut("[", modifiers: .command)
-                                IconButton(icon: .chevronRight, name: Copy.settingsForward(), enabled: navigator.history.canGoForward, large: true, action: navigator.forward)
-                                    .keyboardShortcut("]", modifiers: .command)
-                            }
+                        CarrierButtonGroup {
+                            IconButton(icon: .chevronLeft, name: Copy.settingsBack(), enabled: navigator.history.canGoBack, size: .large, action: navigator.back)
+                                .keyboardShortcut("[", modifiers: .command)
+                            IconButton(icon: .chevronRight, name: Copy.settingsForward(), enabled: navigator.history.canGoForward, size: .large, action: navigator.forward)
+                                .keyboardShortcut("]", modifiers: .command)
                         }
                     }
                     .sharedBackgroundVisibility(.hidden)
@@ -162,7 +160,7 @@ struct SettingsRoot: View {
                     // the save of a screen that edits something (an account): on its own glass pill, as the window's other actions
                     if let saveTitle = saver.title {
                         ToolbarItem(placement: .primaryAction) {
-                            AccentGlassPillButton(title: saveTitle, icon: saver.icon) { saver.run?() }.disabled(saver.enabled == false)
+                            Button { saver.run?() } label: { buttonWords(saveTitle, icon: saver.icon, size: 11) }.buttonStyle(.carrier(.glass, size: .regular)).disabled(saver.enabled == false)
                         }
                         .sharedBackgroundVisibility(.hidden)
                     }

@@ -31,7 +31,7 @@ struct RolesStatusCard: View {
                 }
                 if let fix = readiness.problems.first {
                     Button { open(fix.role) } label: { Text(Copy.rolesOpenRole(role: fix.title)) }
-                        .buttonStyle(SecondaryCapsuleButtonStyle()).padding(.top, Tokens.Space.s4)
+                        .buttonStyle(CarrierButtonStyle()).padding(.top, Tokens.Space.s4)
                 }
             }
             Spacer(minLength: 8)
@@ -267,7 +267,7 @@ struct RoleFlowStrip: View {
                 } else {
                     // a role that is off says so in words, not only in a lighter button
                     Button { open(row.slot) } label: { Text(row.off ? Copy.rolesRoleOff(role: row.title()) : row.title()) }
-                        .buttonStyle(SecondaryCapsuleButtonStyle())
+                        .buttonStyle(CarrierButtonStyle())
                 }
             }
         }

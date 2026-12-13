@@ -7,7 +7,7 @@ import SwiftUI
 struct ComponentButtonVariants: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Tokens.Space.s22) {
-            ForEach(CarrierButtonStyle.Variant.allCases, id: \.self) { variant in
+            ForEach(CarrierButtonStyle.Variant.allCases.filter { $0 != .bare }, id: \.self) { variant in
                 VStack(alignment: .leading, spacing: Tokens.Space.s8) {
                     Text(".\(variant)").scaledFont(13, weight: .semibold, design: .monospaced)
                     FlowLayout(spacing: Tokens.Space.s20) {

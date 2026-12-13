@@ -36,7 +36,7 @@ struct QuestionCardView: View {
             tag: question.header
         ) {
             if card.questions.count > 1 { progress.padding(.trailing, Tokens.Space.s4) }
-            Button(Copy.chatQuestionSkip()) { answer(card.approvalId, declineId, nil) }.buttonStyle(HoverTextButtonStyle(tint: nil, danger: true))
+            Button(Copy.chatQuestionSkip()) { answer(card.approvalId, declineId, nil) }.buttonStyle(CarrierButtonStyle(.ghost, danger: true))
                 .keyboardShortcut(.escape, modifiers: .option).help(Copy.chatQuestionSkipHelp())
         } below: {
             VStack(alignment: .leading, spacing: Tokens.Space.none) {
@@ -66,10 +66,10 @@ struct QuestionCardView: View {
                 if step > 0 || needsButton {
                     HStack(spacing: Tokens.Space.s4) {
                         Spacer(minLength: 0)
-                        if step > 0 { Button { go(step - 1) } label: { Label(Copy.chatQuestionBack(), icon: .chevronLeft) }.buttonStyle(HoverTextButtonStyle(tint: nil)) }
+                        if step > 0 { Button { go(step - 1) } label: { Label(Copy.chatQuestionBack(), icon: .chevronLeft) }.buttonStyle(CarrierButtonStyle(.ghost)) }
                         if needsButton {
                             // ⌘↩ and not a plain Return: the message box under the card would lose its Return
-                            Button(last ? Copy.chatSend() : Copy.chatNext()) { next() }.buttonStyle(HoverTextButtonStyle(tint: theme.accent)).disabled(complete == false)
+                            Button(last ? Copy.chatSend() : Copy.chatNext()) { next() }.buttonStyle(CarrierButtonStyle(.ghost, tint: theme.accent)).disabled(complete == false)
                                 .keyboardShortcut(.return, modifiers: .command).help(last ? Copy.chatQuestionSendHelp() : Copy.chatQuestionNextHelp())
                         }
                     }

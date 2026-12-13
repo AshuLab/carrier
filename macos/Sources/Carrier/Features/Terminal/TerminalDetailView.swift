@@ -54,13 +54,13 @@ struct TerminalDetailView: View {
                 // the header rests on the window here and the terminal's card is below it: the header's own 8 pt more, so the buttons have as much room under them (to the card) as over them (to the window's top)
                 .padding(.top, HeaderMetrics.edge)
                 .windowHeaderTrailing {
-                    AccentGlassPillButton(title: Copy.terminalNewButton(), icon: .plus, action: newTerminal)
+                    Button(action: newTerminal) { buttonWords(Copy.terminalNewButton(), icon: .plus, size: 11) }.buttonStyle(.carrier(.glass, size: .regular))
                         .help(Copy.terminalNewHelp())
                 }
             } else {
                 EmptyStateView(
                     state: .noTerminals,
-                    action: (Copy.terminalNewSession(), newTerminal),
+                    action: (Copy.terminalNewButton(), newTerminal),
                     actionIcon: .plus,
                     actionStyle: .glass
                 )

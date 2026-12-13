@@ -90,7 +90,7 @@ struct CleanupGroup: View {
                 HStack {
                     Spacer()
                     Button { Task { await cleanup.runTest() } } label: { Text(Copy.cleanupGroupCleanSample()) }
-                        .buttonStyle(SecondaryCapsuleButtonStyle()).disabled(cleanup.test == .running)
+                        .buttonStyle(CarrierButtonStyle()).disabled(cleanup.test == .running)
                     Spacer()
                 }
                 testOutput

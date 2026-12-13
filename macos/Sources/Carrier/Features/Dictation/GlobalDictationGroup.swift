@@ -32,7 +32,7 @@ struct GlobalDictationGroup: View {
                 // the permission itself is on the Permissions page; here only what its being off costs
                 if accessibility.trusted == false {
                     SettingsTabRow(title: Copy.dictationItemAccessibility(), detail: "", problem: Copy.dictationNoteNoAccessibility()) {
-                        Button(action: openPermissions) { Text(Copy.permissionsOpen()) }.buttonStyle(SecondaryCapsuleButtonStyle())
+                        Button(action: openPermissions) { Text(Copy.permissionsOpen()) }.buttonStyle(CarrierButtonStyle())
                     }
                 }
                 ShortcutRecorderRow(
@@ -243,14 +243,14 @@ struct ShortcutRecorderRow: View {
                     .overlay { if recording { RoundedRectangle(cornerRadius: Tokens.Radius.control, style: .continuous).strokeBorder(.tint, lineWidth: 1.5) } }
                     .accessibilityLabel(name).accessibilityValue(recording ? Copy.dictationShortcutListening() : shown)
                 Button { recording ? stop() : start() } label: { Text(recording ? Copy.dictationShortcutCancel() : Copy.dictationShortcutRecord()) }
-                    .buttonStyle(SecondaryCapsuleButtonStyle())
+                    .buttonStyle(CarrierButtonStyle())
                 if emptyText != nil, current() != nil, recording == false {
                     Button {
                         refusal = nil
                         save(nil)
                         AccessibilityNotification.Announcement(Copy.dictationShortcutCleared(name: name)).post()
                     } label: { Label(Copy.dictationShortcutClear(), icon: .close) }
-                        .buttonStyle(SecondaryCapsuleButtonStyle()).accessibilityLabel(Copy.dictationShortcutClearThe(name: name.lowercased(with: .current)))
+                        .buttonStyle(CarrierButtonStyle()).accessibilityLabel(Copy.dictationShortcutClearThe(name: name.lowercased(with: .current)))
                 }
             }
         }

@@ -27,7 +27,7 @@ struct HistoryGroup: View {
             }
             SettingsTabRow(id: "audio-on-disk", title: Copy.dictationAudioOnDiskTitle(), detail: formatAudioOnDisk(bytes: dictation.records.audioBytes, files: dictation.records.audioIDs.count)) {
                 Button(role: .destructive) { confirmingDelete = true } label: { Text(Copy.dictationDeleteAllAudio()) }
-                    .buttonStyle(SecondaryCapsuleButtonStyle()).disabled(dictation.records.audioIDs.isEmpty)
+                    .buttonStyle(CarrierButtonStyle()).disabled(dictation.records.audioIDs.isEmpty)
             }
         }
         .onChange(of: days) { Task { await dictation.records.deleteOldAudio() } }
@@ -100,7 +100,7 @@ struct HistoryList: View {
                 Text(Copy.dictationShownOf(matched: shown.matched, total: records.entries.count)).scaledFont(11).foregroundStyle(.secondary).frame(maxWidth: .infinity)
                 if shown.matched > limit {
                     Button(Copy.dictationShowMore(count: min(dictationHistoryPage, shown.matched - limit))) { limit += dictationHistoryPage }
-                        .buttonStyle(SecondaryCapsuleButtonStyle()).frame(maxWidth: .infinity)
+                        .buttonStyle(CarrierButtonStyle()).frame(maxWidth: .infinity)
                 }
             }
         }

@@ -100,7 +100,7 @@ struct SessionsHomeView: View {
             searchItem
             filterItem
         }
-        AccentGlassPillButton(title: Copy.sessionsNew(), icon: .plus, action: newSession)
+        Button(action: newSession) { buttonWords(Copy.sessionsNew(), icon: .plus, size: 11) }.buttonStyle(.carrier(.glass, size: .regular))
             .help(Copy.sessionsNew())
     }
 
@@ -253,17 +253,17 @@ struct SessionHomeRow: View {
 
     private var actionButtons: some View {
         HStack(spacing: Tokens.Space.s4) {
-            RowIconButton(symbol: pinned ? .pinOff : .pin, title: pinned ? Copy.sessionUnpin() : Copy.sessionPin(), selected: pinned) {
+            IconButton(icon: pinned ? .pinOff : .pin, name: pinned ? Copy.sessionUnpin() : Copy.sessionPin(), pressed: pinned, filled: true) {
                 let ids = pinnedKeys(pinnedStored)
                 pinnedStored = storedPins(pinned ? ids.subtracting([row.key]) : ids.union([row.key]))
             }
             if row.archived {
-                RowIconButton(symbol: .undo, title: Copy.sessionRestore()) { Task { if let refusal = await actions.restore(row.key) { tell(refusal) } } }
+                IconButton(icon: .undo, name: Copy.sessionRestore(), filled: true) { Task { if let refusal = await actions.restore(row.key) { tell(refusal) } } }
             } else {
                 if row.snoozedUntil != nil {
-                    RowIconButton(symbol: .undo, title: Copy.sessionUnsnooze()) { snoozes?.wake(row.key) }
+                    IconButton(icon: .undo, name: Copy.sessionUnsnooze(), filled: true) { snoozes?.wake(row.key) }
                 } else {
-                    RowIconButton(symbol: .clock, title: Copy.sessionSnooze(), why: snoozeBlock(row)) { snoozing = true }
+                    IconButton(icon: .clock, name: Copy.sessionSnooze(), enabled: snoozeBlock(row) == nil, why: snoozeBlock(row), filled: true) { snoozing = true }
                         .popover(isPresented: $snoozing, arrowEdge: .bottom) {
                             SnoozeMenu { date in
                                 snoozing = false
@@ -271,7 +271,7 @@ struct SessionHomeRow: View {
                             }
                         }
                 }
-                RowIconButton(symbol: .archive, title: Copy.sessionArchive(), why: archiveBlock(row)) { Task { if let refusal = await archiveAsking(row, actions) { tell(refusal) } } }
+                IconButton(icon: .archive, name: Copy.sessionArchive(), enabled: archiveBlock(row) == nil, why: archiveBlock(row), filled: true) { Task { if let refusal = await archiveAsking(row, actions) { tell(refusal) } } }
             }
         }
     }

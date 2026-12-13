@@ -10,7 +10,7 @@ struct ShareCopyButton: View {
 
     var body: some View {
         Button { copy() } label: { Text(copied ? Copy.serverShareCopied() : Copy.serverShareCopy()) }
-            .buttonStyle(SecondaryCapsuleButtonStyle())
+            .buttonStyle(CarrierButtonStyle())
     }
 
     private func copy() {
@@ -49,7 +49,7 @@ struct InfoTip: View {
         Button { open.toggle() } label: {
             Glyph(.info, size: 16).foregroundStyle(open ? theme.accent : .secondary).frame(width: 24, height: 24).contentShape(Rectangle())
         }
-        .buttonStyle(HoverFillButtonStyle(open: open))
+        .buttonStyle(CarrierButtonStyle(.bare, selected: open))
         .accessibilityLabel(text)
         .popover(isPresented: $open, arrowEdge: .bottom) {
             Text(text).scaledFont(12).fixedSize(horizontal: false, vertical: true).frame(width: 280, alignment: .leading).padding(Tokens.Space.s12)

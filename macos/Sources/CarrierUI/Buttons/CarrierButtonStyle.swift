@@ -1,11 +1,11 @@
 import CarrierCore
 import SwiftUI
 
-/// The one face of a button with words or an icon, in a variant and a size: a capsule or a rounded rectangle (`corners`; unsaid, a capsule, and rounded
-/// for a ghost button of an icon alone, as the actions of a row are). A `link` takes the hand cursor. Its role is the system's (`Button(role: .destructive)` turns it red),
-/// and so are being disabled and its keyboard shortcut. `iconOnly` makes it a circle as wide as it is tall (give it an accessibility label);
-/// `loading` puts a spinner over the label, which keeps its width, and takes no clicks. `selected` is for a button whose thing is open or on.
-/// A `Label` puts its icon before the words, or after them with `trailingIcon`.
+/// The one face of a button, in a variant and a size: a capsule or a rounded rectangle (`corners`; unsaid, a capsule, and rounded for a ghost button of
+/// an icon alone and for a `bare` one). Its role is the system's (`Button(role: .destructive)` turns it red), and so are being disabled and its keyboard
+/// shortcut. `iconOnly` makes it as wide as it is tall at least (give it an accessibility label); `loading` puts a spinner over the label, which keeps
+/// its width, and takes no clicks. `selected` is for a button whose thing is open or on. A `Label` puts its icon before the words, or after them with
+/// `trailingIcon`. A `link` takes the hand cursor.
 public struct CarrierButtonStyle: ButtonStyle {
     public enum Variant: CaseIterable {
         /// The one main action of a form or a row, filled with the accent.
@@ -18,6 +18,10 @@ public struct CarrierButtonStyle: ButtonStyle {
         case glass
         /// Words in the accent, underlined under the pointer.
         case link
+        /// An action of a `NoticeCard`, in the card's own colour.
+        case tinted
+        /// A label that draws itself (a row, an icon in its own frame): the style only gives it the fill under the pointer.
+        case bare
     }
 
     public enum Corners: CaseIterable { case capsule, rounded }
@@ -36,7 +40,7 @@ public struct CarrierButtonStyle: ButtonStyle {
             }
         }
 
-        /// The size of an icon in a button of this size.
+        /// The size of an icon beside words in a button of this size.
         public var glyph: CGFloat {
             switch self {
             case .small, .regular: 12
@@ -87,8 +91,15 @@ public struct CarrierButtonStyle: ButtonStyle {
     let selected: Bool
     let trailingIcon: Bool
     let corners: Corners?
+    /// The words' own colour, for a ghost button.
+    let tint: Color?
+    /// A ghost button that turns red under the pointer, as a choice that does not allow does.
+    let danger: Bool
 
-    public init(_ variant: Variant = .secondary, size: Size = .small, iconOnly: Bool = false, loading: Bool = false, selected: Bool = false, trailingIcon: Bool = false, corners: Corners? = nil) {
+    public init(
+        _ variant: Variant = .secondary, size: Size = .small, iconOnly: Bool = false, loading: Bool = false, selected: Bool = false,
+        trailingIcon: Bool = false, corners: Corners? = nil, tint: Color? = nil, danger: Bool = false
+    ) {
         self.variant = variant
         self.size = size
         self.iconOnly = iconOnly
@@ -96,6 +107,8 @@ public struct CarrierButtonStyle: ButtonStyle {
         self.selected = selected
         self.trailingIcon = trailingIcon
         self.corners = corners
+        self.tint = tint
+        self.danger = danger
     }
 
     public func makeBody(configuration: Configuration) -> some View { Face(style: self, configuration: configuration) }
@@ -106,26 +119,38 @@ public struct CarrierButtonStyle: ButtonStyle {
         @Environment(\.isEnabled) private var enabled
         @Environment(\.pieceTheme) private var theme
         @Environment(\.carrierGroup) private var group
+        @Environment(\.noticeTint) private var notice
+        @Environment(\.colorScheme) private var scheme
         @State private var hovered = false
 
         private var destructive: Bool { configuration.role == .destructive }
         private var pressed: Bool { configuration.isPressed }
         private var over: Bool { hovered && enabled }
         private var grouped: Bool { group != nil }
+        private var warns: Bool { style.danger && over }
         /// In a group the button leaves room inside the group's edge.
         private var height: CGFloat { grouped ? style.size.height - Tokens.Space.s6 : style.size.height }
 
-        /// A capsule is a rounded rectangle whose radius is half its height. Inside a group the corner follows the group's, 3 pt in.
+        /// A capsule is a rounded rectangle whose radius is its height (SwiftUI clamps it to half). Inside a group the corner follows the group's, 3 pt in.
         private var shape: RoundedRectangle {
-            let corners = style.corners ?? group ?? (style.variant == .ghost && style.iconOnly ? .rounded : .capsule)
-            let radius = corners == .capsule ? height / 2 : style.size.radius - (grouped ? Tokens.Space.s3 : Tokens.Space.none)
-            return RoundedRectangle(cornerRadius: radius)
+            let rounds = style.variant == .bare || (style.variant == .ghost && style.iconOnly)
+            let corners = style.corners ?? group ?? (rounds ? .rounded : .capsule)
+            return RoundedRectangle(cornerRadius: corners == .capsule ? height : style.size.radius - (grouped ? Tokens.Space.s3 : Tokens.Space.none))
+        }
+
+        private var dimmed: Double {
+            if enabled { return 1 }
+            return switch style.variant {
+            // its grey fill already says it is off
+            case .primary: 1
+            case .bare: 0.35
+            default: 0.5
+            }
         }
 
         var body: some View {
             sized
-                .opacity(enabled ? 1 : 0.5)
-                .contentShape(shape)
+                .opacity(dimmed)
                 .pointerStyle(style.variant == .link && enabled ? .link : nil)
                 .allowsHitTesting(style.loading == false)
                 .onPointerOver { hovered = $0 }
@@ -145,12 +170,15 @@ public struct CarrierButtonStyle: ButtonStyle {
         }
 
         @ViewBuilder private var sized: some View {
-            if style.variant == .link {
-                words
-            } else {
+            switch style.variant {
+            // the label keeps its own type, colour, room and hit shape
+            case .bare: configuration.label.background(shape.fill(fill))
+            case .link: words
+            default:
                 let framed = words
                     .padding(.horizontal, style.iconOnly ? Tokens.Space.none : style.size.side)
                     .frame(minWidth: height, minHeight: height)
+                    .contentShape(shape)
                 if style.variant == .glass {
                     let glass = destructive ? Color.red.mix(with: .black, by: 0.15).opacity(0.9) : theme.accentGlass
                     framed.glassSurface(.regular.tint(glass).interactive(enabled), flat: glass, in: shape)
@@ -163,26 +191,39 @@ public struct CarrierButtonStyle: ButtonStyle {
         private var ink: Color {
             if style.selected { return theme.accent }
             return switch style.variant {
-            case .primary, .glass: .white
+            case .primary: enabled ? .white : .secondary
+            case .glass: .white
             case .secondary: destructive ? .red : .primary
-            case .ghost: destructive ? .red : over || grouped ? .primary : .secondary
+            case .ghost: destructive || warns ? .red : style.tint ?? (over || grouped ? .primary : .secondary)
             case .link: destructive ? .red : theme.accent
+            case .tinted: notice.mix(with: scheme == .dark ? .white : .black, by: scheme == .dark ? 0.4 : 0.45)
+            case .bare: .primary
             }
         }
 
         private var fill: Color {
-            if style.selected { return theme.accent.opacity(pressed ? 0.3 : over ? 0.24 : 0.18) }
+            if style.selected, style.variant != .bare { return theme.accent.opacity(pressed ? 0.3 : over ? 0.24 : 0.18) }
             return switch style.variant {
             // the accent is a light pastel on the dark themes: darkened for the fill so the white words read over any theme
             case .primary:
-                (destructive ? Color.red.mix(with: .black, by: 0.15) : theme.accent.mix(with: .black, by: 0.4))
-                    .mix(with: .white, by: pressed ? 0 : over ? 0.08 : 0).opacity(pressed ? 0.8 : 1)
+                enabled
+                    ? (destructive ? Color.red.mix(with: .black, by: 0.15) : theme.accent.mix(with: .black, by: 0.4))
+                        .mix(with: .white, by: pressed ? 0 : over ? 0.08 : 0).opacity(pressed ? 0.8 : 1)
+                    : Color.secondary.opacity(0.18)
             case .secondary: Color.primary.opacity(pressed ? 0.2 : over ? 0.15 : 0.09)
-            case .ghost: (destructive ? Color.red : Color.primary).opacity(pressed ? 0.16 : over ? 0.1 : 0)
+            case .ghost: (destructive || warns ? Color.red : Color.primary).opacity(pressed ? 0.16 : over ? 0.1 : 0)
+            case .tinted: notice.opacity(pressed ? 0.46 : over ? 0.38 : 0.24)
+            // a bare button's `selected` is a neutral fill: what it opened is beside it
+            case .bare: Color.primary.opacity(enabled ? (pressed ? 0.2 : style.selected ? (over ? 0.2 : 0.15) : over ? 0.1 : 0) : 0)
             case .glass, .link: .clear
             }
         }
     }
+}
+
+/// The words of a button with the icon it may have.
+@MainActor @ViewBuilder public func buttonWords(_ title: String, icon: AppIcon?, size: CGFloat = 12) -> some View {
+    if let icon { Label(title, icon: icon, size: size) } else { Text(title) }
 }
 
 /// The icon before the words or after them, close to them. Its side of the button gets 2 pt less, since an icon carries air of its own.
@@ -210,8 +251,9 @@ extension EnvironmentValues {
 extension ButtonStyle where Self == CarrierButtonStyle {
     public static func carrier(
         _ variant: CarrierButtonStyle.Variant = .secondary, size: CarrierButtonStyle.Size = .small, iconOnly: Bool = false, loading: Bool = false,
-        selected: Bool = false, trailingIcon: Bool = false, corners: CarrierButtonStyle.Corners? = nil
+        selected: Bool = false, trailingIcon: Bool = false, corners: CarrierButtonStyle.Corners? = nil, tint: Color? = nil, danger: Bool = false
     ) -> Self {
-        CarrierButtonStyle(variant, size: size, iconOnly: iconOnly, loading: loading, selected: selected, trailingIcon: trailingIcon, corners: corners)
+        CarrierButtonStyle(
+            variant, size: size, iconOnly: iconOnly, loading: loading, selected: selected, trailingIcon: trailingIcon, corners: corners, tint: tint, danger: danger)
     }
 }

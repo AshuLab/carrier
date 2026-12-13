@@ -191,8 +191,7 @@ struct NewSessionView: View {
                     .textFieldStyle(.plain).autocorrectionDisabled().fixedSize()
                     .foregroundStyle(nameColor).accessibilityLabel(Copy.newSessionWorktreeName())
             }
-            Button { Task { await model.rollName() } } label: { Glyph(.refresh, size: 13) }
-                .buttonStyle(.plain).foregroundStyle(.secondary).help(Copy.newSessionPickAnother()).accessibilityLabel(Copy.newSessionSuggestAnother())
+            IconButton(icon: .refresh, name: Copy.newSessionSuggestAnother()) { Task { await model.rollName() } }.foregroundStyle(.secondary)
         }
         .font(.callout.monospaced())
         .padding(.horizontal, Tokens.Space.s10).frame(height: controlHeight)
@@ -263,7 +262,7 @@ struct UncommittedNotice: View {
 
     var body: some View {
         NoticeCard(symbol: .exclamation, tint: .orange, title: title, detail: detail) {
-            if offersWorktree { Button(Copy.newSessionUseWorktree(), action: useWorktree).buttonStyle(NoticeActionStyle()) }
+            if offersWorktree { Button(Copy.newSessionUseWorktree(), action: useWorktree).buttonStyle(CarrierButtonStyle(.tinted)) }
         }
     }
 }

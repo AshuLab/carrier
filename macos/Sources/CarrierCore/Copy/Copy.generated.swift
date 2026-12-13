@@ -152,10 +152,6 @@ public enum Copy {
         String(localized: "explorerFilterClear", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func explorerFilterNoMatch(query: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "explorerFilterNoMatch \(query)", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func explorerFilterPrompt(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "explorerFilterPrompt", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -7361,10 +7357,6 @@ public enum Copy {
 
     public static func terminalNewSessionHelp(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "terminalNewSessionHelp", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func terminalNewSession(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "terminalNewSession", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func terminalSearch(bundle: Bundle? = nil, locale: Locale = .current) -> String {

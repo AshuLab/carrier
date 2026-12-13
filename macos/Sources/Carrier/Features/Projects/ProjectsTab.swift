@@ -231,7 +231,7 @@ struct ProjectsTabView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             if clone.state == .failed {
                 Button(Copy.projectsDismiss()) { Task { await model(of: section)?.dismissClone(clone.repo) } }
-                    .buttonStyle(SecondaryCapsuleButtonStyle())
+                    .buttonStyle(CarrierButtonStyle())
                     .accessibilityLabel(Copy.projectsDismissClone(repo: clone.repo))
             }
         }
@@ -296,7 +296,7 @@ struct ProjectsTabView: View {
                     .help(host.projectsPath)
                 if section.isLocal {
                     Button(Copy.projectsChange()) { changeProjectsFolder(of: host) }
-                        .buttonStyle(SecondaryCapsuleButtonStyle())
+                        .buttonStyle(CarrierButtonStyle())
                         .help(Copy.projectsChangeHelp())
                 }
                 Spacer(minLength: 0)

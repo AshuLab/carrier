@@ -112,7 +112,7 @@ struct AccountEditor: View {
                 SettingsGroup(title: "") {
                     SettingsTabRow(title: Copy.providersRemoveTitle(), detail: Copy.providersRemoveDetail(account: account.name), first: true) {
                         Button(role: .destructive) { confirmingRemove = true } label: { Text(Copy.providersRemoveButton()) }
-                            .buttonStyle(SecondaryCapsuleButtonStyle())
+                            .buttonStyle(CarrierButtonStyle())
                     }
                 }
             }
@@ -190,7 +190,7 @@ struct AccountEditor: View {
             } else {
                 Circle().strokeBorder(Color.secondary, lineWidth: 1.5).frame(width: 18, height: 18)
             }
-            Button(Copy.providersChange()) { picking = kind }.buttonStyle(SecondaryCapsuleButtonStyle())
+            Button(Copy.providersChange()) { picking = kind }.buttonStyle(CarrierButtonStyle())
                 .accessibilityLabel(kind == .icon ? Copy.providersChangeIcon() : Copy.providersChangeColor())
                 .accessibilityValue(kind == .icon ? iconName(draft.icon) : draft.color?.title() ?? Copy.providersColorName(which: .none))
                 .popover(isPresented: Binding(get: { picking == kind }, set: { if $0 == false { picking = nil } }), arrowEdge: .bottom) {

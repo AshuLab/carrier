@@ -32,13 +32,7 @@ struct TranscriptRows: View {
 /// What a session or the tab shows while its events have not arrived: a spinner and one word, in the place of the rows.
 struct LoadingRow: View {
     var body: some View {
-        HStack(spacing: Tokens.Space.s8) {
-            ProgressView().controlSize(.small)
-            Text(Copy.chatLoading()).foregroundStyle(.secondary)
-        }
-        .scaledFont(12)
-        .frame(maxWidth: .infinity, minHeight: 64)
-        .accessibilityElement(children: .combine)
+        EmptyLine(Copy.chatLoading(), loading: true).frame(minHeight: 64)
     }
 }
 

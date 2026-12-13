@@ -45,9 +45,9 @@ public struct BannerView: View {
                         copied = false
                     }
                 } label: { Label(copied ? Copy.pieceCopied() : Copy.pieceCopyDetails(), icon: copied ? .check : .copy) }
-                    .buttonStyle(NoticeActionStyle(quiet: true))
+                    .buttonStyle(CarrierButtonStyle(.ghost, tint: .primary))
             }
-            if let retry { Button(action: retry) { Label(Copy.pieceTryAgain(), icon: .refresh) }.buttonStyle(NoticeActionStyle()) }
+            if let retry { Button(action: retry) { Label(Copy.pieceTryAgain(), icon: .refresh) }.buttonStyle(CarrierButtonStyle(.tinted)) }
         }
     }
 }

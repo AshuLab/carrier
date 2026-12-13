@@ -17,7 +17,7 @@ Its pages are in `Carrier/Features/Components/`; a new component is a case of `C
 
 `Feedback/EmptyStateView.swift`.
 Every "nothing here" and its loading state: a page, a panel, a card, a popover, a sidebar.
-Not for a button that works, rows that are on their way (`SkeletonRow`) or one line in a menu that says nothing matches.
+Not for a button that works or rows that are on their way (`SkeletonRow`).
 
 ```swift
 EmptyStateView(icon: .folder, title: title, line: line, action: (words, run), size: .compact)
@@ -51,13 +51,23 @@ Modifiers, put before any other:
 
 The ready-made states of the app (`EmptyState`, `.noResults(query:clear:)`) are in `Carrier/Features/Sessions/EmptyStateViews.swift`.
 
+### EmptyLine
+
+The same state for a list inside something else, where a tile and a title would be too much: no results in a popover, a picker or a card, and a short load.
+One quiet 12 pt line, centred (or `alignment: .leading` in a card of rows), with a spinner when `loading`.
+
+```swift
+EmptyLine(words)
+EmptyLine(words, loading: true, alignment: .leading)
+```
+
 ## CarrierButtonStyle
 
 `Buttons/CarrierButtonStyle.swift`.
 The face of a button with words or an icon: a capsule or a rounded rectangle.
 Not for a row, a tile or a swatch that happens to be a button.
 
-Status: only the empty states use it; elsewhere the older button styles and pieces are still in place.
+Every button of the app wears it, except the ones listed under [Buttons with a face of their own](#buttons-with-a-face-of-their-own).
 
 ```swift
 Button("Save") {}.buttonStyle(.carrier(.primary, size: .small))
@@ -70,6 +80,8 @@ Button("Save") {}.buttonStyle(.carrier(.primary, size: .small))
 | `.ghost` | Nothing until the pointer is over it: beside a message, in a header |
 | `.glass` | The main action of a header or an empty state |
 | `.link` | Words in the accent, underlined, with the hand cursor under the pointer |
+| `.tinted` | An action of a `NoticeCard`, in the card's colour |
+| `.bare` | A label that draws itself (a row, an icon in its frame): only the fill under the pointer |
 
 | Size | Height | Text | Icon (`size.glyph`) |
 |---|---|---|---|
@@ -84,12 +96,16 @@ Button("Save") {}.buttonStyle(.carrier(.primary, size: .small))
 | `trailingIcon` | A `Label`'s icon after the words instead of before them |
 | `selected` | What it opens is open: an accent fill |
 | `loading` | A spinner over the words, which keep their width; takes no clicks |
+| `tint` | The words' colour of a `.ghost` button |
+| `danger` | A `.ghost` button that turns red under the pointer |
 | `corners` | `.capsule` or `.rounded`; unsaid, a capsule, and rounded for a `.ghost` icon alone |
 
 A rounded corner is 6, 8, 10 and 10 pt from `.small` to `.toolbar`.
 
 Danger and off are the system's: `Button(role: .destructive)` and `.disabled`.
 A destructive `.glass` button is red glass.
+A `.bare` button's `selected` is a neutral fill, not the accent.
+`buttonWords(title, icon:)` is the label of a button whose icon may be absent.
 
 | Size | Side padding |
 |---|---|
@@ -100,6 +116,7 @@ A destructive `.glass` button is red glass.
 The side with a `Label`'s icon gets 2 pt less.
 
 An icon that is all a button has is drawn at `size.iconOnlyGlyph`: 14, 16, 17 and 17 from `.small` to `.toolbar`.
+`IconButton` is that button with a name.
 Several side by side with no capsule (a preview's header, a row under the pointer) are not a group: `.ghost` buttons with `iconOnly`, 4 pt apart.
 
 ## CarrierButtonGroup
@@ -108,7 +125,8 @@ Several side by side with no capsule (a preview's header, a row under the pointe
 Buttons that belong together, on one capsule with a hairline between each two: ‹ ›, Terminal and Files, a button and its menu.
 Not for buttons that only happen to be side by side.
 
-Status: no screen uses it yet; the header's groups are still built by hand.
+Used by the header's ‹ › and Terminal and Files, and by Settings' ‹ ›.
+The header's Subagents and Processes capsule is built by hand (`SessionHeaderCluster`): it has a glow and popovers of its own.
 
 ```swift
 CarrierButtonGroup {
@@ -125,3 +143,47 @@ Its buttons are `.ghost` of the group's size, 6 pt shorter than the group, unles
 | `size` | A `CarrierButtonStyle.Size`; `.toolbar` by default |
 | `surface` | `.glass` (header, default), `.fill` (page or card) or `.plain` (inside something that is already a capsule) |
 | `corners` | `.capsule` (default) or `.rounded`; its buttons follow, 3 pt inside |
+
+## IconButton
+
+`Buttons/IconButton.swift`.
+A button that is an icon, with its name (accessibility and tooltip), a shortcut and the reason it is off.
+
+| `size` | Look | Icon | For |
+|---|---|---|---|
+| `.mini` | 18 round, filled | 9 | Inside a chip or a line of text: take off, copy |
+| `.row` (default) | 24 square | 14 | A row, a field, a sidebar's header |
+| `.large` | 30 round | 16 | The window's header |
+| `.bar` | 28 tall, wide | 12 | A glass strip the caller draws |
+| `.toolbar` | 36 tall, wide | 17 | Beside the toolbar's own buttons |
+
+`pressed` is for what it opened being open.
+`filled` makes it a 28 pt round button with a fill at rest: the actions of a row of a page.
+
+## ToolbarPillButton
+
+`Buttons/ToolbarPillButton.swift`.
+A word with its icon for a glass pill of the toolbar, with a count, a spinning icon or an icon of its own colour.
+It is a `.ghost` `.regular` button; the caller puts the glass on it.
+
+## CheckButton
+
+`Buttons/CheckButton.swift`.
+The button that asks again (Check again), with its checking, done and failed faces in one place so nothing beside it moves.
+`skin` picks its `CarrierButtonStyle`: `.capsule` is secondary, `.text` ghost, `.toolbar` a ghost of `.regular` size.
+
+## Buttons with a face of their own
+
+These are not on `CarrierButtonStyle`, because what they draw is the control.
+
+| Where | What |
+|---|---|
+| `Features/Dictation/DictationButton.swift` | The microphone, with its level and spinner |
+| `Features/Usage/ContextUsageButton.swift` | The context ring |
+| `Features/Settings/KeybindingsTab.swift` | A key cap |
+| `Features/Onboarding/OnboardingThemeStrip.swift`, `Selects/ThemeGallery.swift` | A theme's tile |
+| `Selects/SelectButtonStyle.swift` | The face of a select |
+| `Rows/RestoreIcon.swift` | `RestoreButton`, the ↺ of something modified |
+| `Features/Chat/BackgroundSegment.swift` | The header's counts |
+
+Rows, cards, swatches, chips and disclosure headers that are pressed use `.plain` or their row's own style.

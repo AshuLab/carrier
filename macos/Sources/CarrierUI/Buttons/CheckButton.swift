@@ -30,7 +30,6 @@ public struct CheckButton: View {
         self.action = action
     }
 
-    @State private var hovered = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// The words of a face: the screen's `title` at rest (the piece's own "Check again" without one) and the piece's for the three others.
@@ -49,16 +48,11 @@ public struct CheckButton: View {
         Group {
             switch skin {
             case .capsule:
-                Button(action: action) { faces }.buttonStyle(SecondaryCapsuleButtonStyle()).fixedSize()
+                Button(action: action) { faces }.buttonStyle(.carrier()).fixedSize()
             case .text:
-                Button(action: action) { faces }.buttonStyle(HoverTextButtonStyle(tint: nil))
+                Button(action: action) { faces }.buttonStyle(.carrier(.ghost))
             case .toolbar:
-                Button(action: action) {
-                    faces.padding(.horizontal, Tokens.Space.s12).frame(height: ToolbarPillButton.height)
-                        .background(Capsule().fill(Color.primary.opacity(hovered ? 0.1 : 0)))
-                        .contentShape(Capsule())
-                }
-                .buttonStyle(.plain).onHover { hovered = $0 }.animation(.easeOut(duration: 0.12), value: hovered)
+                Button(action: action) { faces.foregroundStyle(.primary) }.buttonStyle(.carrier(.ghost, size: .regular))
             }
         }
         .onChange(of: phase) {

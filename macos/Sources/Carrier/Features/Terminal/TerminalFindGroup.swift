@@ -22,7 +22,7 @@ struct TerminalFindGroup: View {
             .onChange(of: material) { touched("find-material") }
             SettingsTabRow(id: "find-colors", title: Copy.terminalSettingsFindColors(), detail: Copy.terminalSettingsFindColorsDetail()) {
                 Button(Copy.terminalSettingsFindColorsOpen(), action: openColors)
-                    .buttonStyle(SecondaryCapsuleButtonStyle()).controlSize(.small).focused($linkFocused)
+                    .buttonStyle(CarrierButtonStyle()).focused($linkFocused)
             }
             .onChange(of: linkFocused) { if linkFocused { touched("find-colors") } }
             FineTuning(isOpen: $fineOpen) { TerminalLookRows(subsection: .find, fine: true, touched: touched) }

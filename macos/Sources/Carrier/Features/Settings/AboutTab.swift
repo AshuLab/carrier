@@ -27,7 +27,7 @@ struct AboutTabView: View {
                 HStack(spacing: Tokens.Space.s8) {
                     ForEach(aboutLinks(), id: \.title) { link in
                         Button { NSWorkspace.shared.open(link.url) } label: { Text(link.title) }
-                            .buttonStyle(SecondaryCapsuleButtonStyle())
+                            .buttonStyle(CarrierButtonStyle())
                     }
                 }
             }
@@ -46,11 +46,11 @@ struct AboutTabView: View {
             HStack(spacing: Tokens.Space.s10) {
                 if action.working { ProgressView().controlSize(.mini).frame(width: 16, height: 16).accessibilityLabel(Copy.updatesUpdating()) }
                 Button { updater.press() } label: { Text(action.title) }
-                    .buttonStyle(PrimaryCapsuleButtonStyle()).disabled(action.working)
+                    .buttonStyle(CarrierButtonStyle(.primary)).disabled(action.working)
             }
         } else {
             Button { updater.checkNow() } label: { Text(Copy.aboutCheckNow()) }
-                .buttonStyle(SecondaryCapsuleButtonStyle()).disabled(updater.canCheck == false)
+                .buttonStyle(CarrierButtonStyle()).disabled(updater.canCheck == false)
         }
     }
 
@@ -60,11 +60,11 @@ struct AboutTabView: View {
                 identity
                 SettingsTabRow(id: "star-carrier-on-github", title: Copy.aboutStarTitle(), detail: Copy.aboutStarDetail()) {
                     Button { if let url = browserURL(repositoryURL) { NSWorkspace.shared.open(url) } } label: { Text(Copy.aboutStarButton()) }
-                        .buttonStyle(SecondaryCapsuleButtonStyle())
+                        .buttonStyle(CarrierButtonStyle())
                 }
                 SettingsTabRow(id: "welcome", title: Copy.onboardingWelcomeTitle(), detail: Copy.onboardingWelcomeLead()) {
                     Button { WindowController.shared.showOnboarding() } label: { Text(Copy.sessionOpen()) }
-                        .buttonStyle(SecondaryCapsuleButtonStyle())
+                        .buttonStyle(CarrierButtonStyle())
                 }
             }
             SettingsGroup(id: "updates", title: Copy.aboutGroupUpdates()) {
@@ -96,7 +96,7 @@ struct AboutTabView: View {
                         }
                         if engine.canRetry {
                             Button { SessionsHostStarter.shared.retryUpgrade() } label: { Text(Copy.aboutTryAgain()) }
-                                .buttonStyle(SecondaryCapsuleButtonStyle())
+                                .buttonStyle(CarrierButtonStyle())
                         }
                     }
                 }

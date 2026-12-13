@@ -20,7 +20,7 @@ public struct SectionNotice: View {
 
     private var buttonViews: some View {
         ForEach(buttons, id: \.title) { button in
-            SwiftUI.Button(button.title, action: button.action).buttonStyle(SecondaryCapsuleButtonStyle()).controlSize(.small).fixedSize()
+            SwiftUI.Button(button.title, action: button.action).buttonStyle(CarrierButtonStyle()).fixedSize()
         }
     }
 

@@ -38,9 +38,6 @@ public struct ToolbarPillButton: View {
         self.iconTint = iconTint
         self.action = action
     }
-    @State private var hovered = false
-    @Environment(\.isEnabled) private var enabled
-
     public var body: some View {
         Button(action: action) {
             HStack(spacing: Tokens.Space.s5) {
@@ -56,87 +53,9 @@ public struct ToolbarPillButton: View {
                         .accessibilityLabel(Copy.pieceFiltersApplied(count: badge))
                 }
             }
-            .padding(.horizontal, Tokens.Space.s12).frame(height: Self.height)
-            .background(Capsule().fill(Color.primary.opacity(hovered && enabled ? 0.1 : 0)))
-            .contentShape(Capsule())
+            .foregroundStyle(.primary)
         }
-        .buttonStyle(.plain).onHover { hovered = $0 }
-        .opacity(enabled ? 1 : 0.5)
-        .animation(.easeOut(duration: 0.12), value: hovered)
-    }
-}
-
-/// Accent glass capsule pill button at `ToolbarPillButton.height` (28 pt), shared between headers and primary empty-state CTAs.
-public struct AccentGlassPillButton: View {
-    @Environment(\.pieceTheme) private var theme
-    let title: String
-    var icon: AppIcon? = nil
-    let action: () -> Void
-
-    public init(title: String, icon: AppIcon? = nil, action: @escaping () -> Void) { self.title = title; self.icon = icon; self.action = action }
-    @Environment(\.isEnabled) private var enabled
-
-    public var body: some View {
-        Button(action: action) {
-            HStack(spacing: Tokens.Space.s5) {
-                if let icon { Glyph(icon, size: 11) }
-                Text(title).scaledFont(12, weight: .medium)
-            }
-            .foregroundStyle(.white)
-            .padding(.horizontal, Tokens.Space.s14)
-            .frame(height: ToolbarPillButton.height)
-            .contentShape(Capsule())
-        }
-        .buttonStyle(.plain)
-        // off: dimmed, and the glass does not answer the pointer, as the other toolbar pills do
-        .glassSurface(.regular.tint(theme.accentGlass).interactive(enabled), flat: theme.accentGlass, in: .capsule)
-        .opacity(enabled ? 1 : 0.45)
-    }
-}
-
-/// Compact icon-only button sized to `ToolbarPillButton.height` (28 pt) for grouped `.glassSurface(in: .capsule)` toolbars.
-public struct ToolbarGlassIconButton: View {
-    let icon: AppIcon
-    /// What the button opened is open: a fill of the accent under the icon, so the state is not the color of the icon alone.
-    var active = false
-    /// As tall as the toolbar's own buttons (`ToolbarPillButton.toolbarHeight`), for a button that stands beside them.
-    var tall = false
-    let name: String
-    let action: () -> Void
-
-    public init(
-        icon: AppIcon,
-        active: Bool = false,
-        tall: Bool = false,
-        name: String,
-        action: @escaping () -> Void
-    ) {
-        self.icon = icon
-        self.active = active
-        self.tall = tall
-        self.name = name
-        self.action = action
-    }
-    @State private var hovered = false
-    @Environment(\.isEnabled) private var enabled
-
-    public var body: some View {
-        Button(action: action) {
-            Glyph(icon, size: tall ? ToolbarPillButton.toolbarGlyph : 12)
-                .foregroundStyle(active ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
-                .padding(.horizontal, tall ? Tokens.Space.s14 : Tokens.Space.s10)
-                .frame(height: tall ? ToolbarPillButton.toolbarHeight : ToolbarPillButton.height)
-                .background(Capsule().fill(active ? AnyShapeStyle(.tint.opacity(0.18)) : AnyShapeStyle(Color.primary.opacity(hovered && enabled ? 0.1 : 0))))
-                .contentShape(Capsule())
-        }
-        .buttonStyle(.plain)
-        .onHover { hovered = $0 }
-        .opacity(enabled ? 1 : 0.5)
-        .animation(.easeOut(duration: 0.12), value: hovered)
-        .help(name)
-        .accessibilityLabel(name)
-        .accessibilityAddTraits(active ? .isSelected : [])
-        .segmentSelected(active)
+        .buttonStyle(.carrier(.ghost, size: .regular))
     }
 }
 

@@ -58,9 +58,9 @@ struct ServerSSHGroup: View {
         ) {
             if model.remoteLogin != nil, let url = Self.sharing {
                 if on {
-                    Button { NSWorkspace.shared.open(url) } label: { Text(Copy.serverShareOpenSharing()) }.buttonStyle(SecondaryCapsuleButtonStyle())
+                    Button { NSWorkspace.shared.open(url) } label: { Text(Copy.serverShareOpenSharing()) }.buttonStyle(CarrierButtonStyle())
                 } else {
-                    Button { NSWorkspace.shared.open(url) } label: { Text(Copy.serverShareOpenSharing()) }.buttonStyle(PrimaryCapsuleButtonStyle())
+                    Button { NSWorkspace.shared.open(url) } label: { Text(Copy.serverShareOpenSharing()) }.buttonStyle(CarrierButtonStyle(.primary))
                 }
             }
         }

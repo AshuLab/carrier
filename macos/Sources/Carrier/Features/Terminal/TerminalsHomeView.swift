@@ -50,7 +50,7 @@ struct TerminalsHomeView: View {
         if terminals.isEmpty {
             EmptyStateView(
                 state: .noTerminals,
-                action: (Copy.terminalNewSession(), newTerminal),
+                action: (Copy.terminalNewButton(), newTerminal),
                 actionIcon: .plus,
                 actionStyle: .glass
             )
@@ -221,7 +221,7 @@ struct TerminalsHomeView: View {
     /// Search when terminals exist, plus New Terminal on the right as the primary accent pill (mirroring `SessionsHomeView`).
     @ViewBuilder private var headerItems: some View {
         if terminals.isEmpty == false { searchItem }
-        AccentGlassPillButton(title: Copy.terminalNewButton(), icon: .plus, action: newTerminal)
+        Button(action: newTerminal) { buttonWords(Copy.terminalNewButton(), icon: .plus, size: 11) }.buttonStyle(.carrier(.glass, size: .regular))
             .help(Copy.terminalNewHelp())
     }
 

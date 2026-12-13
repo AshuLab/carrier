@@ -33,7 +33,7 @@ struct SettingsHeaderButtonItems: ToolbarContent {
     /// The accent glass pill for the main action, the plain glass one for the rest.
     @ViewBuilder private func pillFace(_ button: SettingsHeaderButton) -> some View {
         if button.primary {
-            AccentGlassPillButton(title: button.title, icon: button.icon) { buttons.run(button.title) }
+            Button { buttons.run(button.title) } label: { buttonWords(button.title, icon: button.icon, size: 11) }.buttonStyle(.carrier(.glass, size: .regular))
         } else {
             ToolbarPillButton(title: button.title, icon: button.icon, spinning: button.spinning, iconTint: button.active ? theme.accent : nil) { buttons.run(button.title) }
                 .glassSurface(in: .capsule)

@@ -25,6 +25,7 @@ struct ComponentVariants: View {
             case .emptyStateView:
                 emptyStates
                 extras
+                lines
             }
         }
     }
@@ -46,6 +47,11 @@ struct ComponentVariants: View {
             }
             variant(name + ", loading") { EmptyStateView(loading: sample(.title), line: sample(.detail), size: size).frame(width: width(size), height: size == .regular ? 250 : nil) }
         }
+    }
+
+    @ViewBuilder private var lines: some View {
+        variant("EmptyLine(text)") { EmptyLine(sample(.detail)).frame(width: width(.compact)) }
+        variant("EmptyLine(text, loading: true)") { EmptyLine(sample(.title), loading: true).frame(width: width(.compact)) }
     }
 
     @ViewBuilder private var extras: some View {

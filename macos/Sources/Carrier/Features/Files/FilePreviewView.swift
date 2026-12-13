@@ -64,8 +64,8 @@ struct FilePreviewView: View {
     /// The open file's content changed under the person; the notice names no one.
     private var fileChanged: some View {
         NoticeCard(symbol: .info, tint: .blue, title: Copy.explorerFileChangedTitle()) {
-            Button(Copy.explorerFileChangedDismiss()) { model.dismissFileChanged() }.buttonStyle(NoticeActionStyle(quiet: true))
-            Button(Copy.explorerFileChangedView()) { Task { await model.viewFileChanges() } }.buttonStyle(NoticeActionStyle())
+            Button(Copy.explorerFileChangedDismiss()) { model.dismissFileChanged() }.buttonStyle(CarrierButtonStyle(.ghost, tint: .primary))
+            Button(Copy.explorerFileChangedView()) { Task { await model.viewFileChanges() } }.buttonStyle(CarrierButtonStyle(.tinted))
         }
         .padding(Tokens.Space.s10)
     }

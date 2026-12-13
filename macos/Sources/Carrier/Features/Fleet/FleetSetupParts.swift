@@ -20,7 +20,7 @@ struct FleetStepFrame<Content: View>: View {
             content.padding(.top, Tokens.Space.s16).onboardingRise(2)
             nav.padding(.top, Tokens.Space.s22).onboardingRise(3)
         }
-        .buttonStyle(SecondaryCapsuleButtonStyle())
+        .buttonStyle(CarrierButtonStyle())
     }
 }
 
@@ -41,7 +41,7 @@ struct FleetNav: View {
             HStack(spacing: Tokens.Space.s6) {
                 Group {
                     if flow.isFirst == false {
-                        IconButton(icon: .arrowLeft, name: Copy.fleetSetupBack(), large: true, action: back).background(Circle().fill(Color.primary.opacity(0.07)))
+                        IconButton(icon: .arrowLeft, name: Copy.fleetSetupBack(), size: .large, action: back).background(Circle().fill(Color.primary.opacity(0.07)))
                     }
                 }
                 .frame(width: Self.side, alignment: .trailing)
@@ -65,7 +65,7 @@ struct FleetSkip: View {
     var body: some View {
         HStack(spacing: Tokens.Space.s2) {
             Button(action: skip) { Text(Copy.fleetSetupSkip()).scaledFont(11.5) }
-                .buttonStyle(HoverTextButtonStyle(tint: nil)).disabled(enabled == false)
+                .buttonStyle(CarrierButtonStyle(.ghost)).disabled(enabled == false)
             InfoTip(text: Copy.fleetTipSkip())
         }
         .padding(.trailing, Tokens.Space.s12).padding(.bottom, Tokens.Space.s10)
@@ -121,7 +121,7 @@ struct FleetCaption: View {
             Text(text).scaledFont(11.5).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             if let tip { InfoTip(text: tip) }
             Spacer(minLength: Tokens.Space.s8)
-            if let link { Button(action: link.run) { Text(link.title).scaledFont(11.5) }.buttonStyle(HoverTextButtonStyle(tint: nil)) }
+            if let link { Button(action: link.run) { Text(link.title).scaledFont(11.5) }.buttonStyle(CarrierButtonStyle(.ghost)) }
         }
         .padding(.horizontal, Tokens.Space.s14).padding(.top, Tokens.Space.s6)
     }

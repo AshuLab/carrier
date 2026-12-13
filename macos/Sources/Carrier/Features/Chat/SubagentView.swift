@@ -80,7 +80,7 @@ struct SubagentBriefCard: View {
                     CardChevron(open: expanded, width: 10)
                 }
             }
-            .buttonStyle(HoverTextButtonStyle(tint: nil))
+            .buttonStyle(CarrierButtonStyle(.ghost))
             .disabled(showsControl == false)
             .accessibilityHidden(showsControl == false)
             .accessibilityLabel(expanded ? Copy.chatSubagentBriefCollapseSpoken() : Copy.chatSubagentBriefExpandSpoken())
@@ -185,13 +185,8 @@ private struct SubagentNote: View {
             Glyph(.lock, size: 12).foregroundStyle(.secondary).accessibilityHidden(true)
             Text(Copy.chatSubagentReadOnly()).scaledFont(12.5).foregroundStyle(.secondary).lineLimit(1)
             Spacer(minLength: 8)
-            Button(action: backToChat) {
-                Label(backTitle, icon: .chevronLeft).scaledFont(12, weight: .medium).labelStyle(.titleAndIcon)
-                    .padding(.horizontal, Tokens.Space.s12).frame(height: ToolbarPillButton.height)
-                    .glassSurface(.regular.interactive(), in: Capsule())
-                    .contentShape(Capsule())
-            }
-            .buttonStyle(.plain)
+            Button(action: backToChat) { Label(backTitle, icon: .chevronLeft) }
+                .buttonStyle(.carrier(.secondary, size: .regular))
         }
         .padding(.leading, Tokens.Space.s14).padding(.trailing, Tokens.Space.s10).frame(height: 44)
         .frame(maxWidth: .infinity)

@@ -58,11 +58,7 @@ struct ProjectTagChip: View {
         HStack(spacing: Tokens.Space.s5) {
             Text(tag).scaledFont(12, weight: .medium).lineLimit(1).truncationMode(.tail)
             if let remove {
-                Button(action: remove) {
-                    Glyph(.close, size: 9, bold: true).foregroundStyle(.secondary)
-                        .frame(width: 16, height: 16).background(Circle().fill(Color.primary.opacity(0.12))).contentShape(Circle())
-                }
-                .buttonStyle(.plain).help(Copy.projectsRemoveTag(tag: tag)).accessibilityLabel(Copy.projectsRemoveTagLabel(tag: tag))
+                IconButton(icon: .close, name: Copy.projectsRemoveTag(tag: tag), size: .mini, action: remove).foregroundStyle(.secondary)
             }
         }
         .padding(.leading, Tokens.Space.s10).padding(.trailing, remove == nil ? Tokens.Space.s10 : Tokens.Space.s5).padding(.vertical, Tokens.Space.s3)
@@ -155,7 +151,7 @@ struct ProjectIconPopover<Hue: IconPickerColor>: View {
                 Button(action: chooseImage) {
                     Label(chooseImageTitle, icon: .photo).labelStyle(.titleAndIcon)
                 }
-                .buttonStyle(SecondaryCapsuleButtonStyle())
+                .buttonStyle(CarrierButtonStyle())
             }
             if let note { Text(note).scaledFont(11).foregroundStyle(.tertiary).fixedSize(horizontal: false, vertical: true) }
             if let problem { ProblemLine(text: problem, size: 11) }
@@ -169,7 +165,7 @@ struct ProjectIconPopover<Hue: IconPickerColor>: View {
                 Text(Copy.projectsColor()).sectionLabel()
                 Spacer(minLength: 8)
                 if auto == nil, selectedColor != nil || selectedMark != nil || hasImage {
-                    Button(Copy.projectsReset(), action: reset).buttonStyle(HoverTextButtonStyle(tint: nil)).scaledFont(11)
+                    Button(Copy.projectsReset(), action: reset).buttonStyle(CarrierButtonStyle(.ghost)).scaledFont(11)
                 }
             }
             LazyVGrid(columns: grid, alignment: .leading, spacing: Self.gap) {

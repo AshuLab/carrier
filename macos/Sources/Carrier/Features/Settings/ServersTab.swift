@@ -24,7 +24,7 @@ struct ServersTabView: View {
                     ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in hostRow(row, first: index == 0) }
                 }
             }
-            .below { if rows.isEmpty == false { Button { adding = true } label: { Text(Copy.serversAddHost()) }.buttonStyle(SecondaryCapsuleButtonStyle()) } }
+            .below { if rows.isEmpty == false { Button { adding = true } label: { Text(Copy.serversAddHost()) }.buttonStyle(CarrierButtonStyle()) } }
         }
         .onAppear { choices = ServerRegistry.shared.choices }
         .sheet(isPresented: $adding) {
@@ -48,7 +48,7 @@ struct ServersTabView: View {
             HStack(spacing: Tokens.Space.s8) {
                 if row.state == .checking { ProgressView().controlSize(.small) }
                 Button { viewing = row.record } label: { Text(Copy.serversViewButton()) }
-                    .buttonStyle(SecondaryCapsuleButtonStyle()).accessibilityLabel(Copy.serversViewNamed(server: row.title))
+                    .buttonStyle(CarrierButtonStyle()).accessibilityLabel(Copy.serversViewNamed(server: row.title))
             }
         }
     }

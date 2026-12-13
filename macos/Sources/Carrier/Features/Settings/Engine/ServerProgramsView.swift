@@ -51,7 +51,7 @@ struct ServerProgramsView: View {
                 if detecting == false { AccessibilityNotification.Announcement(setup.message ?? Copy.engineDetectionFinished()).post() }
             }
         }
-        .buttonStyle(SecondaryCapsuleButtonStyle())
+        .buttonStyle(CarrierButtonStyle())
 
         SettingsGroup(id: "environment", title: Copy.engineGroupEnvironment()) {
             SettingsTabRow(

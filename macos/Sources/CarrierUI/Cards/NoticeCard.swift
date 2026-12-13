@@ -94,6 +94,6 @@ extension NoticeCard where Below == EmptyView {
 }
 
 extension EnvironmentValues {
-    /// The colour of the `NoticeCard` the view is in, for its actions (`NoticeActionStyle`).
+    /// The colour of the `NoticeCard` the view is in, for its actions (`CarrierButtonStyle`, `.tinted`).
     @Entry public var noticeTint = Color.gray
 }

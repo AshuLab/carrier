@@ -72,7 +72,7 @@ struct FileExplorerPanel: View {
             } label: {
                 Glyph(.dots, size: 14).frame(width: IconButton.side, height: IconButton.side).contentShape(Rectangle())
             }
-            .menuStyle(.button).buttonStyle(HoverFillButtonStyle(radius: Tokens.Radius.small)).menuIndicator(.hidden).fixedSize()
+            .menuStyle(.button).buttonStyle(CarrierButtonStyle(.bare)).menuIndicator(.hidden).fixedSize()
             .tooltip(Copy.explorerMore())
             .accessibilityLabel(Copy.explorerMore())
             IconButton(icon: model.isFilled ? .arrowsMinimize : .arrowsMaximize, name: model.isFilled ? Copy.explorerUnfill() : Copy.explorerFill()) {
@@ -159,11 +159,10 @@ struct FileExplorerPanel: View {
         case .idle, .loading:
             EmptyStateView(loading: Copy.explorerSearchLoadingTitle(), line: Copy.explorerSearchLoadingLine())
         case .noMatch:
-            SectionNotice(
-                icon: .search, text: Copy.explorerFilterNoMatch(query: model.filter.query.trimmingCharacters(in: .whitespacesAndNewlines)),
-                buttons: [.init(Copy.explorerFilterClear()) { model.filter.clear() }], compact: true
-            )
-            .padding(Tokens.Space.s14).frame(maxWidth: .infinity, alignment: .leading)
+            EmptyStateView(
+                icon: .search, title: Copy.quickOpenNoMatchTitle(),
+                line: Copy.quickOpenNoMatchLine(query: model.filter.query.trimmingCharacters(in: .whitespacesAndNewlines)),
+                action: (Copy.explorerFilterClear(), { model.filter.clear() }), size: .compact)
         case .problem(let problem):
             FilesProblemView(problem: problem, search: true)
         case .results:

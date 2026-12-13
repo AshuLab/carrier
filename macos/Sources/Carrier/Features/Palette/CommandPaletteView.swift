@@ -207,10 +207,7 @@ struct CommandPaletteView: View {
             .padding(Tokens.Space.s16)
         } else if rows.isEmpty {
             let typed = query.trimmingCharacters(in: .whitespacesAndNewlines)
-            Text(typed.isEmpty ? Copy.paletteEmptyList() : Copy.paletteNoMatch(query: typed))
-                .scaledFont(13)
-                .foregroundStyle(.secondary)
-                .frame(maxWidth: .infinity, minHeight: 120)
+            EmptyLine(typed.isEmpty ? Copy.paletteEmptyList() : Copy.paletteNoMatch(query: typed)).frame(minHeight: 120)
         } else {
             ScrollViewReader { proxy in
                 ScrollView {

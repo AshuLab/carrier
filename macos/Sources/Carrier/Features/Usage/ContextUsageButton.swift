@@ -118,7 +118,7 @@ private struct ContextUsageDetail: View {
                 SettingsDivider()
                 HStack {
                     Spacer(minLength: 0)
-                    Button(Copy.usageOpen()) { close(); WindowController.shared.showUsage() }.buttonStyle(SecondaryCapsuleButtonStyle()).controlSize(.small)
+                    Button(Copy.usageOpen()) { close(); WindowController.shared.showUsage() }.buttonStyle(CarrierButtonStyle())
                 }
             }
         }

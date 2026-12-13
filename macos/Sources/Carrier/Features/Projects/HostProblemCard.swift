@@ -33,7 +33,7 @@ struct HostProblemCard: View {
                     working = false
                 }
             }
-            .buttonStyle(SecondaryCapsuleButtonStyle())
+            .buttonStyle(CarrierButtonStyle())
             .fixedSize()
             .disabled(working)
             .accessibilityLabel(problem.actionLabel(host: host))

@@ -147,7 +147,7 @@ struct StatisticsGroup: View {
             }
             SettingsTabRow(id: "reset-statistics", title: Copy.dictationResetStats(), detail: Copy.dictationResetStatsDetail()) {
                 Button(role: .destructive) { confirmingReset = true } label: { Text(Copy.dictationResetStatsButton()) }
-                    .buttonStyle(SecondaryCapsuleButtonStyle())
+                    .buttonStyle(CarrierButtonStyle())
             }
         }
     }

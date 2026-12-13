@@ -95,7 +95,7 @@ struct NotificationsTabView: View {
                 Label(testAdvice, icon: .warningFilled).scaledFont(12).foregroundStyle(.orange).padding(.horizontal, Tokens.Space.s14)
             }
         }
-        .buttonStyle(SecondaryCapsuleButtonStyle())
+        .buttonStyle(CarrierButtonStyle())
         .task { refresh() }
         // back from System Settings, where the person may have changed the answer
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in refresh() }

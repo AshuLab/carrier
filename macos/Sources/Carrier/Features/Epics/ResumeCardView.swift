@@ -17,7 +17,7 @@ struct ResumeCardView: View {
         NoticeCard(symbol: .exclamation, tint: card.attention.color, title: card.title, detail: card.words) {
             if card.showsButton {
                 Button { confirming = true } label: { Label(resuming ? Copy.epicsResuming() : Copy.epicsResume(), icon: .playFilled) }
-                    .buttonStyle(SecondaryCapsuleButtonStyle()).controlSize(.small).labelStyle(.titleAndIcon).disabled(resuming)
+                    .buttonStyle(CarrierButtonStyle()).labelStyle(.titleAndIcon).disabled(resuming)
             }
         } below: {
             if let refusal = store.resumeRefusals[epic] { ProblemLine(text: refusal, size: 11.5).padding(.top, Tokens.Space.s6) }
@@ -34,12 +34,12 @@ struct ResumeCardView: View {
             HStack(spacing: Tokens.Space.s10) {
                 Spacer()
                 Button { confirming = false } label: { Label(Copy.epicsCancel(), icon: .close) }
-                    .buttonStyle(SecondaryCapsuleButtonStyle()).keyboardShortcut(.cancelAction)
+                    .buttonStyle(CarrierButtonStyle()).keyboardShortcut(.cancelAction)
                 Button {
                     confirming = false
                     resume()
                 } label: { Label(Copy.epicsResume(), icon: .playFilled) }
-                    .buttonStyle(PrimaryCapsuleButtonStyle()).keyboardShortcut(.defaultAction)
+                    .buttonStyle(CarrierButtonStyle(.primary)).keyboardShortcut(.defaultAction)
             }
             .labelStyle(.titleAndIcon).padding(.top, Tokens.Space.s10)
         }

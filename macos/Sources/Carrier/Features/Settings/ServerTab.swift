@@ -87,9 +87,9 @@ struct ServerTabView: View {
     @ViewBuilder private func action(_ status: ServerStatus) -> some View {
         switch status {
         case .running:
-            Button { confirmingStop = true } label: { Text(Copy.serverStop()) }.buttonStyle(SecondaryCapsuleButtonStyle())
+            Button { confirmingStop = true } label: { Text(Copy.serverStop()) }.buttonStyle(CarrierButtonStyle())
         case .stopped:
-            Button { model.start() } label: { Text(Copy.serverStart()) }.buttonStyle(PrimaryCapsuleButtonStyle())
+            Button { model.start() } label: { Text(Copy.serverStart()) }.buttonStyle(CarrierButtonStyle(.primary))
         case .reading, .starting, .stopping:
             ProgressView().controlSize(.small).accessibilityLabel(serverStatusWord(status))
         }

@@ -15,7 +15,7 @@ struct OnboardingWelcomeStep: View {
                 .padding(.top, Tokens.Space.s18).onboardingRise(1)
             VStack(spacing: Tokens.Space.s12) {
                 OnboardingMainButton(title: Copy.onboardingContinue(), icon: .arrowRight, action: next)
-                Button(Copy.onboardingSkip(), action: skip).buttonStyle(HoverTextButtonStyle(tint: theme.accent))
+                Button(Copy.onboardingSkip(), action: skip).buttonStyle(CarrierButtonStyle(.ghost, tint: theme.accent))
             }
             .padding(.top, Tokens.Space.s24).onboardingRise(2)
         }

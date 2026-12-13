@@ -190,7 +190,7 @@ struct AddProjectSheet: View {
             Button { browse(.openFolder(mode)) } label: {
                 Label(Copy.projectsOpenFolder(), icon: .folderPlus).labelStyle(.titleAndIcon)
             }
-            .buttonStyle(SecondaryCapsuleButtonStyle())
+            .buttonStyle(CarrierButtonStyle())
             .keyboardShortcut("o", modifiers: .command)
             .help(Copy.projectsOpenFolderHelp())
             Button(Copy.projectsNewProjectEllipsis()) {
@@ -199,11 +199,11 @@ struct AddProjectSheet: View {
                 problem = nil
                 creating = true
             }
-            .buttonStyle(SecondaryCapsuleButtonStyle())
+            .buttonStyle(CarrierButtonStyle())
             .help(mode.actsAtOnce ? Copy.projectsNewProjectHelpSettings() : Copy.projectsNewProjectHelpNewSession())
             Spacer(minLength: 8)
             Button(Copy.projectsCancel()) { dismiss() }
-                .buttonStyle(SecondaryCapsuleButtonStyle())
+                .buttonStyle(CarrierButtonStyle())
                 .keyboardShortcut(.cancelAction)
         }
         .padding(.horizontal, Tokens.Space.s20)

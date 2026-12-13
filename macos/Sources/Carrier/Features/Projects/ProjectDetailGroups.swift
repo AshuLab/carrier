@@ -14,19 +14,19 @@ extension ProjectDetailView {
                     Button {
                         NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: hostFolder(row.path, home: model.home))])
                     } label: { Label(Copy.projectsReveal(), icon: .folder).labelStyle(.titleAndIcon) }
-                        .buttonStyle(SecondaryCapsuleButtonStyle()).disabled(row.status != .ready)
+                        .buttonStyle(CarrierButtonStyle()).disabled(row.status != .ready)
                 } else {
                     Button {
                         NSPasteboard.general.clearContents()
                         NSPasteboard.general.setString(hostFolder(row.path, home: model.home), forType: .string)
                     } label: { Label(Copy.projectsCopyPath(), icon: .copy).labelStyle(.titleAndIcon) }
-                        .buttonStyle(SecondaryCapsuleButtonStyle())
+                        .buttonStyle(CarrierButtonStyle())
                 }
             }
             if let repo = row.repo, let url = URL(string: "https://github.com/\(repo)") {
                 SettingsTabRow(title: Copy.projectsGitHub(), detail: repo, mono: true) {
                     Button { NSWorkspace.shared.open(url) } label: { Label(Copy.projectsOpenGitHub(), icon: .externalLink).labelStyle(.titleAndIcon) }
-                        .buttonStyle(SecondaryCapsuleButtonStyle())
+                        .buttonStyle(CarrierButtonStyle())
                 }
             }
         }
@@ -79,7 +79,7 @@ extension ProjectDetailView {
         return SettingsGroup(title: Copy.projectsRemoveGroup()) {
             SettingsTabRow(title: Copy.projectsRemoveFromCarrier(), detail: detail, first: true) {
                 Button(role: .destructive) { offersDisk ? (choosingRemove = true) : (confirmingRemove = true) } label: { Text(Copy.projectsRemoveEllipsis()) }
-                    .buttonStyle(SecondaryCapsuleButtonStyle()).disabled(deleting || writes.canChange == false).help(writes.reason() ?? "")
+                    .buttonStyle(CarrierButtonStyle()).disabled(deleting || writes.canChange == false).help(writes.reason() ?? "")
             }
         }
     }

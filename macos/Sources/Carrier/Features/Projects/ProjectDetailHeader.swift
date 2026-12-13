@@ -10,11 +10,11 @@ extension ProjectDetailView {
     @ViewBuilder var banner: some View {
         if host.isDown {
             NoticeCard(symbol: .cloudOff, tint: .red, title: Copy.projectsDetailHostDown(host: host.server.title)) {
-                Button(Copy.projectsDetailViewHost(), action: host.view).buttonStyle(NoticeActionStyle())
+                Button(Copy.projectsDetailViewHost(), action: host.view).buttonStyle(CarrierButtonStyle(.tinted))
             }
         } else if row.status != .ready {
             NoticeCard(symbol: .warning, tint: .orange, title: Copy.projectsDetailFolderGone(host: host.server.title)) {
-                if writes.canChange { Button(Copy.projectsLocate(), action: locate).buttonStyle(NoticeActionStyle()) }
+                if writes.canChange { Button(Copy.projectsLocate(), action: locate).buttonStyle(CarrierButtonStyle(.tinted)) }
             }
         }
         if let reason = writes.reason(), host.isDown == false { NoticeCard(symbol: .lock, tint: .gray, title: reason) {} }

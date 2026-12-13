@@ -54,7 +54,7 @@ Split dividers (`SplitContainerView`, the gap between two panes) and the drawer'
 
 The sidebar's `Terminal` section (`Carrier/Features/Terminal/TerminalSidebarView.swift`, `TerminalRows`) lists each standalone terminal instance (`TerminalOwner.terminal`), separate from chat sessions.
 Each standalone terminal keeps its own ordered list of tabs, active tab and split panes.
-Clicking `+` in the section header, "New Terminal Session" in the empty state (`EmptyState.noTerminals`) or "New Terminal" in the toolbar creates a new standalone terminal rooted at the home folder.
+Clicking `+` in the section header, "New Terminal" in the empty state (`EmptyState.noTerminals`) or in the toolbar creates a new standalone terminal rooted at the home folder.
 When the `Terminal` section is unfolded and has at least one terminal, clicking its magnifier opens the sidebar's search field (`TerminalRows`); `⌘F` is the find of the focused pane (see "The terminal in each pane").
 When `Terminal` itself is selected (`Selection.terminals`), `TerminalsHomeView` lists the open standalone terminals with toolbar Search and `+ New Terminal`.
 Both lists draw a terminal in the size chosen on **Settings › Sidebar › Sidebar list** (`terminal.listSize`, Large by default, put back by that page's Reset), and follow a change at once (`TerminalRowFace`).
@@ -235,7 +235,7 @@ When a tab is split, `TerminalPaneHostView` dims unfocused panes when `dimInacti
 
 ## Session terminal drawer
 
-Open chat sessions show a terminal glass icon (`AppIcon.squareTerminal`, a square with a prompt, so it is not taken for the Processes button beside it) in the header, with no words (`ToolbarGlassIconButton`, `Carrier/Features/Epics/PanelHeader.swift`).
+Open chat sessions show a terminal glass icon (`AppIcon.squareTerminal`, a square with a prompt, so it is not taken for the Processes button beside it) in the header, with no words (`IconButton`, `Carrier/Features/Epics/PanelHeader.swift`).
 Toggling it opens or hides `TerminalDrawerView` under `ConversationView`, persisted in `WindowShell.terminalDrawerOwners` for the window session and sized by `AppPreferences.terminalDrawerHeightKey` (`"terminal.drawerHeight"`), which is written when the edge is released and not at every tick of the drag (the drawer is drawn from a local height meanwhile).
 The drawer starts a `TerminalOwner.session` tab in the session's folder on first open, reuses the shared tab strip with a collapse chevron on the right and collapses automatically when its last tab closes.
 It is not a card: its tab strip rests on the window and the terminal is a card of its own (see "Workspace, tabs and splits"), `LayoutMetrics.gap` under the strip. Nothing is drawn between it and the page above: the gap there is the resize handle.

@@ -47,7 +47,7 @@ extension AddProjectSheet {
                             .help(form.folder)
                         if mode.actsAtOnce {
                             Button(Copy.projectsChooseEllipsis()) { browse(.newProjectParent, from: form.parent) }
-                                .buttonStyle(SecondaryCapsuleButtonStyle())
+                                .buttonStyle(CarrierButtonStyle())
                                 .accessibilityLabel(Copy.projectsNewChooseWhere())
                         }
                         Spacer(minLength: 0)
@@ -67,13 +67,13 @@ extension AddProjectSheet {
                     problem = nil
                     creating = false
                 }
-                .buttonStyle(SecondaryCapsuleButtonStyle())
+                .buttonStyle(CarrierButtonStyle())
                 Spacer(minLength: 8)
                 Button(Copy.projectsCancel()) { dismiss() }
-                    .buttonStyle(SecondaryCapsuleButtonStyle())
+                    .buttonStyle(CarrierButtonStyle())
                     .keyboardShortcut(.cancelAction)
                 Button(mode.actsAtOnce ? Copy.projectsCreate() : Copy.projectsUseThisProject(), action: createProject)
-                    .buttonStyle(PrimaryCapsuleButtonStyle())
+                    .buttonStyle(CarrierButtonStyle(.primary))
                     .disabled(form.canCreate(check: nameCheck) == false || making)
             }
             .padding(.horizontal, Tokens.Space.s20)

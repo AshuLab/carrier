@@ -24,7 +24,7 @@ struct ReadinessBannerView: View {
             }
             Spacer(minLength: 8)
             Button(action: detectAgain) { Text(Copy.engineDetect()) }
-                .buttonStyle(SecondaryCapsuleButtonStyle()).disabled(detecting)
+                .buttonStyle(CarrierButtonStyle()).disabled(detecting)
         }
         .padding(.horizontal, Tokens.Space.s14).padding(.vertical, Tokens.Space.s12)
         .background(RoundedRectangle(cornerRadius: Tokens.Radius.panel).fill(tint.opacity(0.13)))
@@ -53,10 +53,10 @@ struct CarrierChoice: View {
         HStack(spacing: Tokens.Space.s8) {
             if let offersDefault {
                 Button { setup.carrierOverride = "" } label: { Text(offersDefault == .embedded ? Copy.engineUseEmbedded() : Copy.engineUseHomebrew()) }
-                    .buttonStyle(SecondaryCapsuleButtonStyle())
+                    .buttonStyle(CarrierButtonStyle())
             }
             Button { choose() } label: { Text(Copy.engineUseAnother()) }
-                .buttonStyle(SecondaryCapsuleButtonStyle())
+                .buttonStyle(CarrierButtonStyle())
         }
     }
 

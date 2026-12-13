@@ -18,7 +18,7 @@ struct FileChangedToggle: View {
             .foregroundStyle(model.changedOnly ? .primary : .secondary)
             .padding(.horizontal, Tokens.Space.s6).frame(minWidth: IconButton.side, minHeight: IconButton.side).contentShape(Rectangle())
         }
-        .buttonStyle(HoverFillButtonStyle(open: model.changedOnly, radius: Tokens.Radius.small))
+        .buttonStyle(CarrierButtonStyle(.bare, selected: model.changedOnly))
         // the name filter looks through all the files
         .disabled(model.filter.isActive)
         // pressed, what a click does is to show all the files

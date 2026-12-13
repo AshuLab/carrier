@@ -140,8 +140,7 @@ struct WatchPicker: View {
         VStack(alignment: .leading, spacing: Tokens.Space.s8) {
             TextField("", text: $query, prompt: Text(Copy.watchingSearchProjects())).accessibilityLabel(Copy.watchingSearchProjects()).settingsField(icon: .search)
             if shown.isEmpty {
-                Text(choices.isEmpty ? Copy.watchingEveryWatched() : Copy.watchingNoMatch()).scaledFont(12).foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .center).padding(.vertical, Tokens.Space.s18)
+                EmptyLine(choices.isEmpty ? Copy.watchingEveryWatched() : Copy.watchingNoMatch())
             } else {
                 ScrollView {
                     VStack(spacing: Tokens.Space.none) {
@@ -152,7 +151,7 @@ struct WatchPicker: View {
             }
             Divider()
             HStack(spacing: Tokens.Space.s8) {
-                Button(action: addProject) { Text(Copy.watchingAddProject()) }.buttonStyle(SecondaryCapsuleButtonStyle())
+                Button(action: addProject) { Text(Copy.watchingAddProject()) }.buttonStyle(CarrierButtonStyle())
                 Text(Copy.watchingCloneOrOpen()).scaledFont(11).foregroundStyle(.secondary)
             }
         }

@@ -62,7 +62,7 @@ struct SessionFilterPopover: View {
             }
             if filter.count > 0 {
                 Divider().padding(.vertical, Tokens.Space.s4)
-                Button(Copy.sessionsClearFilters()) { filter = SessionFilter() }.buttonStyle(.plain).foregroundStyle(.secondary)
+                Button(Copy.sessionsClearFilters()) { filter = SessionFilter() }.buttonStyle(.carrier(.link))
             }
         }
         .padding(Tokens.Space.s12)
@@ -94,7 +94,7 @@ struct SessionFilterChips: View {
                 }
                 .buttonStyle(.plain).accessibilityLabel(Copy.sessionsRemoveFilter(name: chip.title()))
             }
-            Button(Copy.sessionsClearFilters(), action: clear).buttonStyle(.plain).font(.caption).foregroundStyle(.secondary)
+            Button(Copy.sessionsClearFilters(), action: clear).buttonStyle(.carrier(.link))
         }
     }
 }

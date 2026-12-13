@@ -37,7 +37,7 @@ extension ProjectDetailView {
                             if item.hasRemove {
                                 // the trash alone: the tooltip and the label say what the icon does, so no word sits in the row
                                 Button { Task { await removeWorktree(item.id) } } label: { Glyph(.trash, size: 14).frame(width: 24, height: 24).contentShape(Rectangle()) }
-                                    .buttonStyle(HoverFillButtonStyle()).foregroundStyle(.secondary)
+                                    .buttonStyle(CarrierButtonStyle(.bare)).foregroundStyle(.secondary)
                                     .disabled(writes.canChange == false || item.removeBlockedBy() != nil || removing.contains(item.id))
                                     .help(writes.reason() ?? item.removeBlockedBy() ?? Copy.projectsRemoveWorktreeHelp())
                                     .accessibilityLabel(Copy.projectsRemoveWorktreeLabel(branch: item.branch))
@@ -54,7 +54,7 @@ extension ProjectDetailView {
                 if let cleanup, let words = cleanUpWords(cleanup) {
                     SettingsTabRow(title: Copy.projectsCleanUpTitle(), detail: Copy.projectsCleanUpDetail(words: words)) {
                         Button { confirmingCleanup = true } label: { Text(Copy.projectsCleanUp()) }
-                            .buttonStyle(SecondaryCapsuleButtonStyle())
+                            .buttonStyle(CarrierButtonStyle())
                             .disabled(writes.canChange == false || removing.isEmpty == false).help(writes.reason() ?? "")
                     }
                 }

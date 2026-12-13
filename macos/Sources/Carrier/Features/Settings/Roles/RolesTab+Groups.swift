@@ -100,7 +100,7 @@ extension RolesTabView {
                                 Spacer(minLength: 0)
                                 if creates, skillNameProblem(item.name) == nil {
                                     Button { openSkill(item.stage, name: item.name) } label: { Text(Copy.rolesPickerCreate(name: item.name)) }
-                                        .buttonStyle(SecondaryCapsuleButtonStyle())
+                                        .buttonStyle(CarrierButtonStyle())
                                 }
                             }
                         }
@@ -216,7 +216,7 @@ extension RolesTabView {
         SettingsGroup(title: "") {
             SettingsTabRow(title: Copy.rolesRemoveTitle(name: row.title()), detail: Copy.rolesRemoveDetail(), first: true) {
                 Button(role: .destructive) { confirmingRemove = true } label: { Text(Copy.rolesRemoveButton()) }
-                    .buttonStyle(SecondaryCapsuleButtonStyle())
+                    .buttonStyle(CarrierButtonStyle())
             }
             refusal("remove")
         }
@@ -229,7 +229,7 @@ extension RolesTabView {
             SettingsTabRow(title: Copy.rolesSharedWithTitle(), detail: Copy.rolesSharedWithDetail()) {
                 FlowLayout(spacing: Tokens.Space.s4) {
                     ForEach(others) { other in
-                        Button(other.title()) { open(other.slot) }.buttonStyle(SecondaryCapsuleButtonStyle())
+                        Button(other.title()) { open(other.slot) }.buttonStyle(CarrierButtonStyle())
                     }
                 }
                 .frame(maxWidth: 280, alignment: .trailing)
@@ -275,7 +275,7 @@ extension RolesTabView {
     @ViewBuilder private func openIdentity(_ row: RoleRow) -> some View {
         if let key = row.identity.key {
             Button { go(SettingsPlace(.identities, path: [key])) } label: { Glyph(.chevronRight, size: 13, bold: true) }
-                .buttonStyle(HoverTextButtonStyle(tint: nil)).accessibilityLabel(Copy.identitiesOpenIdentity()).help(Copy.identitiesOpenIdentity())
+                .buttonStyle(CarrierButtonStyle(.ghost)).accessibilityLabel(Copy.identitiesOpenIdentity()).help(Copy.identitiesOpenIdentity())
         }
     }
 

@@ -1,6 +1,26 @@
 import CarrierCore
 import SwiftUI
 
+/// The empty or loading state of a list inside something else (a popover, a card, a picker), where a tile and a title would be too much:
+/// one quiet line, with a spinner before it while it loads.
+public struct EmptyLine: View {
+    let text: String
+    var loading: Bool
+    var alignment: Alignment
+
+    public init(_ text: String, loading: Bool = false, alignment: Alignment = .center) { (self.text, self.loading, self.alignment) = (text, loading, alignment) }
+
+    public var body: some View {
+        HStack(spacing: Tokens.Space.s8) {
+            if loading { ProgressView().controlSize(.small) }
+            Text(text).scaledFont(12).foregroundStyle(.secondary).multilineTextAlignment(.center)
+        }
+        .padding(Tokens.Space.s14)
+        .frame(maxWidth: .infinity, alignment: alignment)
+        .accessibilityElement(children: .combine)
+    }
+}
+
 /// How much room an empty state takes: a page or a panel of its own, or a corner of something else (a card, a popover, a sidebar).
 public enum EmptyStateSize {
     case regular

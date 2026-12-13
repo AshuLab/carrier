@@ -9,6 +9,6 @@ struct AskAgainButton: View {
 
     var body: some View {
         Button(action: action) { Text(Copy.engineAskAgain()) }
-            .buttonStyle(SecondaryCapsuleButtonStyle()).disabled(pending)
+            .buttonStyle(CarrierButtonStyle()).disabled(pending)
     }
 }

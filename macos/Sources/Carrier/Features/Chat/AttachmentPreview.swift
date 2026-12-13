@@ -25,7 +25,7 @@ struct AttachmentPreview: View {
                 if files.count > 1 { Text(Copy.chatAttachmentPosition(index: index + 1, count: files.count)).font(.callout).foregroundStyle(.secondary).monospacedDigit() }
                 Spacer(minLength: 0)
                 Button { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: file.local ?? file.path)]) } label: { Label(Copy.chatShowInFinder(), icon: .folder) }
-                    .buttonStyle(SecondaryCapsuleButtonStyle()).controlSize(.small)
+                    .buttonStyle(CarrierButtonStyle())
                 IconButton(icon: .close, name: Copy.chatClose()) { dismiss() }.keyboardShortcut(.cancelAction)
             }
             .padding(.horizontal, Tokens.Space.s16).padding(.vertical, Tokens.Space.s10)
@@ -40,12 +40,10 @@ struct AttachmentPreview: View {
     /// The arrow at one side; it is not drawn where there is nothing further, and the arrow keys do the same.
     @ViewBuilder private func step(_ symbol: AppIcon, _ name: String, _ by: Int) -> some View {
         if files.indices.contains(index + by) {
-            Button { index += by } label: {
-                Glyph(symbol, size: 14).frame(width: 36, height: 36).contentShape(Circle())
-            }
-            .buttonStyle(.plain).glassSurface(.regular.interactive(), in: .circle)
-            .keyboardShortcut(by < 0 ? .leftArrow : .rightArrow, modifiers: [])
-            .help(name).accessibilityLabel(name).padding(Tokens.Space.s12)
+            IconButton(icon: symbol, name: name, size: .toolbar) { index += by }
+                .glassSurface(.regular.interactive(), in: .capsule)
+                .keyboardShortcut(by < 0 ? .leftArrow : .rightArrow, modifiers: [])
+                .padding(Tokens.Space.s12)
         }
     }
 }

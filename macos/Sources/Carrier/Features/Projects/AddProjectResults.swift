@@ -131,7 +131,7 @@ extension AddProjectSheet {
                 Spacer(minLength: 8)
                 if item.checking { ProgressView().controlSize(.small).accessibilityLabel(Copy.projectsSheetCheckingRepo()) }
                 Button(item.actionTitle) { activate(item) }
-                    .buttonStyle(PrimaryCapsuleButtonStyle())
+                    .buttonStyle(CarrierButtonStyle(.primary))
                     .disabled(item.isEnabled == false)
             }
             destinationLine(item, inset: 0)
@@ -196,7 +196,7 @@ extension AddProjectSheet {
                     .help(destination.parent + "/" + repo)
                 if destination.canChoose {
                     Button(Copy.projectsChange()) { browse(.cloneParent(repo: repo), from: destination.parent) }
-                        .buttonStyle(SecondaryCapsuleButtonStyle())
+                        .buttonStyle(CarrierButtonStyle())
                         .accessibilityLabel(Copy.projectsCloneChooseWhere(repo: repo))
                 }
                 Spacer(minLength: 0)

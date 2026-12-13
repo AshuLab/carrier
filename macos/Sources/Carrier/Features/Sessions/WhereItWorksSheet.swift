@@ -27,7 +27,7 @@ struct WhereItWorksSheet: View {
             Divider()
             HStack {
                 Spacer(minLength: 0)
-                Button(Copy.projectsCancel()) { dismiss() }.buttonStyle(SecondaryCapsuleButtonStyle()).keyboardShortcut(.cancelAction)
+                Button(Copy.projectsCancel()) { dismiss() }.buttonStyle(CarrierButtonStyle()).keyboardShortcut(.cancelAction)
             }
             .padding(.horizontal, Tokens.Space.s20).padding(.vertical, Tokens.Space.s12)
         }

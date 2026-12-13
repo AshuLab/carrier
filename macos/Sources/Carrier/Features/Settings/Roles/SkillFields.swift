@@ -63,7 +63,7 @@ struct NewSkillRow: View {
     var body: some View {
         SettingsTabRow(id: "new-skill", title: Copy.rolesSkillsNewTitle(), detail: Copy.rolesSkillsNewDetail()) {
             Button { open = true } label: { Text(Copy.rolesPickerNew()) }
-                .buttonStyle(SecondaryCapsuleButtonStyle())
+                .buttonStyle(CarrierButtonStyle())
                 .popover(isPresented: $open, arrowEdge: .bottom) { menu }
         }
     }

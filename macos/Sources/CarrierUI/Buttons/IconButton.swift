@@ -1,22 +1,35 @@
 import CarrierCore
 import SwiftUI
 
-/// A 24-point button (30, with a bigger glyph and a round hover fill, when `large`: the window header's) with an accessible name and a tooltip, drawn in `HoverFillButtonStyle`; `why` is the tooltip and the hint while it is
-/// disabled. In a list row it runs its action and does not select the row.
+/// A button that is an icon, with an accessible name and a tooltip; `why` is the tooltip and the hint while it is disabled. `pressed` is drawn while
+/// what it opened is open. In a list row it runs its action and does not select the row.
 public struct IconButton: View {
+    public enum Size {
+        /// 24 pt with a 14 pt icon: a row, a field, a sidebar's header.
+        case row
+        /// 18 pt round with a 9 pt icon and a fill at rest: inside a chip or a line of text.
+        case mini
+        /// 30 pt round with a 16 pt icon: the window's header.
+        case large
+        /// A wide 28 pt one with a 12 pt icon, on a glass strip the caller draws.
+        case bar
+        /// A wide one as tall as the toolbar's own buttons.
+        case toolbar
+    }
+
     let icon: AppIcon
     let name: String
     var enabled = true
     var why: String?
     /// Shown after the name in the tooltip.
     var shortcut: String?
-    /// Drawn while what the button opened is open.
     var pressed = false
-    /// The header's size: a 16-point glyph in 30 points, its fill a circle.
-    var large = false
+    var size = Size.row
+    /// A round button with a fill at rest: the actions of a row of a page.
+    var filled = false
     let action: () -> Void
 
-    /// The side of the button's square: what a row that reserves room for its hover actions (a host's header) is as tall as.
+    /// The side of a `row` button: what a row that reserves room for its hover actions (a host's header) is as tall as.
     public static let side: CGFloat = 24
 
     public init(
@@ -26,7 +39,8 @@ public struct IconButton: View {
         why: String? = nil,
         shortcut: String? = nil,
         pressed: Bool = false,
-        large: Bool = false,
+        size: Size = .row,
+        filled: Bool = false,
         action: @escaping () -> Void
     ) {
         self.icon = icon
@@ -35,21 +49,47 @@ public struct IconButton: View {
         self.why = why
         self.shortcut = shortcut
         self.pressed = pressed
-        self.large = large
+        self.size = size
+        self.filled = filled
         self.action = action
     }
 
-    private var side: CGFloat { large ? 30 : 24 }
-
     public var body: some View {
-        Button(action: action) {
-            Glyph(icon, size: large ? 16 : 14).frame(width: side, height: side).contentShape(Rectangle())
+        face
+            .disabled(enabled == false)
+            .tooltip(enabled ? name + (shortcut.map { " (\($0))" } ?? "") : why ?? name)
+            .accessibilityLabel(name)
+            .accessibilityHint(enabled ? "" : why ?? "")
+            .accessibilityAddTraits(pressed ? .isSelected : [])
+    }
+
+    private var ink: AnyShapeStyle { pressed ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary) }
+
+    @ViewBuilder private var face: some View {
+        switch size {
+        case .mini:
+            Button(action: action) {
+                Glyph(icon, size: 9, bold: true).frame(width: 18, height: 18).background(Circle().fill(Color.primary.opacity(0.12))).contentShape(Circle())
+            }
+            .buttonStyle(.carrier(.bare, corners: .capsule))
+        case .row, .large:
+            if filled {
+                Button(action: action) {
+                    Glyph(icon, size: 12).foregroundStyle(pressed ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
+                        .frame(width: CarrierButtonStyle.Size.regular.height, height: CarrierButtonStyle.Size.regular.height)
+                }
+                .buttonStyle(.carrier(.secondary, size: .regular, iconOnly: true, selected: pressed))
+            } else {
+                let side: CGFloat = size == .large ? 30 : Self.side
+                Button(action: action) { Glyph(icon, size: size == .large ? 16 : 14).frame(width: side, height: side).contentShape(Rectangle()) }
+                    .buttonStyle(.carrier(.bare, selected: pressed, corners: size == .large ? .capsule : .rounded))
+            }
+        case .bar, .toolbar:
+            let bar = size == .bar
+            Button(action: action) {
+                Glyph(icon, size: bar ? 12 : 17).foregroundStyle(ink).padding(.horizontal, bar ? Tokens.Space.s10 : Tokens.Space.s14)
+            }
+            .buttonStyle(.carrier(.ghost, size: bar ? .regular : .toolbar, iconOnly: true, selected: pressed, corners: .capsule))
         }
-        .buttonStyle(HoverFillButtonStyle(open: pressed, radius: large ? side / 2 : Tokens.Radius.small))
-        .disabled(enabled == false)
-        .tooltip(enabled ? name + (shortcut.map { " (\($0))" } ?? "") : why ?? name)
-        .accessibilityLabel(name)
-        .accessibilityHint(enabled ? "" : why ?? "")
-        .accessibilityAddTraits(pressed ? .isSelected : [])
     }
 }

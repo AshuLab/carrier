@@ -45,7 +45,7 @@ struct ProjectActionsView: View {
                 actionRows(item, first: offset == 0)
             }
             Button { add(when) } label: { Text(Copy.projectsAddAction()) }
-                .buttonStyle(HoverTextButtonStyle(tint: nil))
+                .buttonStyle(CarrierButtonStyle(.ghost))
                 .padding(.vertical, Tokens.Space.s10)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .overlay(alignment: .top) { if items.isEmpty == false { SettingsDivider() } }

@@ -31856,23 +31856,6 @@
         }
       }
     },
-    "explorerFilterNoMatch %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No file matches “%1$@”."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ningún archivo coincide con “%1$@”."
-          }
-        }
-      }
-    },
     "explorerFilterPrompt": {
       "extractionState": "manual",
       "localizations": {
@@ -79516,23 +79499,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nueva terminal"
-          }
-        }
-      }
-    },
-    "terminalNewSession": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "New Terminal Session"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nueva sesión de terminal"
           }
         }
       }

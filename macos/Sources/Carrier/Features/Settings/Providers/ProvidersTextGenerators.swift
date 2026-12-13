@@ -13,7 +13,7 @@ extension ProvidersTabView {
             SettingsTabRow(title: Copy.providersInUse(), detail: page.generatorInUse() ?? Copy.providersNoneChosen(), first: true) {
                 if page.textGenerator != nil {
                     Button { Task { await store.chooseTextGenerator(nil) } } label: { Text(Copy.providersClear()) }
-                        .buttonStyle(SecondaryCapsuleButtonStyle()).fixedSize().help(Copy.providersClearHelp())
+                        .buttonStyle(CarrierButtonStyle()).fixedSize().help(Copy.providersClearHelp())
                 }
             }
             ForEach(page.servers) { server in
@@ -68,7 +68,7 @@ extension ProvidersTabView {
                 } label: {
                     Label(Copy.providersWriteTitles(), icon: .sparkles)
                 }
-                .buttonStyle(SecondaryCapsuleButtonStyle()).fixedSize()
+                .buttonStyle(CarrierButtonStyle()).fixedSize()
                 .disabled(store.retitling)
                 .help(Copy.providersWriteTitlesHelp())
             }

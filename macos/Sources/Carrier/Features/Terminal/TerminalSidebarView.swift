@@ -103,7 +103,7 @@ struct TerminalRows: View {
         } label: {
             Glyph(.plus, size: 14).frame(width: 24, height: 24).contentShape(Rectangle())
         }
-        .buttonStyle(HoverFillButtonStyle())
+        .buttonStyle(CarrierButtonStyle(.bare))
         .fixedSize()
         .help(Copy.terminalAddHelp())
         .accessibilityLabel(Copy.terminalAddHelp())

@@ -80,7 +80,7 @@ struct BehaviorTabView: View {
             // nothing to edit until the server gives the file; it is asked again when the page opens, when the app comes forward and when the server says it has one
             .disabled(unreadable)
         }
-        .buttonStyle(SecondaryCapsuleButtonStyle())
+        .buttonStyle(CarrierButtonStyle())
         .preference(key: SettingsHeaderNoteKey.self, value: headerNote)
         .announcesReloadProblems(answers: engine.answers, isProblem: engine.isProblem, words: engine.words())
         .onAppear(perform: load)
@@ -138,7 +138,7 @@ struct BehaviorTabView: View {
                 let url = URL(fileURLWithPath: file.path)
                 if file.action == .reveal { NSWorkspace.shared.activateFileViewerSelecting([url]) } else { NSWorkspace.shared.open(url) }
             } label: { Label(file.buttonTitle(), icon: file.exists ? (file.action == .reveal ? .folder : .fileText) : .folderQuestion).labelStyle(.titleAndIcon) }
-                .buttonStyle(SecondaryCapsuleButtonStyle()).disabled(file.exists == false)
+                .buttonStyle(CarrierButtonStyle()).disabled(file.exists == false)
                 .accessibilityLabel(Copy.engineFileAccessibility(button: file.buttonTitle(), row: item.title))
         }
     }

@@ -1,4 +1,5 @@
 import { enginePlacesOf } from '../../../config/places.ts';
+import { protocolVersion } from '../../../protocol/messages.ts';
 import type { ControlSnapshot, EpicAdditions, PanelEpic } from '../../../status/types.ts';
 import { cancelled, makeClackUi } from '../../prompts/clack.ts';
 import { Cancelled, type Ui } from '../../prompts/types.ts';
@@ -71,7 +72,7 @@ export async function restartCommand(folder: string, { repo, issue }: EpicTarget
     client = await connectControl(path, { timeoutMs: RESTART_WAIT_MS });
   } catch (error) {
     if (error instanceof ControlUnreachable === false) throw error;
-    if (error.reason === 'incompatible') throw new CliError(2, 'The running Carrier speaks a protocol this command does not (it expects 1). Update one of them.');
+    if (error.reason === 'incompatible') throw new CliError(2, `The running Carrier speaks a protocol this command does not (it expects ${protocolVersion}). Update one of them.`);
     if (error.reason === 'no-answer') throw new CliError(1, `Carrier does not answer on ${path}`);
     throw new CliError(1, 'Carrier is not running');
   }

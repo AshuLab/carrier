@@ -25,7 +25,7 @@ async function silentEngine(capabilities: string[]) {
   mkdirSync(enginePlacesOf(folder).state, { recursive: true });
   const server = createServer((socket) => {
     socket.on('error', () => {});
-    socket.write(`${JSON.stringify({ event: 'hello', protocol: 1, pid: process.pid, startedAt: 0, version: 'test', capabilities })}\n`);
+    socket.write(`${JSON.stringify({ event: 'hello', protocol: 2, pid: process.pid, startedAt: 0, version: 'test', capabilities })}\n`);
     socket.on('data', () => socket.destroy());
   });
   await new Promise<void>((resolve) => server.listen(enginePlacesOf(folder).socket, resolve));

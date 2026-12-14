@@ -105,7 +105,7 @@ private final class FixtureHostServer: @unchecked Sendable {
             guard lock.withLock({ if stopped == false { connections.append(connection) }; return stopped == false }) else { return connection.cancel() }
             connection.start(queue: queue)
             queue.asyncAfter(deadline: .now() + helloDelay) { [self] in
-                say(connection, #"{"event":"hello","protocol":1,"version":"fixture"}"#)
+                say(connection, #"{"event":"hello","protocol":2,"version":"fixture"}"#)
                 receive(connection)
             }
         }

@@ -3,8 +3,11 @@ import type { TextParams } from '../orchestration/text-params.ts';
 // What a service says to a front-end, whatever the connection that carries it ([0068](../../docs/adr/server/0068-the-server-is-layered-into-protocol-connection-and-services-and-a-front-end-reaches-it-locally-or-remotely.md)).
 // Nothing in here knows a service's requests or how a message travels; the engine and the sessions service each add their own requests on top.
 
+/** The number every hello and the gateway's info announce and every front-end speaks; it rises with any change of a request or a reply, because Carrier keeps no compatibility between versions. */
+export const protocolVersion = 2;
+
 /** The first message of a connection: who answers and which version. A front-end that reads another protocol or version does not talk to it. */
-export type Hello = { event: 'hello'; protocol: 1; pid: number; startedAt: number; version: string };
+export type Hello = { event: 'hello'; protocol: typeof protocolVersion; pid: number; startedAt: number; version: string };
 
 /** The engine's hello also lists the requests it answers, which its own CLI checks before it asks. The sessions service lists none: it answers all of its requests. */
 export type EngineHello = Hello & { capabilities: string[] };

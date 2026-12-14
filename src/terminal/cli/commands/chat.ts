@@ -5,7 +5,7 @@ import type { EventEmitter } from 'node:events';
 import type { Readable } from 'node:stream';
 import { sessionsPlacesOf } from '../../../config/places.ts';
 import { CliError } from '../cli-error.ts';
-import type { Hello } from '../../../protocol/messages.ts';
+import { protocolVersion, type Hello } from '../../../protocol/messages.ts';
 import { connectControl, ControlUnreachable, type CarrierClient } from '../control-client.ts';
 import { startDetached } from '../detached.ts';
 import { socketGone } from './control.ts';
@@ -17,7 +17,7 @@ async function connectHost(path: string, timeoutMs?: number): Promise<CarrierCli
   } catch (error) {
     if (error instanceof ControlUnreachable === false) throw error;
     if (error.reason === 'not-running') return null;
-    if (error.reason === 'incompatible') throw new CliError(2, 'The running sessions service speaks a protocol this command does not (it expects 1). Update one of them.');
+    if (error.reason === 'incompatible') throw new CliError(2, `The running sessions service speaks a protocol this command does not (it expects ${protocolVersion}). Update one of them.`);
     throw new CliError(1, `The sessions service does not answer on ${path}`);
   }
 }

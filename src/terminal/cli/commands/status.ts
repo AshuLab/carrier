@@ -1,4 +1,5 @@
 import { enginePlacesOf } from '../../../config/places.ts';
+import { protocolVersion } from '../../../protocol/messages.ts';
 import type { PanelSnapshot } from '../../../status/types.ts';
 import type { SessionsReply } from '../../../control/replies.ts';
 import { colorWanted, renderDashboard } from '../../dashboard/dashboard.ts';
@@ -18,7 +19,7 @@ export async function attach(folder: string): Promise<CarrierClient | number> {
   } catch (error) {
     if (error instanceof ControlUnreachable === false) throw error;
     if (error.reason === 'incompatible') {
-      err(`This carrier speaks control protocol 1; the running one speaks ${error.protocol === undefined ? 'something else' : `protocol ${String(error.protocol)}`}. Update the older one so both match.`);
+      err(`This carrier speaks control protocol ${protocolVersion}; the running one speaks ${error.protocol === undefined ? 'something else' : `protocol ${String(error.protocol)}`}. Update the older one so both match.`);
       return 2;
     }
     err(error.reason === 'no-answer' ? 'Carrier is running but does not answer. Try again, or check its log.' : 'Carrier is not running. Start it with "carrier start".');

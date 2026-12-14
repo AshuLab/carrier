@@ -113,7 +113,7 @@ test('GET /info says which server it is and which services have a socket, to a c
   const g = await gateway();
   const reply = await get(g.port, '/info', bearer());
   expect(reply.status).toBe(200);
-  expect(JSON.parse(reply.body)).toEqual({ protocol: 1, serverId, version: '9.9.9', services: { engine: false, sessions: true } });
+  expect(JSON.parse(reply.body)).toEqual({ protocol: 2, serverId, version: '9.9.9', services: { engine: false, sessions: true } });
 });
 
 test('a client reaches the service it asks for, the service speaks first and each line is one message', async () => {

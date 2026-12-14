@@ -91,7 +91,7 @@ export type PanelFinished = {
   executionId: string | null;
 };
 
-// What the control socket serves: the panel's snapshot plus what the macOS app draws. Everything here is additive (protocol 1),
+// What the control socket serves: the panel's snapshot plus what the macOS app draws. Everything here is additive within a protocol,
 // and the terminal panel keeps reading `PanelSnapshot`, of which this is a superset.
 /** `key`, `name` and `type` are an extra reviewer's; an epic saved before the reviewers had names gives them without. */
 export type PanelAgent = { harness: 'claude' | 'codex' | 'agy'; model: string; provider: string | null; key?: string; name?: string; type?: string };

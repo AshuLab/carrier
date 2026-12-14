@@ -6,7 +6,7 @@ import { harnessNames } from '../harnesses/names.ts';
 import { ConfigRefused } from '../config/engine-edit.ts';
 import { openLocalListener } from '../connection/local/listener.ts';
 import { socketPathFits } from '../connection/local/socket-path.ts';
-import { refused, type Hello, type Reply } from '../protocol/messages.ts';
+import { protocolVersion, refused, type Hello, type Reply } from '../protocol/messages.ts';
 import { version } from '../protocol/version.ts';
 import { addExtraReviewerRequest, createEngineConfigRequest, createSkillRequest, editBehaviorRequest, editFailoverRequest, editPersonaRequest, editRepoRoleRequest, editRoleRequest, editSkillsRequest, getEngineConfigRequest, getEngineSetupRequest, listForgeAgentsRequest, listSkillsRequest, listWatchedReposRequest, removeExtraReviewerRequest, setLeadReviewerRequest, setOrchestratorProfileRequest, setRepoExtraReviewersRequest, setWatchedReposRequest, unwatchProjectRequest, watchProjectRequest } from './engine-config-schemas.ts';
 import { MAX_SUBSCRIBED_SESSIONS, type ChangeHub, type Subscription } from './changes.ts';
@@ -613,7 +613,7 @@ export async function startSessionsServer({ stateDir, startedAt, controls, chang
   const path = sessionsSocketIn(stateDir);
   const { fits, bytes } = socketPathFits(path);
   if (fits === false) throw new Error(`${path} is ${bytes} bytes, too long for a socket; use a shorter CARRIER_HOME`);
-  const hello: Hello = { event: 'hello', protocol: 1, pid: process.pid, startedAt, version };
+  const hello: Hello = { event: 'hello', protocol: protocolVersion, pid: process.pid, startedAt, version };
   return openLocalListener({
     path,
     name: 'sessions',

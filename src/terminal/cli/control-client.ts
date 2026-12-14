@@ -1,6 +1,6 @@
 import { connect } from 'node:net';
 import { socketPathFits } from '../../connection/local/socket-path.ts';
-import type { EngineHello, Hello } from '../../protocol/messages.ts';
+import { protocolVersion, type EngineHello, type Hello } from '../../protocol/messages.ts';
 import type { TextParams } from '../../orchestration/text-params.ts';
 
 /** Why there is no usable Carrier behind a socket path: nothing listens, it does not answer, or it speaks another protocol. */
@@ -81,7 +81,7 @@ export function connectControl<H extends Hello = EngineHello>(path: string, { ti
         return hello === undefined ? fail('incompatible') : undefined;
       }
       if (hello === undefined) {
-        if (message?.event !== 'hello' || message.protocol !== 1) return fail('incompatible', message?.event === 'hello' ? message.protocol : undefined);
+        if (message?.event !== 'hello' || message.protocol !== protocolVersion) return fail('incompatible', message?.event === 'hello' ? message.protocol : undefined);
         clearTimeout(helloTimer);
         hello = message as H;
         return resolve({ hello, request, close: () => socket.destroy() });

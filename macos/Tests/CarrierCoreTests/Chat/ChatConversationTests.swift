@@ -1651,7 +1651,7 @@ private final class Asked: @unchecked Sendable {
 private func eventsRequest() async throws -> String {
     let asked = Asked()
     let server = TestServer { connection in
-        connection.send("{\"event\":\"hello\",\"protocol\":1,\"pid\":0,\"startedAt\":0}\n")
+        connection.send("{\"event\":\"hello\",\"protocol\":2,\"pid\":0,\"startedAt\":0}\n")
         guard let line = connection.readLine() else { return }
         asked.value = line
         connection.send("{\"id\":1,\"ok\":true,\"data\":{\"events\":[],\"cursor\":0,\"streaming\":\"\"}}\n")

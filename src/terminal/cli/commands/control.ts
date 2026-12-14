@@ -1,4 +1,5 @@
 import { enginePlacesOf } from '../../../config/places.ts';
+import { protocolVersion } from '../../../protocol/messages.ts';
 import { CliError } from '../cli-error.ts';
 import { connectControl, ControlUnreachable, type CarrierClient } from '../control-client.ts';
 
@@ -47,7 +48,7 @@ export async function controlCommand(name: ControlName, folder: string): Promise
   } catch (error) {
     if (error instanceof CliError) throw error;
     if (error instanceof ControlUnreachable) {
-      if (error.reason === 'incompatible') throw new CliError(2, 'The running Carrier speaks a protocol this command does not (it expects 1). Update one of them.');
+      if (error.reason === 'incompatible') throw new CliError(2, `The running Carrier speaks a protocol this command does not (it expects ${protocolVersion}). Update one of them.`);
       if (error.reason === 'no-answer') throw new CliError(1, `Carrier does not answer on ${path}`);
       if (name === 'stop') {
         process.stdout.write('Carrier is not running\n');

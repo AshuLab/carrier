@@ -193,6 +193,17 @@ A message comes back as it was written: its long pasted texts are cards, where t
 
 The box is centred in the same width as the feed: when the system keeps the scroll bar on screen (a mouse, or Show scroll bars: Always) the feed is that much narrower, so the box leaves the same room at its right (`ScrollerRoom`, read again when the setting changes) and the two stay aligned.
 
+### The session cache
+
+The app keeps the chat events of a session on disk ([ADR 0094](../adr/sessions/0094-the-app-keeps-each-sessions-events-on-disk-as-the-service-sent-them-and-the-service-stays-the-authority.md)); the store is `SessionCache` (`CarrierCore/Chat/SessionCache.swift`, `SessionCacheTests`), and nothing else reads its files.
+A file is `<root>/v<format>-<database id>/<session id>.jsonl`, one event written again from its decoded form on each line, one unbroken stretch of the transcript that grows only at its ends.
+`append` adds after the last event, `prepend` puts older events in front by replacing the file from a temporary one beside it, and both refuse events whose ids do not follow or precede what the file holds (ids may skip, since an event of another session can sit between two of this one).
+`tail` and `before` answer the newest events and the ones before an id, `ids` says the first and last id the file holds, and a last line with no newline, a write that was cut short, is dropped when the file is read.
+The folder is readable by its owner alone (`0700`, files `0600`) and excluded from backups after every save and every replacement.
+`SessionCache.format` changes with any change of the keys of `ChatEvent`: `SessionCacheTests` lists the keys of each format and fails when they change under the same number, and `removeOtherFormats` drops the folders of the others instead of converting them.
+Every read and write goes through the one actor, off the main thread, and the events of one call are written together.
+Session and database ids come from the host, so they are checked against `[A-Za-z0-9_-]` before they reach a path.
+
 ## Context and limits beside the microphone
 
 Settings > Chat > Message box > Context and limits (`chat.showsContextUsage`, on by default) shows or hides it; off, the box has nothing beside the microphone.

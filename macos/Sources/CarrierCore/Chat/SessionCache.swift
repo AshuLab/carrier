@@ -1,0 +1,168 @@
+import Foundation
+
+/// Why the cache refused: the events do not follow (or precede) what the file holds, or a name is not one the cache writes.
+public enum SessionCacheError: Error, Equatable {
+    case notContiguous
+    case badName(String)
+}
+
+/// The session cache (ADR 0094): one file of chat events per session, one decoded event per line, kept at `<root>/v<format>-<dbId>/<session>.jsonl`.
+/// A file is one unbroken stretch of the transcript that only grows at its ends: `append` adds after the last event, `prepend` puts older ones in front by replacing
+/// the file from a temporary one beside it. Everything goes through this actor, off the main thread; the events of one call are written together.
+/// Nothing else reads these files, and the service stays the authority: a file that is missing or unreadable is simply empty.
+public actor SessionCache {
+    /// Changes with any change of what a `ChatEvent` writes (`SessionCacheTests` holds the keys of each format): a folder of another format is dropped, not converted.
+    public static let format = 1
+
+    private let root: URL
+    private let folder: URL
+    private let files = FileManager.default
+
+    public init(root: URL, dbId: String) throws {
+        try Self.check(dbId)
+        self.root = root
+        folder = root.appendingPathComponent("v\(Self.format)-\(dbId)", isDirectory: true)
+    }
+
+    /// The first and last id the session's file holds; nil when there is no file or it holds nothing.
+    public func ids(of session: String) throws -> ClosedRange<Int>? {
+        guard let held = try read(session), let first = held.first, let last = held.last else { return nil }
+        return try id(of: first)...id(of: last)
+    }
+
+    /// The newest `count` events, in order.
+    public func tail(of session: String, count: Int) throws -> [ChatEvent] {
+        try (read(session) ?? []).suffix(count).map(decode)
+    }
+
+    /// The newest `count` events before `id`, in order.
+    public func before(_ id: Int, in session: String, count: Int) throws -> [ChatEvent] {
+        Array(try (read(session) ?? []).map(decode).filter { $0.id < id }.suffix(count))
+    }
+
+    /// Adds events after the last one the file holds; refuses ones whose ids are not after it.
+    public func append(_ events: [ChatEvent], to session: String) throws {
+        guard let first = events.first else { return }
+        try Self.check(session)
+        guard Self.ascending(events) else { throw SessionCacheError.notContiguous }
+        let url = file(session)
+        if let held = try finished(session, repairing: true), let last = held.split(separator: 0x0A).last {
+            guard first.id > (try id(of: Data(last))) else { throw SessionCacheError.notContiguous }
+            let handle = try FileHandle(forWritingTo: url)
+            defer { try? handle.close() }
+            try handle.seekToEnd()
+            try handle.write(contentsOf: lines(events))
+        } else {
+            try write(lines(events), to: url)
+        }
+        try keepOutOfBackups(url)
+    }
+
+    /// Puts older events in front of the first one the file holds, replacing the file atomically; refuses ones whose ids are not before it.
+    public func prepend(_ events: [ChatEvent], to session: String) throws {
+        guard let last = events.last else { return }
+        try Self.check(session)
+        guard Self.ascending(events) else { throw SessionCacheError.notContiguous }
+        var data = try lines(events)
+        if let held = try finished(session), let first = held.split(separator: 0x0A).first {
+            guard last.id < (try id(of: Data(first))) else { throw SessionCacheError.notContiguous }
+            data.append(held)
+        }
+        try write(data, to: file(session))
+        try keepOutOfBackups(file(session))
+    }
+
+    public func remove(_ session: String) throws {
+        try Self.check(session)
+        try removeIfThere(file(session))
+    }
+
+    /// Everything the cache holds of one database, this one included.
+    public func removeDatabase(_ dbId: String) throws {
+        try Self.check(dbId)
+        try removeIfThere(root.appendingPathComponent("v\(Self.format)-\(dbId)", isDirectory: true))
+    }
+
+    /// Every folder of a format that is not this one.
+    public func removeOtherFormats() throws {
+        guard files.fileExists(atPath: root.path) else { return }
+        for name in try files.contentsOfDirectory(atPath: root.path) where name.range(of: #"^v\d+-."#, options: .regularExpression) != nil && !name.hasPrefix("v\(Self.format)-") {
+            try removeIfThere(root.appendingPathComponent(name, isDirectory: true))
+        }
+    }
+
+    // MARK: - Files
+
+    private func file(_ session: String) -> URL { folder.appendingPathComponent(session + ".jsonl") }
+
+    /// Names come from the host, so they are checked before they reach a path.
+    private static func check(_ name: String) throws {
+        guard name.range(of: #"^[A-Za-z0-9_-]{1,128}$"#, options: .regularExpression) != nil else { throw SessionCacheError.badName(name) }
+    }
+
+    private static func ascending(_ events: [ChatEvent]) -> Bool {
+        zip(events, events.dropFirst()).allSatisfy { $0.id < $1.id }
+    }
+
+    private func lines(_ events: [ChatEvent]) throws -> Data {
+        let encoder = JSONEncoder()
+        var data = Data()
+        for event in events {
+            data.append(try encoder.encode(event))
+            data.append(0x0A)
+        }
+        return data
+    }
+
+    private func decode(_ line: Data) throws -> ChatEvent { try JSONDecoder().decode(ChatEvent.self, from: line) }
+
+    private func id(of line: Data) throws -> Int { try decode(line).id }
+
+    private func read(_ session: String) throws -> [Data]? {
+        try finished(session).map { $0.split(separator: 0x0A).map { Data($0) } }
+    }
+
+    /// The finished lines of a session's file, newline included. A last line with no newline was cut short and is not one: with `repairing` it is cut off the file too, so the next write starts on a line of its own.
+    private func finished(_ session: String, repairing: Bool = false) throws -> Data? {
+        try Self.check(session)
+        let url = file(session)
+        guard files.fileExists(atPath: url.path) else { return nil }
+        let data = try Data(contentsOf: url)
+        let complete = data.prefix(data.lastIndex(of: 0x0A).map { $0 + 1 } ?? 0)
+        if repairing && complete.count < data.count {
+            let handle = try FileHandle(forWritingTo: url)
+            defer { try? handle.close() }
+            try handle.truncate(atOffset: UInt64(complete.count))
+        }
+        return complete.isEmpty ? nil : Data(complete)
+    }
+
+    /// The file is written beside itself and moved into place, so a reader sees the old file or the new one; the folder and the file are the person's alone.
+    private func write(_ data: Data, to url: URL) throws {
+        try files.createDirectory(at: folder, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
+        try files.setAttributes([.posixPermissions: 0o700], ofItemAtPath: folder.path)
+        try keepOutOfBackups(folder)
+        let temporary = folder.appendingPathComponent(url.lastPathComponent + ".tmp")
+        guard files.createFile(atPath: temporary.path, contents: data, attributes: [.posixPermissions: 0o600]) else {
+            throw CocoaError(.fileWriteUnknown)
+        }
+        if files.fileExists(atPath: url.path) {
+            _ = try files.replaceItemAt(url, withItemAt: temporary)
+        } else {
+            try files.moveItem(at: temporary, to: url)
+        }
+        try files.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
+    }
+
+    /// After every save and every replacement: a replaced file is a new one, with none of the old one's flags.
+    private func keepOutOfBackups(_ url: URL) throws {
+        var url = url
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try url.setResourceValues(values)
+    }
+
+    private func removeIfThere(_ url: URL) throws {
+        if files.fileExists(atPath: url.path) { try files.removeItem(at: url) }
+    }
+}

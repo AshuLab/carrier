@@ -255,7 +255,15 @@ public struct SessionsClient: SessionsHost {
     }
 
     public func events(_ id: String, after: Int, limit: Int) async throws -> ChatEvents {
-        let fields = ",\"sessionId\":\"\(try wireId(id))\",\"after\":\(after),\"limit\":\(limit)"
+        try await events(id, range: "\"after\":\(after)", limit: limit)
+    }
+
+    public func eventsBefore(_ id: String, before: Int?, limit: Int) async throws -> ChatEvents {
+        try await events(id, range: "\"before\":" + (before.map(String.init) ?? "\"end\""), limit: limit)
+    }
+
+    private func events(_ id: String, range: String, limit: Int) async throws -> ChatEvents {
+        let fields = ",\"sessionId\":\"\(try wireId(id))\",\(range),\"limit\":\(limit)"
         let kept = lists.kept(id)
         let known = kept.map { ",\"lists\":\"\($0.rev)\"" } ?? ""
         let reply: ChatEvents = try await link.read("events", fields: fields + ",\"reasoning\":true" + known)

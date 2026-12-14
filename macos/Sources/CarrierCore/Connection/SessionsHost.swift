@@ -102,6 +102,9 @@ public protocol SessionsHost {
     func fork(_ id: String, at eventId: Int) async throws -> String
     /// The events of a session after the cursor, at most `limit` (the host takes 1 to 200).
     func events(_ id: String, after: Int, limit: Int) async throws -> ChatEvents
+    /// The newest `limit` events of a session (`before` nil) or the `limit` events immediately before an id, oldest first, never one the host still holds back or any after it.
+    /// `more` of the reply says whether the session has older ones; `dbId` which database answered.
+    func eventsBefore(_ id: String, before: Int?, limit: Int) async throws -> ChatEvents
     /// One element each time the host says the session changed (its latest event cursor, which may repeat: streaming text, the state and approvals change without a new event), for as long as the stream
     /// is iterated; the host then also counts the session as named, so the caller reads no `events` to keep it awake and reads `events` after its own cursor at each element (and on a slow timer, as a notice is at most once). nil for a host that cannot be asked now: the caller asks again
     /// at its next round. The stream ends when the host stops pushing.
@@ -203,6 +206,9 @@ public protocol SessionsHost {
 }
 
 extension SessionsHost {
+    /// A host that only reads forward answers no tail.
+    public func eventsBefore(_ id: String, before: Int?, limit: Int) async throws -> ChatEvents { throw ControlError.closed }
+
     /// A host with no references gets the message without them.
     public func send(_ id: String, _ text: String, command: String?, references: [MessageReference]) async throws { try await send(id, text, command: command) }
 

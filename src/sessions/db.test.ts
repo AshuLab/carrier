@@ -93,3 +93,28 @@ test('the project size cache is a table of the sessions database, one row a proj
   expect(again.$client.prepare('select count(*) as n from project_sizes').get()).toEqual({ n: 0 });
   again.$client.close();
 });
+
+test('the database has one identity, kept when it is opened again, different for another file, and a database from before it gets one', () => {
+  const read = (file: string) => {
+    const db = openSessionsDatabase(file);
+    const ids = db.$client.prepare('select id from database_identity').all() as { id: string }[];
+    db.$client.close();
+    return ids;
+  };
+  const [first] = read(join(dir, 'sessions.db'));
+  expect(first!.id).toMatch(/^[0-9a-f]{32}$/);
+  expect(read(join(dir, 'sessions.db'))).toEqual([first]);
+  expect(read(join(dir, 'other.db'))).not.toEqual([first]);
+
+  // the database as it was before the identity: every migration before its own applied
+  const before = join(dir, 'migrations');
+  cpSync(join(import.meta.dirname, 'migrations'), before, { recursive: true });
+  const journalPath = join(before, 'meta', '_journal.json');
+  const journal = JSON.parse(readFileSync(journalPath, 'utf8')) as { entries: { tag: string }[] };
+  journal.entries = journal.entries.filter((entry) => entry.tag.includes('square_ultimatum') === false);
+  writeFileSync(journalPath, JSON.stringify(journal));
+  const old = new Database(join(dir, 'old.db'));
+  migrate(drizzle(old), { migrationsFolder: before });
+  old.close();
+  expect(read(join(dir, 'old.db'))).toHaveLength(1);
+});

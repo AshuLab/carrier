@@ -87524,6 +87524,23 @@
         }
       }
     },
+    "text.events.rangeConflict": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ask for the events after an id or before one, not both"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pide los eventos después de un id o antes de uno, no ambos"
+          }
+        }
+      }
+    },
     "text.execution.unknown": {
       "extractionState": "manual",
       "localizations": {

@@ -433,6 +433,23 @@ private final class Asked: @unchecked Sendable {
 private let someCommands = #"[{"id":"review","name":"review","description":"Review","kind":"skill"}]"#
 private let otherCommands = #"[{"id":"review","name":"review","description":"Review","kind":"skill"},{"id":"pdf","name":"pdf","description":"PDFs","kind":"skill"}]"#
 
+@Test func theTailIsAskedWithBeforeAndItsMoreAndDatabaseAreRead() async throws {
+    let asked = Asked()
+    let server = TestServer { connection in
+        connection.send(hello())
+        guard let line = connection.readLine(), let json = try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any], let id = json["id"] as? Int else { return }
+        asked.add(line)
+        connection.send(#"{"id":\#(id),"ok":true,"data":{"events":[],"cursor":0,"more":true,"dbId":"ab12","streaming":"","session":{"state":"idle"}}}"# + "\n")
+    }
+    defer { server.stop() }
+    let host = SessionsClient(socketPath: { server.path })
+    let end = try await host.eventsBefore("0509fe2a-2637-4bdd-840c-5727696d6a3e", before: nil, limit: 20)
+    #expect(end.more && end.dbId == "ab12")
+    _ = try await host.eventsBefore("0509fe2a-2637-4bdd-840c-5727696d6a3e", before: 7, limit: 20)
+    #expect(asked.all[0].contains(#""before":"end""#) && !asked.all[0].contains("\"after\""))
+    #expect(asked.all[1].contains(#""before":7"#))
+}
+
 private func eventsReply(_ id: Int, rev: String, lists: String) -> String {
     #"{"id":\#(id),"ok":true,"data":{"events":[],"cursor":0,"streaming":"","session":{"state":"idle"},"listsRev":"\#(rev)",\#(lists)}}"# + "\n"
 }

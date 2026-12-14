@@ -385,6 +385,7 @@
   "text.epic.stop.worktreeListFailed": "no se pudieron listar los worktrees del clon de {repo} tras {attempts, plural, one {# intento} other {# intentos}}: {error}",
   "text.epic.stop.worktreeNotFound": "no se encontró el worktree de la rama {branch} en el clon de {repo}",
   "text.epic.unknown": "epic desconocido",
+  "text.events.rangeConflict": "Pide los eventos después de un id o antes de uno, no ambos",
   "text.execution.unknown": "ejecución desconocida",
   "text.fake.refused": "El servicio de sesiones de pruebas rechazó la petición",
   "text.file.unknown": "archivo desconocido",

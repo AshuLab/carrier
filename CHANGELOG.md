@@ -8,7 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
-- Dictating in any app: once the text is pasted into the field you were in, the floating widget flashes its check for a moment and fades away instead of staying about a second and a half. A text that could not be pasted still stays in the widget with its buttons.
+- Dictating in any app: once the text is pasted into the field you were in, the floating widget flashes its check for a moment and fades away instead of staying about a second and a half. A text that could not be pasted stays in the widget with its buttons until you press Copy (which closes it, since the text is then on the clipboard) or Dismiss.
 
 ## [0.33.0] - 2026-12-12
 

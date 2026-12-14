@@ -31,7 +31,7 @@ The global core and the widget:
 2. A person sees the text as they say it, with the time, the shortcut and Esc, and ends the dictation with the same shortcut (toggle) or by releasing it (hold), and the text is pasted once into the field with the cursor.
 3. A person chooses between toggle and hold on the Dictation page.
 4. A person presses Esc and nothing is pasted, nothing is left on the clipboard and the widget closes.
-5. When no text field has the cursor, the text stays in the widget, complete and scrollable, with Copy and Dismiss, and is also on the clipboard.
+5. When no text field has the cursor, the text stays in the widget, complete and scrollable, with Copy and Dismiss, and is also on the clipboard; Copy and Dismiss both close the widget.
 6. When the Accessibility permission is missing, the text is copied and the widget says so, with Open System Settings.
 7. The text is never pasted into a secure field, and the widget says why.
 8. With Carrier in front on a session, the shortcut focuses the message box and dictates into it as today, with no widget; in any other view of Carrier it uses the widget.

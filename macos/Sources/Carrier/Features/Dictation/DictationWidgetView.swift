@@ -11,8 +11,6 @@ struct DictationWidgetView: View {
     /// The keys line: what ends the dictation and Esc.
     let hint: () -> String
     let voice: () -> VoiceLevels
-    /// Copy was pressed; it goes back when the widget has new text.
-    @State private var copied = false
     /// The check or x of a dictation that ended has faded.
     @State private var faded = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -32,7 +30,6 @@ struct DictationWidgetView: View {
         .scaleEffect(faded && reduceMotion == false ? 0.94 : 1)
         .padding(DictationWidget.glow)
         .accessibilityElement(children: .contain)
-        .onChange(of: dictation.state) { copied = false }
         // the panel is not in front of VoiceOver, so what it cannot be told to read is said
         .onChange(of: dictation.shown) { _, shown in
             switch (shown, dictation.state) {
@@ -109,10 +106,7 @@ struct DictationWidgetView: View {
                     .help(Copy.dictationResetPermissionHelp())
             }
             Spacer()
-            Button {
-                dictation.copyAgain()
-                copied = true
-            } label: { Label(copied ? Copy.dictationCopied() : Copy.dictationCopy(), icon: copied ? .check : .copy) }
+            Button { dictation.copyAgain() } label: { Label(Copy.dictationCopy(), icon: .copy) }
             .keyboardShortcut(.defaultAction)
             Button { dictation.dismissCopied() } label: { Label(Copy.dictationDismiss(), icon: .close) }
         }

@@ -205,10 +205,12 @@ public enum GlobalDictationEffect: Equatable, Sendable { case show, paste(String
         if let take = session.take { record(DictationEntry(take, outcome: outcome, destination: destination, cleanupModel: cleanupModel())) }
     }
 
-    /// The Copy button of a widget left open: the text goes on the clipboard again.
+    /// The Copy button of a widget left open: the text goes on the clipboard again and the widget goes, since the person is about to paste it somewhere
+    /// and a widget left over would only be in the way.
     public func copyAgain() {
         guard case .copied = state else { return }
         perform(.copy(text))
+        dismiss()
     }
 
     /// The Dismiss button.

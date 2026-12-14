@@ -277,6 +277,7 @@ Images used by the README: [assets](assets/) (`carrier-logo.png`, `app-overview.
 - [macos-app-swiftui](research/macos-app-swiftui.md): building the macOS app design in SwiftUI (2026-10-21).
 - [macos-app-structure-map](research/macos-app-structure-map.md): the macOS app today, and where each file goes.
 - [macos-performance-baseline](research/macos-performance-baseline.md): CPU, memory, launch and `usage` of the macOS app on 0.13.1, measured with the signposts of #1115 (2026-11-19).
+- [sessions-opening-and-use](research/sessions-opening-and-use.md): where the time goes when a session opens and is used, and whether the sessions list slows `events` (2026-12-14).
 - [sidebar-structure-spike](research/sidebar-structure-spike.md): whether the new sidebar fits the native `List(.sidebar)` (2026-10-27).
 
 ### Chat and sessions

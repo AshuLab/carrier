@@ -18,6 +18,13 @@ extension WindowController {
         if let first = model.sessions.rows.first(where: { $0.archived == false }) { model.shell.selection = .session(first.key) }
     }
 
+    /// For `--fixture-open-session`: selects the first session the sessions service lists that is a conversation and not one of the fixture's galleries.
+    func selectFirstConversation() {
+        if let first = model.sessions.rows.first(where: { $0.archived == false && NoticesGalleryView.shows($0.key.id) == false && PiecesGalleryView.shows($0.key.id) == false }) {
+            model.shell.selection = .session(first.key)
+        }
+    }
+
     /// For `--smoke-window`: selects the Archive page.
     func selectArchive() { model.shell.selection = .archive }
 

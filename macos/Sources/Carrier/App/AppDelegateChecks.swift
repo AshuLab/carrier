@@ -27,7 +27,7 @@ extension AppDelegate {
             // `--fixture-hosts` (or `-host-down`, `-host-reading`, which imply it) adds Mac Studio and build-box and gives This Mac sessions of its own to put beside theirs
             let several = ["--fixture-hosts", "--fixture-host-down", "--fixture-host-reading"].contains { CommandLine.arguments.contains($0) }
             let plan = several ? try FixtureHosts.Plan(fixtures: fixtures) : nil
-            let server = try FixtureServer(fixtures: fixtures, longTranscript: CommandLine.arguments.contains("--fixture-long-transcript"), engineRunning: CommandLine.arguments.contains("--fixture-engine-off") == false, noEngineConfig: CommandLine.arguments.contains("--fixture-no-engine-config"), thisMacSessions: plan?.thisMac ?? [])
+            let server = try FixtureServer(fixtures: fixtures, longTranscript: CommandLine.arguments.contains("--fixture-long-transcript"), longChatRounds: Self.argument("--fixture-long-chat-rounds").flatMap(Int.init) ?? 500, longChatGrows: CommandLine.arguments.contains("--fixture-long-chat-grows"), engineRunning: CommandLine.arguments.contains("--fixture-engine-off") == false, noEngineConfig: CommandLine.arguments.contains("--fixture-no-engine-config"), thisMacSessions: plan?.thisMac ?? [])
             setenv("CARRIER_HOME", server.home, 1)
             // the Roles page lists the bots of this registry: names and GitHub App ids, never a key (no picture is fetched under --fixture)
             setenv("AGENT_FORGE_CONFIG", server.home + "/agent-forge.json", 1)
@@ -60,6 +60,13 @@ extension AppDelegate {
             FileHandle.standardError.write(Data("carrier: --fixture failed: \(error)\n".utf8))
             exit(1)
         }
+    }
+
+    /// The value after a flag, if there is one.
+    static func argument(_ flag: String) -> String? {
+        let args = CommandLine.arguments
+        guard let at = args.firstIndex(of: flag), args.indices.contains(at + 1) else { return nil }
+        return args[at + 1]
     }
 
     /// The value after `--selftest`, if there is one.

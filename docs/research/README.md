@@ -43,3 +43,4 @@ Folders hold the code or mockups of a spike and are linked from the document tha
 - [theme-gallery-lazyhgrid](theme-gallery-lazyhgrid.md): whether SwiftUI's horizontal grid gives the theme gallery its three rows, the cut column, the arrows and the scroll to the chosen cell (2026-11-26).
 - [epic-worktree-from-the-projects-clone](epic-worktree-from-the-projects-clone.md): where `ship` puts its lane worktrees when an epic runs in a worktree of the project's clone, which `solve` the engine runs, and what a second epic of the repository meets (2026-12-01).
 - [skill-listing-hooks-and-antigravity](skill-listing-hooks-and-antigravity.md): whether listing skills runs Codex's hooks (it does not) and how Antigravity is asked for its skills (`agy -p "/skills"`) (2026-12-03).
+- [sessions-opening-and-use](sessions-opening-and-use.md): where the time goes when a session opens and is used, and whether the sessions list slows `events` (2026-12-14).

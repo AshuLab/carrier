@@ -62,6 +62,8 @@ A status that names a later record means that record changed part or all of this
 - [0082](sessions/0082-a-fork-starts-from-the-end-of-a-turn-and-brings-the-files-of-that-turn-from-a-snapshot-kept-in-git.md) - A fork starts from the end of a turn and brings the files of that turn from a snapshot kept in git (proposed)
 - [0089](sessions/0089-an-agent-reaches-another-session-only-when-the-person-named-it.md) - An agent reaches another session only when the person named it (proposed)
 - [0090](sessions/0090-a-session-an-agent-drives-never-does-more-than-the-agent-could.md) - A session an agent drives never does more than the agent could (proposed)
+- [0094](sessions/0094-the-app-keeps-each-sessions-events-on-disk-as-the-service-sent-them-and-the-service-stays-the-authority.md) - The app keeps each session's events on disk as the service sent them, and the service stays the authority (proposed)
+- [0095](sessions/0095-the-sessions-service-answers-any-stretch-of-a-transcript-and-says-which-database-it-is.md) - The sessions service answers any stretch of a transcript and says which database it is (proposed)
 
 ## projects
 
@@ -112,6 +114,7 @@ A status that names a later record means that record changed part or all of this
 - [0091](app/0091-the-explorer-shows-only-the-sessions-folder-and-only-reads-it.md) - The explorer shows only the session's folder and only reads it (proposed)
 - [0092](app/0092-the-explorer-marks-what-changed-since-the-session-began-from-git-and-never-says-who-changed-it.md) - The explorer marks what changed since the session began, from git, and never says who changed it (proposed)
 - [0093](app/0093-the-explorer-reads-through-read-only-requests-of-the-sessions-service-that-name-a-session-and-never-a-path-of-this-mac.md) - The explorer reads through read-only requests of the sessions service that name a session, and never a path of this Mac (proposed)
+- [0096](app/0096-the-text-of-the-conversation-is-drawn-with-textkit-2-and-the-apps-own-layout-fragments.md) - The text of the conversation is drawn with TextKit 2 and the app's own layout fragments (proposed)
 
 ## server
 

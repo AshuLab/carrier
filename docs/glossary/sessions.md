@@ -84,3 +84,11 @@ _Avoid_: branch (that is git's), copy, duplicate, child session (that is a deleg
 It is what a fork's worktree is made from, it is taken only for an `ok` turn in a git repository, and it goes with the session ([0082](../adr/sessions/0082-a-fork-starts-from-the-end-of-a-turn-and-brings-the-files-of-that-turn-from-a-snapshot-kept-in-git.md)).
 _Avoid_: checkpoint, backup, stash.
 
+**Tail** - The newest chat events of a session: what a client asks for first when it opens one, and what it reads from its cache before it asks the sessions service for anything.
+Older events are read from the cache or from the service only when the person scrolls up to them ([0095](../adr/sessions/0095-the-sessions-service-answers-any-stretch-of-a-transcript-and-says-which-database-it-is.md)).
+_Avoid_: last page, latest messages, head (the oldest end).
+
+**Session cache** - What the app keeps on disk of a session's chat events, as the sessions service sent them, so that opening the session draws from the Mac and asks the service only for what came after.
+It is the app's and nothing else reads it, it holds one unbroken stretch of the transcript, it goes with the session, and it can be deleted at any time because the service still has everything ([0094](../adr/sessions/0094-the-app-keeps-each-sessions-events-on-disk-as-the-service-sent-them-and-the-service-stays-the-authority.md)).
+_Avoid_: transcript copy, offline store, history database.
+

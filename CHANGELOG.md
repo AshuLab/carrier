@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- Dictating in any app: once the text is pasted into the field you were in, the floating widget flashes its check for a moment and fades away instead of staying about a second and a half. A text that could not be pasted still stays in the widget with its buttons.
+
 ## [0.33.0] - 2026-12-12
 
 The app has a file explorer: a panel beside the conversation that lists the session's folder, reads its files, shows what the session changed, finds a file by name or a word in the open file, and attaches lines to the message, for a session of any host.

@@ -6291,18 +6291,27 @@ describe('reaching other sessions', () => {
     expect(s.db.select().from(schemaSessions).where(eq(schemaSessions.id, other.id)).get()).toMatchObject({ agent: 'cx', ownOptions: null });
   });
 
-  test('a message that could not be delivered is not kept as sent: a retry with its requestId sends it again', async () => {
+  test('a message that could not be delivered leaves no trace, the cursor included, and a retry with its requestId delivers it once, before the answer', async () => {
     const { s, other, me } = await lowerable();
     await s.sessions.mcpView.sendToSession(me.id, other.id, { message: 'first' }); // reopens it lowered
     const lowered = s.claude.conversations.at(-1)!;
     end(lowered);
+    const cursor = () => s.sessions.events({ sessionId: other.id, limit: 500 }).cursor;
+    const before = cursor();
     const send = lowered.send.bind(lowered);
     lowered.send = () => { throw new Error('the pipe is closed'); };
     await expect(s.sessions.mcpView.sendToSession(me.id, other.id, { message: 'again', requestId: 'r9' })).rejects.toMatchObject({ code: 'session.deliveryFailed' });
     expect(eventsOf(s, other.id).filter((event) => event.kind === 'user' && event.requestId === 'r9')).toEqual([]);
+    expect(cursor()).toBe(before);
     lowered.send = send;
+    lowered.reply = (_text, conversation) => conversation.emit({ kind: 'assistant', text: 'on it' }, { kind: 'turn_end', outcome: 'ok' });
     await s.sessions.mcpView.sendToSession(me.id, other.id, { message: 'again', requestId: 'r9' });
     expect(lowered.sent.at(-1)).toContain('again');
+    const all = eventsOf(s, other.id);
+    const asked = all.filter((event) => event.kind === 'user' && event.requestId === 'r9');
+    expect(asked).toHaveLength(1);
+    expect(all.at(-1)).toMatchObject({ kind: 'turn_end' });
+    expect(all.findIndex((event) => event.kind === 'assistant' && event.text === 'on it')).toBeGreaterThan(all.indexOf(asked[0]!));
   });
 
   test('a session that is switching its agent is not written to from another', async () => {

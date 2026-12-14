@@ -1050,14 +1050,17 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     live.cancelFollowUp?.(); // a message sent while only subagents run: the wait for a turn of the SDK's own must not flip the session idle under this one
     live.cancelFollowUp = undefined;
     live.turn = openTurn(byPerson);
-    const storedId = store(sessionId, { kind: 'user', text: shown, ...(invoked !== undefined && { command: invoked.name }), ...said });
-    touch(sessionId, live, 'working');
-    try {
+    const hand = () => {
+      store(sessionId, { kind: 'user', text: shown, ...(invoked !== undefined && { command: invoked.name }), ...said });
+      touch(sessionId, live, 'working');
       live.conversation.send(text, invoked);
+    };
+    try {
+      // a message another session sent is rolled back whole when the agent does not take it, the id it would have taken included, so no client ever holds it and a retry with its requestId sends it again
+      if (said.from === undefined) hand();
+      else db.transaction(hand);
     } catch (error) {
       log.error('a message could not be sent to the agent', error);
-      // a message another session sent is not kept as if it had arrived: a retry with its requestId must send it again
-      if (said.from !== undefined && storedId !== undefined) db.delete(chatEvents).where(eq(chatEvents.id, storedId)).run();
       live.turn = undefined;
       touch(sessionId, live, live.tasks.size > 0 ? 'working' : 'idle');
       throw new ChatRefused('session.deliveryFailed', 'The message could not be delivered to the agent');

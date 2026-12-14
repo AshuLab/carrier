@@ -71,14 +71,28 @@ extension FixtureServer {
             guard let session = request?["sessionId"] as? String, locked({ chatSessions.contains(where: { $0["id"] as? String == session }) }) else {
                 return Self.refused(id, "session.unknown", "unknown session")
             }
+            if request?["after"] != nil, request?["before"] != nil {
+                return Self.refused(id, "events.rangeConflict", "Ask for the events after an id or before one, not both")
+            }
             let after = request?["after"] as? Int ?? 0
             let limit = min(max(request?["limit"] as? Int ?? 200, 1), 200)
             lock.lock()
             let conversation = longChat.map { ($0, "") } ?? chatConversations[session] ?? ([], "")
             lock.unlock()
-            let page = Array(conversation.0.filter { ($0["id"] as? Int ?? 0) > after }.prefix(limit))
+            // as the service: `before` is an id or "end", the page is the newest `limit` events before it, oldest first, and `more` says whether older ones exist
+            let eventId = { (event: [String: Any]) in event["id"] as? Int ?? 0 }
+            let page: [[String: Any]]
+            let older: Bool
+            if let before = request?["before"] {
+                let upTo = before as? Int ?? Int.max
+                page = Array(conversation.0.filter { eventId($0) < upTo }.suffix(limit))
+                older = page.first.map { first in conversation.0.contains { eventId($0) < eventId(first) } } ?? false
+            } else {
+                page = Array(conversation.0.filter { eventId($0) > after }.prefix(limit))
+                older = conversation.0.contains { eventId($0) < (page.first.map(eventId) ?? after + 1) }
+            }
             let reply: [String: Any] = [
-                "events": page, "cursor": page.last?["id"] as? Int ?? after, "streaming": conversation.1,
+                "events": page, "cursor": page.last?["id"] as? Int ?? after, "more": older, "dbId": "fixture-db", "streaming": conversation.1,
                 "approvals": Self.pending(conversation.0), "options": chatOptions[session] ?? [],
                 "session": locked {
                     let listed = chatSessions.first { $0["id"] as? String == session }

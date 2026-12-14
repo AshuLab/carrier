@@ -28,7 +28,7 @@ import { redact } from '../logging/redact.ts';
 import type { CodedText, TextParams } from '../orchestration/text-params.ts';
 import { ChatRefused, refusedFor, type Reason, type BackgroundTask, type ChatChoice, type ChatCommand, type ChatConversation, type ChatEvent, type ChatOption, type ChatQuestion, type ChatRunner } from './runner.ts';
 import { clean } from '../execution/events.ts';
-import { chatEvents, chatTurns, sessions } from './schema.ts';
+import { chatEvents, chatTurns, databaseIdentity, sessions } from './schema.ts';
 import { wordsFor, type Reference } from './references.ts';
 import { sessionDiff as readDiff } from './diff.ts';
 import { sessionLinks as readLinks } from './links.ts';
@@ -671,6 +671,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
 
   // The snapshot of each session that is being taken, one at a time per session: a delete and the host's stop wait for it.
   const snapshotting = new Map<string, Promise<void>>();
+  const dbId = db.select({ id: databaseIdentity.id }).from(databaseIdentity).get()!.id; // written by the migration that made the table
   // The `turn_end` events whose `forkable` mark waits for a snapshot: `events` holds them back, since a client reads each event once.
   const unmarked = new Set<number>();
   /** The `turn_end` events among `ids` a fork can be cut at (docs/specs/session-fork.md); none of a child session's. */
@@ -2487,13 +2488,27 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
      * `reasoning` is the client asking for the `reasoning` events: one that does not keeps getting the events it knew.
      * `lists` is the `listsRev` the client already has: the options and the commands, which are most of the reply and almost never change, are left
      * out while it is the current one (`listsUnchanged`), and a client that sends none gets them every time.
+     * With `before` (an id, or `end` for the newest) the reply is the `limit` events immediately before it, oldest first, and none from the first held-back event on;
+     * `more` says whether the session has events (of the kinds a read answers) older than the first one answered; `dbId` says which database answered.
      */
-    events({ sessionId, after = 0, limit, reasoning = false, lists }: { sessionId: string; after?: number; limit: number; reasoning?: boolean; lists?: string }) {
+    events({ sessionId, after, before, limit, reasoning = false, lists }: { sessionId: string; after?: number; before?: number | 'end'; limit: number; reasoning?: boolean; lists?: string }) {
+      if (after !== undefined && before !== undefined) throw new ChatRefused('events.rangeConflict', 'Ask for the events after an id or before one, not both');
       const current = row(sessionId);
       renew(sessionId);
-      const read = db.select().from(chatEvents).where(and(eq(chatEvents.sessionId, sessionId), gt(chatEvents.id, after), notInArray(chatEvents.kind, reasoning ? ['inherited'] : ['inherited', 'reasoning']))).orderBy(asc(chatEvents.id)).limit(limit).all();
-      const held = read.findIndex(({ id }) => unmarked.has(id));
-      const rows = held === -1 ? read : read.slice(0, held);
+      const wanted = and(eq(chatEvents.sessionId, sessionId), notInArray(chatEvents.kind, reasoning ? ['inherited'] : ['inherited', 'reasoning']));
+      let rows: (typeof chatEvents.$inferSelect)[];
+      if (before === undefined) {
+        const read = db.select().from(chatEvents).where(and(wanted, gt(chatEvents.id, after ?? 0))).orderBy(asc(chatEvents.id)).limit(limit).all();
+        const held = read.findIndex(({ id }) => unmarked.has(id));
+        rows = held === -1 ? read : read.slice(0, held);
+      } else {
+        // a held-back event and what follows it are not in a tail
+        const heldFrom = unmarked.size === 0 ? undefined : db.select({ id: min(chatEvents.id) }).from(chatEvents).where(and(eq(chatEvents.sessionId, sessionId), inArray(chatEvents.id, [...unmarked]))).get()?.id ?? undefined;
+        const upTo = Math.min(before === 'end' ? Infinity : before, heldFrom ?? Infinity);
+        rows = db.select().from(chatEvents).where(and(wanted, lt(chatEvents.id, upTo))).orderBy(desc(chatEvents.id)).limit(limit).all().reverse();
+      }
+      const older = rows[0]?.id ?? (before === undefined ? (after ?? 0) + 1 : 0);
+      const more = db.select({ id: chatEvents.id }).from(chatEvents).where(and(wanted, lt(chatEvents.id, older))).limit(1).get() !== undefined;
       const forkable = forkableEnds(current, rows.filter(({ kind }) => kind === 'turn_end').map(({ id }) => id));
       const live = lives.get(sessionId);
       const options = live?.conversation.options ?? [];
@@ -2502,7 +2517,9 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       return {
         // an option event's data has the option's own `id`, which must not take the place of the row's: a client reads `id` as the cursor
         events: rows.map(({ id, at, kind, data }) => (kind === 'option' ? { id, at, kind, option: data.id, value: data.value } : { id, at, kind, ...data, ...(forkable.has(id) && { forkable: true }) })),
-        cursor: rows.at(-1)?.id ?? after,
+        cursor: rows.at(-1)?.id ?? after ?? 0,
+        more,
+        dbId,
         // what a row of `list` says of whether the session runs, so a client that reads `events` asks for no list
         session: { ...summary(current), live: live !== undefined, turn: live?.turn !== undefined, background: live?.background ?? [] },
         streaming: live?.streaming ?? '',

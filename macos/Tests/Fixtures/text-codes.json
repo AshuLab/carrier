@@ -317,6 +317,9 @@
   "epic.unknown": {
     "params": {}
   },
+  "events.rangeConflict": {
+    "params": {}
+  },
   "execution.unknown": {
     "params": {}
   },

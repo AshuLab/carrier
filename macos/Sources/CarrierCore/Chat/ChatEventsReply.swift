@@ -44,10 +44,14 @@ public struct ChatEvents: Decodable, Equatable {
     public let listsRev: String?
     /// The host left `options` and `commands` out because they are the ones of `listsRev`, which the caller sent: they are empty here, not gone.
     public let listsUnchanged: Bool
+    /// The session has events older than the first one of `events`, of the kinds the host answers.
+    public let more: Bool
+    /// The host's database, written once when `sessions.db` is created: a cache kept from another one is not this host's.
+    public let dbId: String
 
     public init(
         events: [ChatEvent], cursor: Int, streaming: String = "", state: SessionRecord.State? = nil, turn: Bool? = nil, pending: Set<String> = [], options: [ChatOption] = [],
-        commands: [ChatCommand] = [], preparation: SessionRecord.Preparation? = nil, facts: SessionFacts? = nil, progress: String? = nil, listsRev: String? = nil, listsUnchanged: Bool = false
+        commands: [ChatCommand] = [], preparation: SessionRecord.Preparation? = nil, facts: SessionFacts? = nil, progress: String? = nil, listsRev: String? = nil, listsUnchanged: Bool = false, more: Bool = false, dbId: String = ""
     ) {
         self.events = events
         self.cursor = cursor
@@ -62,17 +66,19 @@ public struct ChatEvents: Decodable, Equatable {
         self.progress = progress
         self.listsRev = listsRev
         self.listsUnchanged = listsUnchanged
+        self.more = more
+        self.dbId = dbId
     }
 
     /// The same reply with the lists the caller kept for `listsRev`, when the host left them out.
     func with(options: [ChatOption], commands: [ChatCommand]) -> ChatEvents {
         ChatEvents(
             events: events, cursor: cursor, streaming: streaming, state: state, turn: turn, pending: pending, options: options, commands: commands,
-            preparation: preparation, facts: facts, progress: progress, listsRev: listsRev, listsUnchanged: false
+            preparation: preparation, facts: facts, progress: progress, listsRev: listsRev, listsUnchanged: false, more: more, dbId: dbId
         )
     }
 
-    private enum CodingKeys: String, CodingKey { case events, cursor, streaming, session, approvals, options, commands, progress, listsRev, listsUnchanged }
+    private enum CodingKeys: String, CodingKey { case events, cursor, streaming, session, approvals, options, commands, progress, listsRev, listsUnchanged, more, dbId }
     private struct Summary: Decodable {
         let state: SessionRecord.State
         let turn: Bool?
@@ -126,5 +132,7 @@ public struct ChatEvents: Decodable, Equatable {
         commands = try values.decodeIfPresent([ChatCommand].self, forKey: .commands) ?? []
         listsRev = try values.decodeIfPresent(String.self, forKey: .listsRev)
         listsUnchanged = try values.decodeIfPresent(Bool.self, forKey: .listsUnchanged) ?? false
+        more = try values.decodeIfPresent(Bool.self, forKey: .more) ?? false
+        dbId = try values.decodeIfPresent(String.self, forKey: .dbId) ?? ""
     }
 }

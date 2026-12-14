@@ -257,6 +257,41 @@ test('the stored events through mcpView: filtered by kind before the limit, one 
   expect(view.toolStatuses(id, [])).toEqual({});
 });
 
+test('events from the end or before an id answer the events before it oldest first, with whether older ones exist', async () => {
+  const { sessions, conversation, id } = await openOne();
+  sessions.send({ sessionId: id, text: 'go' });
+  conversation.emit({ kind: 'reasoning', text: 'thinking' }, { kind: 'assistant', text: 'a' }, { kind: 'assistant', text: 'b' }, { kind: 'assistant', text: 'c' }, { kind: 'turn_end', outcome: 'ok' });
+  // ids: 1 user, 2 reasoning, 3 a, 4 b, 5 c, 6 turn_end
+  const tail = sessions.events({ sessionId: id, before: 'end', limit: 2 });
+  expect(tail.events.map((e) => e.id)).toEqual([5, 6]);
+  expect(tail).toMatchObject({ more: true, cursor: 6 });
+  const before = sessions.events({ sessionId: id, before: 5, limit: 2 });
+  expect(before.events.map((e) => e.id)).toEqual([3, 4]);
+  expect(before.more).toBe(true); // the user message is older
+  const first = sessions.events({ sessionId: id, before: 3, limit: 5 });
+  expect(first.events.map((e) => e.id)).toEqual([1]); // the reasoning is not asked for, so it is not older either
+  expect(first.more).toBe(false);
+  expect(sessions.events({ sessionId: id, before: 3, limit: 5, reasoning: true }).events.map((e) => e.id)).toEqual([1, 2]);
+  expect(sessions.events({ sessionId: id, before: 'end', limit: 50 })).toMatchObject({ more: false });
+  expect(sessions.events({ sessionId: id, before: 1, limit: 5 })).toMatchObject({ events: [], more: false });
+  expect(sessions.events({ sessionId: id, limit: 50 }).more).toBe(false); // from the start, nothing is older
+  expect(sessions.events({ sessionId: id, after: 3, limit: 1 })).toMatchObject({ more: true });
+});
+
+test('events with both before and after are refused with a code', async () => {
+  const { sessions, id } = await openOne();
+  expect(() => sessions.events({ sessionId: id, after: 1, before: 'end', limit: 5 })).toThrowError(expect.objectContaining({ code: 'events.rangeConflict' }));
+});
+
+test('every reply says which database answered, the same one while the file lives and another for a new file', async () => {
+  const one = await openOne();
+  const dbId = one.sessions.events({ sessionId: one.id, limit: 1 }).dbId;
+  expect(dbId).toMatch(/^[0-9a-f]{32}$/);
+  expect(one.sessions.events({ sessionId: one.id, before: 'end', limit: 1 }).dbId).toBe(dbId);
+  const other = await openOne(setup(undefined, { db: openSessionsDatabase(join(dir, 'other.db')) }));
+  expect(other.sessions.events({ sessionId: other.id, limit: 1 }).dbId).not.toBe(dbId);
+});
+
 test('a conversation over several turns: events come in order after the cursor, with state, title and the streaming text', async () => {
   const { sessions, conversation, id, clock } = await openOne();
   conversation.reply = (text, c) => {
@@ -5762,6 +5797,17 @@ describe('forkable turns', () => {
     expect(early.events.map((e) => e.kind)).toEqual(['user']);
     await tick();
     expect(s.sessions.events({ sessionId: one.id, after: early.cursor, limit: 50 }).events).toEqual([expect.objectContaining({ kind: 'turn_end', forkable: true })]);
+  });
+
+  test('a tail ends before the turn_end that waits for its mark, and so does what follows it', async () => {
+    const { s } = inFolder();
+    const one = await openOne(s);
+    await one.sessions.send({ sessionId: one.id, text: 'go' });
+    one.conversation.emit({ kind: 'turn_end', outcome: 'ok', providerTurnId: 'turn-a' }, { kind: 'notice', text: 'after' });
+    expect(s.sessions.events({ sessionId: one.id, before: 'end', limit: 50 }).events.map((e) => e.kind)).toEqual(['user']);
+    expect(s.sessions.events({ sessionId: one.id, before: 99, limit: 50 }).events.map((e) => e.kind)).toEqual(['user']);
+    await tick();
+    expect(s.sessions.events({ sessionId: one.id, before: 'end', limit: 50 }).events.map((e) => e.kind)).toEqual(['user', 'turn_end', 'notice']);
   });
 
   test('the turns of a child session are never marked, though what they ran is stored', async () => {

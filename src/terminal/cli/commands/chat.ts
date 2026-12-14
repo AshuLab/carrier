@@ -90,14 +90,10 @@ async function converse(client: CarrierClient<Hello>, { start, input, pollMs, ke
 
   let waitingOn = false; // a resumed session that was waiting for an approval when the person left
   if (start.cmd === 'resume') {
-    // the socket pages forward by cursor only, so the end of the transcript is found by reading to its end
-    let tail: Reply['events'] = [];
-    for (let page = await poll(); ; page = await poll()) {
-      tail = [...tail, ...page.events].slice(-HISTORY_EVENTS);
-      cursor = page.cursor;
-      waitingOn = page.approvals.length > 0;
-      if (page.events.length < 200) break;
-    }
+    const page = (await client.request('events', { sessionId, before: 'end', limit: HISTORY_EVENTS })) as Reply;
+    const tail = page.events;
+    cursor = page.cursor;
+    waitingOn = page.approvals.length > 0;
     for (const event of tail) {
       if (event.kind === 'user') write(`> ${event.text}\n`);
       else if (event.kind === 'assistant') write(`${event.text}\n`);

@@ -471,6 +471,20 @@ private func call(_ id: Int, _ tool: String, _ arg: String = "", output: [String
     await #expect(throws: ControlError.remote(.sessionIdInvalid)) { try await host.events("../x\",\"cmd\":\"stop", after: 0, limit: 200) }
 }
 
+@Test func theClientAsksEventsFromTheEndOrBeforeAnIdAndTheFixtureHostAnswersMoreAndTheDatabase() async throws {
+    let server = try FixtureServer(fixtures: fixtures)
+    defer { server.stop() }
+    let host = SessionsClient(socketPath: { server.sessionsSocketPath })
+    let finished = "c3d4e5f6-2a1b-4c8d-9e0f-1a2b3c4d5e03" // 14 events, ids 1 to 14
+    let tail = try await host.eventsBefore(finished, before: nil, limit: 5)
+    #expect(tail.events.map(\.id) == [10, 11, 12, 13, 14] && tail.cursor == 14 && tail.more && !tail.dbId.isEmpty)
+    let before = try await host.eventsBefore(finished, before: 10, limit: 20)
+    #expect(before.events.map(\.id) == Array(1...9) && !before.more && before.dbId == tail.dbId)
+    let forward = try await host.events(finished, after: 5, limit: 3)
+    #expect(forward.events.map(\.id) == [6, 7, 8] && forward.more)
+    #expect(try await host.events(finished, after: 0, limit: 3).more == false)
+}
+
 @Test func theFixtureHostRecordsAnAnswerAndRefusesOneThatIsNotPendingOrNotAChoice() async throws {
     let server = try FixtureServer(fixtures: fixtures)
     defer { server.stop() }

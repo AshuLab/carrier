@@ -57,9 +57,9 @@ struct TerminalPreviewLayoutTests {
     @Test func theTextSceneHoldsEveryKindOfText() {
         let found = layout(.text)
         #expect(found.rows.contains("a != b  => c  >= d  -> e  <= f  fi fl") && found.rows.contains("日本語のテキスト ＡＢＣ │ ──────── ▒▒▒"))
-        #expect(found.rows.contains { $0.hasSuffix("↳ Symbols Nerd Font Mono") }, "the icons go through the first fallback font, which the scene names")
-        #expect(layout(.text) { $0.appearance.fallbackFonts = ["Menlo"] }.rows.contains { $0.hasSuffix("↳ Menlo") })
-        #expect(layout(.text) { $0.appearance.fallbackFonts = [] }.rows != found.rows)
+        let named = layout(.text) { $0.appearance.fallbackFonts = ["No Such Font", "Menlo"] }
+        #expect(named.rows.contains { $0.hasSuffix("↳ Menlo") }, "the icons go through the first installed fallback font, which the scene names")
+        #expect(layout(.text) { $0.appearance.fallbackFonts = ["No Such Font"] }.rows.contains { $0.contains("↳") } == false, "a font that is not here draws nothing")
     }
 
     @Test func theCursorSceneIsAPromptLineAndTheSameCursorMagnified() {

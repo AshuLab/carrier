@@ -196,12 +196,6 @@ Takes: Its rows as content.
 States: normal (drawn inside `SettingsGroup`, and alone under Rows).
 Use for: the card every group of rows sits on, rounded 14. Not for: a card in the feed (that is `WorkCard`).
 
-### SectionCard
-Kind: Cards · File: `macos/Sources/CarrierUI/Cards/SectionCard.swift` · Web: `<SectionCard>`
-Takes: `title`, `detail`, `icon`, `tint` (the tile's colour), `action`, `status` (a slot under the button, outside it).
-States: normal (a full-width row: the tile, the title and its one line, and the › at the right); with actions (an `AlertView` in its `.plain()` form in `status`, under the row).
-Use for: a card of the home of a page that has screens (Settings › Terminal): a full-width row with a coloured tile, the screen's name and one line, opening the screen; cards sit one under another. Not for: a row that opens a screen inside a card of rows (that is `NavigationRow`).
-
 ### CardFactsGrid
 Kind: Cards · File: `macos/Sources/CarrierUI/Cards/CardFactsGrid.swift` · Web: `<CardFactsGrid>`
 Takes: `facts` (label, value, kind: text, path, branch or account, and a detail line), `extra` (more rows, a slot).

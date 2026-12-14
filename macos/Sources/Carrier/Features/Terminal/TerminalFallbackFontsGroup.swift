@@ -30,7 +30,7 @@ struct TerminalFallbackFontsGroup: View {
                 )
             }
             ForEach(listed, id: \.self) { font in
-                SettingsTabRow(title: font, detail: "") {
+                SettingsTabRow(title: font, detail: TerminalAppearanceMapper.isFontInstalled(font) ? "" : Copy.terminalSettingsFallbackNotInstalled()) {
                     HStack(spacing: Tokens.Space.s6) {
                         IconButton(icon: .arrowUp, name: Copy.terminalSettingsFallbackMoveUp(font: font), enabled: listed.first != font) {
                             save(OrderedSubset.moving(font, by: -1, in: listed))

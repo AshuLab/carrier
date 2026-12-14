@@ -76,7 +76,7 @@ struct SettingsSidebar: View {
                             .buttonStyle(.plain)
                         }
                     } header: {
-                        Label { Text(page.title()) } icon: { SettingsTile(page: page) }
+                        Label { Text(page.title()) } icon: { SettingsTile(icon: page.icon, tint: page.tint) }
                     }
                 }
                 if found.count < all.count {
@@ -133,7 +133,7 @@ struct SettingsSidebar: View {
     }
 
     private func row(_ page: SettingsPage) -> some View {
-        Label { Text(page.title()) } icon: { SettingsTile(page: page) }.tag(page).help(page.detail())
+        Label { Text(page.title()) } icon: { SettingsTile(icon: page.icon, tint: page.tint) }.tag(page).help(page.detail())
             // Permissions counts what macOS has not allowed
             .badge(page == .permissions ? permissions.attention.count : 0)
     }
@@ -145,14 +145,17 @@ struct SettingsSidebar: View {
 /// foot, with a soft sheen over its upper half and one dark hairline around it, and the symbol in white. The hairline is one stroke and the sheen a fill,
 /// with no light line along the edge, because a light line of half a point shows as a ragged white border.
 struct SettingsTile: View {
-    let page: SettingsPage
+    let icon: AppIcon
+    let tint: Color
+    /// 20 before a page's name in the sidebar, 28 before a row of two lines.
+    var side: CGFloat = 20
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: Tokens.Radius.small, style: .continuous)
-        Glyph(page.icon, size: 12).foregroundStyle(.white)
+        let shape = RoundedRectangle(cornerRadius: side > 20 ? Tokens.Radius.control : Tokens.Radius.small, style: .continuous)
+        Glyph(icon, size: side * 0.6).foregroundStyle(.white)
             .shadow(color: .black.opacity(0.25), radius: 0.5, y: 0.5)
-            .frame(width: 20, height: 20)
-            .background(shape.fill(LinearGradient(colors: [page.tint.mix(with: .white, by: 0.18), page.tint.mix(with: .black, by: 0.1)], startPoint: .top, endPoint: .bottom)))
+            .frame(width: side, height: side)
+            .background(shape.fill(LinearGradient(colors: [tint.mix(with: .white, by: 0.18), tint.mix(with: .black, by: 0.1)], startPoint: .top, endPoint: .bottom)))
             .overlay(shape.fill(LinearGradient(colors: [.white.opacity(0.16), .white.opacity(0)], startPoint: .top, endPoint: .center)))
             .overlay(shape.strokeBorder(Color.black.opacity(0.22), lineWidth: 0.5))
             // the sidebar's own space between a tile and the name is tight for a tile this small

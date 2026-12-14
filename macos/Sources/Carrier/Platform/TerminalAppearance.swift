@@ -5,6 +5,9 @@ import SwiftUI
 
 /// Maps Carrier theme, palette scheme, and user terminal preferences into the terminal package's configuration.
 enum TerminalAppearanceMapper {
+    /// A fallback font that is not on this Mac is skipped by the terminal; Settings says so.
+    static func isFontInstalled(_ name: String) -> Bool { TerminalConfiguration.Appearance.isInstalled(name) }
+
     static func resolveTranslucent(_ preferences: AppPreferences) -> Bool {
         preferences.translucent(
             systemReducesTransparency: NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency

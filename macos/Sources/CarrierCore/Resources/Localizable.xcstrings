@@ -68199,13 +68199,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Seconds the cursor stays on, then off"
+            "value": "How long the cursor stays visible, and then hidden"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Segundos que el cursor está encendido y luego apagado"
+            "value": "Cuánto tiempo se ve el cursor, y luego cuánto se oculta"
           }
         }
       }
@@ -68216,13 +68216,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Thickness of the bar"
+            "value": "Width of the status bars"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Grosor de la barra"
+            "value": "Ancho de las barras de estado"
           }
         }
       }
@@ -68233,13 +68233,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "How strong the line between blocks is"
+            "value": "How visible that line is"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Qué tan marcada es la línea entre bloques"
+            "value": "Cuánto se ve esa línea"
           }
         }
       }
@@ -68250,13 +68250,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Inset from the pane's edges and the blocks around it; 0 runs edge to edge"
+            "value": "Space between the highlight and the pane's edges; 0 goes edge to edge"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Distancia a los bordes del panel y a los bloques vecinos; 0 va de borde a borde"
+            "value": "Espacio entre el resaltado y los bordes del panel; 0 va de borde a borde"
           }
         }
       }
@@ -68267,13 +68267,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Corners of the hover when it has a margin"
+            "value": "How round its corners are"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Esquinas del resaltado cuando tiene margen"
+            "value": "Qué tan redondeadas son sus esquinas"
           }
         }
       }
@@ -68295,19 +68295,53 @@
         }
       }
     },
+    "settingsIndexTerminalForegroundKeywords": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "foreground"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "primer plano"
+          }
+        }
+      }
+    },
     "settingsIndexTerminalHorizontalPaddingDetail": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Left and right margin inside each pane"
+            "value": "Space left and right of the text in each pane"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Margen izquierdo y derecho dentro de cada panel"
+            "value": "Espacio a izquierda y derecha del texto en cada panel"
+          }
+        }
+      }
+    },
+    "settingsIndexTerminalHoverKeywords": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "hover"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "hover"
           }
         }
       }
@@ -68318,13 +68352,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Raises low-contrast ANSI text"
+            "value": "Adjusts text that is hard to read on the background. 1 : 1 turns it off"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sube el contraste del texto ANSI de bajo contraste"
+            "value": "Ajusta el texto que cuesta leer sobre el fondo. 1 : 1 lo desactiva"
           }
         }
       }
@@ -68335,13 +68369,30 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "How solid the pane's own background is"
+            "value": "How solid the pane's background is. With Translucent windows on (Appearance), lower values show glass behind it"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Qué tan sólido es el fondo propio del panel"
+            "value": "Qué tan sólido es el fondo del panel. Con Ventanas translúcidas activado (Apariencia), los valores bajos dejan ver cristal detrás"
+          }
+        }
+      }
+    },
+    "settingsIndexTerminalScrollbackKeywords": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "scrollback, history"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "scrollback, historial"
           }
         }
       }
@@ -68369,13 +68420,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Top and bottom margin inside each pane"
+            "value": "Space above and below the text in each pane"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Margen superior e inferior dentro de cada panel"
+            "value": "Espacio arriba y abajo del texto en cada panel"
           }
         }
       }
@@ -74350,13 +74401,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "⌘F stays available"
+            "value": "⌘F search still works"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "⌘F sigue disponible"
+            "value": "La búsqueda con ⌘F sigue funcionando"
           }
         }
       }
@@ -75106,13 +75157,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "How long the visual bell takes to fade"
+            "value": "How long the flash takes to fade"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cuánto tarda en desvanecerse la campana visual"
+            "value": "Cuánto tarda en desvanecerse el destello"
           }
         }
       }
@@ -75140,13 +75191,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "How bright the visual bell flashes"
+            "value": "How bright the flash is"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Qué tan brillante es el destello de la campana visual"
+            "value": "Qué tan brillante es el destello"
           }
         }
       }
@@ -75174,13 +75225,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bells closer together than this count as one"
+            "value": "Bells closer together than this ring only once"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Las campanas más juntas que esto cuentan como una"
+            "value": "Las campanas más juntas que esto suenan una sola vez"
           }
         }
       }
@@ -75242,13 +75293,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "How strong the wash behind a chip is"
+            "value": "How strong the background of a chip is"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Qué tan marcado es el fondo tenue de un chip"
+            "value": "Qué tan marcado es el fondo de un chip"
           }
         }
       }
@@ -75327,13 +75378,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Quiet chip opacity"
+            "value": "Idle chip opacity"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Opacidad del chip callado"
+            "value": "Opacidad del chip sin novedades"
           }
         }
       }
@@ -75344,13 +75395,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "How visible a chip with nothing to report, such as no changes, is"
+            "value": "How visible a chip with nothing new is, such as zero changes"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cuánto se ve un chip sin nada que informar, como cuando no hay cambios"
+            "value": "Cuánto se ve un chip sin novedades, como cero cambios"
           }
         }
       }
@@ -75384,7 +75435,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cuántos puntos más chico que el texto del terminal es el de los chips"
+            "value": "Cuántos puntos más chico que el texto de la terminal es el de los chips"
           }
         }
       }
@@ -75548,13 +75599,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "How heavy the text of the context chips is"
+            "value": "How bold the text of the chips is"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Qué tan gruesa es la letra de los chips de contexto"
+            "value": "Qué tan gruesa es la letra de los chips"
           }
         }
       }
@@ -75582,7 +75633,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The most completions Tab lists"
+            "value": "The most completions that Tab lists"
           }
         },
         "es": {
@@ -75701,13 +75752,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The most lines the command line grows to before it scrolls"
+            "value": "The lines it grows to before it scrolls"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La mayor cantidad de líneas que crece la línea de comandos antes de desplazarse"
+            "value": "Las líneas que crece antes de desplazarse"
           }
         }
       }
@@ -75769,13 +75820,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "How visible text that a program dims (SGR 2) stays"
+            "value": "How visible the text is that programs draw dimmed"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cuánto se ve el texto que un programa atenúa (SGR 2)"
+            "value": "Cuánto se ve el texto que los programas muestran atenuado"
           }
         }
       }
@@ -75956,13 +76007,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Find bar material"
+            "value": "Find bar background"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Material de la barra de búsqueda"
+            "value": "Fondo de la barra de búsqueda"
           }
         }
       }
@@ -75973,13 +76024,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "What the find bar is drawn on, from the most see-through to the most solid"
+            "value": "From the most see-through to the most solid"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sobre qué se dibuja la barra de búsqueda, de la más transparente a la más sólida"
+            "value": "De lo más transparente a lo más sólido"
           }
         }
       }
@@ -76296,13 +76347,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "History file read"
+            "value": "History file to read"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Historial leído del archivo"
+            "value": "Historial a leer del archivo"
           }
         }
       }
@@ -76313,13 +76364,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "How much of the end of the shell's history file is read for the history and the suggestions"
+            "value": "How much of the end of your shell's history file is loaded"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cuánto del final del archivo de historial del shell se lee para el historial y las sugerencias"
+            "value": "Cuánto del final del archivo de historial de tu shell se carga"
           }
         }
       }
@@ -76347,13 +76398,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The most commands the history list (Ctrl+R) shows"
+            "value": "The most commands that Ctrl+R lists"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La mayor cantidad de comandos que muestra la lista del historial (Ctrl+R)"
+            "value": "La mayor cantidad de comandos que lista Ctrl+R"
           }
         }
       }
@@ -76364,13 +76415,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hover border darkness"
+            "value": "Highlight border darkness"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Oscuridad del borde del hover"
+            "value": "Oscuridad del borde del resaltado"
           }
         }
       }
@@ -76381,13 +76432,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "How much darker than its fill the hover border is"
+            "value": "How much darker than its fill the border is"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cuánto más oscuro que su relleno es el borde del hover"
+            "value": "Cuánto más oscuro que su relleno es el borde"
           }
         }
       }
@@ -76398,13 +76449,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hover strength"
+            "value": "Highlight strength"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Intensidad del hover"
+            "value": "Intensidad del resaltado"
           }
         }
       }
@@ -76415,13 +76466,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "How strong the default fill of the block under the pointer is"
+            "value": "How strong the fill under the pointer is"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Qué tan fuerte es el relleno por defecto del bloque bajo el puntero"
+            "value": "Qué tan fuerte es el relleno bajo el puntero"
           }
         }
       }
@@ -76449,13 +76500,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "How visible the command line is while a command runs and the keys go to the program"
+            "value": "How visible the command line is while a program is taking your keys"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cuánto se ve la línea de comandos mientras corre un comando y las teclas van al programa"
+            "value": "Cuánto se ve la línea de comandos mientras un programa recibe tus teclas"
           }
         }
       }
@@ -76483,13 +76534,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "How tall each row is, as a multiple of the font's own line; the text stays in the middle of its row"
+            "value": "The height of each row. 1 × is the font's own"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Qué alta es cada fila, como múltiplo de la línea propia de la fuente; el texto queda en el medio de su fila"
+            "value": "El alto de cada fila. 1 × es el propio de la fuente"
           }
         }
       }
@@ -76591,7 +76642,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cuántos puntos más chica que el texto del terminal es la línea de teclas"
+            "value": "Cuántos puntos más chica que el texto de la terminal es la línea de teclas"
           }
         }
       }
@@ -76659,7 +76710,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cuántos puntos más chicos que el texto del terminal son los íconos"
+            "value": "Cuántos puntos más chicos que el texto de la terminal son los íconos"
           }
         }
       }
@@ -77146,13 +77197,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "How far the wheel and the trackpad scroll, as a multiple of the system's own amount"
+            "value": "How far the mouse wheel and the trackpad scroll. 1 × is the system's speed"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cuánto avanzan la rueda y el trackpad, como múltiplo de lo que hace el sistema"
+            "value": "Cuánto avanzan la rueda del ratón y el trackpad. 1 × es la velocidad del sistema"
           }
         }
       }
@@ -77180,13 +77231,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "How much yellow a match mixes into the background when the theme sets no colour for it"
+            "value": "How strong the yellow behind a result is, while Search match follows the theme"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cuánto amarillo mezcla una coincidencia con el fondo cuando el tema no le da color"
+            "value": "Qué tan fuerte es el amarillo detrás de un resultado, mientras Coincidencia de búsqueda sigue el tema"
           }
         }
       }
@@ -77214,13 +77265,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The least contrast text keeps over a search highlight"
+            "value": "Text over a highlight is adjusted to keep at least this contrast"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El menor contraste que conserva el texto sobre un resaltado de búsqueda"
+            "value": "El texto sobre un resaltado se ajusta para mantener al menos este contraste"
           }
         }
       }
@@ -77367,13 +77418,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "How visible the autosuggestion after the cursor is"
+            "value": "How visible the suggestion after the cursor is"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cuánto se ve la sugerencia automática tras el cursor"
+            "value": "Cuánto se ve la sugerencia tras el cursor"
           }
         }
       }
@@ -77435,13 +77486,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Line of the hollow cursor a pane without the keys shows"
+            "value": "The hollow cursor of a pane you are not typing in"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Línea del cursor hueco que muestra un panel sin el teclado"
+            "value": "El cursor hueco de un panel en el que no estás escribiendo"
           }
         }
       }
@@ -78815,13 +78866,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The rest of the newest command that starts with what you typed, dimmed after the cursor; → takes it, ⌥→ takes a word of it"
+            "value": "Shows the rest of a past command as you type. → accepts it, ⌥→ one word"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El resto del comando más reciente que empieza con lo que escribiste, atenuado tras el cursor; → lo toma, ⌥→ toma una palabra"
+            "value": "Muestra el resto de un comando anterior mientras escribes. → lo acepta, ⌥→ una palabra"
           }
         }
       }
@@ -78849,13 +78900,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "What a program's bell does in a pane: the system alert sound, a short flash over the pane, both, or nothing"
+            "value": "What happens when a program rings the bell: the alert sound, a flash over the pane, both or nothing"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Qué hace la campana de un programa en un panel: el sonido de alerta del sistema, un destello breve sobre el panel, ambos o nada"
+            "value": "Qué pasa cuando un programa hace sonar la campana: el sonido de alerta, un destello sobre el panel, ambos o nada"
           }
         }
       }
@@ -78873,6 +78924,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Campana"
+          }
+        }
+      }
+    },
+    "terminalSettingsBellNoFlash": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Used only when Bell is Visual or Both"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo se usa con la Campana en Visual o Ambos"
+          }
+        }
+      }
+    },
+    "terminalSettingsBellSilent": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not used while Bell is Off"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se usa con la Campana en Ninguno"
           }
         }
       }
@@ -78900,13 +78985,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Animates the cursor when the pane is focused"
+            "value": "Only in the pane you are typing in"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Anima el cursor cuando el panel tiene el foco"
+            "value": "Solo en el panel en el que escribes"
           }
         }
       }
@@ -78934,13 +79019,30 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Seconds the cursor stays on, then off"
+            "value": "How long the cursor stays visible, and then hidden"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Segundos que el cursor está encendido y luego apagado"
+            "value": "Cuánto tiempo se ve el cursor, y luego cuánto se oculta"
+          }
+        }
+      }
+    },
+    "terminalSettingsBlinkOff": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Used only with Blink cursor on"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo se usa con Cursor parpadeante activado"
           }
         }
       }
@@ -78985,13 +79087,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "In the menu of a block (right click or More)"
+            "value": "In the block's menu (right-click or More)"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "En el menú de un bloque (clic derecho o Más)"
+            "value": "En el menú del bloque (clic derecho o Más)"
           }
         }
       }
@@ -79019,13 +79121,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "In the menu of a block and on its bar"
+            "value": "In the block's menu and buttons"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "En el menú de un bloque y en su barra"
+            "value": "En el menú y los botones del bloque"
           }
         }
       }
@@ -79053,13 +79155,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "In the menu of a block and on its bar; it runs only at a prompt, for a command the shell reported"
+            "value": "In the block's menu and buttons. Works only while the shell waits for a command"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "En el menú de un bloque y en su barra; solo se ejecuta en un prompt, para un comando que el shell informó"
+            "value": "En el menú y los botones del bloque. Solo funciona cuando el shell espera un comando"
           }
         }
       }
@@ -79087,13 +79189,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "In the menu of a block"
+            "value": "In the block's menu"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "En el menú de un bloque"
+            "value": "En el menú del bloque"
           }
         }
       }
@@ -79104,13 +79206,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bar and actions"
+            "value": "Buttons and actions"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Barra y acciones"
+            "value": "Botones y acciones"
           }
         }
       }
@@ -79240,13 +79342,30 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Thickness of the bar"
+            "value": "Width of the status bars"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Grosor de la barra"
+            "value": "Ancho de las barras de estado"
+          }
+        }
+      }
+    },
+    "terminalSettingsBlocksBarsOff": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Used only with a status bar on"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo se usa con alguna barra de estado activada"
           }
         }
       }
@@ -79264,6 +79383,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Encabezado del bloque"
+          }
+        }
+      }
+    },
+    "terminalSettingsBlocksBorderOff": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Used only with Highlight border on"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo se usa con Borde del resaltado activado"
           }
         }
       }
@@ -79291,13 +79427,30 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The color of the bar of a command that failed"
+            "value": "The bar of a command that failed, and the tint of its block"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El color de la barra de un comando que falló"
+            "value": "La barra de un comando que falló, y el tinte de su bloque"
+          }
+        }
+      }
+    },
+    "terminalSettingsBlocksColorOff": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Used only with its status bar on"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo se usa con su barra de estado activada"
           }
         }
       }
@@ -79325,13 +79478,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The color of the bar of a command that is running"
+            "value": "The bar of a command that is running"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El color de la barra de un comando en ejecución"
+            "value": "La barra de un comando en ejecución"
           }
         }
       }
@@ -79359,13 +79512,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The color of the bar of a command that succeeded"
+            "value": "The bar of a command that succeeded"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El color de la barra de un comando que terminó bien"
+            "value": "La barra de un comando que terminó bien"
           }
         }
       }
@@ -79376,13 +79529,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bar on blocks"
+            "value": "Buttons on blocks"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Barra en los bloques"
+            "value": "Botones en los bloques"
           }
         }
       }
@@ -79393,13 +79546,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Copy Output, Run Again and More at the end of the header of the block under the pointer, and on the pinned command"
+            "value": "Copy Output, Run Again and More, on the block under the pointer and on the pinned command"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Copiar salida, Ejecutar de nuevo y Más al final del encabezado del bloque bajo el puntero, y en el comando fijado"
+            "value": "Copiar salida, Ejecutar de nuevo y Más, en el bloque bajo el puntero y en el comando fijado"
           }
         }
       }
@@ -79427,13 +79580,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "How strong the line between blocks is"
+            "value": "How visible that line is"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Qué tan marcada es la línea entre bloques"
+            "value": "Cuánto se ve esa línea"
           }
         }
       }
@@ -79461,13 +79614,30 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A fine line on the top edge of each block"
+            "value": "A thin line between blocks"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Una línea fina en el borde superior de cada bloque"
+            "value": "Una línea fina entre bloques"
+          }
+        }
+      }
+    },
+    "terminalSettingsBlocksDividersOff": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Used only with Dividers on"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo se usa con Divisores activado"
           }
         }
       }
@@ -79512,13 +79682,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hover border"
+            "value": "Highlight border"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Borde al pasar el puntero"
+            "value": "Borde del resaltado"
           }
         }
       }
@@ -79546,13 +79716,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hover fill color"
+            "value": "Highlight color"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Color de relleno al pasar el puntero"
+            "value": "Color del resaltado"
           }
         }
       }
@@ -79580,13 +79750,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hover margin"
+            "value": "Highlight margin"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Margen al pasar el puntero"
+            "value": "Margen del resaltado"
           }
         }
       }
@@ -79597,13 +79767,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Inset from the pane's edges and the blocks around it; 0 runs edge to edge"
+            "value": "Space between the highlight and the pane's edges; 0 goes edge to edge"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Distancia a los bordes del panel y a los bloques vecinos; 0 va de borde a borde"
+            "value": "Espacio entre el resaltado y los bordes del panel; 0 va de borde a borde"
           }
         }
       }
@@ -79614,13 +79784,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hover corner radius"
+            "value": "Highlight corner radius"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Radio de las esquinas al pasar el puntero"
+            "value": "Radio de las esquinas del resaltado"
           }
         }
       }
@@ -79631,13 +79801,30 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Corners of the hover when it has a margin"
+            "value": "How round its corners are"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Esquinas del resaltado cuando tiene margen"
+            "value": "Qué tan redondeadas son sus esquinas"
+          }
+        }
+      }
+    },
+    "terminalSettingsBlocksMarginOff": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Used only with a highlight margin above 0"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo se usa con un margen de resaltado mayor que 0"
           }
         }
       }
@@ -79682,13 +79869,30 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "While a block's output fills the pane, its command stays at the top; click it to go back to the block's start"
+            "value": "While a long output fills the pane, its command stays at the top. Click it to go to the block's start"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mientras la salida de un bloque llena el panel, su comando queda arriba; haz clic para volver al inicio del bloque"
+            "value": "Mientras una salida larga llena el panel, su comando queda arriba. Haz clic para ir al inicio del bloque"
+          }
+        }
+      }
+    },
+    "terminalSettingsBlocksPinOff": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Used only with Pinned command on"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo se usa con Comando fijado activado"
           }
         }
       }
@@ -79750,13 +79954,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A block's header ends with how long its command took"
+            "value": "The header says how long the command took"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El encabezado de un bloque termina con lo que tardó su comando"
+            "value": "El encabezado dice cuánto tardó el comando"
           }
         }
       }
@@ -79852,13 +80056,30 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A failed block gets a faint background in its bar color"
+            "value": "A failed block gets a faint background in the failed bar color"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un bloque fallido recibe un fondo tenue del color de su barra"
+            "value": "Un bloque fallido recibe un fondo tenue del color de la barra de fallo"
+          }
+        }
+      }
+    },
+    "terminalSettingsBlocksTintOff": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Used only with Tint failures on"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo se usa con Teñir fallos activado"
           }
         }
       }
@@ -79886,13 +80107,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Draws bold text in the bright color of the palette (ANSI 8 to 15) when it is in one of the first eight"
+            "value": "Bold text in one of the 8 basic colors uses its bright version"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dibuja el texto en negrita con el color brillante de la paleta (ANSI 8 a 15) cuando está en uno de los primeros ocho"
+            "value": "El texto en negrita con uno de los 8 colores básicos usa su versión brillante"
           }
         }
       }
@@ -79988,13 +80209,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "How many files git sees as changed or untracked"
+            "value": "How many files are changed or new"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cuántos archivos ve git como cambiados o sin seguimiento"
+            "value": "Cuántos archivos hay cambiados o nuevos"
           }
         }
       }
@@ -80073,13 +80294,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The version of node the shell runs in this folder"
+            "value": "The node version used in this folder"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La versión de node que el shell ejecuta en esta carpeta"
+            "value": "La versión de node que se usa en esta carpeta"
           }
         }
       }
@@ -80141,13 +80362,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The ones switched on show above the command line and in each block's header, in the order listed. A chip with nothing to show hides itself"
+            "value": "Small labels above the command line and in block headers, in this order. One with nothing to show is hidden"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Los que están activados se muestran sobre la línea de comandos y en el encabezado de cada bloque, en el orden de la lista. Un chip sin nada que mostrar se oculta"
+            "value": "Etiquetas pequeñas sobre la línea de comandos y en los encabezados de los bloques, en este orden. La que no tiene nada que mostrar se oculta"
           }
         }
       }
@@ -80175,13 +80396,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Whether a program may put text on the clipboard (nvim and tmux do, over ssh too). Ask shows what would be copied, and a pane in the background always asks. Reading the clipboard is never allowed"
+            "value": "Programs such as nvim and tmux can copy for you, also over ssh. Ask shows the text first, and a background pane always asks. No program can read the clipboard"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Si un programa puede poner texto en el portapapeles (nvim y tmux lo hacen, también por ssh). Preguntar muestra lo que se copiaría, y un panel en segundo plano siempre pregunta. Leer el portapapeles nunca se permite"
+            "value": "Programas como nvim y tmux pueden copiar por ti, también por ssh. Preguntar muestra antes el texto, y un panel en segundo plano siempre pregunta. Ningún programa puede leer el portapapeles"
           }
         }
       }
@@ -80481,13 +80702,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A color programs ask for by number"
+            "value": "A color that programs use by number"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un color que los programas piden por número"
+            "value": "Un color que los programas usan por número"
           }
         }
       }
@@ -80515,13 +80736,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The pane's fill on opaque windows, and on translucent ones once Opacity is set"
+            "value": "The fill of the pane. On translucent windows it shows once you set Opacity"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El relleno del panel en ventanas opacas, y en las translúcidas una vez fijada la Opacidad"
+            "value": "El relleno del panel. En ventanas translúcidas se ve cuando fijas la Opacidad"
           }
         }
       }
@@ -80549,13 +80770,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bold text in the default color"
+            "value": "Bold text that a program does not color"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El texto en negrita con el color por defecto"
+            "value": "El texto en negrita al que un programa no le pone color"
           }
         }
       }
@@ -80583,13 +80804,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The cursor itself"
+            "value": "The color of the cursor"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El cursor mismo"
+            "value": "El color del cursor"
           }
         }
       }
@@ -80617,13 +80838,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The text under a block cursor"
+            "value": "The letter under a block cursor"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El texto bajo un cursor de bloque"
+            "value": "La letra que queda bajo un cursor de bloque"
           }
         }
       }
@@ -80634,13 +80855,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Foreground"
+            "value": "Text color"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Primer plano"
+            "value": "Color del texto"
           }
         }
       }
@@ -80651,13 +80872,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Text a program leaves in the default color"
+            "value": "Text that a program does not color"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El texto que un programa deja en el color por defecto"
+            "value": "El texto al que un programa no le pone color"
           }
         }
       }
@@ -80685,13 +80906,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A color programs ask for by number. Press one to change it."
+            "value": "The 16 colors that programs use by number. Click one to change it"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un color que los programas piden por número. Toca uno para cambiarlo."
+            "value": "Los 16 colores que los programas usan por número. Haz clic en uno para cambiarlo"
           }
         }
       }
@@ -80719,13 +80940,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The match the search is on"
+            "value": "Behind the result you are on"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La coincidencia en la que está la búsqueda"
+            "value": "Detrás del resultado en el que estás"
           }
         }
       }
@@ -80770,13 +80991,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Every match of a search"
+            "value": "Behind every result of a ⌘F search"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cada coincidencia de una búsqueda"
+            "value": "Detrás de cada resultado de una búsqueda con ⌘F"
           }
         }
       }
@@ -80838,13 +81059,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Replaces the color of text inside a selection"
+            "value": "The color of the text you select"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Reemplaza el color del texto dentro de una selección"
+            "value": "El color del texto que seleccionas"
           }
         }
       }
@@ -80974,13 +81195,30 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tab completes the word at the end of the line: programs, folders and files, git subcommands and branches"
+            "value": "Tab completes programs, folders and files, git subcommands and branches"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tab completa la palabra al final de la línea: programas, carpetas y archivos, subcomandos y ramas de git"
+            "value": "Tab completa programas, carpetas y archivos, subcomandos y ramas de git"
+          }
+        }
+      }
+    },
+    "terminalSettingsCompletionsOff": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Used only with Tab completion on"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo se usa con Completado con Tab activado"
           }
         }
       }
@@ -81008,13 +81246,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Asks before closing a tab, split, or drawer with an active process"
+            "value": "Asks before closing a tab, split or drawer where a command is still running"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pregunta antes de cerrar una pestaña, una división o el panel con un proceso activo"
+            "value": "Pregunta antes de cerrar una pestaña, división o panel inferior con un comando en marcha"
           }
         }
       }
@@ -81042,13 +81280,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Raises low-contrast ANSI text"
+            "value": "Adjusts text that is hard to read on the background. 1 : 1 turns it off"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Realza el texto ANSI de poco contraste"
+            "value": "Ajusta el texto que cuesta leer sobre el fondo. 1 : 1 lo desactiva"
           }
         }
       }
@@ -81076,13 +81314,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Copies highlighted terminal text to the clipboard automatically"
+            "value": "Selecting text also copies it"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Copia al portapapeles, sin más, el texto resaltado de la terminal"
+            "value": "Al seleccionar texto, también se copia"
           }
         }
       }
@@ -81144,13 +81382,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Shape of the text cursor inside terminal panes"
+            "value": "Programs such as vim can change it while they run"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Forma del cursor de texto dentro de los paneles de la terminal"
+            "value": "Programas como vim pueden cambiarla mientras corren"
           }
         }
       }
@@ -81178,13 +81416,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Softens unfocused split panes so the active pane stands out"
+            "value": "Fades the split panes you are not typing in"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Suaviza los paneles divididos sin foco para que destaque el activo"
+            "value": "Atenúa los paneles divididos en los que no estás escribiendo"
           }
         }
       }
@@ -81212,13 +81450,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Variables added to new terminals, one NAME=value per line. The ones Carrier sets itself win. Stored in plain text: not a place for secrets. Applies to new terminals only"
+            "value": "Variables to add, one NAME=value per line. Saved in plain text, so no secrets. The ones Carrier sets itself win"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Variables que se añaden a las terminales nuevas, una NOMBRE=valor por línea. Las que Carrier define por su cuenta mandan. Se guardan en texto plano: no es un lugar para secretos. Se aplica solo a las terminales nuevas"
+            "value": "Variables que se añaden, una NOMBRE=valor por línea. Se guardan en texto plano, así que sin secretos. Las que define Carrier mandan"
           }
         }
       }
@@ -81280,13 +81518,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tried in order, after the terminal's font, for a character it does not have: the icons of a Nerd Font prompt, for one. A font that is not installed is skipped"
+            "value": "Used in order for characters your font lacks, such as the icons of a Nerd Font prompt"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Se prueban en orden tras la fuente de la terminal, para un carácter que no tiene, como los iconos de Nerd Font. Una fuente no instalada se salta"
+            "value": "Se usan en orden para los caracteres que tu fuente no tiene, como los iconos de un prompt con Nerd Font"
           }
         }
       }
@@ -81297,13 +81535,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "None: a character the font does not have goes straight to the system's own fallback"
+            "value": "None: the system picks a font for the characters yours lacks"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ninguna: un carácter que la fuente no tiene pasa directo al respaldo propio del sistema"
+            "value": "Ninguna: el sistema elige una fuente para los caracteres que la tuya no tiene"
           }
         }
       }
@@ -81355,6 +81593,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Subir %1$@"
+          }
+        }
+      }
+    },
+    "terminalSettingsFallbackNotInstalled": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not installed on this Mac, so it is skipped"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No está instalada en este Mac, así que se salta"
           }
         }
       }
@@ -81416,13 +81671,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The matches of a search are colored in Colors › Search"
+            "value": "Set in Colors › Search"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Las coincidencias de la búsqueda se colorean en Colores › Búsqueda"
+            "value": "Se eligen en Colores › Búsqueda"
           }
         }
       }
@@ -81450,13 +81705,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The find bar that opens over a pane with ⌘F. Changes apply to the open panes at once"
+            "value": "The bar that opens over a pane with ⌘F"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La barra de búsqueda que se abre sobre un panel con ⌘F. Los cambios se aplican al instante a los paneles abiertos"
+            "value": "La barra que se abre sobre un panel con ⌘F"
           }
         }
       }
@@ -81484,13 +81739,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Activates split panes when hovering over them without clicking"
+            "value": "Pointing at a split pane is enough to type in it"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Activa los paneles divididos al pasar el ratón por encima, sin hacer clic"
+            "value": "Basta con poner el puntero en un panel dividido para escribir en él"
           }
         }
       }
@@ -81518,13 +81773,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Monospaced font used in panes; inherits Appearance › Code and output"
+            "value": "The font of the panes. By default, the one in Appearance › Code and output"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fuente monoespaciada de los paneles; hereda Apariencia › Código y salida"
+            "value": "La fuente de los paneles. Por defecto, la de Apariencia › Código y salida"
           }
         }
       }
@@ -81552,13 +81807,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Header only tints the title row of a group; Whole group tints the title and every terminal under it"
+            "value": "In the terminal list, color only a group's title or its terminals too"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Solo el título tiñe la fila del nombre de un grupo; Todo el grupo tiñe el nombre y cada terminal de abajo"
+            "value": "En la lista de terminales, colorea solo el título de un grupo o también sus terminales"
           }
         }
       }
@@ -81586,13 +81841,30 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Commands the line remembers for ↑ and Ctrl+R, from the shell's history file and this session. 0 turns history off"
+            "value": "Past commands you can reach with ↑ and Ctrl+R. 0 turns history off"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Comandos que la línea recuerda para ↑ y Ctrl+R, del archivo de historial del shell y de esta sesión. 0 desactiva el historial"
+            "value": "Comandos anteriores que recuperas con ↑ y Ctrl+R. 0 desactiva el historial"
+          }
+        }
+      }
+    },
+    "terminalSettingsHistoryIsOff": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not used while History size is 0"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se usa con el Tamaño del historial en 0"
           }
         }
       }
@@ -81698,13 +81970,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Blocks and the native command line need Carrier's hooks in the shell. Off, new terminals are classic, with the shell's own prompt, whatever the style. Applies to new terminals only"
+            "value": "Needed for blocks and Carrier's command line. Off, new terminals are Classic"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Los bloques y la línea de comandos nativa necesitan los ganchos de Carrier en el shell. Desactivada, las terminales nuevas son clásicas, con el prompt del propio shell, sea cual sea el estilo. Se aplica solo a las terminales nuevas"
+            "value": "Necesaria para los bloques y la línea de comandos de Carrier. Desactivada, las terminales nuevas son clásicas"
           }
         }
       }
@@ -81862,6 +82134,23 @@
         }
       }
     },
+    "terminalSettingsNewOnly": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "These apply to new terminals only"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esto se aplica solo a las terminales nuevas"
+          }
+        }
+      }
+    },
     "terminalSettingsOnClosing": {
       "extractionState": "manual",
       "localizations": {
@@ -81902,13 +82191,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "It shows as glass behind the pane when Translucent windows is on. Applies at once to open panes"
+            "value": "How solid the pane's background is. With Translucent windows on (Appearance), lower values show glass behind it"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Se ve como cristal detrás del panel cuando Ventanas translúcidas está activo. Se aplica al instante a los paneles abiertos"
+            "value": "Qué tan sólido es el fondo del panel. Con Ventanas translúcidas activado (Apariencia), los valores bajos dejan ver cristal detrás"
           }
         }
       }
@@ -81936,13 +82225,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sends Option key presses as Meta/Alt escape sequences in shells"
+            "value": "Option works as Alt, for shortcuts such as ⌥B, instead of typing special characters"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Envía las pulsaciones de Option como secuencias de escape Meta/Alt en los shells"
+            "value": "Option funciona como Alt, para atajos como ⌥B, en vez de escribir caracteres especiales"
           }
         }
       }
@@ -81970,13 +82259,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Left and right margin inside each pane"
+            "value": "Space left and right of the text in each pane"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Margen izquierdo y derecho dentro de cada panel"
+            "value": "Espacio a izquierda y derecha del texto en cada panel"
           }
         }
       }
@@ -82004,13 +82293,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Top and bottom margin inside each pane"
+            "value": "Space above and below the text in each pane"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Margen superior e inferior dentro de cada panel"
+            "value": "Espacio arriba y abajo del texto en cada panel"
           }
         }
       }
@@ -82044,7 +82333,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dejar que los programas usen el mouse"
+            "value": "Dejar que los programas usen el ratón"
           }
         }
       }
@@ -82055,13 +82344,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Programs like vim, tmux and htop can read the mouse. Off, the mouse always selects and scrolls the terminal; hold Shift to do that with it on"
+            "value": "Programs such as vim, tmux and htop react to clicks and scrolling. Hold Shift to select text anyway"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Programas como vim, tmux y htop pueden leer el mouse. Desactivado, el mouse siempre selecciona y desplaza la terminal; mantén Shift para hacerlo con esto activado"
+            "value": "Programas como vim, tmux y htop responden a los clics y al desplazamiento. Mantén Shift para seleccionar texto igual"
           }
         }
       }
@@ -82095,7 +82384,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Límite del historial"
+            "value": "Salida guardada"
           }
         }
       }
@@ -82106,13 +82395,30 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Memory reserved per pane for scrollback output history"
+            "value": "The most output each pane keeps in memory to scroll back to"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Memoria reservada por panel para el historial de salida"
+            "value": "Lo máximo que cada panel guarda en memoria para volver atrás"
+          }
+        }
+      }
+    },
+    "terminalSettingsSearchPicked": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Used only while Search match follows the theme"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo se usa mientras Coincidencia de búsqueda sigue el tema"
           }
         }
       }
@@ -82140,13 +82446,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Keeps other apps from reading the keys you type in the pane. Passwords is only while a program reads a password, as sudo and ssh do"
+            "value": "Stops other apps from reading what you type. Passwords turns it on only while a program such as sudo or ssh asks for one"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Evita que otras apps lean las teclas que escribes en el panel. Contraseñas es solo mientras un programa lee una contraseña, como sudo y ssh"
+            "value": "Impide que otras apps lean lo que escribes. Contraseñas lo activa solo mientras un programa como sudo o ssh pide una"
           }
         }
       }
@@ -82157,13 +82463,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Default"
+            "value": "Login shell"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Predeterminado"
+            "value": "Shell de inicio"
           }
         }
       }
@@ -82208,13 +82514,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Default is your login shell; or the full path of a program, such as /opt/homebrew/bin/fish. Applies to new panes only"
+            "value": "Empty uses your login shell. Or type the full path of another program, such as /opt/homebrew/bin/fish"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Predeterminado es tu shell de inicio de sesión; o la ruta completa de un programa, como /opt/homebrew/bin/fish. Se aplica solo a los paneles nuevos"
+            "value": "Vacío usa tu shell de inicio de sesión. O escribe la ruta completa de otro programa, como /opt/homebrew/bin/fish"
           }
         }
       }
@@ -82242,13 +82548,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Text size in points for terminal output"
+            "value": "⌘+ and ⌘− change it for one pane while it is open"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tamaño del texto, en puntos, de la salida de la terminal"
+            "value": "⌘+ y ⌘− lo cambian en un solo panel mientras está abierto"
           }
         }
       }
@@ -82276,13 +82582,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Where a new terminal starts when it has no folder to take from the open tab, a project or a command. Empty is your home folder. Applies to new terminals only"
+            "value": "Where a terminal opens when no tab, project or command gives it a folder. Empty is your home folder"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dónde empieza una terminal nueva cuando no tiene una carpeta que tomar de la pestaña abierta, de un proyecto o de un comando. Vacío es tu carpeta personal. Se aplica solo a las terminales nuevas"
+            "value": "Dónde se abre una terminal cuando ninguna pestaña, proyecto o comando le da una carpeta. Vacío es tu carpeta personal"
           }
         }
       }
@@ -82327,13 +82633,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Shows by the command line while a command runs, and sends Ctrl+C"
+            "value": "A button that sends Ctrl+C, while a command runs"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aparece junto a la línea de comandos mientras corre un comando, y envía Ctrl+C"
+            "value": "Un botón que envía Ctrl+C, mientras corre un comando"
           }
         }
       }
@@ -82361,13 +82667,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carrier shows each command as a block and takes typing in a command line of its own; Classic is the shell's own prompt in a plain grid. Applies to open panes at once"
+            "value": "Carrier shows each command as a block, with its own command line. Classic is your shell's prompt in a plain grid. Changes open panes at once"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carrier muestra cada comando como un bloque y tiene su línea de comandos; Clásico es el prompt del propio shell. Se aplica a los paneles abiertos al instante"
+            "value": "Carrier muestra cada comando como un bloque, con su propia línea de comandos. Clásico es el prompt de tu shell en una cuadrícula simple. Cambia al instante los paneles abiertos"
           }
         }
       }
@@ -82384,7 +82690,24 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Estilo del terminal"
+            "value": "Estilo de la terminal"
+          }
+        }
+      }
+    },
+    "terminalSettingsSuggestionsOff": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Used only with Autosuggestions on"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo se usa con Autosugerencias activado"
           }
         }
       }
@@ -82412,13 +82735,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Color palette for panes; inherits the app theme by default"
+            "value": "The colors of the panes. Same as app follows Appearance › Theme"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Paleta de colores de los paneles; por defecto hereda el tema de la app"
+            "value": "Los colores de los paneles. Igual que la app sigue a Apariencia › Tema"
           }
         }
       }
@@ -82463,13 +82786,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Renders glyphs slightly heavier on Retina displays"
+            "value": "Draws the letters a little heavier"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dibuja los glifos un poco más gruesos en pantallas Retina"
+            "value": "Dibuja las letras un poco más gruesas"
           }
         }
       }
@@ -82497,13 +82820,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ask before pasting text with line breaks into a program that did not ask for it, since each line break would run what comes before it"
+            "value": "Asks before pasting several lines that would each run at once"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pregunta antes de pegar texto con saltos de línea en un programa que no lo pidió, porque cada salto de línea ejecutaría lo que va antes"
+            "value": "Pregunta antes de pegar varias líneas que se ejecutarían una por una al instante"
           }
         }
       }
@@ -82531,13 +82854,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Taken out of the environment of new terminals, one name or PREFIX* per line, besides CLAUDECODE and CLAUDE_*, which Carrier always removes. Applies to new terminals only"
+            "value": "Variables to leave out, one name or PREFIX* per line. Carrier already leaves out CLAUDECODE and CLAUDE_*"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Se quitan del entorno de las terminales nuevas, un nombre o PREFIJO* por línea, además de CLAUDECODE y CLAUDE_*, que Carrier siempre elimina. Se aplica solo a las terminales nuevas"
+            "value": "Variables que se quitan, un nombre o PREFIJO* por línea. Carrier ya quita CLAUDECODE y CLAUDE_*"
           }
         }
       }
@@ -82616,13 +82939,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Characters (Unicode code points) that end a word when you double-click. Space and tab always do; a code point listed twice counts once, and up to 64 are kept"
+            "value": "A double-click selects up to one of these characters or a space. Up to 64"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Caracteres (puntos de código Unicode) que terminan una palabra al hacer doble clic. El espacio y el tabulador siempre lo hacen; un punto de código repetido cuenta una vez y se guardan hasta 64"
+            "value": "El doble clic selecciona hasta uno de estos caracteres o un espacio. Hasta 64"
           }
         }
       }
@@ -82633,13 +82956,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Line %1$lld has a control character in its value: only text and tabs are allowed"
+            "value": "Line %1$lld has a hidden control character. Type the value again"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La línea %1$lld tiene un carácter de control en su valor: solo se admiten texto y tabulaciones"
+            "value": "La línea %1$lld tiene un carácter de control oculto. Escribe el valor de nuevo"
           }
         }
       }
@@ -82650,13 +82973,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Line %1$lld sets or removes %2$@, which Carrier manages itself and does not let change. Managed: %3$@"
+            "value": "Remove line %1$lld: Carrier sets %2$@ itself. It manages %3$@"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La línea %1$lld cambia o quita %2$@, que Carrier gestiona por sí mismo y no deja cambiar. Gestionadas: %3$@"
+            "value": "Quita la línea %1$lld: Carrier define %2$@ por su cuenta. Gestiona %3$@"
           }
         }
       }
@@ -82684,13 +83007,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Line %1$lld is not a variable name or a prefix ending in *, such as CLAUDE_*"
+            "value": "Line %1$lld must be one variable name, or a prefix ending in * such as CLAUDE_*"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La línea %1$lld no es un nombre de variable ni un prefijo que termine en *, como CLAUDE_*"
+            "value": "La línea %1$lld debe ser un solo nombre de variable, o un prefijo que termine en * como CLAUDE_*"
           }
         }
       }
@@ -82718,13 +83041,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Line %1$lld is not NAME=value: a name of letters, digits and _ that does not start with a digit, then =, then the value"
+            "value": "Write line %1$lld as NAME=value. The name takes letters, digits and _, and does not start with a digit"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La línea %1$lld no es NOMBRE=valor: un nombre de letras, dígitos y _ que no empiece por un dígito, luego =, luego el valor"
+            "value": "Escribe la línea %1$lld como NOMBRE=valor. El nombre admite letras, dígitos y _, y no empieza por un dígito"
           }
         }
       }

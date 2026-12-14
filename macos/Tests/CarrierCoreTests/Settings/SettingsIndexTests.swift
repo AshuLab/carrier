@@ -231,7 +231,7 @@ private func found(_ query: String, _ language: (bundle: Bundle, locale: Locale)
     // each row is on the Blocks screen, in its subsection and with its anchor, in both languages; the folded tab's width is fine and the running delay is not
     for (query, language, row, group) in [
         ("folded tab width", english, "folded-tab-width", "pinned-and-folded-command"), ("ancho de la pestaña plegada", spanish, "folded-tab-width", "pinned-and-folded-command"),
-        ("hover fill color", english, "hover-fill-color", "pointer-over-block"), ("tinte del bloque fallido", spanish, "failure-tint-opacity", "failed-block"),
+        ("highlight color", english, "hover-fill-color", "pointer-over-block"), ("tinte del bloque fallido", spanish, "failure-tint-opacity", "failed-block"),
         ("running delay", english, "running-reveal-delay", "bar-and-actions"), ("divider thickness", english, "divider-thickness", "spacing-and-dividers"),
     ] {
         let hit = found(query, language).first { $0.rowID == row }
@@ -284,7 +284,7 @@ private func found(_ query: String, _ language: (bundle: Bundle, locale: Locale)
 
 @Test func theSearchFindsTheEightFindRowsAndTheLinkRowOnTheCommandLineScreenAndOpensTheDisclosureOfTheSeven() {
     for (query, language, row) in [
-        ("find bar material", english, "find-material"), ("colors of matches", english, "find-colors"), ("find bar padding", english, "find-padding"),
+        ("find bar background", english, "find-material"), ("colors of matches", english, "find-colors"), ("find bar padding", english, "find-padding"),
         ("find bar corners", english, "find-corner-radius"), ("find bar margin", english, "find-margin"), ("find bar spacing", english, "find-spacing"),
         ("search field least width", english, "find-field-min-width"), ("search field widest", english, "find-field-max-width"), ("match count width", english, "find-count-min-width"),
         ("colores de coincidencias", spanish, "find-colors"), ("margen interno de la barra", spanish, "find-padding"),

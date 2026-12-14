@@ -56,26 +56,20 @@ struct TerminalTabView: View {
     private var home: some View {
         SettingsPageBody(reset: reset) {
             ForEach(TerminalFamily.allCases, id: \.self) { family in
-                SettingsGroup(id: family.rawValue, title: family.title(), card: false) {
-                    VStack(spacing: Tokens.Space.s12) {
-                        ForEach(family.screens, id: \.self) { card($0) }
+                SettingsGroup(id: family.rawValue, title: family.title()) {
+                    ForEach(family.screens, id: \.self) { screen in
+                        NavigationRow(
+                            id: screen.rawValue, title: screen.title(), detail: screen.detail(), leading: SettingsTile(icon: screen.icon, tint: screen.tint, side: 28),
+                            first: screen == family.screens.first, action: { go(SettingsPlace(.terminal, path: screen.path)) }
+                        ) { EmptyView() }
                     }
-                    // a form's section header, where the cards sit, draws what it holds in the secondary style, which dimmed the titles of every family but the first
-                    .foregroundStyle(.primary)
+                    // one notice for the family: the screens that hide are both in it, for the same causes
+                    if let screen = family.screens.last(where: { terminalScreenIsHidden($0, hidden: hidden) }) { notice(screen) }
                 }
             }
         }
     }
 
-    private func card(_ screen: TerminalScreen) -> some View {
-        SectionCard(
-            title: screen.title(), detail: screen.detail(), icon: screen.icon, tint: screen.tint,
-            action: { go(SettingsPlace(.terminal, path: screen.path)) },
-            status: { if terminalScreenIsHidden(screen, hidden: hidden) { notice(screen) } }
-        )
-    }
-
-    /// Why the screen is hidden, and the button of each cause; Command line also says ⌘F stays, because its find bar does.
     private func notice(_ screen: TerminalScreen) -> some View {
         AlertView(icon: .lock, line: (hidden.map { $0.notice() } + (screen == .commandLine ? [Copy.terminalFindStaysAvailable()] : [])).joined(separator: " · "))
             .actions { ForEach(hidden, id: \.self) { cause in Button(cause.button()) { cause.fix() } } }
@@ -90,7 +84,7 @@ struct TerminalTabView: View {
             title: screen.title(), detail: screen.detail(), reset: reset,
             restore: { TerminalRestore.restore(visible) }
         ) {
-            if terminalScreenIsHidden(screen, hidden: hidden) { SettingsGroup(title: "") { notice(screen) } }
+            if terminalScreenIsHidden(screen, hidden: hidden) { SettingsGroup(title: "", card: false) { notice(screen) } }
             switch screen {
             case .styleAndTheme:
                 TerminalThemeGroup()

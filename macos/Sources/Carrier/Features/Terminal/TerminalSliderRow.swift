@@ -16,17 +16,21 @@ struct TerminalSliderRow: View {
     let shown: String
     var step: Double = 1
     var first = false
+    /// Why the number does nothing as things are: it takes the detail's place and the row is dimmed.
+    var off: String? = nil
     /// Called when the person changes the slider or it gets the keyboard focus, never when the pointer is over it.
     var touched: () -> Void = {}
     @FocusState private var focused: Bool
 
     var body: some View {
         let stored = Binding(get: { clamp(value) }, set: { value = clamp(($0 / step).rounded() * step) })
-        SettingsTabRow(id: id, title: title, detail: detail, first: first) {
+        SettingsTabRow(id: id, title: title, detail: off ?? detail, first: first) {
             ValueSlider(value: stored, range: range, step: step, shown: shown, name: title, spoken: spoken)
                 .frame(width: settingsSliderWidth)
                 .focused($focused)
+                .disabled(off != nil)
         }
+        .foregroundStyle(off == nil ? Color.primary : Color.secondary)
         .onChange(of: focused) { if focused { touched() } }
         .onChange(of: value) { touched() }
     }

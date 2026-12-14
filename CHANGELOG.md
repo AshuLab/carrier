@@ -12,6 +12,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- The home of Settings › Terminal is drawn as the rest of Settings: one card per family with a row per screen, and one notice for the screens that Classic hides.
+- Settings › Terminal says each setting in plainer words, on all its screens, and a setting that would change nothing as things are is dimmed, saying why.
+- In Terminal settings, a fallback font that is not installed says so, and the Text preview no longer names it as the one drawing the icons.
+- In Terminal › Blocks, the "follow the theme" colours include the ones you picked in Colors.
 - Settings › Appearance says each setting in plainer words. Surfaces (glass or flat) is under Layout, beside the drawing that shows it.
 - "Line numbers" now rules code blocks too: they were numbered from 5 lines whatever it said.
 - Turning Ligatures off now stops fonts such as Fira Code from joining != and >=.

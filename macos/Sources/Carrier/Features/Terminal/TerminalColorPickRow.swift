@@ -14,13 +14,17 @@ struct TerminalColorPickRow: View {
     /// What following the theme gives, shown on the first disc and as the color the panel opens on.
     let theme: RGBA
     var first = false
+    /// Why the colour shows nowhere as things are: it takes the detail's place and the row is dimmed.
+    var off: String? = nil
     /// Called when the person picks a colour or goes back to the theme's.
     var touched: () -> Void = {}
 
     var body: some View {
-        SettingsTabRow(id: id, title: title, detail: detail, first: first) {
+        SettingsTabRow(id: id, title: title, detail: off ?? detail, first: first) {
             TerminalColorDiscs(stored: $stored, theme: theme).accessibilityElement(children: .contain).accessibilityLabel(title)
+                .disabled(off != nil)
         }
+        .foregroundStyle(off == nil ? Color.primary : Color.secondary)
         .onChange(of: stored) { touched() }
     }
 }

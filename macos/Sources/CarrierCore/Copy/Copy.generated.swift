@@ -8776,6 +8776,18 @@ public enum Copy {
         String(localized: "settingsIndexTerminalSearchMatchTintKeywords", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func settingsIndexTerminalHoverKeywords(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "settingsIndexTerminalHoverKeywords", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func settingsIndexTerminalForegroundKeywords(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "settingsIndexTerminalForegroundKeywords", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func settingsIndexTerminalScrollbackKeywords(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "settingsIndexTerminalScrollbackKeywords", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func terminalSettingsColorsForeground(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "terminalSettingsColorsForeground", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -9166,6 +9178,70 @@ public enum Copy {
 
     public static func terminalSettingsFallbackRemove(font: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "terminalSettingsFallbackRemove \(font)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsFallbackNotInstalled(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsFallbackNotInstalled", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsBlinkOff(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsBlinkOff", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsBellNoFlash(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsBellNoFlash", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsBellSilent(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsBellSilent", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsSearchPicked(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsSearchPicked", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsNewOnly(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsNewOnly", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsBlocksColorOff(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsBlocksColorOff", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsBlocksBarsOff(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsBlocksBarsOff", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsBlocksDividersOff(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsBlocksDividersOff", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsBlocksTintOff(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsBlocksTintOff", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsBlocksBorderOff(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsBlocksBorderOff", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsBlocksMarginOff(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsBlocksMarginOff", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsBlocksPinOff(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsBlocksPinOff", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsSuggestionsOff(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsSuggestionsOff", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsHistoryIsOff(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsHistoryIsOff", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsCompletionsOff(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsCompletionsOff", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func terminalSettingsBellGroup(bundle: Bundle? = nil, locale: Locale = .current) -> String {

@@ -12,7 +12,7 @@ struct TerminalShellGroup: View {
     @FocusState private var focused: Bool
 
     var body: some View {
-        SettingsGroup(id: "shell", title: Copy.terminalSettingsShellGroup()) {
+        SettingsGroup(id: "shell", title: Copy.terminalSettingsShellGroup(), footer: Copy.terminalSettingsNewOnly()) {
             SettingsTabRow(
                 id: "shell-program", title: Copy.terminalSettingsShellProgram(),
                 detail: Copy.terminalSettingsShellProgramDetail(),

@@ -238,17 +238,17 @@ import Testing
         let es = (spanish.bundle, spanish.locale)
         #expect(TerminalShellRefusal.notAFolder.message(bundle: en.0, locale: en.1) == "There is no folder at that path")
         #expect(TerminalShellRefusal.notAFolder.message(bundle: es.0, locale: es.1) == "No hay ninguna carpeta en esa ruta")
-        #expect(TerminalShellRefusal.notAssignment(line: 3).message(bundle: en.0, locale: en.1).hasPrefix("Line 3 is not NAME=value"))
-        #expect(TerminalShellRefusal.notAssignment(line: 3).message(bundle: es.0, locale: es.1).hasPrefix("La línea 3 no es NOMBRE=valor"))
-        #expect(TerminalShellRefusal.notAName(line: 2).message(bundle: en.0, locale: en.1) == "Line 2 is not a variable name or a prefix ending in *, such as CLAUDE_*")
-        #expect(TerminalShellRefusal.notAName(line: 2).message(bundle: es.0, locale: es.1) == "La línea 2 no es un nombre de variable ni un prefijo que termine en *, como CLAUDE_*")
+        #expect(TerminalShellRefusal.notAssignment(line: 3).message(bundle: en.0, locale: en.1).hasPrefix("Write line 3 as NAME=value"))
+        #expect(TerminalShellRefusal.notAssignment(line: 3).message(bundle: es.0, locale: es.1).hasPrefix("Escribe la línea 3 como NOMBRE=valor"))
+        #expect(TerminalShellRefusal.notAName(line: 2).message(bundle: en.0, locale: en.1) == "Line 2 must be one variable name, or a prefix ending in * such as CLAUDE_*")
+        #expect(TerminalShellRefusal.notAName(line: 2).message(bundle: es.0, locale: es.1) == "La línea 2 debe ser un solo nombre de variable, o un prefijo que termine en * como CLAUDE_*")
         let managed = TerminalShellRefusal.managed(line: 4, name: "TERM*")
-        #expect(managed.message(bundle: en.0, locale: en.1).hasPrefix("Line 4 sets or removes TERM*, which Carrier manages itself"))
-        #expect(managed.message(bundle: es.0, locale: es.1).hasPrefix("La línea 4 cambia o quita TERM*, que Carrier gestiona por sí mismo"))
+        #expect(managed.message(bundle: en.0, locale: en.1).hasPrefix("Remove line 4: Carrier sets TERM* itself"))
+        #expect(managed.message(bundle: es.0, locale: es.1).hasPrefix("Quita la línea 4: Carrier define TERM* por su cuenta"))
         for name in TerminalShellEnvironment.managed {
             #expect(managed.message(bundle: en.0, locale: en.1).contains(name) && managed.message(bundle: es.0, locale: es.1).contains(name), "the message lists \(name)")
         }
-        #expect(TerminalShellRefusal.controlCharacter(line: 5).message(bundle: en.0, locale: en.1).hasPrefix("Line 5 has a control character"))
+        #expect(TerminalShellRefusal.controlCharacter(line: 5).message(bundle: en.0, locale: en.1).hasPrefix("Line 5 has a hidden control character"))
         #expect(TerminalShellRefusal.controlCharacter(line: 5).message(bundle: es.0, locale: es.1).hasPrefix("La línea 5 tiene un carácter de control"))
     }
 }

@@ -73,11 +73,21 @@ struct TerminalCommandLineGroup: View {
             FineTuning(isOpen: fine(.commandChips)) { TerminalLookRows(subsection: .commandChips, fine: true, touched: touched) }
         }
         SettingsGroup(id: "suggestions-and-busy-line", title: Copy.terminalSettingsCommandSuggestions()) {
-            TerminalLookRows(subsection: .suggestionsAndBusyLine, first: true, touched: touched)
+            TerminalLookRows(
+                subsection: .suggestionsAndBusyLine, first: true,
+                off: { $0 == "suggestion-opacity" && autosuggestions == false ? Copy.terminalSettingsSuggestionsOff() : nil }, touched: touched)
         }
         SettingsGroup(id: "history-and-completion-lists", title: Copy.terminalSettingsCommandLists()) {
-            TerminalLookRows(subsection: .historyAndCompletionLists, first: true, touched: touched)
+            TerminalLookRows(subsection: .historyAndCompletionLists, first: true, off: listOff, touched: touched)
             FineTuning(isOpen: fine(.historyAndCompletionLists)) { TerminalLookRows(subsection: .historyAndCompletionLists, fine: true, touched: touched) }
+        }
+    }
+
+    private func listOff(_ id: String) -> String? {
+        switch id {
+        case "history-menu-matches", "history-file-size": history.wrappedValue == 0 ? Copy.terminalSettingsHistoryIsOff() : nil
+        case "completion-limit": completions ? nil : Copy.terminalSettingsCompletionsOff()
+        default: nil
         }
     }
 

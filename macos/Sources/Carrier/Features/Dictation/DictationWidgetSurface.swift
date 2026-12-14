@@ -25,7 +25,7 @@ struct WidgetSurface: ViewModifier {
     @Environment(\.pieceTheme) private var pieceTheme
     @AppStorage(Preference.appearanceGlass) private var glassOn
 
-    /// The colour of a theme is a fill laid under the glass, not the glass's own tint: the panel is never the key window, and the system draws the glass of a window
+    /// The colour of a theme is a fill laid over the glass (the glass renders behind the content it is applied to, so the fill is over the blur and under the text), not the glass's own tint: the panel is never the key window, and the system draws the glass of a window
     /// that is not key with no tint at all (the preview of Settings, in the key window, does show it), so every theme looked the same grey over the app in use.
     private func tinted(_ content: some View, _ color: Color, flat: Color? = nil) -> some View {
         content.background { if glassOn { shape.fill(color) } }.glassSurface(.regular, flat: flat ?? color, in: shape)

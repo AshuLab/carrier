@@ -105,7 +105,11 @@ struct DictationWidgetView: View {
                     .help(Copy.dictationResetPermissionHelp())
             }
             Spacer()
-            Button { dictation.copyAgain() } label: { Label(Copy.dictationCopy(), icon: .copy) }
+            Button {
+                dictation.copyAgain()
+                // the widget goes with the click, and the panel is not in front of VoiceOver, so the copy is said
+                AccessibilityNotification.Announcement(Copy.dictationCopied()).post()
+            } label: { Label(Copy.dictationCopy(), icon: .copy) }
             .keyboardShortcut(.defaultAction)
             Button { dictation.dismissCopied() } label: { Label(Copy.dictationDismiss(), icon: .close) }
         }

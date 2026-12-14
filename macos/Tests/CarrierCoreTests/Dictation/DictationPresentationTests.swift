@@ -180,7 +180,7 @@ func theStatesThatNeedTextOrAButtonOpenThePillAsTheSmallBoxAndKeepTheChosenBox(s
 }
 
 @Test func aTextPastedIntoTheFieldLeavesOnlyAFlashOfTheCheck() {
-    for style in DictationWidgetStyle.allCases { #expect(dictationWidgetLook(.pasted, style: style).linger <= 0.5) }
+    for style in DictationWidgetStyle.allCases { #expect((0.01...0.5).contains(dictationWidgetLook(.pasted, style: style).linger)) }
 }
 
 @Test(arguments: [DictationWidgetState.cleaning, .pastedRaw])

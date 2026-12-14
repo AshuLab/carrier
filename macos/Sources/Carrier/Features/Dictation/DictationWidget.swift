@@ -71,7 +71,7 @@ import SwiftUI
         panel.makeKey()
     }
 
-    /// A dictation that ended pasted or cancelled leaves its check or x for a moment, and the view fades it.
+    /// A dictation that ended pasted (with or without cleaning) or cancelled leaves its check, warning or x for a moment, and the view fades it.
     func close() {
         hiding?.cancel()
         guard dictation.farewell != nil else { return panel.orderOut(nil) }

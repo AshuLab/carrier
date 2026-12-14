@@ -49,30 +49,30 @@ private let l = spanish.locale
 @Test func theAppearancePageQuotesTheCurrentNumbersInSpanish() {
     let page = appearancePage(textSize: 110, iconWeight: 1.25, codeSize: 13, bundle: b, locale: l)
     #expect([page.theme, page.interface, page.icons, page.accessibility, page.code] == ["Tema", "Interfaz", "Iconos", "Accesibilidad", "Código y salida"])
-    #expect(page.textSize.detail == "El tamaño del texto de la interfaz; los mensajes tienen el suyo en Chat")
+    #expect(page.textSize.detail == "Para la interfaz; los mensajes y la terminal tienen su propio tamaño")
     #expect(page.textSizeValue == "110 por ciento")
     // the weight is written as the language writes numbers: a comma for Argentina
-    #expect(page.iconWeight.detail == "Qué tan gruesos son los trazos de los iconos" && page.iconWeightValue == "1,25")
+    #expect(page.iconWeight.detail == "Qué tan gruesas son las líneas de los iconos de la interfaz" && page.iconWeightValue == "1,25")
     #expect(page.codeSizeValue == "13 puntos" && appearancePage(textSize: 100, iconWeight: 1, codeSize: 1, bundle: b, locale: l).codeSizeValue == "1 punto")
     #expect([page.stateWorking, page.stateNeedsAttention, page.stateReady, page.stateProblem] == ["Trabajando", "Requiere atención", "Listo para probar", "Un problema"])
     #expect(page.colorScheme.title == "Esquema de color" && page.accent.title == "Color de énfasis" && page.translucent.title == "Ventanas translúcidas")
-    #expect(page.wrap.title == "Ajustar las líneas largas" && page.lineNumbers.detail == "En los bloques de código y en la salida de un comando")
+    #expect(page.wrap.title == "Ajustar las líneas largas" && page.lineNumbers.detail == "En los bloques de código y en la salida de comandos. Los archivos siempre los tienen")
     #expect(Copy.appearanceAccentName(theme: "Carrier", bundle: b, locale: l) == "Acento de Carrier")
-    #expect([page.layout, page.glass, page.cards.title, page.cardBorder.title, page.surfaces.title] == ["Disposición", "Vidrio", "Tarjetas", "Borde", "Superficies"])
-    #expect(page.surfaces.detail == "El vidrio desenfoca lo que hay debajo; plano es un relleno sólido discreto")
+    #expect([page.layout, page.cards.title, page.cardBorder.title, page.surfaces.title] == ["Disposición", "Tarjetas", "Borde", "Superficies"])
+    #expect(page.surfaces.detail == "El vidrio desenfoca lo que queda detrás de botones, tarjetas y la caja de mensajes. Plano es sólido")
 }
 
 @Test func theAppearancePageSaysTheSameEnglishAsBefore() {
     let page = appearancePage(textSize: 110, iconWeight: 1.25, codeSize: 13, bundle: english.bundle, locale: english.locale)
-    #expect(page.textSize.detail == "The size of the text of the interface; the messages have their own in Chat")
+    #expect(page.textSize.detail == "For the interface; messages and the terminal have their own size")
     #expect(page.textSizeValue == "110 percent" && page.codeSizeValue == "13 points" && page.codeSize == "Code size")
-    #expect(page.iconWeight.detail == "How thick the strokes of the icons are" && page.iconWeightValue == "1.25")
+    #expect(page.iconWeight.detail == "How thick the lines of the interface icons are" && page.iconWeightValue == "1.25")
     #expect(appearancePage(textSize: 100, iconWeight: 1, codeSize: 1, bundle: english.bundle, locale: english.locale).codeSizeValue == "1 point")
-    #expect(page.iconSet.detail == "The look of the icons of the app: SF Symbols are the Mac's own")
+    #expect(page.iconSet.detail == "The icons of the app. SF Symbols are the ones macOS uses")
     #expect([page.stateWorking, page.stateNeedsAttention, page.stateReady, page.stateProblem] == ["Working", "Needs attention", "Ready for test", "A problem"])
     #expect(Copy.appearanceAccentName(theme: "Carrier", bundle: english.bundle, locale: english.locale) == "Carrier accent")
-    #expect([page.layout, page.glass, page.cards.title, page.cardBorder.title, page.surfaces.title] == ["Layout", "Glass", "Cards", "Border", "Surfaces"])
-    #expect(page.surfaces.detail == "Glass blurs what is under; flat is a quiet solid fill" && page.cardBorderOff == "Needs Cards: turn them on to draw a border")
+    #expect([page.layout, page.cards.title, page.cardBorder.title, page.surfaces.title] == ["Layout", "Cards", "Border", "Surfaces"])
+    #expect(page.surfaces.detail == "Glass blurs what is under buttons, cards and the message box. Flat is solid" && page.cardBorderOff == "Needs Cards: turn them on to draw a border")
 }
 
 @Test func theNotificationsPageIsInSpanish() {

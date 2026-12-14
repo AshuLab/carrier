@@ -120,7 +120,6 @@ struct IndexBuilder {
                 ("translucent-windows", "appearanceTranslucent", "appearanceTranslucentDetail"),
             ]) + page(.appearance, "layout", "appearanceLayout", [
                 ("cards", "appearanceCards", "appearanceCardsDetail"), ("border", "appearanceCardBorder", "appearanceCardBorderDetail"),
-            ]) + page(.appearance, "glass", "appearanceGlass", [
                 ("surfaces", "appearanceSurfaces", "appearanceSurfacesDetail"),
             ]) + page(.appearance, "background", "appearanceBackground", [
                 ("image", "appearanceBackgroundImage", "appearanceBackgroundImageDetail"),

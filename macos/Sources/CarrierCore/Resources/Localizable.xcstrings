@@ -731,13 +731,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ · min %2$lld pt · legibility"
+            "value": "%1$@. At least %2$lld pt so the text stays readable"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ · mín. %2$lld pt · legibilidad"
+            "value": "%1$@. Mínimo %2$lld pt para que el texto se lea"
           }
         }
       }
@@ -748,13 +748,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ · min %2$lld%% · legibility"
+            "value": "%1$@. At least %2$lld%% so the text stays readable"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ · mín. %2$lld %% · legibilidad"
+            "value": "%1$@. Mínimo %2$lld %% para que el texto se lea"
           }
         }
       }
@@ -799,13 +799,30 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A picture behind the whole window; the panels rest on it"
+            "value": "A picture of yours behind the whole window"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Una imagen detrás de toda la ventana; los paneles se apoyan en ella"
+            "value": "Una imagen tuya detrás de toda la ventana"
+          }
+        }
+      }
+    },
+    "appearanceBackgroundNeeded": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a preset or an image to set blur, veil and saturation."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elige un preajuste o una imagen para ajustar desenfoque, velo y saturación."
           }
         }
       }
@@ -1088,13 +1105,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Soft blends of ours that read well in the current appearance. Try one before you pick a picture of your own."
+            "value": "Gradients that read well with your color scheme"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mezclas suaves nuestras que se leen bien en la apariencia actual. Prueba una antes de elegir una imagen propia."
+            "value": "Degradados que se leen bien con tu esquema de color"
           }
         }
       }
@@ -1326,13 +1343,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Panels sit on rounded cards; off rests them straight on the window"
+            "value": "Rounded cards behind each panel. Off, the content rests on the window"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Los paneles van sobre tarjetas redondeadas; apagado los apoya directo en la ventana"
+            "value": "Tarjetas redondeadas detrás de cada panel. Desactivado, el contenido va directo sobre la ventana"
           }
         }
       }
@@ -1523,13 +1540,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The space in the sidebar rows"
+            "value": "The space around each session and terminal in the sidebar"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El espacio en las filas de la barra lateral"
+            "value": "El espacio alrededor de cada sesión y terminal en la barra lateral"
           }
         }
       }
@@ -1557,13 +1574,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The icons of files and folders: in the changes, the conversation and the terminal"
+            "value": "For files and folders, wherever the app lists them"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Los iconos de archivos y carpetas: en los cambios, la conversación y la terminal"
+            "value": "Para archivos y carpetas, donde la app los muestre"
           }
         }
       }
@@ -1591,30 +1608,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The monospaced fonts installed on this Mac"
+            "value": "Monospaced fonts installed on this Mac"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Las fuentes monoespaciadas instaladas en este Mac"
-          }
-        }
-      }
-    },
-    "appearanceGlass": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Glass"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vidrio"
+            "value": "Fuentes monoespaciadas instaladas en este Mac"
           }
         }
       }
@@ -1659,13 +1659,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The look of the icons of the app: SF Symbols are the Mac's own"
+            "value": "The icons of the app. SF Symbols are the ones macOS uses"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El aspecto de los iconos de la app: los SF Symbols son los propios del Mac"
+            "value": "Los iconos de la app. SF Symbols son los que usa macOS"
           }
         }
       }
@@ -1693,13 +1693,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "How thick the strokes of the icons are"
+            "value": "How thick the lines of the interface icons are"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Qué tan gruesos son los trazos de los iconos"
+            "value": "Qué tan gruesas son las líneas de los iconos de la interfaz"
           }
         }
       }
@@ -1795,13 +1795,30 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Joins pairs such as != and >= where the font has them"
+            "value": "Draws pairs such as != and >= as one sign, where the font can"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Une pares como != y >= donde la fuente los tiene"
+            "value": "Dibuja pares como != y >= como un solo signo, si la fuente puede"
+          }
+        }
+      }
+    },
+    "appearanceLigaturesNone": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The system font has none: choose another font"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La fuente del sistema no tiene: elige otra fuente"
           }
         }
       }
@@ -1863,13 +1880,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "In code blocks and the output of a command"
+            "value": "In code blocks and command output. Files always have them"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "En los bloques de código y en la salida de un comando"
+            "value": "En los bloques de código y en la salida de comandos. Los archivos siempre los tienen"
           }
         }
       }
@@ -1897,13 +1914,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "In points, before the text size of the whole app"
+            "value": "In points. Text size, above, scales it too"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "En puntos, antes del tamaño del texto de toda la app"
+            "value": "En puntos. El tamaño del texto, arriba, también lo escala"
           }
         }
       }
@@ -1999,13 +2016,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Glass blurs what is under; flat is a quiet solid fill"
+            "value": "Glass blurs what is under buttons, cards and the message box. Flat is solid"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El vidrio desenfoca lo que hay debajo; plano es un relleno sólido discreto"
+            "value": "El vidrio desenfoca lo que queda detrás de botones, tarjetas y la caja de mensajes. Plano es sólido"
           }
         }
       }
@@ -2033,13 +2050,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The size of the text of the interface; the messages have their own in Chat"
+            "value": "For the interface; messages and the terminal have their own size"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El tamaño del texto de la interfaz; los mensajes tienen el suyo en Chat"
+            "value": "Para la interfaz; los mensajes y la terminal tienen su propio tamaño"
           }
         }
       }
@@ -2135,13 +2152,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Off draws solid backgrounds"
+            "value": "Lets what is behind show through. Off, backgrounds are solid"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apagado dibuja fondos sólidos"
+            "value": "Deja ver lo que hay detrás. Desactivado, los fondos son sólidos"
           }
         }
       }
@@ -2175,7 +2192,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apagado deja cada línea entera y se desplaza hacia el costado"
+            "value": "Desactivado, cada línea queda entera y se desplaza de lado"
           }
         }
       }
@@ -66822,13 +66839,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "How thick the strokes of the icons are"
+            "value": "How thick the lines of the interface icons are"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Qué tan gruesos son los trazos de los iconos"
+            "value": "Qué tan gruesas son las líneas de los iconos de la interfaz"
           }
         }
       }
@@ -66839,13 +66856,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The size of the text of the interface; the messages have their own in Chat"
+            "value": "For the interface; messages and the terminal have their own size"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El tamaño del texto de la interfaz; los mensajes tienen el suyo en Chat"
+            "value": "Para la interfaz; los mensajes y la terminal tienen su propio tamaño"
           }
         }
       }

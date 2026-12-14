@@ -28,7 +28,7 @@ struct AppearanceBackgroundGroup: View {
     var body: some View {
         let look = BackgroundLook(blur: blur, veil: veil, saturation: saturation, picture: picture, scheme: scheme, surfaces: theme.surfaces)
         let none = imageName == nil
-        SettingsGroup(id: "background", title: page.background, footer: none == false && reduceTransparency ? page.backgroundHidden : nil) {
+        SettingsGroup(id: "background", title: page.background, footer: none ? Copy.appearanceBackgroundNeeded() : reduceTransparency ? page.backgroundHidden : nil) {
             SettingsTabRow(id: "image", title: page.backgroundImage.title, detail: page.backgroundImage.detail, first: true, problem: problem) {
                 HStack(spacing: Tokens.Space.s8) {
                     Button(Copy.appearanceBackgroundChoose(), action: choose).buttonStyle(CarrierButtonStyle())
@@ -54,6 +54,7 @@ struct AppearanceBackgroundGroup: View {
                 )
                 .frame(width: settingsSliderWidth).disabled(none)
             }
+            .foregroundStyle(none ? Color.secondary : Color.primary)
             SettingsTabRow(
                 id: "veil", title: page.backgroundVeil.title,
                 detail: look.veilFloor > 0
@@ -66,6 +67,7 @@ struct AppearanceBackgroundGroup: View {
                 )
                 .frame(width: settingsSliderWidth).disabled(none)
             }
+            .foregroundStyle(none ? Color.secondary : Color.primary)
             SettingsTabRow(id: "saturation", title: page.backgroundSaturation.title, detail: page.backgroundSaturation.detail) {
                 ValueSlider(
                     value: Binding(get: { look.saturation }, set: { saturation = $0 }), range: BackgroundLook.saturationRange, step: BackgroundLook.saturationStep,
@@ -74,6 +76,7 @@ struct AppearanceBackgroundGroup: View {
                 )
                 .frame(width: settingsSliderWidth).disabled(none)
             }
+            .foregroundStyle(none ? Color.secondary : Color.primary)
         }
         .task(id: imageName) { picture = await BackgroundPicture.load(named: imageName, in: store) }
     }

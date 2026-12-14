@@ -12,6 +12,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- Settings › Appearance says each setting in plainer words. Surfaces (glass or flat) is under Layout, beside the drawing that shows it.
+- "Line numbers" now rules code blocks too: they were numbered from 5 lines whatever it said.
+- Turning Ligatures off now stops fonts such as Fira Code from joining != and >=.
+- In Appearance, Ligatures is off with the system font, which has none, and blur, veil and saturation say they need a picture.
 - In Dictation's statistics, the dates under the chart by day sit where their bars start, instead of a few days to the right.
 - Settings › Dictation says each setting in plainer words, on all its screens.
 - In Dictation, "Live text" with the Pill and "Keep the audio" with "Keep the text" off are disabled, saying why, since they changed nothing.

@@ -15022,6 +15022,10 @@ public enum Copy {
         String(localized: "appearanceLigaturesDetail", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func appearanceLigaturesNone(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "appearanceLigaturesNone", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func appearanceWrap(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "appearanceWrap", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -15076,10 +15080,6 @@ public enum Copy {
 
     public static func appearanceCardBorderOffDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "appearanceCardBorderOffDetail", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func appearanceGlass(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "appearanceGlass", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func appearanceSurfaces(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -15198,6 +15198,10 @@ public enum Copy {
 
     public static func appearanceBackgroundHidden(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "appearanceBackgroundHidden", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func appearanceBackgroundNeeded(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "appearanceBackgroundNeeded", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func notificationsGroupCarrier(bundle: Bundle? = nil, locale: Locale = .current) -> String {

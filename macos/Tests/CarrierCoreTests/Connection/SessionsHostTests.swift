@@ -4,7 +4,7 @@ import Testing
 
 private let fixtures = testPaths().fixtures.path
 
-private func hello(protocol version: Int = 1) -> String {
+private func hello(protocol version: Int = 2) -> String {
     "{\"event\":\"hello\",\"protocol\":\(version),\"pid\":42,\"startedAt\":1000,\"version\":\"x\"}\n"
 }
 
@@ -152,8 +152,8 @@ private func hello(protocol version: Int = 1) -> String {
 
 @Test func aHostOfAnotherProtocolIsNotAskedAndSaysWhichSideToUpdate() async {
     let cases = [
-        (0, "carrier is older than this app. Run brew upgrade carrier in Terminal, then restart Carrier."),
-        (2, "This app is older than carrier. It updates itself; if it has not, run brew upgrade --cask carrier in Terminal, then open the app again."),
+        (1, "carrier is older than this app. Run brew upgrade carrier in Terminal, then restart Carrier."),
+        (3, "This app is older than carrier. It updates itself; if it has not, run brew upgrade --cask carrier in Terminal, then open the app again."),
     ]
     for (version, sentence) in cases {
         var asked = false
@@ -163,14 +163,14 @@ private func hello(protocol version: Int = 1) -> String {
         }
         defer { server.stop() }
         let host = SessionsClient(socketPath: { server.path })
-        let refusal = Refusal(code: version == 0 ? "app.protocol.carrierOlder" : "app.protocol.appOlder", text: sentence)
+        let refusal = Refusal(code: version == 1 ? "app.protocol.carrierOlder" : "app.protocol.appOlder", text: sentence)
         await #expect(throws: ControlError.remote(refusal)) { try await host.list(archived: false) }
         #expect(asked == false)
     }
 }
 
 @Test func aHelloWithNoIntegerProtocolIsABadLine() async {
-    let server = TestServer { $0.send("{\"event\":\"hello\",\"protocol\":\"1\",\"pid\":42,\"startedAt\":1000}\n") }
+    let server = TestServer { $0.send("{\"event\":\"hello\",\"protocol\":\"2\",\"pid\":42,\"startedAt\":1000}\n") }
     defer { server.stop() }
     await #expect(throws: ControlError.badLine) { try await SessionsClient(socketPath: { server.path }).list(archived: false) }
 }

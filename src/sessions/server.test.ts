@@ -242,7 +242,7 @@ test('the socket is 0600, and a client gets a hello and the empty list', async (
   await open();
   expect(statSync(join(dir, 'sessions.sock')).mode & 0o777).toBe(0o600);
   const c = await client();
-  expect(c.hello).toMatchObject({ event: 'hello', protocol: 1, pid: process.pid, startedAt: 1234 });
+  expect(c.hello).toMatchObject({ event: 'hello', protocol: 2, pid: process.pid, startedAt: 1234 });
   expect(c.hello).not.toHaveProperty('capabilities');
   expect(typeof c.hello.version).toBe('string');
   expect(await c.ask('{"id":1,"cmd":"list"}')).toEqual({ id: 1, ok: true, data: { sessions: [] } });

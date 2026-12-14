@@ -63,7 +63,7 @@ test('connect returns the hello and a request resolves with the data of its repl
   await realServer();
   const client = await connectControl(path());
   closers.push(client.close);
-  expect(client.hello).toMatchObject({ event: 'hello', protocol: 1, pid: process.pid, capabilities: ['sessions', 'events', 'epic', 'files', 'fileDiff', 'availableRepos', 'availableReposPaged', 'resumeEpic', 'resumeFromStage', 'resumeReviewerOptions', 'recoverEpic', 'dismissEpic', 'reload'] });
+  expect(client.hello).toMatchObject({ event: 'hello', protocol: 2, pid: process.pid, capabilities: ['sessions', 'events', 'epic', 'files', 'fileDiff', 'availableRepos', 'availableReposPaged', 'resumeEpic', 'resumeFromStage', 'resumeReviewerOptions', 'recoverEpic', 'dismissEpic', 'reload'] });
   expect(typeof client.hello.version).toBe('string');
   expect(await client.request('snapshot')).toEqual(snapshotData);
   expect(await client.request('pause')).toBeUndefined();
@@ -74,7 +74,7 @@ test('two requests in flight resolve each with its own reply', async () => {
   await fakeServer((socket) => {
     socks.push(socket);
     socket.setEncoding('utf8');
-    socket.write(hello(1));
+    socket.write(hello(2));
     let seen = '';
     socket.on('data', (chunk: string) => {
       seen += chunk;
@@ -125,7 +125,7 @@ test('a server that answers a request late is no-answer, and the client stays us
   let held = true;
   await fakeServer((socket) => {
     socket.setEncoding('utf8');
-    socket.write(hello(1));
+    socket.write(hello(2));
     socket.on('data', (chunk: string) => {
       const { id } = JSON.parse(chunk.split('\n')[0]!);
       if (held) return void (held = false);
@@ -138,10 +138,10 @@ test('a server that answers a request late is no-answer, and the client stays us
   expect(await client.request('snapshot')).toBe('late but here');
 });
 
-test('a hello whose protocol is not 1 is incompatible', async () => {
-  await fakeServer((socket) => socket.write(hello(2)));
+test('a hello whose protocol is not 2 is incompatible', async () => {
+  await fakeServer((socket) => socket.write(hello(3)));
   expect(await reason(connectControl(path()))).toBe('incompatible');
-  expect(await connectControl(path()).catch((error) => error.protocol)).toBe(2);
+  expect(await connectControl(path()).catch((error) => error.protocol)).toBe(3);
 });
 
 test('something that is not a hello is incompatible', async () => {
@@ -163,7 +163,7 @@ test('an ok:false reply rejects with its words, its code and its params', async 
 test('a reply with a code and params hands both over, whatever its words', async () => {
   await fakeServer((socket) => {
     socket.setEncoding('utf8');
-    socket.write(hello(1));
+    socket.write(hello(2));
     socket.on('data', (chunk: string) => {
       const { id } = JSON.parse(chunk.split('\n')[0]!);
       socket.write(`${JSON.stringify({ id, ok: false, error: 'other words', code: 'agent.notFound', params: { agent: 'x' } })}\n`);
@@ -178,7 +178,7 @@ test('a reply with a code and params hands both over, whatever its words', async
 test('a reply without a code (an engine that predates the codes) rejects with its words and no code', async () => {
   await fakeServer((socket) => {
     socket.setEncoding('utf8');
-    socket.write(hello(1));
+    socket.write(hello(2));
     socket.on('data', (chunk: string) => {
       const { id } = JSON.parse(chunk.split('\n')[0]!);
       socket.write(`${JSON.stringify({ id, ok: false, error: 'unknown epic' })}\n`);
@@ -195,7 +195,7 @@ test('close ends the connection, and a request after it is no-answer', async () 
   let onGone = () => {};
   const gone = new Promise<void>((resolve) => (onGone = resolve));
   await fakeServer((socket) => {
-    socket.write(hello(1));
+    socket.write(hello(2));
     socket.on('close', () => onGone());
   });
   const client = await connectControl(path());
@@ -206,7 +206,7 @@ test('close ends the connection, and a request after it is no-answer', async () 
 
 test('a connection that drops while a request waits rejects that request as no-answer', async () => {
   await fakeServer((socket) => {
-    socket.write(hello(1));
+    socket.write(hello(2));
     socket.on('data', () => socket.destroy());
   });
   const client = await connectControl(path());
@@ -214,7 +214,7 @@ test('a connection that drops while a request waits rejects that request as no-a
 });
 
 test('after close nothing keeps the process alive', async () => {
-  await fakeServer((socket) => socket.write(hello(1)));
+  await fakeServer((socket) => socket.write(hello(2)));
   const script = `import { connectControl } from ${JSON.stringify(new URL('./control-client.ts', import.meta.url).href)}; const client = await connectControl(${JSON.stringify(path())}); client.close();`;
   // the child must end by itself: execFile kills it at the timeout, which fails the test
   await promisify(execFile)(process.execPath, ['--input-type=module', '-e', script], { timeout: 5000, killSignal: 'SIGKILL' });

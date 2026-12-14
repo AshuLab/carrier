@@ -36,7 +36,7 @@ struct MemoryGroup: View {
 
     var body: some View {
         let enabled = dictation.enabled
-        SettingsGroup(id: "memory", title: Copy.dictationGroupMemory(), footer: Copy.dictationMemoryFooter()) {
+        SettingsGroup(id: "memory", title: Copy.dictationGroupMemory()) {
             SettingsTabRow(id: "keep-the-speech-model-ready", title: Copy.dictationKeepReady(), detail: Copy.dictationKeepReadyDetail(), first: true) {
                 Toggle(Copy.dictationKeepReady(), isOn: Binding(get: { AppPreferences().dictationKeepReady }, set: { dictation.setKeepReady($0) }))
                     .labelsHidden().toggleStyle(.switch)

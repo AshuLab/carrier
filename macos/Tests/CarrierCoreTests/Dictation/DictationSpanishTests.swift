@@ -140,7 +140,7 @@ private func count(daysAgo: Int, words: Int, dictations: Int = 1, seconds: Doubl
     #expect(ready.title == "Listo para dictar" && ready.notes.isEmpty)
     #expect(ready.items.map(\.title) == ["Micrófono", "Accesibilidad", "Apple"] && ready.items.map(\.state) == ["Permitido", "Permitido", "listo"])
     let off = card(enabled: false)
-    #expect(off.title == "El dictado está desactivado" && off.notes == ["No hay micrófono en el cuadro de mensaje y nada escucha."])
+    #expect(off.title == "El dictado está desactivado" && off.notes == ["La caja de mensajes no tiene micrófono y el atajo no hace nada."])
     let blocked = card(microphone: .denied)
     #expect(blocked.title == "Aún no puede escuchar" && blocked.items[0].state == "No permitido")
     #expect(blocked.notes.first == "macOS tiene el micrófono bloqueado para Carrier, así que el dictado no puede escuchar.")
@@ -151,8 +151,8 @@ private func count(daysAgo: Int, words: Int, dictations: Int = 1, seconds: Doubl
     #expect(one.title == "Listo, con una cosa por arreglar" && one.items[1].state == "No permitido")
     #expect(one.notes == ["Sin Accesibilidad el texto va al portapapeles en vez de pegarse."])
     let two = card(trusted: false, model: .missing("Whisper Small"))
-    #expect(two.title == "Listo, con 2 cosas por arreglar" && two.items[2].state == "no está en el disco")
-    #expect(two.notes.first == "Whisper Small no está en el disco: descárgalo en la tabla de modelos o elige otro.")
+    #expect(two.title == "Listo, con 2 cosas por arreglar" && two.items[2].state == "sin descargar")
+    #expect(two.notes.first == "Whisper Small no está descargado: descárgalo en Reconocimiento de voz o elige otro.")
     #expect(card(model: .downloading("Whisper Small")).items[2].state == "descargando")
 }
 
@@ -162,7 +162,7 @@ private func count(daysAgo: Int, words: Int, dictations: Int = 1, seconds: Doubl
     let details = DictationScreen.allCases.map { $0.detail(bundle: b, locale: l) }
     #expect(details == [
         "Modelos, idioma y memoria", "Cualquier app: su atajo y el widget", "Un modelo de este Mac reescribe lo que dijiste", "Inicio y fin de un dictado",
-        "Lo que dictaste, para copiarlo de nuevo", "Cuánto dictas y el tiempo que ahorra",
+        "Lo que dictaste, para copiarlo de nuevo", "Cuánto dictas y el tiempo que ahorras",
     ])
 }
 
@@ -195,7 +195,7 @@ private func count(daysAgo: Int, words: Int, dictations: Int = 1, seconds: Doubl
 
 @Test func theWidgetsOptionsAndNoticesAreSaidInSpanish() {
     #expect(DictationWidgetStyle.allCases.map { $0.title(bundle: b, locale: l) } == ["Píldora", "Pequeño", "Mediano", "Grande"])
-    #expect(DictationWidgetTheme.allCases.map { $0.title(bundle: b, locale: l) } == ["Predeterminado", "Negro", "Cristal oscuro", "Cristal claro", "Brillo del tema"])
+    #expect(DictationWidgetTheme.allCases.map { $0.title(bundle: b, locale: l) } == ["Predeterminado", "Negro", "Vidrio oscuro", "Vidrio claro", "Brillo del tema"])
     #expect(DictationWidgetPosition.allCases.map { $0.title(bundle: b, locale: l) } == ["Arriba", "Abajo"])
     #expect(
         dictationKeptNotices(reason: .noField, notCleaned: nil, bundle: b, locale: l)
@@ -242,7 +242,7 @@ private func count(daysAgo: Int, words: Int, dictations: Int = 1, seconds: Doubl
 // MARK: Statistics
 
 @Test func theStatisticsAreSaidInSpanish() {
-    #expect(StatisticsRange.allCases.map { $0.title(bundle: b, locale: l) } == ["7 días", "30 días", "90 días", "Todo el tiempo"])
+    #expect(StatisticsRange.allCases.map { $0.title(bundle: b, locale: l) } == ["24 horas", "7 días", "30 días", "90 días", "Todo el tiempo"])
     #expect(statisticsChange(150, from: 100, bundle: b, locale: l) == "▲ 50 % respecto al anterior")
     #expect(statisticsChange(50, from: 100, bundle: b, locale: l) == "▼ 50 % respecto al anterior")
     #expect(statisticsChange(100, from: 100, bundle: b, locale: l) == "Sin cambios respecto al anterior")
@@ -326,7 +326,7 @@ private func count(daysAgo: Int, words: Int, dictations: Int = 1, seconds: Doubl
     #expect(Copy.dictationShortcutSet(shortcut: "⌥⇧ Space", bundle: b, locale: l) == "Atajo establecido en ⌥⇧ Space")
     #expect(Copy.dictationWidgetPreviewLabel(style: "Mediano", theme: "Negro", bundle: b, locale: l) == "Vista previa del widget Mediano, Negro")
     #expect(Copy.dictationTypingSpeedProblem(low: 10, high: 300, bundle: b, locale: l) == "Debe estar entre 10 y 300")
-    #expect(Copy.dictationVolumeDetail(bundle: b, locale: l) == "Para los dos sonidos, solo en el dictado global")
+    #expect(Copy.dictationVolumeDetail(bundle: b, locale: l) == "Para los dos sonidos. Al moverlo suena el de inicio")
     #expect(Copy.dictationVolumePercent(volume: 60, bundle: b, locale: l) == "60 por ciento")
     #expect(Copy.dictationShowMore(count: 100, bundle: b, locale: l) == "Mostrar 100 más")
     #expect(Copy.dictationPerDay(metric: "Palabras", bundle: b, locale: l) == "Palabras por día")

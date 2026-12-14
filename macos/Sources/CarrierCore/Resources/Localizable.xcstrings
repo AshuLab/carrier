@@ -14712,36 +14712,19 @@
         }
       }
     },
-    "cleanupGroupFooterOff": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The server, the model, the prompt and the test appear when it is on."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El servidor, el modelo, el prompt y la prueba aparecen cuando está activada."
-          }
-        }
-      }
-    },
     "cleanupGroupFooterOn": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "In a message box and in the widget the raw text is used when the server is down, the model is missing or it does not answer in 30 seconds."
+            "value": "If the server is down, the model is missing or it takes over 30 seconds, you get the text as you dictated it."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "En un cuadro de mensaje y en el widget se usa el texto en bruto cuando el servidor está caído, falta el modelo o no responde en 30 segundos."
+            "value": "Si el servidor está caído, falta el modelo o tarda más de 30 segundos, recibes el texto tal como lo dictaste."
           }
         }
       }
@@ -14769,13 +14752,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Small models are faster; the paste waits for it"
+            "value": "Smaller models are faster: pasting waits for this one"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Los modelos pequeños son más rápidos; el pegado espera al modelo"
+            "value": "Los modelos pequeños son más rápidos: el pegado espera a este"
           }
         }
       }
@@ -14837,13 +14820,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The result appears here. If the model fails or is slow, the raw text is used and the widget says so."
+            "value": "The result appears here."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El resultado aparece aquí. Si el modelo falla o tarda, se usa el texto en bruto y el widget lo avisa."
+            "value": "El resultado aparece aquí."
           }
         }
       }
@@ -14956,13 +14939,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Runs on this Mac; nothing leaves it"
+            "value": "LM Studio or Ollama on this Mac. Nothing leaves it"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Se ejecuta en este Mac; nada sale de él"
+            "value": "LM Studio u Ollama en este Mac. Nada sale de él"
           }
         }
       }
@@ -15462,13 +15445,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Activation"
+            "value": "Start and stop"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Activación"
+            "value": "Empezar y terminar"
           }
         }
       }
@@ -16054,6 +16037,23 @@
         }
       }
     },
+    "dictationChartHour": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hour"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hora"
+          }
+        }
+      }
+    },
     "dictationCleanedTag": {
       "extractionState": "manual",
       "localizations": {
@@ -16614,13 +16614,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The transcripts stay."
+            "value": "The text of your dictations stays."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Las transcripciones se quedan."
+            "value": "El texto de tus dictados se queda."
           }
         }
       }
@@ -17046,6 +17046,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$lld s"
+          }
+        }
+      }
+    },
+    "dictationEmptyKeepOff": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn on “Keep the text of my dictations” to see them here."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activa «Guardar el texto de mis dictados» para verlos aquí."
           }
         }
       }
@@ -17628,23 +17645,6 @@
         }
       }
     },
-    "dictationGlobalFooter": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The first time you turn it on, Carrier explains what Accessibility is for before macOS asks."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La primera vez que lo activas, Carrier explica para qué sirve Accesibilidad antes de que macOS lo pida."
-          }
-        }
-      }
-    },
     "dictationGroupGlobal": {
       "extractionState": "manual",
       "localizations": {
@@ -17804,13 +17804,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Statistics settings"
+            "value": "Settings"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ajustes de las estadísticas"
+            "value": "Ajustes"
           }
         }
       }
@@ -18154,13 +18154,30 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Off by default. Each dictation that is recorded then has its audio to play back"
+            "value": "Saves the recording of each dictation, to play it back"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Desactivado por defecto. Cada dictado que se graba tiene entonces su audio para reproducirlo"
+            "value": "Guarda la grabación de cada dictado, para reproducirla"
+          }
+        }
+      }
+    },
+    "dictationKeepAudioNeedsText": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Needs “Keep the text of my dictations”"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Requiere «Guardar el texto de mis dictados»"
           }
         }
       }
@@ -18222,13 +18239,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The list below, with search, copy and delete, in plain text on this Mac. Off: nothing new is saved and what is there stays"
+            "value": "Saves each dictation on this Mac, in plain text, to find it below. Off, what is saved stays"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La lista de abajo, con búsqueda, copiar y eliminar, en texto plano en este Mac. Desactivado: no se guarda nada nuevo y lo que hay se queda"
+            "value": "Guarda cada dictado en este Mac, en texto plano, para encontrarlo abajo. Desactivado, lo guardado se queda"
           }
         }
       }
@@ -18589,30 +18606,30 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Show the words as you say them. Off, the widget keeps its box with the time and the keys, and no words"
+            "value": "Shows the words as you say them, with a model marked Live. Off, only the time and the keys"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Muestra las palabras mientras las dices. Desactivado, el widget conserva su cuadro con el tiempo y las teclas, sin palabras"
+            "value": "Muestra las palabras mientras las dices, con un modelo marcado En vivo. Desactivado, solo el tiempo y las teclas"
           }
         }
       }
     },
-    "dictationMemoryFooter": {
+    "dictationLiveTextPill": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "It is released 5, 15, 30 or 60 minutes after the last dictation, or never."
+            "value": "Pill shows no text: choose another style"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Se libera 5, 15, 30 o 60 minutos después del último dictado, o nunca."
+            "value": "Píldora no muestra texto: elige otro estilo"
           }
         }
       }
@@ -18701,13 +18718,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ is not on disk: download it in the table or choose another"
+            "value": "%1$@ is not downloaded: download it or choose another"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ no está en el disco: descárgalo en la tabla o elige otro"
+            "value": "%1$@ no está descargado: descárgalo o elige otro"
           }
         }
       }
@@ -18718,13 +18735,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The model in use is the one with its radio lit. A model on disk can be chosen; one that is not has to be downloaded first."
+            "value": "The selected model is the one dictation uses. Download a model to select it."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El modelo en uso es el que tiene su botón encendido. Se puede elegir un modelo que esté en el disco; uno que no lo esté hay que descargarlo antes."
+            "value": "El modelo marcado es el que usa el dictado. Descarga un modelo para poder marcarlo."
           }
         }
       }
@@ -18871,13 +18888,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ is not on disk: download it in the models table or choose another."
+            "value": "%1$@ is not downloaded: download it in Speech recognition or choose another."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ no está en el disco: descárgalo en la tabla de modelos o elige otro."
+            "value": "%1$@ no está descargado: descárgalo en Reconocimiento de voz o elige otro."
           }
         }
       }
@@ -18888,7 +18905,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Without Accessibility the text goes on the clipboard instead of being pasted."
+            "value": "Without Accessibility the text goes to the clipboard instead of being pasted."
           }
         },
         "es": {
@@ -18905,13 +18922,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No microphone in the message box, and nothing listens."
+            "value": "The message box has no microphone and the shortcut does nothing."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No hay micrófono en el cuadro de mensaje y nada escucha."
+            "value": "La caja de mensajes no tiene micrófono y el atajo no hace nada."
           }
         }
       }
@@ -18950,6 +18967,23 @@
         }
       }
     },
+    "dictationNoticeAccessibility": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Accessibility is not allowed"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Accesibilidad no está permitida"
+          }
+        }
+      }
+    },
     "dictationOff": {
       "extractionState": "manual",
       "localizations": {
@@ -18973,13 +19007,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dictation is off, so what is set here waits. Turn it on to change it."
+            "value": "Dictation is off. Turn it on to change these settings."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El dictado está desactivado, así que lo que se ajusta aquí espera. Actívalo para cambiarlo."
+            "value": "El dictado está desactivado. Actívalo para cambiar estos ajustes."
           }
         }
       }
@@ -19327,6 +19361,23 @@
         }
       }
     },
+    "dictationPerHour %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ per hour"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ por hora"
+          }
+        }
+      }
+    },
     "dictationPlay %@": {
       "extractionState": "manual",
       "localizations": {
@@ -19401,13 +19452,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Top or bottom centre, on the display of the window in front. Drag the widget while you dictate to leave it anywhere"
+            "value": "Top or bottom center of the screen you are working on. Or drag the widget while you dictate"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Centro arriba o abajo, en la pantalla de la ventana de delante. Arrastra el widget mientras dictas para dejarlo donde quieras"
+            "value": "Centro arriba o abajo de la pantalla en la que trabajas. O arrastra el widget mientras dictas"
           }
         }
       }
@@ -19520,6 +19571,23 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "dictationRangeHours": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "24 hours"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "24 horas"
           }
         }
       }
@@ -19756,13 +19824,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The statistics are their own counters: they hold no text, and turning the history off or deleting entries does not change them."
+            "value": "Statistics hold no text, so deleting history or turning it off does not change them."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Las estadísticas son sus propios contadores: no guardan texto, y desactivar el historial o eliminar entradas no las cambia."
+            "value": "Las estadísticas no guardan texto, así que eliminar el historial o desactivarlo no las cambia."
           }
         }
       }
@@ -19846,13 +19914,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Without dictating, to give its memory back; the next dictation loads it again"
+            "value": "Time without dictating before its memory is freed, even with Keep ready on. The next dictation loads it again"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sin dictar, para devolver su memoria; el siguiente dictado lo carga de nuevo"
+            "value": "Tiempo sin dictar antes de liberar su memoria, aunque se mantenga listo. El siguiente dictado lo carga de nuevo"
           }
         }
       }
@@ -19999,13 +20067,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deletes the counters. The history stays, and deleting history never changes the statistics"
+            "value": "Deletes the counters of every day. The history stays"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Elimina los contadores. El historial se queda, y eliminar el historial nunca cambia las estadísticas"
+            "value": "Elimina los contadores de todos los días. El historial se queda"
           }
         }
       }
@@ -20175,7 +20243,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cuánto dictas y el tiempo que ahorra"
+            "value": "Cuánto dictas y el tiempo que ahorras"
           }
         }
       }
@@ -20407,13 +20475,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "With Carrier in front on a session it dictates into the message box, with no widget"
+            "value": "In a Carrier session it dictates into the message box, with no widget"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Con Carrier delante en una sesión dicta en el cuadro de mensaje, sin widget"
+            "value": "En una sesión de Carrier dicta en la caja de mensajes, sin widget"
           }
         }
       }
@@ -20706,13 +20774,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tink, Pop or Glass. The play buttons always play, at the volume set, and moving the volume plays the Start sound; the message boxes stay silent."
+            "value": "Sounds play in global dictation only. Dictating into a Carrier message box is silent."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tink, Pop o Glass. Los botones de reproducir siempre suenan, al volumen fijado, y al mover el volumen suena el sonido de inicio; los cuadros de mensaje se quedan en silencio."
+            "value": "Los sonidos solo suenan en el dictado global. Dictar en una caja de mensajes de Carrier es silencioso."
           }
         }
       }
@@ -20825,13 +20893,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "not on disk"
+            "value": "not downloaded"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "no está en el disco"
+            "value": "sin descargar"
           }
         }
       }
@@ -21226,13 +21294,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The transcripts stay"
+            "value": "The text stays"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Las transcripciones se quedan"
+            "value": "El texto se queda"
           }
         }
       }
@@ -21277,13 +21345,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Used for the time saved: words ÷ speed, minus the time you spent speaking"
+            "value": "For Time saved: how long typing the words would take, minus the time you spoke"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Se usa para el tiempo ahorrado: palabras ÷ velocidad, menos el tiempo que pasaste hablando"
+            "value": "Para Tiempo ahorrado: lo que tardarías en escribir las palabras, menos lo que hablaste"
           }
         }
       }
@@ -21362,13 +21430,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "For both sounds, in the global dictation only"
+            "value": "For both sounds. Moving it plays the start sound"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Para los dos sonidos, solo en el dictado global"
+            "value": "Para los dos sonidos. Al moverlo suena el de inicio"
           }
         }
       }
@@ -21980,13 +22048,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pill is a badge with a microphone and no text; Small, Medium and Large are a box of 2, 3 and 4 lines"
+            "value": "Pill shows only a microphone. The others show 2, 3 or 4 lines of text"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Píldora es una insignia con un micrófono y sin texto; Pequeño, Mediano y Grande son un cuadro de 2, 3 y 4 líneas"
+            "value": "Píldora muestra solo un micrófono. Las otras muestran 2, 3 o 4 líneas de texto"
           }
         }
       }
@@ -22082,13 +22150,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Default takes the app's accent. Theme glow wears the colours of the dictation line"
+            "value": "Default uses the app’s accent color. Theme glow is a gradient around it"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Predeterminado toma el acento de la app. Brillo del tema lleva los colores de la línea del dictado"
+            "value": "Predeterminado usa el color de énfasis de la app. Brillo del tema es un degradado a su alrededor"
           }
         }
       }
@@ -22139,7 +22207,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cristal claro"
+            "value": "Vidrio claro"
           }
         }
       }
@@ -22156,7 +22224,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cristal oscuro"
+            "value": "Vidrio oscuro"
           }
         }
       }
@@ -67230,13 +67298,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "With Carrier in front on a session it dictates into the message box"
+            "value": "In a Carrier session it dictates into the message box"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Con Carrier al frente en una sesión, dicta en la caja de mensajes"
+            "value": "En una sesión de Carrier dicta en la caja de mensajes"
           }
         }
       }

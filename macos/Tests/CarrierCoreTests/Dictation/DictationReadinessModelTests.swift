@@ -31,7 +31,7 @@ private func readiness(
     let missing = readiness(trusted: false)
     #expect(missing.tone == .attention && missing.title == "Ready, with one thing to fix")
     #expect(missing.items[1].mark == .attention && missing.items[1].fix == .openAccessibilitySettings)
-    #expect(missing.notes == ["Without Accessibility the text goes on the clipboard instead of being pasted."])
+    #expect(missing.notes == ["Without Accessibility the text goes to the clipboard instead of being pasted."])
     // with the shortcut off nothing is pasted into another app: the permission is shown, not asked for
     let notNeeded = readiness(trusted: false, global: false)
     #expect(notNeeded.tone == .ready && notNeeded.items[1].mark == .off && notNeeded.items[1].fix == nil && notNeeded.items[1].state == "Not allowed")
@@ -39,7 +39,7 @@ private func readiness(
 
 @Test func aModelNotOnDiskOrStillDownloadingIsToldAndCountsOnlyWhenItIsMissing() {
     let missing = readiness(model: .missing("Whisper Small"))
-    #expect(missing.tone == .attention && missing.items[2].state == "not on disk" && missing.notes.first?.hasPrefix("Whisper Small is not on disk") == true)
+    #expect(missing.tone == .attention && missing.items[2].state == "not downloaded" && missing.notes.first?.hasPrefix("Whisper Small is not downloaded") == true)
     let downloading = readiness(model: .downloading("Parakeet Ultra"))
     #expect(downloading.tone == .ready && downloading.items[2].state == "downloading" && downloading.items[2].mark == .off)
 }

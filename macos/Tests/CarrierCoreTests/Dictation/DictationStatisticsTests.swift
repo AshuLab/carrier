@@ -40,6 +40,17 @@ private func count(daysAgo: Int, words: Int, dictations: Int = 1, seconds: Doubl
     #expect(month.days.count == 30)
 }
 
+@Test func theLastDayIsTheHourNowAndThe23BeforeItAgainstThe24Before() {
+    // now is 12:00, so the window starts at 13:00 yesterday
+    let counts = [
+        count(daysAgo: 0, words: 10, hour: 12), count(daysAgo: 1, words: 20, hour: 13), count(daysAgo: 1, words: 40, hour: 12), count(daysAgo: 2, words: 80, hour: 12),
+    ]
+    let day = dictationFigures(counts, range: .day, now: now, calendar: utc)
+    #expect(day.current.words == 30 && day.previous?.words == 40)
+    #expect(day.days.count == 24 && day.days.first?.words == 20 && day.days.last?.words == 10)
+    #expect(dictationHours(counts, range: .day, now: now, calendar: utc).dictations.reduce(0, +) == 2)
+}
+
 @Test func allTimeRunsFromTheFirstDayAndHasNothingBeforeIt() {
     let counts = [count(daysAgo: 3, words: 5), count(daysAgo: 1, words: 7)]
     let all = dictationFigures(counts, range: .all, now: now, calendar: utc)

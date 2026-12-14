@@ -6,8 +6,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Dictation's statistics have a 24 hours range, with a chart by the hour.
+
 ### Fixed
 
+- In Dictation's statistics, the dates under the chart by day sit where their bars start, instead of a few days to the right.
+- Settings › Dictation says each setting in plainer words, on all its screens.
+- In Dictation, "Live text" with the Pill and "Keep the audio" with "Keep the text" off are disabled, saying why, since they changed nothing.
 - General, Notifications, Keybindings, Keep awake, Chat, Sidebar, Permissions and About in Settings say each setting in plainer words.
 - Keep awake's screen switch moved out of "By hand", since it holds for the agents too, and the page's top row has the menu's button instead of a switch that read off while agents kept the Mac awake.
 - Settings › Chat has the text size, spacing and width of the messages in a group of their own, Text and layout.

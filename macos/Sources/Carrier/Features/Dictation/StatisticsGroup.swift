@@ -31,9 +31,10 @@ struct StatisticsGroup: View {
                 SettingsGroup(id: "overview", title: Copy.dictationGroupOverview(), card: false, accessory: {
                     SegmentedChoice(options: StatisticsRange.allCases.map { (value: $0, title: $0.title(), icon: nil) }, selection: $range)
                 }, content: { cards(figures, wpm: speed) })
-                SettingsGroup(title: Copy.dictationPerDay(metric: metric.title()), accessory: {
+                let hourly = range == .day
+                SettingsGroup(title: hourly ? Copy.dictationPerHour(metric: metric.title()) : Copy.dictationPerDay(metric: metric.title()), accessory: {
                     SegmentedChoice(options: StatisticsMetric.allCases.map { (value: $0, title: $0.title(), icon: nil) }, selection: $metric)
-                }, content: { StatisticsChart(days: figures.days, metric: metric).padding(.vertical, Tokens.Space.s8) })
+                }, content: { StatisticsChart(days: figures.days, metric: metric, hourly: hourly).padding(.vertical, Tokens.Space.s8) })
                 SettingsGroup(id: "by-hour-of-the-day", title: Copy.dictationGroupHours()) { hoursContent(dictationHours(records.counts, range: range, now: Date())) }
                 SettingsGroup(id: "this-week", title: Copy.dictationGroupWeek()) { weekContent(dictationFigures(records.counts, range: .week, now: Date()), wpm: speed) }
                 recordsGroup(statisticsRecords(records.counts))
@@ -180,25 +181,27 @@ private struct StatisticsCard: View {
     }
 }
 
-/// A bar a day for the range, the day with the most in the accent.
+/// A bar a day for the range (an hour for the last 24), the one with the most in the accent.
 private struct StatisticsChart: View {
     let days: [StatisticsDay]
     let metric: StatisticsMetric
+    let hourly: Bool
 
     private func value(_ day: StatisticsDay) -> Int { metric == .words ? day.words : day.dictations }
 
     var body: some View {
         let most = days.map(value).max() ?? 0
         Chart(days) { day in
-            BarMark(x: .value(Copy.dictationChartDay(), day.day, unit: .day), y: .value(metric.title(), value(day)))
+            BarMark(x: .value(hourly ? Copy.dictationChartHour() : Copy.dictationChartDay(), day.day, unit: hourly ? .hour : .day), y: .value(metric.title(), value(day)))
                 .foregroundStyle(.tint.opacity(value(day) == most && most > 0 ? 1 : 0.7))
-                .accessibilityLabel(day.day.formatted(.dateTime.weekday(.wide).month().day()))
+                .accessibilityLabel(day.day.formatted(hourly ? .dateTime.weekday(.wide).hour() : .dateTime.weekday(.wide).month().day()))
                 .accessibilityValue(metric == .words ? Copy.dictationWordsCount(count: value(day)) : Copy.dictationCount(count: value(day)))
         }
-        // centered: a bar fills its whole day, so the label goes under the middle of it, not under the day's start
-        .chartXAxis { AxisMarks(values: .automatic(desiredCount: 6)) { _ in AxisValueLabel(format: .dateTime.month(.abbreviated).day(), centered: true) } }
+        // centered only with a label per day: a bar fills its whole day, so the label goes under the middle of it. Centering puts a label in the middle of
+        // its whole step, so with a step of several hours or days it starts where its mark is
+        .chartXAxis { AxisMarks(values: .automatic(desiredCount: 6)) { _ in AxisValueLabel(format: hourly ? .dateTime.hour() : .dateTime.month(.abbreviated).day(), centered: hourly == false && days.count <= 7) } }
         .frame(height: 150)
-        .accessibilityLabel(Copy.dictationPerDay(metric: metric.title()))
+        .accessibilityLabel(hourly ? Copy.dictationPerHour(metric: metric.title()) : Copy.dictationPerDay(metric: metric.title()))
     }
 }
 

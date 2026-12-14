@@ -7011,10 +7011,6 @@ public enum Copy {
         String(localized: "cleanupGroupFooterOn", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func cleanupGroupFooterOff(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "cleanupGroupFooterOff", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func cleanupGroupToggle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "cleanupGroupToggle", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -9945,6 +9941,10 @@ public enum Copy {
         String(localized: "dictationNoteNoAccessibility", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func dictationNoticeAccessibility(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "dictationNoticeAccessibility", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func dictationNoteAskedFirst(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "dictationNoteAskedFirst", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -10158,10 +10158,6 @@ public enum Copy {
         String(localized: "dictationGroupGlobal", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func dictationGlobalFooter(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "dictationGlobalFooter", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func dictationAnyApp(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "dictationAnyApp", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -10254,6 +10250,10 @@ public enum Copy {
         String(localized: "dictationLiveTextDetail", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func dictationLiveTextPill(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "dictationLiveTextPill", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func dictationPosition(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "dictationPosition", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -10322,6 +10322,10 @@ public enum Copy {
         String(localized: "dictationKeepAudioDetail", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func dictationKeepAudioNeedsText(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "dictationKeepAudioNeedsText", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func dictationDeleteAudio(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "dictationDeleteAudio", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -10374,6 +10378,10 @@ public enum Copy {
 
     public static func dictationEmptyLine(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "dictationEmptyLine", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func dictationEmptyKeepOff(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "dictationEmptyKeepOff", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func dictationNoMatchLine(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -10492,8 +10500,16 @@ public enum Copy {
         String(localized: "dictationRangeAll", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func dictationRangeHours(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "dictationRangeHours", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func dictationPerDay(metric: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "dictationPerDay \(metric)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func dictationPerHour(metric: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "dictationPerHour \(metric)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func dictationCardWords(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -10610,6 +10626,10 @@ public enum Copy {
 
     public static func dictationChartDay(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "dictationChartDay", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func dictationChartHour(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "dictationChartHour", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func dictationWordsCount(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -10752,10 +10772,6 @@ public enum Copy {
 
     public static func dictationGroupMemory(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "dictationGroupMemory", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func dictationMemoryFooter(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "dictationMemoryFooter", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func dictationKeepReady(bundle: Bundle? = nil, locale: Locale = .current) -> String {

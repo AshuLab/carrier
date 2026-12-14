@@ -36,24 +36,25 @@ public func timeSaved(words: Int, speaking: Duration, wpm: Int) -> Duration {
     return max(.zero, .seconds(Double(words) / Double(wpm) * 60) - speaking)
 }
 
-/// The range of the Statistics segment: the last days up to today, or everything.
+/// The range of the Statistics segment: the last 24 hours, the last days up to today, or everything.
 public enum StatisticsRange: CaseIterable, Sendable {
-    case week, month, quarter, all
+    case day, week, month, quarter, all
 
     public func title(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        switch days {
+        if self == .day { return Copy.dictationRangeHours(bundle: bundle, locale: locale) }
+        return switch days {
         case let days?: Copy.dictationRangeDays(days: days, bundle: bundle, locale: locale)
         case nil: Copy.dictationRangeAll(bundle: bundle, locale: locale)
         }
     }
 
-    /// How many days it covers, today included; nil for all time.
+    /// How many days it covers, today included; nil for all time, and for `day`, which is counted in hours.
     public var days: Int? {
         switch self {
         case .week: 7
         case .month: 30
         case .quarter: 90
-        case .all: nil
+        case .day, .all: nil
         }
     }
 }
@@ -73,7 +74,7 @@ public struct DictationTotals: Equatable, Sendable {
     public func saved(wpm: Int) -> Duration { timeSaved(words: words, speaking: .seconds(seconds), wpm: wpm) }
 }
 
-/// One day of the chart, with its words and dictations (zero for a day with none).
+/// One bar of the chart, a day (an hour for `StatisticsRange.day`), with its words and dictations (zero for one with none).
 public struct StatisticsDay: Equatable, Identifiable, Sendable {
     public let day: Date
     public let words: Int
@@ -83,14 +84,15 @@ public struct StatisticsDay: Equatable, Identifiable, Sendable {
 
 public struct DictationFigures: Equatable, Sendable {
     public let current: DictationTotals
-    /// The same number of days just before the range; nil for all time, which has nothing before it.
+    /// The same length of time just before the range; nil for all time, which has nothing before it.
     public let previous: DictationTotals?
-    /// Every day of the range, oldest first, up to `now`'s.
+    /// Every day of the range (every hour for `StatisticsRange.day`), oldest first, up to `now`'s.
     public let days: [StatisticsDay]
 }
 
 /// The figures of `range` as of `now`: its totals, those of the period before it and a day each for the chart.
 public func dictationFigures(_ counts: [DictationCount], range: StatisticsRange, now: Date, calendar: Calendar = .current) -> DictationFigures {
+    if range == .day { return hourlyFigures(counts, now: now, calendar: calendar) }
     let today = calendar.startOfDay(for: now)
     let first: Date
     if let days = range.days {
@@ -121,6 +123,33 @@ public func dictationFigures(_ counts: [DictationCount], range: StatisticsRange,
         previous = totals
     }
     return DictationFigures(current: current, previous: previous, days: days)
+}
+
+/// The hour `now` is in and the 23 before it, oldest first, each with the key its counter has. `back` 24 gives the 24 hours before those.
+private func lastHours(back: Int = 0, now: Date, calendar: Calendar) -> [(start: Date, key: String)] {
+    let current = calendar.dateInterval(of: .hour, for: now)?.start ?? now
+    return (back..<back + 24).reversed().compactMap { offset in
+        calendar.date(byAdding: .hour, value: -offset, to: current).map { ($0, hourKey(dictationDayKey($0, calendar: calendar), calendar.component(.hour, from: $0))) }
+    }
+}
+
+private func hourKey(_ day: String, _ hour: Int) -> String { "\(day) \(hour)" }
+
+/// `dictationFigures` for the last 24 hours. ponytail: the hour repeated when clocks go back counts twice, once a year.
+private func hourlyFigures(_ counts: [DictationCount], now: Date, calendar: Calendar) -> DictationFigures {
+    var perHour: [String: DictationTotals] = [:]
+    for count in counts {
+        perHour[hourKey(count.day, count.hour), default: DictationTotals()].add(DictationTotals(dictations: count.dictations, words: count.words, seconds: count.seconds))
+    }
+    var current = DictationTotals()
+    let bars = lastHours(now: now, calendar: calendar).map { hour in
+        let totals = perHour[hour.key] ?? DictationTotals()
+        current.add(totals)
+        return StatisticsDay(day: hour.start, words: totals.words, dictations: totals.dictations)
+    }
+    var previous = DictationTotals()
+    for hour in lastHours(back: 24, now: now, calendar: calendar) { previous.add(perHour[hour.key] ?? DictationTotals()) }
+    return DictationFigures(current: current, previous: previous, days: bars)
 }
 
 extension DictationTotals {
@@ -173,8 +202,9 @@ public func dictationHours(_ counts: [DictationCount], range: StatisticsRange, n
     if let days = range.days, let start = calendar.date(byAdding: .day, value: 1 - days, to: calendar.startOfDay(for: now)) {
         first = dictationDayKey(start, calendar: calendar)
     }
+    let recent = range == .day ? Set(lastHours(now: now, calendar: calendar).map(\.key)) : nil
     var hours = Array(repeating: 0, count: 24)
-    for count in counts where count.day >= first && count.day <= today && hours.indices.contains(count.hour) {
+    for count in counts where count.day >= first && count.day <= today && hours.indices.contains(count.hour) && recent?.contains(hourKey(count.day, count.hour)) != false {
         hours[count.hour] += count.dictations
     }
     return DictationHours(dictations: hours)

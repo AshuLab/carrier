@@ -1,0 +1,245 @@
+import Foundation
+import Testing
+@testable import CarrierCore
+
+// Where the feed of a conversation can be cut (docs/research/where-the-feed-can-be-cut.md): the feed of pieces cut at the messages of the person, joined, against the feed of
+// all the events. The rule and what a cut carries live here as `mayCut` and `carry`; they are the spec of the slice that makes older parts once, not code of the app.
+
+// MARK: the rule and what crosses a cut
+
+/// The events a turn is made of: what the feed draws in order, and what a turn's end closes. A `notice`, a `step`, a `process` and a subagent's own events are not part of it.
+private let turnFlow: Set<String> = ["user", "assistant", "reasoning", "tool_start", "tool_end", "approval", "approval_answered", "compact", "error", "turn_end"]
+
+/// Whether the feed may be cut before `events[index]`, a message of the person: the turn before it has ended and no subagent is still running.
+private func mayCut(_ events: [ChatEvent], before index: Int) -> Bool {
+    let before = Array(events[..<index])
+    let closed = before.last { turnFlow.contains($0.kind) && $0.parentCallId == nil }.map { $0.kind == "turn_end" } ?? true
+    return closed && runningTasks(in: before).isEmpty
+}
+
+/// The one thing the feed carries across a cut: the context the last turn ended with, which a `/clear` says it freed. Read off the rows of the piece before, as the
+/// rows say it exactly (a turn that says no context, a failed compaction and a turn that ended a `/compact` leave it as it was). Returns the rows of the piece with
+/// the context it was given in the `/clear` that comes before any other turn of the piece, and the context the piece ends with.
+private func carry(_ context: Double?, through rows: [FeedRow]) -> (rows: [FeedRow], context: Double?) {
+    var context = context
+    let rows = rows.map { row -> FeedRow in
+        switch row {
+        case .cleared(let id, _):
+            let freed = context
+            context = nil
+            return .cleared(id: id, freed: freed)
+        case .turnEnd(_, let summary):
+            context = summary.contextTokens ?? context
+        case .compacted(_, let cut) where cut.error == nil:
+            context = cut.after
+        default: break
+        }
+        return row
+    }
+    return (rows, context)
+}
+
+// MARK: what is compared
+
+/// Everything the conversation makes of its events by a pure function: the rows, where a fork can be asked, the mentions, the processes that ended, what runs and the subagents.
+private struct Derived: Equatable {
+    var rows: [FeedRow]
+    var forks: [String: Int]
+    var mentions: [String: RowMention]
+    var ended: [EndedProcess]
+    var running: [String]
+    var subagents: [Subagent]
+}
+
+private func derived(_ events: [ChatEvent], working: Bool, pending: Set<String>, streaming: String) -> Derived {
+    Derived(
+        rows: chatFeed(events, streaming: streaming, pending: pending, working: working),
+        forks: forkPoints(in: events), mentions: rowMentions(events), ended: endedProcesses(in: events), running: runningTasks(in: events),
+        subagents: subagentsList(in: events, working: working).subagents.sorted { $0.id < $1.id }
+    )
+}
+
+/// The same from pieces cut before the events at `cuts`, made apart and joined. `carrying: false` leaves the context behind at each cut.
+private func derived(_ events: [ChatEvent], cutAt cuts: [Int], working: Bool, pending: Set<String>, streaming: String, carrying: Bool = true) -> Derived {
+    var context: Double?
+    var parts: [Derived] = []
+    for (index, part) in zip([0] + cuts, cuts + [events.count]).map({ Array(events[$0..<$1]) }).enumerated() {
+        var piece = derived(part, working: working, pending: pending, streaming: index == cuts.count ? streaming : "")
+        let carried = carry(context, through: piece.rows)
+        if carrying { piece.rows = carried.rows }
+        context = carried.context
+        parts.append(piece)
+    }
+    var all = Derived(rows: [], forks: [:], mentions: [:], ended: [], running: [], subagents: [])
+    for piece in parts {
+        all.rows += piece.rows
+        all.forks.merge(piece.forks) { $1 }
+        all.mentions.merge(piece.mentions) { $1 }
+        all.running += piece.running
+        all.subagents += piece.subagents
+    }
+    // the newest end of a process first, and each process once
+    var seen: Set<String> = []
+    all.ended = parts.reversed().flatMap(\.ended).filter { seen.insert($0.id).inserted }
+    all.subagents.sort { $0.id < $1.id }
+    return all
+}
+
+/// The messages of the person a cut can be made before (the first event can not be cut before), and every way of cutting at them into two and three pieces.
+private func messages(_ events: [ChatEvent]) -> [Int] {
+    events.indices.dropFirst().filter { events[$0].kind == "user" && events[$0].parentCallId == nil }
+}
+
+private func cutSets(_ points: [Int]) -> [[Int]] {
+    points.map { [$0] } + points.indices.flatMap { a in points.indices.filter { $0 > a }.map { [points[a], points[$0]] } }
+}
+
+/// What the feed is asked in each test: whether the session works (a subagent with no end is stopped when it does not), which approvals still wait, and a message being written.
+private let askings: [(working: Bool, allPending: Bool, streaming: String)] = [(true, false, ""), (false, false, ""), (true, true, "in progr"), (false, true, "")]
+
+private func approvals(_ events: [ChatEvent], _ all: Bool) -> Set<String> { all ? Set(events.compactMap(\.approvalId)) : [] }
+
+// MARK: the golden conversations
+
+private func goldens() throws -> [(name: String, events: [ChatEvent])] {
+    let folder = testPaths().fixtures
+    return try FileManager.default.contentsOfDirectory(atPath: folder.path).filter { $0.hasPrefix("chat-events-") && $0.hasSuffix(".json") }.sorted().map {
+        ($0, try JSONDecoder().decode(ChatEvents.self, from: Data(contentsOf: folder.appendingPathComponent($0))).events)
+    }
+}
+
+@Test func theFeedOfThePiecesIsTheFeedOfTheWholeOnEveryGoldenAtEveryCutTheRuleAllows() throws {
+    var checked = 0
+    for (name, events) in try goldens() {
+        for cuts in cutSets(messages(events).filter { mayCut(events, before: $0) }) {
+            for asking in askings {
+                let pending = approvals(events, asking.allPending)
+                let whole = derived(events, working: asking.working, pending: pending, streaming: asking.streaming)
+                let pieces = derived(events, cutAt: cuts, working: asking.working, pending: pending, streaming: asking.streaming)
+                #expect(pieces == whole, "\(name) cut before events \(cuts) working \(asking.working)")
+                checked += 1
+            }
+        }
+    }
+    // the goldens with several messages are cut in two and in three: the count says the loop did not run over nothing
+    #expect(checked >= 100)
+}
+
+@Test func theRuleAllowsEveryCutOfTheGoldens() throws {
+    // the goldens are tidy: each of their turns ends before the next message, so the rule forbids none; the forbidden cuts are made of events below
+    for (name, events) in try goldens() {
+        for index in messages(events) { #expect(mayCut(events, before: index), "\(name) before event \(index)") }
+    }
+}
+
+@Test func aClearAfterTheTurnsOfAnotherPieceNeedsTheContextTheyEndedWith() throws {
+    let events = try goldens().first { $0.name == "chat-events-everything.json" }!.events
+    let clear = events.firstIndex { $0.kind == "user" && $0.text == "/clear" }!
+    let whole = derived(events, working: false, pending: [], streaming: "")
+    for cuts in cutSets(messages(events)) where cuts.last == clear {
+        #expect(derived(events, cutAt: cuts, working: false, pending: [], streaming: "") == whole, "cut \(cuts)")
+        // made apart with no context to start from, the clear says it freed nothing and the feed differs
+        #expect(derived(events, cutAt: cuts, working: false, pending: [], streaming: "", carrying: false) != whole, "cut \(cuts)")
+    }
+}
+
+// MARK: the cases the rule forbids, made of events
+
+/// A conversation from the events' fields, ids and times in order: `{"kind":...}` without the `id` and `at`.
+private func conversation(_ fields: [String]) throws -> [ChatEvent] {
+    try fields.enumerated().map { index, field in
+        try JSONDecoder().decode(ChatEvent.self, from: Data("{\"id\":\(index + 1),\"at\":\(1_000 * (index + 1)),\(field)}".utf8))
+    }
+}
+
+private let turnEnd = "\"kind\":\"turn_end\",\"outcome\":\"ok\",\"usage\":{}"
+
+/// A subagent the turn left running that a later turn's events end.
+private func subagentEndedByALaterTurn() throws -> [ChatEvent] {
+    try conversation([
+        "\"kind\":\"user\",\"text\":\"audit it\"",
+        "\"kind\":\"tool_start\",\"callId\":\"a1\",\"tool\":\"Agent\",\"arg\":\"{\\\"description\\\":\\\"read\\\"}\"",
+        "\"kind\":\"task\",\"callId\":\"a1\",\"taskId\":\"t1\",\"state\":\"started\",\"text\":\"read\"",
+        "\"kind\":\"assistant\",\"text\":\"it runs in the background\"",
+        turnEnd,
+        "\"kind\":\"user\",\"text\":\"anything yet?\"",
+        "\"kind\":\"task\",\"callId\":\"a1\",\"taskId\":\"t1\",\"state\":\"completed\",\"summary\":\"all read\"",
+        "\"kind\":\"assistant\",\"text\":\"it read everything\"",
+        turnEnd,
+        "\"kind\":\"user\",\"text\":\"thanks\"",
+        "\"kind\":\"assistant\",\"text\":\"welcome\"",
+        turnEnd,
+    ])
+}
+
+/// A subagent that started and has no end, in a session that is not working.
+private func subagentThatNeverEnded() throws -> [ChatEvent] {
+    try subagentEndedByALaterTurn().enumerated().filter { $0.offset != 6 }.map(\.element)
+}
+
+/// A message in the middle of a turn: another session's, which the host delivers when it can.
+private func messageInTheMiddleOfATurn() throws -> [ChatEvent] {
+    try conversation([
+        "\"kind\":\"user\",\"text\":\"run the suite\"",
+        "\"kind\":\"tool_start\",\"callId\":\"c1\",\"tool\":\"Bash\",\"arg\":\"pnpm test\"",
+        "\"kind\":\"user\",\"text\":\"how long will it take?\",\"from\":{\"sessionId\":\"s2\",\"title\":\"Other\"}",
+        "\"kind\":\"tool_end\",\"callId\":\"c1\",\"tool\":\"Bash\",\"status\":\"ok\",\"output\":[\"12 passed\"]",
+        "\"kind\":\"assistant\",\"text\":\"12 tests, about a minute\"",
+        turnEnd,
+        "\"kind\":\"user\",\"text\":\"thanks\"",
+        "\"kind\":\"assistant\",\"text\":\"welcome\"",
+        turnEnd,
+    ])
+}
+
+private func differs(_ events: [ChatEvent], at cut: Int, working: Bool) -> Bool {
+    derived(events, cutAt: [cut], working: working, pending: [], streaming: "") != derived(events, working: working, pending: [], streaming: "")
+}
+
+@Test func aCutWhileASubagentRunsDropsItsEndFromTheFeedOfTheNextPiece() throws {
+    let events = try subagentEndedByALaterTurn()
+    let cut = messages(events)[0]
+    #expect(mayCut(events, before: cut) == false)
+    #expect(differs(events, at: cut, working: true))
+    // the cut after the subagent ended is equal in every asking
+    let safe = messages(events)[1]
+    #expect(mayCut(events, before: safe))
+    for asking in askings {
+        #expect(derived(events, cutAt: [safe], working: asking.working, pending: [], streaming: asking.streaming) == derived(events, working: asking.working, pending: [], streaming: asking.streaming))
+    }
+}
+
+@Test func aCutAfterASubagentWithNoEndStopsItAtTheWrongTimeWhenTheSessionDoesNotWork() throws {
+    let events = try subagentThatNeverEnded()
+    let cut = messages(events)[0]
+    #expect(mayCut(events, before: cut) == false)
+    // not working, the whole stops it at its last event and the first piece at its own last
+    #expect(differs(events, at: cut, working: false))
+    // the rule leaves no cut after a subagent that never ended
+    #expect(messages(events).allSatisfy { mayCut(events, before: $0) == false })
+}
+
+@Test func aCutInTheMiddleOfATurnLeavesTheEndOfItsCallToTheNextPiece() throws {
+    let events = try messageInTheMiddleOfATurn()
+    let middle = messages(events)[0]
+    #expect(mayCut(events, before: middle) == false)
+    #expect(differs(events, at: middle, working: true))
+    let safe = messages(events)[1]
+    #expect(mayCut(events, before: safe))
+    #expect(differs(events, at: safe, working: true) == false)
+}
+
+@Test func theContextCrossesAPieceThatSaysNone() throws {
+    let events = try conversation([
+        "\"kind\":\"user\",\"text\":\"one\"", "\"kind\":\"assistant\",\"text\":\"a\"",
+        "\"kind\":\"turn_end\",\"outcome\":\"ok\",\"usage\":{\"context_tokens\":5000,\"context_window\":200000}",
+        "\"kind\":\"user\",\"text\":\"two\"", "\"kind\":\"assistant\",\"text\":\"b\"", turnEnd,
+        "\"kind\":\"user\",\"text\":\"/clear\"", turnEnd,
+    ])
+    let cuts = messages(events)
+    #expect(cuts.allSatisfy { mayCut(events, before: $0) })
+    let whole = derived(events, working: false, pending: [], streaming: "")
+    #expect(derived(events, cutAt: cuts, working: false, pending: [], streaming: "") == whole)
+    #expect(derived(events, cutAt: cuts, working: false, pending: [], streaming: "", carrying: false) != whole)
+    #expect(whole.rows.contains(.cleared(id: "e8", freed: 5000)))
+}

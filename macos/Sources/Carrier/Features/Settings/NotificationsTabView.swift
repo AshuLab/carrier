@@ -87,12 +87,9 @@ struct NotificationsTabView: View {
                     timePicker(page.until.title, $quietEnd)
                 }
                 .disabled(quiet == false)
-                SettingsTabRow(id: "send-a-test", title: page.sendTest, detail: Copy.notificationsSendTestDetail()) {
+                SettingsTabRow(id: "send-a-test", title: Copy.notificationsTest(), detail: Copy.notificationsSendTestDetail(), problem: testAdvice) {
                     Button { send() } label: { Text(page.sendTest) }.disabled(permission == .noBundle)
                 }
-            }
-            if let testAdvice {
-                Label(testAdvice, icon: .warningFilled).scaledFont(12).foregroundStyle(.orange).padding(.horizontal, Tokens.Space.s14)
             }
         }
         .buttonStyle(CarrierButtonStyle())

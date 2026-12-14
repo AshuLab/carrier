@@ -9,7 +9,7 @@ import Testing
     #expect(SettingsPage.Group.fleet.heading(bundle: spanish.bundle, locale: spanish.locale) == "Fleet")
     #expect(SettingsPage.pages(in: .work) == [.providers, .sessions, .projects])
     #expect(SettingsPage.pages(in: .fleet) == [.watching, .roles, .identities, .behavior])
-    #expect(SettingsPage.sessions.detail(bundle: english.bundle, locale: english.locale) == "How sessions start and age out")
+    #expect(SettingsPage.sessions.detail(bundle: english.bundle, locale: english.locale) == "New sessions, sleep and cleanup")
     #expect(SettingsPage.identities.title(bundle: english.bundle, locale: english.locale) == "Identities" && SettingsPage.identities.rawValue == "identities" && SettingsPage.identities.icon == .user)
     #expect(SettingsPage.identities.detail(bundle: english.bundle, locale: english.locale) == "The GitHub accounts roles sign as, and where each can sign")
     #expect(SettingsPage.behavior.detail(bundle: english.bundle, locale: english.locale) == "How Fleet runs epics, and its logs")

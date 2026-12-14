@@ -1187,6 +1187,10 @@ public enum Copy {
         String(localized: "aboutStarButton", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func aboutWelcomeDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "aboutWelcomeDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func aboutRowCarrier(version: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "aboutRowCarrier \(version)", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -2361,26 +2365,6 @@ public enum Copy {
         String(localized: "chatSettingsAskBeforeDeletingDetail", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func sessionsSettingsWithTheseAges(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "sessionsSettingsWithTheseAges", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func sessionsSettingsStopUsingToday(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "sessionsSettingsStopUsingToday", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func sessionsSettingsLeftAlone(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "sessionsSettingsLeftAlone", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func sessionsSettingsLeftAloneDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "sessionsSettingsLeftAloneDetail", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func sessionsSettingsDays(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "sessionsSettingsDays", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func sessionsSettingsDaysChoice(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "sessionsSettingsDaysChoice", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -3481,6 +3465,10 @@ public enum Copy {
         String(localized: "chatSettingsConversation", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func chatSettingsLayout(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatSettingsLayout", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func chatSettingsSessions(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "chatSettingsSessions", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -3515,6 +3503,10 @@ public enum Copy {
 
     public static func chatSettingsOpenFailedDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "chatSettingsOpenFailedDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatSettingsOpenFailedOff(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatSettingsOpenFailedOff", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func chatSettingsDiffStyle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -14802,6 +14794,10 @@ public enum Copy {
         String(localized: "generalAnimateDetail", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func generalAnimateOff(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "generalAnimateOff", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func generalListEpics(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "generalListEpics", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -15348,6 +15344,10 @@ public enum Copy {
         String(localized: "notificationsSendTest", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func notificationsTest(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "notificationsTest", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func notificationsReminderNever(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "notificationsReminderNever", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -15389,6 +15389,10 @@ public enum Copy {
 
     public static func keybindingsNone(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "keybindingsNone", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func keybindingsFooter(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "keybindingsFooter", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func keybindingsDefault(combo: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -15839,10 +15843,6 @@ public enum Copy {
 
     public static func settingsIndexSessionsSleepAfterDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "settingsIndexSessionsSleepAfterDetail", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func settingsIndexSessionsWithTheseAgesDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "settingsIndexSessionsWithTheseAgesDetail", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func settingsIndexSidebarPullRequestDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -17608,8 +17608,16 @@ public enum Copy {
         String(localized: "permissionsFullDiskAccess", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func permissionsFullDiskAccessDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "permissionsFullDiskAccessDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func permissionsScreenRecording(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "permissionsScreenRecording", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func permissionsScreenRecordingDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "permissionsScreenRecordingDetail", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func onboardingDoneTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {

@@ -132,7 +132,7 @@ private let spanish = (bundle: Copy.bundle("es"), locale: Locale(identifier: "es
         let (controls, box) = try controls(running: true)
         let menu = AppDelegate().makeMainMenu(shortcuts: table(), controls: controls, bundle: english.bundle, locale: english.locale)
         let pause = try item(menu, "Fleet", "Pause or resume intake")
-        let check = try item(menu, "Fleet", "Look for issues marked ready now")
+        let check = try item(menu, "Fleet", "Check GitHub for ready issues")
         let startStop = try item(menu, "Fleet", "Start or stop Fleet")
         #expect([pause, check, startStop].allSatisfy { $0.keyEquivalent == "" && controls.validateMenuItem($0) })
         run(pause)
@@ -158,7 +158,7 @@ private let spanish = (bundle: Copy.bundle("es"), locale: Locale(identifier: "es
         let (controls, box) = try controls(running: false)
         let menu = AppDelegate().makeMainMenu(shortcuts: table(), controls: controls, bundle: english.bundle, locale: english.locale)
         #expect(controls.validateMenuItem(try item(menu, "Fleet", "Pause or resume intake")) == false)
-        #expect(controls.validateMenuItem(try item(menu, "Fleet", "Look for issues marked ready now")) == false)
+        #expect(controls.validateMenuItem(try item(menu, "Fleet", "Check GitHub for ready issues")) == false)
         #expect(box.sent.isEmpty)
     }
 

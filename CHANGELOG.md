@@ -8,6 +8,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- General, Notifications, Keybindings, Keep awake, Chat, Sidebar, Permissions and About in Settings say each setting in plainer words.
+- Keep awake's screen switch moved out of "By hand", since it holds for the agents too, and the page's top row has the menu's button instead of a switch that read off while agents kept the Mac awake.
+- Settings › Chat has the text size, spacing and width of the messages in a group of their own, Text and layout.
+- "Open the calls that failed" and "Animate the icon" are off, saying why, while they would change nothing.
+- Keybindings says how to change a shortcut, and a clash is shown on the row's own line. Quick open, Search and Check now are named for what they do: Open a file, Search the sidebar, Check GitHub for ready issues.
+- Settings › Sessions says each setting in plainer words. "Delete after" no longer reads as days spent archived: it counts from the last activity, like "Archive after".
+- Settings › Sessions shows what the ages do as the footer of Archive and delete, and a save that fails under the group that made it.
 - In an account's color picker (Settings › Providers), "no color" is drawn with the same clear symbol as a terminal tab's close, centered, instead of an off-center ring.
 - In a session's header, no line is drawn beside the Terminal, Files or counts button while what it opens is open.
 - The buttons across the app are drawn by one style, so they match in height, type and states, and Terminal's, Files' and ‹ ›'s capsules in the header are one kind of group.

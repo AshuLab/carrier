@@ -58,13 +58,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fleet and sessions service"
+            "value": "Background services"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fleet y servicio de sesiones"
+            "value": "Servicios en segundo plano"
           }
         }
       }
@@ -194,13 +194,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Check by itself"
+            "value": "Check for updates"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Buscar automáticamente"
+            "value": "Buscar actualizaciones"
           }
         }
       }
@@ -211,13 +211,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Looks for a newer Carrier when it opens and from time to time"
+            "value": "When Carrier opens and from time to time"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Busca un Carrier más nuevo al abrirse y cada cierto tiempo"
+            "value": "Al abrir Carrier y cada cierto tiempo"
           }
         }
       }
@@ -279,13 +279,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Install by itself"
+            "value": "Install updates automatically"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Instalar automáticamente"
+            "value": "Instalar actualizaciones automáticamente"
           }
         }
       }
@@ -296,13 +296,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Installs when you quit; off, it asks before it installs"
+            "value": "Installs when you quit. Turned off, Carrier asks first"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Instala al salir; apagado, pregunta antes de instalar"
+            "value": "Se instalan al salir. Si lo desactivas, Carrier pregunta antes"
           }
         }
       }
@@ -388,6 +388,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Versión %1$@"
+          }
+        }
+      }
+    },
+    "aboutWelcomeDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Run the first-time setup again: look, agents and permissions"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Repite la configuración inicial: aspecto, agentes y permisos"
           }
         }
       }
@@ -3458,13 +3475,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Battery and notices"
+            "value": "While it is awake"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Batería y avisos"
+            "value": "Mientras está despierto"
           }
         }
       }
@@ -3475,13 +3492,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "By hand"
+            "value": "When you turn it on"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "A mano"
+            "value": "Cuando lo activas tú"
           }
         }
       }
@@ -3859,13 +3876,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "It goes on by itself when the Mac is plugged in or charged again"
+            "value": "If the battery stops it, it starts again once the Mac is plugged in or charged"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sigue solo cuando el Mac se conecta o se vuelve a cargar"
+            "value": "Si la batería lo detiene, vuelve a activarse al conectar o cargar el Mac"
           }
         }
       }
@@ -3910,7 +3927,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Length"
+            "value": "Duration"
           }
         },
         "es": {
@@ -3927,13 +3944,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "What the menu's Keep awake item and the shortcut start"
+            "value": "How long it stays awake when you turn it on"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lo que inician el elemento Mantener despierto del menú y el atajo"
+            "value": "Cuánto tiempo sigue despierto cuando lo activas"
           }
         }
       }
@@ -3995,13 +4012,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Off lets the screen sleep while the Mac stays awake: enough for agents, and it saves power"
+            "value": "Off lets the screen sleep while the Mac stays awake. That saves power and is enough for agents"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apagado deja que la pantalla se suspenda mientras el Mac sigue despierto: basta para los agentes y ahorra energía"
+            "value": "Apagado, la pantalla se suspende y el Mac sigue despierto. Ahorra energía y basta para los agentes"
           }
         }
       }
@@ -4029,13 +4046,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Turns keep awake on or off from any app, with no window"
+            "value": "Turns it on or off from any app"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Activa o desactiva mantener despierto desde cualquier app, sin ventana"
+            "value": "Lo activa o desactiva desde cualquier app"
           }
         }
       }
@@ -9981,13 +9998,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The question says its worktree goes with it"
+            "value": "Deleting a session also removes its worktree"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La pregunta dice que su worktree se va con ella"
+            "value": "Eliminar una sesión borra también su worktree"
           }
         }
       }
@@ -10049,13 +10066,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A ring beside the microphone: how full the context is and how much of the 5h limit is used"
+            "value": "A ring by the microphone: how full the context is and how much of the 5-hour limit is used"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un anillo junto al micrófono: cuán lleno está el contexto y cuánto del límite de 5 h se ha usado"
+            "value": "Un anillo junto al micrófono: cuán lleno está el contexto y cuánto va usado del límite de 5 horas"
           }
         }
       }
@@ -10134,13 +10151,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Unified, or removed and added side by side"
+            "value": "Changes in one column, or old and new side by side"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Unificado, o lo eliminado y lo añadido en paralelo"
+            "value": "Los cambios en una columna, o lo anterior y lo nuevo lado a lado"
           }
         }
       }
@@ -10168,13 +10185,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Scroll to what arrives while you are at the end"
+            "value": "Scrolls to new messages while you are at the end"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Desplázate a lo que llega mientras estás al final"
+            "value": "Baja a los mensajes nuevos mientras estás al final"
           }
         }
       }
@@ -10230,6 +10247,23 @@
         }
       }
     },
+    "chatSettingsLayout": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Text and layout"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Texto y diseño"
+          }
+        }
+      }
+    },
     "chatSettingsLineSpacing": {
       "extractionState": "manual",
       "localizations": {
@@ -10253,7 +10287,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The room between the lines of a message"
+            "value": "Space between the lines of a message"
           }
         },
         "es": {
@@ -10304,13 +10338,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The room between the messages"
+            "value": "Space between one message and the next"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El espacio entre los mensajes"
+            "value": "El espacio entre un mensaje y el siguiente"
           }
         }
       }
@@ -10338,13 +10372,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "When a message shows the time it was written, as in General"
+            "value": "When a message shows its time. The format is set in General"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cuándo un mensaje muestra la hora en que se escribió, como en General"
+            "value": "Cuándo un mensaje muestra su hora. El formato se elige en General"
           }
         }
       }
@@ -10372,13 +10406,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "How wide a message gets before it wraps"
+            "value": "The widest a message gets"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Qué tan ancho llega a ser un mensaje antes de partirse"
+            "value": "El ancho máximo de un mensaje"
           }
         }
       }
@@ -10417,6 +10451,23 @@
         }
       }
     },
+    "chatSettingsOpenFailedOff": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only while Tool output is Collapsed"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo con la salida de las herramientas en «Contraído»"
+          }
+        }
+      }
+    },
     "chatSettingsOutputLength": {
       "extractionState": "manual",
       "localizations": {
@@ -10440,13 +10491,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "How many lines of an output show before Show more"
+            "value": "Lines of an output shown before “Show more”"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cuántas líneas de una salida se muestran antes de Mostrar más"
+            "value": "Líneas de una salida que se ven antes de «Mostrar más»"
           }
         }
       }
@@ -10491,13 +10542,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The other key makes a new line"
+            "value": "⇧Return always starts a new line"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La otra tecla hace un salto de línea"
+            "value": "⇧Retorno siempre hace un salto de línea"
           }
         }
       }
@@ -10542,13 +10593,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The agent's reasoning, folded under its message, when its host sends it"
+            "value": "What the agent thought, folded under its message, when the provider sends it"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El razonamiento del agente, plegado bajo su mensaje, cuando su host lo envía"
+            "value": "Lo que pensó el agente, plegado bajo su mensaje, cuando el proveedor lo envía"
           }
         }
       }
@@ -10593,13 +10644,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The size of the text of the messages, apart from the text size of the app"
+            "value": "Only for messages. The rest of the app follows Text size in Appearance"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El tamaño del texto de los mensajes, aparte del tamaño del texto de la app"
+            "value": "Solo para los mensajes. El resto de la app sigue el tamaño del texto de Apariencia"
           }
         }
       }
@@ -10688,13 +10739,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nothing, each run folded, or every call open"
+            "value": "How the commands and edits the agent runs are shown"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nada, cada ejecución plegada o cada llamada abierta"
+            "value": "Cómo se muestran los comandos y las ediciones que hace el agente"
           }
         }
       }
@@ -10722,13 +10773,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hold the message, or stop the turn and send it"
+            "value": "A message you send waits for the turn to end, or stops it and goes now"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Retén el mensaje, o detén el turno y envíalo"
+            "value": "El mensaje que envías espera a que termine el turno, o lo detiene y sale ya"
           }
         }
       }
@@ -10773,13 +10824,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The system's offer to rewrite or proofread what you select"
+            "value": "macOS offers to rewrite or proofread the text you select"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La oferta del sistema para reescribir o corregir lo que seleccionas"
+            "value": "macOS ofrece reescribir o corregir el texto que seleccionas"
           }
         }
       }
@@ -35016,7 +35067,24 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un segmento se mueve sobre la barra mientras corren epics, salvo en modo de bajo consumo"
+            "value": "Un segmento recorre la barra mientras corren epics, salvo en modo de bajo consumo"
+          }
+        }
+      }
+    },
+    "generalAnimateOff": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose an icon style with a bar to animate it"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elige un estilo de icono con barra para animarlo"
           }
         }
       }
@@ -35027,13 +35095,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Clock"
+            "value": "12 or 24 hours"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Reloj"
+            "value": "12 o 24 horas"
           }
         }
       }
@@ -35044,7 +35112,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "12 hours"
+            "value": "12-hour"
           }
         },
         "es": {
@@ -35061,7 +35129,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "24 hours"
+            "value": "24-hour"
           }
         },
         "es": {
@@ -35078,13 +35146,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "How clock times count the hours"
+            "value": "How times of day are written"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cómo se cuentan las horas en formato de reloj"
+            "value": "Cómo se escriben las horas exactas"
           }
         }
       }
@@ -35112,13 +35180,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Display"
+            "value": "Times"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Visualización"
+            "value": "Horas"
           }
         }
       }
@@ -35146,13 +35214,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "What the icon in the menu bar shows"
+            "value": "A count of running epics, a bar of their progress, or both"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lo que muestra el icono de la barra de menús"
+            "value": "Un contador de epics en marcha, una barra con su avance, o ambos"
           }
         }
       }
@@ -35180,13 +35248,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The epics that run or wait show under the status"
+            "value": "Show running and waiting epics in the menu bar menu"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Los epics que corren o esperan aparecen bajo el estado"
+            "value": "Muestra en el menú de la barra los epics en marcha y en espera"
           }
         }
       }
@@ -35214,13 +35282,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Clock"
+            "value": "Time of day"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Reloj"
+            "value": "Hora exacta"
           }
         }
       }
@@ -35248,13 +35316,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ages read \"11m\" or as a time, \"14:32\""
+            "value": "How long ago (“11m”) or the time it happened (“14:32”)"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Los tiempos transcurridos se leen como \"11m\" o como una hora, \"14:32\""
+            "value": "Cuánto hace («11m») o la hora en que ocurrió («14:32»)"
           }
         }
       }
@@ -36159,13 +36227,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Also %1$@"
+            "value": "Also used by %1$@"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "También %1$@"
+            "value": "También lo usa %1$@"
           }
         }
       }
@@ -36238,6 +36306,23 @@
         }
       }
     },
+    "keybindingsFooter": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Click a shortcut and press the new keys. Esc cancels, Delete removes it."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Haz clic en un atajo y presiona las teclas nuevas. Esc cancela, Supr lo quita."
+          }
+        }
+      }
+    },
     "keybindingsNone": {
       "extractionState": "manual",
       "localizations": {
@@ -36295,13 +36380,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ is the system's"
+            "value": "%1$@ is reserved for editing or macOS. Use other keys"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ es del sistema"
+            "value": "%1$@ está reservado para editar o para macOS. Usa otras teclas"
           }
         }
       }
@@ -41483,13 +41568,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A session finished its turn"
+            "value": "A session finished replying"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Una sesión terminó su turno"
+            "value": "Una sesión terminó de responder"
           }
         }
       }
@@ -41721,13 +41806,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The Dock icon counts what waits for you: epics that need a person or are ready for test, and sessions that wait for an approval"
+            "value": "The number on the Dock icon: epics that need you or are ready for test, and sessions waiting for you"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El icono del Dock cuenta lo que te espera: epics que necesitan a una persona o están listos para probar, y sesiones que esperan una aprobación"
+            "value": "El número sobre el icono del Dock: epics que te necesitan o están listos para probar, y sesiones que te esperan"
           }
         }
       }
@@ -41806,13 +41891,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Delivery"
+            "value": "All notifications"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Entrega"
+            "value": "Todas las notificaciones"
           }
         }
       }
@@ -41857,13 +41942,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "An epic stopped and waits for a person"
+            "value": "An epic stopped and waits for you"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un epic se detuvo y espera a una persona"
+            "value": "Un epic se detuvo y te espera"
           }
         }
       }
@@ -41908,13 +41993,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No banner while its window is the one you are looking at"
+            "value": "No banners or sounds while you are using Carrier"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sin aviso mientras su ventana es la que estás mirando"
+            "value": "Sin avisos ni sonidos mientras estás usando Carrier"
           }
         }
       }
@@ -41993,13 +42078,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No banner and no sound: notifications wait in the Notification Center"
+            "value": "No banners or sounds. Notifications still reach Notification Center"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sin aviso ni sonido: las notificaciones esperan en el Centro de notificaciones"
+            "value": "Sin avisos ni sonidos. Las notificaciones igual llegan al Centro de notificaciones"
           }
         }
       }
@@ -42061,13 +42146,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "While an epic or a session still needs attention. Ready for test and Done never remind"
+            "value": "Repeats “Needs attention” while it is still unanswered"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mientras un epic o una sesión sigue necesitando atención. Listo para probar y Terminado nunca recuerdan"
+            "value": "Repite «Requiere atención» mientras siga sin atender"
           }
         }
       }
@@ -42180,13 +42265,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A banner plays the notification sound"
+            "value": "Each banner plays the notification sound"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un aviso reproduce el sonido de notificación"
+            "value": "Cada aviso suena con el sonido de notificación"
           }
         }
       }
@@ -42214,13 +42299,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A program in a terminal asks for a notification, such as a finished build or a tool that waits for you"
+            "value": "A program in a terminal asks for one, for example when a build finishes"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un programa en una terminal pide una notificación, como una compilación terminada o una herramienta que te espera"
+            "value": "Un programa de una terminal pide un aviso, por ejemplo al terminar una compilación"
           }
         }
       }
@@ -42238,6 +42323,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Notificaciones de la terminal"
+          }
+        }
+      }
+    },
+    "notificationsTest": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Test notification"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notificación de prueba"
           }
         }
       }
@@ -44152,13 +44254,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Already allowed? macOS can drop Accessibility when Carrier updates: Reset removes it and asks again."
+            "value": "Accessibility says “Not allowed” after an update? Reset removes Carrier from the list and asks again."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "¿Ya está permitido? macOS puede quitar Accesibilidad cuando Carrier se actualiza: Restablecer la quita y la vuelve a pedir."
+            "value": "¿Accesibilidad dice «No permitido» tras una actualización? Restablecer quita Carrier de la lista y vuelve a pedirlo."
           }
         }
       }
@@ -44180,19 +44282,36 @@
         }
       }
     },
+    "permissionsFullDiskAccessDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lets your agents read protected folders"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deja que tus agentes lean carpetas protegidas"
+          }
+        }
+      }
+    },
     "permissionsGroup": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "macOS permissions"
+            "value": "For Carrier"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Permisos de macOS"
+            "value": "Para Carrier"
           }
         }
       }
@@ -44209,7 +44328,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deja que Dictation escuche"
+            "value": "Deja que el dictado te escuche"
           }
         }
       }
@@ -44237,13 +44356,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "macOS is not letting Carrier send them, so nothing reaches you when an epic needs you."
+            "value": "macOS is not letting Carrier send them, so nothing reaches you when an epic or a session needs you."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "macOS no deja que Carrier las envíe, así que no te llega nada cuando un epic te necesita."
+            "value": "macOS no deja que Carrier las envíe, así que no te llega nada cuando un epic o una sesión te necesita."
           }
         }
       }
@@ -44312,6 +44431,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Grabación de pantalla y de audio del sistema"
+          }
+        }
+      }
+    },
+    "permissionsScreenRecordingDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lets your agents take screenshots and see the screen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deja que tus agentes hagan capturas y vean la pantalla"
           }
         }
       }
@@ -62723,13 +62859,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Is archived on %1$@ and deleted on %2$@. Both ages count from its last activity"
+            "value": "A session you stop using today is archived on %1$@ and deleted on %2$@."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Se archiva el %1$@ y se elimina el %2$@. Ambas edades cuentan desde su última actividad"
+            "value": "Una sesión que dejas de usar hoy se archiva el %1$@ y se elimina el %2$@."
           }
         }
       }
@@ -62740,13 +62876,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Is archived on %1$@ and never deleted. The age counts from its last activity"
+            "value": "A session you stop using today is archived on %1$@ and never deleted."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Se archiva el %1$@ y nunca se elimina. La edad cuenta desde su última actividad"
+            "value": "Una sesión que dejas de usar hoy se archiva el %1$@ y nunca se elimina."
           }
         }
       }
@@ -62757,13 +62893,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Off while archive is Never: nothing is deleted by the clock"
+            "value": "Off while Archive after is Never"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Desactivado mientras archivar sea Nunca: el reloj no elimina nada"
+            "value": "Desactivado mientras «Archivar tras» sea Nunca"
           }
         }
       }
@@ -62774,7 +62910,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Must be greater than the archive age (%#@days@)"
+            "value": "Use more than %#@days@, the Archive after value"
           },
           "substitutions": {
             "days": {
@@ -62802,7 +62938,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Debe ser mayor que la edad de archivo (%#@days@)"
+            "value": "Usa más de %#@days@, el valor de «Archivar tras»"
           },
           "substitutions": {
             "days": {
@@ -62835,13 +62971,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Must be a number"
+            "value": "Type a whole number of days"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Debe ser un número"
+            "value": "Escribe un número entero de días"
           }
         }
       }
@@ -62852,13 +62988,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Is never archived or deleted"
+            "value": "Sessions are never archived or deleted."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nunca se archiva ni se elimina"
+            "value": "Las sesiones nunca se archivan ni se eliminan."
           }
         }
       }
@@ -65715,13 +65851,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Days without activity before it is archived"
+            "value": "Days without activity before a session is archived"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Días sin actividad antes de archivarla"
+            "value": "Días sin actividad antes de archivar una sesión"
           }
         }
       }
@@ -65749,30 +65885,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ages count from a session’s last activity. Delete is off while Archive is Never. Deleting removes the session’s worktree; work that is not saved is kept."
+            "value": "Sessions that are working, waiting for you or open are skipped. Deleting also removes the worktree, so one with uncommitted changes or unpushed commits is kept."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Las edades cuentan desde la última actividad de una sesión. Eliminar está desactivado mientras Archivar sea Nunca. Eliminar quita el worktree de la sesión; el trabajo que no está guardado se conserva."
-          }
-        }
-      }
-    },
-    "sessionsSettingsDays": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "days"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "días"
+            "value": "Las sesiones que trabajan, te esperan o están abiertas se saltan. Eliminar borra también el worktree, así que una con cambios sin confirmar o commits sin subir se conserva."
           }
         }
       }
@@ -65817,13 +65936,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Days an archived session waits before it is deleted"
+            "value": "Days without activity before an archived session is deleted"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Días que espera una sesión archivada antes de eliminarse"
+            "value": "Días sin actividad antes de eliminar una sesión archivada"
           }
         }
       }
@@ -65834,13 +65953,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Provider's own"
+            "value": "Default"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El del proveedor"
+            "value": "Por defecto"
           }
         }
       }
@@ -65851,13 +65970,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The level the provider starts with."
+            "value": "The provider’s default level."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El nivel con el que empieza el proveedor."
+            "value": "El nivel por defecto del proveedor."
           }
         }
       }
@@ -65868,13 +65987,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "First provider that can work"
+            "value": "First installed provider"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El primer proveedor que pueda trabajar"
+            "value": "El primer proveedor instalado"
           }
         }
       }
@@ -65885,13 +66004,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "First that can work"
+            "value": "First installed"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El primero que pueda"
+            "value": "El primero instalado"
           }
         }
       }
@@ -65902,13 +66021,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "An idle session you do not open for this long puts its agent to sleep, which frees its memory. It stays in the list, and a message wakes it where it left off. The session you have open stays awake, and so does one that is working or waiting for you."
+            "value": "A sleeping session stays in the list, and a message wakes it where it left off. The one you have open stays awake, and so does one that is working or waiting for you."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Una sesión inactiva que no abres durante este tiempo duerme a su agente, lo que libera su memoria. Sigue en la lista, y un mensaje la despierta donde se quedó. La sesión que tienes abierta sigue despierta, igual que una que está trabajando o esperándote."
+            "value": "Una sesión dormida sigue en la lista, y un mensaje la despierta donde se quedó. La que tienes abierta sigue despierta, igual que una que trabaja o te espera."
           }
         }
       }
@@ -65926,40 +66045,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sesiones inactivas"
-          }
-        }
-      }
-    },
-    "sessionsSettingsLeftAlone": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Left alone"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Si se deja en paz"
-          }
-        }
-      }
-    },
-    "sessionsSettingsLeftAloneDetail": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A session that is working, waiting for you or open is looked at again later"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Una sesión que está trabajando, esperándote o abierta se vuelve a mirar más tarde"
           }
         }
       }
@@ -66004,13 +66089,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "These are kept by this Mac's server, so a session started without the app uses them too. A new worktree is offered only for a git repository. The message box and the new session screen still change these for that one session. Remote fetches the branch first and falls back to the local one when it cannot be reached."
+            "value": "Defaults for every new session, including ones started outside the app. You can still change them for each session."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Los guarda el servidor de este Mac, así que una sesión iniciada sin la app también los usa. Un worktree nuevo solo se ofrece para un repositorio git. El cuadro de mensaje y la pantalla de nueva sesión siguen cambiando esto para esa sesión. Remoto trae primero la rama y recurre a la local cuando no se puede llegar a él."
+            "value": "Valores por defecto de cada sesión nueva, también las iniciadas fuera de la app. En cada sesión puedes cambiarlos."
           }
         }
       }
@@ -66021,13 +66106,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Could not save sessions.json: %1$@"
+            "value": "Not saved: %1$@"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No se pudo guardar sessions.json: %1$@"
+            "value": "No se guardó: %1$@"
           }
         }
       }
@@ -66055,13 +66140,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "How long an idle session nobody opens keeps its agent running"
+            "value": "Time without being opened before an idle session stops its agent and frees memory"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cuánto tiempo mantiene a su agente en marcha una sesión inactiva que nadie abre"
+            "value": "Tiempo sin abrirla antes de que una sesión inactiva detenga su agente y libere memoria"
           }
         }
       }
@@ -66089,13 +66174,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Where a new worktree is cut"
+            "value": "Remote fetches the branch first, or uses the local one if it cannot"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "De dónde se corta un worktree nuevo"
+            "value": "Remota descarga la rama antes; si no puede, usa la local"
           }
         }
       }
@@ -66134,53 +66219,19 @@
         }
       }
     },
-    "sessionsSettingsStopUsingToday": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A session you stop using today"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Una sesión que dejas de usar hoy"
-          }
-        }
-      }
-    },
     "sessionsSettingsUnreadable %@": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The settings of the server of this Mac could not be read: %1$@"
+            "value": "Could not read this Mac’s session settings: %1$@"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No se pudieron leer los ajustes del servidor de este Mac: %1$@"
-          }
-        }
-      }
-    },
-    "sessionsSettingsWithTheseAges": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "With these ages"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Con estas edades"
+            "value": "No se pudieron leer los ajustes de sesiones de este Mac: %1$@"
           }
         }
       }
@@ -66208,13 +66259,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Base folder or a new worktree"
+            "value": "A new worktree is a separate copy on its own branch, only in git projects"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carpeta base o un worktree nuevo"
+            "value": "Un worktree nuevo es una copia aparte en su propia rama, solo en proyectos git"
           }
         }
       }
@@ -67927,13 +67978,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "How long an idle session nobody opens keeps its agent running before it closes and falls asleep, freeing its memory: 10 minutes, 30 minutes or 1 hour"
+            "value": "Time before an idle session closes its agent and falls asleep, freeing memory: 10 minutes, 30 minutes or 1 hour"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cuánto tiempo mantiene a su agente en marcha una sesión inactiva que nadie abre antes de cerrarlo y dormirla, liberando su memoria: 10 minutos, 30 minutos o 1 hora"
+            "value": "Tiempo antes de que una sesión inactiva cierre su agente y se duerma, liberando memoria: 10 minutos, 30 minutos o 1 hora"
           }
         }
       }
@@ -67961,30 +68012,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Where a new worktree is cut: the remote branch (latest) or the local branch"
+            "value": "The branch a new worktree starts from: the remote one (latest) or the local one"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "De dónde sale un worktree nuevo: la rama remota (la última) o la rama local"
-          }
-        }
-      }
-    },
-    "settingsIndexSessionsWithTheseAgesDetail": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "What the ages do to a session left alone from today"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lo que las edades le hacen a una sesión que se deja sola desde hoy"
+            "value": "La rama de la que parte un worktree nuevo: la remota (la más reciente) o la local"
           }
         }
       }
@@ -68522,13 +68556,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This version, its links and whether Carrier updates by itself"
+            "value": "Version, links and updates"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Esta versión, sus enlaces y si Carrier se actualiza solo"
+            "value": "Versión, enlaces y actualizaciones"
           }
         }
       }
@@ -68743,13 +68777,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The menu bar and how times read"
+            "value": "Menu bar icon and time format"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La barra de menús y cómo se leen las horas"
+            "value": "Icono de la barra de menús y formato de hora"
           }
         }
       }
@@ -68845,13 +68879,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The keys that run the app's actions"
+            "value": "Keyboard shortcuts for Carrier’s actions"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Las teclas que ejecutan las acciones de la app"
+            "value": "Atajos de teclado de las acciones de Carrier"
           }
         }
       }
@@ -68879,13 +68913,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "What to tell you"
+            "value": "When Carrier notifies you"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Qué avisarte"
+            "value": "Cuándo te avisa Carrier"
           }
         }
       }
@@ -69117,13 +69151,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "How sessions start and age out"
+            "value": "New sessions, sleep and cleanup"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cómo empiezan y vencen las sesiones"
+            "value": "Sesiones nuevas, reposo y limpieza"
           }
         }
       }
@@ -69151,13 +69185,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "What the sessions list shows"
+            "value": "How the sidebar’s lists look"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Qué muestra la lista de sesiones"
+            "value": "Cómo se ven las listas de la barra lateral"
           }
         }
       }
@@ -69457,13 +69491,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Look for issues marked ready now"
+            "value": "Check GitHub for ready issues"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Buscar issues marcados como listos ahora"
+            "value": "Buscar issues listos en GitHub"
           }
         }
       }
@@ -69712,13 +69746,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Quick open"
+            "value": "Open a file"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apertura rápida"
+            "value": "Abrir un archivo"
           }
         }
       }
@@ -69729,13 +69763,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Search"
+            "value": "Search the sidebar"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Buscar"
+            "value": "Buscar en la barra lateral"
           }
         }
       }
@@ -70511,13 +70545,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "How long ago the session was last active; Done and Needs you take its place, and so do Pin and Archive on hover"
+            "value": "Time since the last activity. “Done”, “Needs you” and the hover buttons take its place"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hace cuánto estuvo activa la sesión por última vez; Lista y Te necesita ocupan su lugar, y también Fijar y Archivar al pasar el puntero"
+            "value": "Tiempo desde la última actividad. «Lista», «Te necesita» y los botones al pasar el puntero ocupan su lugar"
           }
         }
       }
@@ -70545,13 +70579,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Where the session works, the branch or the base folder"
+            "value": "The branch the session works on, or the base folder"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dónde trabaja la sesión: la rama o la carpeta base"
+            "value": "La rama en la que trabaja la sesión, o la carpeta base"
           }
         }
       }
@@ -70562,13 +70596,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "How the epics under Fleet are grouped"
+            "value": "How the Fleet list groups its epics"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cómo se agrupan los epics bajo Fleet"
+            "value": "Cómo agrupa sus epics la lista de Fleet"
           }
         }
       }
@@ -70596,13 +70630,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Header only tints the row of a host's name; Whole host tints the name and every session under it. A host has a color once you give it one from its ⋯ menu."
+            "value": "Tint only a host’s name, or its sessions too. Choose the color in the host’s ⋯ menu"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Solo el título tiñe la fila con el nombre del servidor; Todo el servidor tiñe el nombre y cada sesión de abajo. Un servidor tiene color cuando se lo das desde su menú ⋯."
+            "value": "Tiñe solo el nombre del servidor, o también sus sesiones. El color se elige en su menú ⋯"
           }
         }
       }
@@ -70630,13 +70664,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "How many lines the session added and removed, on the third line with or without a pull request"
+            "value": "Lines added and removed, on the third line"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cuántas líneas añadió y quitó la sesión, en la tercera línea con o sin pull request"
+            "value": "Líneas añadidas y quitadas, en la tercera línea"
           }
         }
       }
@@ -70647,13 +70681,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Order"
+            "value": "Lists"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Orden"
+            "value": "Listas"
           }
         }
       }
@@ -70681,13 +70715,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The colored square with the project's initials"
+            "value": "The project’s icon at the start of the row"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El cuadrado de color con las iniciales del proyecto"
+            "value": "El icono del proyecto al principio de la fila"
           }
         }
       }
@@ -70715,13 +70749,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The marks of the providers the session used"
+            "value": "Icons of the providers the session used"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Las marcas de los proveedores que usó la sesión"
+            "value": "Iconos de los proveedores que usó la sesión"
           }
         }
       }
@@ -70749,13 +70783,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The pull request of the session's branch, with its state and how its checks went, on a third line"
+            "value": "The branch’s pull request, its state and checks, on a third line"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El pull request de la rama de la sesión, con su estado y cómo fueron sus checks, en una tercera línea"
+            "value": "El pull request de la rama, su estado y sus checks, en una tercera línea"
           }
         }
       }
@@ -70874,7 +70908,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cómo se agrupa y ordena la lista de Sesiones"
+            "value": "Cómo se agrupa y ordena la lista de sesiones"
           }
         }
       }
@@ -81681,13 +81715,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sidebar list"
+            "value": "Terminal list"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lista de la barra lateral"
+            "value": "Lista de terminales"
           }
         }
       }
@@ -81698,13 +81732,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "List size"
+            "value": "Row size"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tamaño de la lista"
+            "value": "Tamaño de las filas"
           }
         }
       }
@@ -81715,13 +81749,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Large rows have an icon tile and a second line; Small rows are one line. Applies to the sidebar and the Terminal home"
+            "value": "Large rows add an icon and a second line. Also used on the Terminal home"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Las filas grandes llevan un icono y una segunda línea; las pequeñas son de una línea. Vale para la barra lateral y para el inicio de Terminal"
+            "value": "Las filas grandes añaden un icono y una segunda línea. También vale para el inicio de Terminal"
           }
         }
       }

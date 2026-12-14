@@ -50,8 +50,8 @@ struct PermissionsTabView: View {
             }
             // for the agents Carrier starts, not for Carrier: nothing here is ever in the way of Carrier itself, so they are never an attention in the sidebar
             SettingsGroup(id: "agent-permissions", title: Copy.onboardingPermissionsGroupAgents()) {
-                row(id: "full-disk-access", title: Copy.permissionsFullDiskAccess(), detail: Copy.onboardingPermissionDetail(which: .fullDiskAccess), permission: status.fullDiskAccess, kind: .fullDiskAccess, first: true)
-                row(id: "screen-recording", title: Copy.permissionsScreenRecording(), detail: Copy.onboardingPermissionDetail(which: .screenRecording), permission: status.screenRecording, kind: .screenRecording)
+                row(id: "full-disk-access", title: Copy.permissionsFullDiskAccess(), detail: Copy.permissionsFullDiskAccessDetail(), permission: status.fullDiskAccess, kind: .fullDiskAccess, first: true)
+                row(id: "screen-recording", title: Copy.permissionsScreenRecording(), detail: Copy.permissionsScreenRecordingDetail(), permission: status.screenRecording, kind: .screenRecording)
             }
         }
         .buttonStyle(CarrierButtonStyle())
@@ -107,10 +107,8 @@ struct PermissionNotice: View {
     let open: () -> Void
 
     var body: some View {
-        SettingsGroup(title: "") {
-            SettingsTabRow(title: title, detail: "", first: true, problem: detail) {
-                Button(action: open) { Text(Copy.permissionsOpen()) }.buttonStyle(CarrierButtonStyle())
-            }
+        SettingsGroup(title: "", card: false) {
+            AlertView(.warning, title: title, line: detail, action: (Copy.permissionsOpen(), open))
         }
     }
 }

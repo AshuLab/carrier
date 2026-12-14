@@ -24,9 +24,6 @@ struct KeepAwakeTabView: View {
                         selection: Binding(get: { AwakeLength.valid(minutes) }, set: { minutes = $0 })
                     )
                 }
-                SettingsTabRow(id: "keep-the-screen-on", title: Copy.awakeRowScreen(), detail: Copy.awakeRowScreenDetail()) {
-                    Toggle(Copy.awakeRowScreen(), isOn: $screen).labelsHidden().toggleStyle(.switch)
-                }
                 ShortcutRecorderRow(
                     id: "shortcut", shortcutText: shortcutText ?? "", title: Copy.awakeRowShortcut(), detail: Copy.awakeRowShortcutDetail(), name: Copy.awakeShortcutName(),
                     emptyText: Copy.awakeShortcutNone(), problem: controller.shortcutProblem,
@@ -47,7 +44,11 @@ struct KeepAwakeTabView: View {
                 }
             }
             SettingsGroup(id: "battery-and-notices", title: Copy.awakeGroupBattery()) {
-                SettingsTabRow(id: "on-battery", title: Copy.awakeRowBattery(), detail: Copy.awakeRowBatteryDetail(), first: true) {
+                // the screen, the battery and the notice hold for every way it got awake, by hand or with the agents
+                SettingsTabRow(id: "keep-the-screen-on", title: Copy.awakeRowScreen(), detail: Copy.awakeRowScreenDetail(), first: true) {
+                    Toggle(Copy.awakeRowScreen(), isOn: $screen).labelsHidden().toggleStyle(.switch)
+                }
+                SettingsTabRow(id: "on-battery", title: Copy.awakeRowBattery(), detail: Copy.awakeRowBatteryDetail()) {
                     ChoicePopUp(
                         label: Copy.awakeRowBattery(), options: BatteryRule.allCases.map { (value: $0, title: $0.title()) },
                         selection: $battery
@@ -60,7 +61,7 @@ struct KeepAwakeTabView: View {
         }
     }
 
-    /// The state in a sentence (it says Paused and why when the battery holds it) and the switch that does what the menu's first item does. The time left is read again every 20 seconds.
+    /// The state in a sentence (it says Paused and why when the battery holds it) and the button that is the menu's first item: a switch would read off while the agents keep the Mac awake. The time left is read again every 20 seconds.
     private var statusRow: some View {
         TimelineView(.periodic(from: .now, by: 20)) { context in
             let settings = controller.settings
@@ -69,13 +70,11 @@ struct KeepAwakeTabView: View {
             let _ = context.date
             let title = awakeStatus(decision, settings: settings, now: Date())
             SettingsTabRow(title: title, detail: Copy.awakeStatusDetail(), first: true) {
-                Toggle(Copy.awakeKeep(), isOn: Binding(
-                    get: { decision.isManual },
-                    set: { _ in
-                        controller.toggle()
-                        AccessibilityNotification.Announcement(awakeStatus(controller.decision, settings: controller.settings, now: Date())).post()
-                    })
-                ).labelsHidden().toggleStyle(.switch)
+                Button(awakeToggleTitle(manualActive: decision.isManual, defaultMinutes: settings.defaultMinutes)) {
+                    controller.toggle()
+                    AccessibilityNotification.Announcement(awakeStatus(controller.decision, settings: controller.settings, now: Date())).post()
+                }
+                .buttonStyle(CarrierButtonStyle())
             }
         }
     }

@@ -37,9 +37,12 @@ struct GeneralTabView: View {
                         selection: $style
                     )
                 }
-                SettingsTabRow(id: "animate-the-icon", title: page.animate.title, detail: page.animate.detail) {
-                    Toggle(page.animate.title, isOn: $animates).labelsHidden().toggleStyle(.switch)
+                // count only draws the bar just while nothing runs, so there is nothing to move
+                let still = style == .countOnly
+                SettingsTabRow(id: "animate-the-icon", title: page.animate.title, detail: still ? Copy.generalAnimateOff() : page.animate.detail) {
+                    Toggle(page.animate.title, isOn: $animates).labelsHidden().toggleStyle(.switch).disabled(still)
                 }
+                .foregroundStyle(still ? Color.secondary : Color.primary)
                 SettingsTabRow(id: "list-epics-in-the-menu", title: page.listEpics.title, detail: page.listEpics.detail) {
                     Toggle(page.listEpics.title, isOn: $showsEpics).labelsHidden().toggleStyle(.switch)
                 }

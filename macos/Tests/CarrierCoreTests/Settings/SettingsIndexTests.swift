@@ -98,7 +98,7 @@ private func found(_ query: String, _ language: (bundle: Bundle, locale: Locale)
     let groups = englishIndex.filter { $0.page == .sessions && $0.isPage == false }.map(\.group)
     var inOrder: [String] = []
     for group in groups where inOrder.last != group { inOrder.append(group) }
-    #expect(inOrder == ["New sessions", "Idle sessions", "Archive and delete", "With these ages"])
+    #expect(inOrder == ["New sessions", "Idle sessions", "Archive and delete"])
 }
 
 // MARK: the index in both languages

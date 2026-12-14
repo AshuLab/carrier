@@ -205,14 +205,14 @@ struct IndexBuilder {
         case .keepAwake:
             return page(.keepAwake, "now", "awakeGroupNow", [("now", "awakeGroupNow", "settingsIndexKeepAwakeNowDetail")])
                 + page(.keepAwake, "by-hand", "awakeGroupByHand", [
-                    ("length", "awakeRowLength", "awakeRowLengthDetail"), ("keep-the-screen-on", "awakeRowScreen", "settingsIndexKeepAwakeKeepTheScreenOnDetail"),
+                    ("length", "awakeRowLength", "awakeRowLengthDetail"),
                     ("shortcut", "awakeRowShortcut", "settingsIndexKeepAwakeShortcutDetail"),
                 ])
                 + page(.keepAwake, "with-agents", "awakeGroupAgents", [
                     ("keep-awake-while-agents-work", "awakeRowAgents", "settingsIndexKeepAwakeKeepAwakeWhileAgentsWorkDetail"), ("stay-awake-after-they-finish", "awakeRowGrace", "awakeRowGraceDetail"),
                 ])
                 + page(.keepAwake, "battery-and-notices", "awakeGroupBattery", [
-                    ("on-battery", "awakeRowBattery", "settingsIndexKeepAwakeOnBatteryDetail"), ("tell-me-when-it-stops-by-itself", "awakeRowNotify", "settingsIndexKeepAwakeTellMeWhenItStopsByItselfDetail"),
+                    ("keep-the-screen-on", "awakeRowScreen", "settingsIndexKeepAwakeKeepTheScreenOnDetail"), ("on-battery", "awakeRowBattery", "settingsIndexKeepAwakeOnBatteryDetail"), ("tell-me-when-it-stops-by-itself", "awakeRowNotify", "settingsIndexKeepAwakeTellMeWhenItStopsByItselfDetail"),
                 ])
         case .chat:
             return page(.chat, "message-box", "chatSettingsMessageBox", [
@@ -224,8 +224,10 @@ struct IndexBuilder {
                 ("follow-new-output", "chatSettingsFollowOutput", "chatSettingsFollowOutputDetail"), ("message-times", "chatSettingsMessageTimes", "settingsIndexChatMessageTimesDetail"),
                 ("tool-output", "chatSettingsToolOutput", "chatSettingsToolOutputDetail"), ("open-the-calls-that-failed", "chatSettingsOpenFailed", "settingsIndexChatOpenTheCallsThatFailedDetail"),
                 ("diff-style", "chatSettingsDiffStyle", "chatSettingsDiffStyleDetail"), ("output-length", "chatSettingsOutputLength", "chatSettingsOutputLengthDetail"),
-                ("show-reasoning", "chatSettingsShowReasoning", "settingsIndexChatShowReasoningDetail"), ("message-width", "chatSettingsMessageWidth", "chatSettingsMessageWidthDetail"), ("message-text-size", "chatSettingsTextSize", "settingsIndexChatMessageTextSizeDetail"),
-                ("line-spacing", "chatSettingsLineSpacing", "settingsIndexChatLineSpacingDetail"), ("message-spacing", "chatSettingsMessageSpacing", "chatSettingsMessageSpacingDetail"),
+                ("show-reasoning", "chatSettingsShowReasoning", "settingsIndexChatShowReasoningDetail"),
+            ]) + page(.chat, "layout", "chatSettingsLayout", [
+                ("message-text-size", "chatSettingsTextSize", "settingsIndexChatMessageTextSizeDetail"),
+                ("line-spacing", "chatSettingsLineSpacing", "settingsIndexChatLineSpacingDetail"), ("message-spacing", "chatSettingsMessageSpacing", "chatSettingsMessageSpacingDetail"), ("message-width", "chatSettingsMessageWidth", "chatSettingsMessageWidthDetail"),
             ]) + page(.chat, "sessions", "chatSettingsSessions", [
                 ("ask-before-deleting-a-session", "chatSettingsAskBeforeDeleting", "chatSettingsAskBeforeDeletingDetail"),
             ])
@@ -236,7 +238,7 @@ struct IndexBuilder {
                     ("sleep-after", "sessionsSettingsSleepAfter", "settingsIndexSessionsSleepAfterDetail"),
                 ], keywords: ["sleep-after": "settingsIndexSessionsSleepAfterKeywords"]) + page(.sessions, "archive-and-delete", "sessionsSettingsArchiveAndDelete", [
                     ("archive-after", "sessionsSettingsArchiveAfter", "sessionsSettingsArchiveAfterDetail"), ("delete-after", "sessionsSettingsDeleteAfter", "sessionsSettingsDeleteAfterDetail"),
-                ]) + page(.sessions, "with-these-ages", "sessionsSettingsWithTheseAges", [("with-these-ages", "sessionsSettingsWithTheseAges", "settingsIndexSessionsWithTheseAgesDetail")])
+                ])
         case .projects:
             // the list and each project's screen are per-project, so their rows are not statically indexed: the page is found by its name and its line
             return []

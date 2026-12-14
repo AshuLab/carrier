@@ -79,9 +79,12 @@ struct ChatTabView: View {
                 SettingsTabRow(id: "tool-output", title: Copy.chatSettingsToolOutput(), detail: Copy.chatSettingsToolOutputDetail()) {
                     ChoicePopUp(label: Copy.chatSettingsToolOutput(), options: ToolOutputMode.allCases.map { (value: $0, title: $0.title()) }, selection: $toolOutput)
                 }
-                SettingsTabRow(id: "open-the-calls-that-failed", title: Copy.chatSettingsOpenFailed(), detail: Copy.chatSettingsOpenFailedDetail()) {
-                    Toggle(Copy.chatSettingsOpenFailed(), isOn: $opensFailedCalls).labelsHidden().toggleStyle(.switch)
+                // hidden shows none and expanded opens them all: it only decides while they are folded
+                let folded = toolOutput == .collapsed
+                SettingsTabRow(id: "open-the-calls-that-failed", title: Copy.chatSettingsOpenFailed(), detail: folded ? Copy.chatSettingsOpenFailedDetail() : Copy.chatSettingsOpenFailedOff()) {
+                    Toggle(Copy.chatSettingsOpenFailed(), isOn: $opensFailedCalls).labelsHidden().toggleStyle(.switch).disabled(folded == false)
                 }
+                .foregroundStyle(folded ? Color.primary : Color.secondary)
                 SettingsTabRow(id: "diff-style", title: Copy.chatSettingsDiffStyle(), detail: Copy.chatSettingsDiffStyleDetail()) {
                     ChoicePopUp(label: Copy.chatSettingsDiffStyle(), options: DiffStyle.allCases.map { (value: $0, title: $0.title()) }, selection: $diffStyle)
                 }
@@ -91,7 +94,9 @@ struct ChatTabView: View {
                 SettingsTabRow(id: "show-reasoning", title: Copy.chatSettingsShowReasoning(), detail: Copy.chatSettingsShowReasoningDetail()) {
                     Toggle(Copy.chatSettingsShowReasoning(), isOn: $showsReasoning).labelsHidden().toggleStyle(.switch)
                 }
-                SettingsTabRow(id: "message-text-size", title: Copy.chatSettingsTextSize(), detail: Copy.chatSettingsTextSizeDetail()) {
+            }
+            SettingsGroup(id: "layout", title: Copy.chatSettingsLayout()) {
+                SettingsTabRow(id: "message-text-size", title: Copy.chatSettingsTextSize(), detail: Copy.chatSettingsTextSizeDetail(), first: true) {
                     ValueSlider(
                         value: $textSize, range: Double(ChatText.sizeRange.lowerBound)...Double(ChatText.sizeRange.upperBound), step: 1,
                         shown: Copy.terminalLookPoints(points: String(Int(textSize))), name: Copy.chatSettingsTextSize(),

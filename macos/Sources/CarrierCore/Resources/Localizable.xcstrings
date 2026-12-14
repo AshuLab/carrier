@@ -51478,13 +51478,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Each account has its own quota, even under one provider. The hatched part of a bar is what the next reset gives back."
+            "value": "Each account has its own quota. The striped part of a bar comes back at the next reset."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cada cuenta tiene su propia cuota, incluso bajo un mismo proveedor. La parte rayada de una barra es lo que devuelve el próximo restablecimiento."
+            "value": "Cada cuenta tiene su propia cuota. La parte rayada de una barra vuelve en el próximo restablecimiento."
           }
         }
       }
@@ -51529,13 +51529,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ of this login. Any path; one that does not start with / or ~/ is taken from your home folder"
+            "value": "A folder of its own to sign in separately (%1$@). Empty shares this Mac's sign-in"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ de esta sesión. Cualquier ruta; una que no empiece por / o ~/ se toma desde tu carpeta personal"
+            "value": "Una carpeta propia para iniciar sesión aparte (%1$@). Vacía comparte la de este Mac"
           }
         }
       }
@@ -51563,13 +51563,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lowercase letters, digits and hyphens"
+            "value": "How Carrier identifies it: lowercase letters, digits and hyphens"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Letras minúsculas, dígitos y guiones"
+            "value": "Cómo la identifica Carrier: minúsculas, dígitos y guiones"
           }
         }
       }
@@ -51603,7 +51603,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Todas con sesión"
+            "value": "Todas con la sesión iniciada"
           }
         }
       }
@@ -51614,13 +51614,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Another login of %1$@"
+            "value": "Another sign-in for %1$@"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Otra sesión de %1$@"
+            "value": "Otro inicio de sesión de %1$@"
           }
         }
       }
@@ -51648,13 +51648,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tokens in the conversation before the CLI compacts it. Use default is the CLI's own"
+            "value": "At this many tokens, the conversation is summarized to free space"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tokens de la conversación antes de que la CLI la compacte. Valor por defecto es el propio de la CLI"
+            "value": "Al llegar a estos tokens, la conversación se resume para liberar espacio"
           }
         }
       }
@@ -51665,13 +51665,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Empty runs %1$@ from the PATH"
+            "value": "Empty uses the %1$@ installed on this Mac"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vacía ejecuta %1$@ desde el PATH"
+            "value": "Vacía usa el %1$@ instalado en este Mac"
           }
         }
       }
@@ -51682,13 +51682,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Binary path"
+            "value": "Program path"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ruta del binario"
+            "value": "Ruta del programa"
           }
         }
       }
@@ -51784,13 +51784,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Choose one of its models"
+            "value": "Choose a model to write titles"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Elige uno de sus modelos"
+            "value": "Elige un modelo para escribir los títulos"
           }
         }
       }
@@ -51801,13 +51801,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Clear"
+            "value": "Stop using"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Quitar"
+            "value": "Dejar de usar"
           }
         }
       }
@@ -51818,13 +51818,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Removes the choice from providers.json"
+            "value": "New sessions are named by their first line again"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Quita la elección de providers.json"
+            "value": "Las sesiones nuevas vuelven a llamarse como su primera línea"
           }
         }
       }
@@ -51852,13 +51852,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tints the mark wherever it shows"
+            "value": "Colors the icon everywhere it appears"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tiñe la marca dondequiera que se muestre"
+            "value": "Colorea el icono en todos los lugares donde aparece"
           }
         }
       }
@@ -52107,13 +52107,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Compact idle threads"
+            "value": "Compact while idle"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Compactar hilos inactivos"
+            "value": "Resumir si está inactiva"
           }
         }
       }
@@ -52124,13 +52124,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Use default passes nothing"
+            "value": "Claude Code can summarize a conversation you are not using"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Valor por defecto no pasa nada"
+            "value": "Claude Code puede resumir una conversación que no estás usando"
           }
         }
       }
@@ -52158,30 +52158,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@; empty is this Mac's login"
+            "value": "Where its sign-in is kept (%1$@). Empty uses this Mac's"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@; vacía es la sesión de este Mac"
-          }
-        }
-      }
-    },
-    "providersConfigFolderHint": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Any path; one that does not start with / or ~/ is taken from your home folder"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cualquier ruta; una que no empiece por / o ~/ se toma desde tu carpeta personal"
+            "value": "Donde se guarda su inicio de sesión (%1$@). Vacía usa el de este Mac"
           }
         }
       }
@@ -52243,13 +52226,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "How hard the model thinks by default"
+            "value": "How hard the model thinks when a session doesn't choose. Fleet roles set their own"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cuánto piensa el modelo por default"
+            "value": "Cuánto piensa el modelo cuando una sesión no lo elige. Los roles de Fleet definen el suyo"
           }
         }
       }
@@ -52277,13 +52260,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "What a chat or a delegation on this account uses when nothing else says"
+            "value": "Used when a session or a role doesn't choose a model"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lo que usa un chat o una delegación en esta cuenta cuando nada dice otra cosa"
+            "value": "Se usa cuando una sesión o un rol no elige modelo"
           }
         }
       }
@@ -52311,13 +52294,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "What the app shows instead of %1$@"
+            "value": "The name you see in the app. Empty shows %1$@"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lo que muestra la app en lugar de %1$@"
+            "value": "El nombre que ves en la app. Vacío muestra %1$@"
           }
         }
       }
@@ -52345,13 +52328,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The sessions service could not list the AI tools: %1$@"
+            "value": "Could not list the providers: %1$@"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El servicio de sesiones no pudo listar las herramientas de IA: %1$@"
+            "value": "No se pudieron listar los proveedores: %1$@"
           }
         }
       }
@@ -52373,19 +52356,19 @@
         }
       }
     },
-    "providersFoundHere": {
+    "providersFoundHere %@": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Found on this Mac"
+            "value": "%1$@ is installed"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Encontrado en este Mac"
+            "value": "%1$@ está instalado"
           }
         }
       }
@@ -52413,13 +52396,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A model that turns text into text, with no tools. It runs on a server of this Mac, and Carrier asks it for the text it needs."
+            "value": "A model on this Mac writes each session's title. Without one, a session is named by its first line."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un modelo que convierte texto en texto, sin herramientas. Se ejecuta en un servidor de este Mac, y Carrier le pide el texto que necesita."
+            "value": "Un modelo de este Mac escribe el título de cada sesión. Sin uno, la sesión toma como nombre su primera línea."
           }
         }
       }
@@ -52498,13 +52481,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "New chats start with"
+            "value": "Defaults"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Los chats nuevos arrancan con"
+            "value": "Valores por defecto"
           }
         }
       }
@@ -52532,13 +52515,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Text generators"
+            "value": "Session titles"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Generadores de texto"
+            "value": "Títulos de sesión"
           }
         }
       }
@@ -52566,13 +52549,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Name"
+            "value": "How it looks"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nombre"
+            "value": "Cómo se ve"
           }
         }
       }
@@ -52583,13 +52566,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Where it runs"
+            "value": "Program and sign-in"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dónde se ejecuta"
+            "value": "Programa e inicio de sesión"
           }
         }
       }
@@ -52634,13 +52617,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The tool's mark by default"
+            "value": "By default, the provider's logo"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Por defecto, la marca de la herramienta"
+            "value": "Por defecto, el logo del proveedor"
           }
         }
       }
@@ -53076,13 +53059,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Use default"
+            "value": "Default"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Usar el valor por defecto"
+            "value": "Por defecto"
           }
         }
       }
@@ -53093,13 +53076,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "In use"
+            "value": "Model in use"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "En uso"
+            "value": "Modelo en uso"
           }
         }
       }
@@ -53110,13 +53093,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Label"
+            "value": "Short name"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Etiqueta"
+            "value": "Nombre corto"
           }
         }
       }
@@ -53127,13 +53110,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Short, for tabs, chips and the message box. Empty uses the display name"
+            "value": "For tabs and tags, where space is tight. Empty uses the display name"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Corta, para pestañas, chips y la caja de mensajes. Vacía usa el nombre visible"
+            "value": "Para pestañas y etiquetas, donde hay poco espacio. Vacío usa el nombre visible"
           }
         }
       }
@@ -53155,19 +53138,19 @@
         }
       }
     },
-    "providersLaunchArgsDetail": {
+    "providersLaunchArgsDetail %@": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "One per line, added to the ones Carrier passes"
+            "value": "Extra options for %1$@, one per line"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Uno por línea, se suman a los que pasa Carrier"
+            "value": "Opciones extra para %1$@, una por línea"
           }
         }
       }
@@ -53178,13 +53161,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Look at this Mac again"
+            "value": "Check this Mac again"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Volver a mirar este Mac"
+            "value": "Volver a revisar este Mac"
           }
         }
       }
@@ -53195,13 +53178,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Providers, sign-ins and each account's quota"
+            "value": "After you install, sign in or edit a file"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Proveedores, sesiones y la cuota de cada cuenta"
+            "value": "Después de instalar, iniciar sesión o editar un archivo"
           }
         }
       }
@@ -53212,13 +53195,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Looking at this Mac…"
+            "value": "Checking this Mac…"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mirando este Mac…"
+            "value": "Revisando este Mac…"
           }
         }
       }
@@ -53229,13 +53212,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "providers.json does not match, so no accounts are shown. %1$@"
+            "value": "providers.json has an error, so no accounts are shown. %1$@"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "providers.json no es válido, así que no se muestra ninguna cuenta. %1$@"
+            "value": "providers.json tiene un error, así que no se muestra ninguna cuenta. %1$@"
           }
         }
       }
@@ -53257,19 +53240,36 @@
         }
       }
     },
+    "providersModelsFooter": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carrier can use one of these to write your session titles."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carrier puede usar uno de estos para escribir los títulos de tus sesiones."
+          }
+        }
+      }
+    },
     "providersNameProblem": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Name must be a lowercase word: letters, digits and hyphens, starting with a letter, up to 40 characters."
+            "value": "Start with a letter; use lowercase letters, digits and hyphens, up to 40."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El nombre debe ser una palabra en minúsculas: letras, dígitos y guiones, empezando por una letra, de hasta 40 caracteres."
+            "value": "Empieza con una letra; usa minúsculas, dígitos y guiones, hasta 40."
           }
         }
       }
@@ -53341,13 +53341,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The sessions service is not running, so this Mac was not looked at. Start it in Settings > Server."
+            "value": "Carrier's server is not running, so this Mac was not checked. Start it in Settings › Server."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El servicio de sesiones no está en marcha, así que no se miró este Mac. Arráncalo en Ajustes > Servidor."
+            "value": "El servidor de Carrier no está en marcha, así que no se revisó este Mac. Arráncalo en Ajustes › Servidor."
           }
         }
       }
@@ -53375,13 +53375,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "None chosen"
+            "value": "None"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ninguno elegido"
+            "value": "Ninguno"
           }
         }
       }
@@ -53392,13 +53392,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Not added as an account yet"
+            "value": "Add it to use it in Carrier"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aún sin añadir como cuenta"
+            "value": "Añádelo para usarlo en Carrier"
           }
         }
       }
@@ -53409,13 +53409,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Not found on this Mac, so there are no accounts to show."
+            "value": "Install it on this Mac, then check again."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No se encontró en este Mac, así que no hay cuentas que mostrar."
+            "value": "Instálalo en este Mac y vuelve a revisar."
           }
         }
       }
@@ -53460,7 +53460,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Not known"
+            "value": "Unknown"
           }
         },
         "es": {
@@ -53579,13 +53579,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Binary path must be an absolute path, or start with ~/."
+            "value": "Use a full path, starting with / or ~/."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La ruta del binario debe ser absoluta o empezar por ~/."
+            "value": "Usa una ruta completa, que empiece por / o ~/."
           }
         }
       }
@@ -53613,13 +53613,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Auto-compact after for Claude is \"auto\" or a token count from 100000 to 1000000."
+            "value": "Use \"auto\" or a number from 100000 to 1000000."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Autocompactar después de, para Claude, es \"auto\" o un número de tokens de 100000 a 1000000."
+            "value": "Usa \"auto\" o un número de 100000 a 1000000."
           }
         }
       }
@@ -53630,13 +53630,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Auto-compact after for Codex is a token count above zero."
+            "value": "Use a number above zero."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Autocompactar después de, para Codex, es un número de tokens mayor que cero."
+            "value": "Usa un número mayor que cero."
           }
         }
       }
@@ -53647,13 +53647,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Config folder has a character that a path cannot have."
+            "value": "Remove the character that a path cannot have."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La carpeta de configuración tiene un carácter que una ruta no puede tener."
+            "value": "Quita el carácter que una ruta no puede tener."
           }
         }
       }
@@ -53664,13 +53664,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Display name is a single line of at most 60 characters."
+            "value": "Use at most 60 characters, on one line."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El nombre visible es una sola línea de 60 caracteres como máximo."
+            "value": "Usa hasta 60 caracteres, en una sola línea."
           }
         }
       }
@@ -53681,13 +53681,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Compact idle threads is for Claude only."
+            "value": "Only Claude Code has this setting."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Compactar hilos inactivos es solo para Claude."
+            "value": "Solo Claude Code tiene este ajuste."
           }
         }
       }
@@ -53698,13 +53698,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Label is a single line of at most %1$lld characters."
+            "value": "Use at most %1$lld characters, on one line."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La etiqueta es una sola línea de %1$lld caracteres como máximo."
+            "value": "Usa hasta %1$lld caracteres, en una sola línea."
           }
         }
       }
@@ -53715,13 +53715,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Launch arguments cannot repeat %1$@, Carrier sets it."
+            "value": "Remove %1$@: Carrier already sets it."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Los argumentos de inicio no pueden repetir %1$@; Carrier ya lo define."
+            "value": "Quita %1$@: Carrier ya lo define."
           }
         }
       }
@@ -53794,19 +53794,19 @@
         }
       }
     },
-    "providersRemoveDetail %@": {
+    "providersRemoveDetail": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Removes %1$@ from providers.json; refused while a role or a chat names it"
+            "value": "Your sign-in stays on this Mac. Not possible while a role or a chat uses it"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Quita %1$@ de providers.json; se rechaza mientras un rol o un chat la nombre"
+            "value": "Tu inicio de sesión queda en este Mac. No se puede mientras la use un rol o un chat"
           }
         }
       }
@@ -53817,13 +53817,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "It is taken out of providers.json. A role or a chat that names it keeps it from going."
+            "value": "Carrier stops using it. Your sign-in stays on this Mac."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Se quita de providers.json. Un rol o un chat que la nombre impide que se quite."
+            "value": "Carrier deja de usarla. Tu inicio de sesión queda en este Mac."
           }
         }
       }
@@ -53851,13 +53851,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nothing to title: every session already has a title"
+            "value": "Every session already has a title"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nada que titular: todas las sesiones ya tienen título"
+            "value": "Todas las sesiones ya tienen título"
           }
         }
       }
@@ -53879,13 +53879,13 @@
                   "one": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "Started %arg session in the background"
+                      "value": "Writing %arg title in the background"
                     }
                   },
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "Started %arg sessions in the background"
+                      "value": "Writing %arg titles in the background"
                     }
                   }
                 }
@@ -53907,13 +53907,13 @@
                   "one": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "Se inició %arg sesión en segundo plano"
+                      "value": "Escribiendo %arg título en segundo plano"
                     }
                   },
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "Se iniciaron %arg sesiones en segundo plano"
+                      "value": "Escribiendo %arg títulos en segundo plano"
                     }
                   }
                 }
@@ -53946,13 +53946,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ is running, with no model loaded."
+            "value": "Load a model in %1$@ to use it."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ está en marcha, sin ningún modelo cargado."
+            "value": "Carga un modelo en %1$@ para usarlo."
           }
         }
       }
@@ -54041,13 +54041,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nothing answers. Start %1$@ to see its models."
+            "value": "Start %1$@ to see its models."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nadie responde. Inicia %1$@ para ver sus modelos."
+            "value": "Inicia %1$@ para ver sus modelos."
           }
         }
       }
@@ -54058,13 +54058,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ already uses this folder, so this is the same login, not another one."
+            "value": "%1$@ already uses this folder, so both would share one sign-in."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ ya usa esta carpeta, así que es la misma sesión y no otra."
+            "value": "%1$@ ya usa esta carpeta, así que compartirían el inicio de sesión."
           }
         }
       }
@@ -54120,36 +54120,19 @@
         }
       }
     },
-    "providersSignInsQuotas": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sign-ins and quotas"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sesiones y cuotas"
-          }
-        }
-      }
-    },
     "providersSignedOutDetail": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sign in opens Terminal and signs this account in"
+            "value": "Opens Terminal to sign this account in"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Iniciar sesión abre Terminal e inicia sesión con esta cuenta"
+            "value": "Abre Terminal para iniciar sesión con esta cuenta"
           }
         }
       }
@@ -54177,13 +54160,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Found, not added"
+            "value": "Not added yet"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Encontrado, sin añadir"
+            "value": "Sin añadir"
           }
         }
       }
@@ -54217,7 +54200,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Con sesión"
+            "value": "Sesión iniciada"
           }
         }
       }
@@ -54234,7 +54217,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sin sesión"
+            "value": "Sin iniciar sesión"
           }
         }
       }
@@ -54245,13 +54228,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Could not check"
+            "value": "Could not check sign-in"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No se pudo comprobar"
+            "value": "No se pudo comprobar la sesión"
           }
         }
       }
@@ -54262,13 +54245,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This account's folder or binary is not an absolute path, so nothing was opened."
+            "value": "Terminal was not opened: this account's folder and program must be full paths."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La carpeta o el binario de esta cuenta no es una ruta absoluta, así que no se abrió nada."
+            "value": "No se abrió Terminal: la carpeta y el programa de esta cuenta deben ser rutas completas."
           }
         }
       }
@@ -54279,13 +54262,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This Mac's login"
+            "value": "This Mac's sign-in"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La sesión de este Mac"
+            "value": "Inicio de sesión de este Mac"
           }
         }
       }
@@ -54296,13 +54279,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sessions whose title is still their first line"
+            "value": "Write titles for those still named by their first line"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sesiones cuyo título sigue siendo su primera línea"
+            "value": "Escribe títulos para las que aún se llaman como su primera línea"
           }
         }
       }
@@ -54313,13 +54296,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Titles of earlier sessions"
+            "value": "Earlier sessions"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Títulos de sesiones anteriores"
+            "value": "Sesiones anteriores"
           }
         }
       }
@@ -54330,13 +54313,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tokens and cost are on the Usage page"
+            "value": "Tokens and cost of each account"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Los tokens y el costo están en la página Uso"
+            "value": "Tokens y costo de cada cuenta"
           }
         }
       }
@@ -54347,13 +54330,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The tool's mark"
+            "value": "Provider's logo"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La marca de la herramienta"
+            "value": "Logo del proveedor"
           }
         }
       }
@@ -54392,6 +54375,23 @@
         }
       }
     },
+    "providersUsageRow": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usage"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uso"
+          }
+        }
+      }
+    },
     "providersUseChat %@": {
       "extractionState": "manual",
       "localizations": {
@@ -54415,13 +54415,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Use default"
+            "value": "Default"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Usar el valor por defecto"
+            "value": "Por defecto"
           }
         }
       }
@@ -54460,36 +54460,19 @@
         }
       }
     },
-    "providersUseInRole": {
+    "providersUseInRoleDetail": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Use in a role"
+            "value": "Choose it for a role so Fleet works with it"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Usar en un rol"
-          }
-        }
-      }
-    },
-    "providersUseInRoleDetail %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Opens Roles to pick %1$@ for a role"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Abre Roles para elegir %1$@ para un rol"
+            "value": "Elígela en un rol para que Fleet trabaje con ella"
           }
         }
       }
@@ -54551,13 +54534,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "providers.json could not be written; the file stays as it was."
+            "value": "Could not save providers.json. Nothing changed."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No se pudo escribir providers.json; el archivo queda como estaba."
+            "value": "No se pudo guardar providers.json. No cambió nada."
           }
         }
       }
@@ -54585,13 +54568,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Starts writing titles in the background for earlier sessions"
+            "value": "Writes them in the background"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Empieza a escribir en segundo plano los títulos de las sesiones anteriores"
+            "value": "Se escriben en segundo plano"
           }
         }
       }
@@ -67791,13 +67774,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The tools of this Mac, each with its accounts"
+            "value": "Claude Code, Codex and Antigravity, with their accounts"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Las herramientas de este Mac, cada una con sus cuentas"
+            "value": "Claude Code, Codex y Antigravity, con sus cuentas"
           }
         }
       }
@@ -67825,13 +67808,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The local model that writes text for Carrier, chosen from LM Studio or Ollama"
+            "value": "The local model that writes session titles, from LM Studio or Ollama"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El modelo local que escribe texto para Carrier, elegido entre LM Studio u Ollama"
+            "value": "El modelo local que escribe los títulos de las sesiones, de LM Studio u Ollama"
           }
         }
       }

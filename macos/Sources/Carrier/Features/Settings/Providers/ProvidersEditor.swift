@@ -16,6 +16,8 @@ struct AccountEditor: View {
     /// Which of the two pickers that open in a popover is open.
     @State private var picking: Picking?
     @State private var confirmingRemove = false
+    /// The last write asked was Remove: its refusal is said by that button, at the end of the screen, and a Save's at the top, by the toolbar.
+    @State private var askedToRemove = false
     @State private var draft: AccountDraft
     @State private var saved: AccountDraft
     private enum Picking { case icon, color }
@@ -49,9 +51,7 @@ struct AccountEditor: View {
         Group {
             if inFile == false {
                 // never a blank form that would write over an account it did not read
-                SettingsGroup(title: "") {
-                    Label(Copy.providersNotInFile(account: account.title), icon: .warningFilled).scaledFont(12).foregroundStyle(.orange)
-                }
+                SettingsGroup(title: "", card: false) { AlertView(.warning, line: Copy.providersNotInFile(account: account.title)) }
             } else {
                 SettingsGroup(title: Copy.providersGroupName()) {
                     field(Copy.providersDisplayName(), "displayName", Copy.providersDisplayNameDetail(account: account.name), first: true) {
@@ -63,13 +63,14 @@ struct AccountEditor: View {
                     field(Copy.providersIcon(), "icon", Copy.providersIconDetail()) { pickerButton(.icon) }
                     field(Copy.providersColor(), "color", Copy.providersColorDetail()) { pickerButton(.color) }
                 }
+                .problem(askedToRemove ? nil : store.editProblem)
                 defaultsGroup
                 SettingsGroup(title: Copy.providersGroupRuns()) {
                     field(Copy.providersBinaryPath(), "command", Copy.providersBinaryDetail(harness: harness), first: true) {
                         TextField("", text: $draft.command, prompt: Text(Copy.providersBinaryPlaceholder(harness: harness))).accessibilityLabel(Copy.providersBinaryPath()).settingsField(width: Self.controlWidth)
                     }
                     if harness != "agy" {
-                        field(Copy.providersConfigFolder(), "configDir", Copy.providersConfigFolderDetail(variable: harness == "claude" ? "CLAUDE_CONFIG_DIR" : "CODEX_HOME"), hint: Copy.providersConfigFolderHint()) {
+                        field(Copy.providersConfigFolder(), "configDir", sharedNote ?? Copy.providersConfigFolderDetail(variable: harness == "claude" ? "CLAUDE_CONFIG_DIR" : "CODEX_HOME")) {
                             TextField("", text: $draft.configDir, prompt: Text(Copy.providersConfigFolderPlaceholder(harness: harness))).accessibilityLabel(Copy.providersConfigFolder()).settingsField(width: Self.controlWidth)
                         }
                     }
@@ -86,7 +87,7 @@ struct AccountEditor: View {
                             )
                             .accessibilityLabel(Copy.providersAutoCompact())
                         }
-                        field(Copy.providersLaunchArgs(), "launchArgs", Copy.providersLaunchArgsDetail()) {
+                        field(Copy.providersLaunchArgs(), "launchArgs", Copy.providersLaunchArgsDetail(harness: harness)) {
                             TextEditor(text: $draft.launchArgs).scaledFont(11.5, design: .monospaced)
                                 .scrollContentBackground(.hidden).padding(Tokens.Space.s4)
                                 .background(RoundedRectangle(cornerRadius: Tokens.Radius.small).fill(Color.secondary.opacity(0.12)))
@@ -105,16 +106,13 @@ struct AccountEditor: View {
                         }
                     }
                 }
-                if let problem = store.editProblem { SettingsGroup(title: "") { ProblemLine(text: problem) } }
-                if problems["configDir"] == nil, draft.configDir != saved.configDir, let note = store.sharedFolderNote(configDir: draft.configDir, harness: harness, except: account.name) {
-                    SettingsGroup(title: "") { Label(note, icon: .info).scaledFont(11).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }
-                }
                 SettingsGroup(title: "") {
-                    SettingsTabRow(title: Copy.providersRemoveTitle(), detail: Copy.providersRemoveDetail(account: account.name), first: true) {
+                    SettingsTabRow(title: Copy.providersRemoveTitle(), detail: Copy.providersRemoveDetail(), first: true) {
                         Button(role: .destructive) { confirmingRemove = true } label: { Text(Copy.providersRemoveButton()) }
                             .buttonStyle(CarrierButtonStyle())
                     }
                 }
+                .problem(askedToRemove ? store.editProblem : nil)
             }
         }
         // the system's writing tools have nothing to do with a path or an argument, and their button sits on the arguments box
@@ -127,11 +125,17 @@ struct AccountEditor: View {
         .alert(Copy.providersRemoveAlert(account: account.title), isPresented: $confirmingRemove) {
             Button(Copy.providersCancel(), role: .cancel) {}
             Button(Copy.providersRemove(), role: .destructive) {
+                askedToRemove = true
                 Task { if await store.remove(name: account.name) { HostConnections.shared.thisMac.refreshOffers(); close() } }
             }
         } message: {
             Text(Copy.providersRemoveMessage())
         }
+    }
+
+    /// Another account already signs in from the folder just typed: said in the place of the row's line.
+    private var sharedNote: String? {
+        draft.configDir == saved.configDir ? nil : store.sharedFolderNote(configDir: draft.configDir, harness: harness, except: account.name)
     }
 
     /// The model and the reasoning level a chat on this account starts with, from what a chat agent on it offers.
@@ -175,6 +179,7 @@ struct AccountEditor: View {
         guard inFile else { return saver?.clear(owner) ?? () }
         let draft = draft
         saver?.set(owner, title: Copy.providersSave(), icon: .check, enabled: canSave) {
+            askedToRemove = false
             Task { if await store.save(name: account.name, draft: draft) { HostConnections.shared.thisMac.refreshOffers(); close() } }
         }
     }
@@ -265,9 +270,9 @@ struct AccountEditor: View {
     }
 
     private func field<Control: View>(
-        _ title: String, _ key: String, _ detail: String, hint: String? = nil, first: Bool = false, @ViewBuilder control: () -> Control
+        _ title: String, _ key: String, _ detail: String, first: Bool = false, @ViewBuilder control: () -> Control
     ) -> some View {
-        SettingsTabRow(title: title, detail: [detail, hint].compactMap { $0 }.joined(separator: ". "), first: first, roomy: true, problem: problems[key]) { control() }
+        SettingsTabRow(title: title, detail: detail, first: first, roomy: true, problem: problems[key]) { control() }
             .accessibilityElement(children: .contain)
     }
 }
@@ -282,8 +287,8 @@ struct AddAccountForm: View {
     @State private var name = ""
     @State private var folder = ""
 
-    private var problem: String? {
-        if name.isEmpty == false, let wrong = nameProblem(name) { return wrong }
+    private var nameWrong: String? { name.isEmpty ? nil : nameProblem(name) }
+    private var folderWrong: String? {
         var draft = AccountDraft()
         draft.configDir = folder
         return draftProblems(draft, harness: harness)["configDir"]
@@ -291,21 +296,20 @@ struct AddAccountForm: View {
 
     var body: some View {
         Group {
-            SettingsGroup(title: Copy.providersAddAccount()) {
-                SettingsTabRow(title: Copy.providersAddName(), detail: Copy.providersAddNameDetail(), first: true) {
+            // the toolbar already says Add account
+            SettingsGroup(title: "") {
+                SettingsTabRow(title: Copy.providersAddName(), detail: Copy.providersAddNameDetail(), first: true, problem: nameWrong) {
                     TextField("", text: $name, prompt: Text(Copy.providersAddNamePlaceholder(harness: harness))).accessibilityLabel(Copy.providersAddName()).settingsField(width: AccountEditor.controlWidth)
                 }
                 SettingsTabRow(
                     title: Copy.providersConfigFolder(),
-                    detail: Copy.providersAddFolderDetail(variable: harness == "claude" ? "CLAUDE_CONFIG_DIR" : "CODEX_HOME")
+                    detail: store.sharedFolderNote(configDir: folder, harness: harness) ?? Copy.providersAddFolderDetail(variable: harness == "claude" ? "CLAUDE_CONFIG_DIR" : "CODEX_HOME"),
+                    problem: folderWrong
                 ) {
                     TextField("", text: $folder, prompt: Text(Copy.providersConfigFolderPlaceholder(harness: harness))).accessibilityLabel(Copy.providersConfigFolder()).settingsField(width: AccountEditor.controlWidth)
                 }
             }
-            if let message = problem ?? store.editProblem { SettingsGroup(title: "") { ProblemLine(text: message) } }
-            if let note = store.sharedFolderNote(configDir: folder, harness: harness) {
-                SettingsGroup(title: "") { Label(note, icon: .info).scaledFont(11).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }
-            }
+            .problem(store.editProblem)
         }
         .writingToolsBehavior(.disabled)
         .onAppear(perform: publish)
@@ -316,7 +320,7 @@ struct AddAccountForm: View {
 
     private func publish() {
         let (name, folder) = (name, folder)
-        saver?.set(owner, title: Copy.providersAdd(), icon: .plus, enabled: name.isEmpty == false && problem == nil) {
+        saver?.set(owner, title: Copy.providersAdd(), icon: .plus, enabled: name.isEmpty == false && nameWrong == nil && folderWrong == nil) {
             Task { if await store.addAccount(name: name, harness: harness, configDir: folder) { close() } }
         }
     }

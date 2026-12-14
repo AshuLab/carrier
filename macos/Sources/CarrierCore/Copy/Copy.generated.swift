@@ -13573,8 +13573,8 @@ public enum Copy {
         String(localized: "providersNotFoundHere", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func providersFoundHere(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "providersFoundHere", bundle: bundle ?? carrierResources, locale: locale)
+    public static func providersFoundHere(tool: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "providersFoundHere \(tool)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func providersNotAddedYet(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -13617,8 +13617,12 @@ public enum Copy {
         String(localized: "providersUpdateHelp \(tool)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func providersSignInsQuotas(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "providersSignInsQuotas", bundle: bundle ?? carrierResources, locale: locale)
+    public static func providersUsageRow(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "providersUsageRow", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func providersModelsFooter(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "providersModelsFooter", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func providersTokensOnUsage(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -13633,12 +13637,8 @@ public enum Copy {
         String(localized: "providersSignedOutDetail", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func providersUseInRole(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "providersUseInRole", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func providersUseInRoleDetail(account: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "providersUseInRoleDetail \(account)", bundle: bundle ?? carrierResources, locale: locale)
+    public static func providersUseInRoleDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "providersUseInRoleDetail", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func providersOpenRoles(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -13781,10 +13781,6 @@ public enum Copy {
         String(localized: "providersConfigFolderDetail \(variable)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func providersConfigFolderHint(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "providersConfigFolderHint", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func providersGroupAdvanced(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "providersGroupAdvanced", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -13825,8 +13821,8 @@ public enum Copy {
         String(localized: "providersLaunchArgs", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func providersLaunchArgsDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "providersLaunchArgsDetail", bundle: bundle ?? carrierResources, locale: locale)
+    public static func providersLaunchArgsDetail(harness: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "providersLaunchArgsDetail \(harness)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func providersCompactIdle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -13841,8 +13837,8 @@ public enum Copy {
         String(localized: "providersRemoveTitle", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func providersRemoveDetail(account: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "providersRemoveDetail \(account)", bundle: bundle ?? carrierResources, locale: locale)
+    public static func providersRemoveDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "providersRemoveDetail", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func providersRemoveButton(bundle: Bundle? = nil, locale: Locale = .current) -> String {

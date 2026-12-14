@@ -19,6 +19,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Notices, banners and warnings are drawn the same way everywhere: the colour says what it is (grey, blue, orange or red), the buttons move under the text when there is no room, and the notice of a sleeping session is grey instead of indigo.
 - An error under a setting lines up with its title, with its icon beside the words, and the field shows only the orange ring.
 - In Settings, the text under a group is smaller, and the button on that line (Remote Hosts, "Check again" in Server › Programs) is at the right.
+- Settings › Providers says what each thing is for in plainer words: "Text generators" is now "Session titles", "Binary path" is "Program path", "Label" is "Short name", and errors say what to type instead.
+- On that page, errors and saved notes are said under the group they belong to, "Add account" is under the accounts, and "Check this Mac again" closes each screen.
 
 ## [0.33.0] - 2026-12-12
 

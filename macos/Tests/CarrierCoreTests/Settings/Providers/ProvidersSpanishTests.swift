@@ -35,7 +35,7 @@ private func page(_ json: String? = nil) throws -> ProvidersPage { providersPage
 @Test func eachStatusOfAToolIsSaidInSpanish() {
     typealias Status = ProviderTool.Status
     let all: [Status] = [.ready, .signedOut, .unknown, .missing, .foundNotAdded]
-    #expect(all.map { $0.text(bundle: b, locale: l) } == ["Con sesión", "Sin sesión", "No se pudo comprobar", "No instalado", "Encontrado, sin añadir"])
+    #expect(all.map { $0.text(bundle: b, locale: l) } == ["Sesión iniciada", "Sin iniciar sesión", "No se pudo comprobar la sesión", "No instalado", "Sin añadir"])
 }
 
 @Test func theLocalServersSayWhetherTheyRunWithTheOneOfThePluralInSpanish() throws {
@@ -54,29 +54,29 @@ private func page(_ json: String? = nil) throws -> ProvidersPage { providersPage
 }
 
 @Test func withoutAReplyThePageSaysWhyInSpanish() throws {
-    #expect(ProvidersOutcome.unasked.note(bundle: b, locale: l) == "Mirando este Mac…")
-    #expect(ProvidersOutcome.noHost.note(bundle: b, locale: l) == "El servicio de sesiones no está en marcha, así que no se miró este Mac. Arráncalo en Ajustes > Servidor.")
-    #expect(ProvidersOutcome.failed("no responde").note(bundle: b, locale: l) == "El servicio de sesiones no pudo listar las herramientas de IA: no responde")
+    #expect(ProvidersOutcome.unasked.note(bundle: b, locale: l) == "Revisando este Mac…")
+    #expect(ProvidersOutcome.noHost.note(bundle: b, locale: l) == "El servidor de Carrier no está en marcha, así que no se revisó este Mac. Arráncalo en Ajustes › Servidor.")
+    #expect(ProvidersOutcome.failed("no responde").note(bundle: b, locale: l) == "No se pudieron listar los proveedores: no responde")
     let problem = try reply(#"{"accounts":[],"unadded":[],"servers":[],"problem":{"path":"providers.claude.harness","message":"Invalid option","code":"providers.invalid","params":{}}}"#)
-    #expect(ProvidersOutcome.reply(problem).note(bundle: b, locale: l)?.hasPrefix("providers.json no es válido, así que no se muestra ninguna cuenta.") == true)
+    #expect(ProvidersOutcome.reply(problem).note(bundle: b, locale: l)?.hasPrefix("providers.json tiene un error, así que no se muestra ninguna cuenta.") == true)
     #expect(ProvidersOutcome.reply(try reply()).note(bundle: b, locale: l) == nil)
 }
 
 @Test func theRetitleOutcomeCountsSessionsWithTheOneOfThePluralInSpanish() {
-    #expect(RetitleOutcome.started(0).words(bundle: b, locale: l) == "Nada que titular: todas las sesiones ya tienen título")
-    #expect(RetitleOutcome.started(1).words(bundle: b, locale: l) == "Se inició 1 sesión en segundo plano")
-    #expect(RetitleOutcome.started(4).words(bundle: b, locale: l) == "Se iniciaron 4 sesiones en segundo plano")
+    #expect(RetitleOutcome.started(0).words(bundle: b, locale: l) == "Todas las sesiones ya tienen título")
+    #expect(RetitleOutcome.started(1).words(bundle: b, locale: l) == "Escribiendo 1 título en segundo plano")
+    #expect(RetitleOutcome.started(4).words(bundle: b, locale: l) == "Escribiendo 4 títulos en segundo plano")
     #expect(RetitleOutcome.refused("no").words(bundle: b, locale: l) == "no")
 }
 
 @Test func theFirstScreenSummarizesEachProviderWithThePluralOfTheAccountsThatNeedSomeone() throws {
     let directory = providersDirectory(try page(), quotas: [], now: now, bundle: b, locale: l)
     let summaries = Dictionary(uniqueKeysWithValues: directory.providers.map { ($0.id, $0.summary) })
-    #expect(summaries["claude"] == "1 cuenta necesita atención" && summaries["codex"] == "No se pudo comprobar" && summaries["agy"] == "Encontrado, sin añadir")
+    #expect(summaries["claude"] == "1 cuenta necesita atención" && summaries["codex"] == "No se pudo comprobar la sesión" && summaries["agy"] == "Sin añadir")
     #expect(Copy.providersNeedAttention(count: 1, bundle: b, locale: l) == "1 cuenta necesita atención")
     #expect(Copy.providersNeedAttention(count: 3, bundle: b, locale: l) == "3 cuentas necesitan atención")
     #expect(Copy.providersAccountCount(count: 1, bundle: b, locale: l) == "1 cuenta" && Copy.providersAccountCount(count: 2, bundle: b, locale: l) == "2 cuentas")
-    #expect(Copy.providersAllSignedIn(bundle: b, locale: l) == "Todas con sesión")
+    #expect(Copy.providersAllSignedIn(bundle: b, locale: l) == "Todas con la sesión iniciada")
 }
 
 @Test func theSearchEntriesNameTheGroupsAndSayTheirDetailInSpanish() throws {
@@ -91,11 +91,11 @@ private func page(_ json: String? = nil) throws -> ProvidersPage { providersPage
     #expect(AccountColor.allCases.prefix(3).map { $0.title(bundle: b, locale: l) } == ["Rojo", "Naranja", "Amarillo"])
     #expect(AccountColor.gray.title(bundle: b, locale: l) == "Gris")
     #expect(AccountIcon.bolt.title(bundle: b, locale: l) == "Rayo" && AccountIcon.star.title(bundle: b, locale: l) == "Estrella")
-    #expect(IdleCompaction.allCases.map { $0.title(bundle: b, locale: l) } == ["Usar el valor por defecto", "Nunca", "Siempre"])
+    #expect(IdleCompaction.allCases.map { $0.title(bundle: b, locale: l) } == ["Por defecto", "Nunca", "Siempre"])
 }
 
 @Test func whatTheEditorChecksIsSaidInSpanish() {
-    #expect(nameProblem("Bad Name", bundle: b, locale: l) == "El nombre debe ser una palabra en minúsculas: letras, dígitos y guiones, empezando por una letra, de hasta 40 caracteres.")
+    #expect(nameProblem("Bad Name", bundle: b, locale: l) == "Empieza con una letra; usa minúsculas, dígitos y guiones, hasta 40.")
     #expect(nameProblem("work", bundle: b, locale: l) == nil)
     var draft = AccountDraft()
     draft.displayName = String(repeating: "x", count: 61)
@@ -105,13 +105,13 @@ private func page(_ json: String? = nil) throws -> ProvidersPage { providersPage
     draft.autoCompact = "5"
     draft.launchArgs = "--model\nopus"
     var problems = draftProblems(draft, harness: "claude", bundle: b, locale: l)
-    #expect(problems["displayName"] == "El nombre visible es una sola línea de 60 caracteres como máximo.")
-    #expect(problems["label"]?.hasPrefix("La etiqueta es una sola línea de ") == true)
-    #expect(problems["command"] == "La ruta del binario debe ser absoluta o empezar por ~/.")
-    #expect(problems["autoCompact"] == "Autocompactar después de, para Claude, es \"auto\" o un número de tokens de 100000 a 1000000.")
-    #expect(problems["launchArgs"] == "Los argumentos de inicio no pueden repetir --model; Carrier ya lo define.")
+    #expect(problems["displayName"] == "Usa hasta 60 caracteres, en una sola línea.")
+    #expect(problems["label"]?.hasPrefix("Usa hasta ") == true)
+    #expect(problems["command"] == "Usa una ruta completa, que empiece por / o ~/.")
+    #expect(problems["autoCompact"] == "Usa \"auto\" o un número de 100000 a 1000000.")
+    #expect(problems["launchArgs"] == "Quita --model: Carrier ya lo define.")
     problems = draftProblems(draft, harness: "agy", bundle: b, locale: l)
     #expect(problems["configDir"] == "Antigravity no tiene ajuste de carpeta de configuración." && problems["autoCompact"] == "Antigravity no tiene ajuste de autocompactado.")
     draft.autoCompact = "0"
-    #expect(draftProblems(draft, harness: "codex", bundle: b, locale: l)["autoCompact"] == "Autocompactar después de, para Codex, es un número de tokens mayor que cero.")
+    #expect(draftProblems(draft, harness: "codex", bundle: b, locale: l)["autoCompact"] == "Usa un número mayor que cero.")
 }

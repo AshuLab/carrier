@@ -17,7 +17,8 @@ struct ProvidersTabView: View {
     let store = ThisMacStores.providers
     private let usage = HostConnections.shared.thisMac.usage
     @State private var looking = false
-    @State private var failure: String?
+    /// What went wrong opening Terminal, said under the group that has the button that asked.
+    @State private var failure: (action: ProviderAction, words: String)?
     @State private var filter = ""
     @State private var showsAllAttention = false
     /// A write closed the editor: what the engine says of it comes after, and must survive the move to the provider's screen.
@@ -31,10 +32,13 @@ struct ProvidersTabView: View {
         let page: ProvidersPage? = if case .reply(let reply) = store.outcome, reply.problem == nil { providersPage(reply) } else { nil }
         SettingsPageBody {
             if let note = store.outcome.note() {
-                SettingsGroup(title: "") { Text(note).scaledFont(12).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }
+                if store.outcome == .unasked {
+                    SettingsGroup(title: "") { EmptyLine(note, loading: true) }
+                } else {
+                    SettingsGroup(title: "", card: false) { AlertView(.warning, line: note) }
+                    checkGroup
+                }
             }
-            // Sign in opens Terminal from a provider's screen and from an account's: what went wrong is said where it was asked
-            if let failure { SettingsGroup(title: "") { ProblemLine(text: failure, size: 11) } }
             if let page { screen(page) }
         }
         .preference(key: SettingsTitleKey.self, value: page.flatMap(title))
@@ -169,28 +173,22 @@ struct ProvidersTabView: View {
     // MARK: a provider
 
     @ViewBuilder private func providerScreen(_ tool: ProviderTool) -> some View {
-        // an editor that closed after a save the engine did not apply leaves its words here
-        if let problem = store.editProblem { SettingsGroup(title: "") { ProblemLine(text: problem, size: 11) } }
-        // not a problem: said quietly, as the other pages say that Carrier reads it when it starts
-        if let note = store.editNote {
-            SettingsGroup(title: "") { Label(note, icon: .info).scaledFont(11).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }
-        }
         switch tool.status {
         case .missing:
             SettingsGroup(title: "") { EmptyStateView(icon: .download, title: Copy.providersNotInstalled(tool: tool.title), line: Copy.providersNotFoundHere()).frame(minHeight: 260) }
             checkGroup
         case .foundNotAdded:
-            SettingsGroup(title: "") {
-                SettingsTabRow(title: Copy.providersFoundHere(), detail: Copy.providersNotAddedYet(), first: true) {
-                    HStack(spacing: Tokens.Space.s10) {
-                        if let problem = store.addProblem { ProblemLine(text: problem) }
-                        Button(Copy.providersAdd()) { Task { await store.add(harness: tool.id) } }.buttonStyle(CarrierButtonStyle()).disabled(store.busy)
-                    }
+            SettingsGroup(title: "", footer: store.editNote) {
+                SettingsTabRow(title: Copy.providersFoundHere(tool: tool.title), detail: Copy.providersNotAddedYet(), first: true) {
+                    Button(Copy.providersAdd()) { Task { await store.add(harness: tool.id) } }.buttonStyle(CarrierButtonStyle()).disabled(store.busy)
                 }
             }
+            .problem(store.addProblem ?? store.editProblem)
             details(tool)
+            checkGroup
         default:
-            SettingsGroup(title: Copy.providersGroupAccounts(), footer: Copy.providersAccountsFooter()) {
+            // an editor that closed after a save leaves here what the engine said of it
+            SettingsGroup(title: Copy.providersGroupAccounts(), footer: [store.editNote, Copy.providersAccountsFooter()].compactMap { $0 }.joined(separator: "\n")) {
                 ForEach(tool.accounts) { account in
                     AccountRow(
                         tool: tool, account: account, usage: accountUsage(account.name, in: usage.quotas, now: Int(Date().timeIntervalSince1970 * 1000)),
@@ -198,17 +196,21 @@ struct ProvidersTabView: View {
                         edit: { store.dismissProblem(); go(here(tool.id, account.name)) }
                     )
                 }
+            }
+            .below {
                 if tool.id != "agy" {
                     Button { store.dismissProblem(); go(here(tool.id, Self.addAccountPath)) } label: { Text(Copy.providersAddAccount()) }
-                        .buttonStyle(CarrierButtonStyle(.ghost)).help(Copy.providersAnotherLogin(tool: tool.title))
+                        .buttonStyle(CarrierButtonStyle()).help(Copy.providersAnotherLogin(tool: tool.title))
                 }
             }
+            .problem(store.editProblem ?? failed(.signIn))
             details(tool)
+            checkGroup
         }
     }
 
-    /// The provider's version and path, with Update (it installs, so it opens Terminal on the command), and the check that asks for the accounts
-    /// and their quotas again; the history of tokens and cost is the Usage page's.
+    /// The provider's version and path, with Update (it installs, so it opens Terminal on the command), and the way to the history of tokens
+    /// and cost, which is the Usage page's.
     @ViewBuilder private func details(_ tool: ProviderTool) -> some View {
         SettingsGroup(title: Copy.providersGroupDetails()) {
             SettingsTabRow(title: Copy.providersVersion(), detail: tool.version ?? Copy.providersNotKnown(), first: true, note: tool.path) {
@@ -217,13 +219,11 @@ struct ProvidersTabView: View {
                         .buttonStyle(CarrierButtonStyle()).help(Copy.providersUpdateHelp(tool: tool.id))
                 }
             }
-            SettingsTabRow(title: Copy.providersSignInsQuotas(), detail: Copy.providersTokensOnUsage()) {
-                HStack(spacing: Tokens.Space.s8) {
-                    checkButton
-                    Button(Copy.providersOpenUsage()) { WindowController.shared.showUsage() }.buttonStyle(CarrierButtonStyle()).fixedSize()
-                }
+            SettingsTabRow(title: Copy.providersUsageRow(), detail: Copy.providersTokensOnUsage()) {
+                Button(Copy.providersOpenUsage()) { WindowController.shared.showUsage() }.buttonStyle(CarrierButtonStyle()).fixedSize()
             }
         }
+        .problem(failed(.update))
     }
 
     // MARK: an account
@@ -236,10 +236,11 @@ struct ProvidersTabView: View {
                         .buttonStyle(CarrierButtonStyle())
                 }
             }
+            .problem(failed(.signIn))
         }
         if account.state == .ready, account.uses.isEmpty {
             SettingsGroup(title: "") {
-                SettingsTabRow(title: Copy.providersUseInRole(), detail: Copy.providersUseInRoleDetail(account: account.name), first: true) {
+                SettingsTabRow(title: Copy.providersNotUsed(), detail: Copy.providersUseInRoleDetail(), first: true) {
                     Button(Copy.providersOpenRoles(), action: openRoles).buttonStyle(CarrierButtonStyle())
                 }
             }
@@ -255,7 +256,7 @@ struct ProvidersTabView: View {
         } else if server.models.isEmpty {
             SettingsGroup(title: "") { EmptyStateView(icon: .cube, title: Copy.providersNoModelLoaded(), line: Copy.providersServerNoModelLine(server: server.title)).frame(minHeight: 260) }
         } else {
-            SettingsGroup(title: Copy.providersGroupModels()) {
+            SettingsGroup(title: Copy.providersGroupModels(), footer: Copy.providersModelsFooter()) {
                 ForEach(Array(server.models.enumerated()), id: \.offset) { index, model in
                     SettingsTabRow(title: model, detail: "", first: index == 0, mono: true) { EmptyView() }
                 }
@@ -263,6 +264,8 @@ struct ProvidersTabView: View {
         }
         checkGroup
     }
+
+    private func failed(_ action: ProviderAction) -> String? { failure?.action == action ? failure?.words : nil }
 
     /// Terminal's script and opener are Continue in Terminal's; under `--fixture` the opener only says what it would have run.
     private func open(_ action: ProviderAction, harness: String, command: String?, configDir: String?) {
@@ -275,7 +278,7 @@ struct ProvidersTabView: View {
             failure = nil
         } catch {
             NSLog("Carrier: provider \(action.rawValue) in Terminal failed: %@", String(describing: error))
-            failure = error is ProviderCommandError ? Copy.providersTerminalFailed() : Copy.rolesCouldNotOpenTerminal()
+            failure = (action, error is ProviderCommandError ? Copy.providersTerminalFailed() : Copy.rolesCouldNotOpenTerminal())
         }
     }
 }

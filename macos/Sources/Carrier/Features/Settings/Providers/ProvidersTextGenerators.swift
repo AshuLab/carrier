@@ -9,7 +9,7 @@ extension ProvidersTabView {
     /// The model that writes text for Carrier, chosen among the models the local servers list; `ProvidersStore.chooseTextGenerator` writes it. A server
     /// that does not answer or has no model says so and cannot be chosen.
     @ViewBuilder func textGeneratorsGroup(_ page: ProvidersPage) -> some View {
-        SettingsGroup(id: "text-generators", title: Copy.providersGroupGenerators(), footer: Copy.providersGeneratorsFooter()) {
+        SettingsGroup(id: "text-generators", title: Copy.providersGroupGenerators(), footer: [store.editNote, Copy.providersGeneratorsFooter()].compactMap { $0 }.joined(separator: "\n")) {
             SettingsTabRow(title: Copy.providersInUse(), detail: page.generatorInUse() ?? Copy.providersNoneChosen(), first: true) {
                 if page.textGenerator != nil {
                     Button { Task { await store.chooseTextGenerator(nil) } } label: { Text(Copy.providersClear()) }
@@ -18,7 +18,7 @@ extension ProvidersTabView {
             }
             ForEach(page.servers) { server in
                 SettingsTabRow(
-                    title: server.title, detail: server.generatorNote() ?? Copy.providersChooseModel(),
+                    title: server.title, detail: server.generatorNote() ?? (server.generatorModel == nil ? Copy.providersChooseModel() : ""),
                     leading: AnyView(ProviderTile(icon: nil, symbol: server.id == "ollama" ? .server : .desktop))
                 ) {
                     if server.generatorNote() == nil { generatorChoice(server) }
@@ -28,10 +28,7 @@ extension ProvidersTabView {
                 retitleEarlierRow
             }
         }
-        if let problem = store.editProblem { SettingsGroup(title: "") { ProblemLine(text: problem, size: 11) } }
-        if let note = store.editNote {
-            SettingsGroup(title: "") { Label(note, icon: .info).scaledFont(11).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }
-        }
+        .problem(store.editProblem)
     }
 
     /// The server's models and, first, Not used: the one in use shows chosen on its server, and Not used on it clears the choice.

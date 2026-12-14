@@ -58,8 +58,8 @@ private func quota(_ account: String, five: Double, provider: String = "claude")
     let byId = Dictionary(uniqueKeysWithValues: directory.providers.map { ($0.id, $0) })
     #expect(byId["claude"]?.accounts == 2 && byId["claude"]?.summary == "1 account needs attention" && byId["claude"]?.mark == .attention)
     // a provider whose account could not be checked says so; one with no account says what it found
-    #expect(byId["codex"]?.summary == "Could not check" && byId["codex"]?.mark == .off)
-    #expect(byId["agy"]?.accounts == 0 && byId["agy"]?.summary == "Found, not added")
+    #expect(byId["codex"]?.summary == "Could not check sign-in" && byId["codex"]?.mark == .off)
+    #expect(byId["agy"]?.accounts == 0 && byId["agy"]?.summary == "Not added yet")
     #expect(directory.servers.map(\.id) == ["lmstudio", "ollama"])
 }
 
@@ -111,7 +111,7 @@ private func quota(_ account: String, five: Double, provider: String = "claude")
     #expect(accountUsage("agy", in: [mixed], now: now, bundle: english.bundle, locale: english.locale)?.reset == "Resets in 1h 00m")
     // the provider's own state is only its state when it has no account; with accounts it says how many, and a renamed account is found by its key too
     let entries = providersSearchEntries(try page(), bundle: english.bundle, locale: english.locale)
-    #expect(entries.first { $0.title == "Claude Code" }?.detail == "2 accounts" && entries.first { $0.title == "Antigravity" }?.detail == "Found, not added")
+    #expect(entries.first { $0.title == "Claude Code" }?.detail == "2 accounts" && entries.first { $0.title == "Antigravity" }?.detail == "Not added yet")
     #expect(settingsResults("claude-work", in: entries).first?.path == ["claude", "claude-work"])
 }
 

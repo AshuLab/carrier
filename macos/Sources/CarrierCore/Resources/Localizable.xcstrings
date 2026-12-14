@@ -44931,6 +44931,23 @@
         }
       }
     },
+    "pieceSample.accessory": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Accessory"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Accesorio"
+          }
+        }
+      }
+    },
     "pieceSample.action": {
       "extractionState": "manual",
       "localizations": {
@@ -44944,6 +44961,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hacerlo"
+          }
+        }
+      }
+    },
+    "pieceSample.add": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add item"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agregar elemento"
           }
         }
       }
@@ -44982,6 +45016,91 @@
         }
       }
     },
+    "pieceSample.empty": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing here yet"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todavía no hay nada"
+          }
+        }
+      }
+    },
+    "pieceSample.emptyDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What you add shows here."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo que agregues aparece aquí."
+          }
+        }
+      }
+    },
+    "pieceSample.fieldFailed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This field cannot be empty."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este campo no puede estar vacío."
+          }
+        }
+      }
+    },
+    "pieceSample.footer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Footer: one line about the whole group."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pie: una línea sobre todo el grupo."
+          }
+        }
+      }
+    },
+    "pieceSample.group": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Group title"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Título del grupo"
+          }
+        }
+      }
+    },
     "pieceSample.hint": {
       "extractionState": "manual",
       "localizations": {
@@ -44995,6 +45114,176 @@
           "stringUnit": {
             "state": "translated",
             "value": "Inténtalo de nuevo en un momento."
+          }
+        }
+      }
+    },
+    "pieceSample.limit": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3 of 3. Remove one to add another."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3 de 3. Quita uno para agregar otro."
+          }
+        }
+      }
+    },
+    "pieceSample.longAdd": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add another item to the list"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agregar otro elemento a la lista"
+          }
+        }
+      }
+    },
+    "pieceSample.longDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A longer sentence about what this setting does, which keeps going past one line so the row has to cut it or wrap it beside its control."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una frase larga sobre lo que hace este ajuste, que sigue más allá de una línea para que la fila tenga que cortarla o acomodarla junto a su control."
+          }
+        }
+      }
+    },
+    "pieceSample.longError": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The value is not valid: write a whole number between 1 and 10, or leave the field empty to use the default."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El valor no es válido: escribe un número entero entre 1 y 10, o deja el campo vacío para usar el predeterminado."
+          }
+        }
+      }
+    },
+    "pieceSample.longFooter": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A footer that takes more than one line: it explains what the group is for, what changes when you touch it and where to look if it does not work."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una bajada que ocupa más de una línea: explica para qué es el grupo, qué cambia cuando lo tocas y dónde mirar si no funciona."
+          }
+        }
+      }
+    },
+    "pieceSample.longTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A group whose title says much more than it should"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un grupo cuyo título dice mucho más de lo que debería"
+          }
+        }
+      }
+    },
+    "pieceSample.row": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Row title"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Título de la fila"
+          }
+        }
+      }
+    },
+    "pieceSample.rowDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What this setting does"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qué hace este ajuste"
+          }
+        }
+      }
+    },
+    "pieceSample.saveFailed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not save the changes."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudieron guardar los cambios."
+          }
+        }
+      }
+    },
+    "pieceSample.show": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar"
           }
         }
       }
@@ -45029,6 +45318,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Algo que contar"
+          }
+        }
+      }
+    },
+    "pieceSample.value": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Value"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Valor"
           }
         }
       }

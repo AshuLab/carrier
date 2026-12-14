@@ -186,8 +186,8 @@ Use for: the first step of the screen a stage's info button opens: three groups 
 
 ### SettingsGroup
 Kind: Cards · File: `macos/Sources/CarrierUI/Cards/SettingsGroup.swift` · Web: `<SettingsGroup>`
-Takes: `id`, `title`, `footer`, `card` (false leaves the content on the panel's background, for content that is cards itself), `accessory` (a control at the right of the title), its rows as content, `.icon(image)` (a mark before the title: a host's icon over its projects), and `.below { }` (an action under the card, outside the grid and before the footer: Add Remote Host under its list).
-States: normal; with a footer; with an icon; with an accessory; without the card; with an action below.
+Takes: `id`, `title`, `footer`, `card` (false leaves the content on the panel's background, for content that is cards itself), `accessory` (a control at the right of the title), its rows as content, `.icon(image)` (a mark before the title: a host's icon over its projects), `.below { }` (an action under the card and outside it: Add Remote Host under its list; in a form it is at the right of the footer's line), and `.problem(text)` (what went wrong with the group as a whole, a refused save, over that line).
+States: normal; with a footer; with an icon; with an accessory; without the card; with an action below; with a problem.
 Use for: a group of rows of a Settings page: a small uppercase title over a card, or a section of a form. A row's content that scrolls sideways takes `settingsFlushSides()`: no room at its sides, so it is cut at the card's edge (it keeps that room at the ends by reading `\.settingsFlushInset`). Not for: a card inside another card (pass `card: false`), and a list of things that open a screen of their own (that is a card of `NavigationRow`).
 
 ### SettingsTabCard
@@ -282,7 +282,7 @@ Use for: the glow on a card's edge while an agent works or waits. Not for: a pro
 
 ### ProblemLine
 Kind: Feedback · File: `macos/Sources/CarrierUI/Feedback/ProblemLine.swift` · Web: `<ProblemLine>`
-Takes: `text`, `font`, `announces` (says it to VoiceOver when it appears or changes).
+Takes: `text`, `size`, `announces` (says it to VoiceOver when it appears or changes).
 States: error.
 Use for: a line that says what went wrong, in orange. Not for: a problem of the whole page (that is `AlertView`).
 
@@ -307,7 +307,7 @@ Use for: a number with minus and plus buttons that Save follows as it is typed; 
 ### SettingsField
 Kind: Fields · File: `macos/Sources/CarrierUI/Fields/SettingsField.swift` · Web: `<TextField>`
 Takes: `.settingsField(width:icon:focused:)` on a `TextField`.
-States: empty; with text; with an icon; error (an orange ring and a mark); focus (live).
+States: empty; with text; with an icon; error (an orange ring); focus (live).
 Use for: a text field of a form: a quiet fill and the accent as its ring. Not for: a search of a sidebar (that is `SidebarSearchField`).
 
 ### GlassSearchField
@@ -1040,7 +1040,7 @@ A row that opens an editor or a form shows **a chevron `.chevronRight` at its ri
 
 ## A value that is not valid
 
-Orange, not red, and nothing moves. This is the default of every row and field: pass the message once, `SettingsTabRow(…, problem: "what is wrong")`, and the row puts it in the place of its detail line, in orange with a warning mark (the title keeps its colour), while every `settingsField` and `NumberField` inside it draws an orange ring and a warning mark in the box, the same size as without them (the row tells them through `\.settingsInvalid`). A new field needs nothing for it; do not pass a flag to the field, and do not colour a whole row red. A message that has no row of its own (a refused save, a page that could not load) is a `ProblemLine`, never a bare orange `Label` or `Text`: only `ProblemLine` is read aloud. Under a field of a sheet that is not a `SettingsTabRow` (Usage's price sheet) it is `ProblemLine(text:font: .caption)`. A page that failed to load shows the problem alone, not its empty state too: "No accounts to show" under an error reads as if there were none. A refused save that belongs to one row (the Engine page's GitHub identity) is that row's `problem`, next to the control that was changed, and the code that saved posts an `AccessibilityNotification.Announcement` with it, since a row's problem is not read aloud by itself.
+Orange, not red, and nothing moves. This is the default of every row and field: pass the message once, `SettingsTabRow(…, problem: "what is wrong")`, and the row puts it in the place of its detail line, in orange with a warning mark (the title keeps its colour), while every `settingsField` and `NumberField` inside it draws an orange ring, the same size as without it (the row tells them through `\.settingsInvalid`). A new field needs nothing for it; do not pass a flag to the field, and do not colour a whole row red. A message that has no row of its own (a refused save, a page that could not load) is a `ProblemLine`, never a bare orange `Label` or `Text`: only `ProblemLine` is read aloud. Under a field of a sheet that is not a `SettingsTabRow` (Usage's price sheet) it is `ProblemLine(text:size: 11)`. A page that failed to load shows the problem alone, not its empty state too: "No accounts to show" under an error reads as if there were none. A refused save that belongs to one row (the Engine page's GitHub identity) is that row's `problem`, next to the control that was changed, and the code that saved posts an `AccessibilityNotification.Announcement` with it, since a row's problem is not read aloud by itself.
 A row that means nothing yet (Behavior's Lead rounds while the file has no lead reviewer) is dimmed to 0.4 with its control disabled, and the row under it says why and holds a small Secondary button to the place that fixes it, a `SettingsTabRow` with no `id`; it is never hidden, so the search still finds it.
 
 ## What the engine answers to a save

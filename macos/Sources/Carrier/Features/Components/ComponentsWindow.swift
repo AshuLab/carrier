@@ -63,8 +63,14 @@ private struct ComponentsRoot: View {
             .searchable(text: $query, placement: .sidebar, prompt: Copy.componentsSearchPrompt())
             .navigationSplitViewColumnWidth(min: 200, ideal: 230, max: 300)
         } detail: {
-            ScrollView {
-                ComponentVariants(page: page).padding(Tokens.Space.s30).frame(maxWidth: .infinity, alignment: .leading)
+            Group {
+                if page.isForm {
+                    ComponentVariants(page: page)
+                } else {
+                    ScrollView {
+                        ComponentVariants(page: page).padding(Tokens.Space.s30).frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                }
             }
             .background(Color(surfaces.window), ignoresSafeAreaEdges: .all)
             .navigationTitle(page.name)

@@ -62,7 +62,7 @@ public struct SettingsTabRow<Control: View>: View {
             }
             if detail.isEmpty == false || problem != nil {
                 Group {
-                    if let problem { Label(problem, icon: .warningFilled, size: 11).foregroundStyle(.orange) } else { Text(detail).foregroundStyle(.secondary) }
+                    if let problem { ProblemLine(text: problem, size: 11, announces: false) } else { Text(detail).foregroundStyle(.secondary) }
                 }
                 .scaledFont(mono ? 11.5 : 11, design: mono ? .monospaced : nil).lineLimit(wrapsDetail ? nil : 2).truncationMode(.middle)
             }

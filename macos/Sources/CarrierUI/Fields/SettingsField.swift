@@ -20,7 +20,6 @@ private struct SettingsFieldModifier: ViewModifier {
             if let icon { Glyph(icon, size: 12).foregroundStyle(.secondary) }
             // a form makes a field's title its label, at the left of it, and aligns its text to the trailing edge: here the title is the prompt
             content.textFieldStyle(.plain).labelsHidden().multilineTextAlignment(.leading).focused(focus).focusEffectDisabled()
-            if invalid { Glyph(.warningFilled, size: 11).foregroundStyle(.orange).accessibilityHidden(true) }
         }
             .padding(.horizontal, Tokens.Space.s10).padding(.vertical, Tokens.Space.s6)
             // a fixed width, or the whole width it is given
@@ -36,7 +35,7 @@ private struct SettingsFieldModifier: ViewModifier {
 
 extension View {
     /// `icon` is drawn inside the box before the text (a magnifying glass for a search).
-    /// Inside a row with a `problem` the ring is orange and a warning mark sits in the box, the same size as without them: nothing moves.
+    /// Inside a row with a `problem` the ring is orange, the size as without it: nothing moves. The words are the row's.
     public func settingsField(width: CGFloat? = nil, icon: AppIcon? = nil, focused: FocusState<Bool>.Binding? = nil) -> some View {
         modifier(SettingsFieldModifier(width: width, icon: icon, external: focused))
     }

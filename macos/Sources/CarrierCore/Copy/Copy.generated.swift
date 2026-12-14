@@ -549,7 +549,7 @@ public enum Copy {
         }
     }
 
-    public enum PieceSample: Sendable { case action; case cancel; case detail; case title; case hint; case tag }
+    public enum PieceSample: Sendable { case action; case cancel; case detail; case title; case hint; case tag; case group; case row; case rowDetail; case footer; case add; case accessory; case saveFailed; case fieldFailed; case limit; case value; case show; case empty; case emptyDetail; case longTitle; case longDetail; case longFooter; case longAdd; case longError }
     public static func pieceSample(which: PieceSample, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         switch which {
         case .action: return String(localized: "pieceSample.action", bundle: bundle ?? carrierResources, locale: locale)
@@ -558,6 +558,24 @@ public enum Copy {
         case .title: return String(localized: "pieceSample.title", bundle: bundle ?? carrierResources, locale: locale)
         case .hint: return String(localized: "pieceSample.hint", bundle: bundle ?? carrierResources, locale: locale)
         case .tag: return String(localized: "pieceSample.tag", bundle: bundle ?? carrierResources, locale: locale)
+        case .group: return String(localized: "pieceSample.group", bundle: bundle ?? carrierResources, locale: locale)
+        case .row: return String(localized: "pieceSample.row", bundle: bundle ?? carrierResources, locale: locale)
+        case .rowDetail: return String(localized: "pieceSample.rowDetail", bundle: bundle ?? carrierResources, locale: locale)
+        case .footer: return String(localized: "pieceSample.footer", bundle: bundle ?? carrierResources, locale: locale)
+        case .add: return String(localized: "pieceSample.add", bundle: bundle ?? carrierResources, locale: locale)
+        case .accessory: return String(localized: "pieceSample.accessory", bundle: bundle ?? carrierResources, locale: locale)
+        case .saveFailed: return String(localized: "pieceSample.saveFailed", bundle: bundle ?? carrierResources, locale: locale)
+        case .fieldFailed: return String(localized: "pieceSample.fieldFailed", bundle: bundle ?? carrierResources, locale: locale)
+        case .limit: return String(localized: "pieceSample.limit", bundle: bundle ?? carrierResources, locale: locale)
+        case .value: return String(localized: "pieceSample.value", bundle: bundle ?? carrierResources, locale: locale)
+        case .show: return String(localized: "pieceSample.show", bundle: bundle ?? carrierResources, locale: locale)
+        case .empty: return String(localized: "pieceSample.empty", bundle: bundle ?? carrierResources, locale: locale)
+        case .emptyDetail: return String(localized: "pieceSample.emptyDetail", bundle: bundle ?? carrierResources, locale: locale)
+        case .longTitle: return String(localized: "pieceSample.longTitle", bundle: bundle ?? carrierResources, locale: locale)
+        case .longDetail: return String(localized: "pieceSample.longDetail", bundle: bundle ?? carrierResources, locale: locale)
+        case .longFooter: return String(localized: "pieceSample.longFooter", bundle: bundle ?? carrierResources, locale: locale)
+        case .longAdd: return String(localized: "pieceSample.longAdd", bundle: bundle ?? carrierResources, locale: locale)
+        case .longError: return String(localized: "pieceSample.longError", bundle: bundle ?? carrierResources, locale: locale)
         }
     }
 

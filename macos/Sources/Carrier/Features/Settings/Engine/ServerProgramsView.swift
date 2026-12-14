@@ -39,13 +39,10 @@ struct ServerProgramsView: View {
             }
         }
         .below {
-            HStack {
-                Spacer()
-                CheckAgainButton(checking: setup.detecting || tools.isChecking) {
-                    setup.detect()
-                    tools.refresh()
-                    Task { await start.refreshConfig() }
-                }
+            CheckAgainButton(checking: setup.detecting || tools.isChecking) {
+                setup.detect()
+                tools.refresh()
+                Task { await start.refreshConfig() }
             }
             .onChange(of: setup.detecting) { _, detecting in
                 if detecting == false { AccessibilityNotification.Announcement(setup.message ?? Copy.engineDetectionFinished()).post() }

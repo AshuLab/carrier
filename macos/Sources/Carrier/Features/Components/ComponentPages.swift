@@ -12,9 +12,12 @@ enum ComponentPage: String, CaseIterable, Identifiable {
     case buttonGroup = "CarrierButtonGroup"
     case emptyStateView = "EmptyStateView"
     case alertView = "AlertView"
+    case settingsGroup = "SettingsGroup"
 
     var id: Self { self }
     var name: String { rawValue }
+    /// The page is a native `Form`, as Settings draws its own: it scrolls by itself and takes the whole panel.
+    var isForm: Bool { self == .settingsGroup }
 }
 
 /// The variants of one component, with made-up words, each under the parameters that make it.
@@ -28,6 +31,7 @@ struct ComponentVariants: View {
             case .buttonGroup: ComponentButtonGroupVariants()
             case .emptyStateView: ComponentEmptyStateVariants()
             case .alertView: ComponentAlertVariants()
+            case .settingsGroup: ComponentSettingsGroupVariants()
             }
         }
     }

@@ -23,18 +23,25 @@ struct WidgetSurface: ViewModifier {
     var theme = DictationWidgetTheme.accent
     @Environment(\.colorScheme) private var scheme
     @Environment(\.pieceTheme) private var pieceTheme
+    @AppStorage(Preference.appearanceGlass) private var glassOn
+
+    /// The colour of a theme is a fill laid over the glass (the glass renders behind the content it is applied to, so the fill is over the blur and under the text), not the glass's own tint: the panel is never the key window, and the system draws the glass of a window
+    /// that is not key with no tint at all (the preview of Settings, in the key window, does show it), so every theme looked the same grey over the app in use.
+    private func tinted(_ content: some View, _ color: Color, flat: Color? = nil) -> some View {
+        content.background { if glassOn { shape.fill(color) } }.glassSurface(.regular, flat: flat ?? color, in: shape)
+    }
 
     func body(content: Content) -> some View {
         switch theme {
         case .accent:
             let tint = scheme == .dark ? pieceTheme.accent.mix(with: .black, by: 0.6).opacity(0.55) : pieceTheme.accent.opacity(0.12)
-            content.glassSurface(.regular.tint(tint), flat: tint, in: shape).shadow(color: .black.opacity(0.22), radius: 10, y: 3)
+            tinted(content, tint).shadow(color: .black.opacity(0.22), radius: 10, y: 3)
         case .black:
-            content.glassSurface(.regular.tint(.black.opacity(0.92)), flat: .black.opacity(0.92), in: shape)
+            tinted(content, .black.opacity(0.92))
                 .overlay(shape.strokeBorder(.white.opacity(0.14), lineWidth: 1))
                 .shadow(color: .black.opacity(0.35), radius: 10, y: 3)
         case .glassDark:
-            content.glassSurface(.regular.tint(.black.opacity(0.4)), flat: .black.opacity(0.55), in: shape).shadow(color: .black.opacity(0.28), radius: 10, y: 3)
+            tinted(content, .black.opacity(0.45), flat: .black.opacity(0.55)).shadow(color: .black.opacity(0.28), radius: 10, y: 3)
         case .clear:
             // the system's glass as it is, with no tint: its text follows the system's appearance
             content.glassSurface(.regular, in: shape).shadow(color: .black.opacity(0.2), radius: 10, y: 3)
@@ -42,9 +49,7 @@ struct WidgetSurface: ViewModifier {
             // the colours of the listening line (the accent and its two neighbouring hues) laid side to side as the surface, over dark glass: a gradient from one edge to the other
             let colors = DictationIndicator.accentColors(pieceTheme.accent)
             let wash = LinearGradient(colors: [colors[2], colors[0], colors[1]], startPoint: .leading, endPoint: .trailing)
-            content
-                .background(shape.fill(wash).opacity(0.6))
-                .glassSurface(.regular.tint(.black.opacity(0.2)), flat: .black.opacity(0.5), in: shape)
+            tinted(content.background(shape.fill(wash).opacity(0.6)), .black.opacity(0.2), flat: .black.opacity(0.5))
                 .overlay(shape.strokeBorder(.white.opacity(0.22), lineWidth: 1))
                 .shadow(color: colors[0].opacity(0.4), radius: 9, y: 2)
         }

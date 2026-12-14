@@ -247,12 +247,14 @@ func aTextThatCannotBePastedIsCopiedAndStaysInTheWidgetWithItsReason(reason: Pas
     return widget
 }
 
-@MainActor @Test func copyPutsTheTextOnTheClipboardAgainAndDismissAndEscapeCloseTheWidget() async {
+@MainActor @Test func copyPutsTheTextOnTheClipboardAgainAndCopyDismissAndEscapeAllCloseTheWidget() async {
     let widget = await keptWidget()
     widget.machine.copyAgain()
-    #expect(widget.effects == [.show, .copy("hola"), .copy("hola")] && widget.machine.state == .copied(.noField))
-    widget.machine.dismissCopied()
-    #expect(widget.machine.state == .idle && widget.effects.last == .close)
+    #expect(widget.effects == [.show, .copy("hola"), .copy("hola"), .close] && widget.machine.state == .idle)
+
+    let dismissed = await keptWidget()
+    dismissed.machine.dismissCopied()
+    #expect(dismissed.machine.state == .idle && dismissed.effects.last == .close)
 
     let escaped = await keptWidget()
     escaped.machine.handle(.escape)

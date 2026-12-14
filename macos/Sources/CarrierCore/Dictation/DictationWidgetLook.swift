@@ -152,6 +152,8 @@ public enum DictationWidgetState: Equatable, Sendable { case working, listening,
 public enum DictationWidgetIcon: Equatable, Sendable { case mic, spinner, sparkle, check, warning, xmark }
 
 public struct DictationWidgetLook: Equatable, Sendable {
+    /// How long the check of a text pasted into the field stays before the widget fades: a flash, not a message.
+    public static let pastedLinger = 0.4
     public static let pillSize = CGSize(width: 76, height: 38)
     /// The box to draw, nil for the Pill.
     public let box: DictationWidgetBox?
@@ -182,8 +184,8 @@ public func dictationWidgetLook(_ state: DictationWidgetState, style: DictationW
     if livePreview == false, needsText == false, let base = box { box = DictationWidgetBox(lines: 0, width: base.width, text: base.text) }
     return DictationWidgetLook(
         box: box, icon: icon, opensAsSmall: style == .pill && needsText,
-        // the warning stays longer: it holds the cause
-        linger: state == .pastedRaw ? 4 : state == .pasted || state == .cancelled ? 1.2 : 0)
+        // a text that landed in the field has nothing left to say, so its check is only a flash; the warning stays longer: it holds the cause
+        linger: state == .pastedRaw ? 4 : state == .pasted ? DictationWidgetLook.pastedLinger : state == .cancelled ? 1.2 : 0)
 }
 
 /// The bottom left of a widget of `size` in `area` (the display's visible frame, which leaves out the menu bar and the Dock; y grows upward): centred, `margin` from the edge,

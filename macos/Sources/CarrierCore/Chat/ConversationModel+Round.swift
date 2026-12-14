@@ -13,7 +13,14 @@ extension ConversationModel {
             var reply: ChatEvents
             var fresh: [ChatEvent]
             repeat {
-                reply = try await owner().events(sessionId, after: cursor, limit: Self.page)
+                let request = Signposts.poll.beginInterval("events request", id: Signposts.poll.makeSignpostID())
+                do {
+                    reply = try await owner().events(sessionId, after: cursor, limit: Self.page)
+                    Signposts.poll.endInterval("events request", request, "\(reply.events.count) events")
+                } catch {
+                    Signposts.poll.endInterval("events request", request, "failed")
+                    throw error
+                }
                 // ids only grow (the host reads after the cursor, in order): one already here is never added twice
                 fresh = reply.events.filter { $0.id > (events.last?.id ?? 0) }
                 // kept as each page comes, so a later page that fails does not lose the cursor's progress
@@ -91,6 +98,8 @@ extension ConversationModel {
             failure = message
             failures += 1
         }
+        // what the round makes of the events besides the feed, which has its own interval: the steps, the fork points, the subagents, the times
+        let deriving = Signposts.feed.beginInterval("round derive", id: Signposts.feed.makeSignpostID())
         let preparing = preparationSteps(events, preparation: preparation, progress: progress, restoring: restoring)
         if preparing != steps { steps = preparing }
         if changed {
@@ -113,6 +122,7 @@ extension ConversationModel {
             mentions = rowMentions(events)
             if followsOutput && atEnd { scrolls += 1 }
         }
+        Signposts.feed.endInterval("round derive", deriving, "\(self.events.count) events")
         // a round that ends after its view went away (its task is cancelled) leaves the held message to the model of the session's next view,
         // which loaded it from `memory`: both would send it
         if busy == false, Task.isCancelled == false, let next = queued {

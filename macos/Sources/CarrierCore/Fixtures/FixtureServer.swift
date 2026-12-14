@@ -155,9 +155,11 @@ public final class FixtureServer {
     static let controls: Set<String> = ["pause", "resume", "checkNow", "stop", "resumeEpic", "recoverEpic", "dismissEpic", "reload"]
 
     /// `longTranscript`: `events` answers with a made-up transcript of thousands of events instead of the golden file.
+    /// `longChatRounds`: how many rounds of seven events the sessions service's conversation has (500 are 3,500 events, 715 are 5,005).
+    /// `longChatGrows`: one more event a second at its end, as a session that is being used.
     /// `engineRunning`: false is Carrier stopped: nothing listens on the engine's socket, and the host answers alone, as it does (`setWatchedRepos` and `editBehavior` write the file and say `notRunning`).
     /// `noEngineConfig`: Carrier is not set up on this host, so the home has no `engine.json` (`createEngineConfig` makes it) and, as there is nothing to run on, the engine is off.
-    public init(fixtures: String, longTranscript: Bool = false, engineRunning: Bool = true, noEngineConfig: Bool = false, thisMacSessions: [[String: Any]] = []) throws {
+    public init(fixtures: String, longTranscript: Bool = false, longChatRounds: Int = 500, longChatGrows: Bool = false, engineRunning: Bool = true, noEngineConfig: Bool = false, thisMacSessions: [[String: Any]] = []) throws {
         let engineRunning = engineRunning && noEngineConfig == false
         self.engineRunning = engineRunning
         var data: [String: Data] = [:]
@@ -238,7 +240,7 @@ public final class FixtureServer {
             chatOptions[session] = golden["options"] as? [[String: Any]] ?? []
         }
         if longTranscript {
-            longChat = try JSONSerialization.jsonObject(with: JSONEncoder().encode(longChatEvents(rounds: 500))) as? [[String: Any]]
+            longChat = try JSONSerialization.jsonObject(with: JSONEncoder().encode(longChatEvents(rounds: longChatRounds))) as? [[String: Any]]
         }
         self.data = data
         let announced = ["sessions", "events", "epic", "files", "fileDiff", "availableRepos", "availableReposPaged", "resumeEpic", "resumeFromStage", "resumeReviewerOptions", "recoverEpic", "dismissEpic", "reload"]
@@ -274,6 +276,7 @@ public final class FixtureServer {
         }
         if let listener { Thread.detachNewThread { [self] in accept(listener, sessions: false) } }
         Thread.detachNewThread { [self] in accept(sessionsListener, sessions: true) }
+        if longTranscript, longChatGrows { Thread.detachNewThread { [self] in growLongChat() } }
     }
 
     /// The Projects page's list: a project with a GitHub origin (`acme/web`, the fixture's epic repository, which gives that epic's rows the project's image), one whose name and remote are very long, a folder that is not a repository, one

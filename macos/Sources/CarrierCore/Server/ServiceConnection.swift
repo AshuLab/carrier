@@ -86,6 +86,8 @@ public actor ServiceConnection {
 
     /// The `data` of an ok reply as `Reply`; a reply with no `data` (or `null`) is read as `null`, which a `Reply` that reads nothing accepts.
     private static func data<Reply: Decodable>(of line: Data, as type: Reply.Type) throws -> Reply {
+        let signpost = Signposts.poll.beginInterval("reply decode", id: Signposts.poll.makeSignpostID())
+        defer { Signposts.poll.endInterval("reply decode", signpost, "\(line.count) bytes") }
         do {
             // the bytes go with the decoder: a reply holds maps the server orders, which a dictionary cannot keep (`OrderedMap`)
             let decoder = JSONDecoder()
@@ -122,7 +124,10 @@ public actor ServiceConnection {
     }
 
     private func reply(_ line: Data) {
-        guard let envelope = try? JSONDecoder().decode(Envelope.self, from: line) else { return }
+        let signpost = Signposts.poll.beginInterval("reply envelope", id: Signposts.poll.makeSignpostID())
+        let decoded = try? JSONDecoder().decode(Envelope.self, from: line)
+        Signposts.poll.endInterval("reply envelope", signpost, "\(line.count) bytes")
+        guard let envelope = decoded else { return }
         // a notice is the service speaking first: it has an `event` and no `id`, so it is never the reply of a request
         if envelope.id == nil, envelope.event != nil {
             if let notice = HostNotice(line: line) { onNotice?(notice) }

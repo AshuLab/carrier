@@ -1,5 +1,6 @@
 import CarrierCore
 import CarrierUI
+import os
 import SwiftUI
 
 /// An open session's conversation: the feed of the person's messages and the agent's, newest at the bottom. It polls the sessions service
@@ -31,6 +32,8 @@ struct ConversationView: View {
     /// Where the feed is scrolled to and which rows are on screen: in an object of their own, so the feed is not drawn again at each scroll
     /// (it would be at each poll, which scrolls to the end). Only the timeline reads which rows are on screen.
     @State private var scroll = ScrollState()
+    /// The "session open" interval of the signposts, from the first thing the view does to the end drawn; a class so that holding it draws nothing again.
+    @State private var opening = OpeningSignpost()
     /// One tick per turn for the timeline at the edge; see `onChange` of the feed's row count.
     @State private var markers: [TurnMarker] = []
     /// The feed's column; medium is the one of the mockups (chat-ui-conv2.html).
@@ -119,7 +122,9 @@ struct ConversationView: View {
 
     private var conversation: some View {
         // derived once per evaluation: the feed the tools' mode and the reasoning setting leave, with the closing lines folded into their messages
+        let evaluation = Signposts.render.beginInterval("conversation body", id: Signposts.render.makeSignpostID())
         let shown = foldingClosingLines(visibleFeed(model.rows, mode: toolOutput, showsReasoning: showsReasoning))
+        Signposts.render.endInterval("conversation body", evaluation, "\(model.rows.count) rows")
         return ScrollView {
             LazyVStack(alignment: .leading, spacing: messageSpacing.gap) {
                 if model.loaded {
@@ -137,6 +142,7 @@ struct ConversationView: View {
                         })
                         .transition(.opacity.combined(with: .scale(scale: 0.98, anchor: .top)))
                     }
+                    let derived = Signposts.render.beginInterval("conversation rows", id: Signposts.render.makeSignpostID())
                     let open = openOutcome(model.rows)
                     let (feed, closing) = shown
                     // the answer the person is looking at keeps its footer in view; the rest show it on hover
@@ -150,6 +156,7 @@ struct ConversationView: View {
                     let began = feed.last(where: { if case .user = $0 { true } else { false } }).flatMap { model.times[$0.id] }
                     let agents = rowAgents(feed, now: model.agent)
                     let forks = model.offeredForks
+                    let _ = Signposts.render.endInterval("conversation rows", derived, "\(feed.count) rows")
                     ForEach(feed) { row in
                         FeedRowView(
                             row: row, time: model.times[row.id], summary: closing[row.id], pinned: row.id == pinnedAnswer, flipped: $flipped, agent: agents[row.id] ?? model.agent, host: model.key.host, commands: model.shownCommands, offersWayOut: row.id == open && model.refusedText == nil,
@@ -206,15 +213,21 @@ struct ConversationView: View {
         .onChange(of: request) { if let request { perform(request.action) } }
         .onChange(of: model.loaded) { _, loaded in
             guard loaded else { return }
+            Signposts.render.emitEvent("session loaded")
             Task {
                 // opening a session shows its end, not the way there: the rows are measured as they come, so the end moves while they do;
                 // it is gone to again, out of sight, until they have settled, and the feed fades in there
                 for delay in [0, 90, 220] {
                     try? await Task.sleep(for: .milliseconds(delay))
                     withTransaction(Transaction(animation: nil)) { scroll.position.scrollTo(edge: .bottom) }
+                    Signposts.render.emitEvent("session open scrolled")
                 }
                 try? await Task.sleep(for: .milliseconds(60))
                 withAnimation(.easeOut(duration: 0.18)) { positioned = true }
+                if let state = opening.state {
+                    Signposts.render.endInterval("session open", state, "\(model.rows.count) rows")
+                    opening.state = nil
+                }
                 try? await Task.sleep(for: .milliseconds(400))
                 animatesRows = true
             }
@@ -227,6 +240,7 @@ struct ConversationView: View {
         .onReceive(NotificationCenter.default.publisher(for: ScrollerRoom.changed)) { _ in scrollerRoom = ScrollerRoom.now }
         .scaledFont(13)
         .task {
+            opening.state = Signposts.render.beginInterval("session open", id: Signposts.render.makeSignpostID())
             model.onForked = { id in
                 actions.changed(model.key)
                 forked(SessionKey(host: model.key.host, id: id))
@@ -286,4 +300,9 @@ struct ConversationView: View {
     /// The message box, the same as the draft's (chat-ui-conv.html, section 3): the queued message above it, then the box with the
     /// session's provider and the options the provider lists in one button, and what the host refused under it.
     private var box: some View { ConversationBox(model: model, boxFocused: $boxFocused, dictations: dictations) }
+}
+
+/// The "session open" interval, from the view's task to the end drawn (`ConversationView.opening`).
+private final class OpeningSignpost {
+    var state: OSSignpostIntervalState?
 }

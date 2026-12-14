@@ -34,6 +34,19 @@ extension FixtureServer {
 
     private var currentProjectsFolderOfFixture: String { CarrierPlaces(folder: home).projectsFolder }
 
+    /// `longChatGrows`: a message of the agent each second, with the next id, until the fixture stops.
+    func growLongChat() {
+        while true {
+            Thread.sleep(forTimeInterval: 1)
+            let more: Bool = locked {
+                guard stopped == false, let last = longChat?.last?["id"] as? Int else { return false }
+                longChat?.append(["id": last + 1, "at": Int(Date().timeIntervalSince1970 * 1000), "kind": "assistant", "text": "One more message while the session is used."])
+                return true
+            }
+            if more == false { return }
+        }
+    }
+
     func sessionsReply(to line: Data, on fd: Int32) -> Data {
         let request = (try? JSONSerialization.jsonObject(with: line)) as? [String: Any]
         if let cmd = request?["cmd"] as? String { locked { sessionsAsked[cmd, default: 0] += 1 } }

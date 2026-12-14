@@ -27,7 +27,6 @@ struct DictationWidgetView: View {
         }
         .modifier(WidgetSurface(shape: look.shape, theme: theme))
         .opacity(faded ? 0 : 1)
-        .scaleEffect(faded && reduceMotion == false ? 0.94 : 1)
         .padding(DictationWidget.glow)
         .accessibilityElement(children: .contain)
         // the panel is not in front of VoiceOver, so what it cannot be told to read is said

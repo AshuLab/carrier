@@ -12,8 +12,9 @@ import SwiftUI
 @MainActor final class DictationWidget {
     /// How long it takes the check, the warning or the x to fade (how long they stay is `DictationWidgetLook.linger`).
     static let fade = 0.3
-    /// The room the listening line and the shadow have around the box, inside the panel.
-    static let glow: CGFloat = 14
+    /// The room the listening line and the shadow have around the box, inside the panel. What they draw past it is cut in a straight line, which shows over a
+    /// light window: the shadow (10 points of blur, 3 down) and the line's bloom (up to about 17 points out) both fit in this.
+    static let glow: CGFloat = 32
     /// How far the box sits from the edge of the display's visible frame.
     static let margin: CGFloat = 24
 

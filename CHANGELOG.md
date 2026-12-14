@@ -12,7 +12,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
-- The floating dictation widget now shows the theme you chose (Black, Dark glass, Theme glow, Default): over another app it drew the same grey glass whatever the theme, and only the preview in Settings showed it right.
+- The floating dictation widget now shows the theme you chose (Black, Dark glass, Theme glow, Default): over another app it drew the same grey glass whatever the theme, and only the preview in Settings showed it right. Its shadow and the glow of the listening line are no longer cut in a straight line at the edge of the widget, which showed over a light window.
 
 ## [0.33.0] - 2026-12-12
 

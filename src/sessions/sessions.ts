@@ -3,7 +3,7 @@ import { rm } from 'node:fs/promises';
 import { basename, sep } from 'node:path';
 import { tmpdir } from 'node:os';
 import { createHash, randomUUID } from 'node:crypto';
-import { and, asc, count, desc, eq, gt, inArray, isNotNull, isNull, lt, lte, min, notInArray, or, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gt, gte, inArray, isNotNull, isNull, lt, lte, min, notInArray, or, sql } from 'drizzle-orm';
 import { createScopedLogger } from '@ashulab/universal-logger';
 import { carrierHome, enginePlacesOf, expandHome } from '../config/places.ts';
 import { updateProjectsFile, readProjectsFile } from '../config/projects.ts';
@@ -83,6 +83,10 @@ const cut = (text: string, max: number) => {
 export const FOLLOW_UP_MS = 3_000;
 
 const DAY = 86_400_000;
+/** A page of `events` is cut when its serialized events pass this many bytes (a message can hold 64,000 characters, so 200 of them are megabytes). */
+const PAGE_BYTES = 1024 * 1024;
+/** The kinds the service stores, which `events` can be asked for (`delta`, `turn_start`, `title` and `background` are never stored; `inherited` is a fork's copy of the history, never sent as such). */
+const STORED_KINDS = ['user', 'assistant', 'reasoning', 'tool_start', 'tool_end', 'task', 'process', 'approval', 'approval_answered', 'option', 'turn_end', 'compact', 'error', 'notice', 'step'];
 /** The lifecycle's ages (ADR 0019) and where a new worktree starts (ADR 0037), as `sessions.json` gives them. */
 export type LiveSettings = Pick<SessionsSettings, 'archiveAfterDays' | 'deleteAfterDays'> & Partial<Pick<SessionsSettings, 'worktreeCleanup' | 'worktreeStart' | 'idleCloseMinutes' | 'newSession'>>;
 const idleFor = (row: { state: State; lastActiveAt: number }, live: boolean, now: number, days: number | 'never') => days !== 'never' && row.state === 'idle' && !live && now - row.lastActiveAt >= days * DAY;
@@ -1945,6 +1949,14 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
   /** A stored event as a reader of messages takes it: an `inherited` one (a message a fork copied from its source, which `events` never answers) is the message it copies. */
   const asMessage = ({ id, kind, data }: typeof chatEvents.$inferSelect) => ({ position: id, kind: kind === 'inherited' ? String(data.role) : kind, data });
 
+  /** The events stored from `since` (inclusive) up to `until` (exclusive), as conditions: none for a bound that is not given. */
+  const stored = (since?: number, until?: number) => [since === undefined ? undefined : gte(chatEvents.at, since), until === undefined ? undefined : lt(chatEvents.at, until)];
+  /** The events of a page, newest first or oldest first as read, up to `PAGE_BYTES` bytes of their data as JSON, and always the first one: the ones left are read again by the cursor or by `more`. */
+  const fitting = <T extends { data: Record<string, unknown> }>(read: T[]) => {
+    let bytes = 0;
+    const end = read.findIndex((event) => (bytes += Buffer.byteLength(JSON.stringify(event.data))) > PAGE_BYTES);
+    return end === -1 ? read : read.slice(0, Math.max(end, 1));
+  };
   /** The stored events of those kinds, the ones a fork inherited by the kind of message each copies. */
   const ofKinds = (kinds: string[]) => or(inArray(chatEvents.kind, kinds), and(eq(chatEvents.kind, 'inherited'), inArray(sql`json_extract(${chatEvents.data}, '$.role')`, kinds)));
 
@@ -2081,8 +2093,8 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
         return { ...chosen.options };
       },
       offer: async (name: string) => (await offerOf({ agent: name })).options,
-      storedEvents: (sessionId: string, { after, kinds, limit }: { after: number; kinds: string[]; limit: number }) =>
-        db.select().from(chatEvents).where(and(eq(chatEvents.sessionId, sessionId), gt(chatEvents.id, after), ofKinds(kinds))).orderBy(asc(chatEvents.id)).limit(limit).all().map(asMessage),
+      storedEvents: (sessionId: string, { after, since, until, kinds, limit }: { after: number; since?: number; until?: number; kinds: string[]; limit: number }) =>
+        db.select().from(chatEvents).where(and(eq(chatEvents.sessionId, sessionId), gt(chatEvents.id, after), ...stored(since, until), ofKinds(kinds))).orderBy(asc(chatEvents.id)).limit(limit).all().map(asMessage),
       storedEvent: (sessionId: string, position: number, kinds: string[]) => {
         const found = db.select().from(chatEvents).where(and(eq(chatEvents.sessionId, sessionId), eq(chatEvents.id, position), ofKinds(kinds))).get();
         return found === undefined ? undefined : asMessage(found);
@@ -2493,23 +2505,20 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
      * out while it is the current one (`listsUnchanged`), and a client that sends none gets them every time.
      * With `before` (an id, or `end` for the newest) the reply is the `limit` events immediately before it, oldest first, and none from the first held-back event on;
      * `more` says whether the session has events (of the kinds a read answers) older than the first one answered; `dbId` says which database answered.
+     * `since` and `until` keep the events stored in that interval, `kinds` those kinds, all with `after`, `before` and `limit`; a page is also cut when its events pass `PAGE_BYTES` (`fitting`).
      */
-    events({ sessionId, after, before, limit, reasoning = false, lists }: { sessionId: string; after?: number; before?: number | 'end'; limit: number; reasoning?: boolean; lists?: string }) {
+    events({ sessionId, after, before, since, until, kinds, limit, reasoning = false, lists }: { sessionId: string; after?: number; before?: number | 'end'; since?: number; until?: number; kinds?: string[]; limit: number; reasoning?: boolean; lists?: string }) {
       if (after !== undefined && before !== undefined) throw new ChatRefused('events.rangeConflict', 'Ask for the events after an id or before one, not both');
+      const unknown = kinds?.find((kind) => STORED_KINDS.includes(kind) === false);
+      if (unknown !== undefined) throw new ChatRefused('events.unknownKind', `The service does not store events of kind ${unknown}`, { kind: unknown });
       const current = row(sessionId);
       renew(sessionId);
-      const wanted = and(eq(chatEvents.sessionId, sessionId), notInArray(chatEvents.kind, reasoning ? ['inherited'] : ['inherited', 'reasoning']));
+      // a held-back event and what follows it are in no page
+      const heldFrom = unmarked.size === 0 ? undefined : db.select({ id: min(chatEvents.id) }).from(chatEvents).where(and(eq(chatEvents.sessionId, sessionId), inArray(chatEvents.id, [...unmarked]))).get()?.id ?? undefined;
+      const wanted = and(eq(chatEvents.sessionId, sessionId), notInArray(chatEvents.kind, reasoning ? ['inherited'] : ['inherited', 'reasoning']), kinds === undefined ? undefined : inArray(chatEvents.kind, kinds), ...stored(since, until), heldFrom === undefined ? undefined : lt(chatEvents.id, heldFrom));
       let rows: (typeof chatEvents.$inferSelect)[];
-      if (before === undefined) {
-        const read = db.select().from(chatEvents).where(and(wanted, gt(chatEvents.id, after ?? 0))).orderBy(asc(chatEvents.id)).limit(limit).all();
-        const held = read.findIndex(({ id }) => unmarked.has(id));
-        rows = held === -1 ? read : read.slice(0, held);
-      } else {
-        // a held-back event and what follows it are not in a tail
-        const heldFrom = unmarked.size === 0 ? undefined : db.select({ id: min(chatEvents.id) }).from(chatEvents).where(and(eq(chatEvents.sessionId, sessionId), inArray(chatEvents.id, [...unmarked]))).get()?.id ?? undefined;
-        const upTo = Math.min(before === 'end' ? Infinity : before, heldFrom ?? Infinity);
-        rows = db.select().from(chatEvents).where(and(wanted, lt(chatEvents.id, upTo))).orderBy(desc(chatEvents.id)).limit(limit).all().reverse();
-      }
+      if (before === undefined) rows = fitting(db.select().from(chatEvents).where(and(wanted, gt(chatEvents.id, after ?? 0))).orderBy(asc(chatEvents.id)).limit(limit).all());
+      else rows = fitting(db.select().from(chatEvents).where(and(wanted, lt(chatEvents.id, before === 'end' ? Number.MAX_SAFE_INTEGER : before))).orderBy(desc(chatEvents.id)).limit(limit).all()).reverse();
       const older = rows[0]?.id ?? (before === undefined ? (after ?? 0) + 1 : 0);
       const more = db.select({ id: chatEvents.id }).from(chatEvents).where(and(wanted, lt(chatEvents.id, older))).limit(1).get() !== undefined;
       const forkable = forkableEnds(current, rows.filter(({ kind }) => kind === 'turn_end').map(({ id }) => id));

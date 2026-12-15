@@ -7,6 +7,7 @@ import SwiftUI
 /// inside the column, which fades out at both ends so it never grows, and keeps the first turn on screen in the middle.
 struct ConversationTimeline: View {
     @Environment(\.pieceTheme) private var theme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let markers: [TurnMarker]
     /// The turns on screen.
     let current: Set<String>
@@ -38,7 +39,7 @@ struct ConversationTimeline: View {
             .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.16), .init(color: .black, location: 0.84), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom))
             .onChange(of: current, initial: true) { _, turns in
                 guard let id = markers.first(where: { turns.contains($0.id) })?.id else { return }
-                withAnimation(.smooth(duration: 0.25)) { proxy.scrollTo(id, anchor: .center) }
+                withAnimation(reduceMotion ? nil : .smooth(duration: 0.25)) { proxy.scrollTo(id, anchor: .center) }
             }
         }
         .onHover { inside in withAnimation(.easeOut(duration: 0.15)) { expanded = inside } }

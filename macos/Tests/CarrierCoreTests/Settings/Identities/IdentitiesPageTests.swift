@@ -127,12 +127,12 @@ private func signs(_ row: IdentityRow) -> [String] { row.signsAs.map { $0.title(
 
 @Test func aProfileTheFileNamesButDoesNotDeclareIsAProblemOfTheRowAndARefusedSaveIsToo() throws {
     let json = #"{"profiles":{"bot":{"kind":"gh"}},"orchestratorProfile":"gone"}"#
-    #expect(try page(json).readsAs.rows[0].problem == "“gone” is not in profiles; it is kept until you pick another")
+    #expect(try page(json).readsAs.rows[0].problem == "“gone” is not one of your identities; it is kept until you pick another")
     #expect(try page(json, failure: "The config file could not be read.").readsAs.rows[0].problem == "The config file could not be read.")
 }
 
 @Test func theReadsAsGroupIsSaidInSpanish() throws {
     let group = try identitiesPage(config: settings(#"{"profiles":{"bot":{"kind":"gh"}},"orchestratorProfile":"gone"}"#), bots: fixtureBots, bundle: spanish.bundle, locale: spanish.locale).readsAs
     #expect(group.title == "Fleet lee GitHub como" && group.rows[0].title == "Epics y etiquetas" && group.rows[0].detail == "Lee epics y pull requests y cambia sus etiquetas. Cámbiala solo si la cuenta del Autor no ve un repositorio")
-    #expect(group.rows[0].problem == "“gone” no está en profiles; se conserva hasta que elijas otra")
+    #expect(group.rows[0].problem == "“gone” no es una de tus identidades; se conserva hasta que elijas otra")
 }

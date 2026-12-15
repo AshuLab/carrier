@@ -23282,13 +23282,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "“%1$@” is not in profiles; it is kept until you pick another"
+            "value": "“%1$@” is not one of your identities; it is kept until you pick another"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "“%1$@” no está en profiles; se conserva hasta que elijas otra"
+            "value": "“%1$@” no es una de tus identidades; se conserva hasta que elijas otra"
           }
         }
       }
@@ -55438,13 +55438,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Identity “%1$@” is not declared in profiles. Pick another one."
+            "value": "Identity “%1$@” is not one of your identities. Pick another."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La identidad “%1$@” no está declarada en profiles. Elige otra."
+            "value": "La identidad “%1$@” no es una de tus identidades. Elige otra."
           }
         }
       }
@@ -55489,13 +55489,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Provider “%1$@” is not an account of providers.json. Pick another one."
+            "value": "Provider “%1$@” is not an account in Providers. Pick another."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El proveedor “%1$@” no es una cuenta de providers.json. Elige otro."
+            "value": "El proveedor “%1$@” no es una cuenta de Proveedores. Elige otro."
           }
         }
       }
@@ -55591,13 +55591,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nothing of its own: the engine reads the review’s result, and this skill only has to get the findings onto the pull request."
+            "value": "Nothing of its own: Fleet reads the review’s result, and this skill only has to get the findings onto the pull request."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nada propio: el motor lee el resultado de la revisión, y esta skill solo tiene que llevar los hallazgos al pull request."
+            "value": "Nada propio: Fleet lee el resultado de la revisión, y esta skill solo tiene que llevar los hallazgos al pull request."
           }
         }
       }
@@ -55642,13 +55642,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "What Carrier expects back"
+            "value": "What Fleet expects back"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lo que Carrier espera de vuelta"
+            "value": "Lo que Fleet espera de vuelta"
           }
         }
       }
@@ -55744,13 +55744,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "What Carrier gives the agent"
+            "value": "What Fleet gives the agent"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lo que Carrier da al agente"
+            "value": "Lo que Fleet da al agente"
           }
         }
       }
@@ -55778,13 +55778,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A skill is a name, and Carrier does not read what happens inside it. The engine reads the result the agent writes at the end of its run, and checks the pull request against GitHub."
+            "value": "A skill is a name: Fleet does not read what happens inside it. It reads the result the agent writes when its run ends, and checks the pull request on GitHub."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Una skill es un nombre, y Carrier no lee lo que pasa dentro. El motor lee el resultado que el agente escribe al final de su corrida y comprueba el pull request contra GitHub."
+            "value": "Una skill es un nombre: Fleet no lee lo que pasa dentro. Lee el resultado que el agente escribe cuando termina su corrida y comprueba el pull request en GitHub."
           }
         }
       }
@@ -55982,13 +55982,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "“%1$@” is not in Agent Forge’s list or in profiles; it is kept"
+            "value": "“%1$@” is not one of your identities; it is kept"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "“%1$@” no está en la lista de Agent Forge ni en profiles; se conserva"
+            "value": "“%1$@” no es una de tus identidades; se conserva"
           }
         }
       }
@@ -56118,13 +56118,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Not an account of providers.json"
+            "value": "Not an account in Providers"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No es una cuenta de providers.json"
+            "value": "No es una cuenta de Proveedores"
           }
         }
       }
@@ -56801,13 +56801,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "These are hints and never block: the engine checks the real result."
+            "value": "These are hints and never block: Fleet checks the real result."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Son pistas y nunca bloquean: el motor comprueba el resultado real."
+            "value": "Son pistas y nunca bloquean: Fleet comprueba el resultado real."
           }
         }
       }
@@ -56818,13 +56818,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "What Carrier expects, in your text"
+            "value": "What Fleet expects, in your text"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lo que Carrier espera, en tu texto"
+            "value": "Lo que Fleet espera, en tu texto"
           }
         }
       }
@@ -56920,13 +56920,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A link to that folder in the skills folder of every Claude Code account Carrier knows (~/.claude and each configDir of providers.json), and in ~/.gemini/skills when a role uses Antigravity. Codex reads ~/.agents/skills itself, so it needs none."
+            "value": "Linked into every Claude Code account (~/.claude and the config folder of each account in Providers), and into ~/.gemini/skills when a role uses Antigravity. Codex reads ~/.agents/skills on its own, so it needs no link."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un enlace a esa carpeta en la carpeta de skills de cada cuenta de Claude Code que Carrier conoce (~/.claude y cada configDir de providers.json), y en ~/.gemini/skills cuando un rol usa Antigravity. Codex lee ~/.agents/skills por sí mismo, así que no necesita ninguno."
+            "value": "Enlazada en cada cuenta de Claude Code (~/.claude y la carpeta de configuración de cada cuenta de Proveedores), y en ~/.gemini/skills cuando un rol usa Antigravity. Codex lee ~/.agents/skills por sí mismo, así que no necesita enlace."
           }
         }
       }
@@ -57192,13 +57192,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Close this and choose it from the list of the stage"
+            "value": "Goes back to the role, where you choose it from the stage’s list"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cierra esto y elígela en la lista de la etapa"
+            "value": "Vuelve al rol, donde la eliges en la lista de la etapa"
           }
         }
       }
@@ -57345,13 +57345,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "What Carrier gives and expects"
+            "value": "What Fleet gives and expects"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Qué da y espera Carrier"
+            "value": "Qué da y espera Fleet"
           }
         }
       }
@@ -57566,13 +57566,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Written"
+            "value": "Saved in"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Se escribe"
+            "value": "Se guarda en"
           }
         }
       }
@@ -57838,13 +57838,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Add"
+            "value": "Add reviewer"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Añadir"
+            "value": "Añadir revisor"
           }
         }
       }
@@ -57906,13 +57906,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Optional, one line up to 40 characters"
+            "value": "Optional. One line, up to 40 characters"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Opcional, una línea de hasta 40 caracteres"
+            "value": "Opcional. Una línea de hasta 40 caracteres"
           }
         }
       }
@@ -57923,13 +57923,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Persona prompt"
+            "value": "Persona instructions"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Prompt de la persona"
+            "value": "Instrucciones de la persona"
           }
         }
       }
@@ -57940,13 +57940,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Optional instructions"
+            "value": "Optional. The agent gets them as you write them"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Instrucciones opcionales"
+            "value": "Opcional. El agente las recibe tal como las escribes"
           }
         }
       }
@@ -58453,13 +58453,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "the account “%1$@” is not in providers.json."
+            "value": "the account “%1$@” is not in Providers."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "la cuenta “%1$@” no está en providers.json."
+            "value": "la cuenta “%1$@” no está en Proveedores."
           }
         }
       }
@@ -58470,13 +58470,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "the identity “%1$@” is not in Agent Forge or in profiles. Choose another."
+            "value": "the identity “%1$@” is not one of your identities. Choose another."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "la identidad “%1$@” no está en Agent Forge ni en profiles. Elige otra."
+            "value": "la identidad “%1$@” no es una de tus identidades. Elige otra."
           }
         }
       }
@@ -58871,13 +58871,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Takes it out of engine.json; the identity it used stays"
+            "value": "Stops it running on epics; the identity it used stays"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lo quita de engine.json; la identidad que usaba se queda"
+            "value": "Deja de ejecutarse en los epics; la identidad que usaba se queda"
           }
         }
       }
@@ -59884,13 +59884,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Usage limit, rate limit or service down"
+            "value": "Moves to the next step on a usage limit, a rate limit or an outage"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Límite de uso, límite de peticiones o servicio caído"
+            "value": "Pasa al paso siguiente con un límite de uso, un límite de peticiones o una caída del servicio"
           }
         }
       }

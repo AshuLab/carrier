@@ -322,7 +322,7 @@ struct RolesTabView: View {
         }
         // a group of its own under the rail, so adding a reviewer is not read as one more step of the epic
         SettingsGroup(title: Copy.rolesParallelGroup(), footer: Copy.rolesRailFoot()) {
-            SettingsTabRow(title: Copy.rolesParallelAdd(), detail: offer.addDetail(), first: true) {
+            SettingsTabRow(title: Copy.rolesParallelCount(used: 1 + offer.count, max: 1 + RoleSlot.maxExtra), detail: offer.addDetail(), first: true) {
                 HStack(spacing: Tokens.Space.s12) {
                     ReviewerMeter(used: 1 + offer.count, max: 1 + RoleSlot.maxExtra)
                     Button(action: add) { Text(Copy.rolesParallelAdd()) }

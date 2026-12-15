@@ -14,8 +14,8 @@ private let base = #"""
 @Test func aNameThatIsNotDeclaredIsSaidInWordsWhileTheFieldsAreChecked() {
     let profiles = ["author", "reviewer", "other"]
     func problems(_ fields: RoleFields) -> [String] { fields.normalized().problems(profiles: profiles, accounts: accounts, bundle: english.bundle, locale: english.locale) }
-    #expect(problems(RoleFields(profile: "ghost")) == ["Identity “ghost” is not declared in profiles. Pick another one."])
-    #expect(problems(RoleFields(provider: "ollama")) == ["Provider “ollama” is not an account of providers.json. Pick another one."])
+    #expect(problems(RoleFields(profile: "ghost")) == ["Identity “ghost” is not one of your identities. Pick another."])
+    #expect(problems(RoleFields(provider: "ollama")) == ["Provider “ollama” is not an account in Providers. Pick another."])
     #expect(problems(RoleFields(effort: "ultra")) == ["Effort must be one of low, medium, high, xhigh, max."])
     #expect(problems(RoleFields(persona: RolePersona(name: String(repeating: "x", count: 41)))) == ["The persona’s name is one line of up to 40 characters."])
     #expect(problems(RoleFields(profile: "author", provider: "claude", model: " m ", effort: "high")).isEmpty)

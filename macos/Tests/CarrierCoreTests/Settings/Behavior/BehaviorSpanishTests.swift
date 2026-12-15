@@ -14,11 +14,11 @@ private let l = spanish.locale
     #expect(groups.map(\.title) == ["Ritmo", "Cuando algo sale mal", "Mantenimiento", "Archivos"])
     let rows = groups.dropLast().flatMap(\.rows)
     #expect(rows.map(\.title) == [
-        "Buscar issues marcados como listos cada", "Epics a la vez", "Rondas de revisión antes de consultarte", "Rondas del revisor líder antes de consultarte", "Reintentos tras un fallo técnico",
+        "Buscar epics marcados como listos cada", "Epics en marcha a la vez", "Rondas de revisión antes de consultarte", "Rondas del revisor líder antes de consultarte", "Reintentos tras un fallo técnico",
         "Tiempo por ejecución del agente", "Mostrar los epics terminados durante", "Tiempo límite de las llamadas a GitHub", "Nivel de registro",
     ])
-    #expect(rows[0].detail == "En minutos" && rows[2].detail == "Una ronda cuenta una vez, tenga los revisores que tenga. Después el epic espera a una persona (needs-human)" && rows[6].detail == "De 1 a 30 días")
-    #expect(rows[3].detail == "El revisor líder y el autor, un intercambio cada vez. Después el epic espera a una persona (needs-human)")
+    #expect(rows[0].detail == "Un epic nuevo espera como mucho este tiempo para empezar" && rows[2].detail == "Una ronda cuenta una vez, tenga los revisores que tenga. Después el epic queda esperándote" && rows[6].detail == "Los epics fusionados y cancelados siguen en la lista este tiempo")
+    #expect(rows[3].detail == "El revisor líder y el autor, un intercambio cada vez, aparte de las rondas de revisión. Después el epic queda esperándote")
     #expect(rows.map(\.unit) == ["min", nil, nil, nil, nil, "h", "días", "s", nil])
 }
 

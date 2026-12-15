@@ -7,7 +7,7 @@ import Testing
         id: .serverStartOnOpen, title: "Start the server when the app opens",
         detail: "If off, it starts when you start a session or press Start Server."))
     #expect(fleetStartingRows(configured: true, bundle: english.bundle, locale: english.locale) == [
-        EngineRow(id: .startOnOpen, title: "Start Fleet when the app opens", detail: "Fleet starts working on issues marked ready as soon as the app opens"),
+        EngineRow(id: .startOnOpen, title: "Start Fleet when the app opens", detail: "Fleet starts working on epics marked ready as soon as the app opens"),
         EngineRow(id: .confirmStop, title: "Ask before stopping Fleet", detail: "Only when stopping would interrupt epics that are running"),
     ])
 }

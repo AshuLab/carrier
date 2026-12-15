@@ -25,7 +25,7 @@ private func rows(_ programs: EnginePrograms = programs()) -> [EngineRow] {
     #expect(serverStartOnOpenRow(bundle: b, locale: l).title == "Iniciar el servidor al abrir la app")
     let starting = fleetStartingRows(configured: true, bundle: b, locale: l)
     #expect(starting.map(\.title) == ["Iniciar Fleet al abrir la app", "Preguntar antes de detener Fleet"])
-    #expect(starting[0].detail == "Fleet empieza a trabajar en los issues marcados como listos en cuanto se abre la app")
+    #expect(starting[0].detail == "Fleet empieza a trabajar en los epics marcados como listos en cuanto se abre la app")
     #expect(starting[1].detail == "Solo cuando detenerlo interrumpiría epics en marcha")
     #expect(fleetStartingRows(configured: false, bundle: b, locale: l)[0].detail == "No hace nada hasta que Fleet esté configurado")
 }

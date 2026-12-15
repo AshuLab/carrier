@@ -4369,13 +4369,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Running at the same time"
+            "value": "Lowering it never stops one that is already running"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "En marcha al mismo tiempo"
+            "value": "Bajarlo no detiene los que ya están en marcha"
           }
         }
       }
@@ -4386,13 +4386,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Epics at once"
+            "value": "Epics running at once"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Epics a la vez"
+            "value": "Epics en marcha a la vez"
           }
         }
       }
@@ -4403,13 +4403,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "1 to 30 days"
+            "value": "Merged and cancelled epics stay in the list this long"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "De 1 a 30 días"
+            "value": "Los epics fusionados y cancelados siguen en la lista este tiempo"
           }
         }
       }
@@ -4454,13 +4454,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The lead reviewer and the author, one exchange at a time. Then the epic waits for a person (needs-human)"
+            "value": "The lead reviewer and the author, one exchange at a time, apart from review rounds. Then the epic waits for you"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El revisor líder y el autor, un intercambio cada vez. Después el epic espera a una persona (needs-human)"
+            "value": "El revisor líder y el autor, un intercambio cada vez, aparte de las rondas de revisión. Después el epic queda esperándote"
           }
         }
       }
@@ -4471,13 +4471,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lead rounds apply once one is on in Roles"
+            "value": "Lead reviewer rounds apply once you turn one on in Roles"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Las rondas del líder se aplican cuando hay uno activado en Roles"
+            "value": "Las rondas del revisor líder se aplican cuando activas uno en Roles"
           }
         }
       }
@@ -4505,7 +4505,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lead rounds before asking you"
+            "value": "Lead reviewer rounds before asking you"
           }
         },
         "es": {
@@ -4624,13 +4624,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "In minutes"
+            "value": "A new epic waits at most this long to start"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "En minutos"
+            "value": "Un epic nuevo espera como mucho este tiempo para empezar"
           }
         }
       }
@@ -4641,13 +4641,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Look for issues marked ready every"
+            "value": "Look for epics marked ready every"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Buscar issues marcados como listos cada"
+            "value": "Buscar epics marcados como listos cada"
           }
         }
       }
@@ -4658,13 +4658,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Of an agent run"
+            "value": "Fleet runs the agent again, up to this many times"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "De una ejecución del agente"
+            "value": "Fleet vuelve a ejecutar el agente, como máximo estas veces"
           }
         }
       }
@@ -4692,13 +4692,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A round counts once, however many reviewers it has. Then the epic waits for a person (needs-human)"
+            "value": "A round counts once, however many reviewers it has. Then the epic waits for you"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Una ronda cuenta una vez, tenga los revisores que tenga. Después el epic espera a una persona (needs-human)"
+            "value": "Una ronda cuenta una vez, tenga los revisores que tenga. Después el epic queda esperándote"
           }
         }
       }
@@ -4726,13 +4726,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Limit of one agent run"
+            "value": "A run that takes longer is stopped"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Límite de una ejecución del agente"
+            "value": "Una ejecución que tarda más se detiene"
           }
         }
       }
@@ -4760,13 +4760,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Each short call"
+            "value": "How long a call to GitHub may take. Applies the next time Fleet starts"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cada llamada corta"
+            "value": "Lo que puede tardar una llamada a GitHub. Se aplica la próxima vez que se inicie Fleet"
           }
         }
       }
@@ -23860,13 +23860,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fleet starts working on issues marked ready as soon as the app opens"
+            "value": "Fleet starts working on epics marked ready as soon as the app opens"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fleet empieza a trabajar en los issues marcados como listos en cuanto se abre la app"
+            "value": "Fleet empieza a trabajar en los epics marcados como listos en cuanto se abre la app"
           }
         }
       }

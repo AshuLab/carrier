@@ -32,5 +32,5 @@
     { "id": 29, "at": 0, "ago": 19000, "kind": "turn_end", "outcome": "ok", "model": "claude-sonnet-5-5", "usage": {} }
   ],
   "cursor": 29,
-  "streaming": ""
+  "streaming": {"id": 1, "from": 0, "text": ""}
 }

@@ -243,7 +243,7 @@ private func hello(protocol version: Int = 2) -> String {
 
 @Test func theEventsReplyCarriesStepEventsThePreparationAndTheProgress() throws {
     let json = """
-    {"events":[{"id":1,"at":5,"kind":"step","step":"clone","status":"failed","detail":"Could not reach github.com"}],"cursor":1,"streaming":"",
+    {"events":[{"id":1,"at":5,"kind":"step","step":"clone","status":"failed","detail":"Could not reach github.com"}],"cursor":1,"streaming":{"id":0,"from":0,"text":""},
      "session":{"state":"preparing","preparation":"running"},"approvals":[],"options":[],"commands":[],"progress":"Receiving objects: 45%"}
     """
     let reply = try JSONDecoder().decode(ChatEvents.self, from: Data(json.utf8))
@@ -252,10 +252,10 @@ private func hello(protocol version: Int = 2) -> String {
 }
 
 @Test func aStepAndACloneDecodeTheirCodeAndParamsAndOnesWithoutStillDecode() throws {
-    let step = #"{"events":[{"id":1,"at":5,"kind":"step","step":"clone","status":"failed","detail":"d","code":"session.prepare.cloneFailed","params":{"repo":"a/b"}}],"cursor":1,"streaming":"","session":{"state":"idle"}}"#
+    let step = #"{"events":[{"id":1,"at":5,"kind":"step","step":"clone","status":"failed","detail":"d","code":"session.prepare.cloneFailed","params":{"repo":"a/b"}}],"cursor":1,"streaming":{"id":0,"from":0,"text":""},"session":{"state":"idle"}}"#
     let event = try JSONDecoder().decode(ChatEvents.self, from: Data(step.utf8)).events[0]
     #expect(event.code == "session.prepare.cloneFailed" && event.params == ["repo": "a/b"])
-    let old = #"{"events":[{"id":1,"at":5,"kind":"step","step":"clone","status":"failed","detail":"d"}],"cursor":1,"streaming":"","session":{"state":"idle"}}"#
+    let old = #"{"events":[{"id":1,"at":5,"kind":"step","step":"clone","status":"failed","detail":"d"}],"cursor":1,"streaming":{"id":0,"from":0,"text":""},"session":{"state":"idle"}}"#
     let oldEvent = try JSONDecoder().decode(ChatEvents.self, from: Data(old.utf8)).events[0]
     #expect(oldEvent.code == nil && oldEvent.params == nil && oldEvent.detail == "d")
 
@@ -266,14 +266,14 @@ private func hello(protocol version: Int = 2) -> String {
 }
 
 @Test func aHostThatLeavesTheNewFieldsOutOrSaysNullStillDecodes() throws {
-    let bare = #"{"events":[],"cursor":0,"streaming":"","session":{"state":"idle"}}"#
+    let bare = #"{"events":[],"cursor":0,"streaming":{"id":0,"from":0,"text":""},"session":{"state":"idle"}}"#
     let reply = try JSONDecoder().decode(ChatEvents.self, from: Data(bare.utf8))
     #expect(reply.preparation == nil && reply.progress == nil)
-    let nulls = #"{"events":[],"cursor":0,"streaming":"","session":{"state":"idle","preparation":null},"progress":null}"#
+    let nulls = #"{"events":[],"cursor":0,"streaming":{"id":0,"from":0,"text":""},"session":{"state":"idle","preparation":null},"progress":null}"#
     let withNulls = try JSONDecoder().decode(ChatEvents.self, from: Data(nulls.utf8))
     #expect(withNulls.preparation == nil && withNulls.progress == nil)
     // a preparation this app does not know is none, not a failure to read the reply
-    let newer = #"{"events":[],"cursor":0,"streaming":"","session":{"state":"idle","preparation":"queued"}}"#
+    let newer = #"{"events":[],"cursor":0,"streaming":{"id":0,"from":0,"text":""},"session":{"state":"idle","preparation":"queued"}}"#
     #expect(try JSONDecoder().decode(ChatEvents.self, from: Data(newer.utf8)).preparation == nil)
 }
 
@@ -439,7 +439,7 @@ private let otherCommands = #"[{"id":"review","name":"review","description":"Rev
         connection.send(hello())
         guard let line = connection.readLine(), let json = try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any], let id = json["id"] as? Int else { return }
         asked.add(line)
-        connection.send(#"{"id":\#(id),"ok":true,"data":{"events":[],"cursor":0,"more":true,"dbId":"ab12","streaming":"","session":{"state":"idle"}}}"# + "\n")
+        connection.send(#"{"id":\#(id),"ok":true,"data":{"events":[],"cursor":0,"more":true,"dbId":"ab12","streaming":{"id":0,"from":0,"text":""},"session":{"state":"idle"}}}"# + "\n")
     }
     defer { server.stop() }
     let host = SessionsClient(socketPath: { server.path })
@@ -451,7 +451,7 @@ private let otherCommands = #"[{"id":"review","name":"review","description":"Rev
 }
 
 private func eventsReply(_ id: Int, rev: String, lists: String) -> String {
-    #"{"id":\#(id),"ok":true,"data":{"events":[],"cursor":0,"streaming":"","session":{"state":"idle"},"listsRev":"\#(rev)",\#(lists)}}"# + "\n"
+    #"{"id":\#(id),"ok":true,"data":{"events":[],"cursor":0,"streaming":{"id":0,"from":0,"text":""},"session":{"state":"idle"},"listsRev":"\#(rev)",\#(lists)}}"# + "\n"
 }
 
 @Test func theHostIsToldWhichListsTheClientHasAndALeftOutListIsTheOneKept() async throws {
@@ -492,7 +492,7 @@ private func eventsReply(_ id: Int, rev: String, lists: String) -> String {
         connection.send(hello())
         guard let line = connection.readLine(), let json = try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any], let id = json["id"] as? Int else { return }
         asked.add(line)
-        connection.send(#"{"id":\#(id),"ok":true,"data":{"events":[],"cursor":0,"streaming":"","session":{"state":"idle"},"options":[],"commands":\#(someCommands)}}"# + "\n")
+        connection.send(#"{"id":\#(id),"ok":true,"data":{"events":[],"cursor":0,"streaming":{"id":0,"from":0,"text":""},"session":{"state":"idle"},"options":[],"commands":\#(someCommands)}}"# + "\n")
     }
     defer { server.stop() }
     let host = SessionsClient(socketPath: { server.path })
@@ -514,6 +514,48 @@ private func eventsReply(_ id: Int, rev: String, lists: String) -> String {
 
     for _ in 0..<2 { _ = try await host.events("0509fe2a-2637-4bdd-840c-5727696d6a3e", after: 0, limit: 50) }
     #expect(asked.all.allSatisfy { $0.contains("\"lists\"") == false && $0.contains("\"cmd\":\"stop\"") == false })
+}
+
+private func streamedReply(_ id: Int, stream: String, session: String) -> String {
+    #"{"id":\#(id),"ok":true,"data":{"events":[],"cursor":0,"streaming":\#(stream),"summaryRev":"ab12"\#(session)}}"# + "\n"
+}
+
+@Test func theHostIsToldWhatTheClientHoldsOfTheMessageAndTheSummaryAndTheReplyIsMadeWholeFromTheEnd() async throws {
+    let asked = Asked()
+    let idle = #","session":{"state":"idle","live":true,"agent":"claude","archived":false}"#
+    // the answers in the order of the requests: the whole message, its new end with the summary left out, the same end read twice, another message, the end of it
+    let answers = [
+        { (id: Int) in streamedReply(id, stream: #"{"id":7,"from":0,"text":"Hel"}"#, session: idle) },
+        { (id: Int) in streamedReply(id, stream: #"{"id":7,"from":3,"text":"lo ü"}"#, session: "") },
+        { (id: Int) in streamedReply(id, stream: #"{"id":7,"from":3,"text":"lo ü"}"#, session: "") },
+        { (id: Int) in streamedReply(id, stream: #"{"id":8,"from":0,"text":"Another one"}"#, session: "") },
+        { (id: Int) in streamedReply(id, stream: #"{"id":8,"from":11,"text":"!"}"#, session: "") },
+    ]
+    let server = TestServer { connection in
+        connection.send(hello())
+        guard let line = connection.readLine(), let json = try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any], let id = json["id"] as? Int else { return }
+        asked.add(line)
+        connection.send(answers[min(asked.all.count, answers.count) - 1](id))
+    }
+    defer { server.stop() }
+    let host = SessionsClient(socketPath: { server.path })
+    let session = "0509fe2a-2637-4bdd-840c-5727696d6a3e"
+
+    let first = try await host.events(session, after: 0, limit: 50)
+    #expect(first.streaming == "Hel" && first.state == .idle && first.facts?.live == true)
+    // the second read gets only what was added, and the text is the message so far; the summary it left out is the one kept
+    let second = try await host.events(session, after: 0, limit: 50)
+    #expect(second.streaming == "Hello ü" && second.state == .idle && second.facts?.agent == "claude")
+    // the same end again (another reader asked at the same time) is not added twice
+    #expect(try await host.events(session, after: 0, limit: 50).streaming == "Hello ü")
+    // another message replaces the text, whatever length the held one had
+    #expect(try await host.events(session, after: 0, limit: 50).streaming == "Another one")
+    #expect(try await host.events(session, after: 0, limit: 50).streaming == "Another one!")
+
+    #expect(asked.all.map { $0.contains("\"streamed\"") } == [false, true, true, true, true])
+    #expect(asked.all[1].contains(#""streamed":{"id":7,"length":3}"#) && asked.all[1].contains(#""summary":"ab12""#))
+    #expect(asked.all[2].contains(#""streamed":{"id":7,"length":7}"#))
+    #expect(asked.all[4].contains(#""streamed":{"id":8,"length":11}"#))
 }
 
 // MARK: the projects (docs/specs/projects.md, "What the host answers")

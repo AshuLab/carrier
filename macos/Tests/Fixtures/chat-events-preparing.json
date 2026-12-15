@@ -6,5 +6,5 @@
     {"at": 1792000002000, "kind": "step", "step": "agent", "status": "running", "id": 3}
   ],
   "cursor": 3,
-  "streaming": ""
+  "streaming": {"id": 1, "from": 0, "text": ""}
 }

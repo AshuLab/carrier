@@ -15,7 +15,7 @@
   ],
   "cursor": 11,
   "session": { "state": "working" },
-  "streaming": "",
+  "streaming": {"id": 1, "from": 0, "text": ""},
   "options": [
     { "id": "model", "label": "Model", "values": [{"id": "sonnet", "label": "Sonnet"}, {"id": "opus", "label": "Opus"}], "current": "sonnet" },
     { "id": "effort", "label": "Effort", "values": [{"id": "medium", "label": "Medium"}, {"id": "high", "label": "High"}], "current": "high" },

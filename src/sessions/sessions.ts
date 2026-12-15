@@ -159,6 +159,8 @@ type Live = {
   state: State;
   /** The text of the message being written, not stored until it ends. */
   streaming: string;
+  /** Names the message being written (and the last one, when none is), so a client can tell that the one it holds ended and another began. */
+  streamId: number;
   /** The approvals asked and not yet answered, as they are stored (redacted and bounded). */
   approvals: Map<string, PendingApproval>;
   turn?: Turn;
@@ -243,6 +245,8 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
   const listed = () => (typeof agents === 'function' ? agents() : agents);
   const providers = createProviders({ clock, machine, binaryFound });
   const lives = new Map<string, Live>();
+  // seeded from the clock so a message of a host that restarted is never taken for one a client held before
+  let lastStreamId = clock.now();
   /** Set by closeAll, the host's shutdown: a clock pass in flight leaves the sessions it has not reached alone. */
   let closed = false;
   // Sessions being deleted: no agent may open in their folder while it is removed.
@@ -812,6 +816,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       touch(sessionId, live, 'working');
     }
     if (event.kind === 'delta') {
+      if (live.streaming === '') live.streamId = ++lastStreamId;
       live.streaming += event.text;
       return changes.sessionChanged(sessionId); // `events` answers the text so far
     }
@@ -1077,7 +1082,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     db.update(sessions).set({ pid, pgid, command }).where(eq(sessions.id, sessionId)).run();
   };
   const attach = (sessionId: string, conversation: ChatConversation, invocationId: string, state: State = 'idle', { record = true }: { record?: boolean } = {}) => {
-    const live: Live = { conversation, state, streaming: '', approvals: new Map(), tasks: new Set(), background: [], invocationId };
+    const live: Live = { conversation, state, streaming: '', streamId: lastStreamId, approvals: new Map(), tasks: new Set(), background: [], invocationId };
     lives.set(sessionId, live);
     if (record) recordProcess(sessionId, conversation);
     conversation.onEvent((event) => {
@@ -2503,11 +2508,13 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
      * `reasoning` is the client asking for the `reasoning` events: one that does not keeps getting the events it knew.
      * `lists` is the `listsRev` the client already has: the options and the commands, which are most of the reply and almost never change, are left
      * out while it is the current one (`listsUnchanged`), and a client that sends none gets them every time.
+     * `summary` is the `summaryRev` the client has: the session's summary is left out while it is the current one.
+     * `streamed` is what the client holds of the message being written: `streaming` answers only the characters after `length` when `id` is that message and it has not got shorter, else the whole of it.
      * With `before` (an id, or `end` for the newest) the reply is the `limit` events immediately before it, oldest first, and none from the first held-back event on;
      * `more` says whether the session has events (of the kinds a read answers) older than the first one answered; `dbId` says which database answered.
      * `since` and `until` keep the events stored in that interval, `kinds` those kinds, all with `after`, `before` and `limit`; a page is also cut when its events pass `PAGE_BYTES` (`fitting`).
      */
-    events({ sessionId, after, before, since, until, kinds, limit, reasoning = false, lists }: { sessionId: string; after?: number; before?: number | 'end'; since?: number; until?: number; kinds?: string[]; limit: number; reasoning?: boolean; lists?: string }) {
+    events({ sessionId, after, before, since, until, kinds, limit, reasoning = false, lists, summary: summaryHeld, streamed }: { sessionId: string; after?: number; before?: number | 'end'; since?: number; until?: number; kinds?: string[]; limit: number; reasoning?: boolean; lists?: string; summary?: string; streamed?: { id: number; length: number } }) {
       if (after !== undefined && before !== undefined) throw new ChatRefused('events.rangeConflict', 'Ask for the events after an id or before one, not both');
       const unknown = kinds?.find((kind) => STORED_KINDS.includes(kind) === false);
       if (unknown !== undefined) throw new ChatRefused('events.unknownKind', `The service does not store events of kind ${unknown}`, { kind: unknown });
@@ -2526,6 +2533,10 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       const options = live?.conversation.options ?? [];
       const commands = live?.conversation.commands ?? [];
       const listsRev = createHash('sha1').update(JSON.stringify([options, commands])).digest('hex').slice(0, 16);
+      const facts = { ...summary(current), live: live !== undefined, turn: live?.turn !== undefined, background: live?.background ?? [] };
+      const summaryRev = createHash('sha1').update(JSON.stringify(facts)).digest('hex').slice(0, 16);
+      const text = live?.streaming ?? '';
+      const from = streamed !== undefined && streamed.id === live?.streamId && streamed.length <= text.length ? streamed.length : 0;
       return {
         // an option event's data has the option's own `id`, which must not take the place of the row's: a client reads `id` as the cursor
         events: rows.map(({ id, at, kind, data }) => (kind === 'option' ? { id, at, kind, option: data.id, value: data.value } : { id, at, kind, ...data, ...(forkable.has(id) && { forkable: true }) })),
@@ -2533,8 +2544,9 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
         more,
         dbId,
         // what a row of `list` says of whether the session runs, so a client that reads `events` asks for no list
-        session: { ...summary(current), live: live !== undefined, turn: live?.turn !== undefined, background: live?.background ?? [] },
-        streaming: live?.streaming ?? '',
+        summaryRev,
+        session: summaryHeld === summaryRev ? undefined : facts,
+        streaming: { id: live?.streamId ?? 0, from, text: text.slice(from) },
         progress: progress.get(sessionId) ?? null,
         approvals: [...(live?.approvals.values() ?? [])],
         listsRev,

@@ -12,5 +12,5 @@
     {"id": 9, "at": 1792000009000, "kind": "step", "step": "agent", "status": "done"}
   ],
   "cursor": 9,
-  "streaming": ""
+  "streaming": {"id": 1, "from": 0, "text": ""}
 }

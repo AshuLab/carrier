@@ -19,10 +19,10 @@ export async function recoverCommand(folder: string, { repo, issue }: EpicTarget
   const path = enginePlacesOf(folder).socket;
   let client: CarrierClient;
   try {
-    client = await connectControl(path, { anyProtocol: true });
+    client = await connectControl(path);
   } catch (error) {
     if (error instanceof ControlUnreachable === false) throw error;
-    if (error.reason === 'incompatible') throw new CliError(2, protocolMismatch(error, 'Carrier', '`carrier stop`'));
+    if (error.reason === 'incompatible') throw new CliError(2, protocolMismatch(error, 'Carrier', 'carrier stop'));
     if (error.reason === 'no-answer') throw new CliError(1, `Carrier does not answer on ${path}`);
     throw new CliError(1, 'Carrier is not running');
   }

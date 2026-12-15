@@ -68,10 +68,10 @@ export async function restartCommand(folder: string, { repo, issue }: EpicTarget
   const path = enginePlacesOf(folder).socket;
   let client: CarrierClient;
   try {
-    client = await connectControl(path, { timeoutMs: RESTART_WAIT_MS, anyProtocol: true });
+    client = await connectControl(path, { timeoutMs: RESTART_WAIT_MS });
   } catch (error) {
     if (error instanceof ControlUnreachable === false) throw error;
-    if (error.reason === 'incompatible') throw new CliError(2, protocolMismatch(error, 'Carrier', '`carrier stop`'));
+    if (error.reason === 'incompatible') throw new CliError(2, protocolMismatch(error, 'Carrier', 'carrier stop'));
     if (error.reason === 'no-answer') throw new CliError(1, `Carrier does not answer on ${path}`);
     throw new CliError(1, 'Carrier is not running');
   }

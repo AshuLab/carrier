@@ -18,7 +18,7 @@ export async function attach(folder: string): Promise<CarrierClient | number> {
   } catch (error) {
     if (error instanceof ControlUnreachable === false) throw error;
     if (error.reason === 'incompatible') {
-      err(protocolMismatch(error, 'Carrier', '`carrier stop`'));
+      err(protocolMismatch(error, 'Carrier', 'carrier stop'));
       return 2;
     }
     err(error.reason === 'no-answer' ? 'Carrier is running but does not answer. Try again, or check its log.' : 'Carrier is not running. Start it with "carrier start".');

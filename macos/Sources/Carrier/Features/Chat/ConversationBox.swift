@@ -47,7 +47,7 @@ struct ConversationBox: View {
                 text: $model.draft, attachments: $model.files, placeholder: Copy.chatComposerPlaceholder(), minLines: 2,
                 canSend: model.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false, busy: model.busy,
                 focus: $boxFocused, commands: model.shownCommands, picked: $model.picked, chips: model.lineChips, sessionId: model.sessionId, folder: model.baseFolder, dictationOwner: "session:\(model.key.stored)", dictateRequest: dictations,
-                history: { model.sentMessages }, loadOlderHistory: { await model.loadOlderMessages() },
+                history: { model.sentMessages }, loadOlderHistory: { await model.loadOlderMessages() }, hasOlderHistory: { model.hasOlder },
                 // a file goes up to the session's host, whichever it is; a folder is only a path of this Mac
                 uploads: model.uploads, host: model.key.host,
                 folderRefusal: folderAttachRefusal(host: model.key.host, hostName: HostConnections.shared.connection(for: model.key.host)?.name ?? model.key.host),

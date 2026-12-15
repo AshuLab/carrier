@@ -48,7 +48,7 @@ export async function controlCommand(name: ControlName, folder: string): Promise
   } catch (error) {
     if (error instanceof CliError) throw error;
     if (error instanceof ControlUnreachable) {
-      if (error.reason === 'incompatible') throw new CliError(2, protocolMismatch(error, 'Carrier', '`carrier stop`'));
+      if (error.reason === 'incompatible') throw new CliError(2, protocolMismatch(error, 'Carrier', 'carrier stop'));
       if (error.reason === 'no-answer') throw new CliError(1, `Carrier does not answer on ${path}`);
       if (name === 'stop') {
         process.stdout.write('Carrier is not running\n');

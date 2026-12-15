@@ -45,9 +45,14 @@ const nobodyListening = new Set(['ENOENT', 'ECONNREFUSED', 'ENOTSOCK', 'ENAMETOO
 const refusalOf = (message: { error?: unknown; code?: unknown; params?: unknown }) =>
   new ControlRefused(String(message.error), typeof message.code === 'string' ? message.code : undefined, typeof message.params === 'object' && message.params !== null ? (message.params as TextParams) : {});
 
-/** What a command says when the hello it read is of another protocol: which one, and how the running process is stopped, which no protocol blocks. */
-export const protocolMismatch = (error: ControlUnreachable, running: string, stop: string) =>
-  `The ${running} that is running speaks ${error.protocol === undefined ? 'something else' : `protocol ${String(error.protocol)}`} and this carrier speaks protocol ${protocolVersion}, so it is another version than this carrier. Stop it with ${stop}, start it again, and upgrade carrier if it is the older one.`;
+/** What a command says when the hello it read is of another protocol: which side is older when it can tell, and how the running process is stopped, which no protocol blocks. */
+export const protocolMismatch = (error: ControlUnreachable, running: string, stop: string) => {
+  const theirs = error.protocol;
+  if (typeof theirs !== 'number') return `The ${running} that is running does not speak this carrier's protocol (${protocolVersion}). Stop it with ${stop}, then start it again.`;
+  const side = theirs < protocolVersion ? 'older' : 'newer';
+  const advice = theirs < protocolVersion ? `Stop it with ${stop}, then start it again.` : `Upgrade carrier, or stop it with ${stop} and start it again.`;
+  return `The ${running} that is running is ${side} than this carrier (protocol ${String(theirs)}, this carrier speaks ${protocolVersion}). ${advice}`;
+};
 
 /**
  * Connects to a running Carrier's control socket and reads its hello. `timeoutMs` bounds the hello and each request.

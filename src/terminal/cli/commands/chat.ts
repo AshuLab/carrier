@@ -17,7 +17,7 @@ async function connectHost(path: string, timeoutMs?: number, anyProtocol = false
   } catch (error) {
     if (error instanceof ControlUnreachable === false) throw error;
     if (error.reason === 'not-running') return null;
-    if (error.reason === 'incompatible') throw new CliError(2, protocolMismatch(error, 'sessions service', '`carrier chat --stop`'));
+    if (error.reason === 'incompatible') throw new CliError(2, protocolMismatch(error, 'sessions service', 'carrier chat --stop'));
     throw new CliError(1, `The sessions service does not answer on ${path}`);
   }
 }

@@ -85,6 +85,12 @@ public actor SessionCacheFollower {
                     (held, after) = (nil, nil)
                     continue
                 }
+                // the same database below the file's cursor: it was restored from a backup, and the file is not this session's any more
+                if let cursor = after, reply.events.isEmpty, reply.cursor < cursor {
+                    try await SessionCache.shared(root: root, dbId: reply.dbId).remove(key.id)
+                    (held, after) = (nil, nil)
+                    continue
+                }
                 held = reply.dbId
                 try await SessionCache.shared(root: root, dbId: reply.dbId).append(reply.events, to: key.id)
                 guard after != nil, reply.events.count >= Self.page, let last = reply.events.last else { return }

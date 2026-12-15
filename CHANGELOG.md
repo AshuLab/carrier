@@ -10,8 +10,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - Dictation's statistics have a 24 hours range, with a chart by the hour.
 
+### Changed
+
+- Dictating in any app: once the text is pasted into the field you were in, the floating widget flashes its check for a moment and fades away instead of staying about a second and a half. A text that could not be pasted stays in the widget with its buttons until you press Copy (which closes it, since the text is then on the clipboard) or Dismiss.
+
 ### Fixed
 
+- The floating dictation widget now shows the theme you chose (Black, Dark glass, Theme glow, Default): over another app it drew the same grey glass whatever the theme, and only the preview in Settings showed it right. Its shadow and the glow of the listening line are no longer cut in a straight line at the edge of the widget, which showed over a light window.
 - Settings › Remote Hosts says each thing in plain words, in both languages: a host that does not answer says "Not answering" and what to check, each field says where its value comes from, and the steps to get a host's address are one visible line under the list.
 - A host's row opens its sheet with a chevron, as the rows of Providers do, and the sheet shows what to do in an alert; its token field no longer says "Not set" when a token is saved.
 - The ⓘ button beside a row's title is no taller than the title, so the row no longer moves when the button appears.

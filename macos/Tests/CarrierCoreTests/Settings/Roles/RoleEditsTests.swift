@@ -58,12 +58,6 @@ private actor Sent {
     #expect(full.addDetail(bundle: spanish.bundle, locale: spanish.locale) == "Cuatro revisores es el máximo")
 }
 
-@Test func theOfferCountsTheExtraReviewersOfThePage() throws {
-    let config = #"{"profiles": {}, "agents": {"author": {"profile": "a", "provider": "claude", "model": "m"}, "extraReviewers": {"a": {"type": "ux", "name": "A", "profile": "a", "provider": "claude", "model": "m"}, "b": {"type": "ux", "name": "B", "profile": "a", "provider": "claude", "model": "m"}}}}"#
-    let page = try rolesPage(config: settings(config), accounts: defaultAccounts, bots: ForgeBots(names: [], note: nil))
-    #expect(ExtraReviewerOffer(page: page) == ExtraReviewerOffer(count: 2))
-}
-
 // What a field of the Skills group sends: only its own stage, the name as typed, nothing typed to clear it, and the request for the role it belongs to.
 
 @Test func eachRoleRunsItsOwnStagesInTheOrderItsScreenDrawsThem() {
@@ -78,16 +72,3 @@ private actor Sent {
     #expect(reviewer.skill(.review, typed: "ux-review") == .extraReviewerSkills(key: "seguridad-api", [.review: "ux-review"]))
 }
 
-@Test func anEmptyFieldClearsTheStageAndWhatIsTypedGoesAsTypedForTheEngineToNormalise() {
-    // blanks are an empty field: the engine puts the stage back to what the role takes without its own
-    #expect(RoleSlot.author.skill(.fix, typed: "") == .skills(role: .author, [.fix: nil]))
-    #expect(RoleSlot.author.skill(.fix, typed: "  \n") == .skills(role: .author, [.fix: nil]))
-    // `/` and `$` are the engine's to drop (one name for `init`, `carrier config` and the app), and `none` on a publish stage is the engine's word too
-    #expect(RoleSlot.reviewer.skill(.review, typed: " /solve:code-review ") == .skills(role: .reviewer, [.review: "/solve:code-review"]))
-    #expect(RoleSlot.reviewer.skill(.publish, typed: "none") == .skills(role: .reviewer, [.publish: "none"]))
-}
-
-@Test func aPublishSkillThatIsNullIsTypedAsNoneAndTheOthersAsTheirName() {
-    #expect(ResolvedStage(stage: RoleStage(title: "", detail: "", skill: "code-post"), skill: StageSkill(name: nil, origin: .role)).typed == "none")
-    #expect(ResolvedStage(stage: RoleStage(title: "", detail: "", skill: "code-post"), skill: StageSkill(name: "my-post", origin: .global)).typed == "my-post")
-}

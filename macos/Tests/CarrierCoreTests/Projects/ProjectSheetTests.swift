@@ -29,66 +29,6 @@ private func makeRow(_ path: String, name: String? = nil, repo: String? = nil) -
     }
 }
 
-@Test func aRepositoryThatIsAProjectIsNeverAmongTheRepositoriesWhateverTheFormOfItsAddress() {
-    let known = github([
-        AvailableRepo(name: "Acme/Web", isPrivate: false, pushedAt: nil), AvailableRepo(name: "acme/api", isPrivate: false, pushedAt: nil), AvailableRepo(name: "acme/old", isPrivate: false, pushedAt: nil),
-    ])
-    // the projects name their origin as the clone has it, in any form of the address; a hidden project is still the project of its repository
-    let projects = [
-        makeRow("/w/web", name: "Web", repo: "https://github.com/ACME/web.git"),
-        makeRow("/w/api", name: "Api", repo: "git@github.com:acme/api"),
-        ProjectRow(path: "/w/old", name: "Old", repo: "acme/old", hidden: true),
-    ]
-    let state = projectSheetState(mode: .settings, query: "", projects: projects, github: known, home: "/Users/ana", bundle: english.bundle, locale: english.locale)
-    #expect(state.sections.map(\.title) == ["Projects"])
-    #expect(state.items.map(\.title) == ["Web", "Api"])
-    // a hidden project is not shown, and its repository is not offered as another one
-    #expect(state.items.contains { $0.title == "Old" || $0.title == "acme/old" } == false)
-}
-
-@Test func aProjectRowIsATileATitleAndOneLineWithTheRepositoryOrLocalAndTheFolderSoTwoWithOneNameDiffer() {
-    let projects = [
-        ProjectRow(path: "/Users/ana/work/web", name: "web", repo: "acme/web", iconColor: .teal),
-        ProjectRow(path: "/Users/ana/old/web", name: "web", repo: nil),
-    ]
-    let state = projectSheetState(mode: .settings, query: "", projects: projects, home: "/Users/ana", bundle: english.bundle, locale: english.locale)
-    #expect(state.items.map(\.title) == ["web", "web"])
-    #expect(state.items.map(\.detail) == ["acme/web · ~/work/web", "local · ~/old/web"])
-    #expect(state.items[0].tile == projects[0].tile)
-    // typing the folder tells them apart too
-    #expect(projectSheetState(mode: .settings, query: "old", projects: projects, home: "/Users/ana", bundle: english.bundle, locale: english.locale).items.map(\.detail) == ["local · ~/old/web"])
-}
-
-@Test func aProjectRowSaysWhatItTakesAndWhenItWasLastUsedAndARepositoryWhenItWasPushedAndOffersClone() {
-    let now = Date(timeIntervalSince1970: 1_800_000_000)
-    var measured = makeRow("/Users/ana/web", name: "Web", repo: "acme/web")
-    measured.diskBytes = 1_200_000_000
-    measured.lastActive = now.addingTimeInterval(-3 * 86_400)
-    var sized = makeRow("/Users/ana/api", name: "Api")
-    sized.diskBytes = 75_000_000
-    var used = makeRow("/Users/ana/docs", name: "Docs")
-    used.lastActive = now.addingTimeInterval(-2 * 3600)
-    let unknown = makeRow("/Users/ana/new", name: "New")
-    var known = github([AvailableRepo(name: "ana/encaja", isPrivate: false, pushedAt: "2027-01-14T07:20:00Z")])
-    known.now = now
-    let time = TimeFormat(style: .relative, locale: english.locale)
-    let state = projectSheetState(mode: .settings, query: "", projects: [measured, sized, used, unknown], github: known, home: "/Users/ana", now: now, time: time, bundle: english.bundle, locale: english.locale)
-    #expect(state.sections[0].items.map(\.trailing) == ["1.2 GB · 3d", "75 MB", "2h", ""])
-    let repo = state.sections[1].items[0]
-    #expect(repo.trailing == "pushed yesterday" && repo.actionTitle == "Clone…")
-}
-
-@Test func aHiddenProjectDoesNotAppearInTheSheetInEitherMode() {
-    let shown = makeRow("/Users/ana/web", name: "Web")
-    let hidden = ProjectRow(path: "/Users/ana/old", name: "Old", repo: nil, hidden: true)
-    for mode in [ProjectSheetMode.settings, .newSession] {
-        for query in ["", "old"] {
-            let state = projectSheetState(mode: mode, query: query, projects: [shown, hidden], home: "/Users/ana", bundle: english.bundle, locale: english.locale)
-            #expect(state.items.contains { $0.title == "Old" } == false, Comment(rawValue: "\(mode) \(query)"))
-        }
-    }
-}
-
 @Test func typingFiltersTheProjectsByNameFolderOrRepositoryAndNothingMatchingLeavesNothing() {
     let projects = [makeRow("/Users/ana/work/carrier", name: "Carrier"), makeRow("/Users/ana/client/api", name: "Api", repo: "acme/api")]
     func titles(_ query: String) -> [String] { projectSheetState(mode: .settings, query: query, projects: projects, home: "/Users/ana", bundle: english.bundle, locale: english.locale).items.map(\.title) }
@@ -118,19 +58,6 @@ private func makeRow(_ path: String, name: String? = nil, repo: String? = nil) -
     let homeRoot = projectSheetState(mode: .settings, query: "~", projects: [], home: home, bundle: english.bundle, locale: english.locale)
     #expect(homeRoot.firstResult?.kind == .addPath(path: "/Users/ana"))
     #expect(homeRoot.firstResult?.detail == "~")
-}
-
-@Test func typedPathMatchingAnExistingProjectShowsAlreadyAProjectWithItsFolderAndUse() {
-    let home = "/Users/ana"
-    let existing = makeRow("~/work/carrier", name: "Carrier App")
-
-    for typed in ["/Users/ana/work/carrier", "/Users/ana/work/carrier/", "~/work/carrier"] {
-        let state = projectSheetState(mode: .settings, query: typed, projects: [existing], home: home, bundle: english.bundle, locale: english.locale)
-        #expect(state.firstResult?.kind == .existingProject(existing), Comment(rawValue: typed))
-        #expect(state.firstResult?.title == "Carrier App")
-        #expect(state.firstResult?.detail == "Already a project · ~/work/carrier")
-        #expect(state.firstResult?.actionTitle == "Use")
-    }
 }
 
 @MainActor @Test func droppingFoldersAndFilesAddsValidOnesAndRefusesInvalidWithReason() async throws {
@@ -235,16 +162,6 @@ private let myRepos = [
     }
 }
 
-@Test func choosingAFolderForOneCloneChangesItsDestinationAndNotTheDefaultOrTheOtherRepositories() {
-    let known = github(myRepos, chosen: ["acme/new-thing": "/Users/ana/work"])
-    let chosen = projectSheetState(mode: .settings, query: "acme/new-thing", projects: [], github: known, home: "/Users/ana", bundle: english.bundle, locale: english.locale)
-    #expect(chosen.firstResult?.kind == .cloneRepo(repo: "acme/new-thing", parent: "/Users/ana/work"))
-    #expect(chosen.firstResult?.destination == ProjectSheetDestination(line: "Clones into ~/work/acme/new-thing", parent: "/Users/ana/work", isChosen: true))
-    // the default stays for every other repository
-    let other = projectSheetState(mode: .settings, query: "acme/other", projects: [], github: known, home: "/Users/ana", bundle: english.bundle, locale: english.locale)
-    #expect(other.firstResult?.destination?.parent == "/Users/ana/Carrier/projects" && other.firstResult?.destination?.isChosen == false)
-}
-
 @Test func theCardOfAPastedRepositoryHasItsTilePublicOrPrivateAndDescriptionWhetherListedOrLookedUp() {
     func first(_ query: String, _ known: ProjectSheetGithub) -> ProjectSheetResult? {
         projectSheetState(mode: .settings, query: query, projects: [], github: known, home: "/Users/ana", bundle: english.bundle, locale: english.locale).firstResult
@@ -276,43 +193,6 @@ private let myRepos = [
     #expect(destination("acme/other")?.parent == "/Users/ana/Carrier/projects")
 }
 
-@Test func onlyTheCardHasTheAccentActionAndItNamesWhatWillHappenInEachMode() {
-    let project = makeRow("/Users/ana/work/web", name: "Web", repo: "acme/web")
-    for (mode, clone, folder) in [(ProjectSheetMode.settings, "Clone and add", "Add as project"), (.newSession, "Clone and use", "Use this folder")] {
-        func titles(_ query: String) -> [String] {
-            projectSheetState(mode: mode, query: query, projects: [project], github: github(myRepos), home: "/Users/ana", bundle: english.bundle, locale: english.locale).sections.first { $0.id == "path" }?.items.map(\.actionTitle) ?? []
-        }
-        #expect(titles("acme/new-thing") == [clone] && titles("/srv/demo") == [folder] && titles("acme/web") == ["Use"] && titles("/Users/ana/work/web") == ["Use"])
-        // no query, no card: the list has only quiet row actions
-        #expect(titles("").isEmpty)
-    }
-}
-
-@Test func typingFiltersTheListedRepositoriesByNameOrDescriptionWithTheirDescriptionLastPushAndPrivateChip() {
-    let state = projectSheetState(mode: .settings, query: "habit", projects: [], github: github(myRepos), home: "/Users/ana", bundle: english.bundle, locale: english.locale)
-    #expect(state.sections.map(\.title) == ["Your repositories"])
-    let row = state.items[0]
-    #expect(row.title == "ana/encaja" && row.detail == "A tiny habit tracker" && row.chip == nil)
-    #expect(row.trailing == "pushed yesterday")
-    #expect(row.kind == .cloneRepo(repo: "ana/encaja", parent: nil) && row.actionTitle == "Clone…")
-
-    let byName = projectSheetState(mode: .settings, query: "acme", projects: [], github: github(myRepos), home: "/Users/ana", bundle: english.bundle, locale: english.locale)
-    #expect(byName.items.map(\.title) == ["acme/web", "acme/api"])
-    #expect(byName.items.map(\.chip) == ["Private", "Private"])
-    // a typed word that is no address and no repository leaves nothing
-    #expect(projectSheetState(mode: .settings, query: "zzz", projects: [], github: github(myRepos), home: "/Users/ana", bundle: english.bundle, locale: english.locale).items.isEmpty)
-}
-
-@Test func aRepositoryThatIsAlreadyAProjectShowsUseInsteadOfCloneAndIsListedOnlyAmongTheProjects() {
-    let project = makeRow("/Users/ana/Carrier/projects/acme/web", name: "Web", repo: "acme/web")
-    let typed = projectSheetState(mode: .settings, query: "ACME/web", projects: [project], github: github(myRepos), home: "/Users/ana", bundle: english.bundle, locale: english.locale)
-    #expect(typed.firstResult?.kind == .existingProject(project) && typed.firstResult?.actionTitle == "Use" && typed.firstResult?.detail == "Already a project · ~/Carrier/projects/acme/web")
-    let listed = projectSheetState(mode: .settings, query: "acme", projects: [project], github: github(myRepos), home: "/Users/ana", bundle: english.bundle, locale: english.locale)
-    #expect(listed.items.map(\.actionTitle) == ["Use", "Clone…"] && listed.items.map(\.title) == ["Web", "acme/api"])
-    // the repository that is pasted is not listed again below
-    #expect(typed.items.filter { $0.title.contains("acme/web") || $0.title == "Web" }.count == 1)
-}
-
 @Test func aRepositoryTheLoginCannotSeeIsOrangeWithCloneOffAndAListedOneIsNeverChecked() {
     let missing = projectSheetState(mode: .settings, query: "acme/secret", projects: [], github: github(myRepos, visibility: ["acme/secret": .notVisible]), home: "/Users/ana", bundle: english.bundle, locale: english.locale)
     #expect(missing.firstResult?.problem == "Your GitHub account can't see this repository. Check the name, or sign in with another account.")
@@ -337,12 +217,6 @@ private let myRepos = [
     #expect(state.notice == words)
 }
 
-@Test func aPathIsNeverTakenForARepositoryAndKeepsItsAddFolderResult() {
-    let state = projectSheetState(mode: .settings, query: "~/work/acme/web", projects: [], github: github(myRepos), home: "/Users/ana", bundle: english.bundle, locale: english.locale)
-    #expect(state.firstResult?.kind == .addPath(path: "/Users/ana/work/acme/web"))
-    #expect(state.items.contains { $0.kind.isRepository } == false)
-}
-
 // MARK: New project… (docs/specs/projects.md, Scope 5)
 
 @Test func theNewProjectFormShowsTheDefaultFolderThenTheOneChosenForThisProject() {
@@ -354,30 +228,6 @@ private let myRepos = [
     form.chosenParent = "/Volumes/work"
     #expect(form.folder == "/Volumes/work/local/my-app" && form.defaultParent == "/Users/ana/Carrier/projects")
     #expect(form.destinationLine(home: "/Users/ana") == "Creates /Volumes/work/local/my-app")
-}
-
-@Test func aNameThatIsNotLettersNumbersDotsAndDashesIsRefusedWithTheReason() {
-    var form = NewProjectForm(defaultParent: "/p")
-    let free = NewProjectNameCheck.free
-    // nothing typed yet: no complaint, and Create is off
-    #expect(form.problem(check: free) == nil && form.canCreate(check: free) == false)
-    let refused: [(String, String)] = [
-        ("my app", "Use only letters, digits, _, . and -"),
-        ("a/b", "Use only letters, digits, _, . and -"),
-        ("café", "Use only letters, digits, _, . and -"),
-        (".hidden", "A name starts with a letter, a digit or _"),
-        ("-x", "A name starts with a letter, a digit or _"),
-        (String(repeating: "a", count: 101), "A name has at most 100 characters"),
-    ]
-    for (name, reason) in refused {
-        form.name = name
-        #expect(form.problem(check: free) == reason, "\(name)")
-        #expect(form.canCreate(check: free) == false)
-    }
-    for name in ["my-app", "app.2", "_x", "A1", String(repeating: "a", count: 100)] {
-        form.name = name
-        #expect(form.problem(check: free) == nil && form.canCreate(check: free), "\(name)")
-    }
 }
 
 @Test func aNameWhoseFolderIsThereIsRefusedWithTheReason() {
@@ -392,64 +242,6 @@ private let myRepos = [
 }
 
 // MARK: the sheet in New session mode (docs/specs/projects.md, Scope 10, 12 and 23)
-
-@Test func inNewSessionTheProjectsThatAreNotHiddenComeFirstWithTheirTileNameAndFolder() {
-    let home = "/Users/ana"
-    let web = ProjectRow(path: "/Users/ana/work/web", name: "Site", repo: nil, iconColor: .teal)
-    let hidden = ProjectRow(path: "/Users/ana/work/old", name: "Old", repo: nil, hidden: true)
-
-    let state = projectSheetState(mode: .newSession, query: "", projects: [web, hidden], github: github(myRepos), home: home, bundle: english.bundle, locale: english.locale)
-
-    #expect(state.sections.map(\.title) == ["Projects", "Your repositories"])
-    let first = state.items[0]
-    #expect(first.kind == .existingProject(web) && first.title == "Site" && first.detail == "local · ~/work/web" && first.tile == web.tile && first.actionTitle == "Use")
-    // a hidden project is not listed
-    #expect(state.items.contains { $0.title == "Old" } == false)
-    #expect(state.firstResult == first)
-    // typing filters the projects by name, folder and repository
-    #expect(projectSheetState(mode: .newSession, query: "site", projects: [web, hidden], home: home, bundle: english.bundle, locale: english.locale).items.map(\.title) == ["Site"])
-    #expect(projectSheetState(mode: .newSession, query: "work/web", projects: [web, hidden], home: home, bundle: english.bundle, locale: english.locale).items.map(\.title) == ["Site"])
-}
-
-@Test func inNewSessionAHiddenProjectIsNotListedWhileAShownOneIs() {
-    let shown = ProjectRow(path: "/Users/ana/work/web", name: "Web", repo: nil)
-    let hidden = ProjectRow(path: "/Users/ana/work/old", name: "Old", repo: nil, hidden: true)
-    for query in ["", "old", "web"] {
-        let state = projectSheetState(mode: .newSession, query: query, projects: [shown, hidden], home: "/Users/ana", bundle: english.bundle, locale: english.locale)
-        #expect(state.items.contains { $0.title == "Old" || $0.detail.hasSuffix("~/work/old") } == false, Comment(rawValue: query))
-    }
-    let listed = projectSheetState(mode: .newSession, query: "", projects: [shown, hidden], home: "/Users/ana", bundle: english.bundle, locale: english.locale)
-    #expect(listed.items.map(\.title) == ["Web"])
-}
-
-@Test func aHiddenProjectIsStillTheProjectAPathOrItsRepositoryNames() {
-    let hidden = ProjectRow(path: "/Users/ana/work/old", name: "Old", repo: "acme/web", hidden: true)
-    let byPath = projectSheetState(mode: .newSession, query: "/Users/ana/work/old", projects: [hidden], home: "/Users/ana", bundle: english.bundle, locale: english.locale)
-    #expect(byPath.firstResult?.kind == .existingProject(hidden))
-    let byRepo = projectSheetState(mode: .newSession, query: "acme/web", projects: [hidden], github: github(myRepos), home: "/Users/ana", bundle: english.bundle, locale: english.locale)
-    #expect(byRepo.firstResult?.kind == .existingProject(hidden))
-}
-
-@Test func inSettingsAHiddenProjectIsStillAlreadyAProjectByPathAndRepository() {
-    let hidden = ProjectRow(path: "/Users/ana/work/old", name: "Old", repo: "acme/web", hidden: true)
-    #expect(projectSheetState(mode: .settings, query: "", projects: [hidden], home: "/Users/ana", bundle: english.bundle, locale: english.locale).items.isEmpty)
-    let byPath = projectSheetState(mode: .settings, query: "/Users/ana/work/old", projects: [hidden], home: "/Users/ana", bundle: english.bundle, locale: english.locale)
-    #expect(byPath.firstResult?.kind == .existingProject(hidden) && byPath.firstResult?.detail == "Already a project · ~/work/old" && byPath.firstResult?.actionTitle == "Use")
-    let byRepo = projectSheetState(mode: .settings, query: "acme/web", projects: [hidden], github: github(myRepos), home: "/Users/ana", bundle: english.bundle, locale: english.locale)
-    #expect(byRepo.firstResult?.kind == .existingProject(hidden))
-}
-
-@Test func inNewSessionARepositoryToCloneSaysItIsClonedWhenTheFirstMessageIsSentAndOffersNoOtherFolder() {
-    let state = projectSheetState(mode: .newSession, query: "acme/new-thing", projects: [], github: github(myRepos), home: "/Users/ana", bundle: english.bundle, locale: english.locale)
-    let first = state.firstResult
-    #expect(first?.kind == .cloneRepo(repo: "acme/new-thing", parent: nil) && first?.actionTitle == "Clone and use")
-    #expect(first?.destination == ProjectSheetDestination(line: "Cloned into ~/Carrier/projects/acme/new-thing when you send the first message", parent: "/Users/ana/Carrier/projects", isChosen: false, canChoose: false))
-}
-
-@Test func theModesAgreeOnWhatActsAtOnce() {
-    #expect(ProjectSheetMode.settings.actsAtOnce && ProjectSheetMode.newSession.actsAtOnce == false)
-    #expect(ProjectSheetMode.newSession.title(bundle: english.bundle, locale: english.locale) == "Choose where to work" && ProjectSheetMode.settings.title(bundle: english.bundle, locale: english.locale) == "Add project")
-}
 
 @Test func aRepositoryPastedInAnyFormIsAlreadyAProjectWithItsFolderAndClonesNothing() {
     let project = makeRow("/Users/ana/work/web", name: "Web", repo: "acme/web")

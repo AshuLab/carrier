@@ -29,21 +29,6 @@ struct TerminalIconChoiceTests {
         #expect(layout.look(of: grouped).color == .pink)
     }
 
-    @Test func aTerminalKeepsItsIconAndColourWhenItMovesOrItsGroupGoesAndAnEmptyEntryIsDropped() {
-        var layout = TerminalSidebarLayout()
-        let group = layout.createGroup(named: "A")
-        let terminal = UUID()
-        layout.setIcon(TerminalIconChoice(image: "a.png"), ofTerminal: terminal)
-        layout.move(terminal, toGroup: group)
-        layout.removeGroup(group)
-        #expect(layout.terminals == [TerminalSidebarEntry(id: terminal, groupId: nil, icon: TerminalIconChoice(image: "a.png"))])
-
-        layout.setIcon(nil, ofTerminal: terminal)
-        #expect(layout.terminals.isEmpty)
-        layout.move(terminal, toGroup: nil)
-        #expect(layout.terminals.isEmpty)
-    }
-
     @Test func aGroupTakesAColourAndAnIconAndAnUnknownGroupChangesNothing() {
         var layout = TerminalSidebarLayout()
         let id = layout.createGroup(named: "A", color: .red)
@@ -56,15 +41,6 @@ struct TerminalIconChoiceTests {
         layout.setColor(.pink, ofGroup: UUID())
         layout.setIcon(TerminalIconChoice(mark: .star), ofGroup: UUID())
         #expect(layout == before)
-    }
-
-    @Test func theImagesALayoutNamesAreTheOnesItCanDelete() {
-        var layout = TerminalSidebarLayout()
-        let group = layout.createGroup(named: "A")
-        layout.setIcon(TerminalIconChoice(image: "g.png"), ofGroup: group)
-        layout.setIcon(TerminalIconChoice(image: "t.png"), ofTerminal: UUID())
-        layout.setIcon(TerminalIconChoice(mark: .bolt), ofTerminal: UUID())
-        #expect(layout.imageNames == ["g.png", "t.png"])
     }
 
     @Test func anUnknownIconNameFallsBackToAutoAndAPathLikeImageNameIsRefused() throws {

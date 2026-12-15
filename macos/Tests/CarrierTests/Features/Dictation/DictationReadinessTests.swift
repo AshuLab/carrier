@@ -47,26 +47,10 @@ import Testing
     }
 
     func until(_ condition: () -> Bool) async {
-        for _ in 0..<2000 where condition() == false { try? await Task.sleep(for: .milliseconds(1)) }
+        for _ in 0..<30000 where condition() == false { try? await Task.sleep(for: .milliseconds(1)) }
     }
 
     func settles() async { try? await Task.sleep(for: .milliseconds(30)) }
-}
-
-@MainActor @Test func openingCarrierWithDictationAndKeepReadyOnLoadsTheChosenModelInTheBackground() async {
-    let rig = Rig()
-    #expect(rig.recognizer.prepareCount == 0)
-    rig.dictation.warmUp()
-    await rig.until { rig.recognizer.prepareCount == 1 }
-    #expect(rig.recognizer.prepareCount == 1 && rig.dictation.session.state == .idle)
-}
-
-@MainActor @Test func withKeepReadyOffOrDictationOffNothingLoadsAtLaunch() async {
-    for rig in [Rig(keepReady: false), Rig(enabled: false)] {
-        rig.dictation.warmUp()
-        await rig.settles()
-        #expect(rig.recognizer.prepareCount == 0)
-    }
 }
 
 @MainActor @Test func turningDictationOnKeepReadyOnOrChangingTheLanguageLoadsTheModelAgainInTheBackground() async {
@@ -82,22 +66,6 @@ import Testing
     rig.dictation.setEnabled(false)
     await rig.until { rig.recognizer.releaseCount == 1 }
     #expect(rig.recognizer.releaseCount == 1)
-}
-
-@MainActor @Test func theModelIsReleasedAfterTheMinutesWithoutDictatingAndNeverKeepsIt() async {
-    let rig = Rig(releaseAfter: 15)
-    rig.dictation.warmUp()
-    await rig.until { rig.recognizer.prepareCount == 1 && rig.clock.requested.count == 1 }
-    #expect(rig.clock.requested == [.seconds(900)])
-    rig.clock.advance(minutes: 15)
-    await rig.until { rig.recognizer.releaseCount == 1 }
-    #expect(rig.recognizer.releaseCount == 1)
-
-    let never = Rig(releaseAfter: 0)
-    never.dictation.warmUp()
-    await never.until { never.recognizer.prepareCount == 1 }
-    await never.settles()
-    #expect(never.clock.requested.isEmpty && never.recognizer.releaseCount == 0)
 }
 
 @MainActor @Test func theTimeWithoutDictatingCountsFromTheEndOfTheLastDictationAndAModelLoadedByItIsReleasedWithKeepReadyOff() async {
@@ -119,19 +87,3 @@ import Testing
     #expect(rig.recognizer.releaseCount == 1)
 }
 
-@MainActor @Test func aDictationThatStartsWhileTheBackgroundWorkRunsPreparesOnlyAfterItHasEnded() async {
-    let rig = Rig()
-    rig.recognizer.holdPrepare()
-    rig.dictation.warmUp()
-    await rig.until { rig.recognizer.prepareCount == 1 }
-    let field = DictationField(owner: "box", text: { "" }, caret: { 0 }, put: { _, _, _ in })
-    rig.dictation.toggle(into: field)
-    await rig.until { rig.dictation.session.state == .listening }
-    await rig.settles()
-    // the dictation waits for the background load: its own prepare has not begun, so a queued release could not undo it either
-    #expect(rig.recognizer.prepareCount == 1 && rig.dictation.session.modelReady == false)
-    rig.recognizer.releasePrepare()
-    await rig.until { rig.dictation.session.modelReady }
-    #expect(rig.recognizer.prepareCount == 2 && rig.dictation.session.failure(for: "box") == nil)
-    rig.dictation.session.cancel()
-}

@@ -108,12 +108,6 @@ private func launcher(_ runner: FakeRunner, command: ProcessCommand? = launched)
     #expect(saved.saved == ["archiveAfterDays": 7, "deleteAfterDays": "never", "worktreeStart": "local"])
 }
 
-@Test func withNoHostRunningCarrierConfigGetsTheRequestToo() async throws {
-    let runner = FakeRunner(.success(ProcessResult(output: "{\"ok\":true,\"data\":{\"saved\":{\"worktreeStart\":\"local\"}}}\n", status: 0)))
-    let saved = try await SessionsClient(socketPath: { "/tmp/cc-none-\(UUID().uuidString.prefix(8)).sock" }, configLauncher: launcher(runner)).editSessionsSettings(.worktreeStart(.local))
-    #expect(saved.saved == ["worktreeStart": "local"] && runner.ran.count == 1)
-}
-
 @Test func aRefusalOfCarrierConfigIsTheSameRefusalAndExitTwoOrAnythingElseIsNotRun() async throws {
     let refusal = "{\"ok\":false,\"error\":\"deleteAfterDays: must be greater than archiveAfterDays\",\"code\":\"config.problem\",\"params\":{\"path\":\"deleteAfterDays\",\"problem\":\"custom\"}}\n"
     func host(_ result: Result<ProcessResult, Error>, command: ProcessCommand? = launched) -> SessionsClient {

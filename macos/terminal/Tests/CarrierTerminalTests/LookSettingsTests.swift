@@ -466,16 +466,16 @@ struct LookSettingsTests {
     @MainActor
     @Test func aRunningBlockShowsAfterItsDelay() async throws {
         var configuration = TerminalConfiguration()
+        configuration.blocks.runningRevealDelay = 2
+        let slow = try TerminalSession(configuration: configuration)
+        slow.engine.feed(a + b + "sleep 5\r\n" + c("sleep"))
         configuration.blocks.runningRevealDelay = 0
         let eager = try TerminalSession(configuration: configuration)
         eager.engine.feed(a + b + "sleep 5\r\n" + c("sleep"))
-        try await Task.sleep(for: .milliseconds(150))
+        // the bound only says how long a failure waits
+        for _ in 0..<6000 where eager.showsRunning == false { try await Task.sleep(for: .milliseconds(10)) }
         #expect(eager.showsRunning, "no delay: it shows at once")
-        configuration.blocks.runningRevealDelay = 1.5
-        let slow = try TerminalSession(configuration: configuration)
-        slow.engine.feed(a + b + "sleep 5\r\n" + c("sleep"))
-        try await Task.sleep(for: .milliseconds(500))
-        #expect(slow.showsRunning == false, "still inside its delay, where the default 0.25 would have shown it")
+        #expect(slow.showsRunning == false, "fed first, and still inside its two seconds when the eager one showed")
     }
 
     @MainActor

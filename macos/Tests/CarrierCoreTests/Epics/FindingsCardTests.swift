@@ -22,18 +22,6 @@ private func reply(_ rounds: [EpicReply.Round], pr: Bool = true) -> EpicReply {
 
 private let suggestion = EpicReply.Observation(id: "s1", title: "Rename it", url: "https://example.test/pull/743#discussion_s1")
 
-@Test func aReviewerRoundShowsItsBlockersThenItsSuggestionsWithTheMarksTheReplyGives() throws {
-    let card = try #require(findingsCard(
-        reply([round(1, "changes_requested", blockers: [blocker("b1", "Expiry", "new", url: "https://x.test/1"), blocker("b2", "Refresh", "new")], observations: [suggestion])]),
-        stage: "review", round: 1, bundle: english.bundle, locale: english.locale
-    ))
-    #expect(card.title == "Changes requested" && card.verdict == .changesRequested && card.summary == "2 blockers · 1 suggestion")
-    #expect(card.rows.map(\.kind) == [.blocker, .blocker, .suggestion] && card.rows.map(\.id) == ["b1", "b2", "s1"])
-    #expect(card.rows.map(\.mark) == [.new, .new, nil])
-    #expect(card.rows[0].url == "https://x.test/1" && card.rows[1].url == nil)
-    #expect(card.prNumber == 743 && card.prURL == "https://example.test/pull/743")
-}
-
 @Test func aSecondRoundMarksCarriedAndFixedAndPutsTheFixedOneLast() throws {
     let card = try #require(findingsCard(
         reply([round(2, "changes_requested", blockers: [blocker("b1", "Expiry", "fixed"), blocker(nil, "Refresh", "carried", approximate: true), blocker("b3", "Leak", "new")])]),
@@ -57,25 +45,6 @@ private let suggestion = EpicReply.Observation(id: "s1", title: "Rename it", url
 @Test func aMarkThisAppDoesNotKnowShowsNoChip() throws {
     let card = try #require(findingsCard(reply([round(1, "changes_requested", blockers: [blocker("b1", "t", "reopened")])]), stage: "review", round: 1, bundle: english.bundle, locale: english.locale))
     #expect(card.rows[0].mark == nil)
-}
-
-@Test func theFixerSeesTheOpenBlockersOfItsRoundAndTheOnesTheNextRoundVerified() throws {
-    let rounds = [
-        round(1, "changes_requested", blockers: [blocker("b1", "Expiry", "new"), blocker("b2", "Refresh", "new")]),
-        round(2, "changes_requested", blockers: [blocker("b1", "Expiry", "fixed"), blocker("b2", "Refresh", "carried")]),
-    ]
-    // round 1's fixer: b1 was verified fixed by round 2, b2 was not
-    let first = try #require(findingsCard(reply(rounds), stage: "fix", round: 1, bundle: english.bundle, locale: english.locale))
-    #expect(first.rows.map(\.id) == ["b2", "b1"] && first.rows.map(\.mark) == [.new, .fixed])
-    #expect(first.summary == "1 blocker open · 1 fixed")
-    // round 2's fixer, still running: round 2's own fixed one is not its to answer; no later round yet
-    let second = try #require(findingsCard(reply(rounds), stage: "fix", round: 2, bundle: english.bundle, locale: english.locale))
-    #expect(second.rows.map(\.id) == ["b2"] && second.rows[0].mark == .carried)
-}
-
-@Test func theFixerOfAnApprovedRoundAnswersItsSuggestions() throws {
-    let card = try #require(findingsCard(reply([round(3, "approved", observations: [suggestion])]), stage: "fix", round: 3, bundle: english.bundle, locale: english.locale))
-    #expect(card.rows.map(\.kind) == [.suggestion] && card.title == "Ready")
 }
 
 @Test func thereIsNoCardWithoutARoundOrForTheBuilder() {

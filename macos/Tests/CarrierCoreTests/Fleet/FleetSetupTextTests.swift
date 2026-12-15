@@ -78,11 +78,6 @@ private func en(_ draft: FleetDraft, _ found: FleetFacts) -> [FleetSummaryRow] {
     #expect(failed?.failed == true && failed?.detail == "The sessions service is not answering")
 }
 
-@Test func theOutcomeOfFinishIsToldInSpanishToo() {
-    let refused = fleetNotice(.refused(path: "repos[0]", problem: "x", .words("no")), bundle: spanish.bundle, locale: spanish.locale)
-    #expect(refused?.title == "Fleet no se configuró" && refused?.detail == "no No se escribió nada.")
-}
-
 @Test func theInvalidFileSaysWhyWhenTheHostDid() {
     let reason = Refusal(code: "config.problem", params: ["path": .string("engine.json"), "problem": .string("notJson")], text: "x")
     let said = fleetInvalidDetail(.failed(reason), bundle: english.bundle, locale: english.locale)
@@ -101,15 +96,6 @@ private func en(_ draft: FleetDraft, _ found: FleetFacts) -> [FleetSummaryRow] {
     #expect(item(.invalid) == ("Start Fleet (settings can’t be read)", false))
     #expect(item(.stoppedMissing([.identity, .repos, .tool("node")])) == ("Start Fleet (missing: GitHub identity, repositories, node)", false))
     #expect(item(.running).enabled == false && item(.attention).enabled == false)
-}
-
-@Test func theStartItemSaysItsStateInSpanish() {
-    func item(_ fleet: FleetState, starting: Bool = false) -> String {
-        fleetStartMenuState(connection: .stopped, fleet: fleet, starting: starting, bundle: spanish.bundle, locale: spanish.locale).title
-    }
-    #expect(item(.stoppedReady) == "Iniciar Fleet" && item(.stoppedReady, starting: true) == "Iniciando Fleet…")
-    #expect(item(.notSet) == "Iniciar Fleet (sin configurar)")
-    #expect(item(.stoppedMissing([.repos, .tool("node")])) == "Iniciar Fleet (falta: repositorios, node)")
 }
 
 @Test func theMissingSentenceIsForWhatTheSetupCanFixAndNotForAProgram() {

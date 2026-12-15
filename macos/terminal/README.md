@@ -22,7 +22,7 @@ Needs macOS 26 and Xcode's Swift toolchain (Swift 6.2, the app's).
 
 ```sh
 ./fetch-vt.sh                                   # libghostty-vt 1.0.2, sha256 checked, into Vendor/ (once)
-swift test                                      # 288 tests: the engine fed bytes, and real zsh, bash and fish sessions
+swift test --no-parallel                        # 290 tests: the engine fed bytes, and real zsh, bash and fish sessions
 swift run -c release TerminalLab                # the lab window: panes, a sidebar, every setting live
 swift run -c release TerminalLab --selftest     # a real zsh with no window, 48 checks; writes .run/selftest.png
 LAB_SHELL=/bin/bash swift run -c release TerminalLab --selftest   # the same checks in bash (or fish)

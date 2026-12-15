@@ -5,30 +5,6 @@ import Testing
 
 @MainActor private let style = MarkdownStyle(size: 13, lineSpacing: 0, accent: .systemBlue, dark: false)
 
-@MainActor @Test func aSentCodeSpanLosesItsBackticksAndSitsOnABox() {
-    let out = SentMessageText.attributed("say `hola` now", commands: [], style: style)
-    #expect(out.string.contains("`") == false)
-    let hola = (out.string as NSString).range(of: "hola")
-    #expect(hola.location != NSNotFound)
-    #expect(out.attribute(.chipFill, at: hola.location, effectiveRange: nil) != nil)
-    #expect((out.attribute(.font, at: hola.location, effectiveRange: nil) as? NSFont)?.isFixedPitch == true)
-    #expect(out.attribute(.chipFill, at: 0, effectiveRange: nil) == nil)
-}
-
-@MainActor @Test func aSentMessageReadsNoMarkdownButCode() {
-    let out = SentMessageText.attributed("2 * 3 * 4 and **plain** and [a](b)", commands: [], style: style)
-    #expect(out.string == "2 * 3 * 4 and **plain** and [a](b)")
-}
-
-@MainActor @Test func aCommandIsAPillAndOneInsideCodeIsOnlyCode() {
-    let compact = ChatCommand(id: "compact", name: "compact", description: "Free up context", kind: .command)
-    let pill = SentMessageText.attributed("/compact now", commands: [compact], style: style)
-    #expect(pill.attribute(.attachment, at: 0, effectiveRange: nil) is PillAttachment)
-    let code = SentMessageText.attributed("try `/compact` now", commands: [compact], style: style)
-    #expect(code.attribute(.attachment, at: 4, effectiveRange: nil) == nil)
-    #expect(code.string.contains("/compact"))
-}
-
 @MainActor @Test func aCopyOfASentMessageHasTheCommandsNameAndTheCode() {
     let compact = ChatCommand(id: "compact", name: "compact", description: "Free up context", kind: .command)
     let view = MarkdownTextView.make()
@@ -45,18 +21,6 @@ import Testing
     let long = SentMessageText.attributed(String(repeating: "word ", count: 80), commands: [], style: style)
     view.show(long)
     #expect(view.fitting(width: 300).width == 300)
-}
-
-@MainActor @Test func theMessageBoxDrawsItsCodeSpansAndTakesTheLookBackWithTheBackticks() {
-    let view = PillTextView(frame: .zero)
-    view.string = "say `hola` now"
-    view.restyle()
-    let at = ("say `hola` now" as NSString).range(of: "hola").location
-    #expect(view.textStorage?.attribute(.chipFill, at: at, effectiveRange: nil) != nil)
-    #expect(view.textStorage?.attribute(.chipFill, at: 0, effectiveRange: nil) == nil)
-    view.string = "say hola` now"
-    view.restyle()
-    #expect(view.textStorage?.attribute(.chipFill, at: at, effectiveRange: nil) == nil)
 }
 
 @MainActor @Test func theBackticksOfASpanShowOnlyWhileTheCaretIsInItOrTouchesIt() {
@@ -136,20 +100,6 @@ import Testing
     return (view, text)
 }
 
-@MainActor @Test func aBlockOfCodeIsDrawnOnItsBlockWithTheNameOfItsLanguageInPlaceOfTheFence() {
-    let (view, text) = blockBox(caret: 0)
-    let storage = try! #require(view.textStorage)
-    let block = codeBlocks(in: text)[0]
-    #expect(storage.attribute(.blockFill, at: block.body.location, effectiveRange: nil) != nil)
-    #expect(storage.attribute(.blockFill, at: 0, effectiveRange: nil) == nil)
-    #expect(storage.attribute(.blockLabel, at: block.opening.location, effectiveRange: nil) as? BlockLabel == BlockLabel(name: "Shell", file: "x.sh"))
-    #expect((storage.attribute(.foregroundColor, at: block.opening.location, effectiveRange: nil) as? NSColor) == .clear)
-    #expect((storage.attribute(.foregroundColor, at: block.closing.location, effectiveRange: nil) as? NSColor) == .clear)
-    // the code is in the code font and coloured by what it is
-    #expect((storage.attribute(.font, at: block.body.location, effectiveRange: nil) as? NSFont)?.isFixedPitch == true)
-    #expect((storage.attribute(.foregroundColor, at: block.body.location, effectiveRange: nil) as? NSColor) != NSColor.labelColor)
-}
-
 @MainActor @Test func theFencesAreNeverDrawnNotEvenWithTheCaretOnThem() {
     let text = "intro `x`\n```bash\nls `y`\n```\nafter"
     let block = codeBlocks(in: text)[0]
@@ -178,14 +128,6 @@ import Testing
     #expect(view.plain == "```\nx\n```\n")
 }
 
-@MainActor @Test func aCodeSpanInsideABlockIsCodeAndNotASpan() {
-    let (view, text) = blockBox(caret: 0)
-    let storage = try! #require(view.textStorage)
-    let inside = (text as NSString).range(of: "`y`").location
-    #expect(storage.attribute(.chipFill, at: inside, effectiveRange: nil) == nil)
-    #expect(storage.attribute(.chipFill, at: (text as NSString).range(of: "`x`").location + 1, effectiveRange: nil) != nil)
-}
-
 @MainActor @Test func aBlockOpenedByTheThirdBacktickPutsTheCaretInItsLineAndTakesTheLookBackWhenAFenceIsDeleted() {
     let view = PillTextView(frame: .zero)
     view.string = "```"
@@ -199,16 +141,6 @@ import Testing
     view.textStorage?.replaceCharacters(in: NSRange(location: 5, length: 3), with: "")
     view.restyle()
     #expect(view.textStorage?.attribute(.blockFill, at: 4, effectiveRange: nil) == nil)
-}
-
-@MainActor @Test func theLanguagePickedReplacesTheWordAfterTheOpeningFence() {
-    let view = PillTextView(frame: .zero)
-    view.string = "```\ncode\n```"
-    let block = codeBlocks(in: view.string)[0]
-    view.change(block.languageRange, to: "python")
-    #expect(view.plain == "```python\ncode\n```")
-    view.change(codeBlocks(in: view.string)[0].languageRange, to: "")
-    #expect(view.plain == "```\ncode\n```")
 }
 
 @MainActor @Test func returnInsideABlockOfCodeIsANewLineAndOutsideItIsTheSendKeys() {

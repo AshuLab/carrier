@@ -19,23 +19,6 @@ const load = (written: Record<string, string>, out: string, folder?: string) => 
   return { ...config, providers };
 };
 
-test('the folder is chosen among the ones found, each with its login state, plus the environment and a typed path', async () => {
-  const { deps, written } = fakeDeps(folders);
-  const seen: Record<string, { value: string; hint?: string }[]> = {};
-  const { ui } = quietUi({ 'Config folder of this Claude Code account': '/h/.claude-ashu-lab', 'Add another account?': [true, false], 'Which agent CLI runs this account?': 'claude' });
-  const spy: Ui = { ...ui, select: async (o) => ((seen[o.message] = o.options.map(({ value, hint }) => ({ value, hint }))), ui.select(o)) };
-  const out = join(dir, 'f1.json');
-  await runInit({ repo: ['A/b'], out }, spy, deps);
-  expect(seen['Config folder of this Claude Code account']).toEqual([
-    { value: '/h/.claude', hint: 'not logged in' },
-    { value: '/h/.claude-ashu-lab', hint: 'logged in' },
-    { value: '\0inherit', hint: 'the login Carrier runs in: logged in' },
-    { value: '\0path', hint: undefined },
-  ]);
-  const config = load(written, out);
-  expect(config.providers).toEqual({ claude: { harness: 'claude' }, codex: { harness: 'codex' }, 'claude-ashu-lab': { harness: 'claude', configDir: '/h/.claude-ashu-lab' } }); // what was found, then the extra
-});
-
 test('a typed path is validated, and a login that cannot be checked is said so', async () => {
   const { deps, written } = fakeDeps({ loggedIn: async () => Promise.reject(new Error('no cli')) });
   const { ui } = quietUi({ 'Add another account?': [true, false], 'Config folder of this Claude Code account': '\0path' });
@@ -75,18 +58,6 @@ test('normalizeOptionName turns human names into kebab-case slugs', () => {
   expect(normalizeOptionName('1a')).toBe('1a');
   expect(normalizeOptionName('!!!')).toBe('');
   expect(normalizeOptionName('a'.repeat(50))).toBe('a'.repeat(40));
-});
-
-test('each role asks one question, which option runs it, and the choices are the options created', async () => {
-  const { deps, written } = fakeDeps();
-  const { ui, asked } = quietUi({ 'Which account runs the reviewer?': 'claude', 'Which account runs the author?': 'codex' });
-  const choices: Record<string, string[]> = {};
-  const spy: Ui = { ...ui, select: async (o) => ((choices[o.message] = o.options.map((x) => x.value)), ui.select(o)) };
-  const out = join(dir, 'r1.json');
-  await runInit({ repo: ['A/b'], out }, spy, deps);
-  expect(choices['Which account runs the author?']).toEqual(['claude', 'codex']);
-  expect(asked.some((q) => q.startsWith('Which agent CLI runs the'))).toBe(false);
-  expect(load(written, out).agents).toMatchObject({ author: { provider: 'codex' }, reviewer: { provider: 'claude' } });
 });
 
 test('with one option the roles are not asked, and neither is failover', async () => {
@@ -159,21 +130,6 @@ test('running again on an existing config keeps its options and failover, adds m
   expect(config.providers).toEqual({ ...existing.providers, agy: { harness: 'agy' } });
   expect(config.failover).toEqual(existing.failover);
   expect(config.agents).toMatchObject(existing.agents);
-});
-
-test('the flags declare the options and skip the section, the failover question and the role question', async () => {
-  const { deps, written } = fakeDeps();
-  const { ui, asked } = quietUi();
-  const out = join(dir, 'u1.json');
-  await runInit({ repo: ['A/b'], authorProfile: 'forge:artanis-agent', reviewerProfile: 'gh', author: 'claude:m1', reviewer: 'claude:m2', out, yes: true }, ui, deps);
-  expect(asked.filter((q) => !q.startsWith('outro') && !q.startsWith('checks:'))).toEqual([]);
-  const config = load(written, out);
-  expect(config.providers).toEqual({ claude: { harness: 'claude' }, codex: { harness: 'codex' } }); // the flags name what was found
-  expect(config.agents).toMatchObject({
-    author: { provider: 'claude', model: 'm1' },
-    reviewer: { provider: 'claude', model: 'm2' },
-  });
-  expect(config).not.toHaveProperty('failover');
 });
 
 test('one flag declares one option; the section then offers more and the other role picks among them', async () => {

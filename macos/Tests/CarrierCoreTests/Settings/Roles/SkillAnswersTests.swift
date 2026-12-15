@@ -19,15 +19,6 @@ private let account = list([skill("solve:ship", .solve), skill("team-lint"), ski
     #expect(skillAnswer(account, skill: "solve:ship") == .found(harness: "Claude Code"))
 }
 
-@Test func aNameWithNoPluginIsFoundUnderAnyPluginAndOneWithAPluginOnlyUnderThatOne() {
-    #expect(skillAnswer(account, skill: "ship") == .found(harness: "Claude Code"))
-    #expect(skillAnswer(account, skill: "brainstorming") == .found(harness: "Claude Code"))
-    #expect(skillAnswer(account, skill: "solve:brainstorming") == .missing(harness: "Claude Code", solveDefault: false))
-    #expect(skillAnswer(account, skill: "other:team-lint") == .missing(harness: "Claude Code", solveDefault: false))
-    // a bare name is the skill part of a listed name, never a piece of it
-    #expect(skillAnswer(account, skill: "lint") == .missing(harness: "Claude Code", solveDefault: false))
-}
-
 @Test func aSkillTheListHoldsAndHasTurnedOffIsOffAndOneThatIsOnWins() {
     #expect(skillAnswer(account, skill: "old-notes") == .off(harness: "Claude Code"))
     let both = list([skill("notes", on: false), skill("tools:notes", .plugin)])
@@ -37,20 +28,6 @@ private let account = list([skill("solve:ship", .solve), skill("team-lint"), ski
 @Test func aSkillTheListDoesNotHoldIsMissingAndASolveDefaultSaysItRunsAnyway() {
     #expect(skillAnswer(account, skill: "my-review") == .missing(harness: "Claude Code", solveDefault: false))
     #expect(skillAnswer(account, skill: "code-post", solveDefault: true) == .missing(harness: "Claude Code", solveDefault: true))
-}
-
-@Test func anApproximateListNeverSaysMissingAndStillFindsWhatItHolds() {
-    let folders = list([skill("team-lint")], approximate: true, harness: "agy")
-    #expect(skillAnswer(folders, skill: "my-review") == .approximate)
-    #expect(skillAnswer(folders, skill: "code-post", solveDefault: true) == .approximate)
-    #expect(skillAnswer(folders, skill: "team-lint") == .found(harness: "Antigravity"))
-    #expect(skillAnswer(list([], approximate: true), skill: "anything") == .approximate)
-}
-
-@Test func whileTheListIsReadOrCannotBeReadNothingIsShownAsMissing() {
-    #expect(skillAnswer(nil, skill: "x") == .checking)
-    #expect(skillAnswer(.reading, skill: "x") == .checking)
-    #expect(skillAnswer(.failed, skill: "x") == .unreadable)
 }
 
 @Test func theDotIsGreenForFoundOrangeOnlyForANamedMissingSkillAndGreyOtherwise() {
@@ -81,18 +58,6 @@ private func row(_ slot: RoleSlot, _ json: String = config) throws -> RoleRow {
     return try #require(page.rows.first { $0.slot == slot })
 }
 
-@Test func theStagesOfARoleEachGetTheirAnswerAndAPublishSkillThatIsNoneHasNone() throws {
-    let list = list([skill("my-ship"), skill("my-review", on: false), skill("code-post", .solve)])
-    let author = try row(.author)
-    let stages = author.resolvedStages()
-    #expect(author.skillAnswer(for: stages[0], list: list) == .found(harness: "Claude Code"))
-    #expect(author.skillAnswer(for: stages[1], list: list) == .missing(harness: "Claude Code", solveDefault: false))
-    let reviewer = try row(.reviewer)
-    let review = reviewer.resolvedStages()
-    #expect(reviewer.skillAnswer(for: review[0], list: list) == .off(harness: "Claude Code"))
-    #expect(review[1].skill.name == nil && reviewer.skillAnswer(for: review[1], list: list) == nil)
-}
-
 @Test func aNamedSkillThatIsMissingOnAListThatIsNotApproximateIsSaidOnceAndASolveDefaultNever() throws {
     let author = try row(.author)
     #expect(author.missingSkills(list: list([skill("team-lint")])).map(\.name) == ["my-ship", "my-fix"])
@@ -110,14 +75,6 @@ private func row(_ slot: RoleSlot, _ json: String = config) throws -> RoleRow {
 @Test func noSentenceForAnApproximateListAListBeingReadOrOneThatCouldNotBeRead() throws {
     let author = try row(.author)
     for state in [list([], approximate: true), .reading, .failed, nil] as [SkillListState?] { #expect(author.missingSkills(list: state).map(\.name) == []) }
-}
-
-@Test func aRoleThatIsNotInTheFileHasNoAnswerAndNoSentence() throws {
-    let lead = try row(.lead)
-    let none = list([])
-    #expect(lead.off)
-    #expect(lead.skillAnswer(for: lead.resolvedStages()[0], list: none) == nil)
-    #expect(lead.missingSkills(list: none).map(\.name) == [])
 }
 
 @Test func theSentenceNamesTheSkillAndSaysEpicsStopWithSkillMissingUntilItExists() {

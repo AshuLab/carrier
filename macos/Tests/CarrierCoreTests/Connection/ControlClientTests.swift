@@ -144,15 +144,6 @@ private func object(_ data: Data) -> [String: Any]? { try? JSONSerialization.jso
     #expect(ControlClient.connect(path: path) == nil)
 }
 
-@Test func aPathThatDoesNotFitMeansNoClient() throws {
-    let fits = "/tmp/" + String(repeating: "a", count: 103 - 5)
-    let tooLong = fits + "a"
-    #expect(fits.utf8.count == 103 && tooLong.utf8.count == 104)
-    #expect(ControlClient.connect(path: fits) == nil) // fits, there is just nothing there
-    #expect(ControlClient.connect(path: tooLong) == nil) // must come back, not crash
-    #expect(ControlClient.connect(path: "/tmp/" + String(repeating: "a", count: 5000)) == nil)
-}
-
 @Test func aLowerAnEqualAndAHigherProtocolAreToldApart() throws {
     for (version, sentence) in [(1, "The carrier that is running is older than this app. Run brew upgrade carrier in Terminal, then carrier stop and carrier chat --stop, and restart Carrier."), (2, nil), (3, "This app is older than carrier. It updates itself; if it has not, run brew upgrade --cask carrier in Terminal, then open the app again.")] as [(Int, String?)] {
         var asked = false

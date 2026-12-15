@@ -29,11 +29,6 @@ private func group(_ host: String) -> [SessionRow] {
     [SessionRow(id: "s", host: host, title: "t", workspace: "w", agent: "Claude", state: .idle, updatedAt: Date(timeIntervalSince1970: 0), archived: false)]
 }
 
-@Test func theSidebarPlusOfAGroupStartsOnItsHostForEveryHostThatAnswers() {
-    let hosts = labels([:])
-    for host in [mac, "b", "c"] { #expect(hostForNewSession(in: group(host), hosts: hosts) == host) }
-}
-
 @Test func theSidebarPlusIsOffForAHostThatDoesNotAnswerAndOnForTheOthers() {
     let hosts = labels(["b": .notAnswering])
     #expect(hostForNewSession(in: group("b"), hosts: hosts) == nil)

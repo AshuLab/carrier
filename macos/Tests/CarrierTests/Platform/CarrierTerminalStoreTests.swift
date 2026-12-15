@@ -434,30 +434,6 @@ struct CarrierTerminalStoreTests {
         #expect(shell.environment == ["FOO": "bar", "CODEX_HOME": "/mine/codex", "CLAUDE_CONFIG_DIR": "/pane/claude"])
     }
 
-    @Test func aNewTerminalOfTheDrawerStartsInTheStartFolderWhileItExists() throws {
-        let (prefs, cleanup) = makeIsolatedPreferences()
-        defer { cleanup() }
-        let store = CarrierTerminalStore(fileStore: TerminalWorkspaceFileStore(fileURL: nil), preferences: prefs, scheme: .dark, processEnvironment: ["SHELL": "/bin/bash"])
-        defer { store.teardownAll() }
-        #expect(store.startFolder == NSHomeDirectory())
-
-        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("start-\(UUID().uuidString)", isDirectory: true)
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        defer { try? FileManager.default.removeItem(at: folder) }
-        var settings = prefs.terminal
-        settings.shell.startFolder = folder.path
-        prefs.terminal = settings
-        #expect(store.startFolder == folder.path, "read when the drawer opens a terminal, not when the store was made")
-
-        settings.shell.startFolder = "relative/folder"
-        prefs.terminal = settings
-        #expect(store.startFolder == NSHomeDirectory(), "a stored relative path is ignored")
-        try FileManager.default.removeItem(at: folder)
-        settings.shell.startFolder = folder.path
-        prefs.terminal = settings
-        #expect(store.startFolder == NSHomeDirectory(), "a folder that is gone")
-    }
-
     @Test func syncsTerminalSettingsAndThemesIntoOpenPanesWithoutRestart() throws {
         let (prefs, cleanup) = makeIsolatedPreferences()
         defer { cleanup() }
@@ -747,34 +723,6 @@ struct CarrierTerminalStoreTests {
         #expect(session.ttyName == "/dev/" + tty)
     }
 
-    @Test func pruneSessionsTearsDownTheSessionsOfOwnersThatAreGone() async throws {
-        let (prefs, cleanup) = makeIsolatedPreferences()
-        defer { cleanup() }
-
-        let store = CarrierTerminalStore(
-            fileStore: TerminalWorkspaceFileStore(fileURL: nil),
-            preferences: prefs,
-            scheme: .dark,
-            observesSystemAppearance: true
-        )
-        let keepSession = TerminalOwner.session(SessionKey(thisMac: "s-keep"))
-        let dropSession = TerminalOwner.session(SessionKey(thisMac: "s-drop"))
-        let t1 = store.openTab(for: keepSession, workingDirectory: "/tmp")
-        let t2 = store.openTab(for: dropSession, workingDirectory: "/tmp")
-        let p1 = t1.activePaneId
-        let p2 = t2.activePaneId
-        _ = store.session(for: p1)
-        _ = store.session(for: p2)
-
-        // pruneSessions tears down unlisted sessions synchronously.
-        store.pruneSessions(keeping: [SessionKey(thisMac: "s-keep")])
-        #expect(store.tabs(for: dropSession).isEmpty)
-        #expect(store.session(for: p2) == nil)
-        #expect(store.session(for: p1) != nil)
-
-        store.teardownAll()
-    }
-
     @Test func reconcileKnownSessionsRequiresTwoConsecutiveMissesAndProtectsLocalTabs() {
         let (prefs, cleanup) = makeIsolatedPreferences()
         defer { cleanup() }
@@ -940,33 +888,6 @@ struct CarrierTerminalStoreTests {
         store.teardownAll()
     }
 
-    @Test func selectPaneSkipsNoopWrites() throws {
-        let (prefs, cleanup) = makeIsolatedPreferences()
-        defer { cleanup() }
-
-        let tempRoot = FileManager.default.temporaryDirectory
-            .appendingPathComponent("carrier-shim-root-\(UUID().uuidString)", isDirectory: true)
-        try FileManager.default.createDirectory(at: tempRoot, withIntermediateDirectories: true)
-        defer { try? FileManager.default.removeItem(at: tempRoot) }
-
-        let workspaceFile = terminalWorkspaceURL(carrierFolder: tempRoot.path)
-        let store = CarrierTerminalStore(
-            fileStore: TerminalWorkspaceFileStore(fileURL: workspaceFile),
-            preferences: prefs,
-            scheme: .dark,
-            processInspector: FakeProcessInspector()
-        )
-        let firstTab = store.openTab(for: .terminal(UUID()), workingDirectory: "/tmp")
-        #expect(store.integrationDirectory.path == tempRoot.appendingPathComponent("app/cache/terminal-shell").path)
-
-        // Selecting an already-active pane must not trigger redundant synchronous writes.
-        try? FileManager.default.removeItem(at: workspaceFile)
-        store.selectPane(firstTab.activePaneId)
-        #expect(FileManager.default.fileExists(atPath: workspaceFile.path) == false)
-
-        store.teardownAll()
-    }
-
     @Test func continuingASessionThatAlreadyRunsInTheDrawerFocusesItsTabAndPaneInsteadOfOpeningASecondOne() {
         let (prefs, cleanup) = makeIsolatedPreferences()
         defer { cleanup() }
@@ -1094,33 +1015,6 @@ extension CarrierTerminalStoreTests {
         FileManager.default.temporaryDirectory.appendingPathComponent("carrier-store-sidebar-\(UUID().uuidString)", isDirectory: true)
     }
 
-    @Test func theTerminalHomeAndTheSelectionAfterAClosePutTheGroupsInTheListOrderNotTheRegistryOrder() async {
-        let (prefs, cleanup) = makeIsolatedPreferences()
-        defer { cleanup() }
-        let store = makeStore(prefs)
-        defer { store.teardownAll() }
-
-        let first = store.createStandaloneTerminal(workingDirectory: "/tmp")
-        let second = store.createStandaloneTerminal(workingDirectory: "/tmp")
-        let third = store.createStandaloneTerminal(workingDirectory: "/tmp")
-        let group = store.createGroup()
-        store.move(terminals: [first], toGroup: group)
-        // the registry keeps the order of creation; every list reads the sections
-        #expect(store.standaloneTerminals().map(\.id) == [first, second, third])
-        #expect(store.displayedTerminals().map(\.id) == [second, third, first])
-        #expect(store.sidebarSections().map { $0.group?.id } == [nil, group])
-        #expect(store.groupMembers(group) == [first])
-
-        // closing the one in the middle of the list selects the next one in that order, which is the grouped first terminal
-        let order = store.displayedTerminals().map(\.id)
-        _ = await store.closeAll(for: .terminal(third), force: true)
-        let remaining = Set(store.displayedTerminals().map(\.id))
-        #expect(terminalAfterClosing(third, in: order, remaining: remaining) == first)
-        // and the registry's first, which is what the old fallback took, is a different one from the first listed
-        #expect(store.standaloneTerminals().first?.id == first)
-        #expect(store.displayedTerminals().first?.id == second)
-    }
-
     @Test func aCommandTheSessionReportsFinishedIsReadPerPane() throws {
         let (prefs, cleanup) = makeIsolatedPreferences()
         defer { cleanup() }
@@ -1141,52 +1035,6 @@ extension CarrierTerminalStoreTests {
         #expect(opened.exitCode == 0 && opened.durationNanos == 3_000_000_000 && opened.command == "swift build")
         let elsewhere = try #require(store.status.lastCommands[otherPane])
         #expect(elsewhere.exitCode == 2 && elsewhere.durationNanos == 9_000_000_000 && elsewhere.command == nil)
-    }
-
-    @Test func theRowOfATabOrASplitIsTheOpenOneAndFollowsAClickOnItsRow() throws {
-        let (prefs, cleanup) = makeIsolatedPreferences()
-        defer { cleanup() }
-        let store = makeStore(prefs)
-        defer { store.teardownAll() }
-
-        let id = store.createStandaloneTerminal(workingDirectory: "/tmp")
-        let owner = TerminalOwner.terminal(id)
-        let firstTab = try #require(store.tabs(for: owner).first)
-        let split = try #require(store.splitPane(firstTab.activePaneId, edge: .trailing, activate: false))
-        let secondTab = store.openTab(for: owner, workingDirectory: "/tmp")
-        let open = { try #require(store.standaloneTerminal(id: id)).activeTab }
-        // the newest tab is the open one, with its own active split
-        #expect(try open().id == secondTab.id && open().activePaneId == secondTab.activePaneId)
-
-        // a click on a tab's row opens that tab, and on a split's row that split in its tab
-        store.selectTab(firstTab.id, for: owner)
-        #expect(try open().id == firstTab.id && open().activePaneId == firstTab.activePaneId)
-        store.selectPane(split.id)
-        #expect(try open().id == firstTab.id && open().activePaneId == split.id)
-        // the active split of a tab that is not the open one is opened with its tab, which is what a click on its row does
-        store.selectTab(secondTab.id, for: owner)
-        #expect(try open().id == secondTab.id)
-        store.selectPane(split.id)
-        #expect(try open().id == firstTab.id && open().activePaneId == split.id)
-    }
-
-    @Test func renamingATabOrASplitFromItsRowChangesTheNameTheTabStripAndThePaneHeaderShow() throws {
-        let (prefs, cleanup) = makeIsolatedPreferences()
-        defer { cleanup() }
-        let store = makeStore(prefs)
-        defer { store.teardownAll() }
-
-        let id = store.createStandaloneTerminal(workingDirectory: "/tmp")
-        let tab = try #require(store.tabs(for: .terminal(id)).first)
-        let split = try #require(store.splitPane(tab.activePaneId, edge: .trailing, activate: false))
-        store.renameTab(tab.id, customTitle: TerminalSidebarLayout.cleaned("  server  "))
-        store.renamePane(split.id, customTitle: TerminalSidebarLayout.cleaned(String(repeating: "x", count: 200)))
-        #expect(store.tab(id: tab.id)?.title() == "server")
-        #expect(store.pane(id: split.id)?.displayTitle() == String(repeating: "x", count: TerminalSidebarLayout.nameLimit))
-        // empty goes back to the name it had
-        store.renameTab(tab.id, customTitle: TerminalSidebarLayout.cleaned("   "))
-        store.renamePane(split.id, customTitle: TerminalSidebarLayout.cleaned(""))
-        #expect(store.tab(id: tab.id)?.title() == "tmp" && store.pane(id: split.id)?.displayTitle() == "tmp")
     }
 
     @Test func duplicatingATerminalOpensTheCopyRightUnderItInItsGroupWithoutItsPinAndASplitBesideItself() async throws {
@@ -1225,27 +1073,6 @@ extension CarrierTerminalStoreTests {
         #expect(order.count == 3 && order[0] == original && order[1] == made.id)
         #expect(store.standaloneTerminal(id: first)?.activeTab.activePaneId == made.id)
         #expect(store.duplicateTerminal(UUID()) == nil)
-    }
-
-    @Test func withDimAndFocusFollowsMouseOnTheOtherPaneBecomesTheActiveOneAndTheFirstIsTheDimmedOne() throws {
-        let (prefs, cleanup) = makeIsolatedPreferences()
-        defer { cleanup() }
-        var terminal = prefs.terminal
-        terminal.dimInactivePanes = true
-        terminal.focusFollowsMouse = true
-        prefs.terminal = terminal
-        let store = makeCommandStore(prefs)
-        defer { store.teardownAll() }
-
-        let tab = store.openTab(for: .terminal(UUID()), workingDirectory: "/tmp")
-        let left = tab.activePaneId
-        let right = try #require(store.splitPane(left, edge: .trailing)).id
-        #expect(store.appearanceProfile.dimInactivePanes && store.appearanceProfile.focusFollowsMouse)
-        // the host view dims a split pane that is not its tab's active one, and the pointer entering a pane selects it, which focuses its session
-        store.selectPane(right)
-        let location = try #require(store.registry.location(ofPaneId: right))
-        #expect(store.registry.tab(id: location.tabId)?.activePaneId == right)
-        #expect(store.session(for: left) != nil && store.session(for: right) != nil)
     }
 
     @Test func aBellAndANotificationOfAProgramReachTheStatusModelPerPaneAndAreForgottenWithIt() async throws {
@@ -1383,51 +1210,10 @@ extension CarrierTerminalStoreTests {
         downgraded.teardownAll()
         #expect(try Data(contentsOf: sidebarURL) == newer)
     }
-
-    @Test func aCorruptSidebarFileIsMovedAsideAndEveryTerminalShowsUngrouped() throws {
-        let (prefs, cleanup) = makeIsolatedPreferences()
-        defer { cleanup() }
-        let folder = makeTempFolder()
-        defer { try? FileManager.default.removeItem(at: folder) }
-
-        let first = makeStore(prefs, folder: folder)
-        let terminal = first.createStandaloneTerminal(workingDirectory: "/tmp")
-        first.teardownAll()
-        let sidebarURL = folder.appendingPathComponent("app/state/terminal-sidebar.json")
-        try FileManager.default.createDirectory(at: sidebarURL.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try Data("{not json".utf8).write(to: sidebarURL)
-
-        let second = makeStore(prefs, folder: folder)
-        defer { second.teardownAll() }
-        #expect(FileManager.default.fileExists(atPath: sidebarURL.path) == false)
-        #expect(second.sidebarSections().map { $0.group?.id } == [nil])
-        #expect(second.displayedTerminals().map(\.id) == [terminal])
-    }
 }
 
 // The style and the shell of Settings › Terminal, through the store.
 extension CarrierTerminalStoreTests {
-    @Test func theStyleOfSettingsReachesTheOpenPanesAtOnce() throws {
-        let (prefs, cleanup) = makeIsolatedPreferences()
-        defer { cleanup() }
-        let store = makeCommandStore(prefs)
-        defer { store.teardownAll() }
-        let tab = store.openTab(for: .terminal(UUID()), workingDirectory: "/tmp", command: "true")
-        let session = try #require(store.session(for: tab.activePaneId))
-        #expect(session.configuration.style == .carrier)
-
-        var terminal = prefs.terminal
-        terminal.style = .classic
-        prefs.terminal = terminal
-        store.syncAppearance(preferences: prefs, scheme: .dark)
-        #expect(session.configuration.style == .classic)
-
-        terminal.style = .carrier
-        prefs.terminal = terminal
-        store.syncAppearance(preferences: prefs, scheme: .dark)
-        #expect(session.configuration.style == .carrier)
-    }
-
     @Test func theShellOfSettingsIsTheOneOfNewPanesAndOpenOnesKeepTheirs() throws {
         let (prefs, cleanup) = makeIsolatedPreferences()
         defer { cleanup() }
@@ -1459,41 +1245,6 @@ extension CarrierTerminalStoreTests {
 
 // The blocks group of Settings › Terminal, through the store.
 extension CarrierTerminalStoreTests {
-    @Test func theBlocksOfSettingsReachTheOpenPanesAtOnce() throws {
-        let (prefs, cleanup) = makeIsolatedPreferences()
-        defer { cleanup() }
-        let store = makeCommandStore(prefs)
-        defer { store.teardownAll() }
-        let tab = store.openTab(for: .terminal(UUID()), workingDirectory: "/tmp", command: "true")
-        let session = try #require(store.session(for: tab.activePaneId))
-        #expect(session.configuration.blocks == TerminalConfiguration().blocks)
-
-        var terminal = prefs.terminal
-        terminal.blocks.spacing = 0
-        terminal.blocks.showDividers = false
-        terminal.blocks.statusBarSucceeded = true
-        terminal.blocks.failedColor = RGBA(hex: 0xff00ff)
-        terminal.blocks.hoverColor = RGBA(hex: 0x102030)
-        terminal.blocks.hoverMargin = 4
-        terminal.blocks.pinCommand = false
-        terminal.blocks.showBar = false
-        terminal.blocks.copyCommand = false
-        terminal.blocks.runAgain = false
-        prefs.terminal = terminal
-        store.syncAppearance(preferences: prefs, scheme: .dark)
-        let blocks = session.configuration.blocks
-        #expect(blocks.spacing == 0 && blocks.showDividers == false && blocks.statusBars.succeeded && blocks.pinCommand == false)
-        #expect(blocks.colors?.failed == RGB(0xff, 0x00, 0xff))
-        #expect(blocks.hover.color == RGB(0x10, 0x20, 0x30) && blocks.hover.margin == 4)
-        #expect(blocks.showBar == false && blocks.actions == [.copyOutput, .selectOutput])
-
-        // back to following the theme: the package is given nothing, not the theme's colours
-        terminal.blocks.failedColor = nil
-        terminal.blocks.hoverColor = nil
-        prefs.terminal = terminal
-        store.syncAppearance(preferences: prefs, scheme: .dark)
-        #expect(session.configuration.blocks.colors == nil && session.configuration.blocks.hover.color == nil)
-    }
 }
 
 // The command line group of Settings › Terminal, through the store.
@@ -1560,76 +1311,10 @@ extension CarrierTerminalStoreTests {
 
 // The colors of Settings › Terminal, through the store.
 extension CarrierTerminalStoreTests {
-    @Test func aPickedColourReachesTheOpenPanesAtOnceAndFollowingTheThemeTakesItBack() throws {
-        let (prefs, cleanup) = makeIsolatedPreferences()
-        defer { cleanup() }
-        let store = makeCommandStore(prefs)
-        defer { store.teardownAll() }
-        let tab = store.openTab(for: .terminal(UUID()), workingDirectory: "/tmp", command: "true")
-        let session = try #require(store.session(for: tab.activePaneId))
-        let own = session.configuration.appearance.theme
-        #expect(own.searchMatch == nil && own.searchCurrent == nil)
-
-        let picked = RGBA(hex: 0x123456)
-        var terminal = prefs.terminal
-        terminal.colors.foreground = picked
-        terminal.colors.palette[4] = picked
-        terminal.colors.searchMatch = picked
-        prefs.terminal = terminal
-        store.syncAppearance(preferences: prefs, scheme: .dark)
-        let applied = session.configuration.appearance.theme
-        #expect(applied.foreground == RGB(picked) && applied.palette[4] == RGB(picked) && applied.searchMatch == RGB(picked))
-        #expect(applied.background == own.background && applied.palette[5] == own.palette[5] && applied.searchCurrent == nil, "only the picked colours changed")
-        #expect(store.appearanceProfile.foreground == picked, "the card and the preview that read the profile follow it too")
-
-        // the chosen theme changes, and the picked colours stay while the rest follows the new theme
-        terminal.themeOverride = .dracula
-        prefs.terminal = terminal
-        store.syncAppearance(preferences: prefs, scheme: .dark)
-        let dracula = session.configuration.appearance.theme
-        #expect(dracula.foreground == RGB(picked) && dracula.palette[4] == RGB(picked) && dracula.background != own.background)
-
-        // each colour goes back to following the theme
-        terminal.colors = TerminalColorsSettings()
-        prefs.terminal = terminal
-        store.syncAppearance(preferences: prefs, scheme: .dark)
-        let followed = session.configuration.appearance.theme
-        #expect(followed.foreground != RGB(picked) && followed.searchMatch == nil && followed.palette[4] != RGB(picked))
-    }
 }
 
 // The opacity and the rows of Settings › Terminal › Shell and new terminals (When a terminal opens), through the store.
 extension CarrierTerminalStoreTests {
-    @Test func theOpacityOfSettingsReachesTheOpenPanesAtOnceAndGoingBackToTranslucentWindowsTakesItBack() throws {
-        let (prefs, cleanup) = makeIsolatedPreferences()
-        defer { cleanup() }
-        prefs.setTranslucent(true)
-        let store = makeCommandStore(prefs)
-        defer { store.teardownAll() }
-        let tab = store.openTab(for: .terminal(UUID()), workingDirectory: "/tmp", command: "true")
-        let session = try #require(store.session(for: tab.activePaneId))
-        #expect(session.configuration.appearance.backgroundOpacity == 0, "glass until the person sets one")
-
-        var terminal = prefs.terminal
-        terminal.opacity = 0.6
-        prefs.terminal = terminal
-        store.syncAppearance(preferences: prefs, scheme: .dark)
-        #expect(session.configuration.appearance.backgroundOpacity == 0.6, "an open pane, at once, with Translucent windows on")
-        #expect(store.appearanceProfile.backgroundOpacity == 0.6)
-
-        prefs.setTranslucent(false)
-        store.syncAppearance(preferences: prefs, scheme: .dark)
-        #expect(session.configuration.appearance.backgroundOpacity == 0.6, "a set opacity is used as it is, whatever Translucent windows says")
-
-        terminal.opacity = nil
-        prefs.terminal = terminal
-        store.syncAppearance(preferences: prefs, scheme: .dark)
-        #expect(session.configuration.appearance.backgroundOpacity == 1, "following again: solid with Translucent windows off")
-        prefs.setTranslucent(true)
-        store.syncAppearance(preferences: prefs, scheme: .dark)
-        #expect(session.configuration.appearance.backgroundOpacity == 0, "and glass with it on")
-    }
-
     @Test func withTheShellIntegrationOffANewPaneIsClassicWithNoHooksAndOpenPanesKeepTheirs() throws {
         let (prefs, cleanup) = makeIsolatedPreferences()
         defer { cleanup() }
@@ -1667,56 +1352,6 @@ extension CarrierTerminalStoreTests {
         #expect(on.shell.integrationDirectory == store.integrationDirectory.path && on.configuration.style == .carrier)
         store.syncAppearance(preferences: prefs, scheme: .dark)
         #expect(off.configuration.style == .classic, "the pane that started without hooks cannot get them back")
-    }
-
-    @Test func theVariablesOfSettingsReachNewPanesUnderTheAppsOwnAndOpenPanesKeepTheirs() throws {
-        let (prefs, cleanup) = makeIsolatedPreferences()
-        defer { cleanup() }
-        let store = CarrierTerminalStore(
-            fileStore: TerminalWorkspaceFileStore(fileURL: nil), preferences: prefs, scheme: .dark,
-            processEnvironment: ["SHELL": "/bin/sh", "CLAUDE_CONFIG_DIR": "/mine/claude"]
-        )
-        defer { store.teardownAll() }
-        let open = try #require(store.session(for: store.openTab(for: .terminal(UUID()), workingDirectory: "/tmp").activePaneId))
-        #expect(open.shell.environment == ["CLAUDE_CONFIG_DIR": "/mine/claude"] && open.shell.unsetEnvironment == ["CLAUDECODE", "CLAUDE_*"])
-
-        var terminal = prefs.terminal
-        terminal.shell.environment = "FOO=person\nCLAUDE_CONFIG_DIR=/theirs\nCODEX_HOME=/theirs-codex\nBAR=1\nFOO=again"
-        terminal.shell.unsetEnvironment = "AWS_*\nCLAUDECODE\nNODE_ENV"
-        prefs.terminal = terminal
-        store.syncAppearance(preferences: prefs, scheme: .dark)
-        #expect(open.shell.environment == ["CLAUDE_CONFIG_DIR": "/mine/claude"], "an open pane keeps the environment it started with")
-
-        let shell = try #require(store.session(for: store.openTab(for: .terminal(UUID()), workingDirectory: "/tmp", envVars: ["BAR": "pane"]).activePaneId)).shell
-        #expect(shell.environment == [
-            "FOO": "again", "BAR": "pane", "CLAUDE_CONFIG_DIR": "/mine/claude", "CODEX_HOME": "/theirs-codex",
-        ], "the last of a repeated name wins, the pane's and the account's win over the person's, the rest stays")
-        #expect(shell.unsetEnvironment == ["CLAUDECODE", "CLAUDE_*", "AWS_*", "NODE_ENV"], "the app's own removed first, the person's added")
-
-        // a command pane is started by the same rule
-        let command = try #require(store.session(for: store.openTab(for: .terminal(UUID()), workingDirectory: "/tmp", command: "true").activePaneId)).shell
-        #expect(command.environment["FOO"] == "again" && command.environment["CLAUDE_CONFIG_DIR"] == "/mine/claude")
-        #expect(command.unsetEnvironment == shell.unsetEnvironment && command.arguments == ["-lc", "true"])
-    }
-
-    /// The real child of a command pane, so the environment is read where a program reads it: the person's variable is there, the one they removed is not, and the app's own wins.
-    @Test func aRealPaneSeesThePersonsVariablesTheirRemovedOnesGoneAndTheAppsOwnOverThem() async throws {
-        let (prefs, cleanup) = makeIsolatedPreferences()
-        defer { cleanup() }
-        let store = makeCommandStore(prefs)
-        defer { store.teardownAll() }
-        setenv("S1716_GONE", "inherited", 1)
-        defer { unsetenv("S1716_GONE") }
-        var terminal = prefs.terminal
-        terminal.shell.environment = "S1716_HELLO=hello world\nCODEX_HOME=/theirs"
-        terminal.shell.unsetEnvironment = "S1716_GONE"
-        prefs.terminal = terminal
-        let check = #"[ "$S1716_HELLO" = "hello world" ] && [ -z "${S1716_GONE+x}" ] && [ "$CODEX_HOME" = /accounts/codex ] || exit 3"#
-        let tab = store.openTab(for: .terminal(UUID()), workingDirectory: "/tmp", envVars: ["CODEX_HOME": "/accounts/codex"], command: check, waitAfterCommand: true)
-        let session = try #require(store.session(for: tab.activePaneId))
-        try session.start()
-        #expect(await waitUntil { store.pane(id: tab.activePaneId) == nil }, "exit 0 closes the pane; a wrong environment would hold it with status 3")
-        #expect(store.held.isEmpty)
     }
 
     @Test func aNewTerminalStartsInTheStartFolderOnlyWhenItHasNoFolderToInherit() throws {

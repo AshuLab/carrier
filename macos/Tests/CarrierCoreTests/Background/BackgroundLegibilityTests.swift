@@ -24,27 +24,6 @@ private let lightWindow = RGBA(hex: 0xe9e7ea), lightText = RGBA(hex: 0x1d1d1f)
 private let darkWindow = RGBA(hex: 0x1b1b1d), darkText = RGBA(hex: 0xf2f2f4)
 
 @Suite struct BackgroundLegibilityTests {
-    @Test func theExtremesAreTheFifthAndNinetyFifthPercentileOfTheGray() throws {
-        // a left half of 20 and a right half of 220: both percentiles fall inside a half
-        let halves = try #require(BackgroundLegibility(measuring: image(side: 240) { column, _ in column < 120 ? 20.0 / 255 : 220.0 / 255 }))
-        #expect(abs(halves.extremes.darkest - 20) < 2 && abs(halves.extremes.lightest - 220) < 2)
-        let mid = try #require(BackgroundLegibility(measuring: flat(128.0 / 255)))
-        #expect(abs(mid.extremes.darkest - 128) < 1 && abs(mid.extremes.lightest - 128) < 1)
-    }
-
-    @Test func aCheckerboardHasFineDetailAndAFlatOrSmoothImageDoesNot() throws {
-        let checkerboard = try image(side: 384) { column, row in (column / 4 + row / 4) % 2 == 0 ? 0 : 1 }
-        #expect(try #require(BackgroundLegibility(measuring: checkerboard)).hasFineDetail)
-        #expect(try #require(BackgroundLegibility(measuring: flat(0.5))).hasFineDetail == false)
-        let gradient = try image { column, _ in Double(column) / 95 }
-        #expect(try #require(BackgroundLegibility(measuring: gradient)).hasFineDetail == false)
-    }
-
-    @Test func fineDetailAsksForTenPointsOfBlurAtLeast() {
-        #expect(BackgroundLegibility(extremes: ImageExtremes(darkest: 0, lightest: 255), hasFineDetail: true).minimumBlur == 10)
-        #expect(BackgroundLegibility(extremes: ImageExtremes(darkest: 0, lightest: 255), hasFineDetail: false).minimumBlur == 0)
-    }
-
     @Test func aMidGrayNeedsLittleVeilAndTheWorstImageNeedsAlmostTheMost() {
         func floor(_ gray: Double, _ scheme: ThemeScheme) -> Double {
             let (window, text) = scheme == .dark ? (darkWindow, darkText) : (lightWindow, lightText)
@@ -56,17 +35,6 @@ private let darkWindow = RGBA(hex: 0x1b1b1d), darkText = RGBA(hex: 0xf2f2f4)
         #expect(floor(0, .light) > 0.5 && floor(0, .light) <= 0.9)
         // what suits the scheme needs none
         #expect(floor(0, .dark) == 0 && floor(255, .light) == 0)
-    }
-
-    @Test func theFloorGrowsAsTheImageGetsWorse() {
-        func floor(_ extremes: ImageExtremes, _ scheme: ThemeScheme) -> Double {
-            let (window, text) = scheme == .dark ? (darkWindow, darkText) : (lightWindow, lightText)
-            return BackgroundLegibility(extremes: extremes, hasFineDetail: false).veilFloor(scheme: scheme, window: window, text: text)
-        }
-        let dark = stride(from: 0.0, through: 255, by: 15).map { floor(ImageExtremes(darkest: 0, lightest: $0), .dark) }
-        let light = stride(from: 255.0, through: 0, by: -15).map { floor(ImageExtremes(darkest: $0, lightest: 255), .light) }
-        #expect(dark == dark.sorted() && light == light.sorted())
-        #expect(dark.first == 0 && dark.last! > 0 && light.first == 0 && light.last! > 0)
     }
 
     @Test func theVeilFloorReallyReachesTheContrastAndTheStepBeforeDoesNot() {

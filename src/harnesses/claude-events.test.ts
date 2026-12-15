@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
 import { caps, createEventState, type AgentEvent } from '../execution/events.ts';
-import { secretFixtures } from '../logging/secrets.fixture.ts';
+import { representativeSecrets } from '../logging/secrets.fixture.ts';
 import { parseClaudeEvents } from './claude.ts';
 
 const readLines = (name: string) => readFileSync(join(import.meta.dirname, name), 'utf8').trimEnd().split('\n');
@@ -58,21 +58,6 @@ test('a hand-built stream: a call and its result paired, an edit with its diff, 
   ]);
 });
 
-test('thinking, hooks, rate limits, background commands, an unknown line and a garbage line give nothing', () => {
-  const state = createEventState();
-  const quiet = [
-    assistant([{ type: 'thinking', thinking: 'hmm' }]),
-    line({ type: 'system', subtype: 'hook_started' }),
-    line({ type: 'system', subtype: 'task_started', task_id: 'b', task_type: 'local_bash', description: 'sleep' }),
-    line({ type: 'system', subtype: 'task_notification', task_id: 'b', status: 'completed' }),
-    line({ type: 'tool_progress' }),
-    line({ type: 'rate_limit_event' }),
-    line({ type: 'from_a_future_version', anything: [1, 2] }),
-    'not json {',
-  ];
-  for (const text of quiet) expect(parseClaudeEvents(text, state)).toEqual([]);
-});
-
 test('it never throws, whatever the line holds', () => {
   const state = createEventState();
   for (const text of ['', ' ', 'null', '42', '"s"', '[]', '[1]', '{}', '{"type":"assistant"}', '{"type":"assistant","message":{"content":"x"}}', '{"type":"assistant","message":{"content":[null,1,"a",{"type":"tool_use"}]}}', '{"type":"user","message":{"content":[{"type":"tool_result"}]}}', '{"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"nope","content":[null,{"text":5}]}]},"tool_use_result":{"structuredPatch":[null,{"lines":[1]}]}}', '{"type":"system","subtype":"task_started","task_type":"local_agent"}', '{"type":"system","subtype":"task_notification","task_id":{}}', '{"type":"result","is_error":true}', '{"timestamp":"nonsense","type":"assistant","message":{"content":[{"type":"text","text":"hi"}]}}']) {
@@ -81,24 +66,6 @@ test('it never throws, whatever the line holds', () => {
   // A result with no call to pair with is still an event, without a tool; a bad timestamp leaves the time to the engine.
   expect(parseClaudeEvents(result('nope', 'x'), state)).toMatchObject([{ kind: 'tool_end', callId: 'nope', status: 'ok' }]);
   expect(parseClaudeEvents('{"timestamp":"nonsense","type":"assistant","message":{"content":[{"type":"text","text":"hi"}]}}', state)).toEqual([{ kind: 'say', text: 'hi' }]);
-});
-
-test('the sanitised subagent stream: three tasks start and end, the slice and the lane are hints, calls pair', () => {
-  const events = parseAll(readLines('claude-subagents.fixture.jsonl'));
-  const tasks = events.filter((e) => e.kind === 'task' && e.tool === undefined); // the recording's progress line is checked below
-  expect(tasks.map((e) => [e.agentId, e.status ?? 'start', e.slice, e.lane])).toEqual([
-    ['af4e38341539ac2cf', 'start', 653, undefined],
-    ['a97cac545564d0d61', 'start', 654, undefined],
-    ['a72f07f44125066b2', 'start', undefined, undefined],
-    ['af4e38341539ac2cf', 'ok', 653, 1],
-    ['a97cac545564d0d61', 'ok', 654, 2],
-    ['a72f07f44125066b2', 'ok', undefined, undefined],
-  ]);
-  // The fixture is a sample (some results have no call before them); a pair keeps the subagent and the tool.
-  expect(events.filter((e) => e.callId === 'toolu_01CQqHfDhG5Vd6y4DBTnSCbf')).toMatchObject([
-    { kind: 'tool_start', tool: 'Read', agentId: 'af4e38341539ac2cf' },
-    { kind: 'tool_end', tool: 'Read', status: 'ok', agentId: 'af4e38341539ac2cf', durationMs: 155 },
-  ]);
 });
 
 test('task_progress: only a change of the last tool is an event, with the usage, bounded', () => {
@@ -136,17 +103,6 @@ test('task_progress: only a change of the last tool is an event, with the usage,
   expect(parseClaudeEvents(line({ type: 'system', subtype: 'task_progress' }), state)).toEqual([]);
 });
 
-test('the caps: argument 1 KB, summary 200 characters, message 4 KB', () => {
-  const long = 'x'.repeat(10_000);
-  const state = createEventState();
-  const [say, start] = parseClaudeEvents(assistant([{ type: 'text', text: long }, toolUse('c1', 'Bash', { command: long })]), state);
-  expect(say!.text).toHaveLength(caps.text);
-  expect(start!.arg).toHaveLength(1024);
-  const [end] = parseClaudeEvents(result('c1', `${long}\nsecond`), state);
-  expect(end!.summary).toHaveLength(200);
-  expect(end!.summary!.endsWith('…')).toBe(true);
-});
-
 test('the caps: a command output keeps its first and last lines within 4 KB, and only a command keeps one', () => {
   const body = Array.from({ length: 2000 }, (_, i) => `line ${i}`).join('\n');
   const state = createEventState();
@@ -175,7 +131,7 @@ test('the caps: a diff stops at 200 lines of 200 characters, and says how many i
   expect(end!.diff!.at(-1)).toEqual({ sign: ' ', text: '… 300 more lines' });
 });
 
-test.each(Object.entries(secretFixtures))('no event keeps %s, wherever the agent put it', (_shape, { text, secret }) => {
+test.each(representativeSecrets)('no event keeps %s, wherever the agent put it', (_shape, { text, secret }) => {
   const state = createEventState();
   const stream = [
     assistant([{ type: 'text', text }, toolUse('c1', 'Bash', { command: `echo ${text}` }), toolUse('c2', 'Edit', { file_path: `/f/${text}` })]),

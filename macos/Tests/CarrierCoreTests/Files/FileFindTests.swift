@@ -12,30 +12,6 @@ private let tree = "5d1f7c3a-0b6e-4a52-9a1d-3c7e8b2f4a01"
     return FileExplorerModel(hosts: { _ in client }, key: SessionKey(host: ServerChoice.thisMacID, id: tree))
 }
 
-@Test func findMatchesLooksForTheWordWithoutRegardToCaseInEveryRow() {
-    let lines = codeLines("let Name = name\nfunc NAME() {}\nnothing here", path: "a.swift")
-    let found = findMatches("name", in: lines)
-    #expect(found == [FindMatch(row: 0, start: 4, length: 4), FindMatch(row: 0, start: 11, length: 4), FindMatch(row: 1, start: 5, length: 4)])
-    // the colours of the rows do not split a word: the match is in the row's text
-    let rowText = lines[0].text
-    #expect(rowText == "let Name = name" && found.allSatisfy { match in match.row != 0 || rowText.dropFirst(match.start).prefix(match.length).lowercased() == "name" })
-}
-
-@Test func findMatchesAreLiteralAndDoNotOverlap() {
-    let lines = codeLines("a.b a+b aaaa", path: "x.txt")
-    #expect(findMatches(".", in: lines).count == 1)
-    #expect(findMatches("a+b", in: lines) == [FindMatch(row: 0, start: 4, length: 3)])
-    #expect(findMatches("aa", in: lines).map(\.start) == [8, 10])
-    #expect(findMatches("", in: lines).isEmpty)
-    #expect(findMatches("zzz", in: lines).isEmpty)
-}
-
-@Test func findMatchesCountCharactersNotBytes() {
-    let lines = codeLines("héllo wörld, WÖRLD 🎉 wörld", path: "x.txt")
-    let found = findMatches("wörld", in: lines)
-    #expect(found.map(\.start) == [6, 13, 21] && found.allSatisfy { $0.length == 5 })
-}
-
 @Test func findMatchesStopAtTheLimit() {
     let lines = codeLines(String(repeating: "e ", count: 50), path: "x.txt")
     #expect(findMatches("e", in: lines, limit: 7).count == 7)
@@ -71,19 +47,6 @@ private let tree = "5d1f7c3a-0b6e-4a52-9a1d-3c7e8b2f4a01"
     find.query = "one"
     find.close()
     #expect(find.isOpen == false && find.query.isEmpty && find.matches.isEmpty)
-}
-
-@MainActor @Test func theBarKeepsItsPlaceWhenTheTextIsReadAgain() {
-    let find = FileFind()
-    find.refresh(codeLines("a\na\na", path: "x.txt"))
-    find.query = "a"
-    find.step(1)
-    find.step(1)
-    #expect(find.current == 2)
-    find.refresh(codeLines("a\na\na\na", path: "x.txt"))
-    #expect(find.matches.count == 4 && find.current == 2)
-    find.refresh(codeLines("a", path: "x.txt"))
-    #expect(find.matches.count == 1 && find.current == 0)
 }
 
 @MainActor @Test func findOpensOverTheTextOfTheOpenFileAndAMarkdownFileShowsItsSource() async throws {

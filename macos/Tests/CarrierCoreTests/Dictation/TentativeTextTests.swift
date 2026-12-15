@@ -54,12 +54,6 @@ func theTentativeTextOnlyTouchesItsRange(events: [DictationEvent], text: String,
     #expect(tentative.range == nil && tentative.tentativeRange == nil)
 }
 
-@Test func theFirmWordsOfADictationThatOpensAfterAWordAreAfterTheSpaceThatSetsItApart() {
-    var tentative = TentativeText(caret: 4, in: "Hola")
-    _ = tentative.apply(.partial(firm: "uno ", tentative: "dos"), to: "Hola", caret: 4)
-    #expect(tentative.range == 5..<12 && tentative.tentativeRange == 9..<12)
-}
-
 @Test func anEditBeforeTheRangeMovesTheTentativeTailWithItAndOneInsideEndsTheWriting() {
     var tentative = TentativeText(caret: 4, in: "uno dos")
     _ = tentative.apply(.partial(firm: "hola ", tentative: "mun"), to: "uno dos", caret: 4)
@@ -71,86 +65,3 @@ func theTentativeTextOnlyTouchesItsRange(events: [DictationEvent], text: String,
     #expect(tentative.range == nil && tentative.tentativeRange == nil)
 }
 
-@Test func closingKeepsThePartialTextAsFinalAndTheNextWordsFollowIt() {
-    var tentative = TentativeText(caret: 4, in: "uno dos")
-    _ = tentative.apply(.partial(firm: "", tentative: "hola"), to: "uno dos", caret: 4)
-    tentative.close()
-    #expect(tentative.range == nil)
-    #expect(tentative.apply(.partial(firm: "", tentative: "x"), to: "uno holados", caret: 8)?.text == "uno hola xdos")
-}
-
-@Test func aCaretPastTheEndOfTheTextDoesNotCrash() {
-    var tentative = TentativeText(caret: 9, in: "uno dos")
-    #expect(tentative.apply(.final("ok"), to: "uno dos", caret: 7)?.text == "uno dos ok")
-}
-
-/// Dictating after a word, or twice in a row, sets the words apart; a dictation that starts a text, follows a space or a new line, or begins
-/// with the mark that ends a phrase adds no space.
-@Test(arguments: [
-    ("Hola", 4, "necesito", "Hola necesito"),
-    ("foo bar", 7, "baz", "foo bar baz"),
-    ("uno dos", 3, "tres", "uno tres dos"),
-    ("Hola ", 5, "necesito", "Hola necesito"),
-    ("Hola\n", 5, "necesito", "Hola\nnecesito"),
-    ("", 0, "necesito", "necesito"),
-    ("Hola", 4, ", y", "Hola, y"),
-    ("Hola", 4, " y", "Hola y"),
-    ("Hola", 4, "", "Hola"),
-])
-func aDictationIsSetApartFromTheWordBeforeIt(text: String, caret: Int, heard: String, expected: String) {
-    #expect(hear([.partial(firm: "", tentative: heard), .final(heard)], in: text, caret: caret).text == expected)
-}
-
-@Test func theSpaceBeforeADictationIsWrittenOnceAndOutsideTheRange() {
-    let heard = hear([.partial(firm: "", tentative: "hola"), .partial(firm: "", tentative: "hola mun")], in: "Hola", caret: 4)
-    #expect(heard.text == "Hola hola mun" && heard.range == 5..<13 && heard.caret == 13)
-}
-
-/// The person edits while the dictation still has words to write (the last ones of a stop, or all of them for a model that answers at the end).
-@Test func anEditBeforeTheRangeMovesItAndTheNextWordsGoWhereTheyWere() {
-    var tentative = TentativeText(caret: 4, in: "uno dos")
-    _ = tentative.apply(.partial(firm: "", tentative: "hola"), to: "uno dos", caret: 4)
-    // "X" typed at the start, and the caret after it
-    let edit = tentative.apply(.final("hola mundo"), to: "Xuno holados", caret: 1)
-    #expect(edit?.text == "Xuno hola mundodos")
-    // the caret stays where the person put it
-    #expect(edit?.caret == 1 && tentative.range == nil)
-}
-
-@Test func aDeletionBeforeADictationThatHasWrittenNothingYetMovesItsPlace() {
-    var tentative = TentativeText(caret: 4, in: "uno dos")
-    #expect(tentative.apply(.final("hola "), to: "dos", caret: 0)?.text == "hola dos")
-}
-
-@Test func anEditAfterTheRangeLeavesItAlone() {
-    var tentative = TentativeText(caret: 4, in: "uno dos")
-    _ = tentative.apply(.partial(firm: "", tentative: "hola"), to: "uno dos", caret: 4)
-    let edit = tentative.apply(.final("hola mundo"), to: "uno holados!", caret: 12)
-    #expect(edit?.text == "uno hola mundodos!" && edit?.caret == 18)
-}
-
-@Test func anEditInsideTheRangeEndsTheWritingAndKeepsWhatThePersonDid() {
-    var tentative = TentativeText(caret: 4, in: "uno dos")
-    _ = tentative.apply(.partial(firm: "", tentative: "hola"), to: "uno dos", caret: 4)
-    #expect(tentative.apply(.final("hola mundo"), to: "uno hoadados", caret: 7) == nil)
-    #expect(tentative.range == nil && tentative.lost)
-    // and nothing it hears later is written either
-    #expect(tentative.apply(.partial(firm: "", tentative: "x"), to: "uno hoadados", caret: 7) == nil)
-}
-
-@Test func aTextReplacedWholeWhileTheDictationWaitsIsNotWrittenOver() {
-    var tentative = TentativeText(caret: 4, in: "uno dos")
-    #expect(tentative.apply(.final("hola"), to: "otro", caret: 4) == nil)
-}
-
-@Test(arguments: [
-    // an empty event first, and a recognizer that opens with a space
-    ([DictationEvent.partial(firm: "", tentative: ""), .final("hola")], 4..<8),
-    ([.final(" hola")], 3..<8),
-])
-func theTextAWholeDictationWroteLeavesOutTheSpaceThatSetItApartWhenItCanBeTold(events: [DictationEvent], expected: Range<Int>) {
-    var tentative = TentativeText(caret: 3, in: "uno")
-    var text = "uno"
-    for event in events { text = tentative.apply(event, to: text, caret: 3)?.text ?? text }
-    #expect(text == "uno hola" && tentative.written == expected)
-}

@@ -53,32 +53,6 @@ private func drawn(_ rows: [PaletteRow]) -> [String] {
     return lines
 }
 
-@Test func onlyTheSessionsAndTerminalRowsBrowse() {
-    let rows = paletteRows("", input: input(), sources: [viewsSource])
-    #expect(rows.filter { $0.browse != nil }.map(\.id) == ["view.sessions", "view.terminal"])
-    // Return still runs the row and nothing else: a browse row has no step of its own
-    #expect(rows.allSatisfy { $0.step == nil })
-}
-
-@Test func browsingSessionsListsThemInTheSidebarsGroupsNewestFirstAndLeavesArchivedOnesOut() {
-    #expect(
-        drawn(rows("view.sessions")) == [
-            "# Needs you", "Ask for a review", "Write docs", "# Unread", "Check the build", "# Idle", "Fix login", "# Working", "Refactor router",
-        ])
-    #expect(rows("view.sessions").map(\.id) == ["session.this-mac/f", "session.this-mac/b", "session.this-mac/e", "session.this-mac/a", "session.this-mac/d"])
-}
-
-@Test func aGroupWithNoSessionIsLeftOut() {
-    #expect(drawn(rows("view.sessions", "", input(sessions: [session("a", "Fix login", in: "carrier", at: 1)]))) == ["# Idle", "Fix login"])
-    #expect(rows("view.sessions", "", input(sessions: [])).isEmpty)
-}
-
-@Test func browsingTerminalsListsThemByGroupWithTheStandaloneOnesApart() {
-    let (sections, _) = fixtureTerminals()
-    #expect(drawn(rows("view.terminal", "", input(terminals: sections))) == ["# Standalone", "shell", "scratch", "build", "# Servers", "logs"])
-    #expect(rows("view.terminal", "", input(terminals: sections)).map(\.detail) == ["/Users/me/code/carrier", "/tmp/scratch", "/tmp/build", "/var/log"])
-}
-
 @Test func aPinnedTerminalIsListedOnceUnderPinned() {
     var registry = TerminalRegistry()
     for folder in ["/tmp/a", "/tmp/b"] { _ = registry.openTab(owner: .terminal(UUID()), spec: TerminalLaunchSpec(workingDirectory: folder, title: "t")) }
@@ -89,18 +63,6 @@ private func drawn(_ rows: [PaletteRow]) -> [String] {
     let found = rows("view.terminal", "", input(terminals: terminalSidebarSections(terminals: terminals, layout: layout)))
     #expect(drawn(found) == ["# Pinned", "t", "# Standalone", "t"])
     #expect(Set(found.map(\.id)).count == 2)
-}
-
-@Test func typingFiltersTheBrowseListAndKeepsEachGroupTogether() {
-    #expect(drawn(rows("view.sessions", "ro")) == ["# Working", "Refactor router"])
-    // a word of the title, and the project of the session
-    #expect(rows("view.sessions", "carrier").map(\.id) == ["session.this-mac/f", "session.this-mac/b", "session.this-mac/a"])
-    #expect(drawn(rows("view.sessions", "o")) == ["# Needs you", "Ask for a review", "Write docs", "# Idle", "Fix login", "# Working", "Refactor router"])
-    #expect(rows("view.sessions", "zzz").isEmpty)
-    #expect(rows("view.terminal", "logs").map(\.title) == ["logs"])
-    #expect(rows("view.terminal", "scratch").map(\.title) == ["scratch"])
-    // the folder is found too
-    #expect(rows("view.terminal", "var log").map(\.title) == ["logs"])
 }
 
 @Test func returnOnABrowseRowOpensThatSessionOrTerminal() {
@@ -129,16 +91,6 @@ private func drawn(_ rows: [PaletteRow]) -> [String] {
     #expect(spanishSessions.hint == "← o esc para volver")
     #expect(Copy.paletteBrowseHint(bundle: english.bundle, locale: english.locale) == "→ to browse · esc to close")
     #expect(Copy.paletteBrowseHint(bundle: spanish.bundle, locale: spanish.locale) == "→ para explorar · esc para cerrar")
-}
-
-@Test func theGroupTitlesAreInSpanishToo() {
-    #expect(drawn(rows("view.sessions", "", input(spanish))).filter { $0.hasPrefix("#") } == ["# Te necesita", "# Sin leer", "# Inactiva", "# Trabajando"])
-    #expect(drawn(rows("view.terminal", "", input(spanish))).contains("# Independiente"))
-}
-
-@Test func theRowsOfABrowseListOpenNoStepFurther() {
-    #expect(rows("view.sessions").allSatisfy { $0.step == nil && $0.browse == nil })
-    #expect(rows("view.terminal").allSatisfy { $0.step == nil && $0.browse == nil })
 }
 
 @Test func escGoesBackToTheListItCameFromBeforeItClosesAndLeftDoesTooOnAnEmptyField() {

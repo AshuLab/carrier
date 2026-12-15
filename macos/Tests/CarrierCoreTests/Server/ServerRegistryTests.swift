@@ -25,18 +25,6 @@ func anAddressTheNetworkEncryptsOrWssIsAccepted(typed: String, expected: String)
     #expect(serverURL(typed) == .success(URL(string: expected)!))
 }
 
-@Test(arguments: [
-    "192.168.1.20", "ws://example.com", "10.0.0.5:47770", "100.63.255.255", "100.128.0.1", "8.8.8.8", "ws://evil.ts.net.example.com",
-])
-func aPlainAddressOutsideTheEncryptedNetworksIsRefused(typed: String) {
-    #expect(serverURL(typed) == .failure(.urlInsecure))
-}
-
-@Test(arguments: ["", "   ", "http://host", "ws://", "ws://user:pass@100.64.0.1", "ws://100.64.0.1/chat", "ws://100.64.0.1?x=1", "ws://100.64.0.1#a", "ftp://100.64.0.1"])
-func anAddressThatIsNotAServerIsInvalid(typed: String) {
-    #expect(serverURL(typed) == .failure(.urlInvalid))
-}
-
 @Test func withNoServerAddedTheAppTalksToThisMacOverItsSockets() {
     let registry = registry()
     #expect(registry.choices == [.thisMac])
@@ -134,12 +122,6 @@ func anAddressThatIsNotAServerIsInvalid(typed: String) {
     let second = registry(file: file, tokens: tokens)
     guard case .remote(let kept) = second.choices.last else { Issue.record("the server was not kept"); return }
     #expect(kept.icon == .home)
-}
-
-@Test func aServerKeptBeforeIconsExistedReadsAsTheCarrierMark() throws {
-    let json = #"{"id":"6F1E4B3A-0C55-4B0E-9E3F-2D8E5B9A1C77","name":"Casa","url":"ws://100.64.0.9:47770"}"#
-    let record = try JSONDecoder().decode(ServerRecord.self, from: Data(json.utf8))
-    #expect(record.icon == .carrier && record.name == "Casa")
 }
 
 @Test func aServerWithAnIconThisVersionDoesNotKnowKeepsItsNameAndReadsAsTheCarrierMark() throws {

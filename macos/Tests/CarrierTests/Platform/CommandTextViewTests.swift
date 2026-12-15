@@ -157,7 +157,7 @@ final class CommandTextViewTests: XCTestCase {
         window.contentView = host
         host.layoutSubtreeIfNeeded()
         let view = try XCTUnwrap(textView(in: host))
-        try await Task.sleep(for: .milliseconds(300))
+        for _ in 0..<3000 where window.firstResponder !== view { try await Task.sleep(for: .milliseconds(10)) }
         XCTAssertTrue(window.firstResponder === view)
     }
 

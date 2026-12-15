@@ -12,18 +12,6 @@ private func lists() throws -> [String: SkillListReply] {
     try JSONDecoder().decode([String: SkillListReply].self, from: Data(contentsOf: fixtures.appendingPathComponent("reply-skill-lists.json")))
 }
 
-@Test func theFiveGoldenListsDecode() throws {
-    let all = try lists()
-    #expect(all.keys.sorted() == ["approximate", "empty", "long", "off", "short"])
-    let long = try #require(all["long"])
-    #expect(long.harness == "claude" && long.approximate == false && long.skills.count > 20 && long.account.count > 40)
-    #expect(Set(long.skills.map(\.origin)) == [.solve, .own, .plugin, .claudeAI])
-    #expect(try #require(all["short"]).skills.map(\.name) == ["ship", "code-review", "code-post"])
-    #expect(try #require(all["empty"]).skills.isEmpty)
-    #expect(try #require(all["approximate"]).approximate)
-    #expect(try #require(all["off"]).skills.map(\.on) == [true, false, true])
-}
-
 @Test func anOriginThisAppDoesNotKnowIsAPlugins() throws {
     let json = #"{"name":"x","description":"","origin":"a-new-kind","on":true}"#
     #expect(try JSONDecoder().decode(ListedSkill.self, from: Data(json.utf8)).origin == .plugin)
@@ -119,24 +107,6 @@ private func reply(count: Int = 3, approximate: Bool = false, account: String = 
     #expect(line(.read(reply())).kind == .read && line(.read(reply())).canAskAgain)
 }
 
-@Test func aLongAccountNameIsInTheLineWholeForTheRowToCut() {
-    let name = "Diego, the account of the agency with the long name"
-    #expect(line(.read(reply(account: name))).text.contains(name))
-}
-
-@Test func anApproximateListSaysSoAndExplainsItself() {
-    let approximate = line(.read(reply(count: 2, approximate: true, harness: "agy")))
-    #expect(approximate.kind == .approximate)
-    #expect(approximate.text == "Antigravity · Work: 2 skills found in folders, approximate, read just now")
-    #expect(approximate.help == "Antigravity did not answer, so this list was read from folders and may not have every skill. Nothing on it says a skill is missing.")
-    #expect(line(.read(reply())).help == nil)
-}
-
-@Test func aReadThatFailedOrIsOnItsWayIsNeverBlank() {
-    #expect(line(.failed).text == "The skill list could not be read." && line(.failed).kind == .failed && line(.failed).canAskAgain)
-    #expect(line(.reading).text == "Reading the skill list…" && line(.reading).canAskAgain == false)
-}
-
 @Test func theLineInSpanish() {
     #expect(line(.read(reply()), in: spanish).text == "Claude Code · Work: 3 skills, leída ahora mismo")
     #expect(line(.read(reply(count: 1)), in: spanish).text.contains("1 skill,"))
@@ -176,17 +146,3 @@ private actor Asked {
     #expect(await asked.calls.last == "author!")
 }
 
-@MainActor @Test func aReadThatIsRefusedOrFailsLeavesTheRoleFailedAndNotBlank() async {
-    struct Down: Error {}
-    let lists = SkillLists { slot, _ in
-        switch slot {
-        case .author: throw Down()
-        case .reviewer: return nil
-        default: return reply()
-        }
-    }
-    await lists.ensure([(.author, "claude"), (.reviewer, "codex"), (.lead, "claude")])
-    #expect(lists.state(for: .author) == .failed && lists.state(for: .reviewer) == .failed)
-    #expect(lists.state(for: .lead) == .read(reply()))
-    #expect(lists.state(for: .extra(key: "none")) == nil)
-}

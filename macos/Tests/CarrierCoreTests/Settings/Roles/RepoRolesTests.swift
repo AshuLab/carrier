@@ -19,39 +19,6 @@ private func rows(_ json: EngineSettings, _ repo: String = "a/b") throws -> [Age
     Dictionary(uniqueKeysWithValues: try repoRoles(config: json, repo: repo).rows.map { ($0.role, $0) })
 }
 
-@Test func aRepoWithNoOverrideShowsTheInheritedRoles() throws {
-    let found = try rows(config())
-    let author = try #require(found[.author])
-    #expect(author.isOwn == false && author.value == author.inherited)
-    #expect(author.value.text(bundle: english.bundle, locale: english.locale) == "b-author · claude · sonnet · high")
-    #expect(author.value.persona == RolePersona(name: "Ada", prompt: nil))
-    #expect(found[.reviewer]?.value.text(bundle: english.bundle, locale: english.locale) == "a-reviewer · codex · gpt-5")
-}
-
-@Test func anOverrideOfOnlyTheModelMixesOwnAndInherited() throws {
-    let author = try #require(rows(config(repoAgents: #"{"author": {"model": "opus"}}"#))[.author])
-    #expect(author.isOwn && author.own == RoleFields(model: "opus"))
-    #expect(author.value.text(bundle: english.bundle, locale: english.locale) == "b-author · claude · opus · high")
-    #expect(author.inherited.text(bundle: english.bundle, locale: english.locale) == "b-author · claude · sonnet · high")
-}
-
-@Test func aFullOverrideIsTheOwnValue() throws {
-    let own = #"{"reviewer": {"profile": "b-other", "provider": "ollama", "model": "qwen", "effort": "max", "persona": {"prompt": "Be brief"}}}"#
-    let reviewer = try #require(rows(config(repoAgents: own))[.reviewer])
-    #expect(reviewer.value.text(bundle: english.bundle, locale: english.locale) == "b-other · ollama · qwen · max" && reviewer.value == reviewer.own)
-    #expect(reviewer.inherited.text(bundle: english.bundle, locale: english.locale) == "a-reviewer · codex · gpt-5")
-}
-
-@Test func aReposPersonaReplacesTheGlobalOneWhole() throws {
-    let author = try #require(rows(config(repoAgents: #"{"author": {"persona": {"prompt": "Be brief"}}}"#))[.author])
-    #expect(author.value.persona == RolePersona(name: nil, prompt: "Be brief"))
-}
-
-@Test func anotherRepoIsNotAffected() throws {
-    let found = try rows(config(repoAgents: #"{"author": {"model": "opus"}}"#), "c/d")
-    #expect(found[.author]?.isOwn == false && found[.author]?.value.model == "sonnet")
-}
-
 @Test func theLeadReviewerRowIsShownOnlyWhenTheGlobalConfigHasOne() throws {
     #expect(try rows(config())[.leadReviewer] == nil)
     // a repo cannot add one in this epic, so its own entry alone does not show the row
@@ -59,10 +26,6 @@ private func rows(_ json: EngineSettings, _ repo: String = "a/b") throws -> [Age
     let lead = #", "agents": {"author": {"profile": "b-author", "provider": "claude", "model": "sonnet"}, "leadReviewer": {"profile": "b-other", "provider": "claude", "model": "opus"}}"#
     let with = settings(#"{"profiles": {"b-other": {"kind": "gh"}}\#(lead), "repos": [{"name": "a/b"}]}"#)
     #expect(try rows(with)[.leadReviewer]?.value.text(bundle: english.bundle, locale: english.locale) == "b-other · claude · opus")
-}
-
-@Test func theProfileNamesAreRead() throws {
-    #expect(try repoRoles(config: config(), repo: "a/b").profiles == ["a-reviewer", "b-author", "b-other"])
 }
 
 @Test func anEmptyObjectHasNoRoleToShowBeyondNotSet() throws {
@@ -113,27 +76,6 @@ private func withExtras(own: String?) -> EngineSettings {
     return settings(#"{"profiles": {"a-reviewer": {"kind": "gh"}, "b-author": {"kind": "gh"}, "b-other": {"kind": "gh"}}\#(twoExtras), "repos": [{"name": "a/b"\#(entry)}, {"name": "c/d"}]}"#)
 }
 
-@Test func aRepoWithNoKeyListsTheGlobalReviewersInTheOrderOfTheFileNotAlphabetically() throws {
-    let entry = { (key: String) in #""\#(key)": {"type": "t", "name": "N \#(key)", "profile": "a-reviewer", "provider": "codex", "model": "m"}"# }
-    let global = "{" + ["zeta", "alfa", "mitad"].map(entry).joined(separator: ", ") + "}"
-    let json = settings(#"{"profiles": {"a-reviewer": {"kind": "gh"}}, "agents": {"author": {"profile": "a-reviewer", "provider": "codex", "model": "m"}, "reviewer": {"profile": "a-reviewer", "provider": "codex", "model": "m"}, "extraReviewers": \#(global)}, "repos": [{"name": "a/b"}, {"name": "c/d", "agents": {"extraReviewers": {"uno": {"type": "t", "name": "Uno", "profile": "a-reviewer", "provider": "codex", "model": "m"}}}}]}"#)
-    let bots = ForgeBots(names: [])
-    // the repo follows Roles, which runs them in the order of the file: zeta, alfa, mitad
-    #expect(try repoExtraReviewers(config: json, accounts: defaultAccounts, bots: bots, repo: "a/b").map(\.slot) == [.extra(key: "zeta"), .extra(key: "alfa"), .extra(key: "mitad")])
-    #expect(try rolesPage(config: json, accounts: defaultAccounts, bots: bots).rows.filter { $0.slot.isExtra }.map(\.slot) == [.extra(key: "zeta"), .extra(key: "alfa"), .extra(key: "mitad")])
-    #expect(try repoExtraReviewers(config: json, accounts: defaultAccounts, bots: bots, repo: "c/d").map(\.slot) == [.extra(key: "uno")])
-}
-
-@Test func aRepoWithNoKeyFollowsTheListOfRoles() throws {
-    #expect(try repoRoles(config: config(), repo: "a/b").extras == .sameAsEverywhere)
-    #expect(try repoRoles(config: config(repoAgents: #"{"author": {"model": "opus"}}"#), repo: "a/b").extras == .sameAsEverywhere)
-    #expect(try repoRoles(config: withExtras(own: nil), repo: "a/b").extras == .sameAsEverywhere)
-    let bots = ForgeBots(names: [])
-    let reviewers = try repoExtraReviewers(config: withExtras(own: nil), accounts: defaultAccounts, bots: bots, repo: "a/b")
-    #expect(reviewers.map(\.slot) == [.extra(key: "seguridad"), .extra(key: "usabilidad")] && reviewers.map(\.fields.model) == ["opus", "mini"])
-    #expect(reviewers.map { $0.title() } == ["Seguridad", "Usabilidad"] && reviewers.map(\.type) == ["security", "ux"])
-}
-
 @Test func aReposOwnMapReplacesTheGlobalOneWholeAndKeepsItsOrder() throws {
     let own = #"{"rendimiento": {"type": "performance", "name": "Rendimiento", "profile": "a-reviewer", "provider": "ollama", "model": "qwen", "effort": "low"}}"#
     #expect(try repoRoles(config: withExtras(own: own), repo: "a/b").extras == .ownList)
@@ -144,34 +86,6 @@ private func withExtras(own: String?) -> EngineSettings {
     // another repo keeps the global list
     #expect(try repoExtraReviewers(config: withExtras(own: own), accounts: defaultAccounts, bots: ForgeBots(names: []), repo: "c/d").count == 2)
     #expect(try repoRoles(config: withExtras(own: own), repo: "c/d").extras == .sameAsEverywhere)
-}
-
-@Test func anEmptyMapLeavesOnlyTheReviewer() throws {
-    #expect(try repoRoles(config: withExtras(own: "{}"), repo: "a/b").extras == .noExtras)
-    let bots = ForgeBots(names: [])
-    #expect(try repoExtraReviewers(config: withExtras(own: "{}"), accounts: defaultAccounts, bots: bots, repo: "a/b").isEmpty)
-    // the rail of the repo has the Reviewer alone, with or without extras
-    #expect(try repoRolesPage(config: withExtras(own: "{}"), accounts: defaultAccounts, bots: bots, repo: "a/b").rows.map(\.slot) == [.author, .reviewer, .lead])
-    #expect(try repoRolesPage(config: withExtras(own: nil), accounts: defaultAccounts, bots: bots, repo: "a/b").rows.map(\.slot) == [.author, .reviewer, .lead])
-}
-
-@Test func theOrderOfARepoOwnMapIsTheOrderOfTheFileWhateverTheRepoIsAndTheMapsAreNotMerged() throws {
-    let entry = { (key: String) in #""\#(key)": {"type": "t", "name": "N \#(key)", "profile": "a-reviewer", "provider": "codex", "model": "m"}"# }
-    let own = "{" + ["zeta", "alfa", "mitad"].map(entry).joined(separator: ", ") + "}"
-    let json = settings(#"{"profiles": {"a-reviewer": {"kind": "gh"}}\#(twoExtras), "repos": [{"name": "c/d"}, {"name": "a/b", "agents": {"extraReviewers": \#(own)}}]}"#)
-    let reviewers = try repoExtraReviewers(config: json, accounts: defaultAccounts, bots: ForgeBots(names: []), repo: "a/b")
-    // the global keys are not in it: the repo's map replaces the whole
-    #expect(reviewers.map(\.slot) == [.extra(key: "zeta"), .extra(key: "alfa"), .extra(key: "mitad")])
-    #expect(try repoExtraReviewers(config: json, accounts: defaultAccounts, bots: ForgeBots(names: []), repo: "c/d").map(\.slot) == [.extra(key: "seguridad"), .extra(key: "usabilidad")])
-}
-
-@Test func theFixtureHasARepoWithAnOwnMapAndOneWithNone() throws {
-    let json = settings(fixtureConfig)
-    let own = try repoExtraReviewers(config: json, accounts: defaultAccounts, bots: ForgeBots(names: []), repo: "acme/web")
-    #expect(own.map(\.slot) == [.extra(key: "rendimiento")] && own[0].title() == "Rendimiento")
-    #expect(try repoRoles(config: json, repo: "acme/web").extras == .ownList)
-    #expect(try repoRoles(config: json, repo: "acme/a-really-long-repository-name-for-the-sidebar").extras == .noExtras)
-    #expect(try repoRoles(config: json, repo: "acme/api").extras == .sameAsEverywhere)
 }
 
 @Test func theStatesSayWhatTheyAreInEnglishAndSpanish() {

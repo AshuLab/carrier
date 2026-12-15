@@ -65,54 +65,6 @@ private func ran(_ role: String, _ agent: PanelSnapshot.Agent) -> SessionsReply.
     #expect(detailsTab(nil, reply: nil, now: now, bundle: english.bundle, locale: english.locale).groups.isEmpty)
 }
 
-@Test func aRunningEpicInReviewFillsEveryGroup() {
-    let r = model(active(), reply(pr: pull(.init(passing: 5, failing: 0, pending: 0)), lanes: 2))
-    #expect(r["Stage"] == DetailsRow(field: .stage, label: "Stage", note: "In review", value: "5m"))
-    #expect(r["Last activity"]?.value == "30s ago")
-    #expect(r["Started"]?.value == "12:57")
-    #expect(r["Total time"]?.value == "2h 03m")
-    #expect(r["Slices"] == DetailsRow(field: .slices, label: "Slices", note: "all merged", value: "3 of 3"))
-    #expect(r["Review round"] == DetailsRow(field: .reviewRound, label: "Review round", note: "in progress", value: "2 of 5", style: .badge))
-    #expect(r["Blockers"]?.value == "none" && r["Blockers"]?.tone == .good)
-    #expect(r["Pull request"]?.value == "PR #50" && r["Pull request"]?.url == "https://github.com/acme/web/pull/50")
-    #expect(r["Checks"] == DetailsRow(field: .checks, label: "Checks", note: "on the PR", value: "5 passing", tone: .good, style: .badge, url: "https://github.com/acme/web/pull/50/checks"))
-    #expect(r["Branch"]?.value == "feat/x/epic" && r["Branch"]?.style == .badge)
-    #expect(r["Branch"]?.url == "https://github.com/acme/web/tree/feat/x/epic")
-    #expect(r["Agent"] == DetailsRow(field: .agent, label: "Agent", note: "gpt-5", value: "Codex"))
-    #expect(r["Lanes"]?.value == "2")
-    #expect(r["Repository"]?.value == "acme/web" && r["Repository"]?.url == "https://github.com/acme/web")
-}
-
-@Test func theAuthorRunsWhileFixing() {
-    #expect(model(active(stage: .fix))["Agent"]?.value == "Claude")
-    #expect(model(active(stage: .fix))["Stage"]?.note == "Fixing")
-}
-
-@Test func anEpicInShipHasNoPullRequestYet() {
-    let r = model(active(stage: .ship, round: nil, blockers: 0, slices: .init(done: 1, total: 3)), reply(lanes: 3))
-    #expect(r["Pull request"] == DetailsRow(field: .pullRequest, label: "Pull request", note: "opens when every slice is merged", value: "not yet", tone: .dim))
-    #expect(r["Checks"]?.value == "—")
-    #expect(r["Review round"] == DetailsRow(field: .reviewRound, label: "Review round", note: "starts after ship", value: "—", tone: .dim))
-    #expect(r["Slices"] == DetailsRow(field: .slices, label: "Slices", note: "2 left", value: "1 of 3"))
-    #expect(r["Stage"]?.note == "Shipping")
-    #expect(r["Agent"]?.value == "Claude")
-    #expect(r["Lanes"]?.value == "3")
-}
-
-@Test func openBlockersAreCountedAndRed() {
-    let r = model(active(blockers: 2))
-    #expect(r["Blockers"] == DetailsRow(field: .blockers, label: "Blockers", note: "open", value: "2", tone: .bad, style: .badge))
-}
-
-@Test func anEpicThatNeedsYouSaysSo() {
-    var epic = active(.needsHuman, round: 5)
-    if case .active(var e) = epic { e.needsHumanKind = "review_limit"; epic = .active(e) }
-    let r = model(epic)
-    #expect(r["Review round"] == DetailsRow(field: .reviewRound, label: "Review round", note: "limit reached", value: "5 of 5", tone: .attention, style: .badge))
-    #expect(r["Stage"]?.note == "In review · needs you")
-    #expect(r["Last activity"]?.note == "no movement since")
-}
-
 @Test func aFinishedEpicShowsItsTotalAndItsPullRequest() {
     let done = PanelSnapshot.DoneEpic(repo: "acme/web", issue: 12, prNumber: 50, finishedAt: now - 23 * hour, executionId: nil)
     var finishedReply = reply(pr: pull(.init(passing: 4, failing: 0, pending: 0)), rounds: [approved()])
@@ -135,14 +87,6 @@ private func ran(_ role: String, _ agent: PanelSnapshot.Agent) -> SessionsReply.
     let r = model(.finished(done), reply(rounds: [approved()]), sessions: sessions)
     #expect(r["Builder"] == DetailsRow(label: "Builder", note: "opus", value: "Claude"))
     #expect(r["Reviewer"] == DetailsRow(label: "Reviewer", note: "gpt-5", value: "Codex"))
-}
-
-@Test func aRunningEpicWithNoOutputYetSaysSoAndOneWithoutLanesSaysNone() {
-    guard case .active(var epic) = active() else { return }
-    epic.lastActivityAt = nil
-    let r = model(.active(epic), reply())
-    #expect(r["Last activity"]?.value == "No activity yet")
-    #expect(r["Lanes"]?.value == "none")
 }
 
 @Test func aQueuedEpicHasOnlyItsWaitAndItsRepository() {

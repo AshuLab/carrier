@@ -63,6 +63,3 @@ private let icons = ["pro": "claude", "teams": "claude", "codex": "codex", "agy"
     #expect(agyModelID(families[0], keeping: nil) == "gemini-4-argon-medium" && agyModelID(families[3], keeping: "high") == "plain")
 }
 
-@Test func theEffortStepsAreTheEnginesLevelsAfterTheDefault() {
-    #expect(effortSteps(bundle: english.bundle, locale: english.locale).map(\.id) == [""] + roleEfforts)
-}

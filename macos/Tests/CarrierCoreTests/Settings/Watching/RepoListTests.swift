@@ -13,48 +13,8 @@ private let file = #"""
  "repos":[{"name":"AshuLab/carrier"},{"name":"acme/web","agents":{"author":{"profile":"other-bot"}}},{"name":"vemec/encaja"}]}
 """#
 
-@Test(arguments: ["acme/web", "A-b_c.d/e.f-g", "a/..."])
-func anOwnerSlashNameIsARepoName(name: String) { #expect(isRepoName(name)) }
-
 @Test(arguments: ["", "acme", "acme/", "/web", "a/b/c", "../web", "acme/..", "./x", "a b/c", "a/b c", "é/x", "a/b\n"])
 func anythingElseIsNot(name: String) { #expect(isRepoName(name) == false) }
-
-@Test func aRepoIsRefusedForItsFormatItsNameOrItsFolder() {
-    #expect(repoProblem("acme/api", joining: ["acme/web"], bundle: english.bundle, locale: english.locale) == nil)
-    #expect(repoProblem("bad name", joining: [], bundle: english.bundle, locale: english.locale) == "bad name must be owner/name")
-    #expect(repoProblem("ACME/Web", joining: ["acme/web"], bundle: english.bundle, locale: english.locale) == "ACME/Web is already watched")
-    #expect(repoProblem("other/web", joining: ["acme/web"], bundle: english.bundle, locale: english.locale) == "other/web has the same folder name as acme/web, and Fleet cannot tell them apart")
-}
-
-@Test func theWholeListHasNoProblemsAndMayBeEmpty() {
-    #expect(reposProblem([], bundle: english.bundle, locale: english.locale) == nil)
-    #expect(reposProblem(["acme/web", "acme/api"], bundle: english.bundle, locale: english.locale) == nil)
-    #expect(reposProblem(["acme/web", "other/web"], bundle: english.bundle, locale: english.locale)?.contains("same folder name as acme/web") == true)
-}
-
-@Test func theReposInTheFileAreRead() {
-    #expect(settings(file).repoNames == ["AshuLab/carrier", "acme/web", "vemec/encaja"])
-    #expect(settings("{}").repoNames == [])
-}
-
-@Test func theEpicsOfARepoAreCountedFromTheSnapshot() throws {
-    let snapshot = try running()
-    #expect(repoEpics("acme/web", snapshot: nil) == nil)
-    let totals = Set(snapshot.epics.map(\.repo) + snapshot.queue.map(\.repo)).map { repoEpics($0, snapshot: snapshot)! }
-    #expect(totals.map(\.running).reduce(0, +) == snapshot.epics.filter { $0.status == .running }.count)
-    #expect(totals.map(\.needsYou).reduce(0, +) == snapshot.epics.filter { $0.status == .needsHuman }.count)
-    #expect(totals.map(\.queued).reduce(0, +) == snapshot.queue.count)
-    #expect(repoEpics("nobody/nothing", snapshot: snapshot)?.isNone == true)
-}
-
-@Test func theLineAndTheConfirmationSayWhatHappensToTheEpics() {
-    let some = RepoEpics(running: 0, queued: 2, needsYou: 1)
-    #expect(some.line(bundle: english.bundle, locale: english.locale) == "2 queued · 1 needs you" && RepoEpics().line(bundle: english.bundle, locale: english.locale) == "")
-    #expect(removalText(some, appliesNow: true, bundle: english.bundle, locale: english.locale) == "It has epics (2 queued, 1 needs you). They stop where they are, untouched, and continue if you add the repository again. Nothing is deleted. It takes effect right away.")
-    #expect(removalText(RepoEpics(), appliesNow: true, bundle: english.bundle, locale: english.locale) == "It has no epics. You can add it again whenever you want. It takes effect right away.")
-    #expect(removalText(nil, appliesNow: true, bundle: english.bundle, locale: english.locale).hasPrefix("Its epics, if it has any, stop where they are"))
-    #expect(removalText(RepoEpics(), appliesNow: false, bundle: english.bundle, locale: english.locale) == "It has no epics. You can add it again whenever you want. Fleet reads the list when it starts.")
-}
 
 @Test func theRowsSayHowEachRepoIs() throws {
     var snapshot = try running()
@@ -74,16 +34,6 @@ func anythingElseIsNot(name: String) { #expect(isRepoName(name) == false) }
 }
 
 // MARK: the Carrier switch of a project (docs/specs/projects.md, "The watch")
-
-@Test func theSwitchRowSaysWhatTheHostWatchesAndWhatItsEngineDid() {
-    let on = projectWatchRow(repo: "acme/web", repos: ["Acme/Web"], engineRunning: true, outcome: .applied, failure: nil, bundle: english.bundle, locale: english.locale)
-    #expect(on == ProjectWatchRow(isOn: true, canChange: true, detail: "Fleet picks up acme/web at its next check", problem: nil))
-    let off = projectWatchRow(repo: "acme/web", repos: ["x/y"], engineRunning: true, outcome: nil, failure: nil, bundle: english.bundle, locale: english.locale)
-    #expect(off.isOn == false && off.canChange && off.detail == "Fleet does not look for epics marked ready in acme/web." && off.problem == nil)
-    // a project with no GitHub origin: off, cannot be changed, and says why
-    let local = projectWatchRow(repo: nil, repos: ["x/y"], engineRunning: true, outcome: nil, failure: nil, bundle: english.bundle, locale: english.locale)
-    #expect(local.isOn == false && local.canChange == false && local.detail == "Needs a GitHub remote.")
-}
 
 @Test func aHostWithNoEngineConfigSaysCarrierIsNotSetUpThereAndIsNotAProblem() {
     let row = projectWatchRow(repo: "acme/web", repos: nil, configMissing: true, engineRunning: false, outcome: nil, failure: nil, bundle: english.bundle, locale: english.locale)

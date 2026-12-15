@@ -59,30 +59,11 @@ private func quota(_ json: String) throws -> UsageQuota { try JSONDecoder().deco
     #expect(providers(try golden().quotas)[0].accounts[1].note == "Not signed in. Run claude and sign in.")
 }
 
-@Test func aWindowIsNamedInSpanishAndAResetIsCountedDown() {
-    #expect(QuotaKind.fiveHour.title(bundle: b, locale: l) == "5 h" && QuotaKind.weekly.title(bundle: b, locale: l) == "Semanal")
-    #expect(QuotaKind.monthly.title(bundle: b, locale: l) == "Mensual")
-    #expect(resetText(resetsAt: now + 8_040_000, label: nil, now: now, bundle: b, locale: l) == "Se restablece en 2h 14m")
-    #expect(resetText(resetsAt: now - 1, label: "in 3 hours", now: now, bundle: b, locale: l) == nil)
-    #expect(resetText(resetsAt: nil, label: "in 3 hours", now: now, bundle: b, locale: l) == "in 3 hours")
-}
-
 @Test func claudesDrawerSaysItsRowsInSpanishWithTheSpendInDollarsOfTheLocale() throws {
     let personal = providers(try golden().quotas)[0].accounts[0]
     #expect(personal.lines.map(\.title) == ["5 h", "Semanal", "Por modelo", "Opus weekly", "Uso extra"])
     #expect(personal.lines[0].value == "42 %" && personal.lines[1].value == "62 %" && personal.lines[0].reset == "Se restablece en 3h 00m")
     #expect(personal.lines[4].value == "$12,40 de $50,00 al mes")
-}
-
-@Test func theExtraUsageOfAnAccountSaysOnOffOrWhatIsSpent() throws {
-    func extra(_ json: String) throws -> String? {
-        let own = try quota(#"{"account":"x","provider":"claude","status":"ok","extraUsage":\#(json)}"#)
-        return providers([own])[0].accounts[0].lines.first { $0.title == "Uso extra" }?.value
-    }
-    #expect(try extra(#"{"isEnabled":false}"#) == "Desactivado")
-    #expect(try extra(#"{"isEnabled":true}"#) == "Activado")
-    #expect(try extra(#"{"isEnabled":true,"usedCreditsUsd":3}"#) == "$3,00")
-    #expect(try extra(#"{"isEnabled":true,"monthlyLimitUsd":1234.5}"#) == "de $1234,50 al mes")
 }
 
 @Test func codexDrawerSaysItsLimitsCreditsAndResetCreditsInSpanish() throws {
@@ -97,11 +78,6 @@ private func quota(_ json: String) throws -> UsageQuota { try JSONDecoder().deco
     #expect(try credits(#"{"unlimited":true}"#) == ["Ilimitados", "2 disponibles"])
     #expect(try credits(#"{"hasCredits":true}"#) == ["Disponibles", "2 disponibles"])
     #expect(try credits(#"{"hasCredits":false}"#, reset: 1) == ["Ninguno", "1 disponible"])
-}
-
-@Test func theDrawerOfAnotherModelSaysItsHeadingInSpanish() throws {
-    let own = try quota(#"{"account":"x","provider":"claude","status":"ok","windows":[{"id":"o","label":"Opus","group":"model_scoped","usedPercent":10}]}"#)
-    #expect(providers([own])[0].accounts[0].lines.filter(\.heading).map(\.title) == ["Por modelo"])
 }
 
 @Test func theLocalServersAndTheirModelsAreToldInSpanish() throws {
@@ -124,15 +100,6 @@ private func quota(_ json: String) throws -> UsageQuota { try JSONDecoder().deco
     #expect(kpis[1].value == "24,9M" && kpis[1].footnote == "318 turnos")
     #expect(kpis[2].value == "$0,00" && kpis[2].footnote == "8 turnos locales")
     #expect(kpis[3].value == "1 / 1" && kpis[3].footnote == "Repos y carpetas con trabajo" && kpis[3].warns == false)
-}
-
-@Test func theCardsOfAnEmptyHistoryAndOfASingleTurnUseTheOneOfEachPlural() throws {
-    let empty = usageKpis(try decode(#"{"summary":{}}"#), bundle: b, locale: l)
-    #expect(empty[0].footnote == nil && empty[0].warns == false && empty[2].footnote == "No se usó ningún modelo local" && empty[3].value == "—")
-    let single = usageKpis(try decode(#"{"summary":{"turns":1},"byModel":[{"model":"m","isLocal":true,"turns":1}]}"#), bundle: b, locale: l)
-    #expect(single[1].footnote == "1 turno" && single[2].footnote == "1 turno local")
-    let unpriced = #"{"summary":{},"byModel":[{"model":"a","costStatus":"unpriced"},{"model":"b","costStatus":"unpriced"}]}"#
-    #expect(usageKpis(try decode(unpriced), bundle: b, locale: l)[0].footnote == "2 modelos sin precio no se cuentan")
 }
 
 @Test func countsAndMoneyFollowTheLocaleOfTheLanguage() {

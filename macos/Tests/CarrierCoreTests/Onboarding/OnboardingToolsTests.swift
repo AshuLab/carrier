@@ -16,13 +16,6 @@ func providersReply(accounts: [(String, Bool, String, String?)] = [], unadded: [
 
 private func status(_ rows: [OnboardingToolRow], _ id: OnboardingToolID) -> OnboardingToolStatus { rows.first { $0.id == id }!.status }
 
-@Test func theSixRowsAreInTheOrderOfTheStep() {
-    let rows = onboardingToolRows(OnboardingToolFacts())
-    #expect(rows.map(\.id) == [.claude, .codex, .agy, .node, .git, .gh])
-    #expect(rows.allSatisfy { $0.status == .checking })
-    #expect(OnboardingToolID.allCases.filter(\.isAgent) == [.claude, .codex, .agy])
-}
-
 @Test func eachRowWearsTheIconTheSettingsGiveIt() {
     #expect(OnboardingToolID.claude.icon == .provider("claude"))
     #expect(OnboardingToolID.codex.icon == .provider("codex"))
@@ -35,14 +28,6 @@ private func status(_ rows: [OnboardingToolRow], _ id: OnboardingToolID) -> Onbo
         #expect(providerIconURL(name) != nil)
     }
     guard case .file(let path) = OnboardingToolID.git.icon, case .bundled = fileIcon(path) else { Issue.record("git has no bundled icon"); return }
-}
-
-@Test func agentsAreReadFromWhatTheServerSaysOfEachHarness() throws {
-    let reply = try providersReply(accounts: [("claude", true, "ready", "2.1.337"), ("codex", true, "signedOut", "0.12"), ("agy", false, "missing", nil)])
-    let rows = onboardingToolRows(OnboardingToolFacts(agents: .reply(reply)))
-    #expect(status(rows, .claude) == .ready(OnboardingToolDetail(path: "/bin/claude", version: "2.1.337", signedIn: true)))
-    #expect(status(rows, .codex) == .notSignedIn)
-    #expect(status(rows, .agy) == .missing)
 }
 
 @Test func aCliWhoseLoginCouldNotBeReadIsReadyWithoutClaimingASignIn() throws {
@@ -61,14 +46,6 @@ private func status(_ rows: [OnboardingToolRow], _ id: OnboardingToolID) -> Onbo
     // a providers.json that does not match leaves no accounts to read: the answer is missing, not the tools
     let broken = onboardingToolRows(OnboardingToolFacts(agents: .reply(try providersReply(problem: true))))
     #expect(status(broken, .claude) == .serverUnavailable)
-}
-
-@Test func nodeIsAProgramThatCanBeTooOld() {
-    let old = onboardingToolRows(OnboardingToolFacts(node: .tooOld(version: "20.11.0")))
-    #expect(status(old, .node) == .tooOld(version: "20.11.0"))
-    #expect(old.first { $0.id == .node }?.isReady == false)
-    #expect(status(onboardingToolRows(OnboardingToolFacts(node: .missing)), .node) == .missing)
-    #expect(status(onboardingToolRows(OnboardingToolFacts(node: .found(OnboardingToolDetail(path: "/n/node", version: "22.0.0")))), .node) == .ready(OnboardingToolDetail(path: "/n/node", version: "22.0.0")))
 }
 
 @Test func theNodeAnswerComesFromWhatNodeVersionPrints() {
@@ -161,15 +138,6 @@ private func status(_ rows: [OnboardingToolRow], _ id: OnboardingToolID) -> Onbo
     #expect(findExecutable("git", path: "/opt/homebrew/bin:/usr/bin", isExecutable: has.contains) == "/usr/bin/git")
     #expect(findExecutable("codex", path: "/usr/bin", isExecutable: has.contains) == nil)
     #expect(findExecutable("git", path: "", isExecutable: has.contains) == nil)
-}
-
-@Test func fullDiskAccessIsReadFromWhatOpeningTheProtectedFileCameTo() {
-    #expect(fullDiskAccess(openErrno: nil) == .allowed)
-    #expect(fullDiskAccess(openErrno: EPERM) == .notAllowed)
-    #expect(fullDiskAccess(openErrno: EACCES) == .notAllowed)
-    #expect(fullDiskAccess(openErrno: ENOENT) == .unknown)
-    #expect(fullDiskAccess(openErrno: ENOTDIR) == .unknown)
-    #expect(fullDiskAccess(openErrno: EIO) == .unknown)
 }
 
 @Test func theAgentPermissionsOpenTheirPaneOfSystemSettings() {

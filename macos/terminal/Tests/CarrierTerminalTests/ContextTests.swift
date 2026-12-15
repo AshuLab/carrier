@@ -87,9 +87,8 @@ struct ContextTests {
     }
 
     @Test func aProgramThatHangsIsStopped() {
-        let start = Date()
-        #expect(ProcessRunner.output(of: "/bin/sleep", ["5"], directory: nil, environment: [:], timeout: 0.2) == nil)
-        #expect(Date().timeIntervalSince(start) < 2)
+        // the program would outlive the test by minutes: a nil is the timeout having stopped it, however late a loaded machine runs it
+        #expect(ProcessRunner.output(of: "/bin/sleep", ["600"], directory: nil, environment: [:], timeout: 0.2) == nil)
         #expect(ProcessRunner.output(of: "/bin/echo", ["hola"], directory: nil, environment: [:]) == "hola\n")
     }
 

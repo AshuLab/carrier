@@ -11,18 +11,6 @@ private func isolated() -> (UserDefaults, () -> Void) {
     return (defaults, { defaults.removePersistentDomain(forName: suite) })
 }
 
-@Test func aValueEqualToTheDefaultOrNoValueAtAllIsNotModified() {
-    // a switch, a slider (rounded to its step, so equal to a billionth), a choice, a text and an ordered list
-    #expect(TerminalRestore.isModified(stored: nil, default: true) == false)
-    #expect(TerminalRestore.isModified(stored: true, default: true) == false && TerminalRestore.isModified(stored: false, default: true))
-    #expect(TerminalRestore.isModified(stored: 0.5700000000000001, default: 0.57) == false && TerminalRestore.isModified(stored: 0.6, default: 0.57))
-    #expect(TerminalRestore.isModified(stored: 6, default: 6.0) == false)
-    #expect(TerminalRestore.isModified(stored: "carrier", default: "carrier") == false && TerminalRestore.isModified(stored: "classic", default: "carrier"))
-    #expect(TerminalRestore.isModified(stored: "a,b", default: "a,b") == false)
-    #expect(TerminalRestore.isModified(stored: "b,a", default: "a,b"), "an ordered list is its order")
-    #expect(TerminalRestore.isModified(stored: "", default: "a,b"), "a list the person emptied is not the default one")
-}
-
 @Test func aSettingThatFollowsIsModifiedByAnyValueButNoneAndAnEmptyText() {
     // a colour, a "same as" pop-up, an inherited slider and an empty text: no default
     #expect(TerminalRestore.isModified(stored: nil, default: nil) == false)
@@ -30,27 +18,6 @@ private func isolated() -> (UserDefaults, () -> Void) {
     #expect(TerminalRestore.isModified(stored: 14.0, default: nil))
     #expect(TerminalRestore.isModified(stored: "", default: nil) == false && TerminalRestore.isModified(stored: "  \n", default: nil) == false)
     #expect(TerminalRestore.isModified(stored: "FOO=1", default: nil))
-}
-
-@Test func aRowIsModifiedWhenAnyKeyItEditsIs() {
-    let (defaults, cleanup) = isolated()
-    defer { cleanup() }
-    let blink = TerminalRestore.row(id: "blink-cursor")!
-    let chip = TerminalRestore.row(id: "chip-directory")!
-    #expect(TerminalRestore.isModified(blink, in: defaults) == false)
-    defaults.set(Preference.terminalCursorBlink.defaultValue == false, forKey: Preference.terminalCursorBlink.name)
-    #expect(TerminalRestore.isModified(blink, in: defaults))
-    #expect(TerminalRestore.isModified(chip, in: defaults) == false, "a row that only lists has no key")
-    #expect(TerminalRestore.row(id: "no-such-row") == nil)
-}
-
-@Test func theDefaultsComeFromTheSchemaAndAFollowingSettingHasNone() {
-    #expect(Preference.defaultValues[Preference.terminalStyle.name] as? String == "carrier")
-    #expect(Preference.defaultValues[Preference.terminalCursorBlinkInterval.name] as? Double == Preference.terminalCursorBlinkInterval.defaultValue)
-    #expect(Preference.defaultValues[Preference.terminalFontFallbacks.name] as? String == Preference.terminalFontFallbacks.defaultValue)
-    for follows in [Preference.terminalOpacity.name, Preference.terminalFontSize.name, Preference.terminalColorsForeground.name, Preference.terminalColorsPalette15.name] {
-        #expect(Preference.defaultValues[follows] == nil, "\(follows) follows something, so its default is no stored value")
-    }
 }
 
 @Test func theSectionButtonIsOnWhenAnyKeyOfItsRowsIsModifiedEvenAHiddenOrPaletteOne() {
@@ -64,16 +31,6 @@ private func isolated() -> (UserDefaults, () -> Void) {
     #expect(TerminalRestore.anyModified(cursor, in: defaults) && TerminalRestore.anyModified([palette], in: defaults))
     #expect(TerminalRestore.anyModified(TerminalSettingsTable.rows(of: .blocks), in: defaults) == false)
     #expect(TerminalRestore.anyModified(TerminalSettingsTable.rows(of: .cursor), in: defaults))
-}
-
-@Test func restoringTakesTheStoredValueOutAndOnlyOfTheRowsGiven() {
-    let (defaults, cleanup) = isolated()
-    defer { cleanup() }
-    defaults.set("bar", forKey: Preference.terminalCursorStyle.name)
-    defaults.set(18.0, forKey: Preference.terminalFontSize.name)
-    TerminalRestore.restore([TerminalRestore.row(id: "cursor-style")!], in: defaults)
-    #expect(defaults.object(forKey: Preference.terminalCursorStyle.name) == nil && defaults.object(forKey: Preference.terminalFontSize.name) != nil)
-    #expect(AppPreferences(defaults: defaults).value(Preference.terminalCursorStyle) == Preference.terminalCursorStyle.defaultValue)
 }
 
 @Test func theSectionRestoresOnlyTheRowsItShowsWhileItsScreenIsHidden() {

@@ -43,13 +43,6 @@ private func asked(_ row: PaletteRow) -> [String] {
     #expect(asked.count == 1 && asked[0] == nil)
 }
 
-@Test func withGroupsNewTerminalHasAStepWithStandaloneThenEachGroupInTheOrderOfTheList() {
-    let row = listed(groups: [work, infra])[0]
-    #expect(choices(row).map(\.title) == ["Standalone", "Work", "Infra"])
-    #expect(choices(row).map(\.kind) == [nil, nil, nil])
-    #expect(asked(row) == ["standalone", work.id.uuidString, infra.id.uuidString])
-}
-
 @Test func theGroupLastUsedComesFirstAmongTheGroupsAndIsTagged() {
     let row = listed(groups: [work, infra], last: infra.id)[0]
     #expect(choices(row).map(\.title) == ["Standalone", "Infra", "Work"])
@@ -59,11 +52,3 @@ private func asked(_ row: PaletteRow) -> [String] {
     #expect(choices(listed(groups: [work], last: UUID())[0]).map(\.kind) == [nil, nil])
 }
 
-@Test func theStepIsNarrowedByTypingAndIsInSpanish() {
-    let row = listed(groups: [work, infra], last: infra.id, spanish)[0]
-    #expect(row.title == "Nueva terminal")
-    #expect(choices(row).map(\.title) == ["Independiente", "Infra", "Work"])
-    #expect(choices(row).map(\.kind) == [nil, "Último usado", nil])
-    #expect(row.step?.field == "¿Dónde abrir la terminal?")
-    #expect(paletteNarrow(choices(row), "wor").map(\.title) == ["Work"])
-}

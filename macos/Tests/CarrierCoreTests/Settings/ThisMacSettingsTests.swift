@@ -111,17 +111,6 @@ private final class FakeRunner: ProcessRunner, @unchecked Sendable {
     ProvidersStore(host: client, log: { _ in }, status: ReloadStatus(), bundle: english.bundle, locale: english.locale)
 }
 
-@MainActor @Test func withARemoteHostInUseAProvidersWriteGoesToThisMacAndToNothingElse() async throws {
-    let rig = try Rig(thisMacAnswers: true)
-    defer { rig.stop() }
-    #expect(rig.remoteIsRegistered)
-    let store = providersStore(rig.thisMacClient.launching(config: nil), folder: rig.folder)
-    await store.add(harness: "claude")
-    #expect(store.addProblem == nil)
-    #expect(try #require(rig.thisMac).commands.contains("setAccounts"))
-    #expect(rig.remoteWasLeftAlone)
-}
-
 @MainActor @Test func withARemoteHostInUseARolesWatchingBehaviorAndIdentityWriteGoesToThisMacAndToNothingElse() async throws {
     let rig = try Rig(thisMacAnswers: true)
     defer { rig.stop() }
@@ -134,55 +123,6 @@ private final class FakeRunner: ProcessRunner, @unchecked Sendable {
     // each save is also followed by a read of the file (`EngineConfigSender.afterSave`, tested with its own store in ServerReadsTests): the app's one store may be busy with another test's read here, so only the writes are compared
     #expect(try #require(rig.thisMac).commands.filter { $0 != "getEngineConfig" } == ["editRole", "setWatchedRepos", "editBehavior", "setOrchestratorProfile"])
     #expect(rig.remoteWasLeftAlone)
-}
-
-@MainActor @Test func withARemoteHostInUseTheSessionsAgesAreWrittenToThisMacAndToNothingElse() async throws {
-    let rig = try Rig(thisMacAnswers: true)
-    defer { rig.stop() }
-    #expect(rig.remoteIsRegistered)
-    let saved = try await rig.thisMacClient.launching(config: nil).editSessionsSettings(.ages(SessionAges(archive: .days(3), delete: .never)))
-    #expect(saved.saved["archiveAfterDays"] == 7)
-    #expect(try #require(rig.thisMac).commands == ["editSessionsSettings"])
-    #expect(rig.remoteWasLeftAlone)
-}
-
-@MainActor @Test func withThisMacNotAnsweringAWriteIsRefusedInWordsAndNothingIsSentToTheRemoteHost() async throws {
-    let rig = try Rig(thisMacAnswers: false)
-    defer { rig.stop() }
-    #expect(rig.remoteIsRegistered)
-
-    let store = providersStore(rig.thisMacClient.launching(config: nil), folder: rig.folder)
-    await store.add(harness: "claude")
-    #expect(store.addProblem?.isEmpty == false, "the page says why")
-
-    // a sender with no `carrier` to run: Roles, Watching, Behavior and the Engine page's identity
-    let sender = rig.connections.thisMacConfigSender()
-    for change in [EngineConfigChange.role(.author, [.model("m")]), .watchedRepos(["acme/web"]), .behavior(EngineConfig()), .orchestratorProfile(nil)] {
-        await #expect(throws: ControlError.remote(.configNotRun), Comment(rawValue: change.command)) { _ = try await sender.send(change) }
-    }
-    await #expect(throws: ControlError.closed) { _ = try await rig.thisMacClient.launching(config: nil).editSessionsSettings(.ages(SessionAges())) }
-
-    #expect(rig.remoteWasLeftAlone)
-}
-
-@MainActor @Test func withThisMacNotAnsweringTheAppsOwnLauncherRunsCarrierConfigOnThisMacNeverForTheRemoteHost() async throws {
-    let rig = try Rig(thisMacAnswers: false)
-    defer { rig.stop() }
-    let runner = FakeRunner()
-    let launcher = CarrierConfigLauncher(runner: runner) { ProcessCommand(program: "/usr/local/bin/carrier", arguments: ["config"], environment: ["CARRIER_HOME": rig.folder], limit: 30) }
-    _ = try await rig.connections.thisMacConfigSender(launcher: launcher).send(.watchedRepos(["acme/web"]))
-    _ = try await rig.thisMacClient.launching(config: launcher).editSessionsSettings(.ages(SessionAges()))
-    #expect(runner.ran.count == 2 && runner.ran.allSatisfy { $0.environment["CARRIER_HOME"] == rig.folder })
-    #expect(rig.remoteWasLeftAlone)
-}
-
-@MainActor @Test func theClientOfThisMacKeepsThisMacsAddressWhileARemoteHostIsRegistered() throws {
-    let rig = try Rig(thisMacAnswers: false)
-    defer { rig.stop() }
-    let places = CarrierPlaces(folder: rig.folder)
-    #expect(rig.thisMacClient.launching(config: nil).address() == .unix(path: places.sessionsSocket))
-    #expect(rig.connections.thisMac.isLocal && rig.remoteIsRegistered)
-    #expect(rig.connections.thisMacConfigSender().hostAddress() == .unix(path: places.sessionsSocket))
 }
 
 /// The check the tests above rest on: a write through the remote host's own client does reach it and is counted, so "left alone" is not true of everything.

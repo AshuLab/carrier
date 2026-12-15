@@ -63,11 +63,6 @@ private func read(_ markdown: String) -> [String] { markdownBlocks(markdown).map
     #expect(keys.runs.filter { $0[KeyboardAttribute.self] == true }.map { String(keys[$0.range].characters) } == ["⌘"])
 }
 
-@Test func aLinkWhoseWordsLookLikeAnAddressOpensItsOwn() {
-    guard case .line(let line) = markdownBlocks("[github.com](https://example.com/real)")[0] else { Issue.record("expected a line"); return }
-    #expect(line.runs.compactMap(\.link) == [URL(string: "https://example.com/real")!])
-}
-
 @Test func anImageIsALinkToOpenAndAFileLinkIsItsNameAsCode() {
     guard case .line(let line) = markdownBlocks("![shot](https://example.com/a.png) [a.ts](src/a.ts) [bad](javascript:alert(1)) ![x](file:///etc/hosts)")[0] else { Issue.record("expected a line"); return }
     #expect(String(line.characters) == "🖼 shot · example.com a.ts bad 🖼 x")

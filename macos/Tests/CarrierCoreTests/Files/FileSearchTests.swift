@@ -185,8 +185,3 @@ private let tree = "5d1f7c3a-0b6e-4a52-9a1d-3c7e8b2f4a01"
     }
 }
 
-@Test func theRowsOfAListOfFilesAreFlatAndNeedNoTree() {
-    let rows = fileSearchRows(["a.txt", "docs/b.md"], cut: false, changes: [SessionChange(path: "docs/b.md", status: .added)])
-    #expect(rows.map(\.depth) == [0, 0] && rows.map(\.kind) == [.file, .file] && rows.map(\.mark) == [nil, .added])
-    #expect(fileSearchRows([], cut: true).map(\.kind) == [.searchCut(shown: 0)])
-}

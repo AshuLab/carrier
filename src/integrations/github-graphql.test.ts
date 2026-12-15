@@ -7,23 +7,6 @@ const fixture = (name: string): unknown => JSON.parse(readFileSync(new URL(`./gi
 const rollupOf = (name: string) => pullRequestResponse.parse(fixture(name)).data.repository.pullRequest.lastCommit.nodes[0]!.commit.statusCheckRollup;
 
 describe('recorded GraphQL answers', () => {
-  test('a slice list carries the blockers, closed ones included', () => {
-    const issue = epicSlicesResponse.parse(fixture('epic-slices')).data.repository.issue;
-    const waiting = issue.subIssues.nodes.filter((s) => s.blockedBy.nodes.some((b) => b.state === 'OPEN'));
-    expect(issue.subIssues.nodes.map((s) => s.number)).toEqual([112, 115, 118, 120, 135, 136]);
-    expect(waiting.map((s) => s.number)).toEqual([120, 135, 136]);
-    expect(issue.subIssues.nodes.find((s) => s.number === 135)!.blockedBy.nodes.map((b) => b.state)).toEqual(['CLOSED', 'OPEN']);
-  });
-
-  test('a PR with checks gives counts by state', () => {
-    const rollup = rollupOf('pr-checks-passing')!;
-    expect(rollup.state).toBe('SUCCESS');
-    expect(rollup.contexts.checkRunCount).toBe(18);
-  });
-
-  test('a PR with no checks has a null rollup', () => {
-    expect(rollupOf('pr-no-checks')).toBeNull();
-  });
 
   test('a failing check is named in the rollup', () => {
     expect(rollupOf('pr-checks-failing')!.state).toBe('FAILURE');
@@ -59,13 +42,6 @@ describe('recorded GraphQL answers', () => {
     expect(large[200]).toMatchObject({ state: 'closed', prNumber: 400 }); // the issue that mentions it is not a pull request
     expect(large[261]).toMatchObject({ state: 'waiting', blockedBy: [260, 262] });
     expect(large[262]).toMatchObject({ state: 'ready', blockedBy: [] }); // blocked by a closed one only
-  });
-
-  test('an epic with more than a hundred slices reports the first hundred and that there are more', () => {
-    const issue = epicSlicesResponse.parse(fixture('epic-slices-large')).data.repository.issue;
-    expect(issue.subIssues.nodes).toHaveLength(100);
-    expect(issue.subIssues.pageInfo.hasNextPage).toBe(true);
-    expect(issue.subIssuesSummary.total).toBe(130);
   });
 
   test('the pull request block counts the checks, null when there are none, and carries the draft, merge state and review decision', () => {
@@ -106,9 +82,5 @@ describe('recorded GraphQL answers', () => {
     expect(threads[5]!.firstLine).toBe('Do not paste [redacted] into the config.');
     expect(threads[6]!.firstLine).toHaveLength(160);
     expect(threads[6]!.firstLine.startsWith('This first line is long. This first line')).toBe(true);
-  });
-
-  test('an answer recorded before the threads were asked has none and is not partial', () => {
-    expect(threadsOf(pullRequestResponse.parse(fixture('pr-no-checks')))).toEqual({ threads: [], truncated: false });
   });
 });

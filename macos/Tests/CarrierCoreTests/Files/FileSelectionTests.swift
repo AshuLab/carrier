@@ -43,19 +43,6 @@ private func range(_ anchor: Int, _ head: Int) -> LineSelection { LineSelection(
     #expect(lineSelection(after: .down, extending: false, from: nil, count: 0) == nil)
 }
 
-@Test func aSelectionIsCutToAFileThatGotShorter() {
-    #expect(lineSelection(range(2, 9), within: 5) == range(2, 5))
-    #expect(lineSelection(range(7, 9), within: 5) == nil)
-    #expect(lineSelection(nil, within: 5) == nil)
-}
-
-@Test func theChipSaysThePathAndTheLines() {
-    #expect(lineReference(path: "src/a.ts", selection: range(36, 38)) == "src/a.ts:36-38")
-    #expect(lineReference(path: "src/a.ts", selection: range(38, 36)) == "src/a.ts:36-38")
-    #expect(lineReference(path: "src/a.ts", selection: range(36, 36)) == "src/a.ts:36")
-    #expect(lineReference(path: "src/a.ts") == "src/a.ts")
-}
-
 @Test func theChipGoesAtTheEndOfWhatIsTypedAndIsNotAddedTwice() {
     #expect(appendingChip("a.ts:3", to: "") == "a.ts:3 ")
     #expect(appendingChip("a.ts:3", to: "look at") == "look at a.ts:3 ")
@@ -77,20 +64,6 @@ private func range(_ anchor: Int, _ head: Int) -> LineSelection { LineSelection(
     #expect(appendingChip("a.ts:3", to: "a.ts:3") == "a.ts:3")
     #expect(appendingChip("a.ts:3", to: "see\na.ts:3\tand") == "see\na.ts:3\tand")
     #expect(appendingChip("a.ts:3", to: "a.ts:3-5 a.ts:3 ") == "a.ts:3-5 a.ts:3 ")
-}
-
-@MainActor @Test func attachingTheStartOfAChipTheBoxHoldsAddsItAndKeepsTheOthersApart() {
-    let message = box()
-    message.attach(chip: "a.ts:3-5")
-    message.attach(chip: "a.ts:3")
-    #expect(message.draft == "a.ts:3-5 a.ts:3 " && message.lineChips == ["a.ts:3-5", "a.ts:3"])
-    // a chip is still in the box only while its own words are: `a.ts:3` does not hold up when only `a.ts:3-5` is left
-    message.draft = "a.ts:3-5 "
-    message.attach(chip: "src/b.ts")
-    #expect(message.lineChips == ["a.ts:3-5", "src/b.ts"] && message.draft == "a.ts:3-5 src/b.ts ")
-    // the same chip twice stays one
-    message.attach(chip: "src/b.ts")
-    #expect(message.draft == "a.ts:3-5 src/b.ts " && message.lineChips == ["a.ts:3-5", "src/b.ts"])
 }
 
 @Test func theSelectedLinesAreCopiedAsTheFileHasThem() {

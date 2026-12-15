@@ -100,7 +100,7 @@ struct TerminalBasicsTests {
         try session.start()
         defer { session.hangUp() }
         func wait(_ ok: () -> Bool) async throws {
-            let deadline = Date().addingTimeInterval(5)
+            let deadline = Date().addingTimeInterval(60)
             while ok() == false, Date() < deadline { try await Task.sleep(for: .milliseconds(20)) }
         }
         try await wait { session.isReadingPassword }

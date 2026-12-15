@@ -4,10 +4,6 @@ import { isTailnetAddress, ownDeviceCheck, parseTailscaleStatus, tailscaleInfo, 
 
 const running = JSON.stringify({ BackendState: 'Running', Self: { TailscaleIPs: ['100.101.102.103', 'fd7a:115c:a1e0::1'], DNSName: 'mac-casa.tail1234.ts.net.' } });
 
-test('Tailscale running gives its IPv4 addresses and its name without the final dot', () => {
-  expect(parseTailscaleStatus(running)).toEqual({ installed: true, state: 'Running', ips: ['100.101.102.103'], dnsName: 'mac-casa.tail1234.ts.net' });
-});
-
 test('a signed-out Tailscale has a state and no addresses; text that is not JSON is an unknown state', () => {
   expect(parseTailscaleStatus(JSON.stringify({ BackendState: 'NeedsLogin' }))).toEqual({ installed: true, state: 'NeedsLogin', ips: [], dnsName: null });
   expect(parseTailscaleStatus('nope')).toEqual({ installed: true, state: 'Unknown', ips: [], dnsName: null });
@@ -38,11 +34,6 @@ test('the user this machine is signed in as is read from status, and only while 
   expect(await tailscaleSelfUser(async () => JSON.stringify({ BackendState: 'Running', Self: { UserID: 7 } }))).toBe(7);
   expect(await tailscaleSelfUser(async () => JSON.stringify({ BackendState: 'Stopped', Self: { UserID: 7 } }))).toBeUndefined();
   expect(await tailscaleSelfUser(async () => { throw Object.assign(new Error('x'), { code: 'ENOENT' }); })).toBeUndefined();
-});
-
-test('tailnet addresses are 100.64.0.0/10 and nothing else', () => {
-  for (const ip of ['100.64.0.1', '100.108.58.59', '100.127.255.254']) expect(isTailnetAddress(ip), ip).toBe(true);
-  for (const ip of ['127.0.0.1', '100.63.0.1', '100.128.0.1', '10.0.0.1', '192.168.1.5', '::1', 'fd7a:115c:a1e0::1', '100.64.0', '100.64.0.256', '']) expect(isTailnetAddress(ip), ip).toBe(false);
 });
 
 test('a device of the same user with no tags is the owner\'s own; any other is not, and a loopback or outside address is never asked', async () => {

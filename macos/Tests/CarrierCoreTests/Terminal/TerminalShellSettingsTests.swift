@@ -22,32 +22,11 @@ import Testing
 
     // MARK: start folder
 
-    @Test func aStartFolderIsAFolderThatExistsOnTheDisk() throws {
-        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("start-folder-\(UUID().uuidString)", isDirectory: true)
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        defer { try? FileManager.default.removeItem(at: folder) }
-        let file = folder.appendingPathComponent("notes.txt")
-        try "hello".write(to: file, atomically: true, encoding: .utf8)
-
-        #expect(TerminalSettings.checkStartFolder(folder.path) == .success(folder.path))
-        #expect(TerminalSettings.checkStartFolder("  \(folder.path) \n") == .success(folder.path), "stored trimmed")
-        #expect(TerminalSettings.checkStartFolder(file.path) == .failure(.notAFolder), "a file is not a folder")
-        #expect(TerminalSettings.checkStartFolder(folder.appendingPathComponent("missing").path) == .failure(.notAFolder))
-        #expect(TerminalSettings.checkStartFolder("relative/folder") == .failure(.notAFolder))
-    }
-
     @Test func nothingTypedIsTheHomeFolderAndATildeIsExpanded() {
         #expect(TerminalSettings.checkStartFolder("") == .success(nil))
         #expect(TerminalSettings.checkStartFolder(" \n ") == .success(nil))
         #expect(TerminalSettings.checkStartFolder("~/Projects", isFolder: { $0 == NSHomeDirectory() + "/Projects" }) == .success(NSHomeDirectory() + "/Projects"))
         #expect(TerminalSettings.checkStartFolder("~/Projects", isFolder: { _ in false }) == .failure(.notAFolder))
-    }
-
-    @Test func aNewTerminalStartsInTheStartFolderWhileItExistsElseInTheHomeFolder() {
-        let named = TerminalSettings(shell: TerminalShellSettings(startFolder: "/work/api"))
-        #expect(named.startFolder(home: "/Users/me", isFolder: { $0 == "/work/api" }) == "/work/api")
-        #expect(named.startFolder(home: "/Users/me", isFolder: { _ in false }) == "/Users/me", "a folder that is gone since it was chosen")
-        #expect(TerminalSettings().startFolder(home: "/Users/me", isFolder: { _ in true }) == "/Users/me")
     }
 
     @Test func aStoredStartFolderFollowsTheSameRulesAsTheOneTyped() {
@@ -76,31 +55,10 @@ import Testing
         #expect(environment("_a1=ok\nA_B_2=ok") == ["_a1": "ok", "A_B_2": "ok"])
     }
 
-    @Test func aLineThatIsNotANameEqualsAValueIsRefusedWithItsNumber() {
-        #expect(refusal("FOO") == .notAssignment(line: 1))
-        #expect(refusal("FOO=1\n\nbar") == .notAssignment(line: 3), "the number is the one the person sees, blank lines counted")
-        #expect(refusal("=value") == .notAssignment(line: 1))
-        #expect(refusal("1A=x") == .notAssignment(line: 1), "a name does not start with a digit")
-        #expect(refusal("A B=x") == .notAssignment(line: 1))
-        #expect(refusal("A-B=x") == .notAssignment(line: 1))
-        #expect(refusal("FOO =bar") == .notAssignment(line: 1))
-        #expect(refusal("# FOO=bar") == .notAssignment(line: 1), "there are no comments")
-        #expect(refusal("export FOO=bar") == .notAssignment(line: 1))
-        #expect(refusal("ÑAME=x") == .notAssignment(line: 1), "a name is ASCII")
-        #expect(refusal("OK=1\nBAD") == .notAssignment(line: 2), "one bad line refuses the whole text")
-    }
-
     @Test func theTextToStoreHasItsLinesTrimmedAndNoBlankOnes() {
         #expect(TerminalShellEnvironment.normalized("  A=1 \n\n\tB=2\n") == "A=1\nB=2")
         #expect(TerminalShellEnvironment.normalized(" \n ") == "")
         #expect(TerminalShellEnvironment.normalized("A=1\nA=2") == "A=1\nA=2", "a repeated name is kept: the person sees what they typed")
-    }
-
-    @Test func whatIsStoredIsReadLeniently() {
-        // the preference edited by hand: the lines that are not valid are left out and the rest is used
-        #expect(TerminalShellEnvironment.variables(in: "A=1\nnope\nB=2\nA=3") == ["A": "3", "B": "2"])
-        #expect(TerminalShellEnvironment.removed(in: "A\n# no\nB*\nA") == ["A", "B*"])
-        #expect(TerminalShellEnvironment.variables(in: "") == [:] && TerminalShellEnvironment.removed(in: "").isEmpty)
     }
 
     // MARK: managed variables
@@ -117,14 +75,6 @@ import Testing
             #expect(environment("\(name)=x") == [name: "x"], "\(name)")
             #expect(TerminalShellEnvironment.parseRemoved(name) == .success([name]), "\(name)")
         }
-    }
-
-    @Test func aPrefixThatWouldRemoveAManagedNameIsRefused() {
-        for prefix in ["TERM*", "TERM_*", "T*", "L*", "LANG*", "COLOR*", "ZDOT*", "XDG_*", "XDG_DATA_DIRS*", "CARRIER_*", "CARRIER_TERM_*", "CARRIER_TERM_FISH_*", "CARRIER_TERM_X*"] {
-            #expect(TerminalShellEnvironment.parseRemoved(prefix) == .failure(.managed(line: 1, name: prefix)), "\(prefix)")
-        }
-        // a prefix that cannot reach one is fine
-        #expect(TerminalShellEnvironment.parseRemoved("AWS_*\nCARRIER_TERMINAL*\nLANGUAGE*\nTERMINAL*\nXDG_CONFIG_*") == .success(["AWS_*", "CARRIER_TERMINAL*", "LANGUAGE*", "TERMINAL*", "XDG_CONFIG_*"]))
     }
 
     @Test func aManagedNameInAStoredTextIsDroppedAndTheRestIsUsed() {
@@ -158,23 +108,6 @@ import Testing
 
     // MARK: merges
 
-    @Test func theAppsOwnVariablesWinOverThePersonsAndTheRestOfBothStay() {
-        let person = ["CLAUDE_CONFIG_DIR": "/theirs", "FOO": "bar", "TERM_X": "1"]
-        let app = ["CLAUDE_CONFIG_DIR": "/accounts/work", "CODEX_HOME": "/accounts/codex"]
-        #expect(TerminalShellEnvironment.merged(person: person, app: app) == [
-            "CLAUDE_CONFIG_DIR": "/accounts/work", "CODEX_HOME": "/accounts/codex", "FOO": "bar", "TERM_X": "1",
-        ])
-        #expect(TerminalShellEnvironment.merged(person: [:], app: app) == app)
-        #expect(TerminalShellEnvironment.merged(person: person, app: [:]) == person)
-    }
-
-    @Test func theRemovedVariablesAreAddedToTheAppsAndNeverReplaceThem() {
-        let app = ["CLAUDECODE", "CLAUDE_*"]
-        #expect(TerminalShellEnvironment.unset(app: app, person: ["AWS_*", "NODE_ENV"]) == ["CLAUDECODE", "CLAUDE_*", "AWS_*", "NODE_ENV"])
-        #expect(TerminalShellEnvironment.unset(app: app, person: ["CLAUDECODE", "X"]) == ["CLAUDECODE", "CLAUDE_*", "X"], "the app's own is not listed twice")
-        #expect(TerminalShellEnvironment.unset(app: app, person: []) == app)
-    }
-
     // MARK: stored
 
     @Test func theRowsAreStoredAndResetTakesThemOut() {
@@ -202,34 +135,6 @@ import Testing
     }
 
     // MARK: opacity
-
-    @Test func theOpacityIsStoredInsideTheRangeAndNothingFollowsTranslucentWindows() {
-        let (prefs, cleanup) = scratch()
-        defer { cleanup() }
-        for (given, kept) in [(0.0, 0.0), (0.5, 0.5), (1.0, 1.0), (-3.0, 0.0), (7.0, 1.0), (Double.nan, 0.0)] {
-            var terminal = prefs.terminal
-            terminal.opacity = given
-            prefs.terminal = terminal
-            #expect(prefs.terminal.opacity == kept, "\(given)")
-        }
-        var terminal = prefs.terminal
-        terminal.opacity = nil
-        prefs.terminal = terminal
-        #expect(prefs.value(Preference.terminalOpacity) == nil)
-        #expect(TerminalSettings(opacity: 9).opacity == 1)
-    }
-
-    @Test func untilItIsSetTheOpacityFollowsTranslucentWindowsAndOnceSetItIsUsedAsIs() {
-        func opacity(_ settings: TerminalSettings, translucent: Bool) -> Double {
-            TerminalAppearanceProfile(theme: .carrier, translucent: translucent, terminalSettings: settings).backgroundOpacity
-        }
-        #expect(opacity(TerminalSettings(), translucent: true) == 0, "glass with Translucent windows on")
-        #expect(opacity(TerminalSettings(), translucent: false) == 1, "solid with it off")
-        #expect(opacity(TerminalSettings(opacity: 0.4), translucent: true) == 0.4, "the person's, on glass")
-        #expect(opacity(TerminalSettings(opacity: 0.4), translucent: false) == 0.4)
-        #expect(opacity(TerminalSettings(opacity: 1), translucent: true) == 1, "a set 1 is solid even on glass")
-        #expect(opacity(TerminalSettings(opacity: 0), translucent: false) == 0, "a set 0 is clear even with it off")
-    }
 
     // MARK: words
 

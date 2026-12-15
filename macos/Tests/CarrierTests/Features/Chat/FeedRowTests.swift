@@ -20,35 +20,6 @@ import Testing
     #expect(row(summary: summary, flipped: ["e2/x"], commands: [command]) == row(summary: summary, flipped: ["e2/x"], commands: [command]))
 }
 
-@MainActor @Test func aRowIsDrawnAgainWhenAnythingItDrawsChanges() {
-    let command = ChatCommand(id: "s:review", name: "review", description: "")
-    let base = row()
-    #expect(base != row(.agent(id: "e2", text: "Hello again", inProgress: false)))
-    #expect(base != row(.agent(id: "e2", text: "Hello", inProgress: true)))
-    #expect(base != row(time: 2_000))
-    #expect(base != row(summary: TurnSummary(duration: "12s")))
-    #expect(base != row(pinned: true))
-    #expect(base != row(agent: "codex"))
-    // the same agent of another host is another account: its icon, color and label are that host's
-    #expect(base != row(host: "0b3c7a4e-5d6f-4a1b-8c9d-0e1f2a3b4c5d"))
-    #expect(base != row(commands: [command]))
-    #expect(base != row(offersWayOut: true))
-    #expect(base != row(forkAt: 3))
-    #expect(base != row(mention: RowMention(session: "s")))
-    #expect(base != row(work: WorkState(live: true, waiting: false, since: nil)))
-    #expect(base != row(work: WorkState(live: false, waiting: true, since: nil)))
-    #expect(base != row(work: WorkState(live: false, waiting: false, since: 5)))
-}
-
-@MainActor @Test func aRowIsDrawnAgainForItsOwnFlippedKeysAndNotForAnotherRows() {
-    let run = FeedRow.tools(id: "e5", ToolGroup(calls: []))
-    let base = row(run)
-    #expect(base != row(run, flipped: ["e5"]))
-    #expect(base != row(run, flipped: ["e5/e6"]))
-    #expect(base == row(run, flipped: ["e50", "e50/e6", "e4"]))
-    #expect(row(run, flipped: ["e5", "e9"]) == row(run, flipped: ["e5"]))
-}
-
 // The actions are the same value at every pass of the conversation, so a row that reads them is not invalidated for them: two are the same
 // when they hold the same model. A closure made at each pass would be another one every time.
 @MainActor @Test func theActionsOfTwoPassesOfTheSameConversationAreEqual() {

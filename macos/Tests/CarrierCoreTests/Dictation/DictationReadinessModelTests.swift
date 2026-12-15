@@ -20,13 +20,6 @@ private func readiness(
     #expect(off.tone == .off && off.title == "Dictation is off" && off.items.isEmpty && off.notes.count == 1)
 }
 
-@Test func aBlockedMicrophoneIsWhatStopsDictationAndOffersItsFix() {
-    let blocked = readiness(microphone: .denied, trusted: false)
-    #expect(blocked.tone == .blocked && blocked.title == "Cannot listen yet")
-    #expect(blocked.notes.first?.contains("blocked") == true)
-    #expect(blocked.items.first?.fix == .openMicrophoneSettings && blocked.items.first?.state == "Not allowed")
-}
-
 @Test func accessibilityOnlyMattersWhileDictatingInAnyAppIsOn() {
     let missing = readiness(trusted: false)
     #expect(missing.tone == .attention && missing.title == "Ready, with one thing to fix")
@@ -37,23 +30,3 @@ private func readiness(
     #expect(notNeeded.tone == .ready && notNeeded.items[1].mark == .off && notNeeded.items[1].fix == nil && notNeeded.items[1].state == "Not allowed")
 }
 
-@Test func aModelNotOnDiskOrStillDownloadingIsToldAndCountsOnlyWhenItIsMissing() {
-    let missing = readiness(model: .missing("Whisper Small"))
-    #expect(missing.tone == .attention && missing.items[2].state == "not downloaded" && missing.notes.first?.hasPrefix("Whisper Small is not downloaded") == true)
-    let downloading = readiness(model: .downloading("Parakeet Ultra"))
-    #expect(downloading.tone == .ready && downloading.items[2].state == "downloading" && downloading.items[2].mark == .off)
-}
-
-@Test func twoThingsToFixAreCountedAndAnUnaskedMicrophoneIsOnlyANote() {
-    let two = readiness(trusted: false, model: .missing("Whisper Small"))
-    #expect(two.title == "Ready, with 2 things to fix" && two.notes.count == 2)
-    let unasked = readiness(microphone: .notAsked)
-    #expect(unasked.tone == .ready && unasked.items[0].mark == .off && unasked.notes == ["Carrier asks macOS the first time you dictate."])
-}
-
-@Test func theScreensOfThePageHaveATitleAndALineAndTheirPathIsTheirName() {
-    #expect(DictationScreen.allCases.map(\.rawValue) == ["recognition", "global", "cleanup", "sounds", "history", "statistics"])
-    #expect(DictationScreen.allCases.allSatisfy { $0.title(bundle: english.bundle, locale: english.locale).isEmpty == false && $0.detail(bundle: english.bundle, locale: english.locale).isEmpty == false })
-    #expect(DictationScreen.statistics.title(bundle: english.bundle, locale: english.locale) == "Statistics"
-            && DictationScreen.recognition.title(bundle: english.bundle, locale: english.locale) == "Speech recognition")
-}

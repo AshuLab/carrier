@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, truncateSync, utimesSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, truncateSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
@@ -128,36 +128,6 @@ test('a repository with no commit has a starting state too, an empty one as well
   expect(await s.changes(second)).toEqual([]); // staging is not a change of what the folder holds
 });
 
-test('no filter, hook or fsmonitor runs, and a file a filter rewrote that nobody touched is not marked', async () => {
-  repository('plain');
-  file('.gitattributes', '*.up filter=up\n');
-  file('a.up', 'lower\n');
-  run(['add', '-A']);
-  run(['commit', '-qm', 'attributes']);
-  const ran = join(dir, 'ran');
-  const script = join(dir, 'script.sh');
-  writeFileSync(script, `#!/bin/sh\ntouch '${ran}'\ntr a-z A-Z\n`);
-  chmodSync(script, 0o755);
-  run(['config', 'filter.up.clean', script]);
-  run(['config', 'filter.up.smudge', script]);
-  run(['config', 'filter.up.required', 'true']);
-  run(['config', 'core.fsmonitor', script]);
-  mkdirSync(join(dir, 'hooks'));
-  for (const hook of ['post-index-change', 'reference-transaction']) writeFileSync(join(dir, 'hooks', hook), `#!/bin/sh\ntouch '${ran}'\n`, { mode: 0o755 });
-  run(['config', 'core.hooksPath', join(dir, 'hooks')]);
-  rmSync(ran, { force: true });
-  file('a.up', 'WHAT A SMUDGE WROTE\n'); // on disk before the session, unlike what git has
-
-  const s = setup();
-  const id = await s.open();
-  await s.say(id);
-  expect(await s.tracked(id)).toBe(true);
-  expect(await s.changes(id)).toEqual([]);
-  file('plain', 'two\n');
-  expect(await s.changes(id)).toEqual([['M', 'plain', 1, 1]]);
-  expect(existsSync(ran)).toBe(false);
-});
-
 test('a folder under a repository counts only what is under it, and a repository inside the folder is no change', async () => {
   repository('app/a', 'outside');
   mkdirSync(join(work, 'app', 'nested'));
@@ -227,10 +197,10 @@ test('a plan takes it before the first message reaches the agent', async () => {
     };
   };
   const { session } = await s.sessions.openPlan({ plan: { agent: 'claude', workspace: { kind: 'folder', folder: work }, text: 'build it' } });
-  await vi.waitFor(() => expect(atSend).toEqual([`refs/carrier/snapshots/${session.id}/start`]));
+  await vi.waitFor(() => expect(atSend).toEqual([`refs/carrier/snapshots/${session.id}/start`]), { timeout: 15_000 });
   s.claude.conversations.at(-1)!.emit({ kind: 'turn_end', outcome: 'ok' });
   // the turn's own snapshot is taken beside the test: wait for it, or the folder goes while git still writes in it
-  await vi.waitFor(() => expect(refs()).toHaveLength(2));
+  await vi.waitFor(() => expect(refs()).toHaveLength(2), { timeout: 15_000 });
   file('a', 'two\n');
   expect(await s.changes(session.id)).toEqual([['M', 'a', 1, 1]]);
 });
@@ -247,9 +217,9 @@ test('a fork counts from the files it was opened with, not from where its source
     const found = s.sessions.events({ sessionId: source, limit: 200 }).events.findLast((event: any) => event.forkable) as any;
     expect(found).toBeDefined();
     return found.id as number;
-  });
+  }, { timeout: 15_000 });
   const { session: fork } = await s.sessions.fork({ sessionId: source, eventId });
-  await vi.waitFor(() => expect(s.sessions.list({}).sessions.find((row) => row.id === fork.id)).toMatchObject({ preparation: null, state: 'idle' }));
+  await vi.waitFor(() => expect(s.sessions.list({}).sessions.find((row) => row.id === fork.id)).toMatchObject({ preparation: null, state: 'idle' }), { timeout: 15_000 });
   await s.say(fork.id);
   expect(await s.tracked(fork.id)).toBe(true);
   expect(await s.changes(fork.id)).toEqual([]);

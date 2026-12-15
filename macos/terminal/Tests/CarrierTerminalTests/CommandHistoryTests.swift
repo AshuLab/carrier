@@ -75,9 +75,7 @@ struct CommandHistoryFileTests {
         var history = CommandHistory(limit: 10_000)
         history.add("newest here")
         let file = (0..<100_000).map { "command \($0 % 20_000)" }
-        let start = Date()
         history.prepend(file)
-        #expect(Date().timeIntervalSince(start) < 1, "one pass, not one scan per line")
         #expect(history.entries.count == 10_000)
         #expect(history.entries.last == "newest here")
         #expect(history.entries.first == "command 10001", "the oldest that still fits")

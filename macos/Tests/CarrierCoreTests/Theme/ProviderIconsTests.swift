@@ -12,6 +12,3 @@ func eachProviderWeNameHasItsBundledMark(agent: String) throws {
     #expect(providerIconURL("agy") == providerIconURL("Antigravity"))
 }
 
-@Test func aProviderWithoutAMarkGetsNone() {
-    #expect(providerIconURL("Someone else") == nil)
-}

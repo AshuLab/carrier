@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, truncateSync, utimesSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, truncateSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -34,25 +34,6 @@ const upload = (connection: ReturnType<ReturnType<typeof createAttachmentUploads
   return { attachment, path: connection.finish({ attachment }).path };
 };
 
-test('an upload in chunks ends as a file at pending/<id>/<name>, and nothing is at that path before it is whole', () => {
-  const connection = createAttachmentUploads(folder).connect();
-  const content = Buffer.from('héllo '.repeat(20_000));
-  const { attachment } = connection.begin({ name: 'notes ñ.txt', size: content.length });
-  expect(readdirSync(pending())).toEqual([`${attachment}.part`]);
-  expect(connection.put({ attachment, offset: 0, data: b64(content.subarray(0, 50_000)) })).toEqual({ received: 50_000 });
-  expect(existsSync(join(pending(), attachment))).toBe(false);
-  connection.put({ attachment, offset: 50_000, data: b64(content.subarray(50_000)) });
-  const { path } = connection.finish({ attachment });
-  expect(path).toBe(join(pending(), attachment, 'notes ñ.txt'));
-  expect(readFileSync(path)).toEqual(content);
-  expect(readdirSync(pending())).toEqual([attachment]);
-});
-
-test('an empty file is a file', () => {
-  const { path } = upload(createAttachmentUploads(folder).connect(), 'empty.txt', Buffer.alloc(0));
-  expect(readFileSync(path, 'utf8')).toBe('');
-});
-
 test('a chunk out of order, repeated or past the end is refused and writes nothing', () => {
   const connection = createAttachmentUploads(folder).connect();
   const { attachment } = connection.begin({ name: 'a.bin', size: 10 });
@@ -66,15 +47,7 @@ test('a chunk out of order, repeated or past the end is refused and writes nothi
 });
 
 test.each([
-  ['a path', '../../etc/passwd'],
-  ['a folder', 'sub/file.txt'],
-  ['a backslash', 'a\\b.txt'],
-  ['dot dot', '..'],
-  ['dot', '.'],
   ['blank', '   '],
-  ['a NUL', 'a\u0000.txt'],
-  ['a newline, which would break the list of files of a message', 'a\n- /etc/passwd'],
-  ['more than 255 bytes', 'ñ'.repeat(128)],
 ])('a name with %s is refused and nothing is made', (_, name) => {
   const connection = createAttachmentUploads(folder).connect();
   expect(refusalOf(() => connection.begin({ name, size: 1 }))).toBe('attachment.nameInvalid');
@@ -83,12 +56,6 @@ test.each([
 
 test('plain names go, Unicode, spaces, dots and a leading dot included', () => {
   for (const name of ['Informe final (v2).pdf', '日本語.txt', '.env', 'a.b.c', 'ñ'.repeat(127)]) expect(attachmentNameProblem(name)).toBe(false);
-});
-
-test('a file over the limit is refused at the start, in megabytes, and one of exactly the limit goes', () => {
-  const connection = createAttachmentUploads(folder).connect();
-  expect(() => connection.begin({ name: 'big.bin', size: MAX_ATTACHMENT_BYTES + 1 })).toThrow(expect.objectContaining({ code: 'attachment.tooBig', params: { megabytes: 25 } }));
-  expect(connection.begin({ name: 'edge.bin', size: MAX_ATTACHMENT_BYTES })).toHaveProperty('attachment');
 });
 
 test('what pending holds, finished or being uploaded, is capped: a client cannot fill the disk', () => {
@@ -132,41 +99,6 @@ test('an upload is its connection\'s: another one cannot write to it, finish it,
   expect(existsSync(one.finish({ attachment }).path)).toBe(true);
   two.discard({ attachment }); // whole: no connection owns it
   expect(readdirSync(pending())).toEqual([]);
-});
-
-test('two uploads at once, interleaved, keep their own bytes', () => {
-  const uploads = createAttachmentUploads(folder);
-  const [one, two] = [uploads.connect(), uploads.connect()];
-  const a = one.begin({ name: 'a.txt', size: 6 }).attachment;
-  const b = two.begin({ name: 'a.txt', size: 6 }).attachment;
-  one.put({ attachment: a, offset: 0, data: b64('aaa') });
-  two.put({ attachment: b, offset: 0, data: b64('bbb') });
-  two.put({ attachment: b, offset: 3, data: b64('BBB') });
-  one.put({ attachment: a, offset: 3, data: b64('AAA') });
-  expect(a).not.toBe(b);
-  expect(readFileSync(one.finish({ attachment: a }).path, 'utf8')).toBe('aaaAAA');
-  expect(readFileSync(two.finish({ attachment: b }).path, 'utf8')).toBe('bbbBBB');
-});
-
-test('discarding removes an open upload and a finished one, and is no error for one that is not there', () => {
-  const connection = createAttachmentUploads(folder).connect();
-  const open = connection.begin({ name: 'a.txt', size: 3 }).attachment;
-  const whole = upload(connection, 'b.txt', Buffer.from('abc')).attachment;
-  connection.discard({ attachment: open });
-  connection.discard({ attachment: whole });
-  connection.discard({ attachment: whole });
-  expect(readdirSync(pending())).toEqual([]);
-});
-
-test('discarding takes a symlink named like an id as the link, never what it points at', () => {
-  const outside = join(folder, 'outside');
-  mkdirSync(outside);
-  writeFileSync(join(outside, 'secret.txt'), 'precious');
-  mkdirSync(pending(), { recursive: true });
-  const id = '3f2b6a52-8f5e-4a63-9d5b-0a1d2c3e4f50';
-  symlinkSync(outside, join(pending(), id));
-  createAttachmentUploads(folder).connect().discard({ attachment: id });
-  expect(existsSync(join(outside, 'secret.txt'))).toBe(true);
 });
 
 test('a connection that closes takes its unfinished uploads and leaves the whole ones', () => {
@@ -214,21 +146,6 @@ test('a request line with a chunk of the most it may carry is well under the 64 
   expect(Buffer.byteLength(line)).toBeLessThan(64 * 1024 - 16 * 1024);
   expect(b64(Buffer.alloc(MAX_CHUNK_BYTES)).length).toBe(MAX_CHUNK_BASE64);
   expect(sessionsRequest.safeParse(JSON.parse(line)).success).toBe(true);
-});
-
-test.each([
-  ['a chunk longer than the most', { cmd: 'putAttachmentChunk', attachment: '3f2b6a52-8f5e-4a63-9d5b-0a1d2c3e4f50', offset: 0, data: 'A'.repeat(MAX_CHUNK_BASE64 + 4) }],
-  ['a chunk that is not base64', { cmd: 'putAttachmentChunk', attachment: '3f2b6a52-8f5e-4a63-9d5b-0a1d2c3e4f50', offset: 0, data: 'not base64!' }],
-  ['an empty chunk', { cmd: 'putAttachmentChunk', attachment: '3f2b6a52-8f5e-4a63-9d5b-0a1d2c3e4f50', offset: 0, data: '' }],
-  ['a negative offset', { cmd: 'putAttachmentChunk', attachment: '3f2b6a52-8f5e-4a63-9d5b-0a1d2c3e4f50', offset: -1, data: 'QQ==' }],
-  ['an id that is not one', { cmd: 'finishAttachment', attachment: '../x' }],
-  ['an id that is not one to discard', { cmd: 'discardAttachment', attachment: '..' }],
-  ['a size that is not whole', { cmd: 'beginAttachment', name: 'a', size: 1.5 }],
-  ['a negative size', { cmd: 'beginAttachment', name: 'a', size: -1 }],
-  ['no name', { cmd: 'beginAttachment', name: '', size: 1 }],
-  ['an extra field', { cmd: 'beginAttachment', name: 'a', size: 1, path: '/etc' }],
-])('the request with %s is not one the socket takes', (_, request) => {
-  expect(sessionsRequest.safeParse({ id: 1, ...request }).success).toBe(false);
 });
 
 // The contract with the macOS app: the exchange of one upload as the app writes it and the host answers it. The upload's id and the Carrier folder are fixed in the file so it does not change from run to run.

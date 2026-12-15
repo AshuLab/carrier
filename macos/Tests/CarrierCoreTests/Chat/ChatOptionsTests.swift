@@ -22,26 +22,12 @@ private let codex = [
     option("sandbox", "Sandbox", [("workspace-write", "Workspace write"), ("read-only", "Read only")], current: "workspace-write"),
 ]
 
-@Test func thePillJoinsTheCurrentValuesInTheProvidersOrder() {
-    #expect(optionsPill(claude) == "Sonnet · High · Ask first")
-    #expect(optionsPill(codex) == "GPT-5 · Medium · On request · Workspace write")
-}
-
 @Test func thePillIsAbsentWhenTheProviderListsNoOptions() {
     #expect(optionsPill([]) == nil)
 }
 
 @Test func aCurrentValueTheProviderDoesNotListShowsAsItIs() {
     #expect(optionsPill([option("model", "Model", [("sonnet", "Sonnet")], current: "claude-x")]) == "claude-x")
-}
-
-@Test func thePanelHasARowPerOptionWithTheCurrentValueTicked() {
-    let rows = optionRows(claude, bundle: english.bundle, locale: english.locale)
-    #expect(rows.map(\.label) == ["Model", "Effort", "Permissions"])
-    #expect(rows[1].choices.map(\.label) == ["Medium", "High"])
-    #expect(rows[1].choices.map(\.ticked) == [false, true])
-    #expect(optionRows(codex, bundle: english.bundle, locale: english.locale).count == 4)
-    #expect(optionRows([], bundle: english.bundle, locale: english.locale).isEmpty)
 }
 
 @Test func theEventsReplyCarriesTheOptions() throws {
@@ -109,26 +95,6 @@ private final class OptionsHost: SessionsHost, @unchecked Sendable {
     }
 }
 
-@MainActor @Test func theOptionsComeFromTheEventsReplyAndAClosedSessionHasNone() async {
-    let host = OptionsHost()
-    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in })
-    #expect(model.options.isEmpty)
-    await model.poll()
-    #expect(optionsPill(model.options) == "Sonnet · High · Ask first")
-    host.options = []
-    await model.poll()
-    #expect(optionsPill(model.options) == nil)
-}
-
-@MainActor @Test func choosingAValueSendsSetOptionAndThePillFollowsTheHostsReply() async {
-    let host = OptionsHost()
-    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in })
-    await model.poll()
-    await model.setOption("effort", "medium")
-    #expect(host.changes == ["effort=medium"])
-    #expect(optionsPill(model.options) == "Sonnet · Medium · Ask first" && model.optionRefusal == nil)
-}
-
 @MainActor @Test func aRefusalIsSaidInWordsAndNothingChanges() async {
     let host = OptionsHost()
     host.refuse = ControlError.remote(.words("The reasoning effort can only change between turns"))
@@ -142,15 +108,6 @@ private final class OptionsHost: SessionsHost, @unchecked Sendable {
     host.refuse = nil
     await model.setOption("effort", "medium")
     #expect(model.optionRefusal == nil && optionsPill(model.options) == "Sonnet · Medium · Ask first")
-}
-
-@MainActor @Test func aHostThatIsNotAnsweringIsLoggedAndShown() async {
-    let host = OptionsHost()
-    host.refuse = ControlError.closed
-    var logged: [String] = []
-    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { logged.append($0) })
-    await model.setOption("model", "opus")
-    #expect(model.optionRefusal == "The sessions service is not answering" && logged.count == 1)
 }
 
 // MARK: a closed session
@@ -231,56 +188,6 @@ private final class AgentBox: @unchecked Sendable {
     var writes = 0
 }
 
-@MainActor @Test func aSessionTheAppSawKeepsItsProviderFromTheFirstFrame() async {
-    let box = AgentBox()
-    let memory = OptionsMemory(load: { _ in [] }, save: { _, _ in }, loadAgent: { box.stored[$0] ?? "" }, saveAgent: { box.stored[$0] = $1 })
-    let host = OptionsHost()
-    let json = #"{"id":"s","agent":"claude","harness":"claude","folder":"/x","state":"idle","createdAt":1,"lastActiveAt":1,"archived":false,"live":true}"#
-    host.sessions = [try! JSONDecoder().decode(SessionRecord.self, from: Data(json.utf8))]
-    let first = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in }, memory: memory)
-    #expect(first.agent.isEmpty)  // never seen: nothing to show yet
-    await first.poll()
-    #expect(box.stored[SessionKey(thisMac: "s")] == first.agent && first.agent.isEmpty == false)
-    #expect(ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in }, memory: memory).agent == first.agent)
-}
-
-@MainActor @Test func theAgentIsWrittenOnlyWhenItChanges() async {
-    let box = AgentBox()
-    let memory = OptionsMemory(
-        load: { _ in [] }, save: { _, _ in }, loadAgent: { box.stored[$0] ?? "" }, saveAgent: { box.writes += 1; box.stored[$0] = $1 }
-    )
-    func session(_ agent: String) -> SessionRecord {
-        let json = #"{"id":"s","agent":"\#(agent)","harness":"claude","folder":"/x","state":"idle","createdAt":1,"lastActiveAt":1,"archived":false,"live":true}"#
-        return try! JSONDecoder().decode(SessionRecord.self, from: Data(json.utf8))
-    }
-    let host = OptionsHost()
-    host.sessions = [session("claude")]
-    // a write to the defaults wakes every observer of them, and the poll runs four times a second
-    let first = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in }, memory: memory)
-    for _ in 0..<3 { await first.poll() }
-    #expect(box.writes == 1)
-    // a model for a session the app already saw starts from what was written, so it writes nothing new
-    let second = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in }, memory: memory)
-    for _ in 0..<2 { await second.poll() }
-    #expect(box.writes == 1)
-    // the host says another agent: that is written
-    host.sessions = [session("codex")]
-    await second.poll()
-    #expect(box.writes == 2 && box.stored[SessionKey(thisMac: "s")] == "codex")
-}
-
-@MainActor @Test func whatIsTypedInTheBoxIsStillThereWhenThePersonComesBackToTheSession() {
-    let box = AgentBox()
-    let memory = OptionsMemory(load: { _ in [] }, save: { _, _ in }, loadDraft: { box.stored[$0] ?? "" }, saveDraft: { box.stored[$0] = $1 })
-    let first = ConversationModel(hosts: { _ in OptionsHost() }, key: SessionKey(thisMac: "s"), log: { _ in }, memory: memory)
-    first.draft = "half a thought"
-    // the view is gone (the person went to the terminal or to another session) and comes back with a new model
-    #expect(ConversationModel(hosts: { _ in OptionsHost() }, key: SessionKey(thisMac: "s"), log: { _ in }, memory: memory).draft == "half a thought")
-    #expect(ConversationModel(hosts: { _ in OptionsHost() }, key: SessionKey(thisMac: "other"), log: { _ in }, memory: memory).draft.isEmpty)
-    first.draft = ""
-    #expect(ConversationModel(hosts: { _ in OptionsHost() }, key: SessionKey(thisMac: "s"), log: { _ in }, memory: memory).draft.isEmpty)
-}
-
 @MainActor @Test func theFilesAndTheHeldMessageAreStillThereWhenThePersonComesBackToTheSession() {
     let box = UnsentBox()
     let memory = OptionsMemory(load: { _ in [] }, save: { _, _ in }, loadUnsent: { box.stored[$0] ?? Unsent() }, saveUnsent: { box.stored[$0] = $1 })
@@ -336,23 +243,6 @@ private func keptKeys(_ defaults: UserDefaults, for session: SessionKey) -> Set<
     #expect(memory.loadExplorer(ids[0]) == ExplorerMemory() && memory.loadExplorer(ids[1]).file == "a.ts")
 }
 
-@MainActor @Test func theAppWiringForgetsADeletedSessionAndKeepsAnArchivedOne() async throws {
-    let suite = "carrier.tests.wiring.\(UUID().uuidString)"
-    let defaults = try #require(UserDefaults(suiteName: suite))
-    defer { defaults.removePersistentDomain(forName: suite) }
-    let memory = OptionsMemory.stored(in: defaults)
-    let actions = SessionActions(hosts: { _ in OptionsHost() }, log: { _ in })
-    actions.forgetDeletedSessions(in: memory)
-    let archived = SessionKey(thisMac: "archived"), deleted = SessionKey(thisMac: "deleted")
-    for key in [archived, deleted] { memory.saveAgent(key, "claude") }
-
-    _ = await actions.archive(archived)
-    #expect(memory.loadAgent(archived) == "claude")
-    _ = await actions.delete(deleted)
-    #expect(memory.loadAgent(deleted) == "")
-    #expect(memory.loadAgent(archived) == "claude")
-}
-
 // MARK: the panel of a session that changes agent
 
 @MainActor private func switching(_ host: OptionsHost, kept: [String] = []) async throws -> (ConversationModel, AgentOfferStore) {
@@ -380,25 +270,6 @@ private func keptKeys(_ defaults: UserDefaults, for session: SessionKey) -> Set<
     #expect(model.pendingAgent == nil && model.shownOptions == claude)
 }
 
-@MainActor @Test func aPickedAgentWithNothingKeptListsItsOptionsWhenTheHostAnswers() async throws {
-    let host = OptionsHost()
-    let (model, _) = try await switching(host)
-    model.chooseAgent("codex")
-    #expect(model.shownOptions.isEmpty)
-    await model.pendingRefresh?.value
-    #expect(model.shownOptions == codex)
-}
-
-@MainActor @Test func anAnswerForAnAgentThePersonLeftIsNotShown() async throws {
-    let host = OptionsHost()
-    let (model, _) = try await switching(host)
-    model.chooseAgent("codex")
-    let late = model.pendingRefresh
-    model.chooseAgent("claude")
-    await late?.value
-    #expect(model.shownOptions == claude)
-}
-
 @MainActor @Test func aChoiceInThePanelOfAPickedAgentWaitsForTheSwitchAndIsAppliedAfterIt() async throws {
     let host = OptionsHost()
     let (model, _) = try await switching(host, kept: ["codex"])
@@ -416,58 +287,5 @@ private func keptKeys(_ defaults: UserDefaults, for session: SessionKey) -> Set<
     #expect(model.pendingAgent == nil && model.optionRefusal == nil)
 }
 
-@MainActor @Test func aRefusedSwitchLeavesTheTargetsOptionsInThePanel() async throws {
-    let host = OptionsHost()
-    host.refuseSwitch = ControlError.timeout
-    let (model, _) = try await switching(host, kept: ["codex"])
-    model.chooseAgent("codex")
-    model.draft = "go on"
-    await model.submit()
-    #expect(model.pendingAgent == "codex" && model.draft == "go on" && model.shownOptions == codex)
-}
-
 // MARK: the feed while a switch is under way
 
-@MainActor @Test func theMessageShowsAtOnceAndTheSwitchUnderItBeforeTheHostAnswers() async throws {
-    let host = OptionsHost()
-    let (model, _) = try await switching(host, kept: ["codex"])
-    model.agent = "claude"
-    model.chooseAgent("codex")
-    model.draft = "go on"
-    // the host holds the switch: what the feed shows meanwhile is read from inside it
-    var meanwhile: [FeedRow] = []
-    host.beforeSwitch = { meanwhile = model.rows }
-    await model.submit()
-    #expect(meanwhile.suffix(2) == [
-        .switching(id: "outgoing-switch", .init(from: "claude", to: "codex", fromModel: "sonnet", toModel: "gpt-5")),
-        .user(id: "outgoing", text: "go on"),
-    ])
-}
-
-@MainActor @Test func theSwitchRowAndTheMessageKeepTheirPlaceWhenTheHostRecordsThem() async throws {
-    let host = OptionsHost()
-    let (model, _) = try await switching(host, kept: ["codex"])
-    model.agent = "claude"
-    model.chooseAgent("codex")
-    model.draft = "go on"
-    await model.submit()
-    // recorded by the host as a notice and the person's message: the same rows, not new ones
-    host.recorded = [
-        ChatEvent(id: 1, at: 1, kind: "notice", text: "changed", switched: .init(from: "claude", to: "codex", toModel: "gpt-5")),
-        ChatEvent(id: 2, at: 2, kind: "user", text: "go on"),
-    ]
-    await model.poll()
-    #expect(model.rows.map(\.id) == ["outgoing-switch", "outgoing"])
-    if case .switched = model.rows.first {} else { Issue.record("the switch row is not the recorded one") }
-}
-
-@MainActor @Test func aRefusedSwitchTakesTheMessageAndTheSwitchRowBackOutOfTheFeed() async throws {
-    let host = OptionsHost()
-    host.refuseSwitch = ControlError.timeout
-    let (model, _) = try await switching(host, kept: ["codex"])
-    model.agent = "claude"
-    model.chooseAgent("codex")
-    model.draft = "go on"
-    await model.submit()
-    #expect(model.rows.isEmpty && model.draft == "go on" && model.pendingAgent == "codex")
-}

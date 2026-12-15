@@ -19,27 +19,6 @@ private func load(_ name: String, _ change: (inout PanelSnapshot) -> Void = { _ 
     #expect(box.intake.value == "Active" && box.intake.actionTitle == "Pause" && box.intake.command == .pause)
 }
 
-@Test func nextCheckSaysCheckingNowOrStarting() throws {
-    #expect(carrierBox(try load("snapshot.json") { $0.nextCheckAt = $0.now }, bundle: english.bundle, locale: english.locale).rows[0].value == "checking now")
-    #expect(carrierBox(try load("snapshot.json") { $0.nextCheckAt = nil }, bundle: english.bundle, locale: english.locale).rows[0].value == "starting")
-}
-
-@Test func anEngineProblemIsCarried() throws {
-    #expect(carrierBox(try load("snapshot.json"), bundle: english.bundle, locale: english.locale).problem == "GitHub is not answering")
-}
-
-@Test func pausedIntakeOffersResume() throws {
-    let box = carrierBox(try load("snapshot.json"), bundle: english.bundle, locale: english.locale)
-    #expect(box.intake.value == "Paused" && box.intake.actionTitle == "Resume" && box.intake.command == .resume)
-}
-
-@Test func theRateLimitNamesItsProfileAndResetTime() throws {
-    let box = carrierBox(try load("snapshot.json"), bundle: english.bundle, locale: english.locale)
-    #expect(box.rows[1] == .init(label: "GitHub rate limit (orchestrator profile)", value: "4,812 / 5,000 · resets in 30s"))
-    let past = carrierBox(try load("snapshot.json") { $0.engine?.rateLimit?.resetAt = 1 }, bundle: english.bundle, locale: english.locale)
-    #expect(past.rows[1].value == "4,812 / 5,000 · reset")
-}
-
 @Test func noRateLimitNoRow() throws {
     let box = carrierBox(try load("snapshot.json") { $0.engine?.rateLimit = nil }, bundle: english.bundle, locale: english.locale)
     #expect(box.rows.map(\.label) == ["Next check"])

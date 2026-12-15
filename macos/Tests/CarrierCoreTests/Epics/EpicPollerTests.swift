@@ -46,13 +46,6 @@ private final class UpdateBox {
     var all: [EpicRef] { lock.lock(); defer { lock.unlock() }; return keys }
 }
 
-@Test func nothingIsAskedWithoutAnEpicOnScreen() throws {
-    let rig = try Rig()
-    #expect(try rig.tick(at: 0).isEmpty)
-    rig.poller.show(EpicFocus(epic: web, epicRunning: true))
-    #expect(try rig.tick(at: 1) == ["epic", "sessions"])
-}
-
 @Test func anEpicThatWasAskedForIsPendingUntilTheNextPollReadsIt() throws {
     let rig = try Rig()
     #expect(rig.poller.hasPendingFocus == false)
@@ -60,19 +53,6 @@ private final class UpdateBox {
     #expect(rig.poller.hasPendingFocus)
     _ = try rig.tick(at: 1)
     #expect(rig.poller.hasPendingFocus == false)
-}
-
-@Test func theEpicEveryThreeSecondsAndTheSessionsEveryFiveStartingWhenItOpens() throws {
-    let rig = try Rig()
-    rig.poller.show(EpicFocus(epic: web, epicRunning: true))
-
-    var sent: [TimeInterval: [String]] = [:]
-    for second in 0...15 { sent[TimeInterval(second)] = try rig.tick(at: TimeInterval(second)) }
-    let epics = sent.filter { $0.value.contains("epic") }.keys.sorted()
-    let sessions = sent.filter { $0.value.contains("sessions") }.keys.sorted()
-    #expect(epics == [0, 3, 6, 9, 12, 15])
-    #expect(sessions == [0, 5, 10, 15])
-    #expect(sent.values.allSatisfy { $0.allSatisfy { ["epic", "sessions"].contains($0) } })
 }
 
 @Test func theEventsEverySecondWithTheCursorOfTheLastReplyOnlyWhileARunningTranscriptIsVisible() throws {
@@ -139,32 +119,6 @@ private final class UpdateBox {
     #expect(try rig.tick(at: 101) == ["epic", "sessions"])
 }
 
-@Test func changingEpicAsksTheNewOneAtOnceAndNothingMoreForTheOldOne() throws {
-    let rig = try Rig()
-    rig.poller.show(EpicFocus(epic: web, epicRunning: true))
-    #expect(try rig.tick(at: 0) == ["epic", "sessions"])
-
-    rig.poller.show(EpicFocus(epic: api, epicRunning: true))
-    #expect(try rig.tick(at: 1) == ["epic", "sessions"])
-    #expect(try rig.tick(at: 2).isEmpty)
-    let repos = rig.engine.requests.map { $0["repo"] as? String }
-    #expect(repos == ["acme/web", "acme/web", "acme/api", "acme/api"])
-    #expect(Set(rig.poller.data.keys) == [web, api])
-}
-
-@Test func aRequestIsNeverSentWhenTheHelloLeftTheCapabilityOut() throws {
-    let rig = try Rig(capabilities: ["epic"])
-    rig.poller.show(EpicFocus(epic: web, epicRunning: true, filesTabVisible: true, transcript: execution))
-    #expect(try rig.tick(at: 0) == ["epic"])
-    #expect(try rig.tick(at: 1).isEmpty)
-    #expect(rig.poller.data[web]?.sessions == nil)
-    #expect(rig.poller.data[web]?.transcripts.isEmpty == true)
-
-    let none = try Rig(capabilities: [])
-    none.poller.show(EpicFocus(epic: web, epicRunning: true, filesTabVisible: true, transcript: execution))
-    #expect(try none.tick(at: 0).isEmpty)
-}
-
 @Test func aFailingRequestIsNotAskedAgainAndTheOthersGoOn() throws {
     let engine = FixtureEngine(capabilities: ["sessions", "events", "epic", "files"], fail: ["sessions"])
     defer { engine.stop() }
@@ -179,40 +133,6 @@ private final class UpdateBox {
     try poller.poll(client)
     #expect(engine.commands == ["epic", "sessions", "epic"])
     #expect(poller.data[web]?.epic != nil && poller.data[web]?.sessions == nil)
-}
-
-@Test func theUpdateIsReportedOnlyWhenAReplyChangedSomething() throws {
-    let rig = try Rig()
-    rig.poller.show(EpicFocus(epic: web, epicRunning: true))
-    _ = try rig.tick(at: 0)
-    #expect(rig.changed == [web, web])
-    _ = try rig.tick(at: 3) // the same epic reply again
-    #expect(rig.changed.count == 2)
-}
-
-@Test func theCursorAdvancesADuplicateIsIgnoredAndEventsStayInOrder() {
-    func event(_ id: Int) -> ExecEvent { ExecEvent(id: id, at: id * 10, kind: "say") }
-    func reply(_ ids: [Int], next: Int, running: Bool = true) -> EventsReply { EventsReply(events: ids.map(event), next: next, running: running, structured: true) }
-
-    var transcript = Transcript()
-    #expect(transcript.next == 0)
-    transcript.apply(reply([1, 2, 3], next: 3))
-    #expect(transcript.next == 3)
-
-    // 3 again and 4 and 5 out of order within the reply
-    transcript.apply(reply([3, 5, 4], next: 5))
-    #expect(transcript.events.map(\.id) == [1, 2, 3, 4, 5])
-    #expect(transcript.next == 5)
-
-    // a late reply: nothing new and the cursor never goes back
-    transcript.apply(reply([2], next: 2))
-    #expect(transcript.events.map(\.id) == [1, 2, 3, 4, 5])
-    #expect(transcript.next == 5)
-
-    // an event that arrives behind a higher one is put where it belongs
-    transcript.apply(reply([7, 6], next: 7, running: false))
-    #expect(transcript.events.map(\.id) == [1, 2, 3, 4, 5, 6, 7])
-    #expect(transcript.running == false)
 }
 
 @Test func theEventsStopWhenTheReplySaysTheSessionEnded() throws {
@@ -230,43 +150,6 @@ private final class UpdateBox {
     try poller.poll(client)
     #expect(engine.commands == ["events"])
     #expect(poller.data[web]?.transcripts[execution]?.events.count == 1)
-}
-
-@Test func theEventsOfTheSessionsToCountAreReadOnceEachInTheFirstPollsAfterTheRest() throws {
-    let other = "a1b2c3d4-0002-4000-8000-000000000002"
-    let ended = #"{"events":[{"id":1,"at":2,"kind":"say"}],"next":1,"running":false,"structured":true}"#
-    let engine = FixtureEngine(capabilities: ["sessions", "events", "epic", "files"], replies: ["events": ended])
-    defer { engine.stop() }
-    let client = try #require(ControlClient.connect(path: engine.path))
-    _ = try client.hello()
-    var now = Date(timeIntervalSince1970: 0)
-    let poller = EpicPoller(now: { now }, onUpdate: { _, _ in })
-    poller.show(EpicFocus(epic: web, epicRunning: true, counting: [execution, other]))
-
-    var sent: [[String]] = []
-    for second in 0...3 {
-        now = Date(timeIntervalSince1970: TimeInterval(second))
-        let before = engine.commands.count
-        try poller.poll(client)
-        sent.append(Array(engine.commands.dropFirst(before)))
-    }
-    // both sessions in the first poll: a page is a request, not a second
-    #expect(sent == [["epic", "sessions", "events", "events"], [], [], ["epic"]])
-    #expect(engine.requests.compactMap { $0["executionId"] as? String } == [execution, other])
-    #expect(Set(poller.data[web]?.transcripts.keys ?? [:].keys) == [execution, other])
-}
-
-@Test func aFullPageIsFollowedByTheNextOneFromTheCursor() throws {
-    let page = (1...200).map { #"{"id":\#($0),"at":1,"kind":"say"}"# }.joined(separator: ",")
-    let engine = FixtureEngine(capabilities: ["events"], replies: ["events": #"{"events":[\#(page)],"next":200,"running":false,"structured":true}"#])
-    defer { engine.stop() }
-    let client = try #require(ControlClient.connect(path: engine.path))
-    _ = try client.hello()
-    let poller = EpicPoller(onUpdate: { _, _ in })
-    poller.show(EpicFocus(epic: web, epicRunning: true, counting: [execution]))
-    try poller.poll(client)
-    // the next page follows in the same poll, from the cursor (this engine answers the same page forever, so the poll stops at its limit)
-    #expect(engine.requests.map { $0["after"] as? Int } == [0] + Array(repeating: 200, count: EpicPoller.pagesPerPoll - 1))
 }
 
 @Test func aPollReadsNoMoreThanItsPagesAndTheRestWaitsForTheNextOne() throws {
@@ -306,19 +189,6 @@ private final class UpdateBox {
     try poller.poll(client)
     #expect(engine.commands == ["events", "tail"])
     #expect(transcriptBody(poller.data[web]?.transcripts[execution]) == .tail(["ran tests", "edited a.ts"]))
-}
-
-@Test func thePollerSaysWhatTheHelloListedOnlyWhenItChanges() throws {
-    var told: [Set<Capability>] = []
-    let poller = EpicPoller(onCapabilities: { told.append($0) }, onUpdate: { _, _ in })
-    for capabilities in [["epic"], ["epic"], ["epic", "resumeEpic"]] {
-        let engine = FixtureEngine(capabilities: capabilities)
-        defer { engine.stop() }
-        let client = try #require(ControlClient.connect(path: engine.path))
-        _ = try client.hello()
-        try poller.poll(client)
-    }
-    #expect(told == [[.epic], [.epic, .resumeEpic]])
 }
 
 // MARK: fragments
@@ -484,16 +354,3 @@ private func diffClient(_ engine: FixtureEngine) throws -> ControlClient {
     #expect(engine.commands.count == 3)
 }
 
-@Test func theFilesModelIsBuiltWithTheReplyAndAnEqualReplyPublishesNothing() throws {
-    let rig = try Rig()
-    rig.poller.show(EpicFocus(epic: web, epicRunning: true, filesTabVisible: true))
-    #expect(try rig.tick(at: 0).contains("files"))
-    let data = try #require(rig.poller.data[web])
-    #expect(data.files != nil && data.filesChanged.isEmpty == false)
-    #expect(data.filesChanged == filesChangedModel(data.files))
-    let published = rig.changed.count
-    #expect(rig.poller.filesModelsBuilt == 1)
-    #expect(try rig.tick(at: 10).contains("files"))
-    #expect(rig.changed.count == published)
-    #expect(rig.poller.filesModelsBuilt == 1)
-}

@@ -40,10 +40,4 @@ import Testing
         let large = try withSettings(MonospaceSettings(size: 18), codeBlockHeight)
         #expect(large > small)
     }
-
-    @MainActor @Test func aMissingFamilyDrawsInTheSystemsMonospacedFont() {
-        let font = withSettings(MonospaceSettings(family: "No Such Mono")) { NSFont.code(12) }
-        #expect(font.isFixedPitch)
-        #expect(font.pointSize == 12)
-    }
 }

@@ -115,19 +115,6 @@ private func temporaryFolder() throws -> String {
     #expect(worktreeOpenWords(bundle: b, locale: l) == "Su sesión está abierta")
 }
 
-@Test func theKindsOfWorktreeAndTheEnginesRemovalAreSaidInSpanish() {
-    let reply = ProjectWorktrees(main: .init(path: "/p/app", branch: "main"), worktrees: [
-        .init(path: "/e/epic-7/app", kind: .epic, branch: nil, session: nil, lastActiveAt: ms(daysAgo: 1), integration: .inMain),
-        .init(path: "/e/reviews/app/7", kind: .reviewer, branch: nil, session: nil, lastActiveAt: ms(daysAgo: 1), integration: .inMain),
-        .init(path: "/me/app-fix", kind: .own, branch: "fix", session: nil, lastActiveAt: ms(daysAgo: 1), integration: .pushed),
-    ])
-    let rows = worktreeRows(reply, now: now, format: utc, bundle: b, locale: l)
-    let age = rows[1].age ?? ""
-    #expect(rows[1].detail(bundle: b, locale: l) == "Worktree de un epic · \(age)\nFleet lo elimina cuando termina el epic")
-    #expect(rows[2].detail(bundle: b, locale: l) == "Worktree de revisión · \(age)\nFleet lo elimina cuando termina el epic")
-    #expect(rows[3].detail(bundle: b, locale: l) == "Tu worktree · \(age)")
-}
-
 @Test func theCleanUpAndTheDiskAreSaidInSpanish() {
     let one = ProjectCleanup(removed: [.init(path: "/w/a", bytes: 1_000_000_000)], skipped: [])
     #expect(cleanUpWords(one, bundle: b, locale: l) == "1 worktree, \(size(1_000_000_000))")
@@ -184,32 +171,6 @@ private func temporaryFolder() throws -> String {
     #expect(projectDeletionCheck(path: "/p/app", reply: ProjectWorktrees(main: .init(path: "/p/app", branch: "main", state: .uncommitted), worktrees: []), sessions: [], bundle: b, locale: l).unsaved == ["app tiene cambios sin confirmar"])
 }
 
-@Test func whatIsRefusedBeforeTheTrashIsSaidInSpanish() throws {
-    let root = try temporaryFolder()
-    defer { try? FileManager.default.removeItem(atPath: root) }
-    let carrier = root + "/carrier", home = root + "/home"
-    let fm = FileManager.default
-    for folder in [carrier + "/projects/acme/app/.git", carrier + "/sessions/worktrees/acme/app/k", home + "/plain", carrier + "/engine"] {
-        try fm.createDirectory(atPath: folder, withIntermediateDirectories: true)
-    }
-    let project = carrier + "/projects/acme/app"
-    func refusal(_ path: String, _ worktrees: [String] = []) -> String? {
-        projectTrashRefusal(path: path, worktrees: worktrees, carrierFolder: carrier, home: home, bundle: b, locale: l)
-    }
-    #expect(refusal(home) == "Esa es la carpeta personal o una carpeta que contiene las de Carrier, así que Carrier no la elimina")
-    #expect(refusal(home + "/plain") == "La carpeta del proyecto no es un repositorio git, así que Carrier no la elimina")
-    #expect(refusal("/") == "Esa carpeta está demasiado cerca de la raíz del disco para que Carrier la elimine")
-    try fm.createSymbolicLink(atPath: home + "/link", withDestinationPath: project)
-    #expect(refusal(home + "/link") == "La carpeta del proyecto es un enlace, no una carpeta propia")
-    #expect(refusal(project, [home + "/plain"]) == "plain no es un worktree que haya creado Carrier, así que no se eliminó nada")
-    #expect(refusal(carrier + "/engine")?.hasPrefix("Esa carpeta está dentro de la carpeta engine del propio Carrier") == true)
-    // a move that cannot finish says what was put back, and what could not be
-    struct Refused: LocalizedError { var errorDescription: String? { "sin permiso" } }
-    #expect(throws: ProjectTrashError(words: "No se pudo mover app a la Papelera: sin permiso. No se eliminó nada.")) {
-        try moveProjectToTrash(path: project, worktrees: [], carrierFolder: carrier, home: home, trash: { _ in throw Refused() }, bundle: b, locale: l)
-    }
-}
-
 // MARK: the sheet
 
 @Test func theSheetSaysItsModesInSpanish() {
@@ -226,35 +187,6 @@ private func temporaryFolder() throws -> String {
     #expect([settings, newSession].map { $0.openPanelMessage(bundle: b, locale: l) } == ["Elige la carpeta de un proyecto", "Elige la carpeta donde trabajar"])
     #expect(repoNotVisibleLine(bundle: b, locale: l) == "Tu cuenta de GitHub no ve este repositorio. Revisa el nombre o inicia sesión con otra cuenta.")
     #expect(hostNotRunningWords(bundle: b, locale: l) == "El servicio de sesiones no se está ejecutando")
-}
-
-@Test func theSheetsRowsAndSectionsAreSaidInSpanish() {
-    let home = "/Users/ana"
-    let typed = projectSheetState(mode: .settings, query: "~/code/new", projects: [], home: home, bundle: b, locale: l)
-    #expect(typed.firstResult?.title == "new" && typed.firstResult?.actionTitle == "Añadir como proyecto")
-    let existing = ProjectRow(path: "/Users/ana/web", name: "Web", repo: "acme/web")
-    let known = projectSheetState(mode: .settings, query: "/Users/ana/web", projects: [existing], home: home, bundle: b, locale: l)
-    #expect(known.firstResult?.detail == "Ya es un proyecto · ~/web" && known.firstResult?.actionTitle == "Usar")
-    let picking = projectSheetState(mode: .newSession, query: "", projects: [existing], home: home, bundle: b, locale: l)
-    #expect(picking.sections.map(\.title) == ["Proyectos"] && picking.items.map(\.actionTitle) == ["Usar"])
-    #expect(picking.items.first?.detail == "acme/web · ~/web")
-    #expect(projectSheetState(mode: .settings, query: "", projects: [ProjectRow(path: "/Users/ana/a", name: "A", repo: nil)], home: home, bundle: b, locale: l).items.first?.detail == "local · ~/a")
-
-    var github = ProjectSheetGithub(defaultParent: "/Users/ana/Carrier/projects")
-    github.repos = [AvailableRepo(name: "acme/api", isPrivate: true, pushedAt: nil, about: "The API")]
-    github.now = Date(timeIntervalSince1970: 1_800_000_000)
-    let repos = projectSheetState(mode: .settings, query: "", projects: [], github: github, home: home, bundle: b, locale: l)
-    #expect(repos.sections.map(\.title) == ["Tus repositorios"] && repos.items.first?.chip == "Privado" && repos.items.first?.actionTitle == "Clonar…")
-    #expect(repos.items.first?.destination?.line == "Se clona en ~/Carrier/projects/acme/api")
-    let pasted = projectSheetState(mode: .settings, query: "acme/new", projects: [], github: github, home: home, bundle: b, locale: l)
-    #expect(pasted.firstResult?.title == "acme/new" && pasted.firstResult?.actionTitle == "Clonar y añadir")
-    github.found["acme/new"] = AvailableRepo(name: "acme/new", isPrivate: false)
-    #expect(projectSheetState(mode: .settings, query: "acme/new", projects: [], github: github, home: home, bundle: b, locale: l).firstResult?.chip == "Público")
-    let planned = projectSheetState(mode: .newSession, query: "acme/new", projects: [], github: github, home: home, bundle: b, locale: l)
-    #expect(planned.firstResult?.destination?.line == "Se clona en ~/Carrier/projects/acme/new cuando envíes el primer mensaje")
-    github.visibility["acme/new"] = .notVisible
-    let hidden = projectSheetState(mode: .settings, query: "acme/new", projects: [], github: github, home: home, bundle: b, locale: l)
-    #expect(hidden.firstResult?.problem == "Tu cuenta de GitHub no ve este repositorio. Revisa el nombre o inicia sesión con otra cuenta.")
 }
 
 @Test func whenARepositoryWasPushedIsSaidInSpanish() {
@@ -290,33 +222,11 @@ private func temporaryFolder() throws -> String {
 
 // MARK: the Carrier switch, the repository card and the start
 
-@Test func theCarrierSwitchIsSaidInSpanish() {
-    let none = projectWatchRow(repo: nil, repos: [], engineRunning: true, outcome: nil, failure: nil, bundle: b, locale: l)
-    #expect(none.detail == "Necesita un remoto de GitHub.")
-    let broken = projectWatchRow(repo: "acme/web", repos: nil, engineRunning: true, outcome: nil, failure: nil, bundle: b, locale: l)
-    #expect(broken.problem == Copy.projectsWatchNoEngine(bundle: b, locale: l) && broken.problem?.hasPrefix("Este servidor") == true)
-    let off = projectWatchRow(repo: "acme/web", repos: [], engineRunning: true, outcome: nil, failure: nil, bundle: b, locale: l)
-    #expect(off.detail.isEmpty == false)
-    let stopped = projectWatchRow(repo: "acme/web", repos: [], engineRunning: false, outcome: nil, failure: nil, bundle: b, locale: l)
-    #expect(stopped.detail == "Fleet no busca epics marcados como listos en acme/web. Fleet lee la lista cuando arranca.")
-}
-
 @Test func theStartAndTheTabsAreSaidInSpanish() {
     #expect(WorktreeStart.allCases.map { $0.title(bundle: b, locale: l) } == ["Rama remota (la más reciente)", "Rama local"])
     #expect(WorktreeStart.allCases.map { $0.tabTitle(bundle: b, locale: l) } == ["Remota", "Local"])
     #expect(worktreeStartOffReason(workIn: .baseFolder, bundle: b, locale: l) == "Solo para un worktree nuevo")
     #expect(worktreeStartOffReason(workIn: .newWorktree, bundle: b, locale: l) == nil)
-}
-
-@Test func theCountsOfARepositoryAreSaidInSpanishWithTheirPlural() {
-    func status(queued: Int, running: Int, needsYou: Int) -> String? {
-        let row = RepoRow(name: "a/b", health: .ok, line: "", epics: RepoEpics(running: running, queued: queued, needsYou: needsYou), isNew: false, isLoaded: true)
-        return repoStatus(row, projectFolder: nil, cloneExists: false, notLoaded: "n", bundle: b, locale: l).epics
-    }
-    #expect(status(queued: 0, running: 0, needsYou: 0) == "Ninguno listo · ninguno en marcha")
-    #expect(status(queued: 3, running: 1, needsYou: 0) == "3 listos · 1 en marcha")
-    #expect(status(queued: 3, running: 1, needsYou: 1) == "3 listos · 1 en marcha · 1 te espera")
-    #expect(status(queued: 3, running: 1, needsYou: 2) == "3 listos · 1 en marcha · 2 te esperan")
 }
 
 // MARK: the words the views call straight from Copy

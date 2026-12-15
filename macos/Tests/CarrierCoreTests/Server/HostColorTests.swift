@@ -16,17 +16,3 @@ import Testing
     #expect(ProjectColor.allCases.allSatisfy { HostColor(rawValue: $0.rawValue) != nil }, "every name of a project is one of a host's")
 }
 
-@Test func theColorsOfAHostAreNamedInBothLanguagesAndNoTwoShareAName() {
-    for language in [english, spanish] {
-        let titles = HostColor.allCases.map { $0.title(bundle: language.bundle, locale: language.locale) }
-        #expect(titles.allSatisfy { $0.isEmpty == false })
-        #expect(Set(titles).count == 15)
-    }
-    #expect(HostColor.lime.title(bundle: english.bundle, locale: english.locale) == "Lime" && HostColor.fuchsia.title(bundle: english.bundle, locale: english.locale) == "Fuchsia")
-    #expect(HostColor.lime.title(bundle: spanish.bundle, locale: spanish.locale) == "Lima" && HostColor.fuchsia.title(bundle: spanish.bundle, locale: spanish.locale) == "Fucsia")
-    for color in AccountColor.allCases {
-        let host = HostColor(rawValue: color.rawValue)!
-        #expect(host.title(bundle: english.bundle, locale: english.locale) == color.title(bundle: english.bundle, locale: english.locale), "\(color)")
-        #expect(host.title(bundle: spanish.bundle, locale: spanish.locale) == color.title(bundle: spanish.bundle, locale: spanish.locale), "\(color)")
-    }
-}

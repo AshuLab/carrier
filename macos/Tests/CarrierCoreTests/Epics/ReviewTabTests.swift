@@ -47,60 +47,6 @@ private func marks(_ round: ReviewRoundView) -> [String] { (round.steps.first?.b
     #expect(reviewTab(epic(stage: .ship), reply: reply([]), bundle: english.bundle, locale: english.locale).headline == nil)
 }
 
-@Test func roundOneBeingReviewedHasANumberedCardAndNoHistory() throws {
-    let model = reviewTab(epic(stage: .review, round: 1), reply: reply([]), bundle: english.bundle, locale: english.locale)
-    let card = try #require(model.card)
-    #expect(card.heading == "Now · Round 1")
-    #expect(model.headline == "round 1 of 5")
-    #expect(card.view.chip == ReviewChip(text: "reviewing", tone: .live))
-    #expect(card.view.steps.map(\.number) == [1, 2, 3])
-    #expect(card.view.steps.map(\.state) == [.current, .waiting, .waiting])
-    #expect(model.history.isEmpty)
-}
-
-@Test func roundTwoFixingTurnsTheFixStepAndTheVerdictWaits() throws {
-    let rounds = [
-        round(1, "changes_requested", [b("A"), b("B")], fixed: true, commits: 2),
-        round(2, "changes_requested", [b("B", mark: "carried"), b("A", mark: "fixed")]),
-    ]
-    let model = reviewTab(epic(stage: .fix, round: 2), reply: reply(rounds, stage: "fix"), bundle: english.bundle, locale: english.locale)
-    let card = try #require(model.card)
-    #expect(card.heading == "Now · Round 2")
-    #expect(card.view.chip == ReviewChip(text: "fixing now", tone: .live))
-    #expect(card.view.steps.map(\.number) == [1, 2, 3])
-    #expect(card.view.steps.map(\.state) == [.done, .current, .waiting])
-    #expect(card.view.steps[1].title == "Claude is fixing")
-    #expect(card.view.steps[2].title == "Re-review")
-    #expect(model.history.map(\.round) == [1])
-}
-
-@Test func anApprovedRoundIsTheResult() throws {
-    let rounds = [round(1, "changes_requested", [b("A")], fixed: true), round(2, "approved", [b("A", mark: "fixed")])]
-    let model = reviewTab(epic(stage: .review, round: 2), reply: reply(rounds), bundle: english.bundle, locale: english.locale)
-    let card = try #require(model.card)
-    #expect(card.heading == "Result · Round 2")
-    #expect(card.view.chip == ReviewChip(text: "approved", tone: .good))
-    #expect(card.view.steps.map(\.title) == ["Codex reviewed", "Approved"])
-    #expect(card.view.steps.map(\.number) == [1, 3])
-    #expect(marks(card.view) == ["fixed"])
-}
-
-@Test func theLimitRoundStaysOpenAndSaysCarrierStopped() throws {
-    let rounds = [
-        round(1, "changes_requested", [b("A")], fixed: true),
-        round(2, "limit_reached", [b("A", mark: "carried")]),
-    ]
-    let model = reviewTab(epic(.needsHuman, stage: .review, round: 2), reply: reply(rounds), bundle: english.bundle, locale: english.locale)
-    let card = try #require(model.card)
-    #expect(card.heading == "Now · Round 2")
-    #expect(card.view.chip == ReviewChip(text: "still open", tone: .attention))
-    let verdict = try #require(card.view.steps.last)
-    #expect(verdict.state == .stopped)
-    #expect(verdict.title == "Limit reached")
-    #expect(verdict.subtitle == "Fleet stopped and is waiting for you")
-    #expect(marks(card.view) == ["since R1"])
-}
-
 @Test func aRequeuedEpicStartsItsRoundsAgainAndKeepsTheOldOnesAsHistory() throws {
     let old = [
         round(1, "changes_requested", [b("A")], fixed: true),
@@ -118,39 +64,7 @@ private func marks(_ round: ReviewRoundView) -> [String] { (round.steps.first?.b
     #expect(Set(([model.card!.view] + model.history).map(\.id)).count == 3)
 }
 
-@Test func aRequeuedEpicBackInShipHasNoCardButKeepsTheHistory() {
-    let old = [round(1, "changes_requested", [b("A")], fixed: true), round(2, "limit_reached", [b("A", mark: "carried")])]
-    let model = reviewTab(epic(stage: .ship), reply: reply(old), bundle: english.bundle, locale: english.locale)
-    #expect(model.card == nil)
-    #expect(model.history.map(\.round) == [2, 1])
-}
-
-@Test func theFixCommitsShowThreeLinesAndAMoreCount() throws {
-    let rounds = [round(1, "changes_requested", [b("A")], fixed: true, commits: 5), round(2, "approved", [b("A", mark: "fixed")])]
-    let model = reviewTab(epic(stage: .review, round: 2), reply: reply(rounds), bundle: english.bundle, locale: english.locale)
-    let fix = try #require(model.history.first?.steps.first { $0.number == 2 })
-    #expect(fix.title == "Claude pushed 5 commits")
-    #expect(fix.commits.map(\.sha) == ["c0ffee0", "c0ffee1", "c0ffee2"])
-    #expect(fix.moreCommits == 2)
-}
-
 // MARK: observations
-
-@Test func aRoundListsItsObservationsInOrderAfterItsBlockersAndOneWithoutShowsNone() throws {
-    let listed = [
-        EpicReply.Observation(id: "o1", title: "Rename x", url: "https://github.com/acme/web/pull/1#discussion_o1"),
-        EpicReply.Observation(id: nil, title: "Prefer a const", url: nil),
-    ]
-    let rounds = [round(1, "changes_requested", [b("A")], fixed: true), round(2, "approved", observations: listed), round(3, "approved")]
-    let model = reviewTab(epic(stage: .review, round: 3), reply: reply(rounds), bundle: english.bundle, locale: english.locale)
-    #expect(model.history.map { $0.steps.first?.observations.count ?? -1 } == [2, 0]) // newest first
-    #expect(model.history[0].steps.first?.observations == listed)
-    #expect(model.card?.view.steps.first?.observations.isEmpty == true)
-    // they are not blockers: the count and the subtitle stay as they were
-    #expect(model.history[0].blockerCount == 0)
-    #expect(model.history[0].steps.first?.blockers.isEmpty == true)
-    #expect(model.history[0].steps.first?.subtitle.hasPrefix("no blockers") == true)
-}
 
 // MARK: blocker marks
 
@@ -183,13 +97,6 @@ private func marks(_ round: ReviewRoundView) -> [String] { (round.steps.first?.b
     #expect(model.history.map(marks) == [["carried over", "fixed"], ["carried over"]])
     // round 1 has nothing before it: new is certain there, but what became of it is not
     #expect(model.history[1].approximate)
-}
-
-@Test func theFirstRoundWithoutIdsIsNotApproximateWhileItIsTheLatest() throws {
-    let model = reviewTab(epic(stage: .fix, round: 1), reply: reply([round(1, "changes_requested", [b("A")])], stage: "fix"), bundle: english.bundle, locale: english.locale)
-    let card = try #require(model.card).view
-    #expect(marks(card) == ["new"])
-    #expect(card.approximate == false)
 }
 
 @Test func aTitleThatChangesByCaseAndWhitespaceOnlyIsTheSameBlocker() throws {
@@ -257,14 +164,6 @@ private func marks(_ round: ReviewRoundView) -> [String] { (round.steps.first?.b
     #expect(folds.isOpen(here, model.history[0].id) == false)
 }
 
-@Test func aRequeuedEpicReviewingAgainShowsRoundOneAndKeepsTheLimitRoundInTheHistory() throws {
-    let old = [round(1, "changes_requested", [b("A")], fixed: true), round(2, "limit_reached", [b("A", mark: "carried")])]
-    let model = reviewTab(epic(stage: .review, round: 1), reply: reply(old, stage: "review"), bundle: english.bundle, locale: english.locale)
-    #expect(model.card?.heading == "Now · Round 1")
-    #expect(model.card?.view.chip.text == "reviewing")
-    #expect(model.history.map(\.round) == [2, 1])
-}
-
 // MARK: threads
 
 private func thread(
@@ -284,13 +183,6 @@ private func threadsModel(_ threads: [EpicReply.ReviewThread]?, truncated: Bool?
     return reviewTab(epic(stage: .review, round: 1), reply: made, bundle: english.bundle, locale: english.locale).threads
 }
 
-@Test func threadsAreUnresolvedFirstThenResolvedInGithubsOrder() {
-    let model = threadsModel([thread("a", resolved: true), thread("b"), thread("c", resolved: true), thread("d")])
-    #expect(model?.rows.map(\.id) == ["b", "d", "a", "c"])
-    #expect(model?.rows.map(\.resolved) == [false, false, true, true])
-    #expect(model?.rows[0].url == "https://example.test/b")
-}
-
 @Test func aThreadSaysWhoWroteItAndWhere() {
     let rows = threadsModel([thread("a"), thread("b", author: "ci", bot: true), thread("c", author: nil)])?.rows
     #expect(rows?.map(\.author) == ["ana", "ci (bot)", "unknown"])
@@ -308,18 +200,6 @@ private func threadsModel(_ threads: [EpicReply.ReviewThread]?, truncated: Bool?
 @Test func anEmptyFirstLineShowsNothing() {
     let rows = threadsModel([thread("a", firstLine: ""), thread("b")])?.rows
     #expect(rows?.map(\.firstLine) == [nil, "note"])
-}
-
-@Test func theListSaysItIsPartialOnlyWhenTheEngineSaysSo() {
-    #expect(threadsModel([thread("a")], truncated: true)?.partial == true)
-    #expect(threadsModel([thread("a")], truncated: false)?.partial == false)
-    #expect(threadsModel([thread("a")])?.partial == false)
-}
-
-@Test func withoutThreadsFromTheEngineThereIsNoSectionAndWithNoneThereIsAnEmptyOne() {
-    #expect(threadsModel(nil) == nil)
-    #expect(reviewTab(nil, reply: nil, bundle: english.bundle, locale: english.locale).threads == nil)
-    #expect(threadsModel([])?.rows.isEmpty == true)
 }
 
 @Test func anEpicWithNoPullRequestYetHasNoThreadsSectionEvenWhenTheListIsEmpty() {

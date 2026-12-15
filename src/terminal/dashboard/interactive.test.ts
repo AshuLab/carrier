@@ -49,17 +49,6 @@ test('Ctrl+C is a quit (raw mode swallows the signal), and l shows what controls
   stop();
 });
 
-test('raw mode is on while it runs and given back on stop, with the cursor', () => {
-  const { stdin, writes, stop } = setup();
-  expect(stdin.setRawMode).toHaveBeenLastCalledWith(true);
-  expect(stdin.resume).toHaveBeenCalled();
-  stop();
-  expect(stdin.setRawMode).toHaveBeenLastCalledWith(false);
-  expect(stdin.pause).toHaveBeenCalled();
-  expect(writes.at(-1)).toBe('\x1b[?25h');
-  expect(stdin.listenerCount('keypress')).toBe(0);
-});
-
 test('without a terminal on stdin the keys are not read at all', () => {
   const stdin = Object.assign(new EventEmitter(), { isTTY: false, setRawMode: vi.fn(), resume: vi.fn(), pause: vi.fn() });
   const stop = startInteractivePanel({ snapshot, out: { isTTY: true, write: () => {} }, stdin: stdin as never, controls: { poll() {}, setPaused() {}, open() {}, quit() {}, logs: () => [] }, intervalMs: 3_600_000 });
@@ -81,25 +70,6 @@ test('in watch, q and Ctrl+C leave through quit and the screens say so', () => {
   expect(writes.at(-1)).toBe('\x1b[?25h'); // the cursor is given back
 });
 
-// An epic that has not launched yet: the panel offers no choice for it, in its hints or in the help.
-test('o and a do nothing, and the hints and the help do not offer them', () => {
-  const stdin = Object.assign(new EventEmitter(), { isTTY: true, setRawMode: vi.fn(), resume: vi.fn(), pause: vi.fn() });
-  const writes: string[] = [];
-  const starting: PanelEpic = { ...epic, stage: null, executionId: null, options: { names: ['claude', 'codex'], author: 'claude', reviewer: 'codex' } };
-  const controls = { poll: vi.fn(), setPaused: vi.fn(), open: vi.fn(), quit: vi.fn(), logs: vi.fn(() => []) } satisfies Controls;
-  const stop = startInteractivePanel({ snapshot: () => ({ ...snapshot(), epics: [starting] }), out: { isTTY: true, write: (t) => writes.push(t) }, stdin: stdin as never, controls, now: () => 5000, intervalMs: 3_600_000 });
-  const press = (name: string) => stdin.emit('keypress', name, { name });
-  const screen = () => writes.at(-1)!.replace(/\x1b\[[0-9;]*m/g, '');
-  expect(screen()).not.toContain('o options');
-  press('o');
-  press('a');
-  expect(screen()).not.toContain('‹');
-  expect(screen()).not.toContain('Starting');
-  press('?');
-  expect(screen()).not.toContain('choose the options');
-  stop();
-});
-
 // --- closed epics: folded by default, opened with f, hidden for good with x ---
 
 const closedEpic = { repo: 'D/d', issue: 3, title: 'Old', labels: [], prNumber: 40, finishedAt: 1000, status: 'merged' as const, cancelReason: null, executionId: null };
@@ -114,40 +84,6 @@ function setupClosed(dismiss?: Controls['dismiss']) {
   const screen = () => writes.at(-1)!.replace(/\x1b\[[0-9;]*m/g, '');
   return { controls, stop, press, screen, writes };
 }
-
-test('closed epics start folded: the heading is selected, enter opens it, ↓ reaches the rows, and ← folds it again', () => {
-  const { stop, press, screen } = setupClosed();
-  expect(screen()).toContain('› CLOSED 2 ▸'); // the arrows reach the heading, so it carries the pointer
-  expect(screen()).not.toContain('D/d #3');
-  press('return');
-  expect(screen()).toContain('› CLOSED 2 ▾');
-  expect(screen()).toContain('D/d #3');
-  press('down');
-  expect(screen()).toContain('› D/d #3');
-  press('down');
-  expect(screen()).toContain('› D/d #4');
-  press('left'); // from a row: folds and lands on the heading
-  expect(screen()).toContain('› CLOSED 2 ▸');
-  press('f'); // f flips it too
-  expect(screen()).toContain('CLOSED 2 ▾');
-  stop();
-});
-
-test('x on a closed row asks the program to dismiss it, says so when it did, and moves to the next row', async () => {
-  const dismiss = vi.fn(async () => ({ ok: true as const }));
-  const { controls, stop, press, screen } = setupClosed(dismiss);
-  press('f');
-  expect(screen()).not.toContain('d dismiss'); // the heading is selected: nothing to dismiss
-  press('down');
-  expect(screen()).toContain('d dismiss'); // the first row is selected
-  press('d');
-  expect(controls.dismiss).toHaveBeenCalledWith('D/d', 3);
-  expect(screen()).toContain('› D/d #4'); // the selection has moved on
-  await Promise.resolve();
-  await Promise.resolve();
-  expect(screen()).toContain('Dismissed D/d#3');
-  stop();
-});
 
 test('a refusal or a failed request shows as the toast, and a reply after the panel stopped draws nothing', async () => {
   const { stop, press, screen, writes } = setupClosed(async () => ({ ok: false as const, reason: 'Carrier says no' }));

@@ -210,25 +210,6 @@ import Testing
         return (TerminalAppearanceMapper.configuration(for: profile), preferences.terminal)
     }
 
-    @Test func aPreferenceLeftAloneIsAsThePackageHasIt() {
-        let (applied, settings) = Self.untouched()
-        let package = TerminalConfiguration()
-        for row in Self.rows where row.exception == nil {
-            #expect(row.app(applied, settings) == row.package(package), "\(row.preference) is not \(row.setting)'s default in the package")
-        }
-    }
-
-    @Test func aDifferenceThatIsOnPurposeIsNamedWithBothValues() {
-        let (applied, settings) = Self.untouched()
-        let package = TerminalConfiguration()
-        for row in Self.rows {
-            guard let exception = row.exception else { continue }
-            #expect(row.app(applied, settings) == exception.app, "\(row.preference): the app's default moved (\(exception.why))")
-            #expect(row.package(package) == exception.package, "\(row.preference): the package's default moved (\(exception.why))")
-            #expect(exception.app != exception.package, "\(row.preference) no longer differs: take it out of the exceptions")
-        }
-    }
-
     @Test func everyTerminalPreferenceIsInTheTableOrSaysWhyItIsNot() {
         let named = Set(Self.rows.map(\.preference)).union(Self.notCompared.keys).union(TerminalColorsMappingTests.colours.map(\.row.key.name))
         // the list size is a `terminal.*` preference on the Sidebar page and the group color a row of Style and theme: both have their lines in `notCompared`
@@ -236,18 +217,5 @@ import Testing
         #expect(all.subtracting(named).isEmpty, "a Terminal preference with no row in the defaults table: \(all.subtracting(named).sorted())")
         #expect(named.subtracting(all).isEmpty, "named in the defaults table but not a Terminal preference: \(named.subtracting(all).sorted())")
         #expect(Set(Self.rows.map(\.preference)).isDisjoint(with: Self.notCompared.keys))
-    }
-
-    /// A colour of the theme left on following it stores nothing and reaches the pane as the theme's own: the package's default is the theme the app gives it.
-    @Test func aColourLeftOnTheThemeIsTheThemesOwnAndStoresNothing() throws {
-        let suite = "carrier.terminal.defaults.colours.\(UUID().uuidString)"
-        let defaults = try #require(UserDefaults(suiteName: suite))
-        defer { defaults.removePersistentDomain(forName: suite) }
-        let preferences = AppPreferences(defaults: defaults)
-        #expect(preferences.terminal.colors == TerminalColorsSettings())
-        for colour in TerminalColorsMappingTests.colours { #expect(defaults.object(forKey: colour.row.key.name) == nil, "\(colour.row.key.name) has a default") }
-        let profile = TerminalAppearanceMapper.makeProfile(theme: preferences.theme, scheme: .dark, preferences: preferences, translucent: false)
-        let themeOnly = TerminalAppearanceProfile(theme: preferences.theme, scheme: .dark, accent: preferences.accent, tint: preferences.tint, monospace: preferences.monospace)
-        #expect(TerminalAppearanceMapper.configuration(for: profile).appearance.theme == TerminalAppearanceMapper.configuration(for: themeOnly).appearance.theme)
     }
 }

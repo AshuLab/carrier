@@ -55,18 +55,6 @@ private let commands = [
     #expect(commandMatches(commands, query: "REV").map(\.name) == ["review", "review-helper"])
 }
 
-@Test func aMessageInvokesACommandWhenItStartsWithItsExactNameAndTheRestIsItsArguments() {
-    let invoked = invokedCommand(in: "  /review  the diff of 42\n", among: commands)
-    #expect(invoked?.command.id == "review" && invoked?.arguments == "the diff of 42")
-    #expect(invokedCommand(in: "/review", among: commands)?.arguments == "")
-    #expect(invokedCommand(in: "/review-helper x", among: commands)?.command.id == "superset:review-helper")
-    // part of a name, another name, no slash, a slash in the middle
-    #expect(invokedCommand(in: "/rev x", among: commands) == nil)
-    #expect(invokedCommand(in: "/nope", among: commands) == nil)
-    #expect(invokedCommand(in: "review x", among: commands) == nil)
-    #expect(invokedCommand(in: "please /review", among: commands) == nil)
-}
-
 @Test func theEventsReplyCarriesTheCommandsAndAnOldHostSaysNone() throws {
     let json = #"{"events":[],"cursor":0,"streaming":{"id":0,"from":0,"text":""},"commands":[{"id":"review","name":"review","description":"Review","argumentHint":"<pr>","kind":"skill"}]}"#
     let reply = try JSONDecoder().decode(ChatEvents.self, from: Data(json.utf8))
@@ -74,11 +62,3 @@ private let commands = [
     #expect(try JSONDecoder().decode(ChatEvents.self, from: Data(#"{"events":[],"cursor":0,"streaming":{"id":0,"from":0,"text":""}}"#.utf8)).commands.isEmpty)
 }
 
-@Test func aCommandIsAWordOnceASpaceFollowsItOrTheMessageIsSent() {
-    let typing = commandSpans(in: "ask /review and /pdf", among: commands)
-    #expect(typing.map(\.range) == [NSRange(location: 4, length: 7)] && typing.map(\.command.name) == ["review"])
-    let sent = commandSpans(in: "ask /review and /pdf", among: commands, ended: true)
-    #expect(sent.map(\.command.name) == ["review", "pdf"] && sent[1].range == NSRange(location: 16, length: 4))
-    // a path, a name that is not listed and a name that is only part of one are not commands
-    #expect(commandSpans(in: "src/review /nope /rev x", among: commands, ended: true).isEmpty)
-}

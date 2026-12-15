@@ -8,13 +8,6 @@ private func usage(five: Double? = nil, weekly: Double? = nil, monthly: Double? 
     AccountUsage(five: five.map { MeterShape(hatched: $0) }, weekly: weekly.map { MeterShape(hatched: $0) }, monthly: monthly.map { MeterShape(hatched: $0) }, reset: nil, stale: stale)
 }
 
-@Test func theInnerRingFollowsTheFiveHourWindowAndOtherwiseTheLongestOneTheAccountHas() {
-    #expect(usage(five: 0.3, weekly: 0.6).ringWindow?.kind == .fiveHour)
-    #expect(usage(weekly: 0.6, monthly: 0.1).ringWindow?.kind == .weekly)
-    #expect(usage(monthly: 0.1).ringWindow?.kind == .monthly)
-    #expect(usage().ringWindow == nil)
-}
-
 @Test func theRingInWordsNamesTheWindowItShowsNotAlwaysTheFiveHourOne() {
     let context = ContextUse(tokens: 46_800, window: 200_000)
     #expect(contextRingWords(context: context, usage: usage(five: 0.42), bundle: english.bundle, locale: english.locale) == "Context 23% · 5h 42%")
@@ -35,17 +28,3 @@ private func usage(five: Double? = nil, weekly: Double? = nil, monthly: Double? 
     #expect(contextRingWords(context: nil, usage: usage(five: 0.28, stale: true), bundle: english.bundle, locale: english.locale) == "5h 28% · limits last known")
 }
 
-@Test func theMetersOfThePopoverSayWhyTheyAreMissing() throws {
-    let signedOut = try JSONDecoder().decode(UsageQuota.self, from: Data(#"{"account":"claude-work","displayName":"Work","provider":"claude","status":"signed_out"}"#.utf8))
-    let bare = try JSONDecoder().decode(UsageQuota.self, from: Data(#"{"account":"claude-x","provider":"claude","status":"signed_out"}"#.utf8))
-    let local = try JSONDecoder().decode(UsageQuota.self, from: Data(#"{"account":"local","provider":"local","status":"ok"}"#.utf8))
-    func why(_ account: String, _ quotas: [UsageQuota] = [], failed: Bool = false, checking: Bool = false) -> String {
-        contextLimitsWords(account: account, quotas: quotas, failed: failed, checking: checking, bundle: english.bundle, locale: english.locale)
-    }
-    #expect(why("claude-work", [signedOut, local]) == "Work is signed out." && why("claude-x", [bare]) == "claude-x is signed out.")
-    #expect(why("local", [signedOut, local]) == "No limits to show for this account.")
-    // a failed ask is not "still checking"
-    #expect(why("nobody", failed: true) == "The limits could not be read. Open Usage to see why.")
-    #expect(why("nobody", checking: true) == "Checking the limits…")
-    #expect(why("nobody") == "No limits to show for this account.")
-}

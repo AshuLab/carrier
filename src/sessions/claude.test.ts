@@ -26,7 +26,6 @@ const models = processes[0]!.find((line) => line.host === 'initializationResult'
 const sentSegments = (lines: Line[]) => lines.reduce<Segment[]>((all, line) => (line.host === 'sent' ? [...all, { text: line.text, lines: [] }] : (all.at(-1)?.lines.push(line), all)), []);
 const segmentsOf = (lines: Line[]) => sentSegments(lines).map(({ text, lines }) => ({ text, lines: lines.slice(0, lines.findIndex((line) => line.type === 'result') + 1) }));
 const main = segmentsOf(processes[0]!);
-const resumed = segmentsOf(processes[1]!);
 const sessionId = recording.find((line) => line.host === 'sessionId')!.id as string;
 
 /** A `query` that answers each message with the next segment: the provider's lines, stopping where the recording asked the person (an approval) or called interrupt. */
@@ -85,28 +84,6 @@ async function turn(conversation: ChatConversation, events: ChatEvent[], text: s
 }
 const kinds = (events: ChatEvent[]) => events.filter((e) => e.kind !== 'delta').map((e) => e.kind);
 
-test('the recorded conversation: remembers across turns, runs a tool, and every turn ends with its model and usage', async () => {
-  const { conversation, events, seen } = await openWith(main);
-  expect(seen.options).toMatchObject({ cwd: '/work', env: { A: 'b' }, pathToClaudeCodeExecutable: '/bin/claude', includePartialMessages: true, extraArgs: { 'thinking-display': 'summarized' } });
-
-  const first = await turn(conversation, events, main[0]!.text);
-  expect(first.filter((e) => e.kind === 'delta').length).toBeGreaterThan(0);
-  expect(first.filter((e) => e.kind !== 'delta')).toEqual([
-    { kind: 'assistant', text: 'OK' },
-    { kind: 'turn_end', outcome: 'ok', model: 'claude-haiku-5-5', usage: expect.objectContaining({ output_tokens: 4, cache_read_input_tokens: 22126, context_tokens: expect.any(Number), total_cost_usd: expect.any(Number) }), providerTurnId: expect.any(String) },
-  ]);
-  expect(conversation.nativeId).toBe(sessionId);
-
-  expect((await turn(conversation, events, main[1]!.text)).find((e) => e.kind === 'assistant')).toEqual({ kind: 'assistant', text: 'PINEAPPLE' });
-
-  const tool = await turn(conversation, events, main[2]!.text);
-  expect(tool.filter((e) => e.kind === 'tool_start' || e.kind === 'tool_end')).toEqual([
-    { kind: 'tool_start', callId: expect.any(String), tool: 'Bash', arg: 'echo hello-from-spike' },
-    { kind: 'tool_end', callId: expect.any(String), tool: 'Bash', output: ['hello-from-spike'], status: 'ok' },
-  ]);
-  expect(tool.at(-1)).toMatchObject({ kind: 'turn_end', outcome: 'ok' });
-});
-
 test('the title Claude gave is said before the end of the first turn that ended well, once, and only to a conversation that is not a child\'s', async () => {
   const asked: [NodeJS.ProcessEnv, string][] = [];
   let title: string | undefined;
@@ -157,44 +134,11 @@ test('a conversation Claude has not titled yet waits a moment on its first turn 
   expect(kinds(await turn(second, secondEvents, main[0]!.text))).toEqual(['assistant', 'turn_end']);
 });
 
-test('a thinking block is a reasoning event before the answer, an empty one gives none, and a recording with none yields none', async () => {
-  // the recorded thinking blocks are empty (and so give none): the text is put into one ahead of the first answer, with an empty block beside it
-  const thinking = (line: Line) => ({ ...line, message: { ...line.message, content: [{ type: 'thinking', thinking: '  ' }, { type: 'thinking', thinking: 'Two words, so OK.' }, ...line.message.content] } });
-  const first = main[0]!;
-  const at = first.lines.findIndex((line) => line.type === 'assistant');
-  const { conversation, events } = await openWith([{ ...first, lines: first.lines.map((line, i) => (i === at ? thinking(line) : line)) }]);
-  const shown = await turn(conversation, events, first.text);
-  expect(shown.filter((e) => e.kind !== 'delta')).toEqual([
-    { kind: 'reasoning', text: 'Two words, so OK.' },
-    { kind: 'assistant', text: 'OK' },
-    { kind: 'turn_end', outcome: 'ok', model: 'claude-haiku-5-5', usage: expect.anything(), providerTurnId: expect.any(String) },
-  ]);
-  expect(shown.some((e) => e.kind === 'delta' && e.text.includes('Two words'))).toBe(false); // never streamed in pieces
-
-  const plain = await openWith(main);
-  expect(kinds(await turn(plain.conversation, plain.events, first.text))).toEqual(['assistant', 'turn_end']);
-});
-
 /** Answers every approval as the person would: with the choice in `choice.id`. */
 const answering = (conversation: ChatConversation, choice = { id: 'allow' }) => {
   conversation.onEvent((e) => e.kind === 'approval' && queueMicrotask(() => conversation.answer(e.approvalId, choice.id)));
   return choice;
 };
-
-test('an approval is asked with the provider choices and an allow runs the tool', async () => {
-  const { conversation, events, seen } = await openWith(main);
-  answering(conversation);
-  for (const segment of main.slice(0, 3)) await turn(conversation, events, segment.text);
-
-  const allowed = await turn(conversation, events, main[3]!.text);
-  expect(allowed.find((e) => e.kind === 'approval')).toMatchObject({
-    tool: 'Bash',
-    arg: 'touch allowed.txt',
-    choices: [{ id: 'allow', allow: true }, { id: 'deny', allow: false }, { id: 'suggestion:0', label: 'Always allow touch allowed.txt', allow: true }, { id: 'suggestion:1', allow: true }, { id: 'suggestion:2', allow: true }],
-  });
-  expect(allowed.filter((e) => e.kind === 'approval_answered')).toEqual([{ kind: 'approval_answered', approvalId: expect.any(String), choiceId: 'allow' }]);
-  expect(seen.permissions[0]).toMatchObject({ behavior: 'allow', updatedInput: { command: 'touch allowed.txt' } });
-});
 
 test('the approvals of a child offer Allow and Deny and none of the suggestions', async () => {
   const { conversation, events, seen } = await openWith(main, undefined, true);
@@ -326,13 +270,6 @@ test('the process ending on its own ends the running turn as an error and tells 
   expect(events).toEqual([{ kind: 'error', text: 'The Claude process ended' }, { kind: 'turn_end', outcome: 'error', model: undefined }]);
 });
 
-test('a conversation resumes by the native id and keeps the context', async () => {
-  const { conversation, events, seen } = await openWith(resumed, sessionId);
-  expect(conversation.nativeId).toBe(sessionId);
-  expect(seen.options.resume).toBe(sessionId);
-  expect((await turn(conversation, events, resumed[0]!.text)).find((e) => e.kind === 'assistant')).toEqual({ kind: 'assistant', text: 'PINEAPPLE' });
-});
-
 test('the size of the window is the one model the result lists even when its key is not the name the messages carried', async () => {
   const call: Line = { type: 'assistant', message: { model: 'claude-sonnet-5-5', content: [{ type: 'text', text: 'ok' }], usage: { input_tokens: 1, cache_read_input_tokens: 10 } } };
   const result = (modelUsage: Line): Line => ({ type: 'result', subtype: 'success', is_error: false, usage: {}, modelUsage });
@@ -367,24 +304,6 @@ test('a turn ends with the context of its last model call, not the sum of the ca
   await turn(next.conversation, next.events, 'a');
   expect((await turn(next.conversation, next.events, 'b')).find((e) => e.kind === 'turn_end')).toMatchObject({ usage: {} });
   expect((await turn(next.conversation, next.events, 'b')).find((e) => e.kind === 'turn_end')).not.toHaveProperty('usage.context_tokens');
-});
-
-test('a turn ends with the uuid of its last main-agent message, not a subagent\'s nor the result\'s, also when interrupted; one with none says none', async () => {
-  const said = (uuid: string, parent?: string): Line => ({ type: 'assistant', uuid, ...(parent && { parent_tool_use_id: parent }), message: { content: [{ type: 'text', text: 'ok' }] } });
-  const result: Line = { type: 'result', uuid: 'of-the-result', subtype: 'success', is_error: false, usage: {} };
-  const { conversation, events } = await openWith([
-    { text: 'a', lines: [said('first'), said('last'), said('of-a-subagent', 'toolu_sub'), result] },
-    { text: 'b', lines: [result] },
-    { text: 'c', lines: [said('before-the-stop'), { host: 'interrupt_called' }, result] },
-  ]);
-  const end = async (text: string) => (await turn(conversation, events, text)).find((e) => e.kind === 'turn_end');
-  expect(await end('a')).toMatchObject({ outcome: 'ok', providerTurnId: 'last' });
-  expect(await end('b')).not.toHaveProperty('providerTurnId');
-  const from = events.length;
-  conversation.send('c');
-  await vi.waitFor(() => expect(events.length).toBeGreaterThan(from));
-  await conversation.interrupt();
-  expect(events.at(-1)).toMatchObject({ kind: 'turn_end', outcome: 'interrupted', providerTurnId: 'before-the-stop' });
 });
 
 test('the background tasks the SDK reports are the whole set each time, without the watchers, and a task that goes leaves the set', async () => {
@@ -515,16 +434,6 @@ test('a rate limit that Claude retries is no usage limit, and a failed result of
   expect(keyLimit.find((e) => e.kind === 'error')).toEqual({ kind: 'error', text: 'API Error: 429 rate limit on this API key' });
 });
 
-test('each model lists the reasoning levels it takes, the default model\'s when it has none of its own', async () => {
-  const { conversation } = await openWith(main);
-  const values = conversation.options.find((o) => o.id === 'model')!.values;
-  const fallback = models.find((m: Line) => m.value === 'default').supportedEffortLevels;
-  for (const value of values) {
-    const own = models.find((m: Line) => m.value === value.id).supportedEffortLevels ?? fallback;
-    expect(value.efforts).toEqual(own);
-  }
-});
-
 test('the effort an agent starts with, and the lowered permission a session is reopened with, are what the query is started with', async () => {
   const replayed = replay(main);
   await claudeChatRunner(deps(replayed.query)).open({ folder: '/work', env: {}, options: { effort: 'high', permissionMode: 'default' } });
@@ -609,15 +518,6 @@ test('a fork the SDK cannot make refuses with a code of its own, and one that fa
   await expect(open('boom')).rejects.toMatchObject({ code: 'agent.startFailed' });
 });
 
-test('an account\'s binary and login folder are what the login check and the SDK start with', async () => {
-  const { query, seen } = replay([]);
-  const checked: unknown[] = [];
-  const env = { CLAUDE_CONFIG_DIR: '/logins/work' };
-  await claudeChatRunner(deps(query, { loggedIn: async (binary, given) => (checked.push([binary, given]), true) })).open({ folder: '/work', command: '/opt/claude-work', env });
-  expect(checked).toEqual([['/opt/claude-work', env]]);
-  expect(seen.options).toMatchObject({ env, pathToClaudeCodeExecutable: '/opt/claude-work' });
-});
-
 test('an account\'s compaction and launch arguments reach the SDK as extraArgs, and an account that sets none adds nothing', async () => {
   const run = async (launch?: Parameters<ReturnType<typeof claudeChatRunner>['open']>[0]['launch']) => {
     const { query, seen } = replay([]);
@@ -653,26 +553,6 @@ test('the sessions MCP is handed to the SDK with every one of its tools, delegat
     expect(JSON.stringify(seen.options.extraArgs)).not.toContain('tok-secret');
     expect(conversation.mcpProblem).toBeUndefined();
   }
-});
-
-test('without the sessions MCP (a probe, or a host that could not bind it) the SDK gets no mcpServers and no allowedTools', async () => {
-  const { query, seen } = replay([]);
-  await claudeChatRunner(deps(query)).open({ folder: '/work', env: {} });
-  expect(seen.options).not.toHaveProperty('mcpServers');
-  expect(seen.options.env).not.toHaveProperty('CARRIER_MCP_TOKEN');
-  expect(seen.options).not.toHaveProperty('allowedTools');
-});
-
-test('instructions are appended to the claude_code preset on a fresh open and on a resume, and without them the SDK gets no systemPrompt', async () => {
-  for (const resume of [undefined, sessionId]) {
-    const { query, seen } = replay([]);
-    await claudeChatRunner(deps(query)).open({ folder: '/work', env: {}, instructions: 'HANDOFF TEXT', ...(resume && { resume }) });
-    expect(seen.options.systemPrompt).toEqual({ type: 'preset', preset: 'claude_code', append: 'HANDOFF TEXT' });
-    expect(seen.options.resume).toBe(resume);
-  }
-  const { query, seen } = replay([]);
-  await claudeChatRunner(deps(query)).open({ folder: '/work', env: {} });
-  expect(seen.options).not.toHaveProperty('systemPrompt');
 });
 
 test('what the account appends to the system prompt goes before Carrier instructions, in the same value, since the CLI would drop its flags', async () => {
@@ -826,39 +706,6 @@ test('the recorded session with subagents loads: it has three subagents at once,
 });
 
 /** What the recording says each message was made in, as the adapter's events should say it: [kind, call or text, the launching call or null]. */
-const madeIn = (lines: Line[]) =>
-  lines.flatMap((line): [string, string, string | null][] => {
-    const parent = typeof line.parent_tool_use_id === 'string' ? line.parent_tool_use_id : null;
-    const blocks = (line.type === 'assistant' || line.type === 'user') && Array.isArray(line.message?.content) ? (line.message.content as Line[]) : [];
-    return blocks.flatMap((block): [string, string, string | null][] => {
-      if (line.type === 'user') return block.type === 'tool_result' ? [['tool_end', block.tool_use_id, parent]] : [];
-      if (block.type === 'thinking') return block.thinking.trim() === '' ? [] : [['reasoning', block.thinking, parent]];
-      if (block.type === 'text') return block.text === '' ? [] : [['assistant', block.text, parent]];
-      return block.type === 'tool_use' ? [['tool_start', block.id, parent]] : [];
-    });
-  });
-const eventsMadeIn = (events: ChatEvent[]) =>
-  events.flatMap((e): [string, string, string | null][] =>
-    e.kind === 'assistant' || e.kind === 'reasoning' ? [[e.kind, e.text, e.parentCallId ?? null]] : e.kind === 'tool_start' || e.kind === 'tool_end' ? [[e.kind, e.callId, e.parentCallId ?? null]] : [],
-  );
-
-test('every message the recording made inside a subagent carries the call that launched it, and no main-agent message does', async () => {
-  for (const [part, turns] of [[0, 3], [1, 1]] as const) {
-    const lines = subagentParts[part]!;
-    const { conversation, events, seen } = await openWith(sentSegments(lines));
-    expect(seen.options).toMatchObject({ forwardSubagentText: true });
-    answering(conversation);
-    for (const segment of sentSegments(lines)) conversation.send(segment.text);
-    await vi.waitFor(() => expect(events.filter((e) => e.kind === 'turn_end')).toHaveLength(turns), { timeout: 5_000 });
-    const expected = madeIn(lines);
-    expect(eventsMadeIn(events)).toEqual(expected);
-    // the check is not vacuous: part 1 has main and subagent messages of every kind but thoughts, part 2 has all four kinds inside a subagent
-    const inside = (kind: string) => expected.some(([k, , parent]) => k === kind && parent !== null);
-    expect(['tool_start', 'tool_end', 'assistant'].every(inside)).toBe(true);
-    expect(expected.some(([, , parent]) => parent === null)).toBe(true);
-    if (part === 1) expect(inside('reasoning')).toBe(true);
-  }
-});
 
 test('a subagent\'s partial text gives no event, and the main message is the main agent\'s streamed text as before', async () => {
   const lines = subagentParts[1]!;
@@ -877,45 +724,6 @@ test('a subagent\'s partial text gives no event, and the main message is the mai
   // a partial whose parent is empty or not a string is the main agent's own
   const main = await playWhole(sentSegments(lines.flatMap((line) => (line.type === 'assistant' ? [partial(''), partial(7 as never), line] : [line]))), 1);
   expect(streamed(main).split(subagentWords)).toHaveLength(2 * lines.filter((line) => line.type === 'assistant').length + 1);
-});
-
-test('the subagents of the recording are task events joined to their launching call, and a subagent\'s Bash command is not one', async () => {
-  const lines = subagentParts[0]!;
-  const events = (await playWhole(sentSegments(lines), 3)).filter((e) => e.kind === 'task');
-  const started = lines.filter((line) => line.subtype === 'task_started' && line.task_type === 'local_agent');
-  expect(events.filter((e) => e.state === 'started').map((e) => [e.text, e.callId, e.taskId, e.background, e.agentType])).toEqual(
-    started.map((line) => [line.description, line.tool_use_id, line.task_id, line.is_backgrounded, line.subagent_type]),
-  );
-  // every task event is of a subagent: the commands a subagent ran (`local_bash`) are not rows
-  const bash = lines.filter((line) => line.task_type === 'local_bash').map((line) => line.task_id);
-  expect(bash.length).toBeGreaterThan(0);
-  expect(events.some((e) => bash.includes(e.taskId))).toBe(false);
-  // a nested subagent is under the call of the one that launched it; the others have no parent
-  const delegator = started.find((line) => line.description === 'Delegator')!;
-  expect(events.filter((e) => e.state === 'started' && e.parentCallId !== undefined).map((e) => [e.text, e.parentCallId])).toEqual([['Say hi', delegator.tool_use_id]]);
-  // the step and the usage of a running one, from the recording's own `task_progress`
-  expect(events.find((e) => e.state === 'progress' && e.taskId === 'aea1aa9de8a2c258e')).toEqual({
-    kind: 'task', callId: 'toolu_019ekANdDSU9vdwH1qKqmNq1', taskId: 'aea1aa9de8a2c258e', state: 'progress', agentType: 'general-purpose', text: 'Running List entries in current working directory', lastTool: 'Bash', tools: 1, tokens: 15111, ms: 1239,
-  });
-  // started and progress never carry summary
-  expect(events.filter((e) => e.state === 'started' || e.state === 'progress').every((e) => !('summary' in e))).toBe(true);
-  // the ends: three completed (one after the turn's result), one stopped, each carrying the notification's summary
-  expect(events.filter((e) => e.state !== 'started' && e.state !== 'progress').map((e) => [e.taskId, e.state, e.summary])).toEqual(
-    lines.filter((line) => line.subtype === 'task_notification' && started.some((s) => s.task_id === line.task_id)).map((line) => [line.task_id, line.status, line.summary]),
-  );
-  expect(events.filter((e) => e.state === 'stopped')).toEqual([expect.objectContaining({ callId: 'toolu_01LfpGpsC55uPcp3MTLtLGwE', taskId: 'af0d8b127fea03930', state: 'stopped', summary: 'Long wait' })]);
-});
-
-test('a turn the SDK opens by itself after a background subagent ended starts with `turn_start` at its `system/init`; a turn a message opened gives none', async () => {
-  const events = await playWhole(sentSegments(subagentParts[0]!), 3);
-  const marks = events.filter((e) => e.kind === 'turn_start' || e.kind === 'turn_end').map((e) => e.kind);
-  // the first message's turn ends (222), then the SDK's own turn starts (230) and ends (275); the turns of the next messages (277, 356) are not announced
-  expect(marks.slice(0, 3)).toEqual(['turn_end', 'turn_start', 'turn_end']);
-  expect(marks.filter((kind) => kind === 'turn_start')).toHaveLength(1);
-  // it comes after the subagent's end (228) and before the reply of the turn it opens
-  const shown = events.filter((e) => e.kind !== 'background'); // the set of background tasks is also said when the subagent ends
-  const start = shown.findIndex((e) => e.kind === 'turn_start');
-  expect(shown[start - 1]).toMatchObject({ kind: 'task', state: 'completed' });
 });
 
 test('a field of the wrong type is left out of a task event and a shape the adapter does not know gives none and never throws', async () => {

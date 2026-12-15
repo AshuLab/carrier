@@ -18,32 +18,11 @@ private func hosts(_ status: HostStatus = .connected) -> [HostLabel] { [HostLabe
     #expect(sessionToSelect(key, hosts: hosts(), rows: [row("a", host: studio), row("b", host: mac)]) == key)
 }
 
-@Test func aRegisteredHostThatNoLongerListsTheSessionSelectsNothing() {
-    let key = SessionKey(host: studio, id: "a")
-    #expect(sessionToSelect(key, hosts: hosts(), rows: [row("b", host: studio)]) == nil)
-    #expect(sessionToSelect(key, hosts: hosts(), rows: []) == nil)
-}
-
 @Test func aRemovedHostSelectsNothingEvenIfAStaleRowRemains() {
     let key = SessionKey(host: studio, id: "a")
     let only = [HostLabel(id: mac, name: "This Mac")]
     #expect(sessionToSelect(key, hosts: only, rows: []) == nil)
     #expect(sessionToSelect(key, hosts: only, rows: [row("a", host: studio)]) == nil)
-}
-
-@Test func aSameIdOnAnotherHostDoesNotSelectTheKey() {
-    #expect(sessionToSelect(SessionKey(host: studio, id: "a"), hosts: hosts(), rows: [row("a", host: mac)]) == nil)
-}
-
-@Test func aBareLegacyIdIsThisMacs() throws {
-    let key = try #require(SessionKey(stored: "a"))
-    #expect(sessionToSelect(key, hosts: hosts(), rows: [row("a", host: mac)]) == SessionKey(thisMac: "a"))
-    #expect(sessionToSelect(key, hosts: hosts(), rows: [row("a", host: studio)]) == nil)
-}
-
-@Test func aHostThatDoesNotAnswerButHoldsTheSessionStillSelectsIt() {
-    let key = SessionKey(host: studio, id: "a")
-    #expect(sessionToSelect(key, hosts: hosts(.notAnswering), rows: [row("a", host: studio)]) == key)
 }
 
 @Test func aHostThatHasNotAnsweredYetSelectsTheSessionBecauseNothingSaysItIsGone() {

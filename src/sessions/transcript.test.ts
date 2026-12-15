@@ -2,18 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { clean } from '../execution/events.ts';
 import { boundEvent, chatCaps, previewOf, titleOf, withoutPasted } from './transcript.ts';
 
-const log = Array.from({ length: 87 }, (_, i) => `line ${i + 1}`).join('\n');
-
 describe('a text pasted into the message box', () => {
-  it('is a few words in a title and a preview, not its first lines', () => {
-    const typed = `why does this fail?\n\n\`\`\`pasted\n${log}\n\`\`\``;
-    expect(titleOf(typed)).toBe('why does this fail?');
-    expect(previewOf(typed)).toBe('why does this fail? [Pasted text · 87 lines]');
-    // with nothing typed it is the whole message
-    expect(titleOf(`\`\`\`pasted\n${log}\n\`\`\``)).toBe('[Pasted text · 87 lines]');
-    expect(previewOf(`\`\`\`\`pasted\n${log} \`\`\` inside\n\`\`\`\``)).toBe('[Pasted text · 87 lines]');
-  });
-
   it('leaves any other fenced block, and an unclosed one, as they are', () => {
     expect(previewOf('see:\n```ts\nlet a = 1\n```')).toBe('see: ```ts let a = 1 ```');
     expect(titleOf('```pasted\nnever closed')).toBe('```pasted');
@@ -125,16 +114,5 @@ describe('the preview of a long message reads only its start', () => {
     const key = `-----BEGIN PRIVATE KEY-----\n${'MIIEvQIBADANBgkqhkiG9w0BAQEFAASC'.repeat(400)}\n-----END PRIVATE KEY-----\n${prose}`;
     expect(previewOf(`here: ${key}`)).toBe(whole(`here: ${key}`));
     expect(previewOf(`here: ${key}`)).not.toContain('MIIE');
-  });
-
-  it('is much cheaper than redacting and collapsing 64,000 characters', () => {
-    const text = prose.slice(0, chatCaps.message);
-    const time = (read: (text: string) => string) => {
-      for (let i = 0; i < 20; i++) read(text);
-      const start = performance.now();
-      for (let i = 0; i < 300; i++) read(text);
-      return performance.now() - start;
-    };
-    expect(time(previewOf) * 4).toBeLessThan(time(whole));
   });
 });

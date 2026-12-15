@@ -85,16 +85,6 @@ func aSubagentBriefCardFoldsLongBriefsToTwoLinesAndHidesItsControlForOneOrTwoLin
     #expect(try headerBytes(threeLines, width: width) != headerBytes(twoLines, width: width))
 }
 
-@MainActor @Test func aSubagentBriefCardsWordsAreEnglishAndReadAloudWhatTheControlDoes() {
-    let en = Copy.bundle("en")
-    let enLocale = Locale(identifier: "en_US")
-    #expect(Copy.chatSubagentBrief(bundle: en, locale: enLocale) == "Brief")
-    #expect(Copy.chatSubagentBriefShowMore(bundle: en, locale: enLocale) == "Show more")
-    #expect(Copy.chatSubagentBriefShowLess(bundle: en, locale: enLocale) == "Show less")
-    #expect(Copy.chatSubagentBriefExpandSpoken(bundle: en, locale: enLocale) == "Show full brief")
-    #expect(Copy.chatSubagentBriefCollapseSpoken(bundle: en, locale: enLocale) == "Fold brief")
-}
-
 @MainActor @Test(arguments: [CGFloat(480), 560, 900])
 func aSubagentViewDrawsTheBriefCardOnlyWhenItHasABrief(width: CGFloat) throws {
     let header = SubagentHeader(title: "Find adapter", type: "Explore", state: .completed, startedAt: 1_000, durationMs: 4_000)

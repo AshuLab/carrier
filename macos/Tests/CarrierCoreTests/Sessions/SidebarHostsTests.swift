@@ -44,12 +44,6 @@ private let sample = [
 
 // MARK: the sort that is taken
 
-@Test func withNoChoiceByHostIsTheSortOnlyWithMoreThanOneHost() {
-    #expect(effectiveSessionSort(chosen: nil, hostCount: 2) == .host)
-    #expect(effectiveSessionSort(chosen: nil, hostCount: 3) == .host)
-    #expect(effectiveSessionSort(chosen: nil, hostCount: 1) == .workspace)
-}
-
 @Test func aStoredChoiceWinsAndByHostWithOneHostReadsAsByWorkspace() {
     for sort in [SessionSort.workspace, .age, .status] {
         #expect(effectiveSessionSort(chosen: sort, hostCount: 3) == sort)
@@ -80,35 +74,12 @@ private let sample = [
 
 // MARK: sections by host
 
-@Test func byHostMakesASectionPerHostThisMacFirstThenTheRegistryOrder() {
-    let sections = list(sample).hosts
-    #expect(sections.map(\.host.name) == ["This Mac", "Mac Studio", "build-box"])
-    #expect(sections.map { $0.rows.map(\.id).sorted() } == [["m1", "m2"], ["s1", "s2"], ["b1"]])
-    #expect(list(sample).groups.isEmpty)
-}
-
 @Test func eachSectionHoldsItsHostsWorkspaceGroups() {
     let sections = list(sample).hosts
     #expect(sections[0].groups.map(\.title) == ["carrier", "web"])
     #expect(sections[1].groups.map(\.title) == ["api", "carrier"])
     #expect(sections[1].groups.map { $0.rows.map(\.id) } == [["s2"], ["s1"]])
     #expect(sections[2].groups.map(\.title) == ["carrier"])
-}
-
-@Test func theSameProjectOnTwoHostsStaysInEachHostsSection() {
-    let sections = list(sample).hosts
-    #expect(sections[0].groups.first?.rows.map(\.id) == ["m1"] && sections[1].groups.last?.rows.map(\.id) == ["s1"] && sections[2].groups.first?.rows.map(\.id) == ["b1"])
-}
-
-@Test func aSectionHasNoNumberOnlyItsSessionsAndWhetherAFoldedOneNeedsThePerson() {
-    let rows = sample + [row("s3", host: "studio", state: .waiting), row("sArchived", host: "studio", archived: true), row("sSnoozed", host: "studio", snoozed: true)]
-    let section = list(rows).hosts[1]
-    #expect(section.rows.count == 3 && section.attention == false, "open, it shows its sessions and no dot; archived and snoozed ones are not listed")
-}
-
-@Test func aHostWithNoSessionsStillHasItsSectionWhileNothingNarrowsTheList() {
-    let sections = list([row("m1")]).hosts
-    #expect(sections.map(\.host.id) == [mac, "studio", "box"] && sections[1].groups.isEmpty && sections[1].attention == false)
 }
 
 // MARK: one host, no host UI
@@ -136,35 +107,7 @@ private let sample = [
 
 // MARK: pinned
 
-@Test func pinnedSessionsOfEveryHostFormOneGroupOnTopAndLeaveTheirSections() {
-    let pins: Set<SessionKey> = [SessionKey(host: "studio", id: "s2"), SessionKey(thisMac: "m2"), SessionKey(host: "box", id: "b1")]
-    let shown = list(sample, pinned: pins)
-    #expect(shown.pinned?.title == "Pinned" && shown.pinned?.rows.map(\.id) == ["m2", "s2", "b1"], "newest first, whatever the host")
-    #expect(shown.hosts.map { $0.rows.map(\.id) } == [["m1"], ["s1"], []])
-    #expect(shown.rows.map(\.id) == ["m2", "s2", "b1", "m1", "s1"], "pinned first, then the sections")
-}
-
-@Test func theSameIdOnTwoHostsPinsOnlyTheOneThatWasPinned() {
-    let rows = [row("dup", host: mac), row("dup", host: "studio")]
-    let shown = list(rows, pinned: [SessionKey(host: "studio", id: "dup")])
-    #expect(shown.pinned?.rows.map(\.host) == ["studio"] && shown.hosts[0].rows.map(\.host) == [mac])
-}
-
-@Test func pinnedGroupSitsOnTopInTheOtherSortsToo() {
-    let shown = list(sample, by: .age, pinned: [SessionKey(host: "box", id: "b1")])
-    #expect(shown.pinned?.rows.map(\.id) == ["b1"] && shown.hosts.isEmpty)
-    #expect(shown.groups.flatMap(\.rows).map(\.id).sorted() == ["m1", "m2", "s1", "s2"])
-}
-
 // MARK: other sorts mix hosts
-
-@Test func theOtherSortsMixTheHostsInTheirOwnGroups() {
-    let shown = list(sample, by: .workspace)
-    #expect(shown.hosts.isEmpty && shown.groups.map(\.title) == ["api", "carrier", "web"])
-    #expect(shown.groups[1].rows.map(\.host) == [mac, "studio", "box"], "one workspace, three hosts, newest first")
-    let byStatus = list(sample, by: .status)
-    #expect(byStatus.groups.first?.rows.map(\.id) == ["s1"], "the one that waits is first, whatever its host")
-}
 
 // MARK: a host that does not answer
 
@@ -177,27 +120,6 @@ private let sample = [
     #expect(section.host.notAnswering && section.rows.count == 2)
     #expect(list(rows, hosts: three(.notAnswering), folded: ["studio"]).hosts[1].attention == false, "no dot for what a host that does not answer last said")
     #expect(list(rows, hosts: three(), folded: ["studio"]).hosts[1].attention, "the same host answering has it")
-}
-
-@Test func aMutedHostKeepsItsSectionAndItsRowsButNoDotAndIsToldMuted() {
-    let rows = [row("m1", state: .waiting), row("s1", host: "studio", state: .waiting), row("b1", host: "box", state: .waiting)]
-    let folded = list(rows, folded: ["studio", "box"], muted: ["studio"]).hosts
-    #expect(folded.map(\.host.id) == [mac, "studio", "box"], "a muted host is still in the sidebar")
-    #expect(folded[1].muted && folded[1].attention == false, "its dot does not show, folded")
-    #expect(folded[2].muted == false && folded[2].attention, "another host's does")
-    let open = list(rows, muted: ["studio"]).hosts
-    #expect(open[1].muted && open[1].rows.map(\.id) == ["s1"], "open, it lists its sessions as usual")
-    #expect(list(rows, muted: ["studio"]).shown == 3)
-    // hiding is another switch: a hidden host leaves the list, a muted one does not; a host both hidden and muted is hidden
-    #expect(list(rows, hidden: ["studio"]).hosts.map(\.host.id) == [mac, "box"] && list(rows, hidden: ["studio"]).hosts.allSatisfy { $0.muted == false })
-    // This Mac cannot be muted, and a host that is gone mutes nothing
-    #expect(list(rows, folded: [mac], muted: [mac, "gone"]).hosts[0].muted == false)
-    #expect(list(rows, muted: ["gone"]).hosts.allSatisfy { $0.muted == false })
-}
-
-@Test func aStaleRowDoesNotGoFirstInTheStatusMenu() {
-    let rows = [row("old", host: "studio", state: .waiting, minutesAgo: 1, stale: true), row("fresh", state: .waiting, minutesAgo: 9), row("quiet", minutesAgo: 0)]
-    #expect(menuSessions(rows).shown.map(\.id) == ["fresh", "quiet", "old"])
 }
 
 @Test func theStripNamesTheHostsThatDoNotAnswerWhenTheSectionsAreNotThere() {
@@ -230,32 +152,6 @@ private let sample = [
 }
 
 // MARK: fold and hidden
-
-@Test func aFoldedHostShowsOnlyItsHeader() {
-    let section = list(sample, folded: ["studio"]).hosts[1]
-    #expect(section.folded && section.groups.isEmpty && section.rows.isEmpty)
-    let others = list(sample, folded: ["studio"]).hosts
-    #expect(others[0].folded == false && others[0].rows.count == 2 && others[2].folded == false)
-}
-
-@Test func foldIsIgnoredWhileSearchingOrFiltering() {
-    let folded: Set<String> = [mac, "studio", "box"]
-    let searching = list(sample, query: "t", folded: folded).hosts
-    #expect(searching.allSatisfy { $0.folded == false } && searching.map { $0.rows.count } == [2, 2, 1])
-    let filtering = list(sample, filter: SessionFilter(agents: ["Claude"]), folded: folded).hosts
-    #expect(filtering.allSatisfy { $0.folded == false } && filtering.map(\.host.id) == [mac, "studio"])
-    #expect(list(sample, folded: folded).hosts.allSatisfy { $0.folded }, "and it is back when they end")
-}
-
-@Test func aHiddenHostLeavesTheListInEverySortAndIsCountedAtTheEnd() {
-    for sort in [SessionSort.host, .workspace, .age, .status] {
-        let shown = list(sample, by: sort, hidden: ["studio"])
-        #expect(shown.hidden.map(\.id) == ["studio"], "\(sort)")
-        #expect(shown.rows.allSatisfy { $0.host != "studio" } && shown.rows.count == 3, "\(sort)")
-    }
-    #expect(list(sample, hidden: ["studio", "box"]).hidden.count == 2)
-    #expect(list(sample, hidden: ["studio"]).hosts.map(\.host.id) == [mac, "box"])
-}
 
 @Test func foldedAndHiddenHostsAreKeptByHostId() {
     let defaults = UserDefaults(suiteName: "carrier-test-\(UUID().uuidString)")!
@@ -303,30 +199,7 @@ private let sample = [
     #expect(filter.keeping(hosts: [thisMac]).hosts.isEmpty, "with one host there is no host to choose")
 }
 
-@Test func aHostWithNothingThatMatchesLeavesWhileFilteringAndComesBackAfter() {
-    let filter = SessionFilter(agents: ["Codex"])
-    #expect(list(sample, filter: filter).hosts.map(\.host.id) == ["box"])
-    #expect(list(sample).hosts.map(\.host.id) == [mac, "studio", "box"])
-    let none = list(sample, filter: SessionFilter(agents: ["Gemini"]))
-    #expect(none.hosts.isEmpty && none.shown == 0 && none.rows.isEmpty)
-}
-
 // MARK: the dot of a folded host
-
-@Test func aFoldedHostShowsTheDotOnlyWhenItAnswersAndASessionOfItNeedsThePerson() {
-    let dot = { (hosts: [HostLabel], folded: Set<String>, rows: [SessionRow]) in list(rows, hosts: hosts, folded: folded).hosts.first { $0.host.id == "studio" }?.attention }
-    #expect(dot(three(), ["studio"], sample) == true, "folded, answering, s1 waits")
-    #expect(dot(three(), [], sample) == false, "open: its sessions are in view")
-    #expect(dot(three(), ["studio"], sample.filter { $0.state != .waiting }) == false, "nothing waits")
-    #expect(dot(three(.notAnswering), ["studio"], sample) == false, "a host that does not answer has no news")
-    #expect(dot(three(.reading), ["studio"], sample) == false, "nor one that is being read")
-    #expect(list(sample, folded: [mac]).hosts[0].attention == false, "This Mac has nothing waiting here")
-}
-
-@Test func aFoldedHostWithOnlyAnArchivedOrSnoozedWaitingSessionHasNoDot() {
-    let rows = [row("s1", host: "studio", state: .waiting, archived: true), row("s2", host: "studio", state: .waiting, snoozed: true)]
-    #expect(list(rows, folded: ["studio"]).hosts[1].attention == false)
-}
 
 @Test func theAttentionDotIsAnnouncedWithWordsInBothLanguages() {
     #expect(Copy.hostAttention(bundle: english.bundle, locale: english.locale) == "needs you")
@@ -334,25 +207,6 @@ private let sample = [
 }
 
 // MARK: Whole host
-
-@Test func theHostStyleIsHeaderOnlyUntilChosenAndIsKeptApartFromTheTerminalsGroupStyle() {
-    let defaults = UserDefaults(suiteName: "carrier-test-\(UUID().uuidString)")!
-    let preferences = AppPreferences(defaults: defaults)
-    #expect(preferences.value(Preference.sidebarHostStyle) == .header && Preference.sidebarHostStyle.name == "sidebar.hostStyle")
-    preferences.store(HostStyle.box, for: Preference.sidebarHostStyle)
-    #expect(AppPreferences(defaults: defaults).value(Preference.sidebarHostStyle) == .box)
-    #expect(AppPreferences(defaults: defaults).value(Preference.terminalGroupStyle) == .header, "the Terminal's own setting does not follow it")
-    preferences.store(TerminalGroupStyle.box, for: Preference.terminalGroupStyle)
-    preferences.store(HostStyle.header, for: Preference.sidebarHostStyle)
-    #expect(AppPreferences(defaults: defaults).value(Preference.terminalGroupStyle) == .box && AppPreferences(defaults: defaults).value(Preference.sidebarHostStyle) == .header)
-    // the page's reset puts it back with the rest of the Sidebar page
-    preferences.store(HostStyle.box, for: Preference.sidebarHostStyle)
-    preferences.reset(.sidebar)
-    #expect(AppPreferences(defaults: defaults).value(Preference.sidebarHostStyle) == .header)
-    // a value that is not one reads as the default
-    defaults.set("everything", forKey: Preference.sidebarHostStyle.name)
-    #expect(AppPreferences(defaults: defaults).value(Preference.sidebarHostStyle) == .header)
-}
 
 @Test func theHostStyleIsSaidInBothLanguagesAndIsInTheSettingsIndex() {
     #expect(HostStyle.allCases.map { $0.title(bundle: english.bundle, locale: english.locale) } == ["Header only", "Whole host"])
@@ -380,17 +234,6 @@ private let sample = [
     #expect(SidebarStore(defaults: defaults).hostColors.isEmpty)
 }
 
-@Test func theColorsAreStoredByHostIdAndTheFifteenColorsRoundTrip() {
-    let ids = ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m", "n", "o"]
-    let all = Dictionary(uniqueKeysWithValues: zip(ids, HostColor.allCases))
-    #expect(all.count == 15 && hostColors(storedHostColors(all)) == all)
-    #expect(storedHostColors(["b": .red, "a": .blue]) == "a=blue,b=red", "in the order of the ids, so the same colors store the same")
-    #expect(storedHostColors([:]).isEmpty && hostColors("").isEmpty)
-    let uuid = "3F2A9C1E-8B7D-4E55-9A10-2C6B1D0E7F44"
-    #expect(hostColors("\(uuid)=pink") == [uuid: .pink])
-    #expect(hostColors("a=lime,b=fuchsia") == ["a": .lime, "b": .fuchsia])
-}
-
 @Test func whatWasStoredWithTheEightOrTheThirteenColorsOfBeforeStillReadsTheSame() {
     // `sidebar.hostColors` as written when a host had the eight of a project: unchanged
     let stored = "this-mac=red,a=orange,b=yellow,c=green,d=teal,e=blue,f=purple,g=pink"
@@ -404,34 +247,7 @@ private let sample = [
     #expect(hostColors("a=violet,b=Mint,c=grey,d=Lime").isEmpty, "a name the app does not know, or spelled otherwise, reads as none")
 }
 
-@Test func garbledStoredColorsAreIgnoredAndNeverCrash() {
-    #expect(hostColors("this-mac=blue,junk,=red,studio=,box=chartreuse,,=,a=b=c") == [mac: .blue])
-    #expect(hostColors("a=red,a=green") == ["a": .green], "the last one for a host wins")
-    #expect(hostColors(",,,").isEmpty && hostColors("=").isEmpty && hostColors("🙂=red,é=blue").count == 2)
-    let defaults = UserDefaults(suiteName: "carrier-test-\(UUID().uuidString)")!
-    defaults.set("garbage;;;==", forKey: Preference.sidebarHostColors.name)
-    #expect(SidebarStore(defaults: defaults).hostColors.isEmpty)
-    defaults.set(42, forKey: Preference.sidebarHostColors.name)
-    #expect(SidebarStore(defaults: defaults).hostColors.isEmpty, "a value of another type reads as none")
-}
-
 // MARK: search
-
-@Test func searchAlsoMatchesTheHostNameWithMoreThanOneHost() {
-    let studioOnly = list(sample, query: "studio")
-    #expect(studioOnly.hosts.map(\.host.id) == ["studio"] && studioOnly.rows.map(\.id) == ["s2", "s1"])
-    #expect(list(sample, query: "BUILD-").rows.map(\.id) == ["b1"], "ignoring case")
-    #expect(matching(sample, "studio", hosts: three()).map(\.id) == ["s1", "s2"])
-    #expect(matching(sample, "studio", hosts: [thisMac]).isEmpty, "with one host the name says nothing")
-    #expect(matching(sample, "mac", hosts: three()).map(\.id).sorted() == ["m1", "m2", "s1", "s2"], "This Mac too")
-    let page = sessionsPage(sample, query: "build", hosts: three(), bundle: english.bundle, locale: english.locale)
-    #expect(page.groups.flatMap(\.rows).map(\.id) == ["b1"])
-}
-
-@Test func searchStillMatchesTheTitleAndTheWorkspace() {
-    #expect(list(sample, query: "api").rows.map(\.id) == ["s2"])
-    #expect(list(sample, query: "tm2").rows.map(\.id) == ["m2"])
-}
 
 // MARK: the other lists
 

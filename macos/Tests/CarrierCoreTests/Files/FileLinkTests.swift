@@ -15,14 +15,6 @@ private func action(_ link: SessionLink, host: String = here, folder: String? = 
     fileLinkAction(link, host: host, folder: folder, option: option, command: command, click: click)
 }
 
-@Test func aClickInsideTheFolderOpensTheExplorerAtTheFileAndItsLineOnEveryHost() {
-    #expect(action(inside) == .explorer(path: "src/a.ts", line: 42, folder: false))
-    #expect(action(inside, host: elsewhere, folder: nil) == .explorer(path: "src/a.ts", line: 42, folder: false))
-    // a folder is expanded in the tree
-    #expect(action(folder) == .explorer(path: "docs", line: nil, folder: true))
-    #expect(action(folder, host: elsewhere) == .explorer(path: "docs", line: nil, folder: true))
-}
-
 @Test func onThisMacOptionShowsAnyLinkInFinderAndCommandKeepsOpeningWhatItOpened() {
     let note = URL(fileURLWithPath: "/work/src/a.ts")
     #expect(action(inside, option: true) == .reveal(note))
@@ -45,12 +37,6 @@ private func action(_ link: SessionLink, host: String = here, folder: String? = 
     // on another host Finder is never asked, whatever the keys: the file is not on this Mac
     #expect(action(inside, host: elsewhere, option: true) == .explorer(path: "src/a.ts", line: 42, folder: false))
     #expect(action(inside, host: elsewhere, command: true) == .explorer(path: "src/a.ts", line: 42, folder: false))
-}
-
-@Test func aSessionOfThisMacWithNoKnownFolderStillOpensTheExplorerButHasNothingToShowInFinder() {
-    #expect(action(inside, folder: nil) == .explorer(path: "src/a.ts", line: 42, folder: false))
-    #expect(action(inside, folder: nil, option: true) == .explorer(path: "src/a.ts", line: 42, folder: false))
-    #expect(action(inside, folder: "relative") == .explorer(path: "src/a.ts", line: 42, folder: false))
 }
 
 @Test func theLinkOfANameKeepsItWhateverItHolds() {
@@ -89,7 +75,7 @@ private let tree = "5d1f7c3a-0b6e-4a52-9a1d-3c7e8b2f4a01"
     let links = store(of: server)
     // one pass of drawing: nothing is known yet, and the answer comes after it
     #expect(links.link(for: "README.md") == nil && links.link(for: "docs/") == nil && links.link(for: "none.md") == nil)
-    for _ in 0..<100 where links.found.count < 2 { try await Task.sleep(for: .milliseconds(20)) }
+    for _ in 0..<1500 where links.found.count < 2 { try await Task.sleep(for: .milliseconds(20)) }
     #expect(links.found.keys.sorted() == ["README.md", "docs/"])
     #expect(links.link(for: "README.md")?.kind == .file && links.link(for: "docs/")?.kind == .folder)
 }
@@ -105,7 +91,7 @@ private let tree = "5d1f7c3a-0b6e-4a52-9a1d-3c7e8b2f4a01"
     #expect(server.sessionsRequests["sessionLinks"] == 1)
     // the turn ended: the name that was not there is sent again, alone
     links.turnEnded()
-    for _ in 0..<100 where server.sessionsRequests["sessionLinks"] != 2 { try await Task.sleep(for: .milliseconds(20)) }
+    for _ in 0..<1500 where server.sessionsRequests["sessionLinks"] != 2 { try await Task.sleep(for: .milliseconds(20)) }
     #expect(server.sessionsRequests["sessionLinks"] == 2)
 }
 

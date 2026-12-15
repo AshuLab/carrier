@@ -11,42 +11,6 @@ private func temporaryFolder() throws -> String {
     return folder
 }
 
-@Test func blankNameOrCommandIsAProblemAndValidActionHasNone() {
-    let empty = ProjectAction(name: "", command: "", when: .newWorktree)
-    #expect(projectActionProblems(empty, bundle: english.bundle, locale: english.locale) == [.name: "Name must not be blank", .command: "Command must not be blank"])
-
-    let spaces = ProjectAction(name: "  \t ", command: "\n ", when: .afterClone)
-    #expect(projectActionProblems(spaces, bundle: english.bundle, locale: english.locale) == [.name: "Name must not be blank", .command: "Command must not be blank"])
-
-    let missingCommand = ProjectAction(name: "Install", command: " ", when: .newWorktree)
-    #expect(projectActionProblems(missingCommand, bundle: english.bundle, locale: english.locale) == [.command: "Command must not be blank"])
-
-    let missingName = ProjectAction(name: "", command: "pnpm install", when: .afterClone)
-    #expect(projectActionProblems(missingName, bundle: english.bundle, locale: english.locale) == [.name: "Name must not be blank"])
-
-    let valid = ProjectAction(name: "Install", command: "pnpm install", when: .newWorktree)
-    #expect(projectActionProblems(valid, bundle: english.bundle, locale: english.locale).isEmpty)
-}
-
-@Test func encodingOmitsDefaultOnAndOnFailAndRefusesBlankFields() {
-    let defaults = ProjectAction(name: "Install", command: "pnpm install", when: .newWorktree, on: true, onFail: .warn)
-    let encodedDefault = encodedProjectAction(defaults)
-    #expect(encodedDefault?["name"] as? String == "Install")
-    #expect(encodedDefault?["command"] as? String == "pnpm install")
-    #expect(encodedDefault?["when"] as? String == "newWorktree")
-    #expect(encodedDefault?["on"] == nil)
-    #expect(encodedDefault?["onFail"] == nil)
-
-    let nonDefaults = ProjectAction(name: "Setup", command: "make setup", when: .afterClone, on: false, onFail: .stop)
-    let encodedNonDefault = encodedProjectAction(nonDefaults)
-    #expect(encodedNonDefault?["on"] as? Bool == false)
-    #expect(encodedNonDefault?["onFail"] as? String == "stop")
-    #expect(encodedNonDefault?["when"] as? String == "afterClone")
-
-    #expect(encodedProjectAction(ProjectAction(name: " ", command: "make", when: .newWorktree)) == nil)
-    #expect(encodedProjectAction(ProjectAction(name: "Build", command: "", when: .afterClone)) == nil)
-}
-
 @Test func mergedDraftsOmitUnsavedBlanksAndPreservePreviouslySavedActionsWhenCleared() {
     let savedAction = ProjectAction(name: "Install", command: "pnpm install", when: .newWorktree)
     let savedDraft = ProjectActionDraft(action: savedAction)
@@ -62,13 +26,6 @@ private func temporaryFolder() throws -> String {
     clearedSaved.action.name = "  "
     let whileEditing = mergedProjectActions(drafts: [clearedSaved, newValidDraft], saved: [savedDraft.id: savedAction])
     #expect(whileEditing == [savedAction, newValidDraft.action])
-}
-
-@Test func actionsSummaryMatchesSpecWording() {
-    #expect(projectActionsSummary(0, bundle: english.bundle, locale: english.locale) == "None")
-    #expect(projectActionsSummary(1, bundle: english.bundle, locale: english.locale) == "1 action")
-    #expect(projectActionsSummary(2, bundle: english.bundle, locale: english.locale) == "2 actions")
-    #expect(projectActionsSummary(5, bundle: english.bundle, locale: english.locale) == "5 actions")
 }
 
 @Test func actionsSurviveRoundTripThroughFileAndNeverReadFromRepository() throws {

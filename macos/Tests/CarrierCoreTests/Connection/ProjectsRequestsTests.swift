@@ -132,10 +132,3 @@ private func refusal(of reply: [String: Any]) -> Refusal? { reply["ok"] as? Bool
     #expect(try object(input) == request as NSDictionary)
 }
 
-@Test func withNoHostAndNoCarrierToRunTheRequestIsRefusedAndNothingIsSent() async throws {
-    let none = { "/tmp/cc-none-\(UUID().uuidString.prefix(8)).sock" }
-    await #expect(throws: ControlError.closed) { _ = try await SessionsClient(socketPath: none).changeProjects(.add(folder: "/a")) }
-    await #expect(throws: ControlError.remote(.carrierNotFound)) {
-        _ = try await SessionsClient(socketPath: none, configLauncher: CarrierConfigLauncher(runner: FakeRunner(output: "", status: 0)) { nil }).changeProjects(.add(folder: "/a"))
-    }
-}

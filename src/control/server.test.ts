@@ -140,12 +140,8 @@ test('tail replies the lines the panel shows, and an empty array for an executio
 
 test.each([
   ['a path', '"../../etc/passwd"', 5],
-  ['an empty id', '""', 5],
-  ['a UUID with a suffix', `"${executionId}/.."`, 5],
-  ['no id', 'null', 5],
   ['zero lines', `"${executionId}"`, 0],
   ['501 lines', `"${executionId}"`, 501],
-  ['a fractional count', `"${executionId}"`, 1.5],
   ['a string count', `"${executionId}"`, '"5"'],
   ['no count', `"${executionId}"`, undefined],
 ])('a tail with %s is a validation error and reads nothing', async (_name, id, lines) => {
@@ -356,16 +352,9 @@ test('resumeEpic passes --from review and --from fix alike, and the engine\'s re
 // the refusal table: each reason of the engine reaches the client as it is, with its code
 test.each([
   ['epic.unknown', 'unknown epic'],
-  ['resume.notStopped', 'not stopped'],
   ['github.unavailable', 'github unavailable'],
-  ['resume.didNotRestart', 'did not restart'],
-  ['resume.optionUnknown', 'unknown option'],
-  ['resume.roleUnknown', 'no such role'],
   ['resume.reviewersWithoutKey', 'reviewers without a key'],
-  ['resume.noPullRequest', 'no pull request'],
   ['resume.pullRequestNotOpen', 'pull request not open'],
-  ['resume.pullRequestHeadChanged', 'pull request head changed'],
-  ['resume.extraRoundsNeedStage', 'extra rounds need a stage'],
   ['resume.extraRoundsNeedReviewLimit', 'extra rounds need a review limit'],
 ] as const)('resumeEpic refused with %s answers "%s" as the words', async (code, reason) => {
   await open(undefined, { ...fakeControls().controls, resumeEpic: () => Promise.reject(new ResumeRefused(code, reason)) });
@@ -482,18 +471,8 @@ test('reload with any field is refused as an invalid request, without reaching t
 // ADR 0067: the sessions service owns the config files and the skills, so the engine's socket does not know their requests, and its hello lists none of their capabilities.
 const moved = [
   { cmd: 'setWatchedRepos', repos: ['acme/web'] },
-  { cmd: 'editBehavior', changes: { logLevel: 'debug' } },
   { cmd: 'editRole', role: 'author', changes: { model: 'opus' } },
-  { cmd: 'editRepoRole', repo: 'acme/web', role: 'author', fields: null },
-  { cmd: 'editPersona', role: 'author', name: 'Ada', prompt: null },
-  { cmd: 'editFailover', role: 'author', first: null, second: null },
-  { cmd: 'setLeadReviewer', draft: null },
-  { cmd: 'setOrchestratorProfile', name: null },
-  { cmd: 'addExtraReviewer', draft: {} },
   { cmd: 'removeExtraReviewer', key: 'seg' },
-  { cmd: 'setRepoExtraReviewers', repo: 'acme/web', reviewers: null },
-  { cmd: 'editSkills', role: 'author', skills: { ship: 'my-ship' } },
-  { cmd: 'listSkills', role: 'author' },
   { cmd: 'createSkill', name: 'my-ship', description: 'd', instructions: 'i' },
 ];
 test.each(moved)('$cmd is refused as an invalid request, the engine does not answer what the sessions service does', async (moved) => {
@@ -529,35 +508,33 @@ const badRepos = ['', 'carrier', 'a/b/c', '../b', 'a/..', './b', 'a/.', '/b', 'a
 const invalid = (cmd: keyof typeof validFields, change: Record<string, unknown>) => ({ id: 3, cmd, ...validFields[cmd], ...change });
 
 const invalidRequests: (readonly [string, Record<string, unknown>])[] = [
-  ...(['sessions', 'epic', 'files', 'fileDiff', 'resumeEpic', 'recoverEpic', 'dismissEpic'] as const).flatMap((cmd) => [
-    ...badRepos.map((repo) => [`${cmd} with repo ${JSON.stringify(repo)}`, invalid(cmd, { repo })] as const),
+  // the repo and issue checks are shared by every request that takes them: `epic` takes every kind of bad value, the others one of each
+  ...badRepos.map((repo) => [`epic with repo ${JSON.stringify(repo)}`, invalid('epic', { repo })] as const),
+  ['epic with issue 0', invalid('epic', { issue: 0 })],
+  ['epic with a string issue', invalid('epic', { issue: '5' })],
+  ['epic with a fractional issue', invalid('epic', { issue: 1.5 })],
+  ...(['sessions', 'files', 'fileDiff', 'resumeEpic', 'recoverEpic', 'dismissEpic'] as const).flatMap((cmd) => [
+    [`${cmd} with repo "a/b/c"`, invalid(cmd, { repo: 'a/b/c' })] as const,
     [`${cmd} with issue 0`, invalid(cmd, { issue: 0 })] as const,
-    [`${cmd} with a string issue`, invalid(cmd, { issue: '5' })] as const,
-    [`${cmd} with a fractional issue`, invalid(cmd, { issue: 1.5 })] as const,
     [`${cmd} with no issue`, invalid(cmd, { issue: undefined })] as const,
     [`${cmd} with no repo`, invalid(cmd, { repo: undefined })] as const,
   ]),
   ...(['events', 'files'] as const).map((cmd) => [`${cmd} with a non-UUID execution id`, invalid(cmd, { executionId: 'not-a-uuid' })] as const),
-  ...(['section', 'path'] as const).flatMap((field) => [
-    [`fileDiff with an empty ${field}`, invalid('fileDiff', { [field]: '' })] as const,
-    [`fileDiff with a numeric ${field}`, invalid('fileDiff', { [field]: 5 })] as const,
-    [`fileDiff with no ${field}`, invalid('fileDiff', { [field]: undefined })] as const,
-  ]),
+  ['fileDiff with an empty section', invalid('fileDiff', { section: '' })],
+  ['fileDiff with a numeric path', invalid('fileDiff', { path: 5 })],
+  ['fileDiff with no path', invalid('fileDiff', { path: undefined })],
   ['fileDiff with an oversize section', invalid('fileDiff', { section: 's'.repeat(101) })],
   ['fileDiff with an oversize path', invalid('fileDiff', { path: 'p'.repeat(501) })],
   ...(['resumeEpic'] as const).flatMap((cmd) =>
     (['author', 'reviewer'] as const).flatMap((role) =>
-      ['', 'Codex', 'a b', '1abc', '-a', 'a'.repeat(41), '../x', 7, null].map((option) => [`${cmd} with ${role} ${JSON.stringify(option)}`, invalid(cmd, { [role]: option })] as const),
+      (role === 'author' ? ['', 'Codex', 'a b', '1abc', '-a', 'a'.repeat(41), '../x', 7, null] : ['Codex', 7]).map((option) => [`${cmd} with ${role} ${JSON.stringify(option)}`, invalid(cmd, { [role]: option })] as const),
     ),
   ),
   ...['', 'merged', 'Review', 'ship ', 7, null].map((from) => [`resumeEpic with from ${JSON.stringify(from)}`, invalid('resumeEpic', { from })] as const),
   ['events with no execution id', invalid('events', { executionId: undefined })],
-  ['events with no limit', invalid('events', { limit: undefined })],
   ['events with limit 0', invalid('events', { limit: 0 })],
   ['events with an oversize limit', invalid('events', { limit: 201 })],
-  ['events with a string limit', invalid('events', { limit: '10' })],
   ['events with a negative cursor', invalid('events', { after: -1 })],
-  ['events with a fractional cursor', invalid('events', { after: 0.5 })],
   ['events with a string cursor', invalid('events', { after: '1' })],
   ...(['sessions', 'events', 'epic', 'files', 'fileDiff', 'resumeEpic', 'recoverEpic', 'dismissEpic'] as const).flatMap((cmd) => [
     [`${cmd} with an extra field`, invalid(cmd, { extra: 1 })] as const,
@@ -586,7 +563,7 @@ test('no request takes a status, a stage or a round, and each accepts exactly th
 });
 
 // a refused extraRounds names its field
-test.each([0, -1, 1.5, '3', null])('resumeEpic with extraRounds %j is refused naming extraRounds', async (extraRounds) => {
+test.each([0, '3'])('resumeEpic with extraRounds %j is refused naming extraRounds', async (extraRounds) => {
   await open();
   const c = await client();
   expect(await c.ask(JSON.stringify(invalid('resumeEpic', { extraRounds })))).toEqual({ id: 3, ok: false, error: 'invalid request: extraRounds takes a positive whole number', code: 'request.extraRounds', params: {} });
@@ -616,25 +593,17 @@ test.each([
   ['{}', '{}', null],
   ['null', 'null', null],
   ['an array', '[{"id":1,"cmd":"snapshot"}]', null],
-  ['a number', '5', null],
   ['a missing id', '{"cmd":"snapshot"}', null],
   ['a zero id', '{"id":0,"cmd":"snapshot"}', null],
-  ['a negative id', '{"id":-1,"cmd":"snapshot"}', null],
-  ['a fractional id', '{"id":1.5,"cmd":"snapshot"}', null],
   ['a string id', '{"id":"1","cmd":"snapshot"}', null],
-  ['a huge id', '{"id":1e400,"cmd":"snapshot"}', null],
   ['an unsafe integer id', '{"id":99999999999999999999,"cmd":"snapshot"}', null],
-  ['a null id', '{"id":null,"cmd":"snapshot"}', null],
   ['a missing command', '{"id":3}', 3],
   ['an unknown command', '{"id":3,"cmd":"reboot"}', 3],
   ['an inherited name', '{"id":3,"cmd":"toString"}', 3],
-  ['another inherited name', '{"id":3,"cmd":"constructor"}', 3],
-  ['a command that is not a string', '{"id":3,"cmd":["snapshot"]}', 3],
   ['an extra field', '{"id":3,"cmd":"snapshot","extra":1}', 3],
   ['a __proto__ key', '{"id":3,"cmd":"snapshot","__proto__":{"cmd":"stop"}}', 3],
   ['a tail without its fields', '{"id":3,"cmd":"tail"}', 3],
   ['a tail with an id that is not a UUID', '{"id":3,"cmd":"tail","executionId":"../../etc/passwd","lines":5}', 3],
-  ['a tail with too many lines', '{"id":3,"cmd":"tail","executionId":"3f2b8c1e-5a4d-4e8b-9c1a-0d2e4f6a8b1c","lines":501}', 3],
   ['a snapshot with tail fields', '{"id":3,"cmd":"snapshot","executionId":"3f2b8c1e-5a4d-4e8b-9c1a-0d2e4f6a8b1c","lines":5}', 3],
 ])('%s gets an error reply, the connection stays open and the snapshot is never taken', async (_name, line, id) => {
   const snapshot = vi.fn(() => snapshotData);

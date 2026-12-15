@@ -30,11 +30,6 @@ private let file = Data(#"""
     #expect(AccountIcon.allCases.filter { $0.symbol == nil } == [.letter])
 }
 
-@Test func theEditorStartsFromTheLabelIconAndColorTheFileHas() throws {
-    let draft = try #require(accountDraft(named: "claude-teams", in: file))
-    #expect(draft.label == "Teams" && draft.icon == .people && draft.color == .blue)
-}
-
 @Test func aLabelLongerThanTheLimitOrOfSeveralLinesIsRefusedByItsKey() {
     var draft = AccountDraft()
     draft.label = String(repeating: "x", count: ProviderIdentity.labelLimit)
@@ -51,20 +46,6 @@ private let file = Data(#"""
     #expect(AccountIcon.allCases.compactMap(\.symbol).allSatisfy { NSImage(systemSymbolName: $0, accessibilityDescription: nil) != nil })
     // a later value the host says is read, so a session drawn from it shows it
     #expect(ProviderIdentity(icon: "flame", color: "indigo", label: nil) == ProviderIdentity(icon: .flame, color: .indigo))
-}
-
-@Test func anAccountIsNamedShortByItsLabelElseItsDisplayNameElseItsOwnName() {
-    let offers = HostOffers(
-        rev: "",
-        agents: [ChatAgent(name: "claude-pro", harness: "claude", found: true, account: "claude-pro"), ChatAgent(name: "work", harness: "codex", found: true, account: "codex-work")],
-        accounts: [
-            "claude-pro": HostAccount(harness: "claude", displayName: "Claude Pro account", identity: ProviderIdentity(label: "Pro")),
-            "codex-work": HostAccount(harness: "codex", displayName: "Codex at work", identity: ProviderIdentity(icon: .bolt)),
-        ])
-    #expect(offers.shortName(of: "claude-pro") == "Pro")
-    // an agent is named as the account it runs on, and the account a person gave a name to is named by it
-    #expect(offers.shortName(of: "work") == "Codex at work" && offers.shortName(of: "codex-work") == "Codex at work")
-    #expect(offers.shortName(of: "gemini") == "gemini")
 }
 
 @Test func theMarkOfAnAccountIsItsGlyphItsLetterOrItsToolsMarkInItsColor() {

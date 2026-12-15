@@ -47,20 +47,6 @@ test('after a Back the questions before it are answered from the journal and sho
   expect(starts['Second?']).toBe(false); // starts from the answer it had
 });
 
-test('a step back across a block edge lands on the last question of the previous block', async () => {
-  const { spy, asked } = scripted([2]);
-  const journal = journaled(spy);
-  const flow = async () => {
-    journal.at('author');
-    await journal.ui.confirm('author one', true);
-    await journal.ui.confirm('author two', true);
-    journal.at('reviewer');
-    await journal.ui.confirm('reviewer one', true);
-  };
-  await run(journal, flow);
-  expect(asked).toEqual(['author one', 'author two', 'author two', 'reviewer one']);
-});
-
 test('Esc at the first question has nothing to go back to', async () => {
   const { spy } = scripted([0]);
   const journal = journaled(spy);

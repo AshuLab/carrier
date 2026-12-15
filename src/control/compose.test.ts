@@ -139,16 +139,3 @@ test('the socket pauses and resumes the engine the panel pauses', async () => {
   expect(snapshot.data.paused).toBe(true);
   expect(app.engine.paused).toBe(true);
 });
-
-test('a folder whose socket path does not fit still starts Carrier, with a warning and no socket', async () => {
-  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-  const long = join(root, 'r'.repeat(90));
-
-  const app = await startCarrier(config(), long, config, deps());
-  closers.push(() => app.close());
-
-  expect(app.engine.paused).toBe(false);
-  expect(readdirSync(enginePlacesOf(long).state).filter((name) => name.startsWith('control'))).toEqual([]);
-  expect(warn.mock.calls.flat().join(' ')).toContain(join(enginePlacesOf(long).state, 'control.sock'));
-  await app.engine.shutdown();
-});

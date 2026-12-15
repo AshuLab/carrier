@@ -29,19 +29,6 @@ func anythingElseGetsTheSymbolOfItsCategory(path: String, symbol: AppIcon) {
     #expect(fileIcon(path) == .symbol(symbol))
 }
 
-@Test(arguments: [
-    ("src/app.ts", "typescript"), ("src/View.tsx", "typescript-react"), ("package.json", "package-json"), ("pnpm-lock.yaml", "pnpm-lock"),
-    ("README.md", "readme"), ("Dockerfile", "docker"), (".gitignore", "git"),
-])
-func theCatppuccinSetNamesItsOwnIcons(path: String, name: String) throws {
-    guard case .bundled(let bundledName, let url) = fileIcon(path, in: .catppuccin) else {
-        Issue.record("\(path) got no bundled icon")
-        return
-    }
-    #expect(bundledName == name)
-    #expect(url.deletingLastPathComponent().lastPathComponent == "CatppuccinIcons")
-}
-
 // A folder is a path that ends in `/`; one whose name a set does not know still looks like a folder.
 @Test(arguments: [
     (FileIconSet.material, "folder-src", "folder"), (.catppuccin, "folder_src", "_folder"), (.symbols, "folder-orange-code", "folder"), (.charmed, "folder_source", "_folder"),

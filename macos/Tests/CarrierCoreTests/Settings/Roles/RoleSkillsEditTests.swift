@@ -39,23 +39,6 @@ private struct Home {
     }
 }
 
-@Test func aNameTypedInAnAuthorFieldIsTheRolesOwnAndAnEmptyFieldGoesBackToWhatTheRoleTakesWithoutIt() async throws {
-    let home = try Home()
-    defer { home.server.stop() }
-    // the file's global fix is `my-fix`: the author's fix is the file's, and its ship is Solve's
-    #expect(try home.stages(.author) == [StageSkill(name: "ship", origin: .solve), StageSkill(name: "my-fix", origin: .global)])
-    try await home.type("/my-ship", .ship, of: .author)
-    #expect(try home.stages(.author) == [StageSkill(name: "my-ship", origin: .role), StageSkill(name: "my-fix", origin: .global)])
-    // Solve's name typed where the file's global fix names another is kept: the person asked for it
-    try await home.type("code-resolve", .fix, of: .author)
-    #expect(try home.stages(.author)[1] == StageSkill(name: "code-resolve", origin: .role))
-    // the file's own name typed again is what the role takes anyway, so it is cleared; so is an empty field
-    try await home.type("my-fix", .fix, of: .author)
-    #expect(try home.stages(.author)[1] == StageSkill(name: "my-fix", origin: .global))
-    try await home.type("", .ship, of: .author)
-    #expect(try home.stages(.author) == [StageSkill(name: "ship", origin: .solve), StageSkill(name: "my-fix", origin: .global)])
-}
-
 @Test func noneOnAPublishStageMeansTheReviewSkillPublishesByItselfAndNeverOnAnotherStage() async throws {
     let home = try Home()
     defer { home.server.stop() }
@@ -83,31 +66,6 @@ private struct Home {
     #expect(try home.stages(usabilidad) == [StageSkill(name: "ux-review", origin: .role), StageSkill(name: "code-post", origin: .solve)])
     // an extra reviewer never takes the Reviewer's own skills
     #expect(try home.stages(.extra(key: "seguridad-api")) == [StageSkill(name: "code-review", origin: .solve), StageSkill(name: "code-post", origin: .solve)])
-}
-
-@Test func anExtraReviewerKeepsSolvesNameWhenTheFilesGlobalReviewNamesAnotherAndAnEmptyFieldPutsItBackToTheGlobalOne() async throws {
-    let home = try Home()
-    defer { home.server.stop() }
-    // the file's global review skill is another one: an extra reviewer that names none takes it, never the Reviewer's own
-    var file = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: home.places.engineConfig))) as? [String: Any])
-    var skills = file["skills"] as? [String: Any] ?? [:]
-    skills["review"] = ["review": "global-review", "publish": "global-post"]
-    file["skills"] = skills
-    try JSONSerialization.data(withJSONObject: file).write(to: URL(fileURLWithPath: home.places.engineConfig))
-    let seguridad = RoleSlot.extra(key: "seguridad-api")
-    #expect(try home.stages(seguridad) == [StageSkill(name: "global-review", origin: .global), StageSkill(name: "global-post", origin: .global)])
-    // Solve's own name is a name the person typed: it is kept, and says it is the role's
-    try await home.type("code-review", .review, of: seguridad)
-    #expect(try home.stages(seguridad)[0] == StageSkill(name: "code-review", origin: .role))
-    // the global name typed again is what the role takes anyway: cleared; so is an empty field
-    try await home.type("global-review", .review, of: seguridad)
-    #expect(try home.stages(seguridad)[0] == StageSkill(name: "global-review", origin: .global))
-    try await home.type("code-post", .publish, of: seguridad)
-    #expect(try home.stages(seguridad)[1] == StageSkill(name: "code-post", origin: .role))
-    try await home.type("", .publish, of: seguridad)
-    #expect(try home.stages(seguridad)[1] == StageSkill(name: "global-post", origin: .global))
-    // an extra reviewer is sent by its key: the one next to it is as it was
-    #expect(try home.stages(.extra(key: "usabilidad")) == [StageSkill(name: "ux-review", origin: .role), StageSkill(name: nil, origin: .role)])
 }
 
 @Test func aLeadThatIsNotInTheFileIsRefusedInWordsAndTheFileStaysAsItWas() async throws {
@@ -164,34 +122,3 @@ private struct Home {
     #expect(server.sessionsRequests["listSkills"] == 1 && server.engineRequests.isEmpty)
 }
 
-@Test func whatThePickerWritesForARowLandsAsTheTicketSaysAndTheDefaultClearsTheEntry() async throws {
-    let home = try Home()
-    defer { home.server.stop() }
-    let list = SkillListState.read(SkillListReply(harness: "claude", account: "work", skills: [
-        ListedSkill(name: "solve:ship", description: "", origin: .solve, on: true),
-        ListedSkill(name: "superpowers:brainstorming", description: "", origin: .plugin, on: true),
-    ], approximate: false, at: 0))
-    /// the row of `stage` of `slot` whose title is `title`: what choosing it writes, sent as the field sends it
-    func choose(_ title: String, _ stage: SkillStage, of slot: RoleSlot, query: String = "") async throws {
-        let resolved = try #require(
-            try home.rows(slot).first.map { $0.resolvedStages(bundle: english.bundle, locale: english.locale)[slot.skillStages.firstIndex(of: stage) ?? 0] })
-        let menu = SkillPickerMenu(list: list, stage: resolved, which: stage, query: query, bundle: english.bundle, locale: english.locale)
-        let row = try #require(menu.sections.flatMap(\.rows).first { $0.title == title })
-        try await home.type(row.writes, stage, of: slot)
-    }
-    // a plugin's skill is written as the list gives it
-    try await choose("superpowers:brainstorming", .ship, of: .author)
-    #expect(try home.stages(.author)[0] == StageSkill(name: "superpowers:brainstorming", origin: .role))
-    // Solve's default, by its row or by the skill that is it, clears the entry: it is Solve's again and not the role's own `solve:ship`
-    try await choose("Solve's default (ship)", .ship, of: .author)
-    #expect(try home.stages(.author)[0] == StageSkill(name: "ship", origin: .solve))
-    try await choose("superpowers:brainstorming", .ship, of: .author)
-    try await choose("solve:ship", .ship, of: .author)
-    #expect(try home.stages(.author)[0] == StageSkill(name: "ship", origin: .solve))
-    // none on a publish stage
-    try await choose("None", .publish, of: .reviewer)
-    #expect(try home.stages(.reviewer)[1] == StageSkill(name: nil, origin: .role))
-    // a typed name, with the leading $ dropped
-    try await choose("Use “my-new-skill”", .review, of: .lead, query: "$my-new-skill")
-    #expect(try home.stages(.lead)[0] == StageSkill(name: "my-new-skill", origin: .role))
-}

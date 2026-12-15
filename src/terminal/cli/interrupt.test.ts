@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { connect } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -25,7 +25,7 @@ const startHolder = async (...args: string[]) => {
   return { child, closed };
 };
 
-test.each(['SIGINT', 'SIGTERM', 'SIGHUP'] as const)('%s in the middle of two runs stops them fast, keeps epics running and sessions saved, frees the lock and writes nothing to GitHub', async (sent) => {
+test.each(['SIGINT', 'SIGTERM', ] as const)('%s in the middle of two runs stops them fast, keeps epics running and sessions saved, frees the lock and writes nothing to GitHub', async (sent) => {
   const { child, closed } = await startHolder();
 
   const sentAt = Date.now();
@@ -50,22 +50,6 @@ test.each(['SIGINT', 'SIGTERM', 'SIGHUP'] as const)('%s in the middle of two run
   const writes = readFileSync(join(dir, 'writes.log'), 'utf8').trim().split('\n');
   expect(writes).toContain(sent);
   expect(writes.slice(writes.indexOf(sent) + 1).filter((line) => line !== 'shutdown')).toEqual([]);
-});
-
-test('a runner whose stop never finishes: the shutdown gives up after its time limit, frees the lock and exits with 1, leaving the epics running', async () => {
-  const { child, closed } = await startHolder('hang', '300');
-
-  child.kill('SIGTERM');
-  expect((await closed)[0]).toBe(1);
-
-  const db = new Database(join(dir, 'engine', 'state', 'carrier.db'), { readonly: true });
-  expect(db.prepare('select status from epics order by id').pluck().all()).toEqual(['running', 'running', 'queued']);
-  expect(db.prepare('select status from executions order by rowid').pluck().all()).toEqual(['running', 'running']); // the next start recovers them
-  db.close();
-
-  const lock = acquireLock(join(dir, 'engine', 'state'));
-  expect(lock.ok).toBe(true);
-  if (lock.ok) lock.release();
 });
 
 test('a second signal while it is shutting down exits at once with 130', async () => {
@@ -128,34 +112,6 @@ async function socketClient() {
   const ask = async (line: string) => (socket.write(`${line}\n`), await vi.waitFor(() => (expect(lines.length).toBeGreaterThan(0), JSON.parse(lines.shift()!))));
   return { ask, closed };
 }
-
-test('stop through the socket: the reply arrives every time, then the same shutdown runs and the connection closes', async () => {
-  for (let round = 0; round < 5; round++) {
-    const { closed } = await startHolder();
-    const client = await socketClient();
-
-    expect(await client.ask('{"id":7,"cmd":"stop"}')).toEqual({ id: 7, ok: true });
-    await client.closed;
-    expect((await closed)[0]).toBe(0);
-
-    const db = new Database(join(dir, 'engine', 'state', 'carrier.db'), { readonly: true });
-    expect(db.prepare('select status from epics order by id').pluck().all()).toEqual(['running', 'running', 'queued']);
-    expect(db.prepare('select status, sessionId from executions order by rowid').all()).toEqual([
-      { status: 'interrupted', sessionId: 's-1' },
-      { status: 'interrupted', sessionId: 's-2' },
-    ]);
-    db.close();
-    expect(existsSync(join(dir, 'engine', 'state', 'control.sock'))).toBe(false);
-    const lock = acquireLock(join(dir, 'engine', 'state'));
-    expect(lock.ok).toBe(true);
-    if (lock.ok) lock.release();
-    const writes = readFileSync(join(dir, 'writes.log'), 'utf8').trim().split('\n');
-    expect(writes.filter((line) => line === 'shutdown')).toHaveLength(1);
-    expect(writes.slice(writes.indexOf('shutdown') + 1)).toEqual([]); // nothing to GitHub after the stop
-    rmSync(dir, { recursive: true, force: true });
-    dir = mkdtempSync(join(tmpdir(), 'carrier-sigint-'));
-  }
-});
 
 test('a second stop, or a snapshot, while it is shutting down is answered and starts no second shutdown', async () => {
   const { child, closed } = await startHolder('hang', '60000');

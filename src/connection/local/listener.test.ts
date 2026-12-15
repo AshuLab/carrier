@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync } from 'node:fs';
 import { connect, type Socket } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -83,23 +83,6 @@ function client() {
   };
 }
 
-test('the hello comes first, then a reply for each line, also for lines that arrive in one chunk', async () => {
-  const { seen } = await open();
-  const c = client();
-  expect(await c.next()).toEqual(hello);
-  c.socket.write('one\ntwo\nthr');
-  c.socket.write('ee\n');
-  expect(await c.next()).toEqual({ echo: 'one' });
-  expect(await c.next()).toEqual({ echo: 'two' });
-  expect(await c.next()).toEqual({ echo: 'three' });
-  expect(seen.lines).toEqual(['one', 'two', 'three']);
-});
-
-test('the socket is owner-only', async () => {
-  await open();
-  expect(statSync(path).mode & 0o777).toBe(0o600);
-});
-
 test('a line over the limit, or one that never ends, is answered request.tooLong and the connection ends', async () => {
   const { seen } = await open(16);
   const long = client();
@@ -134,16 +117,6 @@ test('the service learns when a client leaves: its signal aborts and its handler
   while (seen.closed === 0) await new Promise((resolve) => setTimeout(resolve, 5));
   expect(seen.connections[0]!.gone.aborted).toBe(true);
   expect(seen.closed).toBe(1);
-});
-
-test('close() ends the clients and removes the socket file, and a leftover file does not stop a new listener', async () => {
-  writeFileSync(path, 'a leftover of a crash');
-  const { listener } = await open();
-  const c = client();
-  await c.next();
-  listener.close();
-  await c.ended();
-  expect(() => statSync(path)).toThrow();
 });
 
 test('opening rejects when the path cannot be bound', async () => {

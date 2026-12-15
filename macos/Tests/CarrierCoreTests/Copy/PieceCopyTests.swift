@@ -8,19 +8,6 @@ import Testing
 
 private func both(_ words: (Bundle?, Locale) -> String) -> (en: String, es: String) { (words(english.bundle, english.locale), words(spanish.bundle, spanish.locale)) }
 
-@Test func theBuiltInWordsOfTheCheckButtonAreKeysInBothLanguages() {
-    let pairs: [((Bundle?, Locale) -> String, String, String)] = [
-        ({ Copy.pieceCheckAgain(bundle: $0, locale: $1) }, "Check again", "Comprobar de nuevo"),
-        ({ Copy.pieceChecking(bundle: $0, locale: $1) }, "Checking…", "Comprobando…"),
-        ({ Copy.pieceUpToDate(bundle: $0, locale: $1) }, "Up to date", "Al día"),
-        ({ Copy.pieceCheckFailed(bundle: $0, locale: $1) }, "Check failed", "Falló la comprobación"),
-    ]
-    for (words, en, es) in pairs {
-        let said = both(words)
-        #expect(said.en == en && said.es == es, Comment(rawValue: en))
-    }
-}
-
 @Test func theLabelsOfTheToolbarAndSidebarSearchPiecesAreKeysInBothLanguages() {
     let pairs: [((Bundle?, Locale) -> String, String, String)] = [
         ({ Copy.pieceSearch(bundle: $0, locale: $1) }, "Search", "Buscar"),

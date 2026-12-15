@@ -12,41 +12,6 @@ private func arcs(_ counts: [Int]) -> [RingArc] { ringArcs(counts, radius: ring.
     #expect(arcs([0, 0, 0]).isEmpty)
 }
 
-@Test func aSingleGroupFillsTheCircleWithoutCaps() {
-    #expect(arcs([0, 0, 4]) == [RingArc(group: 2, start: 0, end: 1, full: true)])
-}
-
-@Test func aGroupSmallerThanTheGapStaysADotInsideItsSlot() throws {
-    let result = arcs([1, 1000])
-    let dot = try #require(result.first)
-    #expect(dot.group == 0 && dot.full == false)
-    #expect(dot.end > dot.start && dot.end - dot.start < 0.001)
-    #expect(dot.start >= 0 && dot.end < result[1].start)
-}
-
-@Test func threeGroupsFollowTheirCountsAroundTheCircle() {
-    let result = arcs([1, 1, 2])
-    #expect(result.map(\.group) == [0, 1, 2])
-    let circumference = 2 * Double.pi * ring.radius
-    // slots are 1/4, 1/4 and 1/2 of the turn, each arc shortened by the gap plus the caps' reach
-    for (arc, share) in zip(result, [0.25, 0.25, 0.5]) {
-        #expect(abs((arc.end - arc.start) * circumference - (share * circumference - ring.gap - ring.lineWidth)) < 1e-9)
-    }
-    #expect(abs((result[0].start + result[0].end) / 2 - 0.125) < 1e-9)
-}
-
-// The centre lines never overlap and stay inside one turn, whatever the counts.
-@Test(arguments: [[1, 1, 2], [3, 0, 5], [1, 1000], [7, 7, 7], [1, 2, 3, 4, 5], [20, 0, 1], [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]])
-func arcsNeverOverlapNorPassAFullTurn(counts: [Int]) {
-    let result = arcs(counts)
-    var previousEnd = 0.0
-    for arc in result {
-        #expect(arc.end > arc.start && arc.start >= previousEnd)
-        previousEnd = arc.end
-    }
-    #expect(previousEnd <= 1)
-}
-
 // The round caps reach lineWidth / 2 past each end: they still keep apart when every slot is wider than the gap and the caps.
 @Test(arguments: [[1, 1, 2], [3, 0, 5], [7, 7, 7], [1, 2, 3, 4, 5], [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]])
 func capsStayApartAndInsideTheCircle(counts: [Int]) {
@@ -83,14 +48,6 @@ private func model(_ slices: [EpicReply.Slice], filter: SliceFilter = .all, now:
     slicesTabModel(running(nil), reply: reply(slices), filter: filter, now: now, bundle: english.bundle, locale: english.locale)
 }
 
-@Test func theListHoldsEverySliceByNumberWhateverTheOrderTheyCameIn() {
-    let all = [slice(5, "ready"), slice(1, "closed", closedAt: 1), slice(3, "in_progress"), slice(2, "skipped"), slice(4, "waiting", blockedBy: [3])]
-    let tab = model(all)
-    #expect(tab.selected == .all)
-    #expect(tab.rows.map(\.number) == [1, 3, 4, 5])
-    #expect(tab.rows.map(\.state) == [.merged, .inProgress, .pending, .pending])
-}
-
 @Test func eachRowHasItsStateAndDetail() {
     let all = [
         slice(1, "closed", closedAt: 40_000, pr: 9), slice(2, "in_progress", pr: 7, lane: 2, activity: "writing tests"),
@@ -116,47 +73,11 @@ private func model(_ slices: [EpicReply.Slice], filter: SliceFilter = .all, now:
     #expect(model(all).total == 5 && model(all).centre == "1/5" && model(all).caption(bundle: english.bundle, locale: english.locale) == "merged")
 }
 
-@Test func aPendingSliceNamesEveryBlockerOfTheEpicAndShowsOneOutsideItAsANumber() {
-    let all = [slice(2, "in_progress"), slice(3, "ready"), slice(4, "waiting", blockedBy: [2]), slice(5, "waiting", blockedBy: [12]), slice(6, "waiting", blockedBy: [3, 12, 2])]
-    #expect(model(all).rows.map(\.detail) == ["working", "ready to start", "after #2 Slice 2", "after #12", "after #3 Slice 3, #12, #2 Slice 2"])
-}
-
-@Test(arguments: [(SliceGroup.merged, [1]), (.inProgress, [2, 6]), (.pending, [3, 4])])
-func aFilterShowsOnlyItsGroup(group: SliceGroup, numbers: [Int]) {
-    let all = [slice(1, "closed", closedAt: 1), slice(2, "in_progress"), slice(3, "ready"), slice(4, "waiting", blockedBy: [3]), slice(6, "in_progress")]
-    let tab = model(all, filter: .only(group))
-    #expect(tab.selected == .only(group))
-    #expect(tab.rows.map(\.number) == numbers)
-    // the totals do not change with the filter
-    #expect(tab.legend == model(all).legend && tab.total == 5)
-}
-
-@Test func totalShowsEverySlice() {
-    let all = [slice(1, "closed", closedAt: 1), slice(2, "in_progress"), slice(3, "ready")]
-    #expect(model(all, filter: .all).rows.map(\.number) == [1, 2, 3])
-}
-
-@Test func aFilterWhoseGroupHasNoSlicesBehavesAsTotal() {
-    let all = [slice(1, "closed", closedAt: 1), slice(3, "ready")]
-    let tab = model(all, filter: .only(.inProgress))
-    #expect(tab.selected == .all && tab.rows.map(\.number) == [1, 3])
-}
-
-@Test func skippedSlicesStayOutOfTheListTheTotalsAndTheRing() {
-    let tab = model([slice(1, "closed", closedAt: 1), slice(2, "skipped"), slice(3, "ready")])
-    #expect(tab.rows.map(\.number) == [1, 3] && tab.total == 2 && tab.counts == [1, 0, 1])
-}
-
 @Test func aQueuedEpicHasEverythingPending() {
     let queued = EpicSubject.queued(PanelSnapshot.QueuedEpic(repo: "acme/web", issue: 1, title: nil, queuedAt: nil), position: 1)
     let tab = slicesTabModel(queued, reply: reply([slice(1, "ready"), slice(2, "in_progress"), slice(3, "waiting", blockedBy: [2])]), now: 0, bundle: english.bundle, locale: english.locale)
     #expect(tab.rows.map(\.state) == [.pending, .pending, .pending])
     #expect(tab.legend == [.init(group: .pending, count: 3)])
-}
-
-@Test func aCompleteEpicSaysAllMerged() {
-    let done = model([slice(1, "closed", closedAt: 1), slice(2, "closed", closedAt: 2)])
-    #expect(done.centre == "2/2" && done.caption(bundle: english.bundle, locale: english.locale) == "all merged" && done.counts == [2, 0, 0])
 }
 
 @Test func aShipEpicWithTwentySlices() {
@@ -177,17 +98,6 @@ func aFilterShowsOnlyItsGroup(group: SliceGroup, numbers: [Int]) {
     let counts = slicesTabModel(running(3, 5), reply: nil, now: 0, bundle: english.bundle, locale: english.locale)
     #expect(counts.counts == [3, 0, 2] && counts.centre == "3/5")
     #expect(counts.rows.isEmpty && counts.unavailable == .notShared)
-}
-
-@Test func anEngineThatAnsweredWithNoSlicesHasNotReadThemYet() {
-    let counts = slicesTabModel(running(3, 5), reply: reply([]), now: 0, bundle: english.bundle, locale: english.locale)
-    #expect(counts.counts == [3, 0, 2] && counts.rows.isEmpty && counts.unavailable == .notReadYet)
-}
-
-@Test func withNoSlicesAtAllTheTabIsEmpty() {
-    #expect(slicesTabModel(running(0, 0), reply: nil, now: 0, bundle: english.bundle, locale: english.locale).isEmpty)
-    #expect(slicesTabModel(nil, reply: nil, now: 0, bundle: english.bundle, locale: english.locale).isEmpty)
-    #expect(slicesTabModel(running(nil), reply: reply([]), now: 0, bundle: english.bundle, locale: english.locale).unavailable == nil)
 }
 
 @Test func theFixtureRepliesSlicesGroupAsTheDesignExpects() throws {

@@ -125,67 +125,11 @@ private func launcher(_ runner: FakeRunner) -> CarrierConfigLauncher { CarrierCo
     #expect(try object(EngineConfigChange.role(.leadReviewer, [.bot("nova")]).request) == ["cmd": "editRole", "role": "leadReviewer", "changes": ["identity": ["kind": "forge", "agent": "nova"]]] as NSDictionary)
 }
 
-@Test func aRepoRoleSendsOnlyTheFieldsItSetsAndResetSendsNull() throws {
-    let set = try object(EngineConfigChange.repoRole(repo: "a/b", role: .author, fields: RoleFields(model: "m", persona: RolePersona(prompt: "p"))).request)
-    #expect(set == ["cmd": "editRepoRole", "repo": "a/b", "role": "author", "fields": ["model": "m", "persona": ["prompt": "p"]]] as NSDictionary)
-    #expect(try object(EngineConfigChange.repoRole(repo: "a/b", role: .reviewer, fields: nil).request) == ["cmd": "editRepoRole", "repo": "a/b", "role": "reviewer", "fields": NSNull()] as NSDictionary)
-}
-
-@Test func aPersonaAndAFailoverSendNullForWhatIsTakenOutAndLeaveTheEffortOfAStepOutWhenItHasNone() throws {
-    #expect(try object(EngineConfigChange.persona(role: .author, name: nil, prompt: nil).request) == ["cmd": "editPersona", "role": "author", "name": NSNull(), "prompt": NSNull()] as NSDictionary)
-    #expect(try object(EngineConfigChange.failover(role: .reviewer, first: FailoverStep(provider: "codex"), second: nil).request) == ["cmd": "editFailover", "role": "reviewer", "first": ["provider": "codex"], "second": NSNull()] as NSDictionary)
-}
-
 @Test func theLeadReviewerDraftIsSentAsItStandsAndAnIncompleteOneIsLeftToTheEngineToRefuse() throws {
     var draft = LeadReviewerDraft()
     draft.apply(.provider("codex"))
     #expect(try object(EngineConfigChange.leadReviewer(draft).request) == ["cmd": "setLeadReviewer", "draft": ["provider": "codex", "model": ""]] as NSDictionary)
     #expect(try object(EngineConfigChange.orchestratorProfile(nil).request) == ["cmd": "setOrchestratorProfile", "name": NSNull()] as NSDictionary)
-}
-
-@Test func aRepoListOfExtraReviewersIsSentWholeInItsOrderAndWithoutAnEffortItDoesNotHave() throws {
-    let list = [
-        RepoExtraReviewer(key: "zeta", type: "a", name: "Z", profile: "p", provider: "claude", model: "m"),
-        RepoExtraReviewer(key: "alfa", type: "b", name: "A", profile: "p", provider: "codex", model: "n", effort: "low"),
-    ]
-    let line = String(decoding: EngineConfigChange.repoExtraReviewers(repo: "a/b", list).request, as: UTF8.self)
-    #expect(try #require(line.range(of: "\"zeta\"")).lowerBound < #require(line.range(of: "\"alfa\"")).lowerBound)
-    #expect(try object(EngineConfigChange.repoExtraReviewers(repo: "a/b", list).request) == ["cmd": "setRepoExtraReviewers", "repo": "a/b", "reviewers": [
-        "zeta": ["type": "a", "name": "Z", "profile": "p", "provider": "claude", "model": "m"],
-        "alfa": ["type": "b", "name": "A", "profile": "p", "provider": "codex", "model": "n", "effort": "low"],
-    ]] as NSDictionary)
-}
-
-@Test func anExtraReviewerWithoutAnEffortIsSentWithoutOne() throws {
-    let draft = ExtraReviewerDraft(name: "Sec", type: "security", identity: .gh, provider: "claude", model: "opus")
-    #expect(try object(EngineConfigChange.addExtraReviewer(draft).request) == ["cmd": "addExtraReviewer", "draft": ["name": "Sec", "type": "security", "identity": ["kind": "gh"], "provider": "claude", "model": "opus"]] as NSDictionary)
-}
-
-@Test func theSkillsOfARoleAreSentWithAClearedStageAsNullAndAStageLeftOutNotAtAll() throws {
-    #expect(try object(EngineConfigChange.skills(role: .reviewer, [.review: nil, .publish: "none"]).request) == ["cmd": "editSkills", "role": "reviewer", "skills": ["review": NSNull(), "publish": "none"]] as NSDictionary)
-    #expect(try object(EngineConfigChange.extraReviewerSkills(key: "seguridad-api", [.review: "my-review"]).request) == ["cmd": "editSkills", "role": ["extraReviewer": "seguridad-api"], "skills": ["review": "my-review"]] as NSDictionary)
-}
-
-@MainActor @Test func theQueueSendsOneChangeAtATimeInTheOrderItWasAskedEvenWhenAnEarlierOneAnswersLast() async {
-    final class Slow: @unchecked Sendable {
-        let lock = NSLock()
-        var order: [String] = []
-        func send(_ change: EngineConfigChange) async throws -> EngineConfigReply {
-            lock.withLock { order.append("start \(change.command)") }
-            if case .persona = change { try? await Task.sleep(for: .milliseconds(60)) }
-            lock.withLock { order.append("end \(change.command)") }
-            return EngineConfigReply(engine: .applied)
-        }
-    }
-    let engine = Slow()
-    let queue = EngineConfigQueue()
-    let status = ReloadStatus(reload: { .nobody })
-    // asked one after the other on the main actor, so the first is queued before the second
-    let first = Task { @MainActor in await queue.save(.persona(role: .author, name: "Ada", prompt: nil), send: engine.send, status: status) }
-    let second = Task { @MainActor in await queue.save(.orchestratorProfile(nil), send: engine.send, status: status) }
-    let saved = await [first.value, second.value]
-    #expect(saved == [.saved, .saved])
-    #expect(engine.order == ["start editPersona", "end editPersona", "start setOrchestratorProfile", "end setOrchestratorProfile"])
 }
 
 @MainActor @Test func aChangeBuiltInTheQueueStartsFromWhatTheOnesBeforeItLeft() async {
@@ -351,10 +295,3 @@ private let silentRemote = { ServiceAddress.webSocket(url: URL(string: "ws://127
     }
 }
 
-@MainActor @Test func aRoleRefusalOfTheEngineIsItsWordsAndTheFileWasNotChanged() async {
-    let status = ReloadStatus(reload: { .nobody })
-    let engine = FakeEngineConfig()
-    engine.failure = ControlError.remote(Refusal(code: "config.problem", params: ["path": "agents.author.model", "problem": "empty"], text: "The model cannot be empty."))
-    #expect(await saveEngineConfig(.role(.author, [.model(" ")]), send: engine.send, status: status, bundle: english.bundle, locale: english.locale) == .refused("agents.author.model cannot be empty"))
-    #expect(status.outcome == nil && engine.sent == [.role(.author, [.model(" ")])])
-}

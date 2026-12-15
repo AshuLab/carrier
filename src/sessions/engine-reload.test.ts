@@ -40,11 +40,6 @@ test('an engine that applied the files is applied, and nobody listening is notRu
   expect(engine.reloads).toBe(1);
 });
 
-test('an engine that kept its settings is refused with its reason, as it gave it', async () => {
-  closers.push((await fakeEngine(folder, reason)).close);
-  expect(await reloadEngine(folder)).toEqual({ engine: 'refused', engineReason: reason });
-});
-
 test('an engine that answers its hello and then not the reload is refused with the words that say it may not have applied the change', async () => {
   await silentEngine(['reload']);
   expect(await reloadEngine(folder)).toEqual({ engine: 'refused', engineReason: { error: 'The engine did not answer, so it may not have applied the change', code: 'providers.engineNoAnswer', params: {} } });

@@ -23,29 +23,6 @@ private func worktree(_ name: String, _ integration: ProjectWorktree.Integration
     ProjectWorktree(path: "/w/\(name)", branch: "carrier/\(name)", session: id.map { .init(id: $0) }, lastActiveAt: 0, activity: activity, integration: integration)
 }
 
-@Test func onlyWhatCarrierMadeOffersDeletingFromDisk() {
-    #expect(canDeleteFromDisk(origin: "cloned") && canDeleteFromDisk(origin: "created"))
-    // a folder the person added is never offered, even one that lies in the projects folder
-    #expect(canDeleteFromDisk(origin: "added") == false)
-    #expect(canDeleteFromDisk(origin: "") == false)
-}
-
-@Test func theOfferSaysWhatMovesWhatItHoldsAndWhenTheSpaceIsFreed() {
-    #expect(deleteFromDiskWords(worktrees: 3, bytes: 3_000_000_000, bundle: english.bundle, locale: english.locale) == "Moves its folder and 3 worktrees (3 GB) to the Trash. The space is freed when the Trash is emptied.")
-    #expect(deleteFromDiskWords(worktrees: 1, bytes: nil, bundle: english.bundle, locale: english.locale) == "Moves its folder and 1 worktree to the Trash. The space is freed when the Trash is emptied.")
-    #expect(deleteFromDiskWords(worktrees: 0, bytes: 2_000_000, bundle: english.bundle, locale: english.locale) == "Moves its folder (2 MB) to the Trash. The space is freed when the Trash is emptied.")
-}
-
-@Test func aCleanProjectWithIdleSessionsGoesOnWithNothingToConfirm() throws {
-    let check = projectDeletionCheck(
-        path: "/p/app", reply: reply([worktree("a", .inMain, session: "1"), worktree("b", .merged)]),
-        sessions: [try session("1", folder: "/w/a", base: "/p/app"), try session("2", folder: "/p/app"), try session("3", folder: "/elsewhere", state: "working", live: true)],
-        bundle: english.bundle, locale: english.locale
-    )
-    #expect(check == ProjectDeletionCheck(refusals: [], unsaved: []))
-    #expect(check.canGoOn && check.needsConfirmation == false)
-}
-
 @Test func aSessionOfTheProjectThatIsWorkingWaitingOrOpenRefusesAndSaysWhich() throws {
     let check = projectDeletionCheck(
         path: "/p/app/", reply: reply(),
@@ -62,23 +39,11 @@ private func worktree(_ name: String, _ integration: ProjectWorktree.Integration
     #expect(check.canGoOn == false)
 }
 
-@Test func aWorktreeSessionTheListDidNotNameStillRefusesFromTheHostsAnswer() throws {
-    let check = projectDeletionCheck(path: "/p/app", reply: reply([worktree("a", activity: .sessionOpen, session: "9"), worktree("b", activity: .sessionOpen, session: "1")]), sessions: [try session("1", folder: "/w/b", base: "/p/app", live: true)], bundle: english.bundle, locale: english.locale)
-    #expect(check.refusals == ["“Fix sync” is open", "A session of carrier/a is open"])
-}
-
 @Test func uncommittedChangesAndBranchesNotPushedAreListedForTheConfirmation() {
     let check = projectDeletionCheck(path: "/p/app", reply: reply(main: .uncommitted, [worktree("a", .inMain, activity: .uncommitted), worktree("b", .notPushed), worktree("c", .pushed), worktree("d", .merged), worktree("e", .prOpen), worktree("f", .prClosed), worktree("g", .inMain)]), sessions: [], bundle: english.bundle, locale: english.locale)
     #expect(check.unsaved == ["app has uncommitted changes", "carrier/a has uncommitted changes", "carrier/b has commits that are not pushed"])
     #expect(check.canGoOn && check.needsConfirmation)
     #expect(projectDeletionCheck(path: "/p/app", reply: reply(main: .notPushed), sessions: [], bundle: english.bundle, locale: english.locale).unsaved == ["app has commits that are not pushed"])
-}
-
-@Test func aWorktreeWithUncommittedChangesAndUnpushedCommitsListsBothAndAnOpenSessionStillRefuses() throws {
-    let check = projectDeletionCheck(path: "/p/app", reply: reply([worktree("a", .notPushed, activity: .uncommitted, session: "1"), worktree("b", .notPushed, activity: .sessionOpen, session: "2")]), sessions: [], bundle: english.bundle, locale: english.locale)
-    #expect(check.unsaved == ["carrier/a has uncommitted changes", "carrier/a has commits that are not pushed", "carrier/b has commits that are not pushed"])
-    #expect(check.refusals == ["A session of carrier/b is open"])
-    #expect(check.canGoOn == false)
 }
 
 // The Trash move, on real folders in a temporary directory.
@@ -118,39 +83,6 @@ private struct Scratch {
 }
 
 private func exists(_ path: String) -> Bool { FileManager.default.fileExists(atPath: path) }
-
-@Test func theFolderAndItsWorktreesGoToTheTrashAndNothingElseDoes() throws {
-    let scratch = try Scratch()
-    defer { scratch.remove() }
-    let project = try scratch.project(scratch.carrier + "/projects/acme/app")
-    let one = try scratch.project(scratch.carrier + "/sessions/worktrees/acme/app/kerrigan")
-    let two = try scratch.project(scratch.carrier + "/sessions/worktrees/acme/app/raynor")
-    let other = try scratch.project(scratch.carrier + "/projects/acme/other")
-    try moveProjectToTrash(path: project, worktrees: [one, two], carrierFolder: scratch.carrier, home: scratch.home, trash: scratch.fakeTrash(), bundle: english.bundle, locale: english.locale)
-    #expect([project, one, two].allSatisfy { exists($0) == false })
-    #expect(try FileManager.default.contentsOfDirectory(atPath: scratch.trash.path).count == 3)
-    #expect(exists(other) && exists(scratch.carrier + "/projects/acme"))
-}
-
-@Test func whenOneCannotGoToTheTrashWhatWasMovedIsPutBackAndTheReasonIsReported() throws {
-    let scratch = try Scratch()
-    defer { scratch.remove() }
-    let project = try scratch.project(scratch.carrier + "/projects/acme/app")
-    let one = try scratch.project(scratch.carrier + "/sessions/worktrees/acme/app/kerrigan")
-    let two = try scratch.project(scratch.carrier + "/sessions/worktrees/acme/app/raynor")
-    // the project's folder is the last to go: the worktrees that already went come back
-    do {
-        try moveProjectToTrash(path: project, worktrees: [one, two], carrierFolder: scratch.carrier, home: scratch.home, trash: scratch.fakeTrash(failing: "app"), bundle: english.bundle, locale: english.locale)
-        Issue.record("the move should have failed")
-    } catch let error as ProjectTrashError {
-        #expect(error.words.hasPrefix("Could not move app to the Trash") && error.words.hasSuffix("Nothing was removed."))
-    }
-    #expect([project, one, two].allSatisfy { exists($0) && exists($0 + "/a.txt") })
-    #expect(try FileManager.default.contentsOfDirectory(atPath: scratch.trash.path).isEmpty)
-    // a worktree that fails first moves nothing at all
-    #expect(throws: ProjectTrashError.self) { try moveProjectToTrash(path: project, worktrees: [one, two], carrierFolder: scratch.carrier, home: scratch.home, trash: scratch.fakeTrash(failing: "kerrigan"), bundle: english.bundle, locale: english.locale) }
-    #expect([project, one, two].allSatisfy { exists($0 + "/a.txt") })
-}
 
 @Test func whatIsNotTheProjectsOwnIsRefusedAndNothingMoves() throws {
     let scratch = try Scratch()

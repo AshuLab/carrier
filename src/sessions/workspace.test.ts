@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, realpathSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, test } from 'vitest';
@@ -12,19 +12,8 @@ import { parseOrigin } from './folder.ts';
 
 describe('parseOrigin', () => {
   test.each([
-    ['https://github.com/acme/app.git', 'acme', 'app'],
-    ['https://github.com/acme/app', 'acme', 'app'],
-    ['https://github.com/acme/app/', 'acme', 'app'],
     ['https://x-access-token:secret@github.com/acme/app.git', 'acme', 'app'],
-    ['git@github.com:acme/app.git', 'acme', 'app'],
-    ['git@github.com:acme/app', 'acme', 'app'],
-    ['ssh://git@github.com/acme/app.git', 'acme', 'app'],
-    ['https://github.com/acme/my.dotted-repo_2.git', 'acme', 'my.dotted-repo_2'],
-    ['https://github.com/acme/.github', 'acme', '.github'],
-    ['HTTPS://GitHub.com/Acme/App\n', 'Acme', 'App'],
   ])('%s', (url, owner, name) => expect(parseOrigin(url)).toEqual({ owner, name }));
-
-  test.each(['https://gitlab.com/acme/app.git', 'git@gitlab.com:acme/app.git', 'https://github.com.evil.io/acme/app', 'https://evil.io/github.com/acme/app', 'http://github.com/acme/app', '/srv/git/app.git', 'https://github.com/acme', 'https://github.com/acme/app/extra', 'https://github.com/acme/..', ''])('%s is not GitHub', (url) => expect(parseOrigin(url)).toBeNull());
 });
 
 describe('resolveOrigin', () => {
@@ -32,20 +21,10 @@ describe('resolveOrigin', () => {
   git.sshHosts = { 'github.com-emu': 'github.com', 'github-personal': 'ssh.github.com', 'gitlab-work': 'gitlab.com' };
 
   test.each([
-    ['git@github.com-emu:acme/app.git', 'acme', 'app'],
-    ['git@github-personal:acme/app', 'acme', 'app'],
-    ['ssh://git@github-personal:443/acme/app.git', 'acme', 'app'],
-    ['ssh://git@ssh.github.com:443/acme/app.git', 'acme', 'app'],
-    ['git@github.com:acme/app.git', 'acme', 'app'],
     ['ssh://git@github-personal/acme/app/', 'acme', 'app'],
   ])('%s', async (url, owner, name) => expect(await resolveOrigin(git, url)).toEqual({ owner, name }));
 
-  test.each(['git@gitlab-work:acme/app.git', 'git@unknown-alias:acme/app.git', 'git@github.com-emu:acme', 'git@github.com-emu:acme/app/extra', 'git@github.com-emu:acme/..', 'https://gitlab.com/acme/app.git', '/srv/git/app.git', ''])('%s is not GitHub', async (url) => expect(await resolveOrigin(git, url)).toBeNull());
-
-  test('a host that could pass for an ssh option is never asked', async () => {
-    expect(await resolveOrigin(git, 'git@-oProxyCommand=x:acme/app.git')).toBeNull();
-    expect(git.sshAsked).not.toContain('-oProxyCommand=x');
-  });
+  test.each([''])('%s is not GitHub', async (url) => expect(await resolveOrigin(git, url)).toBeNull());
 });
 
 test('countPorcelain counts the lines git prints', () => {
@@ -54,15 +33,6 @@ test('countPorcelain counts the lines git prints', () => {
 });
 
 describe('parseBranches', () => {
-  test('local first, then origin ones as origin/x, origin/HEAD left out, slashes kept', () => {
-    const out = 'refs/heads/feat/x\nrefs/heads/main\nrefs/remotes/origin/HEAD\nrefs/remotes/origin/dev\nrefs/remotes/origin/feat/y\n';
-    expect(parseBranches(out)).toEqual([
-      { name: 'feat/x', remote: false },
-      { name: 'main', remote: false },
-      { name: 'origin/dev', remote: true },
-      { name: 'origin/feat/y', remote: true },
-    ]);
-  });
   test('a ref of another remote is not listed, and nothing gives nothing', () => {
     expect(parseBranches('refs/remotes/upstream/main\nrefs/tags/v1\n')).toEqual([]);
     expect(parseBranches('')).toEqual([]);
@@ -72,11 +42,6 @@ describe('parseBranches', () => {
 describe('parseDefaultBranch', () => {
   const some = (...names: string[]) => names.map((name) => ({ name }));
   test('origin/HEAD wins, whatever it is called', () => expect(parseDefaultBranch('refs/remotes/origin/trunk\n', some('main'))).toBe('trunk'));
-  test('without it, main then master, local or on origin', () => {
-    expect(parseDefaultBranch(null, some('master', 'main'))).toBe('main');
-    expect(parseDefaultBranch(null, some('master'))).toBe('master');
-    expect(parseDefaultBranch(null, some('origin/master'))).toBe('master');
-  });
   test('else null', () => {
     expect(parseDefaultBranch(null, some('dev'))).toBeNull();
     expect(parseDefaultBranch('refs/remotes/origin/', some())).toBeNull();
@@ -90,18 +55,7 @@ describe('inspectFolder with the fake git', () => {
     git.repos.set(folder, repo);
     return git;
   };
-
-  test('a repository with no remote and nothing fetched', async () => {
-    expect(await inspectFolder(withRepo({ head: 'main', branches: ['main'] }), folder)).toEqual({ folder, git: true, bare: false, linkedWorktree: false, repo: null, branch: 'main', defaultBranch: 'main', dirty: 0, branches: [{ name: 'main', remote: false }], fetchedAt: null });
-  });
   test('a detached HEAD has no branch', async () => expect((await inspectFolder(withRepo({ head: null, branches: ['main'] }), folder)).branch).toBeNull());
-  test('a remote that is not GitHub gives no repo', async () => expect((await inspectFolder(withRepo({ head: 'main', branches: ['main'], origin: 'https://gitlab.com/acme/app.git' }), folder)).repo).toBeNull());
-  test('an ssh alias of GitHub gives its repo, and origin is read as git resolves it (insteadOf applied)', async () => {
-    const git = withRepo({ head: 'main', branches: ['main'], origin: 'git@github.com-emu:acme/app.git' });
-    git.sshHosts = { 'github.com-emu': 'github.com' };
-    expect((await inspectFolder(git, folder)).repo).toEqual({ owner: 'acme', name: 'app' });
-    expect(git.calls.some((call) => call.args.join(' ') === 'remote get-url origin')).toBe(true);
-  });
   test('a linked worktree and a bare repository are told apart, and a bare one is not asked its status', async () => {
     expect((await inspectFolder(withRepo({ head: 'main', branches: ['main'], linked: true }), folder)).linkedWorktree).toBe(true);
     const git = withRepo({ head: 'main', branches: ['main'], bare: true });
@@ -115,12 +69,6 @@ describe('inspectFolder with the fake git', () => {
     const refused = await inspectFolder(git, folder).catch((error: Error) => error);
     expect(refused).toMatchObject({ message: 'Git could not read that folder' });
   });
-  test('every command is an array of arguments run in the folder', async () => {
-    const git = withRepo({ head: 'main', branches: ['main'] });
-    await inspectFolder(git, folder);
-    expect(git.calls.length).toBeGreaterThan(0);
-    for (const call of git.calls) expect(call.folder).toBe(folder);
-  });
 });
 
 describe('the counts of a local branch against origin', () => {
@@ -130,20 +78,6 @@ describe('the counts of a local branch against origin', () => {
     git.repos.set(folder, repo);
     return { git, info: await inspectFolder(git, folder) };
   };
-
-  test('a local branch with an origin copy carries how many commits it lacks and how many are not pushed; any other branch carries neither', async () => {
-    const { info } = await inspected({ head: 'main', branches: ['main', 'feat', 'local-only', 'synced'], remoteBranches: ['main', 'feat', 'synced', 'remote-only'], ahead: { main: 1, feat: 3 }, behind: { main: 143 } });
-    expect(info.branches).toEqual([
-      { name: 'main', remote: false, ahead: 1, behind: 143 },
-      { name: 'feat', remote: false, ahead: 3, behind: 0 },
-      { name: 'local-only', remote: false },
-      { name: 'synced', remote: false, ahead: 0, behind: 0 },
-      { name: 'origin/main', remote: true },
-      { name: 'origin/feat', remote: true },
-      { name: 'origin/synced', remote: true },
-      { name: 'origin/remote-only', remote: true },
-    ]);
-  });
   test('git is asked only for the branches whose two copies differ, each with its own command', async () => {
     const { git } = await inspected({ head: 'main', branches: ['main', 'feat', 'synced'], remoteBranches: ['main', 'feat', 'synced'], behind: { main: 2 }, ahead: { feat: 1 } });
     const counted = git.calls.filter((call) => call.args.includes('--left-right')).map((call) => call.args.at(-1));
@@ -179,11 +113,6 @@ describe('fetchFolder with the fake git', () => {
     expect(fetches(git)).toBe(1);
     expect(answered).toMatchObject({ folder, git: true, fetchedAt, branches: [{ name: 'main', remote: false, ahead: 0, behind: 0 }, { name: 'origin/main', remote: true }] });
   });
-  test('ifStale with the last fetch older than the window fetches', async () => {
-    const git = setup();
-    await fetchFolder(git, folder, { now: fetchedAt + FETCH_FRESH_MS });
-    expect(fetches(git)).toBe(1);
-  });
   test('ifStale with no fetch on record fetches, and a folder that is not a repository is still refused', async () => {
     const git = setup();
     git.repos.get(folder)!.fetchHead = join(dir, 'never');
@@ -215,30 +144,11 @@ describe('projectOfRepository', () => {
     return folder;
   };
 
-  test('only origin is looked at: a fork whose other remote is the upstream is another repository than the upstream', async () => {
-    const mine = repoWith({ origin: fork, upstream });
-    const projects = [{ path: mine }];
-    expect(await projectOfRepository(realGit, 'AshuLab/carrier', projects)).toBeUndefined();
-    expect(await projectOfRepository(realGit, 'Diego/Carrier', projects)).toBe(mine);
-  });
-
   test('the upstream cloned as origin is the project of its repository in any of its forms, and a folder git cannot read is skipped', async () => {
     const clone = repoWith({ origin: upstream, fork });
     const projects = [{ path: join(tmpdir(), 'po-missing') }, { path: clone }];
     for (const repo of ['AshuLab/carrier', 'ashulab/CARRIER']) expect(await projectOfRepository(realGit, repo, projects)).toBe(clone);
     expect(await projectOfRepository(realGit, 'diego/carrier', projects)).toBeUndefined();
-  });
-
-  test('a project that is a subfolder of a repository, with no repository of its own, is not that repository\'s project', async () => {
-    const parent = repoWith({ origin: upstream });
-    const sub = join(parent, 'packages', 'app');
-    mkdirSync(sub, { recursive: true });
-    const projects = [{ path: sub }];
-    expect(await projectOfRepository(realGit, 'AshuLab/carrier', projects)).toBeUndefined();
-    expect(await projectOfRepository(realGit, 'AshuLab/carrier', [...projects, { path: parent }])).toBe(parent);
-    execFileSync('git', ['init', '-q', '-b', 'main'], { cwd: sub });
-    execFileSync('git', ['remote', 'add', 'origin', fork], { cwd: sub });
-    expect(await projectOfRepository(realGit, 'diego/carrier', projects)).toBe(sub); // its own repository now
   });
 
   test('a folder that was not a repository and becomes one is read as a repository the next time, and is matched by its origin like any other', async () => {

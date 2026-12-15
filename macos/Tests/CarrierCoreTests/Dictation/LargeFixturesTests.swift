@@ -11,23 +11,6 @@ private func utc() -> Calendar {
 /// Noon of 15 November 2026, UTC.
 private let noon = Date(timeIntervalSince1970: 1_794_744_000)
 
-@Test func theGeneratorsMakeWhatTheirNamesSay() {
-    let entries = longDictationEntries(count: 5000, perDay: 100, newest: noon)
-    #expect(entries.count == 5000 && Set(entries.map(\.id)).count == 5000)
-    #expect(entries == entries.sorted { $0.started > $1.started })
-    #expect(dictationDays(entries, calendar: utc()).count == 50)
-    #expect(entries.contains { $0.outcome == .copied } && entries.contains { $0.destination == DictationEntry.carrier })
-
-    let reply = largeFilesReply(paths: 2000)
-    #expect(reply.sections.map(\.files.count) == [500, 500, 500, 500])
-    #expect(Set(reply.sections.flatMap(\.files).map(\.path)).count == 2000)
-
-    let diff = longFileDiff(rows: 1000)
-    #expect(diff.rows.count == 1000 && diff.truncated && diff.rows.filter { $0.sign == "@" }.count == 20)
-    #expect(longFileDiff(rows: 100).truncated == false)
-    #expect(longChatEvents(rounds: 715).count == 5005)
-}
-
 /// With CARRIER_PERF_FIXTURES=<folder>: `<folder>/fixtures`, a copy of the golden files whose `files` reply has 2000 paths and whose diff has
 /// 1000 rows (for `--fixture <folder>/fixtures`), and `<folder>/home/app/state/dictations.jsonl` with 10,000 dictations (for
 /// CARRIER_HOME=<folder>/home). Run it to measure by hand: `swift test --filter writesTheLargeFixtures`.

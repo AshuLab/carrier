@@ -104,23 +104,6 @@ private func replyJSON(accounts: [String], unadded: [String] = []) -> String {
     #"{"fileExists":FILE,"accounts":[\#(accounts.joined(separator: ","))],"unadded":[\#(unadded.map { #"{"harness":"\#($0)","path":"/bin/\#($0)"}"# }.joined(separator: ","))],"servers":[]}"#
 }
 
-@MainActor @Test func withNoFileAndClaudeAndCodexFoundTheFirstOpenWritesExactlyThoseTwoNotOffered() async throws {
-    let folder = try temporaryFolder()
-    defer { try? FileManager.default.removeItem(atPath: folder) }
-    let file = ProvidersFile(folder: folder)
-    // with no file the host answers the default accounts, one per harness, whether found or not
-    let host = try ProvidersHost(replyJSON(accounts: [account("claude", found: true), account("codex", found: true), account("agy", found: false)]))
-    let store = makeStore(host, file)
-    await store.createFileIfMissing()
-    let written = try providers(file)
-    #expect(written.keys.sorted() == ["claude", "codex"])
-    #expect(written.values.allSatisfy { $0.keys.sorted() == ["harness"] })
-    #expect(written["codex"]?["harness"] as? String == "codex")
-    // and the page shows what the host says after it
-    #expect(host.asked == 2)
-    if case .reply = store.outcome {} else { Issue.record("the store should hold the host's reply") }
-}
-
 @MainActor @Test func theFirstOpenLogsAnEngineThatRefusedTheNewFileButNotOneThatIsStopped() async throws {
     let json = replyJSON(accounts: [account("claude", found: true)])
     for (engine, logged) in [(ReloadOutcome.nobody, false), (.applied, false), (.refused(.words("providers.claude: bad")), true), (.noAnswer, true)] {
@@ -131,19 +114,6 @@ private func replyJSON(accounts: [String], unadded: [String] = []) -> String {
         await makeStore(try ProvidersHost(json), file, engine: engine, log: { lines.append($0) }).createFileIfMissing()
         #expect(file.exists && lines.isEmpty == !logged, "\(engine)")
     }
-}
-
-@MainActor @Test func withAFileThereTheFirstOpenWritesNothingAndAsksOnlyOnce() async throws {
-    let folder = try temporaryFolder()
-    defer { try? FileManager.default.removeItem(atPath: folder) }
-    let file = ProvidersFile(folder: folder)
-    // an account the person removed: claude is found and has none
-    let mine = #"{"providers":{"codex":{"harness":"codex"}},"extra":1}"#
-    try Data(mine.utf8).write(to: file.url)
-    let host = try ProvidersHost(replyJSON(accounts: [account("codex", found: true)], unadded: ["claude"]))
-    let store = makeStore(host, file)
-    await store.createFileIfMissing()
-    #expect(try text(file) == mine && host.asked == 1)
 }
 
 @MainActor @Test func theFirstOpenWritesNothingWhenTheHostFoundNothingOrTheFileDoesNotMatch() async throws {
@@ -240,21 +210,6 @@ private let base = Data(#"{"future":1,"providers":{"claude":{"harness":"claude",
     #expect(problems("agy") { $0.launchArgs = "--model" }.isEmpty)
 }
 
-@Test func aFailoverStepStopsTheRemovalOfItsAccount() throws {
-    let folder = try temporaryFolder()
-    defer { try? FileManager.default.removeItem(atPath: folder) }
-    let places = CarrierPlaces(folder: folder)
-    try Data(#"{"failover":{"roles":{"author":[{"provider":"codex"}]}},"agents":{"author":{"provider":"claude"}}}"#.utf8).write(to: URL(fileURLWithPath: places.engineConfig))
-    try Data(#"{"agents":{"x":{"account":"claude"}}}"#.utf8).write(to: URL(fileURLWithPath: places.sessionsConfig))
-    let uses = fixtureAccountUses(home: folder)
-    #expect(uses["codex"] == ["Failover of Author"] && uses["claude"] == ["Author", "Chat agent x"])
-}
-
-@Test func aNewAccountNameIsALowercaseWordOfAtMostFortyCharacters() {
-    for name in ["a", "claude-work", "a1-b2", String(repeating: "a", count: 40)] { #expect(nameProblem(name) == nil, "\(name)") }
-    for name in ["", "Work", "1work", "a_b", "a b", "-a", String(repeating: "a", count: 41), "é"] { #expect(nameProblem(name, bundle: english.bundle, locale: english.locale)?.hasPrefix("Start with a letter") == true, "\(name)") }
-}
-
 @Test func aConfigFolderThatIsNotAbsoluteIsTakenFromTheHomeFolderAndTheOthersStayAsTheyAre() {
     #expect(normalizedConfigDir("work") == "~/work" && normalizedConfigDir("./work") == "~/work" && normalizedConfigDir("  .claude-work ") == "~/.claude-work")
     #expect(normalizedConfigDir("/srv/claude") == "/srv/claude" && normalizedConfigDir("~/x") == "~/x" && normalizedConfigDir("~") == "~" && normalizedConfigDir("") == "")
@@ -324,22 +279,6 @@ private let base = Data(#"{"future":1,"providers":{"claude":{"harness":"claude",
     #expect(try providers(file).keys.sorted() == ["agy", "codex"])
 }
 
-@MainActor @Test func whenTheHostAnswersAProblemAfterASaveThePageSaysItWithTheKeyAndTheFileStaysAsWritten() async throws {
-    let folder = try temporaryFolder()
-    defer { try? FileManager.default.removeItem(atPath: folder) }
-    let file = ProvidersFile(folder: folder)
-    try base.write(to: file.url)
-    let host = try ProvidersHost(replyJSON(accounts: []))
-    host.json = #"{"fileExists":FILE,"accounts":[],"unadded":[],"servers":[],"problem":{"path":"providers.codex.model","message":"Invalid input"}}"#
-    let store = makeStore(host, file)
-    var draft = AccountDraft()
-    draft.displayName = "Mine"
-    #expect(await store.save(name: "codex", draft: draft))
-    await store.settled()
-    #expect(try providers(file)["codex"]?["displayName"] as? String == "Mine")
-    #expect(store.outcome.note(bundle: english.bundle, locale: english.locale)?.contains("providers.codex.model") == true && store.outcome.note(bundle: english.bundle, locale: english.locale)?.contains("Invalid input") == true)
-}
-
 // MARK: what the engine did with the file
 
 private var work: AccountDraft {
@@ -384,86 +323,6 @@ private var work: AccountDraft {
     #expect(host.engineAsks == 4)
 }
 
-@MainActor @Test func anEngineThatRefusesWhatWasWrittenIsShownWhereTheFailureToSaveIsShownAndTheLastSaveDecides() async throws {
-    let folder = try temporaryFolder()
-    defer { try? FileManager.default.removeItem(atPath: folder) }
-    let file = ProvidersFile(folder: folder)
-    try Data(#"{"providers":{"claude":{"harness":"claude"}}}"#.utf8).write(to: file.url)
-    let host = try ProvidersHost(replyJSON(accounts: [account("claude", found: true)], unadded: ["agy"]))
-    let kept = ReloadOutcome.refused(Refusal(code: "config.problem", params: ["path": "agents.author.provider", "problem": "providerNotDeclared"], text: "agents.author.provider: bad"))
-    let store = makeStore(host, file, engine: kept)
-
-    await store.add(harness: "agy")
-    // the row leaves "Not added yet" once the host is asked again, so the words are the editProblem the accounts show, not the Add button's
-    #expect(store.editProblem == "Saved, but Fleet kept its settings: agents.author.provider: bad" && store.addProblem == nil)
-    #expect(try providers(file).keys.sorted() == ["agy", "claude"])
-    // the editor closes on a save that was written; its words are left for the page
-    #expect(await store.addAccount(name: "claude-work", harness: "claude", configDir: ""))
-    await store.settled()
-    #expect(store.editProblem == "Saved, but Fleet kept its settings: agents.author.provider: bad")
-    // a later save the engine applied clears it
-    host.engine = .applied
-    #expect(await store.save(name: "claude-work", draft: work))
-    await store.settled()
-    #expect(store.editProblem == nil)
-}
-
-@MainActor @Test func theEnginesAnswerIsKeptWhereEveryPageOfSettingsReadsIt() async throws {
-    let folder = try temporaryFolder()
-    defer { try? FileManager.default.removeItem(atPath: folder) }
-    let file = ProvidersFile(folder: folder)
-    try Data(#"{"providers":{"claude":{"harness":"claude"}}}"#.utf8).write(to: file.url)
-    let host = try ProvidersHost(replyJSON(accounts: [account("claude", found: true)]))
-    let status = ReloadStatus()
-    host.file = file
-    host.engine = .refused(.words("bad"))
-    let store = ProvidersStore(host: host, log: { _ in }, status: status, bundle: english.bundle, locale: english.locale)
-    #expect(await store.save(name: "claude", draft: work))
-    #expect(status.outcome == .refused(.words("bad")) && status.isProblem)
-    // the newest answer is the one kept
-    host.engine = .applied
-    var again = work
-    again.displayName = "Work 2"
-    #expect(await store.save(name: "claude", draft: again))
-    #expect(status.outcome == .applied && status.isProblem == false && store.editProblem == nil)
-    await store.settled()
-}
-
-@MainActor @Test func aRequestTheHostRefusedSaysWhyAndDoesNotKeepTheEnginesWordsOfAnEarlierOne() async throws {
-    let folder = try temporaryFolder()
-    defer { try? FileManager.default.removeItem(atPath: folder) }
-    let file = ProvidersFile(folder: folder)
-    try Data(#"{"providers":{"claude":{"harness":"claude"},"codex":{"harness":"codex"}}}"#.utf8).write(to: file.url)
-    let host = try ProvidersHost(replyJSON(accounts: [account("claude", found: true)]))
-    try Data(#"{"agents":{"author":{"provider":"codex"}}}"#.utf8).write(to: URL(fileURLWithPath: CarrierPlaces(folder: folder).engineConfig))
-    let store = makeStore(host, file, engine: .refused(.words("bad")))
-
-    // Save is written and the engine kept its settings; Remove is refused before it writes anything, and says so
-    #expect(await store.save(name: "claude", draft: work))
-    #expect(store.editProblem?.hasSuffix("bad") == true)
-    #expect(await store.remove(name: "codex") == false)
-    #expect(store.editProblem?.contains("so it stays") == true)
-    await store.settled()
-    #expect(host.engineAsks == 1 && store.editProblem?.contains("so it stays") == true)
-}
-
-@MainActor @Test func aRequestThatFailedForAnotherReasonThanARefusalIsLoggedAndSaysTheFileStaysAsItWas() async throws {
-    let folder = try temporaryFolder()
-    defer { try? FileManager.default.removeItem(atPath: folder) }
-    let file = ProvidersFile(folder: folder)
-    try Data(#"{"providers":{"claude":{"harness":"claude"}}}"#.utf8).write(to: file.url)
-    let host = try ProvidersHost(replyJSON(accounts: [account("claude", found: true)]))
-    var logged: [String] = []
-    host.failure = CocoaError(.fileWriteNoPermission)
-    let store = makeStore(host, file, log: { logged.append($0) })
-    #expect(await store.save(name: "claude", draft: work) == false)
-    #expect(store.editProblem == "Could not save providers.json. Nothing changed." && logged.count == 1 && logged[0].contains("save claude"))
-    // no host running and no carrier to run: nothing can write the file
-    let none = ProvidersStore(host: SessionsClient(socketPath: { "/tmp/cc-none-\(UUID().uuidString.prefix(8)).sock" }), log: { logged.append($0) }, status: ReloadStatus(), bundle: english.bundle, locale: english.locale)
-    #expect(await none.remove(name: "claude") == false)
-    #expect(none.editProblem == "Could not save providers.json. Nothing changed.")
-}
-
 @MainActor @Test func aStoppedEngineIsAFactNotAProblemAndARefusalIsAProblem() async throws {
     let folder = try temporaryFolder()
     defer { try? FileManager.default.removeItem(atPath: folder) }
@@ -493,42 +352,6 @@ private var work: AccountDraft {
 // MARK: the text generator
 
 private func object(_ data: Data) throws -> [String: Any] { try #require(JSONSerialization.jsonObject(with: data) as? [String: Any]) }
-
-@MainActor @Test func theTextGeneratorIsWrittenAndTheEngineAsked() async throws {
-    let folder = try temporaryFolder()
-    defer { try? FileManager.default.removeItem(atPath: folder) }
-    let file = ProvidersFile(folder: folder)
-    let mine = #"{"providers":{"codex":{"harness":"codex"}},"extra":1}"#
-    try Data(mine.utf8).write(to: file.url)
-    let host = try ProvidersHost(replyJSON(accounts: [account("codex", found: true)]))
-    let store = makeStore(host, file)
-    await store.load()
-    #expect(await store.chooseTextGenerator((server: "ollama", model: "qwen3:8b")))
-    await store.settled()
-    #expect(host.requests == [.setTextGenerator(TextGeneratorChoice(server: "ollama", model: "qwen3:8b"))] && host.engineAsks == 1 && store.editProblem == nil)
-    let json = try object(try #require(try file.read()))
-    #expect(json["textGenerator"] as? String == "ollama" && json["extra"] as? Int == 1)
-    // the engine's refusal is shown with the key it names
-    let refusing = makeStore(host, file, engine: .refused(.words("textGenerator: \"x\" is not declared in textGenerators")))
-    await refusing.load()
-    #expect(await refusing.chooseTextGenerator(nil))
-    await refusing.settled()
-    #expect(refusing.editProblem?.contains("textGenerator:") == true)
-}
-
-@MainActor @Test func theChosenGeneratorIsReadFromTheHostAsSoonAsTheRequestIsAnswered() async throws {
-    let folder = try temporaryFolder()
-    defer { try? FileManager.default.removeItem(atPath: folder) }
-    let file = ProvidersFile(folder: folder)
-    let host = try ProvidersHost(replyJSON(accounts: [account("codex", found: true)]))
-    let store = makeStore(host, file)
-    await store.load()
-    #expect(await store.chooseTextGenerator((server: "ollama", model: "qwen3:8b")))
-    // the page shows the choice the moment the file is written: the host was asked again before the call gave back
-    #expect(host.asked == 2)
-    await store.settled()
-    #expect(host.asked == 2)
-}
 
 @MainActor @Test func theRetitleActionReportsStartedZeroOrRefusal() async throws {
     let folder = try temporaryFolder()

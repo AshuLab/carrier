@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, truncateSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, truncateSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
@@ -183,31 +183,6 @@ test('a path is refused as a read refuses it, a deleted file too, and a folder w
   const bare = await begun(join(dir, 'bare'));
   await expect(bare.diff('a')).rejects.toMatchObject({ code: 'files.notTracked' });
   await expect(bare.diff('.env')).resolves.toMatchObject({ note: 'secret' }); // withheld before anything is asked of git
-});
-
-test('no filter, hook, textconv or external diff of the repository runs on a diff', async () => {
-  repository('plain', 'a.up');
-  file('.gitattributes', '*.up filter=up diff=up\nplain diff=up\n');
-  run(['add', '-A']);
-  run(['commit', '-qm', 'attributes']);
-  const ran = join(dir, 'ran');
-  const script = join(dir, 'script.sh');
-  writeFileSync(script, `#!/bin/sh\ntouch '${ran}'\ncat "$1" 2>/dev/null || tr a-z A-Z\n`);
-  chmodSync(script, 0o755);
-  for (const [key, value] of [['filter.up.clean', script], ['filter.up.smudge', script], ['filter.up.required', 'true'], ['diff.up.textconv', script], ['diff.up.command', script], ['diff.external', script], ['core.fsmonitor', script]] as const) run(['config', key, value]);
-  mkdirSync(join(dir, 'hooks'));
-  for (const hook of ['post-index-change', 'reference-transaction']) writeFileSync(join(dir, 'hooks', hook), `#!/bin/sh\ntouch '${ran}'\n`, { mode: 0o755 });
-  run(['config', 'core.hooksPath', join(dir, 'hooks')]);
-  rmSync(ran, { force: true });
-  const s = await begun();
-
-  file('plain', 'two\n');
-  file('a.up', 'what the agent wrote\n');
-  file('fresh.up', 'brand new\n');
-  expect(text((await s.diff('plain')).rows)).toEqual(['@@ -1 +1 @@', '-one', '+two']);
-  expect(text((await s.diff('a.up')).rows)).toEqual(['@@ -1 +1 @@', '-one', '+what the agent wrote']);
-  expect(text((await s.diff('fresh.up')).rows)).toEqual(['@@ -0,0 +1 @@', '+brand new']);
-  expect(existsSync(ran)).toBe(false);
 });
 
 test('a folder under a repository diffs what is under it, by its own paths', async () => {

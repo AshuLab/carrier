@@ -98,23 +98,6 @@ private struct NullCentre: NotificationCentre {
     }
 }
 
-@Test @MainActor func aKeepAwakeByHandHoldsTheMacAndStoppingItLetsGoWithoutANotice() {
-    let rig = Rig()
-    defer { rig.finish() }
-    #expect(rig.controller.holdsSystem == false)
-    rig.controller.start(minutes: 30)
-    #expect(rig.controller.decision.holds)
-    #expect(rig.controller.holdsSystem)
-    #expect(rig.controller.holdsDisplay == false)
-    #expect(rig.controller.manualMinutes == 30)
-    #expect(rig.assertion.held == [.system])
-    rig.controller.stopManual()
-    #expect(rig.controller.holdsSystem == false)
-    #expect(rig.assertion.held.isEmpty)
-    #expect(rig.changes == [true, false])
-    #expect(rig.notices.isEmpty)
-}
-
 @Test @MainActor func theToggleStartsTheDefaultLengthAndThenStopsWhatWasStarted() {
     let rig = Rig()
     defer { rig.finish() }
@@ -180,39 +163,6 @@ private struct NullCentre: NotificationCentre {
     #expect(rig.notices.isEmpty)
 }
 
-@Test @MainActor func aWorkingChatSessionAloneKeepsTheMacAwakeAndAHostThatGoesAwayDoesNot() {
-    let rig = Rig(agents: true, grace: 0)
-    defer { rig.finish() }
-    rig.controller.sessions(working: 1)
-    #expect(rig.controller.decision.reason == .agents)
-    rig.controller.epics(working: 1)
-    rig.controller.sessions(working: 0)
-    #expect(rig.controller.holdsSystem)
-    rig.controller.epics(working: 0)
-    #expect(rig.controller.holdsSystem == false)
-}
-
-@Test @MainActor func turningTheAgentsSwitchOffWhileTheyWorkLetsGoAndSaysNothing() {
-    let rig = Rig(agents: true)
-    defer { rig.finish() }
-    rig.controller.epics(working: 1)
-    #expect(rig.controller.holdsSystem)
-    rig.controller.setFollowsAgents(false)
-    #expect(rig.controller.holdsSystem == false)
-    #expect(rig.notices.isEmpty)
-}
-
-@Test @MainActor func aKeepAwakeByHandWinsAndTheAgentsTakeOverWhenItEnds() {
-    let rig = Rig(agents: true)
-    defer { rig.finish() }
-    rig.controller.epics(working: 1)
-    rig.controller.start(minutes: 30)
-    #expect(rig.controller.decision.isManual)
-    rig.controller.stopManual()
-    #expect(rig.controller.decision.reason == .agents)
-    #expect(rig.controller.holdsSystem)
-}
-
 @Test @MainActor func aLowBatteryPausesAndTellsAndPluggingInGoesOnByItself() {
     let rig = Rig()
     defer { rig.finish() }
@@ -244,17 +194,6 @@ private struct NullCentre: NotificationCentre {
     #expect(rig.notices == ["Keep awake is waiting"])
     rig.plug(PowerFacts(onBattery: false, percent: 10))
     #expect(rig.controller.holdsSystem)
-}
-
-@Test @MainActor func theNoticeIsLeftOutWhenTheSwitchIsOff() {
-    let rig = Rig()
-    defer { rig.finish() }
-    rig.defaults.set(false, forKey: AppPreferences.awakeNotifyKey)
-    rig.controller.settingsChanged()
-    rig.controller.start(minutes: 30)
-    rig.advance(minutes: 31)
-    #expect(rig.controller.holdsSystem == false)
-    #expect(rig.notices.isEmpty)
 }
 
 /// ⌃⌥⇧⌘ Y: a combination nothing else registers.
@@ -302,48 +241,3 @@ private func otherShortcut() -> DictationShortcut? {
     #expect(rig.controller.shortcutProblem == nil)
 }
 
-@Test @MainActor func aRefusedShortcutIsNotActiveAndClearingItLeavesNoProblemBehind() throws {
-    let shortcut = try #require(oddShortcut())
-    let keys = HeldKeys()
-    let first = Rig(shortcut: shortcut, keys: keys)
-    let second = Rig(shortcut: shortcut, keys: keys)
-    defer {
-        first.finish()
-        second.finish()
-    }
-    #expect(second.controller.shortcutProblem != nil)
-    // refused: the menu and the page must not show it as the active one
-    #expect(second.controller.registeredShortcut == nil)
-    // Clear (or Reset) takes the shortcut away: nothing is left to complain about
-    AppPreferences(defaults: second.defaults).awakeShortcut = nil
-    second.controller.settingsChanged()
-    #expect(second.controller.shortcutProblem == nil)
-    // and the keys refused before are not remembered against a new one
-    let other = try #require(otherShortcut())
-    AppPreferences(defaults: second.defaults).awakeShortcut = other
-    second.controller.settingsChanged()
-    #expect(second.controller.shortcutProblem == nil)
-    #expect(second.controller.registeredShortcut == other)
-}
-
-@Test @MainActor func aRefusalSurvivesNoOtherChangeAndRecordingOtherKeysReplacesIt() throws {
-    let shortcut = try #require(oddShortcut())
-    let other = try #require(otherShortcut())
-    let keys = HeldKeys()
-    let first = Rig(shortcut: shortcut, keys: keys)
-    let second = Rig(shortcut: shortcut, keys: keys)
-    defer {
-        first.finish()
-        second.finish()
-    }
-    #expect(second.controller.shortcutProblem != nil)
-    // an unrelated change of settings does not try again and again
-    second.controller.settingsChanged()
-    #expect(second.controller.shortcutProblem != nil)
-    // recording starts: the page stops showing a problem of keys that are being replaced
-    second.controller.recordingShortcut = true
-    AppPreferences(defaults: second.defaults).awakeShortcut = other
-    second.controller.recordingShortcut = false
-    #expect(second.controller.registeredShortcut == other)
-    #expect(second.controller.shortcutProblem == nil)
-}

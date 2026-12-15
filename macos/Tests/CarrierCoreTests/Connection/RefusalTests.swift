@@ -32,17 +32,6 @@ let appRefusals: [Refusal] = [
     .projectNameBadCharacters, .carrierOlder, .appOlder, .carrierNotFound, .configNotRun, .serverUnauthorized, .serverRefusedOrigin, .serverHasNoService, .serverServiceDown,
 ]
 
-@Test func theAppsOwnRefusalsEachHaveACodeOfTheirOwnThatMatchesThePattern() throws {
-    let codes = appRefusals.compactMap(\.code)
-    #expect(codes.count == appRefusals.count && Set(codes).count == appRefusals.count)
-    for code in codes {
-        #expect(isTextCode(code) && code.hasPrefix("app."), "\(code)")
-    }
-    // none is left out of the list: every `app.` code written in the sources is one of these
-    let written = try literals(in: "").values.reduce(into: Set<String>()) { $0.formUnion($1.filter { $0.hasPrefix("app.") }) }
-    #expect(written == Set(codes))
-}
-
 @Test func everyCodeTheAppDecidesByOrTheFixtureHostAnswersIsInTheGoldenList() throws {
     let golden = try goldenCodes()
     // the codes of Node written in the sources of the app: the ones it decides by and the ones the fixture host answers

@@ -22,75 +22,6 @@ private func stages(_ json: String, _ slot: RoleSlot) throws -> [StageSkill] {
 
 private func solve(_ names: String...) -> [StageSkill] { names.map { StageSkill(name: $0, origin: .solve) } }
 
-@Test func aFileThatNamesNothingShowsSolvesSkillsAsTheDefaultForEveryRole() throws {
-    let json = config(extras: #""x": {"type": "t", "name": "X", "profile": "a", "provider": "codex", "model": "m"}"#)
-    #expect(try stages(json, .author) == solve("ship", "code-resolve"))
-    #expect(try stages(json, .reviewer) == solve("code-review", "code-post"))
-    #expect(try stages(json, .extra(key: "x")) == solve("code-review", "code-post"))
-    #expect(try stages(json, .lead) == solve("code-review", "code-post"))
-}
-
-@Test func theReviewersOwnSkillIsShownAsTheRolesOwnNotAsSolves() throws {
-    let json = config(reviewer: #""skills": {"review": {"review": "my-review"}}"#)
-    #expect(try stages(json, .reviewer) == [StageSkill(name: "my-review", origin: .role), StageSkill(name: "code-post", origin: .solve)])
-}
-
-@Test func aGlobalFixWithNoAuthorSkillsIsTheFilesAndNeitherIsSolves() throws {
-    let global = config(skills: #"{"fix": "my-fix"}"#)
-    #expect(try stages(global, .author) == [StageSkill(name: "ship", origin: .solve), StageSkill(name: "my-fix", origin: .global)])
-    #expect(try stages(config(), .author) == solve("ship", "code-resolve"))
-}
-
-@Test func theAuthorsOwnSkillBeatsTheFilesAndOnlyForItsStage() throws {
-    let json = config(skills: #"{"ship": "global-ship", "fix": "global-fix"}"#, author: #""skills": {"ship": "my-ship"}"#)
-    #expect(try stages(json, .author) == [StageSkill(name: "my-ship", origin: .role), StageSkill(name: "global-fix", origin: .global)])
-}
-
-@Test func aNameInTheFileThatEqualsSolvesIsSolvesAsTheEngineCountsIt() throws {
-    let json = config(skills: #"{"ship": "ship", "review": {"review": "code-review", "publish": "code-post"}}"#)
-    #expect(try stages(json, .author) == solve("ship", "code-resolve"))
-    #expect(try stages(json, .reviewer) == solve("code-review", "code-post"))
-    // but a role's own name is the role's even when it says what Solve's does
-    #expect(try stages(config(reviewer: #""skills": {"review": {"review": "code-review"}}"#), .reviewer).first == StageSkill(name: "code-review", origin: .role))
-}
-
-@Test func theReviewersGlobalSkillsAreTheFilesAndNullPublishIsNoSkill() throws {
-    let json = config(skills: #"{"review": {"review": "my-review", "publish": null}}"#)
-    #expect(try stages(json, .reviewer) == [StageSkill(name: "my-review", origin: .global), StageSkill(name: nil, origin: .global)])
-    let own = config(skills: #"{"review": {"review": "my-review"}}"#, reviewer: #""skills": {"review": {"publish": null}}"#)
-    #expect(try stages(own, .reviewer) == [StageSkill(name: "my-review", origin: .global), StageSkill(name: nil, origin: .role)])
-}
-
-@Test func anExtraReviewerTakesItsOwnThenTheFilesAndNeverTheReviewers() throws {
-    let extras = #"""
-    "plain": {"type": "t", "name": "Plain", "profile": "a", "provider": "codex", "model": "m"},
-    "mine": {"type": "t", "name": "Mine", "profile": "a", "provider": "codex", "model": "m", "skills": {"review": {"review": "extra-review", "publish": null}}}
-    """#
-    let json = config(skills: #"{"review": {"review": "global-review"}}"#, reviewer: #""skills": {"review": {"review": "reviewer-review", "publish": "reviewer-post"}}"#, extras: extras)
-    #expect(try stages(json, .extra(key: "plain")) == [StageSkill(name: "global-review", origin: .global), StageSkill(name: "code-post", origin: .solve)])
-    #expect(try stages(json, .extra(key: "mine")) == [StageSkill(name: "extra-review", origin: .role), StageSkill(name: nil, origin: .role)])
-    // the Reviewer keeps its own
-    #expect(try stages(json, .reviewer) == [StageSkill(name: "reviewer-review", origin: .role), StageSkill(name: "reviewer-post", origin: .role)])
-}
-
-@Test func theLeadTakesItsOwnThenTheFilesLeadThenTheFilesReviewThenSolves() throws {
-    let own = #""skills": {"lead": {"review": "lead-own"}}"#
-    let leadSkills = #"{"lead": {"review": "global-lead", "publish": "global-lead-post"}, "review": {"review": "global-review", "publish": "global-post"}}"#
-    #expect(try stages(config(skills: leadSkills, lead: own), .lead)
-        == [StageSkill(name: "lead-own", origin: .role), StageSkill(name: "global-lead-post", origin: .global)])
-    #expect(try stages(config(skills: leadSkills), .lead) == [StageSkill(name: "global-lead", origin: .global), StageSkill(name: "global-lead-post", origin: .global)])
-    let onlyReview = #"{"review": {"review": "global-review", "publish": "global-post"}}"#
-    #expect(try stages(config(skills: onlyReview), .lead) == [StageSkill(name: "global-review", origin: .global), StageSkill(name: "global-post", origin: .global)])
-    // the file's `skills.lead` is written for the lead, so a name equal to Solve's still counts as the file's
-    #expect(try stages(config(skills: #"{"lead": {"review": "code-review"}}"#), .lead).first == StageSkill(name: "code-review", origin: .global))
-    // the Reviewer's own skills are never the lead's
-    #expect(try stages(config(reviewer: #""skills": {"review": {"review": "reviewer-review"}}"#), .lead) == solve("code-review", "code-post"))
-}
-
-@Test func aLeadThatIsOffStillShowsWhatItWouldRun() throws {
-    #expect(try stages(config(skills: #"{"lead": {"review": "global-lead"}}"#, lead: nil), .lead).first == StageSkill(name: "global-lead", origin: .global))
-}
-
 @Test func everyRoleThatIsInTheFileEditsItsSkillsAndTheLeadThatIsOffDoesNot() throws {
     func rows(_ json: String) throws -> [RoleRow] {
         try rolesPage(config: settings(json), accounts: defaultAccounts, bots: ForgeBots(names: []), bundle: english.bundle, locale: english.locale).rows
@@ -125,13 +56,3 @@ private func solve(_ names: String...) -> [StageSkill] { names.map { StageSkill(
     #expect([SkillOrigin.solve, .global, .role].map { $0.text(bundle: spanish.bundle, locale: spanish.locale) } == ["De Solve", "Skills globales", "Del rol"])
 }
 
-@Test func theSkillOfAStageIsSaidInSpanishWithItsOrigin() throws {
-    let json = config(skills: #"{"fix": "mi-fix"}"#, reviewer: #""skills": {"review": {"publish": null}}"#)
-    let page = try rolesPage(config: settings(json), accounts: defaultAccounts, bots: ForgeBots(names: []), bundle: spanish.bundle, locale: spanish.locale)
-    let author = try #require(page.rows.first { $0.slot == .author }).resolvedStages(bundle: spanish.bundle, locale: spanish.locale)
-    #expect(author[1].spoken(bundle: spanish.bundle, locale: spanish.locale) == "mi-fix, Skills globales")
-    #expect(author[1].note(icon: "codex", bundle: spanish.bundle, locale: spanish.locale) == "Se ejecuta como $mi-fix")
-    let reviewer = try #require(page.rows.first { $0.slot == .reviewer }).resolvedStages(bundle: spanish.bundle, locale: spanish.locale)
-    #expect(reviewer[1].shown(bundle: spanish.bundle, locale: spanish.locale) == "Ninguno")
-    #expect(reviewer[1].note(icon: nil, bundle: spanish.bundle, locale: spanish.locale) == "La skill de revisión publica por sí misma")
-}

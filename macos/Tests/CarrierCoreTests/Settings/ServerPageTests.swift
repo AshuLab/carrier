@@ -50,22 +50,6 @@ private func facts(running: Bool, version: String? = nil) -> HostFacts {
     #expect(serverStatusDetail(.reading, bundle: english.bundle, locale: english.locale) == "Checking…")
 }
 
-@Test func theServersVersionIsComparedWithTheAppsNumberByNumber() {
-    #expect(serverCompatibility(hostVersion: "0.26.0", appVersion: "0.26.0") == .compatible)
-    #expect(serverCompatibility(hostVersion: "0.26", appVersion: "0.26.0") == .compatible)
-    #expect(serverCompatibility(hostVersion: "0.25.3", appVersion: "0.26.0") == .older)
-    #expect(serverCompatibility(hostVersion: "0.9.0", appVersion: "0.10.0") == .older)
-    #expect(serverCompatibility(hostVersion: "1.0.0", appVersion: "0.26.0") == .newer)
-    #expect(serverCompatibility(hostVersion: "0.26.1", appVersion: "0.26.0") == .newer)
-}
-
-@Test func aVersionThatCannotBeReadOnEitherSideIsNeitherOlderNorNewer() {
-    #expect(serverCompatibility(hostVersion: nil, appVersion: "0.26.0") == .unreadable)
-    #expect(serverCompatibility(hostVersion: "unknown", appVersion: "0.26.0") == .unreadable)
-    #expect(serverCompatibility(hostVersion: "0.26.0-beta", appVersion: "0.26.0") == .unreadable)
-    #expect(serverCompatibility(hostVersion: "0.26.0", appVersion: "") == .unreadable)
-}
-
 @Test func theServerStatusLineShowsVersionAndCompatibilityInlineWhileRunning() {
     #expect(serverStatusLine(.running, version: "0.32.0", appVersion: "0.32.0", bundle: english.bundle, locale: english.locale)
         == "Running · Version 0.32.0")

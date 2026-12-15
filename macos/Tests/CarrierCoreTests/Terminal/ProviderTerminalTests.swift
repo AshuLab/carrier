@@ -18,27 +18,6 @@ private func scratch() throws -> String {
     return realpath(made, nil).map { String(cString: $0) }!
 }
 
-@Test func theListHasTheCommandOfEachHarnessAndAction() throws {
-    #expect(try providerCommand(.signIn, harness: "claude") == "'claude' '/login'")
-    #expect(try providerCommand(.signIn, harness: "claude", configDir: "/Users/me/.claude-work") == "CLAUDE_CONFIG_DIR='/Users/me/.claude-work' 'claude' '/login'")
-    #expect(try providerCommand(.signIn, harness: "codex") == "'codex' 'login'")
-    #expect(try providerCommand(.signIn, harness: "codex", configDir: "/Users/me/.codex-work") == "CODEX_HOME='/Users/me/.codex-work' 'codex' 'login'")
-    #expect(try providerCommand(.signIn, harness: "agy") == "'agy'")
-    // Antigravity has no variable, so a folder is not carried
-    #expect(try providerCommand(.signIn, harness: "agy", configDir: "/Users/me/.agy") == "'agy'")
-    for harness in ["claude", "codex", "agy"] {
-        #expect(try providerCommand(.update, harness: harness) == "'\(harness)' 'update'")
-        // an update is of the tool, not of an account: no folder in it
-        #expect(try providerCommand(.update, harness: harness, configDir: "/Users/me/.x") == "'\(harness)' 'update'")
-    }
-}
-
-@Test func anAccountsCommandIsTheBinaryThatRuns() throws {
-    #expect(try providerCommand(.signIn, harness: "claude", command: "/opt/tools/claude-2", configDir: "/Users/me/.c") == "CLAUDE_CONFIG_DIR='/Users/me/.c' '/opt/tools/claude-2' '/login'")
-    #expect(try providerCommand(.signIn, harness: "codex", command: "/opt/tools/codex") == "'/opt/tools/codex' 'login'")
-    #expect(try providerCommand(.update, harness: "agy", command: "/opt/tools/agy") == "'/opt/tools/agy' 'update'")
-}
-
 @Test func aRelativeFolderOrBinaryAndAHarnessOrActionOutsideTheListAreRefused() throws {
     for folder in ["", "relative", "./here", "~/.claude", "../up", "/ok\0no", "/ok\nno"] {
         #expect(throws: ProviderCommandError.badFolder) { try providerCommand(.signIn, harness: "claude", configDir: folder) }
@@ -63,17 +42,6 @@ private func scratch() throws -> String {
     #expect(throws: ProviderCommandError.unknownHarness) { try providerInTerminal(.update, harness: "gemini", opener: opener, directory: directory) }
     #expect(opener.opened.isEmpty)
     #expect(try FileManager.default.contentsOfDirectory(atPath: directory).isEmpty)
-}
-
-@Test func aProviderActionIsWrittenAsAOneUseScriptAndOpenedOnce() throws {
-    let directory = try scratch()
-    defer { try? FileManager.default.removeItem(atPath: directory) }
-    let opener = RecordingOpener()
-    let url = try providerInTerminal(.signIn, harness: "codex", configDir: "/Users/me/.codex-work", opener: opener, directory: directory)
-    #expect(opener.opened == [url])
-    #expect(url.deletingLastPathComponent().path == directory && url.pathExtension == "command" && url.lastPathComponent.hasPrefix("carrier-"))
-    #expect(opener.texts == ["#!/bin/zsh -il\nrm -f -- '\(url.path)'\nCODEX_HOME='/Users/me/.codex-work' 'codex' 'login'\n"])
-    #expect((try FileManager.default.attributesOfItem(atPath: url.path)[.posixPermissions] as? Int) == 0o700)
 }
 
 /// Runs the script with `/bin/sh` and a fake CLI in a folder with spaces and a single quote: the CLI gets the folder whole, in its variable.

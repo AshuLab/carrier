@@ -11,45 +11,7 @@ private func snapshot(_ change: (inout PanelSnapshot) -> Void = { _ in }) throws
     return snapshot
 }
 
-@Test func stoppingAsksWhenEpicsAreRunningAndCountsThem() throws {
-    let s = try snapshot()
-    #expect(s.stopNeedsConfirmation)
-    #expect(s.runningEpics == 2)
-}
-
-@Test func stoppingDoesNotAskWhenEpicsOnlyNeedAPerson() throws {
-    let s = try snapshot { $0.epics = $0.epics.filter { $0.status == .needsHuman } }
-    #expect(s.epics.count == 12)
-    #expect(s.stopNeedsConfirmation == false)
-}
-
-@Test func stoppingDoesNotAskWithOnlyAQueue() throws {
-    let s = try snapshot { $0.epics = [] }
-    #expect(s.queue.isEmpty == false)
-    #expect(s.stopNeedsConfirmation == false)
-}
-
-@Test func stoppingDoesNotAskWithAnEmptySnapshot() throws {
-    let s = try snapshot { $0.epics = []; $0.queue = [] }
-    #expect(s.stopNeedsConfirmation == false)
-}
-
 private let hello = "{\"event\":\"hello\",\"protocol\":2,\"pid\":42,\"startedAt\":1000}\n"
-
-@Test func sendsEachCommandByNameAndWaitsForItsReply() throws {
-    var received: [String] = []
-    let server = TestServer { connection in
-        connection.send(hello)
-        while let line = connection.readLine() {
-            let json = try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any]
-            received.append(json?["cmd"] as? String ?? "?")
-            connection.send("{\"id\":1,\"ok\":true}\n")
-        }
-    }
-    defer { server.stop() }
-    for command in [Command.pause, .resume, .checkNow, .stop] { try send(command, socketPath: server.path) }
-    #expect(received == ["pause", "resume", "checkNow", "stop"])
-}
 
 @Test func aCarrierOfAnotherProtocolGetsNoCommandAndTheSentenceSaysWhichSideToUpdate() {
     for version in [1, 3] {

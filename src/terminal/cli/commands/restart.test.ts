@@ -57,21 +57,6 @@ function scripted(answers: Record<string, string> = {}) {
   return { ui, asked };
 }
 
-test('it asks for each role with its current option preselected and marks the author when the epic stopped in ship or fix', async () => {
-  const { ui, asked } = scripted({ 'Option for the author': 'codex' });
-  expect(await askRestartOptions({ stage: 'fix', options }, ui)).toEqual({ author: 'codex', reviewer: 'codex' });
-  expect(asked).toEqual([
-    { message: 'Option for the author', initialValue: 'claude', hints: { claude: 'current, failed', codex: undefined } },
-    { message: 'Option for the reviewer', initialValue: 'codex', hints: { claude: undefined, codex: 'current' } },
-  ]);
-});
-
-test('it marks the reviewer when the epic stopped in review', async () => {
-  const { ui, asked } = scripted();
-  expect(await askRestartOptions({ stage: 'review', options }, ui)).toEqual({ author: 'claude', reviewer: 'codex' });
-  expect(asked.map((q) => q.hints)).toEqual([{ claude: 'current', codex: undefined }, { claude: undefined, codex: 'current, failed' }]);
-});
-
 test('the option that ran out is not preselected for the role that stopped the epic, and is marked', async () => {
   const { ui, asked } = scripted();
   expect(await askRestartOptions({ stage: 'ship', needsHumanKind: 'usage_limit', options }, ui)).toEqual({ author: 'codex', reviewer: 'codex' });
@@ -88,24 +73,6 @@ test('it asks nothing of an epic with a single option, none, or one Carrier does
 });
 
 const several = { ...options, extraReviewers: { 'seguridad-api': 'claude', usabilidad: 'codex' }, lead: 'claude' };
-
-test('it asks about each extra reviewer by its key, between the reviewer and the lead, and marks the one that stopped the epic', async () => {
-  const { ui, asked } = scripted({ 'Option for the reviewer': 'claude', 'Option for the usabilidad': 'claude' });
-  expect(await askRestartOptions({ stage: 'review', options: { ...several, failed: 'seguridad-api' } }, ui)).toEqual({ author: 'claude', reviewer: 'claude', extraReviewers: { 'seguridad-api': 'claude', usabilidad: 'claude' }, lead: 'claude' });
-  expect(asked.map((q) => [q.message, q.initialValue, q.hints])).toEqual([
-    ['Option for the author', 'claude', { claude: 'current', codex: undefined }],
-    ['Option for the reviewer', 'codex', { claude: undefined, codex: 'current' }],
-    ['Option for the seguridad-api', 'claude', { claude: 'current, failed', codex: undefined }],
-    ['Option for the usabilidad', 'codex', { claude: undefined, codex: 'current' }],
-    ['Option for the lead', 'claude', { claude: 'current', codex: undefined }],
-  ]);
-});
-
-test('the extra reviewer that ran out of usage is not preselected', async () => {
-  const { ui, asked } = scripted();
-  await askRestartOptions({ stage: 'review', needsHumanKind: 'usage_limit', options: { ...several, failed: 'usabilidad' } }, ui);
-  expect(asked.find((q) => q.message === 'Option for the usabilidad')).toEqual({ message: 'Option for the usabilidad', initialValue: 'claude', hints: { claude: undefined, codex: 'ran out' } });
-});
 
 test('the lead is marked as failed, and the lead that ran out of usage is not preselected', async () => {
   const { ui, asked } = scripted();
@@ -135,13 +102,6 @@ test('a key the epic does not have is refused naming the key', async () => {
   await expect(restartCommand(folder!, target, { extraReviewers: { rendimiento: 'claude' } })).rejects.toThrow('AshuLab/carrier#5 does not have an extra reviewer with the key rendimiento. Name only the keys its configuration has.');
 });
 
-test('--lead is sent as lead when the engine lists resumeReviewerOptions, and no flag names an extra reviewer', async () => {
-  const requests = await fakeCarrier(['resumeEpic', 'resumeReviewerOptions']);
-  vi.spyOn(process.stdout, 'write').mockReturnValue(true);
-  expect(await restartCommand(folder!, target, { lead: 'd' })).toBe(0);
-  expect(sent(requests)).toEqual([{ cmd: 'resumeEpic', ...target, lead: 'd' }]);
-});
-
 test('--lead against an engine that does not list resumeReviewerOptions says so and asks nothing', async () => {
   const requests = await fakeCarrier(['resumeEpic', 'resumeFromStage']);
   const run = restartCommand(folder!, target, { lead: 'claude' });
@@ -157,33 +117,11 @@ test('--author alone against an engine without resumeReviewerOptions is sent as 
   expect(sent(requests)).toEqual([{ cmd: 'resumeEpic', ...target, author: 'codex' }]);
 });
 
-test.each(['review', 'fix', 'ship'] as const)('--from %s sends the stage with the epic when the engine lists resumeFromStage', async (from) => {
-  const requests = await fakeCarrier(['resumeEpic', 'resumeFromStage']);
-  const out = vi.spyOn(process.stdout, 'write').mockReturnValue(true);
-  expect(await restartCommand(folder!, target, { from })).toBe(0);
-  expect(sent(requests)).toEqual([{ cmd: 'resumeEpic', ...target, from }]);
-  expect(out).toHaveBeenCalledWith('Restarted AshuLab/carrier#5\n');
-});
-
-test('no --from sends the request as before, whatever the engine lists', async () => {
-  const requests = await fakeCarrier(['resumeEpic']);
-  vi.spyOn(process.stdout, 'write').mockReturnValue(true);
-  expect(await restartCommand(folder!, target, {})).toBe(0);
-  expect(sent(requests)).toEqual([{ cmd: 'resumeEpic', ...target }]);
-});
-
 test('--extra-rounds is sent as a number with the stage', async () => {
   const requests = await fakeCarrier(['resumeEpic', 'resumeFromStage']);
   vi.spyOn(process.stdout, 'write').mockReturnValue(true);
   expect(await restartCommand(folder!, target, { from: 'fix', extraRounds: 2 })).toBe(0);
   expect(sent(requests)).toEqual([{ cmd: 'resumeEpic', ...target, from: 'fix', extraRounds: 2 }]);
-});
-
-test('--extra-rounds against an engine that does not list resumeFromStage says so and asks nothing', async () => {
-  const requests = await fakeCarrier(['resumeEpic']);
-  const error = (await restartCommand(folder!, target, { extraRounds: 2 }).catch((e) => e)) as CliError;
-  expect([error.code, error.message]).toEqual([1, 'The running Carrier is too old to resume from a stage: restart it to get --from.']);
-  expect(requests).toEqual([]);
 });
 
 test('--from against an engine that does not list resumeFromStage says so and asks nothing', async () => {

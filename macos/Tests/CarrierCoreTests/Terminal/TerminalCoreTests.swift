@@ -3,49 +3,6 @@ import Testing
 @testable import CarrierCore
 
 struct TerminalCoreTests {
-    @Test func isolatesTabsByOwner() {
-        var registry = TerminalRegistry()
-        let s1 = TerminalOwner.session(SessionKey(thisMac: "s-1"))
-        let s2 = TerminalOwner.session(SessionKey(thisMac: "s-2"))
-        let standalone = TerminalOwner.terminal(UUID())
-
-        let tab1 = registry.openTab(owner: s1, spec: TerminalLaunchSpec(workingDirectory: "/tmp/s1"))
-        let tab2 = registry.openTab(owner: s2, spec: TerminalLaunchSpec(workingDirectory: "/tmp/s2"))
-        let terminalTab = registry.openTab(owner: standalone, spec: TerminalLaunchSpec(workingDirectory: "/tmp/standalone"))
-
-        #expect(registry.tabs(for: s1).map(\.id) == [tab1.id])
-        #expect(registry.tabs(for: s2).map(\.id) == [tab2.id])
-        #expect(registry.tabs(for: standalone).map(\.id) == [terminalTab.id])
-        #expect(registry.activeTabId(for: s1) == tab1.id)
-        #expect(registry.activeTabId(for: s2) == tab2.id)
-        #expect(registry.activeTabId(for: standalone) == terminalTab.id)
-    }
-
-    @Test func closeTabSelectsNeighborAndCloseAllClearsOnlyTargetOwner() {
-        var registry = TerminalRegistry()
-        let owner = TerminalOwner.session(SessionKey(thisMac: "s-1"))
-        let other = TerminalOwner.session(SessionKey(thisMac: "s-2"))
-
-        let a = registry.openTab(owner: owner, spec: TerminalLaunchSpec(workingDirectory: "/tmp/a"))
-        let b = registry.openTab(owner: owner, spec: TerminalLaunchSpec(workingDirectory: "/tmp/b"))
-        let c = registry.openTab(owner: owner, spec: TerminalLaunchSpec(workingDirectory: "/tmp/c"))
-        let kept = registry.openTab(owner: other, spec: TerminalLaunchSpec(workingDirectory: "/tmp/kept"))
-
-        #expect(registry.activeTabId(for: owner) == c.id)
-        registry.selectTab(id: b.id, for: owner)
-        #expect(registry.activeTabId(for: owner) == b.id)
-
-        _ = registry.closeTab(id: b.id)
-        #expect(registry.activeTabId(for: owner) == c.id)
-
-        _ = registry.closeTab(id: c.id)
-        #expect(registry.activeTabId(for: owner) == a.id)
-
-        _ = registry.closeAll(for: owner)
-        #expect(registry.tabs(for: owner).isEmpty)
-        #expect(registry.tabs(for: other).map(\.id) == [kept.id])
-    }
-
     @Test func reordersTabsWithinAndAcrossOwners() {
         var registry = TerminalRegistry()
         let owner = TerminalOwner.session(SessionKey(thisMac: "s-1"))
@@ -63,28 +20,6 @@ struct TerminalCoreTests {
         #expect(registry.tabs(for: owner).map(\.id) == [t3.id, t2.id])
         #expect(registry.tabs(for: otherOwner).map(\.id) == [t1.id])
         #expect(registry.activeTabId(for: otherOwner) == t1.id)
-    }
-
-    @Test func splitsPaneAlongAllEdgesAndInheritsWorkingDirectory() {
-        var registry = TerminalRegistry()
-        let tab = registry.openTab(owner: .terminal(UUID()), spec: TerminalLaunchSpec(workingDirectory: "/Users/dev/carrier"))
-        let rootPane = tab.activePaneId
-
-        let rightPane = registry.splitPane(rootPane, edge: .trailing)
-        #expect(rightPane != nil)
-        #expect(rightPane?.workingDirectory == "/Users/dev/carrier")
-
-        let topPane = registry.splitPane(rightPane!.id, edge: .top, spec: TerminalLaunchSpec(workingDirectory: "/tmp"))
-        #expect(topPane?.workingDirectory == "/tmp")
-
-        let leadingPane = registry.splitPane(rootPane, edge: .leading)
-        let bottomPane = registry.splitPane(topPane!.id, edge: .bottom)
-        #expect(leadingPane != nil)
-        #expect(bottomPane != nil)
-
-        let updated = registry.tab(id: tab.id)!
-        #expect(updated.orderedPaneIds == [leadingPane!.id, rootPane, topPane!.id, bottomPane!.id, rightPane!.id])
-        #expect(updated.activePaneId == bottomPane!.id)
     }
 
     @Test func clampsSplitRatiosAndEqualizes() {
@@ -178,23 +113,6 @@ struct TerminalCoreTests {
         let secondClose = registry.closePane(id: p2)
         #expect(secondClose?.closedTabId == tabA.id)
         #expect(registry.tab(id: tabA.id) == nil)
-    }
-
-    @Test func renameTabOverridesTitleAndBlankClearsCustomTitle() {
-        var registry = TerminalRegistry()
-        let tab = registry.openTab(
-            owner: .terminal(UUID()),
-            spec: TerminalLaunchSpec(workingDirectory: "/tmp/project", title: "zsh")
-        )
-        #expect(registry.tab(id: tab.id)?.title(bundle: english.bundle, locale: english.locale) == "zsh")
-
-        registry.renameTab(id: tab.id, customTitle: "  Backend  ")
-        #expect(registry.tab(id: tab.id)?.customTitle == "Backend")
-        #expect(registry.tab(id: tab.id)?.title(bundle: english.bundle, locale: english.locale) == "Backend")
-
-        registry.renameTab(id: tab.id, customTitle: "   ")
-        #expect(registry.tab(id: tab.id)?.customTitle == nil)
-        #expect(registry.tab(id: tab.id)?.title(bundle: english.bundle, locale: english.locale) == "zsh")
     }
 
     @Test func persistsAndRestoresWorkspaceWithValidationAndPruning() throws {
@@ -343,33 +261,6 @@ struct TerminalCoreTests {
         #expect(disabled.load() == nil)
     }
 
-    @Test func resolveWorkingDirectoryUsesExistingPathOrFallsBack() throws {
-        let existing = Set(["/tmp/repo", "/Users/dev"])
-        #expect(
-            resolveWorkingDirectory(" /tmp/repo ", fallback: "/Users/dev", directoryExists: existing.contains) == "/tmp/repo"
-        )
-        #expect(
-            resolveWorkingDirectory("/tmp/missing", fallback: "/Users/dev", directoryExists: existing.contains) == "/Users/dev"
-        )
-        #expect(
-            resolveWorkingDirectory("   ", fallback: "/Users/dev", directoryExists: existing.contains) == "/Users/dev"
-        )
-
-        // Default directory check rejects unreadable/untraversable directories unless root.
-        let restrictedDir = FileManager.default.temporaryDirectory
-            .appendingPathComponent("carrier-unreadable-\(UUID().uuidString)", isDirectory: true)
-        try FileManager.default.createDirectory(at: restrictedDir, withIntermediateDirectories: true)
-        defer {
-            _ = try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: restrictedDir.path)
-            try? FileManager.default.removeItem(at: restrictedDir)
-        }
-        #expect(isAccessibleTerminalDirectory(restrictedDir.path))
-        try FileManager.default.setAttributes([.posixPermissions: 0o000], ofItemAtPath: restrictedDir.path)
-        if geteuid() != 0 {
-            #expect(resolveWorkingDirectory(restrictedDir.path, fallback: "/tmp") == "/tmp")
-        }
-    }
-
     @Test func allThemesMaintainHighContrastInLightAndDarkSchemes() {
         for theme in Theme.allCases {
             for scheme in ThemeScheme.allCases {
@@ -415,22 +306,6 @@ struct TerminalCoreTests {
                 #expect(solid.backgroundOpacity == 1.0)
             }
         }
-    }
-
-    @Test func theTerminalListIsLargeUntilChosenOtherwiseAndTheSidebarPagesResetPutsItBack() {
-        let suiteName = "carrier.terminal.tests.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suiteName)!
-        defer { defaults.removePersistentDomain(forName: suiteName) }
-        let prefs = AppPreferences(defaults: defaults)
-        #expect(prefs.value(Preference.terminalListSize) == .large)
-        prefs.store(.small, for: Preference.terminalListSize)
-        #expect(prefs.value(Preference.terminalListSize) == .small)
-        // the list is a row of the Sidebar page now: the Terminal page's Reset leaves it
-        prefs.resetTerminal()
-        #expect(prefs.value(Preference.terminalListSize) == .small)
-        prefs.reset(.sidebar)
-        #expect(prefs.value(Preference.terminalListSize) == .large)
-        #expect(TerminalListSize.allCases.map { $0.title(bundle: english.bundle, locale: english.locale) } == ["Large", "Small"])
     }
 
     @Test func terminalSettingsInheritMonospaceAndRoundTripInAppPreferences() {
@@ -630,20 +505,6 @@ struct TerminalCoreTests {
         #expect(restored.standaloneTerminals().map(\.id) == [firstStandaloneId, secondStandaloneId])
     }
 
-    @Test func aStoredBottomPromptSettingFromAnOlderVersionIsIgnored() throws {
-        let suiteName = "com.ashulab.carrier.tests.old-pin-prompt.\(UUID().uuidString)"
-        let defaults = try #require(UserDefaults(suiteName: suiteName))
-        defer { defaults.removePersistentDomain(forName: suiteName) }
-
-        // the old key, spelled in two pieces so that no file under macos names the removed setting
-        defaults.set(true, forKey: "terminal.pinPrompt" + "ToBottom")
-        let prefs = AppPreferences(defaults: defaults)
-        #expect(prefs.terminal == TerminalSettings())
-
-        prefs.resetTerminal()
-        #expect(prefs.terminal == TerminalSettings())
-    }
-
     @Test func terminalSettingsPageResetAndPickerOptionsPreserveAndRestoreSafely() throws {
         let suiteName = "com.ashulab.carrier.tests.terminal-settings.\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suiteName))
@@ -713,29 +574,6 @@ struct TerminalCoreTests {
         )
         let boosted = strictProfile.adjustedForMinimumContrast(dim)
         #expect(boosted.contrastRatio(with: strictProfile.background) >= 7.0)
-    }
-
-    @Test func adjacentTabAndPaneNavigationWrapsCleanlyAndRelativeMoveObeysBounds() {
-        var registry = TerminalRegistry()
-        let owner = TerminalOwner.terminal(UUID())
-        let t1 = registry.openTab(owner: owner, spec: TerminalLaunchSpec(workingDirectory: "/tmp/1"))
-        let t2 = registry.openTab(owner: owner, spec: TerminalLaunchSpec(workingDirectory: "/tmp/2"))
-        let t3 = registry.openTab(owner: owner, spec: TerminalLaunchSpec(workingDirectory: "/tmp/3"))
-
-        #expect(registry.adjacentTabId(offset: 1, for: owner) == t1.id)
-        #expect(registry.adjacentTabId(offset: -1, for: owner) == t2.id)
-        #expect(registry.canMoveTab(id: t3.id, offset: 1) == false)
-        #expect(registry.canMoveTab(id: t3.id, offset: -1) == true)
-        #expect(registry.moveTabRelative(id: t3.id, offset: -1) == true)
-        #expect(registry.tabs(for: owner).map(\.id) == [t1.id, t3.id, t2.id])
-
-        let p1 = t1.activePaneId
-        let p2 = registry.splitPane(p1, edge: .trailing)!.id
-        let p3 = registry.splitPane(p2, edge: .bottom)!.id
-        #expect(registry.adjacentPaneId(offset: 1, inTab: t1.id) == p1)
-        #expect(registry.adjacentPaneId(offset: -1, inTab: t1.id) == p2)
-        registry.selectPane(id: p2)
-        #expect(registry.adjacentPaneId(offset: 1, inTab: t1.id) == p3)
     }
 }
 

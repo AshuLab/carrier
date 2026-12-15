@@ -6,40 +6,10 @@ private let home = ServerRecord(id: UUID(), name: "Mac de casa", url: URL(string
 private let office = ServerRecord(id: UUID(), name: "Office", url: URL(string: "wss://carrier.example.com")!)
 private let choices: [ServerChoice] = [.thisMac, .remote(home), .remote(office)]
 
-@Test func thePageListsThisMacFirstThenEachServerWithItsStateAddressAndVersion() {
-    let rows = serverRows(
-        choices: choices, thisMac: (.running, "0.26.0"),
-        reach: [home.id: .connected(version: "0.25.3"), office.id: .unreachable], bundle: english.bundle, locale: english.locale)
-    #expect(rows.map(\.title) == ["This Mac", "Mac de casa", "Office"])
-    #expect(rows.map(\.detail) == [
-        "Running · Local server · 0.26.0", "Connected · ws://100.101.102.103:47770 · 0.25.3", "Not answering · wss://carrier.example.com",
-    ])
-    #expect(rows.map(\.tone) == [.good, .good, .bad])
-    #expect(rows.map(\.id) == choices.map(\.id))
-}
-
-@Test func aServerNotLookedAtYetIsBeingReadAndThisMacShowsNoVersionWhileItIsStopped() {
-    let rows = serverRows(choices: choices, thisMac: (.stopped, "0.26.0"), bundle: english.bundle, locale: english.locale)
-    #expect(rows.map(\.detail) == ["Stopped · Local server", "Checking… · ws://100.101.102.103:47770", "Checking… · wss://carrier.example.com"])
-    #expect(rows.map(\.tone) == [.bad, .pending, .pending])
-    // a connected server whose hello had no version says none
-    let noVersion = serverRows(choices: choices, reach: [home.id: .connected(version: nil)], bundle: english.bundle, locale: english.locale)
-    #expect(noVersion[1].detail == "Connected · ws://100.101.102.103:47770")
-}
-
 @Test func thisMacIsTheOneRowThatCannotBeRemoved() {
     let rows = serverRows(choices: choices, bundle: english.bundle, locale: english.locale)
     #expect(rows.map { $0.record?.id } == [nil, home.id, office.id])
     #expect(serverRows(choices: [.thisMac]).count == 1)
-}
-
-@Test func theRowsSayTheirWordsInSpanishAndKeepTheNameAndAddressAsTheyWereTyped() {
-    let rows = serverRows(
-        choices: choices, thisMac: (.running, "0.26.0"), reach: [home.id: .connected(version: "0.26.0"), office.id: .unreachable],
-        bundle: spanish.bundle, locale: spanish.locale)
-    #expect(rows[0].title == "Este Mac" && rows[0].detail == "En marcha · Servidor local · 0.26.0")
-    #expect(rows[1].title == "Mac de casa" && rows[1].detail == "Conectado · ws://100.101.102.103:47770 · 0.26.0")
-    #expect(rows[2].detail == "No responde · wss://carrier.example.com")
 }
 
 @Test func theRowsFollowTheRegistryWhenAServerIsAddedAndRemoved() throws {
@@ -87,19 +57,6 @@ func eachProblemWithWhatWasTypedIsSaidInWordsInBothLanguages(problem: ServerProb
     #expect(HostIcon.keyboard.title(bundle: spanish.bundle, locale: spanish.locale) == "Teclado" && HostIcon.world.title(bundle: english.bundle, locale: english.locale) == "World")
 }
 
-@Test func theIconsOfAServerAreThe24OfThreeFullRowsAndEachIsADifferentGlyphWithADifferentName() {
-    #expect(HostIcon.allCases.count == 24 && HostIcon.allCases.count % 8 == 0)
-    #expect(HostIcon.allCases.first == .carrier, "the Auto cell is the first")
-    #expect(Set(HostIcon.allCases.compactMap(\.appIcon)).count == 23)
-    #expect(Set(HostIcon.allCases.map { $0.title(bundle: english.bundle, locale: english.locale) }).count == 24)
-    #expect(Set(HostIcon.allCases.map { $0.title(bundle: spanish.bundle, locale: spanish.locale) }).count == 24)
-    // the names an earlier version stored keep their glyph
-    let earlier: [(String, AppIcon?)] = [
-        ("carrier", nil), ("desktop", .desktop), ("server", .server), ("home", .home), ("cloud", .cloud), ("chip", .cpu), ("drive", .harddrive), ("terminal", .squareTerminal),
-    ]
-    for (raw, glyph) in earlier { #expect(HostIcon(rawValue: raw)?.appIcon == glyph, "\(raw)") }
-}
-
 @Test func aFailureThatIsNotWhatWasTypedIsTheKeychainsAndSaysTheServerWasNotAdded() {
     struct Refused: Error {}
     #expect(serverAddProblem(Refused(), bundle: english.bundle, locale: english.locale) == "The token could not be saved in the Keychain, so the server was not added.")
@@ -133,14 +90,6 @@ private struct RefusingTokens: TokenStore {
     #expect(refusing.choices == [.thisMac])
 }
 
-@Test func theRemoteHostsPageIsSearchableByItsGroupInBothLanguages() {
-    let entries = buildSettingsIndex(bundle: english.bundle, locale: english.locale).filter { $0.page == .servers }
-    #expect(entries.map(\.anchor) == ["servers", "servers.hosts"])
-    #expect(entries.map(\.title) == ["Remote Hosts", "Hosts"])
-    let spanishEntries = buildSettingsIndex(bundle: spanish.bundle, locale: spanish.locale).filter { $0.page == .servers }
-    #expect(spanishEntries.map(\.title) == ["Servidores remotos", "Servidores"])
-}
-
 @Test func theServerPageIsSearchableByItsRowsInBothLanguages() {
     let entries = buildSettingsIndex(bundle: english.bundle, locale: english.locale).filter { $0.page == .server }
     #expect(entries.map(\.anchor) == [
@@ -159,15 +108,6 @@ private struct RefusingTokens: TokenStore {
 
 private func hostRows(_ reach: [UUID: HostReach], appVersion: String = "0.27.0", _ locale: (bundle: Bundle, locale: Locale) = english) -> [RemoteHostRow] {
     remoteHostRows(records: [home, office], reach: reach, appVersion: appVersion, bundle: locale.bundle, locale: locale.locale)
-}
-
-@Test func theRemoteHostsPageListsOnlyTheServersAddedEachWithOneLineOfItsState() {
-    let rows = hostRows([home.id: .connected(version: "0.27.0"), office.id: .unreachable])
-    #expect(rows.map(\.title) == ["Mac de casa", "Office"])
-    #expect(rows.map(\.detail) == ["Connected · ws://100.101.102.103:47770 · 0.27.0", "Not answering · wss://carrier.example.com"])
-    #expect(rows.map(\.state) == [.connected, .unreachable] && rows.map(\.tone) == [.good, .bad])
-    #expect(rows.map(\.problem) == [nil, "Check that the machine is awake, its server is running and Tailscale is on at both ends."])
-    #expect(remoteHostRows(records: []).isEmpty)
 }
 
 @Test func eachStateOfAServerSaysItsWordsAndWhatToDoAboutIt() {

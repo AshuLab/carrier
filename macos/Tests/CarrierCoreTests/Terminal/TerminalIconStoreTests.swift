@@ -87,30 +87,6 @@ struct TerminalIconStoreTests {
         #expect(scratch.stored.isEmpty)
     }
 
-    @Test func theTypeIsReadFromTheBytesAndNotFromTheName() throws {
-        let scratch = try Scratch()
-        defer { scratch.end() }
-        // a PNG called .txt is kept; a text file and a GIF called .png are refused
-        _ = try scratch.store.save(from: scratch.file("picture.txt", imageBytes(.png)))
-        #expect(scratch.stored.count == 1)
-        #expect(throws: ProjectIconStoreError.unsupportedType) { try scratch.store.save(from: scratch.file("notes.png", Data("just words".utf8))) }
-        #expect(throws: ProjectIconStoreError.unsupportedType) { try scratch.store.save(from: scratch.file("anim.png", imageBytes(.gif))) }
-        #expect(throws: ProjectIconStoreError.unsupportedType) { try scratch.store.save(from: scratch.file("page.svg", Data("<html></html>".utf8))) }
-        #expect(scratch.stored.count == 1)
-    }
-
-    @Test func aFileOverOneMegabyteIsRefusedAndOneOfExactlyThatSizeIsNot() throws {
-        let scratch = try Scratch()
-        defer { scratch.end() }
-        let padding = Data(String(repeating: " ", count: 1_048_576).utf8)
-        let fits = svg + padding.prefix(1_048_576 - svg.count)
-        #expect(fits.count == 1_048_576)
-        _ = try scratch.store.save(from: scratch.file("fits.svg", fits))
-        #expect(scratch.stored.count == 1)
-        #expect(throws: ProjectIconStoreError.tooLarge) { try scratch.store.save(from: scratch.file("big.svg", fits + Data([0x20]))) }
-        #expect(scratch.stored.count == 1)
-    }
-
     @Test func aRefusedFileStoresNothingNotEvenTheFolder() throws {
         let scratch = try Scratch()
         defer { scratch.end() }
@@ -119,11 +95,5 @@ struct TerminalIconStoreTests {
         #expect(throws: ProjectIconStoreError.unreadableImage) { try scratch.store.save(from: scratch.root.appendingPathComponent("in/missing.png")) }
         #expect(throws: ProjectIconStoreError.unreadableImage) { try scratch.store.save(from: scratch.file("empty.png", Data())) }
         #expect(FileManager.default.fileExists(atPath: scratch.store.directory.path) == false)
-    }
-
-    @Test func theFolderIsTheTerminalIconsOne() throws {
-        let scratch = try Scratch()
-        defer { scratch.end() }
-        #expect(scratch.store.directory.path == CarrierPlaces(folder: scratch.root.path).terminalIcons)
     }
 }

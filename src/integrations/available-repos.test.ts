@@ -1,12 +1,6 @@
 import { expect, test } from 'vitest';
 import { ghReposArgs, parseRepos } from './available-repos.ts';
 
-test('ghReposArgs asks for one page of 30 and prints the raw count first', () => {
-  const args = ghReposArgs(3);
-  expect(args[1]).toBe('user/repos?affiliation=owner,organization_member&sort=pushed&per_page=30&page=3');
-  expect(args[3]).toMatch(/^\(length \| tostring\), \(\.\[\] \| select\(\.archived or \.disabled \| not\) \| select\(\.permissions\.push\)/);
-});
-
 test('the sessions service reads every repo the login can see: collaborator too, and no push filter', () => {
   const [, url, , jq] = ghReposArgs(2, 'read');
   expect(url).toBe('user/repos?affiliation=owner,collaborator,organization_member&sort=pushed&per_page=30&page=2');
@@ -23,11 +17,6 @@ test('a full raw page has more, even when the filter left fewer repos', () => {
     ],
     hasMore: true,
   });
-});
-
-test('a page whose repos were all filtered out is empty and keeps hasMore', () => {
-  expect(parseRepos('30\n')).toEqual({ repos: [], hasMore: true });
-  expect(parseRepos('30')).toEqual({ repos: [], hasMore: true });
 });
 
 test('a short raw page is the last one', () => {

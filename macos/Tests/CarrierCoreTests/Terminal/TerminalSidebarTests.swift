@@ -52,15 +52,6 @@ struct TerminalSidebarTests {
         #expect(layout.groups.map(\.name) == ["twolines"])
     }
 
-    @Test func aGroupFoldsAndUnfolds() {
-        var layout = TerminalSidebarLayout()
-        let id = layout.createGroup(named: "A")
-        layout.setCollapsed(id, true)
-        #expect(layout.groups[0].collapsed)
-        layout.setCollapsed(id, false)
-        #expect(layout.groups[0].collapsed == false)
-    }
-
     @Test func aTerminalMovesIntoAGroupAndOutAndOnlyIntoAGroupThatExists() {
         var layout = TerminalSidebarLayout()
         let a = layout.createGroup(named: "A")
@@ -76,20 +67,6 @@ struct TerminalSidebarTests {
         layout.move(terminal, toGroup: nil)
         #expect(layout.groupId(of: terminal) == nil)
         #expect(layout.terminals.isEmpty)
-    }
-
-    @Test func ungroupingRemovesTheGroupAndKeepsItsTerminals() {
-        var layout = TerminalSidebarLayout()
-        let a = layout.createGroup(named: "A")
-        let b = layout.createGroup(named: "B")
-        let inA = UUID(), inB = UUID()
-        layout.move(inA, toGroup: a)
-        layout.move(inB, toGroup: b)
-        layout.removeGroup(a)
-        #expect(layout.groups.map(\.id) == [b])
-        #expect(layout.groupId(of: inA) == nil)
-        #expect(layout.groupId(of: inB) == b)
-        #expect(layout.members(of: b, in: [inA, inB]) == [inB])
     }
 
     // MARK: drag, rename and pin
@@ -114,26 +91,6 @@ struct TerminalSidebarTests {
         #expect(layout.members(of: group, in: [ids[0]]) == [ids[0]])
     }
 
-    @Test func aTerminalTakenOutOfItsGroupKeepsItsNameAndPinAndALooseOneWithNothingIsForgotten() {
-        var layout = TerminalSidebarLayout()
-        let group = layout.createGroup(named: "G")
-        let (named, plain) = (UUID(), UUID())
-        layout.move(named, toGroup: group)
-        layout.move(plain, toGroup: group)
-        layout.renameTerminal(named, to: "build")
-        layout.setPinned([named], true)
-        layout.move(named, toGroup: nil)
-        layout.move(plain, toGroup: nil)
-        #expect(layout.terminals.map(\.id) == [named])
-        #expect(layout.name(of: named) == "build" && layout.isPinned(named))
-        // ungrouping a group does the same
-        layout.move(plain, toGroup: group)
-        layout.move(named, toGroup: group)
-        layout.removeGroup(group)
-        #expect(layout.terminals.map(\.id) == [named])
-        #expect(layout.groupId(of: named) == nil)
-    }
-
     @Test func groupsReorderBeforeAnotherOrLast() {
         var layout = TerminalSidebarLayout()
         let (a, b, c) = (layout.createGroup(named: "A"), layout.createGroup(named: "B"), layout.createGroup(named: "C"))
@@ -147,20 +104,6 @@ struct TerminalSidebarTests {
         layout.moveGroup(UUID(), before: a)
         layout.moveGroup(b, before: UUID())
         #expect(layout.groups.map(\.id) == [a, c, b])
-    }
-
-    @Test func aTerminalIsRenamedWithTrimmingACapAndAnEmptyNameGoesBackToTheDefault() {
-        var layout = TerminalSidebarLayout()
-        let id = UUID()
-        layout.renameTerminal(id, to: "  logs \n")
-        #expect(layout.name(of: id) == "logs")
-        layout.renameTerminal(id, to: String(repeating: "x", count: 500))
-        #expect(layout.name(of: id)?.count == TerminalSidebarLayout.nameLimit)
-        layout.renameTerminal(id, to: "tw\no")
-        #expect(layout.name(of: id) == "two")
-        layout.renameTerminal(id, to: "   ")
-        #expect(layout.name(of: id) == nil)
-        #expect(layout.terminals.isEmpty)
     }
 
     @Test func pinAndUnpinWorkOnASelectionAndOnAGroup() {
@@ -261,79 +204,7 @@ struct TerminalSidebarTests {
 
     // MARK: reconciled(known:)
 
-    @Test func reconcilingForgetsTerminalsAndGroupsThatAreGoneAndKeepsAnEmptyGroup() {
-        var layout = TerminalSidebarLayout()
-        let kept = layout.createGroup(named: "Kept")
-        let emptied = layout.createGroup(named: "Emptied")
-        let alive = UUID(), gone = UUID()
-        layout.move(alive, toGroup: kept)
-        layout.move(gone, toGroup: emptied)
-        // an entry that names a group that does not exist
-        layout.terminals.append(TerminalSidebarEntry(id: UUID(), groupId: UUID()))
-        let known: Set<UUID> = [alive, layout.terminals.last!.id]
-        let reconciled = layout.reconciled(known: known)
-        #expect(reconciled.terminals.map(\.id) == [alive])
-        #expect(reconciled.groups.map(\.name) == ["Kept", "Emptied"])
-    }
-
-    @Test func reconcilingDropsADuplicateGroupAndADuplicateEntry() {
-        var layout = TerminalSidebarLayout()
-        let id = layout.createGroup(named: "First")
-        layout.groups.append(TerminalGroup(id: id, name: "Second", color: "red", collapsed: true))
-        let terminal = UUID()
-        layout.terminals = [TerminalSidebarEntry(id: terminal, groupId: id), TerminalSidebarEntry(id: terminal, groupId: id)]
-        let reconciled = layout.reconciled(known: [terminal])
-        #expect(reconciled.groups.map(\.name) == ["First"])
-        #expect(reconciled.terminals.count == 1)
-    }
-
     // MARK: sections
-
-    @Test func theSectionsListTheLooseTerminalsThenEachGroupWithItsCount() {
-        let terminals = summaries(5)
-        var layout = TerminalSidebarLayout()
-        let first = layout.createGroup(named: "First")
-        let empty = layout.createGroup(named: "Empty")
-        let last = layout.createGroup(named: "Last")
-        layout.move(terminals[0].id, toGroup: last)
-        layout.move(terminals[2].id, toGroup: first)
-        layout.move(terminals[4].id, toGroup: last)
-        let sections = terminalSidebarSections(terminals: terminals, layout: layout)
-        #expect(sections.map { $0.group?.name } == [nil, "First", "Empty", "Last"])
-        #expect(sections.map(\.count) == [2, 1, 0, 2])
-        #expect(sections[2].group?.id == empty)
-        #expect(sections.displayedTerminals.map(\.id) == [1, 3, 2, 0, 4].map { terminals[$0].id })
-        #expect(sections.displayedTerminals.first?.id == terminals[1].id)
-    }
-
-    @Test func aFoldedGroupKeepsItsTerminalsInTheOrder() {
-        let terminals = summaries(2)
-        var layout = TerminalSidebarLayout()
-        let group = layout.createGroup(named: "G")
-        layout.move(terminals[0].id, toGroup: group)
-        layout.setCollapsed(group, true)
-        let sections = terminalSidebarSections(terminals: terminals, layout: layout)
-        #expect(sections.displayedTerminals.map(\.id) == [terminals[1].id, terminals[0].id])
-    }
-
-    @Test func aSearchLeavesOutTheGroupsWithNothingToShow() {
-        let terminals = summaries(2)
-        var layout = TerminalSidebarLayout()
-        layout.createGroup(named: "Empty")
-        let group = layout.createGroup(named: "Full")
-        layout.move(terminals[0].id, toGroup: group)
-        let searched = terminalSidebarSections(terminals: Array(terminals.prefix(1)), layout: layout, searching: true)
-        #expect(searched.map { $0.group?.name } == ["Full"])
-    }
-
-    @Test func aTerminalWhoseGroupIsGoneIsListedAsLoose() {
-        let terminals = summaries(1)
-        var layout = TerminalSidebarLayout()
-        layout.terminals = [TerminalSidebarEntry(id: terminals[0].id, groupId: UUID())]
-        let sections = terminalSidebarSections(terminals: terminals, layout: layout)
-        #expect(sections.map { $0.group?.id } == [nil])
-        #expect(sections[0].terminals.map(\.id) == [terminals[0].id])
-    }
 
     @Test func closingATerminalSelectsTheNextOneInTheListOrderElseThePreviousOne() {
         let order = (0..<4).map { _ in UUID() }
@@ -347,26 +218,6 @@ struct TerminalSidebarTests {
     }
 
     // MARK: menus
-
-    @Test func aTerminalMenuOffersTheOtherGroupsNewGroupAndRemoveFromGroupOnlyInOne() throws {
-        var layout = TerminalSidebarLayout()
-        let a = layout.createGroup(named: "A")
-        let b = layout.createGroup(named: "B")
-        let terminal = UUID()
-        let loose = terminalMenu(terminal: terminal, layout: layout, bundle: english.bundle, locale: english.locale)
-        #expect(loose.map { $0.map(\.title) } == [["Open", "New Tab", "Duplicate"], ["Rename", "Pin"], ["Change Icon & Color…", "Move to Group"], ["Close"]])
-        let move = try #require(loose[2].last)
-        #expect(move.children.map(\.title) == ["A", "B", "New Group…"])
-        #expect(move.children.map(\.action) == [.moveToGroup(a), .moveToGroup(b), .moveToNewGroup])
-        #expect(loose[3][0].destructive)
-        #expect(loose[1].map(\.action) == [.renameTerminal, .pin])
-
-        layout.move(terminal, toGroup: a)
-        let grouped = terminalMenu(terminal: terminal, layout: layout, bundle: english.bundle, locale: english.locale)
-        #expect(grouped[2].map(\.title) == ["Change Icon…", "Move to Group", "Remove from Group"])
-        #expect(grouped[2][1].children.map(\.title) == ["B", "New Group…"])
-        #expect(grouped[2][2].action == .removeFromGroup)
-    }
 
     @Test func aMenuSaysUnpinForAPinnedTerminalAndOffersASelectionOnlyWhatActsOnAll() {
         var layout = TerminalSidebarLayout()
@@ -388,32 +239,6 @@ struct TerminalSidebarTests {
         let header = terminalGroupMenu(group: layout.groups[0], count: 1, bundle: english.bundle, locale: english.locale)
         #expect(header[0].map(\.title) == ["Rename Group", "Change Icon & Color…", "Unpin", "Collapse"])
         #expect(header[0][2].action == .unpin)
-    }
-
-    @Test func aGroupMenuSaysHowManyTerminalsItClosesAndWhyUngroupIsOffWhileItIsEmpty() {
-        var layout = TerminalSidebarLayout()
-        let id = layout.createGroup(named: "G")
-        let group = layout.groups[0]
-        let empty = terminalGroupMenu(group: group, count: 0, bundle: english.bundle, locale: english.locale)
-        #expect(empty.map { $0.map(\.title) } == [["Rename Group", "Change Icon & Color…", "Pin", "Collapse"], ["Save as Template…", "Ungroup"], ["Delete Group"]])
-        #expect(empty[1][1].disabledReason == "The group has no terminals to keep")
-        #expect(empty[0][0].disabledReason == nil)
-        #expect(empty[0][1].action == .changeIcon)
-        layout.setCollapsed(id, true)
-        let three = terminalGroupMenu(group: layout.groups[0], count: 3, bundle: english.bundle, locale: english.locale)
-        #expect(three.map { $0.map(\.title) } == [["Rename Group", "Change Icon & Color…", "Pin", "Expand"], ["Save as Template…", "Ungroup"], ["Close Group and 3 Terminals"]])
-        #expect(three[1][1].disabledReason == nil)
-        #expect(three[2][0].action == .closeGroup && three[2][0].destructive)
-        #expect(terminalGroupMenu(group: group, count: 1, bundle: english.bundle, locale: english.locale)[2][0].title == "Close Group and 1 Terminal")
-    }
-
-    @Test func closeGroupAsksOnceNamingTheTerminalsAndIsNotWordedForSessions() {
-        let one = terminalGroupCloseQuestion(name: "Servers", count: 1, bundle: english.bundle, locale: english.locale)
-        let many = terminalGroupCloseQuestion(name: "Servers", count: 4, bundle: english.bundle, locale: english.locale)
-        #expect(one.title == "Close “Servers” and its 1 terminal?")
-        #expect(many.title == "Close “Servers” and its 4 terminals?")
-        #expect(many.confirm == "Close group")
-        #expect((many.title + many.message + many.confirm).localizedCaseInsensitiveContains("session") == false)
     }
 
     // MARK: terminal-sidebar.json

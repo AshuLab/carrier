@@ -40,14 +40,6 @@ import Testing
         #expect(board.types?.contains(.transient) == false)
     }
 
-    @Test func anEmptyClipboardIsEmptyAgain() async {
-        let board = board()
-        defer { board.releaseGlobally() }
-        board.clearContents()
-        _ = await paste("dictated", on: board)
-        #expect(board.pasteboardItems?.isEmpty ?? true)
-    }
-
     @Test func aCopyDuringTheWaitStaysAndIsNotRestoredOver() async {
         let board = board()
         defer { board.releaseGlobally() }

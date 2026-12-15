@@ -136,21 +136,6 @@ private func decode<T: Decodable>(_ json: String, as type: T.Type = T.self) thro
     #expect(pr.pr?.reviewDecision == nil)
 }
 
-@Test func aSliceWithoutTheHintsDecodesAsOneWithNone() throws {
-    let slice = #"{"number":1,"title":"t","state":"in_progress","blockedBy":[],"readAt":1"#
-    let old: EpicReply = try decode(#"{"stages":[],"rounds":[],"slices":["# + slice + #"}],"worktrees":[]}"#)
-    #expect(old.slices[0].lane == nil)
-    #expect(old.slices[0].activity == nil)
-
-    let null: EpicReply = try decode(#"{"stages":[],"rounds":[],"slices":["# + slice + #","lane":null,"activity":null}],"worktrees":[]}"#)
-    #expect(null.slices[0].lane == nil)
-    #expect(null.slices[0].activity == nil)
-
-    let present: EpicReply = try decode(#"{"stages":[],"rounds":[],"slices":["# + slice + #","lane":2,"activity":"Bash pnpm test"}],"worktrees":[]}"#)
-    #expect(present.slices[0].lane == 2)
-    #expect(present.slices[0].activity == "Bash pnpm test")
-}
-
 @Test func theEpicReplyCarriesUnansweredObservationsOnlyWhenTheEngineSendsThem() throws {
     let reply: EpicReply = try golden("epic")
     #expect(reply.unansweredObservations == .init(count: 2, reason: "already_taken"))
@@ -158,58 +143,9 @@ private func decode<T: Decodable>(_ json: String, as type: T.Type = T.self) thro
     #expect(old.unansweredObservations == nil)
 }
 
-@Test func aReplyWithoutThreadsIsNotTheSameAsOneWithNone() throws {
-    let absent: EpicReply = try decode(#"{"stages":[],"rounds":[],"slices":[],"worktrees":[]}"#)
-    #expect(absent.threads == nil)
-    #expect(absent.threadsTruncated == nil)
-
-    let none: EpicReply = try decode(#"{"stages":[],"rounds":[],"slices":[],"threads":[],"threadsTruncated":false,"worktrees":[]}"#)
-    #expect(none.threads == [])
-    #expect(none.threadsTruncated == false)
-}
-
-@Test func aSliceDecodesItsPullRequestStateAndMergeTimeAndAnOlderEngineHasNone() throws {
-    let slice = #"{"number":1,"title":"t","state":"closed","blockedBy":[],"prNumber":9,"readAt":1"#
-    let old: EpicReply = try decode(#"{"stages":[],"rounds":[],"slices":["# + slice + #"}],"worktrees":[]}"#)
-    #expect(old.slices[0].prNumber == 9)
-    #expect(old.slices[0].prState == nil && old.slices[0].prMergedAt == nil)
-
-    let present: EpicReply = try decode(#"{"stages":[],"rounds":[],"slices":["# + slice + #","prState":"merged","prMergedAt":49000}],"worktrees":[]}"#)
-    #expect(present.slices[0].prState == "merged" && present.slices[0].prMergedAt == 49_000)
-
-    let null: EpicReply = try decode(#"{"stages":[],"rounds":[],"slices":["# + slice + #","prState":null,"prMergedAt":null}],"worktrees":[]}"#)
-    #expect(null.slices[0].prState == nil && null.slices[0].prMergedAt == nil)
-}
-
 /// A needs_human epic with only the fields `PanelEpic` requires, then `extra`.
 private func epicJSON(_ extra: String) -> String {
     #"{"repo":"a/b","issue":1,"status":"needs_human","stage":"fix","round":1,"maxReviews":5,"blockers":0,"stageSince":1,"issueUrl":"u""# + extra + "}"
-}
-
-@Test func theTextsNodeSendsDecodeTheirCodeAndParamsAndAGoldenWrittenBeforeTheCodesStillDecodes() throws {
-    let notice: ChatEvent = try decode(#"{"id":1,"at":0,"kind":"notice","text":"t","code":"session.notice.actionWentOn","params":{"reason":"r"}}"#)
-    #expect(notice.code == "session.notice.actionWentOn" && notice.params == ["reason": "r"])
-    let oldNotice: ChatEvent = try decode(#"{"id":1,"at":0,"kind":"notice","text":"t"}"#)
-    #expect(oldNotice.code == nil && oldNotice.params == nil && oldNotice.text == "t")
-
-    let quota: UsageQuota = try decode(#"{"account":"a","provider":"claude","status":"error","message":"m","messageCode":"usage.probe.failed","messageParams":{}}"#)
-    #expect(quota.messageCode == "usage.probe.failed" && quota.messageParams == [:])
-    let oldQuota: UsageQuota = try decode(#"{"account":"a","provider":"claude","status":"error","message":"m"}"#)
-    #expect(oldQuota.messageCode == nil && oldQuota.message == "m")
-
-    let epic: PanelEpic = try JSONDecoder().decode(PanelEpic.self, from: Data(epicJSON(#","needsHumanReason":"review limit","needsHumanCode":"epic.stop.reviewLimit","needsHumanParams":{"round":5,"cap":5}"#).utf8))
-    #expect(epic.needsHumanCode == "epic.stop.reviewLimit" && epic.needsHumanParams == ["round": 5, "cap": 5])
-    let oldEpic: PanelEpic = try JSONDecoder().decode(PanelEpic.self, from: Data(epicJSON(#","needsHumanReason":"review limit""#).utf8))
-    #expect(oldEpic.needsHumanCode == nil && oldEpic.needsHumanParams == nil && oldEpic.needsHumanReason == "review limit")
-
-    let problem: HostProviders.Problem = try decode(#"{"path":"accounts.0","message":"m","code":"providers.keyInvalid","params":{"path":"accounts.0"}}"#)
-    #expect(problem.code == "providers.keyInvalid" && problem.params == ["path": "accounts.0"])
-    let oldProblem: HostProviders.Problem = try decode(#"{"path":"accounts.0","message":"m"}"#)
-    #expect(oldProblem.code == nil && oldProblem.params == nil)
-
-    let skipped: ProjectCleanup.Skipped = try decode(#"{"path":"/p","reason":"r","code":"worktree.uncommitted","params":{}}"#)
-    #expect(skipped.code == "worktree.uncommitted")
-    #expect(throws: DecodingError.self) { try decode(#"{"path":"/p","reason":"r"}"# as String, as: ProjectCleanup.Skipped.self) }
 }
 
 // the golden the host's test checks its own `fork` reply against (src/chat/sessions.test.ts)

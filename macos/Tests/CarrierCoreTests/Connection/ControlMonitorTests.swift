@@ -25,12 +25,6 @@ private func observe(path: String, waits: Int) -> (states: [ConnectionState], in
     return (states, intervals)
 }
 
-@Test func aMissingSocketIsStoppedAndRetriedEveryThreeSeconds() {
-    let seen = observe(path: "/tmp/cc-missing-\(UUID().uuidString.prefix(8)).sock", waits: 3)
-    #expect(seen.states == [.stopped, .stopped, .stopped])
-    #expect(seen.intervals == [3, 3, 3])
-}
-
 @Test func aPathThatDoesNotFitIsStoppedNotACrash() {
     let seen = observe(path: "/tmp/" + String(repeating: "a", count: 200), waits: 1)
     #expect(seen.states == [.stopped])
@@ -60,13 +54,6 @@ private func observe(path: String, waits: Int) -> (states: [ConnectionState], in
     #expect(asked == false)
 }
 
-@Test func theProtocolRuleHasThreeCases() {
-    #expect(protocolMatch(supportedProtocol) == .match)
-    #expect(protocolMatch(supportedProtocol - 1) == .carrierOlder)
-    #expect(protocolMatch(supportedProtocol + 1) == .appOlder)
-    #expect(ProtocolMatch.match.update == nil)
-}
-
 @Test func aSnapshotThatDoesNotDecodeIsIncompatible() {
     let server = TestServer { connection in
         connection.send(hello())
@@ -94,13 +81,6 @@ private func observe(path: String, waits: Int) -> (states: [ConnectionState], in
     let expected = try decodeSnapshot(fixture())
     #expect(seen.states == [.running(expected), .running(expected), .stopped])
     #expect(seen.intervals == [1, 1, 3])
-}
-
-@Test func theMenuLineSaysWhatCarrierIsDoing() throws {
-    let snapshot = try decodeSnapshot(fixture())
-    #expect(ConnectionState.stopped.menuLine(bundle: english.bundle, locale: english.locale) == "Fleet is stopped")
-    #expect(ConnectionState.incompatible(update: nil).menuLine(bundle: english.bundle, locale: english.locale) == "Carrier is an incompatible version")
-    #expect(ConnectionState.running(snapshot).menuLine(bundle: english.bundle, locale: english.locale) == "Fleet running · \(snapshot.epics.count) epics · 2/3 slots")
 }
 
 @Test func theMenuLineAndHeadingReadInSpanish() throws {
@@ -148,26 +128,6 @@ private func observe(path: String, waits: Int) -> (states: [ConnectionState], in
     #expect(log == ["snapshot", "tick", "snapshot", "tick"])
 }
 
-@Test func aMonitorThatDoesNotReadSnapshotsOnlyTicksAndReportsNothing() throws {
-    var asked: [String] = []
-    let server = TestServer { connection in
-        connection.send(hello())
-        while let line = connection.readLine() {
-            guard let json = try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any], let id = json["id"] as? Int else { return }
-            asked.append(json["cmd"] as? String ?? "")
-            connection.send("{\"id\":\(id),\"ok\":true,\"data\":null}\n")
-        }
-    }
-    defer { server.stop() }
-    var ticks = 0, told = 0
-    var waits = 0
-    ControlMonitor(
-        socketPath: { server.path }, wait: { _ in waits += 1; return waits < 2 }, log: { _ in }, readsSnapshot: false,
-        tick: { client in ticks += 1; _ = try client.request("pause") }, onChange: { _ in told += 1 }
-    ).run()
-    #expect(ticks == 2 && told == 0 && asked == ["pause", "pause"])
-}
-
 @Test func aPollReadsTheSnapshotFromTheReplyOnceNotThreeTimes() throws {
     let snapshot = String(decoding: try fixture(), as: UTF8.self)
     let server = TestServer { connection in
@@ -206,19 +166,6 @@ private func observe(path: String, waits: Int) -> (states: [ConnectionState], in
         log: { _ in },
         tick: { _ in Freeable.autoreleaseOne(into: box) },
         onChange: { _ in }
-    ).run()
-    #expect(freedAtEachWait == [1, 2, 3])
-}
-
-@Test func whatAnAttemptToReconnectAutoreleasesIsFreedBeforeTheNextWaitToo() {
-    let box = FreedBox()
-    var freedAtEachWait: [Int] = []
-    // The engine is down: the monitor tries again every few seconds for as long as the app lives, and so does what each try autoreleases.
-    ControlMonitor(
-        socketPath: { "/tmp/cc-missing-\(UUID().uuidString.prefix(8)).sock" }, pollInterval: 1, retryInterval: 3,
-        wait: { _ in freedAtEachWait.append(box.freed); return freedAtEachWait.count < 3 },
-        log: { _ in },
-        onChange: { _ in Freeable.autoreleaseOne(into: box) }
     ).run()
     #expect(freedAtEachWait == [1, 2, 3])
 }

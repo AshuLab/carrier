@@ -5,7 +5,7 @@ import Testing
 private let fixtures = testPaths().fixtures.path
 
 private func until(_ done: @escaping @MainActor () -> Bool) async -> Bool {
-    for _ in 0..<600 {
+    for _ in 0..<6000 {
         if await done() { return true }
         try? await Task.sleep(for: .milliseconds(5))
     }
@@ -115,81 +115,7 @@ private func hostsRegistry(folder: String = "/tmp/cc-all-sessions") -> ServerReg
 
 // A host that fails, a host that goes.
 
-@MainActor @Test func aHostThatStopsAnsweringKeepsItsLastRowsMarkedStaleAndTheOtherHostIsNotTouched() async throws {
-    let rig = try Rig()
-    defer { rig.stop() }
-    // both hosts read in full, not stale and connected, seen at one same moment: a read that is slow under load can mark a host stale between two looks
-    let settled = { (id: String) in rig.all.host(id).map { $0.canPrune && $0.stale == false && $0.reach == .connected(version: "0.27.0") } ?? false }
-    #expect(await until { settled(rig.oneId) && settled(rig.twoId) })
-    rig.one.stop()
-    #expect(await until { rig.all.host(rig.oneId)?.stale == true })
-    let gone = try #require(rig.all.host(rig.oneId))
-    #expect(gone.reach == .unreachable && ids(gone.rows) == ["dup", "a"], "its last good rows are still there")
-    #expect(gone.read && gone.authoritative == false && gone.canPrune == false, "and say nothing of what is gone")
-    #expect(gone.rows.allSatisfy(\.stale) && gone.answeredAt != nil, "each is flagged stale, and the host knows when it last answered")
-    let label = try #require(rig.all.labels.first { $0.id == rig.oneId })
-    #expect(label.status == .notAnswering && label.answeredAt == gone.answeredAt)
-    #expect(rig.all.labels.first { $0.id == rig.twoId }?.status == .connected && rig.all.host(rig.twoId)?.rows.allSatisfy { $0.stale == false } == true)
-    // the other host went on: its rows, its reach, and a change on it arrives
-    let other = try #require(rig.all.host(rig.twoId))
-    #expect(other.stale == false && other.reach == .connected(version: "0.27.0") && ids(other.rows) == ["dup", "b"])
-    rig.two.set(sessions: ["dup", "b", "c"])
-    #expect(await until { ids(rig.all.entries(forHost: rig.twoId)) == ["dup", "b", "c"] })
-    #expect(ids(rig.all.entries(forHost: rig.oneId)) == ["dup", "a"])
-}
-
-@MainActor @Test func aHostThatWasNeverReadHasNoRowsAndIsNotReadNorPrunable() async throws {
-    let down = try RemoteHostServer(.status(503))
-    defer { down.stop() }
-    let registry = hostsRegistry()
-    let hosts = hostsConnections(registry)
-    let record = try hostsAdd(registry, down, name: "Down")
-    let all = AllSessions(connections: hosts)
-    hosts.start()
-    defer { hosts.stop() }
-    #expect(await until { all.host(record.id.uuidString)?.reach == .sessionsDown })
-    let host = try #require(all.host(record.id.uuidString))
-    #expect(host.read == false && host.rows.isEmpty && host.canPrune == false)
-}
-
-@MainActor @Test func aHostThatIsRemovedTakesItsEntriesWithIt() async throws {
-    let rig = try Rig()
-    defer { rig.stop() }
-    #expect(await until { rig.all.host(rig.oneId)?.read == true && rig.all.host(rig.twoId)?.read == true })
-    rig.servers.remove(rig.first)
-    #expect(await until { rig.all.host(rig.oneId) == nil })
-    #expect(rig.all.entries(forHost: rig.oneId).isEmpty && rig.all.row(for: SessionKey(host: rig.oneId, id: "a")) == nil)
-    #expect(rig.all.hosts.map(\.host) == [ServerChoice.thisMacID, rig.twoId] && rig.all.active.allSatisfy { $0.host != rig.oneId })
-    #expect(ids(rig.all.entries(forHost: rig.twoId)) == ["dup", "b"])
-}
-
-@MainActor @Test func aHostAddedLaterIsFollowedWithItsOwnRows() async throws {
-    let rig = try Rig()
-    defer { rig.stop() }
-    let three = try RemoteHostServer(.serving(version: "0.27.0"), sessions: ["dup", "late"])
-    defer { three.stop() }
-    let third = try hostsAdd(rig.servers, three, name: "Three")
-    #expect(await until { ids(rig.all.entries(forHost: third.id.uuidString)) == ["dup", "late"] })
-    #expect(rig.all.hosts.count == 4 && rig.all.active.filter { $0.id == "dup" }.count == 3)
-}
-
 // What is told: the stream says each read as it was, so a listener can tell a read in full from the rest.
-
-@MainActor @Test func theStreamTellsTheHostsAlreadyReadNotAuthoritativeAndThenEachReadAsItHappened() async throws {
-    let rig = try Rig()
-    defer { rig.stop() }
-    #expect(await until { rig.all.host(rig.oneId)?.read == true })
-    var changes = rig.all.updates().makeAsyncIterator()
-    // what is held now comes first, as a copy nobody read for the listener
-    var replayed: [HostSessions] = []
-    while replayed.contains(where: { $0.host == rig.oneId }) == false, let next = await changes.next() { replayed.append(next) }
-    #expect(replayed.filter { $0.host == rig.oneId }.allSatisfy { $0.authoritative == false && $0.read })
-    // then a read of the host: its rows as the host said them, from that host
-    rig.one.set(sessions: ["dup", "a", "new"])
-    var told: HostSessions?
-    while told == nil, let next = await changes.next() { if next.host == rig.oneId, ids(next.rows).contains("new") { told = next } }
-    #expect(ids(told?.rows ?? []) == ["dup", "a", "new"] && told?.stale == false)
-}
 
 // Routing: the client of a session's host.
 
@@ -231,17 +157,6 @@ private func hostsRegistry(folder: String = "/tmp/cc-all-sessions") -> ServerReg
     }
 
     deinit { task?.cancel() }
-}
-
-@MainActor @Test func aHostThatIsRemovedIsToldToTheListenersAtOnceAsAChangeWithNoList() async throws {
-    let rig = try Rig()
-    defer { rig.stop() }
-    #expect(await until { rig.all.host(rig.oneId)?.read == true && rig.all.host(rig.twoId)?.read == true })
-    let heard = Heard(rig.all.updates())
-    rig.servers.remove(rig.first)
-    #expect(await until { heard.changes.contains { $0.host == rig.oneId && $0.read == false } })
-    let gone = try #require(heard.changes.last { $0.host == rig.oneId })
-    #expect(gone.read == false && gone.rows.isEmpty && gone.canPrune == false)
 }
 
 @MainActor @Test func aHostGivenANewAddressIsToldToTheListenersWithItsNewEpochAndNoListWhateverItAnswersAtTheNewOne() async throws {

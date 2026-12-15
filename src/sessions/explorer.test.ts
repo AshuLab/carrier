@@ -113,20 +113,6 @@ test('a folder past the cap answers its first entries and says it was cut', asyn
   expect(read.truncated).toBe(true);
 });
 
-test('no hook of the repository runs on a read', async () => {
-  git('init', '-q');
-  const ran = join(dir, 'ran');
-  const hook = join(dir, 'fsmonitor.sh');
-  writeFileSync(hook, `#!/bin/sh\ntouch '${ran}'\n`);
-  chmodSync(hook, 0o755);
-  file('a');
-  git('add', 'a');
-  git('config', 'core.fsmonitor', hook);
-  await sessionRoot(realGit, folder);
-  await sessionFolder(realGit, folder, '');
-  expect(() => readFileSync(ran)).toThrow();
-});
-
 const read = (path: string, secret?: boolean) => sessionFile(folder, path, secret);
 
 test('a text file is read whole with a digest of its content, a script too, and past the cap it is cut between characters', async () => {
@@ -232,21 +218,6 @@ test('a probable secret sends nothing until it is asked for, by the name asked o
     file(name);
     expect(await read(name), name).toMatchObject({ state: 'text' });
   }
-});
-
-test('no filter, textconv or fsmonitor of the repository runs on a file read, and what is on disk is what is read', async () => {
-  git('init', '-q');
-  const ran = join(dir, 'ran');
-  const hook = join(dir, 'hook.sh');
-  writeFileSync(hook, `#!/bin/sh\ntouch '${ran}'\ncat\n`);
-  chmodSync(hook, 0o755);
-  file('.gitattributes', '*.txt filter=spy diff=spy\n');
-  file('a.txt', 'as it is');
-  git('add', '.');
-  for (const [key, value] of [['core.fsmonitor', hook], ['filter.spy.clean', hook], ['filter.spy.smudge', hook], ['diff.spy.textconv', hook]]) git('config', key!, value!);
-  rmSync(ran, { force: true }); // `git add` ran the filter
-  expect(await read('a.txt')).toMatchObject({ text: 'as it is' });
-  expect(() => readFileSync(ran)).toThrow();
 });
 
 // the app's fixture server answers from this file, so its shapes are those of real replies

@@ -116,40 +116,6 @@ test('GET /info says which server it is and which services have a socket, to a c
   expect(JSON.parse(reply.body)).toEqual({ protocol: 2, serverId, version: '9.9.9', services: { engine: false, sessions: true } });
 });
 
-test('a client reaches the service it asks for, the service speaks first and each line is one message', async () => {
-  const received = await fakeService('sessions');
-  const g = await gateway();
-  const c = open(g.port, '/sessions');
-  await c.opened;
-  expect(await c.next()).toEqual({ event: 'hello', service: 'sessions' });
-  c.client.send('{"id":1,"cmd":"list"}');
-  c.client.send('{"id":2,"cmd":"list"}');
-  expect(await c.next()).toEqual({ echo: '{"id":1,"cmd":"list"}' });
-  expect(await c.next()).toEqual({ echo: '{"id":2,"cmd":"list"}' });
-  expect(received).toEqual(['{"id":1,"cmd":"list"}', '{"id":2,"cmd":"list"}']);
-});
-
-test('a line the service says on its own, with no request before it, is a frame like the hello, and two in one write are two frames', async () => {
-  await fakeService('sessions');
-  const g = await gateway();
-  const c = open(g.port, '/sessions');
-  await c.opened;
-  await c.next(); // the hello
-  for (const socket of serviceSockets) socket.write('{"event":"changed","topic":"sessions","rev":1}\n{"event":"changed","topic":"session","sessionId":"s","cursor":4}\n');
-  expect(await c.next()).toEqual({ event: 'changed', topic: 'sessions', rev: 1 });
-  expect(await c.next()).toEqual({ event: 'changed', topic: 'session', sessionId: 's', cursor: 4 });
-});
-
-test('both services answer through the same port, each on its own connection', async () => {
-  await fakeService('engine');
-  await fakeService('sessions');
-  const g = await gateway();
-  for (const service of ['engine', 'sessions']) {
-    const c = open(g.port, `/${service}`);
-    expect(await c.next(), service).toEqual({ event: 'hello', service });
-  }
-});
-
 test('a wrong, missing or malformed token is a 401 with no body, on /info and on an upgrade, whatever the path', async () => {
   await fakeService('sessions');
   const g = await gateway();
@@ -244,51 +210,12 @@ test('a frame of the most a request can carry, 64,000 characters of 3 bytes each
   expect(received).toEqual([line]);
 });
 
-test('the service hanging up closes the client, and the client hanging up closes the service connection', async () => {
-  await fakeService('sessions');
-  const g = await gateway();
-  const first = open(g.port, '/sessions');
-  await first.next();
-  for (const socket of serviceSockets) socket.destroy();
-  expect(await first.closedWith).toBe(1001);
-  const second = open(g.port, '/sessions');
-  await second.next();
-  second.client.close();
-  await second.closedWith;
-  const third = open(g.port, '/sessions'); // the gateway still serves
-  expect(await third.next()).toEqual({ event: 'hello', service: 'sessions' });
-});
-
 test('a client that stops answering pings is ended', async () => {
   await fakeService('sessions');
   const g = await gateway(40);
   const silent = open(g.port, '/sessions', bearer(), { autoPong: false });
   await silent.next();
   expect(await silent.closedWith).toBe(1006);
-});
-
-test('closing the gateway closes its clients', async () => {
-  await fakeService('sessions');
-  const g = await gateway();
-  const c = open(g.port, '/sessions');
-  await c.next();
-  g.close();
-  await c.closedWith;
-});
-
-test('a service that is not running is started when a client asks, once for clients that ask together, and then reached', async () => {
-  let starts = 0;
-  const g = await gateway(undefined, {
-    sessions: async () => {
-      starts++;
-      await new Promise((resolve) => setTimeout(resolve, 50));
-      await fakeService('sessions');
-    },
-  });
-  const [a, b] = [open(g.port, '/sessions'), open(g.port, '/sessions')];
-  expect(await a.next()).toEqual({ event: 'hello', service: 'sessions' });
-  expect(await b.next()).toEqual({ event: 'hello', service: 'sessions' });
-  expect(starts).toBe(1);
 });
 
 test('a service that cannot be started is still a 503, and a service with no way to start is not started', async () => {

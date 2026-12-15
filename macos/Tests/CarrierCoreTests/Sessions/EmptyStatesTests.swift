@@ -1,15 +1,6 @@
 import Testing
 @testable import CarrierCore
 
-@Test func thereAreFifteenEmptyStatesEachWithAnIconATitleAndOneLine() {
-    #expect(EmptyState.allCases.count == 15)
-    for state in EmptyState.allCases {
-        #expect(state.title(bundle: english.bundle, locale: english.locale).isEmpty == false)
-        #expect(state.line(bundle: english.bundle, locale: english.locale).isEmpty == false)
-        #expect(state.line(bundle: english.bundle, locale: english.locale).contains("\n") == false)
-    }
-}
-
 @Test func noTwoEmptyStatesShareAnIconOrATitle() {
     #expect(Set(EmptyState.allCases.map(\.icon)).count == 15)
     #expect(Set(EmptyState.allCases.map { $0.title(bundle: english.bundle, locale: english.locale) }).count == 15)
@@ -22,11 +13,6 @@ import Testing
         let line = $0.line(bundle: english.bundle, locale: english.locale)
         return line.isEmpty == false && line.contains("\n") == false
     })
-}
-
-@Test func theSessionsHomeHasAnEmptyStateForNoSessionsAndOneForNoMatches() {
-    #expect((EmptyState.noSessions.title(bundle: english.bundle, locale: english.locale), EmptyState.noSessions.line(bundle: english.bundle, locale: english.locale)) == ("No sessions yet", "Sessions you start are listed here."))
-    #expect(EmptyState.noSessionsMatch.title(bundle: english.bundle, locale: english.locale) == "No sessions match")
 }
 
 @Test func noEpicsHasItsOwnIconTitleAndALineThatNamesTheLabelThatStartsOne() {

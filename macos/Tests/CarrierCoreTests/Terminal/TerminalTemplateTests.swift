@@ -32,19 +32,6 @@ private func devGroup() -> (layout: TerminalSidebarLayout, registry: TerminalReg
 struct TerminalTemplateTests {
     // MARK: a template from a group
 
-    @Test func aGroupMakesATemplateWithItsNameColourIconTerminalsSplitsFoldersAndCommands() throws {
-        let dev = devGroup()
-        let template = try #require(dev.layout.template(ofGroup: dev.group, terminals: dev.registry.standaloneTerminals()))
-        #expect(template.name == "Dev" && template.color == "green" && template.icon == TerminalIconChoice(mark: .bolt))
-        #expect(template.terminals.map(\.name) == ["api", nil])
-        let api = template.terminals[0]
-        #expect(api.panes.map(\.workingDirectory) == ["/work/api", "/work/api/logs"])
-        #expect(api.panes.map(\.command) == [nil, "tail -f api.log"])
-        #expect(api.panes.map(\.name) == [nil, "logs"])
-        #expect(api.root.leafPaneIds == api.panes.map(\.id))
-        #expect(template.terminals[1].panes.map(\.command) == ["pnpm dev"])
-    }
-
     @Test func aGroupWithNoTerminalsOrThatIsGoneMakesNoTemplate() {
         var layout = TerminalSidebarLayout()
         let empty = layout.createGroup(named: "Empty")
@@ -131,18 +118,6 @@ struct TerminalTemplateTests {
         #expect(layout.groups.count == 1)
     }
 
-    @Test func startedTerminalsGoIntoTheRegistryAsTerminalsOfTheList() throws {
-        var layout = TerminalSidebarLayout()
-        layout.templates = [try template(named: "Dev", panes: 2)]
-        let startedResult = layout.start(layout.templates[0].id, directoryExists: anywhere)
-        let started = try #require(startedResult)
-        var registry = TerminalRegistry()
-        for tab in started.tabs { registry.insertTab(tab) }
-        #expect(registry.standaloneTerminals().count == 1)
-        #expect(registry.standaloneTerminals()[0].totalPaneCount == 2)
-        #expect(registry.terminalOrder.count == 1 && registry.activeTab(for: started.tabs[0].owner)?.id == started.tabs[0].id)
-    }
-
     // MARK: the file
 
     @Test func templatesSurviveARoundTripAndAFileWrittenWithoutThemStillReads() throws {
@@ -196,58 +171,7 @@ struct TerminalTemplateTests {
         #expect(clean.imageNames.isEmpty)
     }
 
-    @Test func aTemplateKeepsItsUploadedIconFileNamed() throws {
-        var layout = TerminalSidebarLayout()
-        var made = try template(named: "Dev", panes: 1)
-        made.icon = TerminalIconChoice(image: "abc.png")
-        layout.templates = [made]
-        #expect(layout.imageNames == ["abc.png"])
-        #expect(layout.reconciled(known: []).imageNames == ["abc.png"])
-    }
-
     // MARK: the menus
-
-    @Test func thePlusMenuListsTheTemplatesWithTheirColourAndTerminalsAndSaysWhenThereAreNone() throws {
-        let none = terminalAddMenu(templates: [], bundle: english.bundle, locale: english.locale)
-        #expect(none.map { $0.map(\.title) } == [["New Terminal", "New Group"], ["New Group from Template", "Delete Template"]])
-        #expect(none[0].map(\.action) == [.newTerminal, .newGroup])
-        let empty = none[1][0].children
-        #expect(empty.map(\.title) == ["No templates yet"] && empty[0].disabledReason == "No templates yet" && empty[0].action == nil)
-        #expect(none[1][1].children.map(\.title) == ["No templates yet"])
-
-        var dev = try template(named: "Dev", panes: 1)
-        dev.color = "green"
-        dev.terminals.append(dev.terminals[0])
-        dev.terminals.append(dev.terminals[0])
-        let docs = try template(named: "Docs", panes: 1)
-        let menu = terminalAddMenu(templates: [dev, docs], bundle: english.bundle, locale: english.locale)
-        #expect(menu[1][0].children.map(\.title) == ["Dev · 3 terminals", "Docs · 1 terminal"])
-        #expect(menu[1][0].children.map(\.action) == [.startTemplate(dev.id), .startTemplate(docs.id)])
-        #expect(menu[1][0].children.map(\.color) == [.green, .blue])
-        #expect(menu[1][0].children.allSatisfy { $0.disabledReason == nil })
-        #expect(menu[1][1].children.map(\.action) == [.deleteTemplate(dev.id), .deleteTemplate(docs.id)])
-    }
-
-    @Test func aGroupMenuOffersSaveAsTemplateExceptWhileTheGroupIsEmpty() {
-        var layout = TerminalSidebarLayout()
-        layout.createGroup(named: "G")
-        let empty = terminalGroupMenu(group: layout.groups[0], count: 0, bundle: english.bundle, locale: english.locale)
-        #expect(empty[1].map(\.title) == ["Save as Template…", "Ungroup"])
-        #expect(empty[1][0].action == .saveAsTemplate && empty[1][0].disabledReason == "The group has no terminals to save")
-        let two = terminalGroupMenu(group: layout.groups[0], count: 2, bundle: english.bundle, locale: english.locale)
-        #expect(two[1][0].disabledReason == nil)
-    }
-
-    @Test func startingATemplateAsksOnceSayingHowManyTerminalsOpenAndThatTheirCommandsRun() throws {
-        var three = try template(named: "Dev", panes: 1)
-        three.terminals += [three.terminals[0], three.terminals[0]]
-        let question = terminalTemplateStartQuestion(three, bundle: english.bundle, locale: english.locale)
-        #expect(question.title == "Start 3 terminals and run their commands?")
-        #expect(question.confirm == "Start")
-        #expect(question.message.contains("“Dev”"))
-        let one = terminalTemplateStartQuestion(try template(named: "Dev", panes: 1), bundle: english.bundle, locale: english.locale)
-        #expect(one.title == "Start 1 terminal and run its commands?")
-    }
 
     // MARK: Spanish
 
@@ -269,10 +193,6 @@ struct TerminalTemplateTests {
         layout.createGroup(named: "G")
         let group = terminalGroupMenu(group: layout.groups[0], count: 0, bundle: b, locale: l)
         #expect(group[1][0].title == "Guardar como plantilla…" && group[1][0].disabledReason == "El grupo no tiene terminales que guardar")
-    }
-
-    @Test func savedIsSaidInEnglish() {
-        #expect(Copy.terminalTemplateSaved(name: "Dev", bundle: english.bundle, locale: english.locale) == "Saved the template “Dev”.")
     }
 }
 

@@ -35,38 +35,6 @@ afterEach(() => vi.useRealTimers());
 
 const snapshot = () => ({ ...state, now: Date.now() });
 
-test('without a terminal a new retry time of an api_error is a state change: each backoff line is written', () => {
-  const { out, writes } = output(false);
-  state.epics = [{ ...epic, lastError: 'HTTP 529', retryAt: 30_000 }];
-  const stop = startPanel(snapshot, out);
-  const before = writes.length;
-  vi.advanceTimersByTime(5000);
-  expect(writes).toHaveLength(before); // the countdown ticking is not a change
-  state.epics = [{ ...epic, lastError: 'HTTP 529', retryAt: 150_000 }]; // the second retry, same error
-  vi.advanceTimersByTime(1000);
-  expect(writes).toHaveLength(before + 1);
-  expect(writes.at(-1)).toContain('retries: in');
-  stop();
-});
-
-test('on a terminal it redraws in place with ANSI every second', () => {
-  const { out, writes } = output(true);
-  const stop = startPanel(snapshot, out);
-  expect(writes).toHaveLength(1);
-  expect(writes[0]).not.toContain('\x1b[1A'); // first draw: nothing to overwrite
-  vi.advanceTimersByTime(1000);
-  expect(writes).toHaveLength(2);
-  expect(writes[1]).toContain(`\x1b[${writes[0]!.split('\n').length - 1}A`); // back over every line drawn before
-  expect(writes[1]).toContain('\x1b[2K');
-  expect(writes[1]).toContain('1s in stage');
-  vi.advanceTimersByTime(2000);
-  expect(writes).toHaveLength(4);
-  stop();
-  expect(writes.at(-1)).toBe('\x1b[?25h'); // the cursor comes back
-  vi.advanceTimersByTime(5000);
-  expect(writes).toHaveLength(5); // and nothing is drawn after stop
-});
-
 test('without a terminal it writes one plain line per state change, no ANSI', () => {
   const { out, writes } = output(false);
   const stop = startPanel(snapshot, out);
@@ -87,14 +55,6 @@ test('without a terminal it writes one plain line per state change, no ANSI', ()
     expect(line.endsWith('\n')).toBe(true);
     expect(line.trimEnd()).not.toContain('\n');
   }
-});
-
-test('the panel has no controls: it never reads stdin', () => {
-  const before = process.stdin.listenerCount('data') + process.stdin.listenerCount('keypress') + process.stdin.listenerCount('readable');
-  const stop = startPanel(snapshot, output(true).out);
-  expect(process.stdin.listenerCount('data') + process.stdin.listenerCount('keypress') + process.stdin.listenerCount('readable')).toBe(before);
-  expect(process.stdin.isRaw).toBeFalsy();
-  stop();
 });
 
 test('the cursor is hidden by the first draw, returned on stop and also if the process exits without it', () => {

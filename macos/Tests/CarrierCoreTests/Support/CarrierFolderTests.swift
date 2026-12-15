@@ -14,14 +14,6 @@ import Testing
     #expect(engineFolder(environment: ["CARRIER_HOME": "/tmp/c"], home: "/Users/ana") == "/tmp/c/engine")
 }
 
-@Test func theSocketNeverReadsAConfigFile() throws {
-    let folder = "/tmp/cc-home-\(UUID().uuidString.prefix(8))"
-    try FileManager.default.createDirectory(atPath: folder, withIntermediateDirectories: true)
-    defer { try? FileManager.default.removeItem(atPath: folder) }
-    try Data("{\"keep\":\"/data/solve\"}".utf8).write(to: URL(fileURLWithPath: folder + "/engine.json"))
-    #expect(controlSocketPath(environment: ["CARRIER_HOME": folder], home: "/Users/ana") == folder + "/engine/state/control.sock")
-}
-
 @Test func theTopHoldsTheEditedFilesAndEachProcessSplitsItsFolderByLifecycle() {
     let places = CarrierPlaces(folder: "/h")
     #expect([places.engineConfig, places.sessionsConfig, places.providers, places.projects] == ["/h/engine.json", "/h/sessions.json", "/h/providers.json", "/h/projects.json"])

@@ -14,14 +14,13 @@ struct RunningRevealTests {
         #expect(session.phase == .running)
         #expect(session.showsRunning == false)
         session.engine.feed(d + a + b)
-        try await Task.sleep(for: .milliseconds(400))
         #expect(session.showsRunning == false)
     }
 
     @Test func aLongCommandShowsAsRunningAfterTheDelay() async throws {
         let session = try TerminalSession()
         session.engine.feed(a + b + "sleep 5\r\n" + c)
-        try await Task.sleep(for: .milliseconds(400))
+        for _ in 0..<6000 where session.showsRunning == false { try await Task.sleep(for: .milliseconds(10)) }
         #expect(session.showsRunning)
         session.engine.feed(d)
         #expect(session.showsRunning == false)

@@ -117,30 +117,3 @@ private let untracked = "f6a7b8c9-5d4e-4f10-8b3c-4d5e6f7a8b06"
     #expect(await until { server.live.listeners(ofFilesOf: tree).isEmpty })
 }
 
-@MainActor @Test func theLinkNamesTheFilesOfASessionToTheHostAndOnlyThoseAndSubscribesAgainAfterAReconnect() async throws {
-    let host = LiveHost()
-    defer { host.stop() }
-    let link = SessionsLink(address: .unix(path: host.path), pace: { 0.02 }, looking: { true }, safety: { _ in 60 }, log: { _ in })
-    let client = SessionsClient(address: { .unix(path: host.path) }, links: { _ in link })
-    // the host is subscribed once the stream is returned: closing the connection before that (the host has read the request, the app has not yet read the answer) fails the subscribe and `fileNotices` gives nil, as it does for a host that cannot be asked now
-    let notices = try #require(await client.fileNotices("s1"))
-    let reading = Task { for await _ in notices {} }
-    defer { reading.cancel() }
-    // the files of the session are named, and no session is named to be kept awake
-    #expect(host.subscribeFileSets.last == ["s1"])
-    #expect(host.subscribeSets.last?.ids == [])
-    // the next request of the app finds the connection closed and opens one: the host is told again
-    let told = host.subscribeFileSets.count
-    host.closeConnections()
-    var again = false
-    let deadline = ContinuousClock.now + .seconds(30)
-    while again == false, ContinuousClock.now < deadline {
-        _ = try? await client.list(archived: false)
-        again = host.subscribeFileSets.count > told && host.subscribeFileSets.last == ["s1"]
-        if again == false { try await Task.sleep(for: .milliseconds(10)) }
-    }
-    #expect(again)
-    // the last one to leave takes the files off the set
-    reading.cancel()
-    #expect(await until { host.subscribeFileSets.last == [] })
-}

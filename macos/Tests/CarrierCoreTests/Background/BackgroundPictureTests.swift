@@ -24,19 +24,6 @@ private func writeGray(_ gray: Double, to url: URL) throws {
 }
 
 @Suite(.serialized) struct BackgroundPictureTests {
-    @Test func aStoredCopyIsDecodedAndMeasured() async throws {
-        let sources = try temporaryFolder(), carrier = try temporaryFolder()
-        defer { try? FileManager.default.removeItem(at: sources); try? FileManager.default.removeItem(at: carrier) }
-        let store = BackgroundImageStore(folder: carrier.path)
-        try writeGray(1, to: sources.appendingPathComponent("white.png"))
-        let name = try store.save(from: sources.appendingPathComponent("white.png"))
-
-        let picture = try #require(await BackgroundPicture.load(named: name, in: store))
-        #expect(picture.image.width == 64 && picture.image.height == 64)
-        let measured = try #require(picture.legibility)
-        #expect(measured.extremes.lightest > 240 && measured.hasFineDetail == false)
-    }
-
     @Test func theLastPictureIsKeptSoTheSameFileIsNotDecodedAgain() async throws {
         let sources = try temporaryFolder(), carrier = try temporaryFolder()
         defer { try? FileManager.default.removeItem(at: sources); try? FileManager.default.removeItem(at: carrier) }

@@ -28,3 +28,6 @@ export const secretFixtures: Record<string, { text: string; secret: string }> = 
   'Stripe key': { text: 'sk_live_' + 'abcdefghijklmnop1234', secret: 'abcdefghijklmnop1234' },
   'JWT': { text: 'eyJ' + 'hbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkw.dozjgNryP4J3jVmNHl0w5N', secret: 'dozjgNryP4J3jVmNHl0w5N' },
 };
+
+// The layers that call the redactor (the harness events, the stored rows) are each tried with one shape of every kind; `redact.test.ts` tries every shape on the redactor itself.
+export const representativeSecrets = Object.entries(secretFixtures).filter(([shape]) => ['GitHub classic token', 'private key block escaped in JSON', 'Authorization bearer', 'NAME=value with SECRET quoted', 'JWT'].includes(shape));

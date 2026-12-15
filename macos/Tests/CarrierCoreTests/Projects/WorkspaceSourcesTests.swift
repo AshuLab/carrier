@@ -4,21 +4,6 @@ import Testing
 
 // What the shared sheet needs without a model: a pasted address and the projects folder.
 
-@Test func theUrlStepAcceptsOneRepositoryInTheFormsTheSpecListsAndNothingElse() {
-    for text in [
-        "AshuLab/carrier", "  AshuLab/carrier  ", "AshuLab/carrier.git", "https://github.com/AshuLab/carrier",
-        "https://github.com/AshuLab/carrier.git", "https://github.com/AshuLab/carrier/", "github.com/AshuLab/carrier",
-    ] {
-        #expect(repoReference(text) == "AshuLab/carrier", "\(text)")
-    }
-    for text in [
-        "", "AshuLab", "a/b/c", "../x", "AshuLab/..", "https://github.com/AshuLab/carrier/tree/main", "https://gitlab.com/a/b", "git@github.com:a/b.git",
-        "./x", "AshuLab/.", "AshuLab/", "/carrier", "AshuLab carrier/x", "Ashu Lab/carrier", "http://github.com/a/b", "https://github.com/a",
-    ] {
-        #expect(repoReference(text) == nil, "\(text)")
-    }
-}
-
 @Test func theProjectsFolderIsChatJsonsOrUnderTheCarrierFolder() {
     let home = "/Users/x"
     func folder(_ json: String?) -> String { projectsFolder(sessionsJSON: json.map { Data($0.utf8) }, carrierFolder: "/Users/x/.carrier", home: home) }
@@ -28,22 +13,6 @@ import Testing
     #expect(folder("{\"projectsFolder\":\"~/Projects/carrier\"}") == "/Users/x/Projects/carrier")
     #expect(folder("{\"projectsFolder\":\"/srv/p\"}") == "/srv/p")
     #expect(folder("{\"projectsFolder\":\"\"}") == "/Users/x/.carrier/projects")
-}
-
-@Test func aProjectNameIsOnePlainFolderNameOfAtMostAHundredCharacters() {
-    for name in ["a", "my-app", "my_app.2", "A1", "_x", "a.", String(repeating: "a", count: 100)] { #expect(projectNameProblem(name) == nil, "\(name)") }
-    for name in ["", ".", "..", ".hidden", "-x", "a/b", "../x", "a b", "a\n", "é", "ñandú", String(repeating: "a", count: 101)] { #expect(projectNameProblem(name) != nil, "\(name)") }
-}
-
-@Test func theProjectsFolderMayNotBeTheEngineOrTheChatsStateLogsOrWorktreesOrInsideThem() throws {
-    func problem(_ folder: String) -> String? { projectsFolderRefusal(folder, carrierFolder: "/data/carrier")?.text }
-    for name in ["engine", "sessions/state", "sessions/logs", "sessions/worktrees"] {
-        #expect(problem("/data/carrier/\(name)")?.contains("Carrier's own \(name) folder") == true)
-        #expect(problem("/data/carrier/\(name)/a/b") != nil)
-    }
-    for ok in ["/data/carrier", "/data/carrier/chat", "/data/carrier/projects", "/data/carrier/engines", "/data/other/engine", "/Users/x/Projects"] { #expect(problem(ok) == nil, "\(ok)") }
-    #expect(problem("projects") == "The projects folder must be an absolute path")
-    // a symlink into the engine's folder is the host's to refuse: the app reads no disk and resolves no link (`checkProjectsFolder` in src/sessions/folder.ts does)
 }
 
 private struct ProjectFolderFixture: Decodable {

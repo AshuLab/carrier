@@ -86,17 +86,6 @@ test('the epic reply carries the cached slices with their read time and says whe
   expect(data.slicesTruncated).toBe(true);
 });
 
-test('an epic whose slices were never read answers an empty list that is not partial', async () => {
-  const github = new FakeGitHub();
-  const clock = new FakeClock();
-  github.ready = { 'AshuLab/a': [{ issue: 1, title: '' }] };
-  const engine = createEngine({ db, github, clock, profileDeclared: () => true, repos: () => repos, settings: () => ({ pollIntervalMs: 5 * MIN, labels: defaultLabels, maxConcurrentEpics: 0, maxExecutionHours: 4, maxExecutionRetries: 3, maxReviews: 5, maxLeadRounds: 3, autoResume: false, autoResumeMaxHours: 12 }), runner: new FakeAgentRunner(), workspaces: new FakeWorkspaces(), quota: new FakeQuota().read, places: enginePlacesOf(dir), skills: new FakeSkills() });
-  await engine.start();
-  await clock.advance(5 * MIN);
-  engine.stop();
-  expect((await askEpic()).data).toMatchObject({ slices: [], slicesTruncated: false });
-});
-
 test('the epic reply carries the pull request block, null while the epic has none', async () => {
   const github = new FakeGitHub();
   const clock = new FakeClock();

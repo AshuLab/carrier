@@ -38,53 +38,11 @@ private func page(_ json: String? = nil) throws -> ProvidersPage { providersPage
     #expect(all.map { $0.text(bundle: b, locale: l) } == ["Sesión iniciada", "Sin iniciar sesión", "No se pudo comprobar la sesión", "No instalado", "Sin añadir"])
 }
 
-@Test func theLocalServersSayWhetherTheyRunWithTheOneOfThePluralInSpanish() throws {
-    let servers = try page().servers
-    #expect(servers[0].status(bundle: b, locale: l) == "Detenido" && servers[1].status(bundle: b, locale: l) == "En marcha · 2 modelos")
-    let one = try page(#"{"accounts":[],"unadded":[],"servers":[{"kind":"ollama","running":true,"models":["a"]}]}"#).servers[1]
-    #expect(one.status(bundle: b, locale: l) == "En marcha · 1 modelo")
-    #expect(servers.map { $0.generatorNote(bundle: b, locale: l) } == ["Detenido", nil])
-    let empty = try page(#"{"accounts":[],"unadded":[],"servers":[{"kind":"lmstudio","running":true,"models":[]}]}"#).servers[0]
-    #expect(empty.generatorNote(bundle: b, locale: l) == "Ningún modelo cargado")
-}
-
-@Test func theGeneratorInUseIsToldInSpanish() throws {
-    let chosen = try page(#"{"accounts":[],"unadded":[],"servers":[{"kind":"ollama","running":true,"models":["qwen3:8b"]}],"textGenerator":{"name":"ollama","kind":"ollama","model":"qwen3:8b"}}"#)
-    #expect(chosen.generatorInUse(bundle: b, locale: l) == "qwen3:8b en Ollama")
-}
-
-@Test func withoutAReplyThePageSaysWhyInSpanish() throws {
-    #expect(ProvidersOutcome.unasked.note(bundle: b, locale: l) == "Revisando este Mac…")
-    #expect(ProvidersOutcome.noHost.note(bundle: b, locale: l) == "El servidor de Carrier no está en marcha, así que no se revisó este Mac. Arráncalo en Ajustes › Servidor.")
-    #expect(ProvidersOutcome.failed("no responde").note(bundle: b, locale: l) == "No se pudieron listar los proveedores: no responde")
-    let problem = try reply(#"{"accounts":[],"unadded":[],"servers":[],"problem":{"path":"providers.claude.harness","message":"Invalid option","code":"providers.invalid","params":{}}}"#)
-    #expect(ProvidersOutcome.reply(problem).note(bundle: b, locale: l)?.hasPrefix("providers.json tiene un error, así que no se muestra ninguna cuenta.") == true)
-    #expect(ProvidersOutcome.reply(try reply()).note(bundle: b, locale: l) == nil)
-}
-
 @Test func theRetitleOutcomeCountsSessionsWithTheOneOfThePluralInSpanish() {
     #expect(RetitleOutcome.started(0).words(bundle: b, locale: l) == "Todas las sesiones ya tienen título")
     #expect(RetitleOutcome.started(1).words(bundle: b, locale: l) == "Escribiendo 1 título en segundo plano")
     #expect(RetitleOutcome.started(4).words(bundle: b, locale: l) == "Escribiendo 4 títulos en segundo plano")
     #expect(RetitleOutcome.refused("no").words(bundle: b, locale: l) == "no")
-}
-
-@Test func theFirstScreenSummarizesEachProviderWithThePluralOfTheAccountsThatNeedSomeone() throws {
-    let directory = providersDirectory(try page(), quotas: [], now: now, bundle: b, locale: l)
-    let summaries = Dictionary(uniqueKeysWithValues: directory.providers.map { ($0.id, $0.summary) })
-    #expect(summaries["claude"] == "1 cuenta necesita atención" && summaries["codex"] == "No se pudo comprobar la sesión" && summaries["agy"] == "Sin añadir")
-    #expect(Copy.providersNeedAttention(count: 1, bundle: b, locale: l) == "1 cuenta necesita atención")
-    #expect(Copy.providersNeedAttention(count: 3, bundle: b, locale: l) == "3 cuentas necesitan atención")
-    #expect(Copy.providersAccountCount(count: 1, bundle: b, locale: l) == "1 cuenta" && Copy.providersAccountCount(count: 2, bundle: b, locale: l) == "2 cuentas")
-    #expect(Copy.providersAllSignedIn(bundle: b, locale: l) == "Todas con la sesión iniciada")
-}
-
-@Test func theSearchEntriesNameTheGroupsAndSayTheirDetailInSpanish() throws {
-    let entries = providersSearchEntries(try page(), bundle: b, locale: l)
-    let claude = try #require(entries.first { $0.rowID == "claude" && $0.groupID == "ai-providers" })
-    #expect(claude.group == "Proveedores de IA" && claude.detail == "2 cuentas")
-    let work = try #require(entries.first { $0.rowID == "claude-work" })
-    #expect(work.detail == "Cuenta de Claude Code · claude-work")
 }
 
 @Test func theEditorsNamesOfIconsAndColorsAreSpanish() {

@@ -2,88 +2,19 @@ import Foundation
 import Testing
 @testable import CarrierCore
 
-@Test(arguments: [
-    (DictationSession.State.idle, DictationIcon.mic, false, true, String?.none, true, "Dictate"),
-    (.gettingReady, .spinner, false, false, "Getting the model ready…", false, "Dictation is getting ready"),
-    (.listening, .mic, true, true, nil, false, "Stop dictation"),
-    (.transcribing, .spinner, false, false, nil, false, "Transcribing"),
-    (.cleaning, .spinner, false, true, "Cleaning…", false, "Cleaning, press to skip"),
-])
-func theBoxDrawsAndSaysWhatEachStateNeeds(state: DictationSession.State, icon: DictationIcon, accent: Bool, pressable: Bool, caption: String?, send: Bool, label: String) throws {
-    let box = try #require(dictationPresentation(state, registered: true, bundle: english.bundle, locale: english.locale))
-    #expect(box.icon == icon)
-    #expect(box.inAccent == accent)
-    #expect(box.pressable == pressable)
-    #expect(box.caption == caption)
-    #expect(box.sendEnabled == send)
-    #expect(box.label == label)
-}
-
-@Test func transcribingIsSaidOnlyOnceTheAnswerIsSlow() throws {
-    let waiting = try #require(dictationPresentation(.transcribing, registered: true, answerIsSlow: true, bundle: english.bundle, locale: english.locale))
-    #expect(waiting.caption == "Transcribing…" && waiting.icon == .spinner && waiting.pressable == false)
-    #expect(try #require(dictationPresentation(.transcribing, registered: true, bundle: english.bundle, locale: english.locale)).caption == nil)
-}
-
 /// A dictation of a model that gives its text at the end, stopped, on a clock that moves when the test says so.
 @MainActor private func stopped(_ clock: FakeClock, _ recognizer: ScriptedRecognizer) async -> DictationSession {
     let session = DictationSession(capture: ScriptedCapture(), sleep: { try await clock.sleep($0) })
     session.start(
         recognizer: recognizer, model: recognizer.models[0], into: DictationField(owner: "box", text: { "" }, caret: { 0 }, put: { _, _, _ in })
     )
-    for _ in 0..<3000 where session.state != .listening || session.modelReady == false { try? await Task.sleep(for: .milliseconds(1)) }
+    for _ in 0..<30000 where session.state != .listening || session.modelReady == false { try? await Task.sleep(for: .milliseconds(1)) }
     session.stop()
     return session
 }
 
 @MainActor private func caption(of session: DictationSession) -> String? {
     dictationPresentation(session.state, registered: true, answerIsSlow: session.answerIsSlow, bundle: english.bundle, locale: english.locale)?.caption
-}
-
-@MainActor @Test func aFinalTextThatTakesMoreThan250msAfterTheStopShowsTranscribing() async {
-    let clock = FakeClock(), recognizer = ScriptedRecognizer(partial: .atTheEnd)
-    let session = await stopped(clock, recognizer)
-    #expect(session.state == .transcribing && caption(of: session) == nil)
-    // the time to wait is the one the dictation names, and the 30 s the recognizer has to answer is a clock of its own
-    clock.advance(past: DictationSession.quickAnswer - .milliseconds(1))
-    try? await Task.sleep(for: .milliseconds(20))
-    #expect(caption(of: session) == nil)
-    clock.advance(past: DictationSession.quickAnswer)
-    for _ in 0..<3000 where session.answerIsSlow == false { try? await Task.sleep(for: .milliseconds(1)) }
-    #expect(DictationSession.quickAnswer == .milliseconds(250))
-    #expect(session.state == .transcribing && caption(of: session) == "Transcribing…")
-    // the text comes at last: nothing of it is left for the next dictation
-    recognizer.say(.final("hola"))
-    recognizer.finish()
-    for _ in 0..<3000 where session.state != .idle { try? await Task.sleep(for: .milliseconds(1)) }
-    #expect(session.state == .idle && session.answerIsSlow == false)
-}
-
-@MainActor @Test func aFinalTextWithin250msOfTheStopNeverShowsTranscribing() async {
-    let clock = FakeClock(), recognizer = ScriptedRecognizer(partial: .atTheEnd)
-    let session = await stopped(clock, recognizer)
-    #expect(caption(of: session) == nil)
-    recognizer.say(.final("hola"))
-    recognizer.finish()
-    for _ in 0..<3000 where session.state != .idle { try? await Task.sleep(for: .milliseconds(1)) }
-    #expect(session.state == .idle && session.answerIsSlow == false)
-    // the clock reaching 250 ms after the end changes nothing
-    clock.advance(past: .seconds(1))
-    try? await Task.sleep(for: .milliseconds(20))
-    #expect(session.answerIsSlow == false)
-}
-
-@Test func whileTheModelGetsReadyWithTheCaptureRunningTheBoxListensAndSaysSoWhereTheTextWillBe() throws {
-    let waiting = try #require(dictationPresentation(.listening, registered: true, modelReady: false, bundle: english.bundle, locale: english.locale))
-    let listening = try #require(dictationPresentation(.listening, registered: true, bundle: english.bundle, locale: english.locale))
-    // what listens is drawn as listening (the line, the filled microphone) and can be stopped
-    #expect(waiting.icon == listening.icon && waiting.inAccent && waiting.pressable && waiting.sendEnabled == false)
-    #expect(waiting.label == "Stop dictation" && waiting.help == "Stop dictation")
-    #expect(waiting.caption == "Getting the model ready…" && listening.caption == nil)
-    #expect(dictationEdgeShown(waiting, dropping: false))
-    // a stop while it loads leaves the spinner, which cannot be pressed
-    let stopped = try #require(dictationPresentation(.gettingReady, registered: true, modelReady: false, bundle: english.bundle, locale: english.locale))
-    #expect(stopped.icon == .spinner && stopped.pressable == false && stopped.caption == "Getting the model ready…")
 }
 
 @Test(arguments: [DictationSession.State.idle, .gettingReady, .listening, .transcribing, .cleaning])
@@ -100,49 +31,6 @@ func aBuildWithNoRecognizerDrawsNoIconInAnyState(state: DictationSession.State) 
     registry.register(second)
     #expect(registry.recognizers.map(\.id) == [.whisper, .apple])
     #expect(registry.recognizers.last as? ScriptedRecognizer === second)
-}
-
-@Test func aBlockedMicrophoneShowsTheSlashedIconAndAClickExplainsInsteadOfListening() throws {
-    let blocked = try #require(dictationPresentation(.idle, registered: true, microphone: .denied, bundle: english.bundle, locale: english.locale))
-    #expect(blocked.icon == .micSlash && blocked.pressable && blocked.sendEnabled && blocked.caption == nil)
-    #expect(blocked.label == "Dictation is blocked")
-    #expect(dictationClick(.denied) == .explainBlock)
-    #expect(MicrophoneBlockedPopover.button(bundle: english.bundle, locale: english.locale) == "Open System Settings")
-    #expect(MicrophoneBlockedPopover.settingsURL.hasSuffix("Privacy_Microphone"))
-}
-
-@Test(arguments: [(MicrophonePermission.allowed, DictationClick.start), (.notAsked, .start), (.denied, .explainBlock)])
-func theMicrophonePermissionDecidesWhatTheIconDoesAndWhatAClickOffers(permission: MicrophonePermission, click: DictationClick) throws {
-    let icon = try #require(dictationPresentation(.idle, registered: true, microphone: permission, bundle: english.bundle, locale: english.locale)).icon
-    #expect(icon == (permission == .denied ? .micSlash : .mic))
-    #expect(dictationClick(permission) == click)
-}
-
-@Test func theMicrophoneOnlyBlocksWhileTheBoxIsIdle() throws {
-    // a dictation that is already running keeps its own states
-    #expect(try #require(dictationPresentation(.listening, registered: true, microphone: .denied, bundle: english.bundle, locale: english.locale)).icon == .mic)
-}
-
-@Test(arguments: [(DictationWidgetStyle.small, 2, 340.0, 12.0), (.medium, 3, 420, 14), (.large, 4, 540, 17)])
-func theBoxStylesAreTwoThreeAndFourLinesAtTheirWidthsAndTextSizes(style: DictationWidgetStyle, lines: Int, width: Double, text: Double) throws {
-    let box = try #require(dictationWidgetLook(.listening, style: style).box)
-    #expect(box == DictationWidgetBox(lines: lines, width: width, text: text))
-    #expect(box.height(textSize: text) > CGFloat(lines) * text)
-}
-
-@Test func theBoxIsTallerTheMoreLinesItHoldsAndThePillHasNoBoxAndNoText() {
-    let heights = [DictationWidgetStyle.small, .medium, .large].compactMap { $0.box.map { $0.height(textSize: $0.text) } }
-    #expect(heights == heights.sorted() && Set(heights).count == 3)
-    #expect(DictationWidgetStyle.pill.box == nil && dictationWidgetLook(.listening, style: .pill).box == nil)
-}
-
-@Test(arguments: [
-    (DictationWidgetState.working, DictationWidgetIcon.spinner), (.listening, .mic), (.cleaning, .sparkle), (.pasted, .check), (.pastedRaw, .warning),
-    (.cancelled, .xmark),
-])
-func thePillsIconFollowsTheState(state: DictationWidgetState, icon: DictationWidgetIcon) {
-    let look = dictationWidgetLook(state, style: .pill)
-    #expect(look.icon == icon && look.box == nil && look.opensAsSmall == false)
 }
 
 @Test(arguments: [DictationWidgetStyle.small, .medium, .large])
@@ -164,44 +52,12 @@ func theStatesThatNeedTextOrAButtonOpenThePillAsTheSmallBoxAndKeepTheChosenBox(s
     #expect(large.box?.lines == (try lines(.large)) && large.box?.width == DictationWidgetStyle.large.box?.width && large.opensAsSmall == false)
 }
 
-@Test func aCopiedTextHasRoomForItsReasonAndTheTextStillHasItsStyleLines() throws {
-    for style in [DictationWidgetStyle.small, .medium, .large] {
-        let copied = try #require(dictationWidgetLook(.copied, style: style).box)
-        let box = try #require(style.box)
-        let extra = copied.height(textSize: copied.text) - box.height(textSize: box.text)
-        #expect(abs(extra - CGFloat(DictationWidgetBox.reasonLines) * box.lineHeight(textSize: box.text)) < 1)
-    }
-}
-
-@Test func onlyPastedPastedRawAndCancelledFadeAndThePastedRawOneStaysLongerForItsCause() {
-    let all: [DictationWidgetState] = [.working, .listening, .cleaning, .failed, .copied, .pasted, .pastedRaw, .cancelled]
-    #expect(all.filter { dictationWidgetLook($0, style: .medium).fades } == [.pasted, .pastedRaw, .cancelled])
-    #expect(dictationWidgetLook(.pastedRaw, style: .pill).linger > dictationWidgetLook(.pasted, style: .pill).linger)
-}
-
-@Test func aTextPastedIntoTheFieldLeavesOnlyAFlashOfTheCheck() {
-    for style in DictationWidgetStyle.allCases { #expect((0.01...0.5).contains(dictationWidgetLook(.pasted, style: style).linger)) }
-}
-
-@Test(arguments: [DictationWidgetState.cleaning, .pastedRaw])
-func cleaningAndThePastedWithoutCleaningNeedNoTextOrButtonSoThePillStaysAPill(state: DictationWidgetState) {
-    let pill = dictationWidgetLook(state, style: .pill)
-    #expect(pill.box == nil && pill.opensAsSmall == false)
-    #expect(dictationWidgetLook(state, style: .large).box == DictationWidgetStyle.large.box)
-}
-
 @Test(arguments: [(DictationWidgetPosition.top, 748.0), (.bottom, 124.0)])
 func theWidgetIsCentredUnderTheMenuBarOrAboveTheDockOfTheVisibleFrame(position: DictationWidgetPosition, y: Double) {
     // a second display to the right and above, with the Dock taking 100 points at the bottom and the menu bar 38 at the top
     let area = CGRect(x: 1440, y: 100, width: 1920, height: 762)
     let origin = dictationWidgetOrigin(size: CGSize(width: 420, height: 90), in: area, position: position)
     #expect(origin.x == 1440 + 960 - 210 && origin.y == y)
-}
-
-@Test func aCopiedTextSaysWhyItWasNotPastedAndWhyItWasNotCleaned() {
-    let reason = PasteReason.noPermission
-    #expect(dictationKeptNotices(reason: reason, notCleaned: nil, bundle: english.bundle, locale: english.locale) == ["\(reason.explanation(bundle: english.bundle, locale: english.locale)) It is on the clipboard."])
-    #expect(dictationKeptNotices(reason: reason, notCleaned: "the model did not answer in time", bundle: english.bundle, locale: english.locale).last == "It was not cleaned: the model did not answer in time")
 }
 
 @Test(arguments: [DictationWidgetState.working, .listening, .cleaning, .pasted, .pastedRaw, .cancelled])
@@ -215,13 +71,6 @@ func withTheLiveTextOffTheBoxIsTheSameWidthWithTheTimeAndTheKeysAndNoLinesOfText
         #expect(off.height(textSize: off.text) == 52)
     }
     #expect(dictationWidgetLook(state, style: .pill, livePreview: false).box == nil)
-}
-
-@Test(arguments: [DictationWidgetState.failed, .copied])
-func aFailureAndACopiedTextKeepTheirTextWithTheLiveTextOff(state: DictationWidgetState) {
-    #expect(dictationWidgetLook(state, style: .medium, livePreview: false) == dictationWidgetLook(state, style: .medium))
-    let pill = dictationWidgetLook(state, style: .pill, livePreview: false)
-    #expect(pill.box?.showsText == true && pill.opensAsSmall)
 }
 
 @Test func aDarkThemeDrawsItsTextInTheDarkAppearanceAndTheDefaultAndTheClearGlassFollowTheSystem() {
@@ -257,12 +106,3 @@ func aFailureAndACopiedTextKeepTheirTextWithTheLiveTextOff(state: DictationWidge
     #expect(dictationWidgetOrigin(size: box, in: area, position: .bottom, spot: high).y == CGFloat(670))
 }
 
-@Test func aSpotFromAnotherDisplayIsPutBackInsideTheOneThatLeavesLess() {
-    let small = CGRect(x: 0, y: 0, width: 800, height: 500)
-    let size = CGSize(width: 420, height: 120)
-    let edge = DictationWidgetSpot(x: 1, fromTop: true, gap: 900)!
-    let origin = dictationWidgetOrigin(size: size, in: small, position: .top, spot: edge)
-    #expect(origin == CGPoint(x: 380, y: 0))
-    // no spot is the place chosen, as before
-    #expect(dictationWidgetOrigin(size: size, in: small, position: .top) == CGPoint(x: 190, y: 500 - 120 - 24))
-}

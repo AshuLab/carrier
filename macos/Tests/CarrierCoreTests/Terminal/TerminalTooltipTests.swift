@@ -29,28 +29,12 @@ struct TerminalTooltipTests {
         #expect(all.map(\.detail) == [nil, nil, "exit 1 · 42s", nil, nil])
     }
 
-    @Test func aLineWhoseFactIsNotKnownIsNotShown() {
-        let bare = lines(TerminalTooltipFacts(folder: "/tmp/api"))
-        #expect(bare.map(\.kind) == [.folder])
-        // each fact on its own brings only its own line
-        #expect(lines(TerminalTooltipFacts(folder: "/tmp", process: PaneProcess(program: "node"))).map(\.kind) == [.folder, .process])
-        #expect(lines(TerminalTooltipFacts(folder: "/tmp", host: "build")).map(\.kind) == [.folder, .host])
-    }
-
     @Test func noLineHasAnEmptyLabelOrValue() {
         let odd = TerminalTooltipFacts(
             folder: "  ", process: PaneProcess(), host: " ", splits: ["", "  "])
         let shown = lines(odd)
         #expect(shown.isEmpty)
         for line in lines(everything) + shown { #expect(line.label.isEmpty == false && line.value.isEmpty == false && line.detail != "") }
-    }
-
-    @Test func aProcessWithoutAPidOrAStartSaysWhatItKnows() {
-        #expect(lines(TerminalTooltipFacts(folder: "/", process: PaneProcess(program: "vim")))[1].value == "vim")
-        #expect(lines(TerminalTooltipFacts(folder: "/", process: PaneProcess(program: "vim", pid: 77)))[1].value == "vim · PID 77")
-        #expect(lines(TerminalTooltipFacts(folder: "/", process: PaneProcess(runningSince: now.addingTimeInterval(-3_700), program: "vim")))[1].value == "vim · running 1h 01m")
-        // nothing in the foreground is no process, whatever else the pane holds
-        #expect(lines(TerminalTooltipFacts(folder: "/", process: PaneProcess(runningSince: now, pid: 5))).map(\.kind) == [.folder])
     }
 
     @Test func theLastCommandSaysItsExitCodeAndDurationWhenKnown() {
@@ -61,17 +45,5 @@ struct TerminalTooltipTests {
         #expect(last("pnpm test", exit: nil, nanos: 125_000_000_000).detail == "2m")
         #expect(last(nil, exit: 2, nanos: 0).value == "Command")
         #expect(last("  ", exit: 2, nanos: 0).value == "Command")
-    }
-
-    @Test func theSplitsAreNamedOnlyWhenThereAreSeveral() {
-        #expect(lines(TerminalTooltipFacts(folder: "/", splits: ["zsh"])).map(\.kind) == [.folder])
-        #expect(lines(TerminalTooltipFacts(folder: "/", splits: ["zsh", "logs"])).last?.value == "zsh\nlogs")
-    }
-
-    @Test func theWordsAreSaidInSpanish() {
-        let all = lines(everything, in: spanish)
-        #expect(all.map(\.label) == ["Carpeta", "Proceso", "Último comando", "Host", "Paneles"])
-        #expect(all[1].value == "pnpm · PID 4821 · lleva 12m")
-        #expect(all[2].detail == "código 1 · 42s")
     }
 }

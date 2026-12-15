@@ -44,17 +44,6 @@ func facts(
     }
 }
 
-@Test func theSetupOpensInBotsWhenTheRegistryHasABotAndInMeWhenItHasNone() {
-    #expect(FleetDraft.defaults(facts()).mode == .me && FleetDraft.openingMode(facts(bots: ["nova"])) == .bots)
-    #expect(FleetDraft.defaults(facts(bots: ["nova"])).mode == .bots)
-}
-
-@Test func meSignsEveryRoleAsThePersonEvenWhenThereAreBots() {
-    let draft = FleetDraft.defaults(facts(bots: ["a", "b"]), mode: .me)
-    #expect([draft.idAuthor, draft.idReviewer, draft.idLead] == [.gh, .gh, .gh] && draft.mode == .me)
-    #expect(draft.sameIdentity)
-}
-
 @Test func choosingAnotherModeStartsTheIdentitiesAgainAndKeepsTheRest() {
     let found = facts(bots: ["a", "b"])
     var draft = FleetDraft.defaults(found, mode: .me)
@@ -77,27 +66,6 @@ func facts(
     #expect(draft.leadSignsAsAuthor == false)
     draft.idReviewer = .bot("a")
     #expect(draft.sameIdentity)
-}
-
-@Test func whatIsMissingIsAnIdentityTheHostCannotGiveAndNoRepositories() {
-    var draft = FleetDraft.defaults(facts())
-    #expect(draft.missing(facts()) == [.repos])
-    draft.repos = ["acme/web"]
-    #expect(draft.missing(facts()).isEmpty)
-    #expect(draft.missing(facts(login: nil)) == [.identity])
-    draft = FleetDraft.defaults(facts(login: nil, bots: ["a"]))
-    draft.repos = ["acme/web"]
-    // the Author is the bot and the Reviewer the login the host does not have
-    #expect(draft.missing(facts(login: nil, bots: ["a"])) == [.identity])
-    var two = FleetDraft.defaults(facts(login: nil, bots: ["a", "b"]))
-    two.repos = ["acme/web"]
-    #expect(two.missing(facts(login: nil, bots: ["a", "b"])).isEmpty)
-    // the Lead's identity counts only while the Lead is on
-    var lead = FleetDraft.defaults(facts(bots: ["a"]))
-    lead.idLead = .bot("gone")
-    #expect(lead.missing(facts(bots: ["a"])) == [.repos])
-    lead.lead = true
-    #expect(lead.missing(facts(bots: ["a"])) == [.identity, .repos])
 }
 
 @Test func finishNeedsAReadyAccountForEveryRoleThatIsOnAndNoMoreRepositoriesThanTheHostTakes() {

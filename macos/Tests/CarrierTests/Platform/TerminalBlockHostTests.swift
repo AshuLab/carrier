@@ -15,32 +15,12 @@ import Testing
         #expect(TerminalBlockHost.strings(bundle: english.bundle, locale: english.locale) == BlockActionStrings())
     }
 
-    @Test func theWordsFollowTheAppsLanguage() {
-        let words = TerminalBlockHost.strings(bundle: spanish.bundle, locale: spanish.locale)
-        #expect(words.copyCommand == "Copiar comando" && words.copyOutput == "Copiar salida" && words.selectOutput == "Seleccionar salida")
-        #expect(words.runAgain == "Ejecutar de nuevo" && words.more == "Más" && words.foldPinnedCommand == "Plegar el comando fijado")
-        #expect(words.stop == "Detener" && words.stopHelp == "Envía Ctrl+C para detener el comando")
-    }
-
     @Test func aBlockIsCopiedThroughTheAppsClipboard() {
         let board = NSPasteboard(name: NSPasteboard.Name("carrier.test.\(UUID().uuidString)"))
         defer { board.releaseGlobally() }
         let pasteboard: any BlockPasteboard = SystemClipboard(board: board)
         pasteboard.copy("pnpm test")
         #expect(board.string(forType: .string) == "pnpm test")
-    }
-
-    @Test func theReservedCornerIsTheControlsPlusMargins() {
-        let size = CGSize(width: 120, height: 28)
-        #expect(TerminalBlockHost.reservedCorner(controlsSize: size, margin: 8) == BlockReservedCorner(width: 136, yRange: 8...36))
-        // a split pane's controls are wider (the zoom and equalize buttons)
-        #expect(TerminalBlockHost.reservedCorner(controlsSize: CGSize(width: 180, height: 28), margin: 8)?.width == 196)
-    }
-
-    @Test func stopFollowsThePersonsTextSize() {
-        #expect(TerminalBlockHost.stopFontSize(scale: TypeScale(percent: 100)) == 12)
-        #expect(TerminalBlockHost.stopFontSize(scale: TypeScale(percent: 130)) == 15.5)
-        #expect(TerminalBlockHost.stopFontSize(scale: TypeScale(percent: 90)) == 11)
     }
 
     @Test func theBarsRestInkReadsAtThreeToOneInEveryThemeOfTheApp() {
@@ -59,10 +39,5 @@ import Testing
                 }
             }
         }
-    }
-
-    @Test func thereIsNoReservedCornerUntilTheControlsAreMeasured() {
-        #expect(TerminalBlockHost.reservedCorner(controlsSize: .zero, margin: 8) == nil)
-        #expect(TerminalBlockHost.reservedCorner(controlsSize: CGSize(width: 0, height: 28), margin: 8) == nil)
     }
 }

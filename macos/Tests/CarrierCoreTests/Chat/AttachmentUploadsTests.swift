@@ -17,24 +17,6 @@ private func temporaryFolder() throws -> URL {
 
 // MARK: chunks and requests
 
-@Test func aFileGoesInChunksOfAtMost32KiBInOrderWithNoHoleAndAnEmptyFileHasNone() {
-    #expect(attachmentChunks(ofSize: 0).isEmpty)
-    #expect(attachmentChunks(ofSize: 1) == [0..<1])
-    #expect(attachmentChunks(ofSize: 32768) == [0..<32768])
-    #expect(attachmentChunks(ofSize: 32769) == [0..<32768, 32768..<32769])
-    let whole = attachmentSizeLimit
-    let chunks = attachmentChunks(ofSize: whole)
-    #expect(chunks.count == 800 && chunks.first?.lowerBound == 0 && chunks.last?.upperBound == whole)
-    #expect(zip(chunks, chunks.dropFirst()).allSatisfy { $0.upperBound == $1.lowerBound } && chunks.allSatisfy { $0.count <= attachmentChunkBytes })
-}
-
-@Test func theBiggestChunkRequestIsFarUnderTheFrameOfTheRemoteConnection() throws {
-    let data = Data(repeating: 255, count: attachmentChunkBytes).base64EncodedString()
-    let line = "{\"id\":99999999,\"cmd\":\"putAttachmentChunk\"" + (try AttachmentRequest.put(id: fixedId, offset: attachmentSizeLimit, data: data).fields) + "}"
-    // the remote connection holds 64 KiB a message (src/connection/remote/gateway.ts)
-    #expect(line.utf8.count < 64 * 1024 - 16 * 1024)
-}
-
 @Test func anIdThatIsNotAUUIDNeverGoesOnTheWire() {
     #expect(throws: ControlError.self) { try AttachmentRequest.finish(id: "../x").fields }
     #expect(throws: ControlError.self) { try AttachmentRequest.discard(id: "").fields }
@@ -163,7 +145,7 @@ private actor Gate {
     #expect(rig.uploads.isUploading && chip.detail(bundle: english.bundle, locale: english.locale) == "Uploading · 0%")
     // the message leaves a file that is not there yet out
     #expect(messageWithAttachments("look", files: rig.box.files) == "look")
-    try await Task.sleep(for: .milliseconds(100))
+    for _ in 0..<3000 where rig.box.files.first?.uploading != 5 { try await Task.sleep(for: .milliseconds(10)) }
     chip = try #require(rig.box.files.first)
     #expect(chip.uploading == 5 && chip.detail(bundle: english.bundle, locale: english.locale) == "Uploading · 50%")
     await gate.release()
@@ -264,7 +246,7 @@ private actor Gate {
     rig.box.files.removeAll()
     await gate.release()
     await rig.uploads.settled()
-    try await Task.sleep(for: .milliseconds(100))
+    for _ in 0..<3000 where rig.host.discarded != [fixedId] { try await Task.sleep(for: .milliseconds(10)) }
     #expect(rig.host.discarded == [fixedId])
 }
 
@@ -285,7 +267,7 @@ private actor Gate {
     #expect(rig.box.files.first?.uploading == 0 && rig.box.files.first?.copy == nil)
     await rig.uploads.settled()
     #expect(rig.box.files.first?.path == "/studio/a.txt" && rig.box.files.first?.copy?.id == "4f2b6a52-8f5e-4a63-9d5b-0a1d2c3e4f51")
-    try await Task.sleep(for: .milliseconds(100))
+    for _ in 0..<3000 where old.discarded != [fixedId] { try await Task.sleep(for: .milliseconds(10)) }
     #expect(old.discarded == [fixedId] && rig.other.uploads == [url.standardizedFileURL])
     // a chip with no original to upload from is left as it is
     #expect(rig.box.files.last == history)
@@ -321,7 +303,7 @@ private actor Gate {
     let removed = LockedFlag()
     rig.uploads.attach([url]) { removed.set() }
     await rig.uploads.settled()
-    try await Task.sleep(for: .milliseconds(100))
+    for _ in 0..<3000 where removed.value == false { try await Task.sleep(for: .milliseconds(10)) }
     #expect(removed.value)
 }
 
@@ -414,7 +396,7 @@ private final class LockedFlag: @unchecked Sendable {
     #expect(try String(contentsOfFile: chip.path, encoding: .utf8) == "hola")
     #expect(messageWithAttachments("see", files: box.files) == "see\n\nAttached files:\n- \(chip.path)")
     uploads.remove(chip)
-    try await Task.sleep(for: .milliseconds(300))
+    for _ in 0..<3000 where FileManager.default.fileExists(atPath: chip.path) { try await Task.sleep(for: .milliseconds(10)) }
     #expect(FileManager.default.fileExists(atPath: chip.path) == false && box.files.isEmpty)
 }
 

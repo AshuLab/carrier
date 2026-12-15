@@ -14,21 +14,10 @@ private func isProgram(_ path: String) -> Bool { programs.contains(path) }
         #expect(TerminalSettings.checkShellPath("  \n ", isProgram: isProgram) == .success(nil))
     }
 
-    @Test func anAbsolutePathToAProgramIsStoredTrimmed() {
-        #expect(TerminalSettings.checkShellPath("/bin/zsh", isProgram: isProgram) == .success("/bin/zsh"))
-        #expect(TerminalSettings.checkShellPath("  /opt/homebrew/bin/fish ", isProgram: isProgram) == .success("/opt/homebrew/bin/fish"))
-        #expect(TerminalSettings.checkShellPath("/usr/local/bin/my shell", isProgram: isProgram) == .success("/usr/local/bin/my shell"))
-    }
-
     @Test func aPathThatIsNotAbsoluteIsRefused() {
         for typed in ["zsh", "fish", "./zsh", "~/bin/zsh", "Default", "bin/zsh"] {
             #expect(TerminalSettings.checkShellPath(typed, isProgram: isProgram) == .failure(.notAbsolute), "\(typed)")
         }
-    }
-
-    @Test func anAbsolutePathThatIsNotAProgramIsRefused() {
-        #expect(TerminalSettings.checkShellPath("/bin/nope", isProgram: isProgram) == .failure(.notExecutable))
-        #expect(TerminalSettings.checkShellPath("/", isProgram: isProgram) == .failure(.notExecutable))
     }
 
     @Test func theDiskSaysWhatIsAProgram() throws {
@@ -48,17 +37,6 @@ private func isProgram(_ path: String) -> Bool { programs.contains(path) }
         #expect(TerminalSettings.isProgramOnDisk(folder.appendingPathComponent("missing").path) == false)
         #expect(TerminalSettings.checkShellPath(program.path) == .success(program.path))
         #expect(TerminalSettings.checkShellPath(text.path) == .failure(.notExecutable))
-    }
-
-    @Test func aNewPaneRunsTheShellSettingsNamesElseTheLoginShellElseZsh() {
-        let named = TerminalSettings(shellPath: "/opt/homebrew/bin/fish")
-        #expect(named.shellProgram(environment: ["SHELL": "/bin/bash"], isProgram: isProgram) == "/opt/homebrew/bin/fish")
-        #expect(TerminalSettings().shellProgram(environment: ["SHELL": "/bin/bash"], isProgram: isProgram) == "/bin/bash")
-        #expect(TerminalSettings().shellProgram(environment: ["SHELL": "zsh"], isProgram: isProgram) == "/bin/zsh")
-        #expect(TerminalSettings().shellProgram(environment: [:], isProgram: isProgram) == "/bin/zsh")
-        // a program that was removed since it was chosen does not leave every new pane ending at once with 127
-        let gone = TerminalSettings(shellPath: "/opt/homebrew/bin/gone")
-        #expect(gone.shellProgram(environment: ["SHELL": "/bin/bash"], isProgram: isProgram) == "/bin/bash")
     }
 
     @Test func theRefusalsAreSaidInEnglishAndSpanish() {

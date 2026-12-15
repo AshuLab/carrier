@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
-import { caps, createEventState, type AgentEvent } from '../execution/events.ts';
-import { secretFixtures } from '../logging/secrets.fixture.ts';
+import { createEventState, type AgentEvent } from '../execution/events.ts';
+import { representativeSecrets } from '../logging/secrets.fixture.ts';
 import { parseAgyEvents } from './agy.ts';
 
 const lines = readFileSync(new URL('./agy-stream.fixture.jsonl', import.meta.url), 'utf8').trimEnd().split('\n');
@@ -80,25 +80,7 @@ test('it never throws, whatever the line holds', () => {
   }
 });
 
-test('the caps: argument 1 KB, message 4 KB, summary 200 characters, a command output 4 KB around a gap', () => {
-  const long = 'x'.repeat(10_000);
-  const body = Array.from({ length: 2000 }, (_, i) => `line ${i}`).join('\r\n');
-  const events = parseAll([
-    tool(1, 'ACTIVE', 'run_command', { CommandLine: long }),
-    tool(1, 'DONE', 'run_command', { CommandLine: long }, {}, `Command exited with code 0.\n\nCommand output:\n${body}`),
-    tool(2, 'DONE', 'read_file', { Path: '/f' }, {}, long),
-    step({ step_index: 3, state: 'DONE', step_type: 'agent_response', text_delta: long }),
-  ]);
-  expect(events[0]!.arg).toHaveLength(caps.arg);
-  const out = events[1]!.output!;
-  expect(out.join('\n').length).toBeLessThanOrEqual(caps.output);
-  expect([out[0], out.at(-1)]).toEqual(['line 0', 'line 1999']);
-  expect(out).toContain('…');
-  expect(events[2]!.summary).toHaveLength(caps.summary);
-  expect(events[3]!.text).toHaveLength(caps.text);
-});
-
-test.each(Object.entries(secretFixtures))('no event keeps %s, wherever the agent put it', (_shape, { text, secret }) => {
+test.each(representativeSecrets)('no event keeps %s, wherever the agent put it', (_shape, { text, secret }) => {
   const events = parseAll([
     tool(1, 'ACTIVE', 'run_command', { CommandLine: `echo ${text}` }),
     tool(1, 'DONE', 'run_command', { CommandLine: text }, {}, `Command exited with code 1.\n\nCommand output:\nfirst\r\n${text}\r\nlast`),

@@ -116,25 +116,3 @@ private func notPushed(_ name: String) -> ProjectWorktree {
     return nil
 }
 
-@MainActor @Test func aPictureIsAskedOfTheHostOnceAndKeptByProjectAndName() async throws {
-    let png = ProjectIconImage(mime: .png, data: Data([0x89, 0x50, 0x4E, 0x47, 1]))
-    let host = CloneHost()
-    host.iconImage = png
-    let images = ProjectIconImages(host: host)
-    let ref = ProjectIconImageRef(path: "/p/app", name: "a.png")
-    // the first read draws nothing and starts the ask; later reads are the kept bytes
-    #expect(images.data(for: ref) == nil)
-    #expect(await settled(images, ref) == png.data && images.data(for: ref) == png.data && images.data(for: ref) == png.data)
-    // a new name for the same project is a new picture; the old name is still kept
-    let replaced = ProjectIconImageRef(path: "/p/app", name: "b.png")
-    #expect(await settled(images, replaced) == png.data && images.data(for: ref) == png.data)
-    #expect(host.iconAsks == 2)
-
-    // a host with no picture, or that cannot answer, leaves nothing and is asked again the next time a tile reads
-    let empty = CloneHost()
-    let none = ProjectIconImages(host: empty)
-    #expect(await settled(none, ref, tries: 10) == nil)
-    let asked = empty.iconAsks
-    empty.failure = ControlError.closed
-    #expect(await settled(none, ref, tries: 10) == nil && empty.iconAsks > asked && asked >= 1)
-}

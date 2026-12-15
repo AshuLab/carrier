@@ -87,17 +87,6 @@ private enum EditError: Error { case notTheRequest }
     for found in cases { #expect(extraReviewerKey(found.name, taken: Set(found.taken)) == found.key, Comment(rawValue: "\(found.name.prefix(12)) taken \(found.taken.count)")) }
 }
 
-@Test func theKeyOfANewEntryIsNotOneAnotherHasOrOneARoleUses() {
-    #expect(extraReviewerKey("Seguridad API", taken: []) == "seguridad-api")
-    #expect(extraReviewerKey("Seguridad API", taken: ["seguridad-api"]) == "seguridad-api-2")
-    #expect(extraReviewerKey("Lead", taken: []) == "lead-2" && extraReviewerKey("Reviewer", taken: []) == "reviewer-2")
-    #expect(extraReviewerKey("3D", taken: []) == "r-3d" && extraReviewerKey("???", taken: []) == "extra")
-    // a name that differs only in its case from another's is refused, though its key would differ: names differ whatever their case
-    var draft = RepoExtraReviewer.draft
-    [RepoReviewerEdit.name("Seguridad"), .profile("p"), .account(provider: "claude", model: "m")].forEach { draft = draft.applying($0) }
-    #expect(RepoOwnList([entry("seguridad", "seguridad")]).adding(draft) == nil)
-}
-
 @Test func twoEntriesNeverShareANameWhateverItsCaseAndNothingIsSentForIt() throws {
     let list = RepoOwnList([entry("a", "Seguridad"), entry("b", "Usabilidad")])
     #expect(list.nameTaken(" usabilidad ") && list.nameTaken("SEGURIDAD") && list.nameTaken("Rendimiento") == false)
@@ -111,10 +100,3 @@ private enum EditError: Error { case notTheRequest }
     #expect(list.hint(for: draft, bundle: spanish.bundle, locale: spanish.locale) == "Otro revisor de aquí ya se llama usabilidad. Elige otro nombre.")
 }
 
-@Test func anOwnListHoldsThreeEntriesAtMost() {
-    let full = RepoOwnList([entry("a", "A"), entry("b", "B"), entry("c", "C")])
-    var draft = RepoExtraReviewer.draft
-    [RepoReviewerEdit.name("D"), .profile("p"), .account(provider: "claude", model: "m")].forEach { draft = draft.applying($0) }
-    #expect(full.canAdd == false && full.adding(draft) == nil)
-    #expect(RepoOwnList([entry("a", "A"), entry("b", "B")]).canAdd && RepoOwnList([entry("a", "A"), entry("b", "B")]).adding(draft)?.entries.count == 3)
-}

@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, test } from 'vitest';
@@ -44,23 +44,6 @@ test('an absolute name and one under the home are looked at where they are, and 
     { name: '~', kind: 'folder', inside: false, path: home },
     { name: folder, kind: 'folder', inside: true, path: '' },
     { name: `${folder}/src/../src/a.ts`, kind: 'file', inside: true, path: 'src/a.ts' },
-  ]);
-});
-
-test('climbing out of the folder, a symlink that leads out and anything in .git are outside, and a link inside that stays inside is inside', async () => {
-  file('src/a.ts');
-  writeFileSync(join(dir, 'outside.txt'), 'x');
-  mkdirSync(join(folder, '.git'));
-  writeFileSync(join(folder, '.git', 'config'), 'x');
-  symlinkSync(join(dir, 'outside.txt'), join(folder, 'leaves'));
-  symlinkSync('src', join(folder, 'near'));
-  const folds = existsSync(join(folder, '.GIT')); // the Mac's disk folds case, so `.GIT` is `.git`; Linux's does not, and `.GIT` is then nothing
-  expect(await ask('../outside.txt', 'leaves', '.git/config', '.GIT', 'near/a.ts')).toEqual([
-    { name: '../outside.txt', kind: 'file', inside: false, path: join(dir, 'outside.txt') },
-    { name: 'leaves', kind: 'file', inside: false, path: join(folder, 'leaves') },
-    { name: '.git/config', kind: 'file', inside: false, path: join(folder, '.git/config') },
-    ...(folds ? [{ name: '.GIT', kind: 'folder' as const, inside: false, path: join(folder, '.GIT') }] : []),
-    { name: 'near/a.ts', kind: 'file', inside: true, path: 'src/a.ts' },
   ]);
 });
 

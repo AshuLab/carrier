@@ -2,20 +2,6 @@ import Foundation
 import Testing
 @testable import CarrierCore
 
-@Test(arguments: [
-    (Float(0), Float(0)),
-    (-0.5, 0),
-    (.nan, 0),
-    (0.0025, 0),  // about -52 dB: the floor
-    (0.079, 1),  // -22 dB: the ceiling
-    (0.0178, 0.567),  // -35 dB: just over halfway in decibels
-    (4, 1),  // a clipped buffer
-    (.infinity, 1),
-])
-func theLevelOfABufferGoesFromTheFloorToTheCeiling(rms: Float, level: Float) {
-    #expect(abs(normalizedLevel(rms: rms) - level) < 0.02)
-}
-
 @Test func theFollowerGoesUpFasterThanItComesDown() {
     var follower = VoiceFollower()
     let loud = VoiceLevels(overall: 1, low: 1, mid: 1, high: 1)
@@ -47,19 +33,6 @@ func theLevelOfABufferGoesFromTheFloorToTheCeiling(rms: Float, level: Float) {
     // silence right after the voice reads as silence: the smoothing is the view's
     _ = meter.add(AudioBuffer(samples: Array(repeating: 0, count: 1600), sampleRate: rate))
     #expect(meter.levels.overall == 0)
-}
-
-@Test(arguments: [(150.0, 0), (800.0, 1), (5000.0, 2)])
-func aToneLightsTheBandItBelongsTo(hertz: Double, band: Int) {
-    var meter = LevelMeter()
-    let rate = 16000.0
-    let tone = (0..<3200).map { Float(0.02 * sin(2 * Double.pi * hertz * Double($0) / rate)) }  // 0.2 s
-    var last = VoiceLevels.silence
-    for chunk in stride(from: 0, to: tone.count, by: 800) {
-        if let levels = meter.add(AudioBuffer(samples: Array(tone[chunk..<chunk + 800]), sampleRate: rate)) { last = levels }
-    }
-    let levels = [last.low, last.mid, last.high]
-    #expect(levels.firstIndex(of: levels.max()!) == band)
 }
 
 private func degrees(_ color: HSB) -> Double { (color.hue * 360).rounded() }

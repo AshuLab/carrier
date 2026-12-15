@@ -31,30 +31,12 @@ private func failure(_ client: ScriptedClient, server: CleanupServer? = .lmStudi
     do { _ = try await run(client, server: server, model: model, prompt: prompt); return nil } catch { return error as? CleanupFailure }
 }
 
-@Test func aCleanupGivesTheTrimmedTextAndHowLongTheModelTook() async throws {
-    let client = ScriptedClient(.success("\n Hello.\n"))
-    client.takes = 0.8
-    let result = try await run(client)
-    #expect(result.text == "Hello." && abs(result.seconds - 0.8) < 0.001)
-    #expect(client.asked.count == 1)
-    #expect(client.asked[0].server == .lmStudio && client.asked[0].model == "qwen" && client.asked[0].system == "Clean it" && client.asked[0].text == "um hello")
-}
-
-@Test func aServerThatIsDownIsSaidByName() async {
-    #expect(await failure(ScriptedClient(.failure(CleanupFailure.serverDown(.ollama))), server: .ollama) == .serverDown(.ollama))
-    #expect(CleanupFailure.serverDown(.ollama).message(bundle: english.bundle, locale: english.locale) == "Ollama is not running")
-}
-
 @Test func aModelTheServerDoesNotHaveIsAFailureAndAnAbsentOneIsNeverAsked() async {
     #expect(await failure(ScriptedClient(.failure(CleanupFailure.noModel))) == .noModel)
     let client = ScriptedClient(.success("x"))
     #expect(await failure(client, model: nil) == .noModel)
     #expect(await failure(client, model: "") == .noModel)
     #expect(client.asked.isEmpty)
-}
-
-@Test func aTimeoutIsAFailure() async {
-    #expect(await failure(ScriptedClient(.failure(CleanupFailure.timeout))) == .timeout)
 }
 
 @Test func anEmptyPromptOrNoServerAsksNothing() async {
@@ -79,6 +61,3 @@ private func failure(_ client: ScriptedClient, server: CleanupServer? = .lmStudi
     #expect(cleanupCanBeOn(server: .ollama, model: "") == false)
 }
 
-@Test func theDefaultPromptKeepsTheLanguageThatWasSpoken() {
-    #expect(defaultCleanupPrompt.contains("filler words") && defaultCleanupPrompt.contains("keep the language that was spoken"))
-}

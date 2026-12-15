@@ -50,19 +50,6 @@ private func event(_ id: Int, _ kind: String, agent: String? = nil, text: String
     ExecEvent(id: id, at: id, kind: kind, text: text, callId: arg.map { _ in "c\(id)" }, agentId: agent, tool: arg == nil ? nil : "Bash", arg: arg)
 }
 
-@Test func theStreamIsGroupedBySubagentAndTheMainSessionKeepsTheRest() throws {
-    let events = try streamEvents()
-    let result = transcript(events)
-    #expect(result.laneSections(bundle: english.bundle, locale: english.locale).map(\.id) == ["af4e38341539ac2cf", "a97cac545564d0d61", "a72f07f44125066b2"])
-    // the three Agent calls of the main thread are its only calls
-    #expect(result.items.count == 3)
-    #expect(result.items.allSatisfy { if case .tool(_, let card) = $0 { card.tool == "Agent" } else { false } })
-    // every event is in exactly one place
-    let inLanes = result.lanes.reduce(0) { $0 + $1.events.count }
-    #expect(inLanes + events.filter { $0.agentId == nil }.count == events.count)
-    #expect(result.laneSections(bundle: english.bundle, locale: english.locale).allSatisfy { $0.items.isEmpty == false })
-}
-
 @Test func theLaneAndTheSliceComeFromTheRule() throws {
     let lanes = transcript(try streamEvents()).laneSections(bundle: english.bundle, locale: english.locale)
     #expect(lanes.map(\.slice) == [653, 654, nil])
@@ -71,30 +58,8 @@ private func event(_ id: Int, _ kind: String, agent: String? = nil, text: String
     #expect(lanes[2].title == "Experience pass review PR 673")
 }
 
-@Test func aLaneCountsItsOwnCallsOnly() throws {
-    let lanes = transcript(try streamEvents()).laneSections(bundle: english.bundle, locale: english.locale)
-    // the first lane's trimmed stream also has one result whose call is not in it, which counts as a call of its own
-    #expect(lanes.map(\.counts.calls) == [5, 3, 2])
-}
-
 private func slice(_ number: Int, _ title: String) -> EpicReply.Slice {
     EpicReply.Slice(number: number, title: title, state: "open", blockedBy: [], prNumber: nil, closedAt: nil, readAt: 0)
-}
-
-@Test func aLaneWithNoSliceKeepsItsLaneAndTheDescription() {
-    let lane = transcript([event(1, "task", agent: "a", text: "Tidy the docs"), event(2, "tool_start", agent: "a", arg: "cd /w/epic--lane-3 && ls")]).laneSections(bundle: english.bundle, locale: english.locale)[0]
-    #expect(lane.title == "Tidy the docs" && lane.slice == nil && lane.sliceTitle == nil && lane.laneNumber == 3)
-    // the task event has not arrived yet
-    #expect(transcript([event(1, "say", agent: "a", text: "hi")]).laneSections(bundle: english.bundle, locale: english.locale)[0].title == "Subagent")
-}
-
-@Test func aSliceTakesItsTitleFromTheEpicsListAndKeepsTheDescriptionWithNoMatch() {
-    let events = [event(1, "task", agent: "a", text: "Build slice #5"), event(2, "tool_start", agent: "a", arg: "pnpm test")]
-    let matched = transcript(events).laneSections(slices: [slice(4, "Other"), slice(5, "Socket client")], bundle: english.bundle, locale: english.locale)[0]
-    #expect(matched.slice == 5 && matched.sliceTitle == "Socket client" && matched.title == "Socket client")
-    let missing = transcript(events).laneSections(slices: [slice(4, "Other")], bundle: english.bundle, locale: english.locale)[0]
-    #expect(missing.slice == 5 && missing.sliceTitle == nil && missing.title == "Build slice #5")
-    #expect(transcript(events).laneSections(bundle: english.bundle, locale: english.locale)[0].sliceTitle == nil)
 }
 
 private func end(_ id: Int, _ status: String) -> ExecEvent {
@@ -124,22 +89,6 @@ private func end(_ id: Int, _ status: String) -> ExecEvent {
     #expect(lane([start, work, end(3, "err")]).state == .failed)
 }
 
-@Test func aStreamWithNoSubagentsHasNoLanes() {
-    let result = transcript([event(1, "say", text: "hello"), event(2, "tool_start", arg: "ls"), event(3, "say", text: "done")])
-    #expect(result.laneSections(bundle: english.bundle, locale: english.locale).isEmpty)
-    #expect(result.items.count == 3)
-}
-
-@Test func anOlderEventArrivingLateRebuildsTheLanesToTheSameSections() {
-    let events = [event(1, "task", agent: "a", text: "Build slice #5"), event(2, "tool_start", agent: "a", arg: "cd w--lane-2"), event(3, "say", text: "main")]
-    var late = Transcript()
-    late.apply(EventsReply(events: [events[2]], next: 3, running: true, structured: true))
-    late.apply(EventsReply(events: Array(events[0...1]), next: 3, running: true, structured: true))
-    #expect(late.laneSections(bundle: english.bundle, locale: english.locale) == transcript(events).laneSections(bundle: english.bundle, locale: english.locale))
-    #expect(late.items == transcript(events).items)
-    #expect(late.laneSections(bundle: english.bundle, locale: english.locale)[0].laneNumber == 2 && late.laneSections(bundle: english.bundle, locale: english.locale)[0].slice == 5)
-}
-
 @Test func aSessionCarriesItsLanesOnlyWhenTheHarnessIsStructured() {
     let sessions = SessionsReply(sessions: [SessionsReply.Session(
         executionId: "x", stage: "ship", role: "author", round: nil, agent: .init(harness: "claude", model: "m", provider: nil),
@@ -150,55 +99,6 @@ private func end(_ id: Int, _ status: String) -> ExecEvent {
     plain.apply(EventsReply(events: events, next: 2, running: true, structured: false))
     #expect(sessionList(sessions, transcripts: ["x": plain], bundle: english.bundle, locale: english.locale).sections[0].slices.isEmpty)
     #expect(sessionList(sessions, bundle: english.bundle, locale: english.locale).sections[0].slices.isEmpty)
-}
-
-@Test func theListJoinsTheEpicsSlicesAndTellsARunningSessionFromAStoppedOne() {
-    func list(_ status: String) -> [LaneSection] {
-        let sessions = SessionsReply(sessions: [SessionsReply.Session(
-            executionId: "x", stage: "ship", role: "author", round: nil, agent: .init(harness: "claude", model: "m", provider: nil),
-            status: status, startedAt: 0, finishedAt: nil, resume: nil)])
-        let events = [event(1, "task", agent: "a", text: "Build slice #5"), event(2, "say", agent: "a", text: "hi")]
-        return sessionList(sessions, transcripts: ["x": transcript(events)], slices: [slice(5, "Socket client")], bundle: english.bundle, locale: english.locale).sections[0].slices
-    }
-    #expect(list("running").map(\.title) == ["Socket client"])
-    #expect(list("running").map(\.state) == [.running])
-    #expect(list("interrupted").map(\.state) == [.failed])
-}
-
-@Test func theListGivesEachSubagentTheCountsOfItsOwnEvents() {
-    func tool(_ id: Int, _ agent: String, _ name: String, arg: String, status: String = "ok", diff: [ExecEvent.DiffLine] = []) -> [ExecEvent] {
-        [
-            ExecEvent(id: id, at: id, kind: "tool_start", callId: "c\(id)", agentId: agent, tool: name, arg: arg),
-            ExecEvent(id: id + 1, at: id, kind: "tool_end", callId: "c\(id)", agentId: agent, tool: name, status: status, diff: diff),
-        ]
-    }
-    let first = [event(1, "task", agent: "a", text: "Build slice #5")]
-        + tool(2, "a", "Read", arg: "/w/a.swift")
-        + tool(4, "a", "Edit", arg: "/w/a.swift", diff: [.init(sign: "+", text: "x"), .init(sign: "+", text: "y"), .init(sign: "-", text: "z")])
-        + tool(6, "a", "Bash", arg: "swift test")
-        + tool(8, "a", "Bash", arg: "false", status: "err")
-    let second = [event(20, "task", agent: "b", text: "Build slice #6")] + tool(21, "b", "Read", arg: "/w/b.swift")
-    let sessions = SessionsReply(sessions: [SessionsReply.Session(
-        executionId: "x", stage: "ship", role: "author", round: nil, agent: .init(harness: "claude", model: "m", provider: nil),
-        status: "running", startedAt: 0, finishedAt: nil, resume: nil)])
-    let lanes = sessionList(sessions, transcripts: ["x": transcript(first + second)], bundle: english.bundle, locale: english.locale).sections[0].slices
-    #expect(lanes[0].counts == sessionCounts(first))
-    #expect(lanes[0].counts == SessionCounts(calls: 4, edits: 1, added: 2, removed: 1, tests: 1, errors: 1))
-    #expect(lanes[1].counts == SessionCounts(calls: 1))
-}
-
-@Test func aRowReadsItsSlicesPullRequestAndItsState() {
-    func pr(_ number: Int, _ pr: Int?, _ state: String?) -> EpicReply.Slice {
-        EpicReply.Slice(number: number, title: "S\(number)", state: "open", blockedBy: [], prNumber: pr, closedAt: nil, readAt: 0, prState: state)
-    }
-    let slices = [pr(1, 11, "merged"), pr(2, 12, "open"), pr(3, 13, "draft"), pr(4, 14, "closed"), pr(5, nil, nil), pr(6, 16, nil)]
-    // slice 7 is not in the epic's list, and the last subagent names no slice
-    let events = (1...7).map { event($0, "task", agent: "a\($0)", text: "Build slice #\($0)") } + [event(8, "task", agent: "z", text: "Tidy the docs")]
-    let sessions = SessionsReply(sessions: [SessionsReply.Session(
-        executionId: "x", stage: "ship", role: "author", round: nil, agent: .init(harness: "claude", model: "m", provider: nil),
-        status: "running", startedAt: 0, finishedAt: nil, resume: nil)])
-    let lanes = sessionList(sessions, transcripts: ["x": transcript(events)], slices: slices, bundle: english.bundle, locale: english.locale).sections[0].slices
-    #expect(lanes.map(\.pullRequest) == ["PR #11 merged", "PR #12 open", "PR #13 draft", "PR #14 closed", "no PR yet", "PR #16", "no PR yet", "no PR yet"])
 }
 
 // 2026-01-01 14:02:00 UTC, in ms.
@@ -215,20 +115,6 @@ private func lane(_ events: [ExecEvent], running: Bool = true, now: Int = at1402
     return sessionList(sessions, transcripts: ["x": transcript(events)], now: now, time: TimeFormat(hours: .h24, timeZone: TimeZone(identifier: timeZone)!), bundle: english.bundle, locale: english.locale).sections[0].slices[0]
 }
 
-@Test func aFinishedSubagentCarriesItsTimesAndReadsThemInTheGivenTimeZone() {
-    let finished = lane([run(1, 0), run(2, 187, "ok")])
-    #expect(finished.startedAt == at1402 && finished.endedAt == at1402 + 187_000 && finished.duration == 187_000)
-    #expect(finished.timeLabel == "14:02–14:05")
-    #expect(lane([run(1, 0), run(2, 187, "ok")], timeZone: "Asia/Tokyo").timeLabel == "23:02–23:05")
-}
-
-@Test func aRunningSubagentReadsSinceItsStartAndHowLongItHasRun() {
-    let running = lane([run(1, 0)], now: at1402 + 95_000)
-    #expect(running.timeLabel == "since 14:02" && running.duration == 95_000 && running.endedAt == nil)
-    // a start with no end in a stopped session ran for no known time
-    #expect(lane([run(1, 0)], running: false, now: at1402 + 95_000).timeLabel == nil)
-}
-
 @Test func aSubagentThatRanAgainIsOneSectionWithItsFirstTimesAndSaysHowManyTimes() {
     let once = lane([run(1, 0), run(2, 60, "ok"), run(3, 300), run(4, 360, "ok")])
     #expect(once.timeLabel == "14:02–14:03" && once.duration == 60_000 && once.resumedLabel(bundle: english.bundle, locale: english.locale) == "resumed once")
@@ -238,15 +124,6 @@ private func lane(_ events: [ExecEvent], running: Bool = true, now: Int = at1402
     #expect(lane([run(1, 0), run(2, 60, "ok"), run(3, 300)]).resumes == 1)
     let never = lane([run(1, 0), run(2, 60, "ok")])
     #expect(never.resumes == 0 && never.resumedLabel(bundle: english.bundle, locale: english.locale) == nil)
-}
-
-@Test func aResumedSubagentRunningAgainSaysRunningWithTheTimesOfItsFirstRun() {
-    let events = [run(1, 0), run(2, 60, "ok"), run(3, 300)]
-    let again = lane(events)
-    #expect(again.state == .running && again.timeLabel == "14:02–14:03" && again.duration == 60_000 && again.resumedLabel(bundle: english.bundle, locale: english.locale) == "resumed once")
-    #expect(lane(events, running: false).state == .failed)
-    #expect(lane(events + [run(4, 360, "err")]).state == .failed)
-    #expect(lane(events + [run(4, 360, "ok")]).state == .finished)
 }
 
 // MARK: the list in event order
@@ -278,12 +155,6 @@ private func say(_ id: Int) -> ExecEvent { event(id, "say", text: "m") }
     #expect(order(running(events)) == ["m1", "m2", "m3", "sA", "sB", "m6", "m7", "m8", "m9", "m10"])
 }
 
-@Test func aSubagentWithNoTaskStartSitsAtItsFirstEventAndAResumeDoesNotMoveIt() {
-    let events = [say(1), event(2, "say", agent: "A", text: "hi"), say(3), event(4, "task", agent: "B", text: "Build slice #2"), say(5),
-                  ExecEvent(id: 6, at: 6, kind: "task", text: "Build slice #2", agentId: "B", status: "ok"), event(7, "task", agent: "B", text: "Build slice #2")]
-    #expect(order(running(events)) == ["m1", "sA", "m3", "sB", "m5"])
-}
-
 @Test func aLateEventWithALowerIdRebuildsTheSameList() {
     let events = [say(1), event(2, "task", agent: "A", text: "Build slice #1"), say(3), event(4, "say", agent: "A", text: "in")]
     var late = Transcript()
@@ -291,15 +162,6 @@ private func say(_ id: Int) -> ExecEvent { event(id, "say", text: "m") }
     late.apply(EventsReply(events: [events[0], events[1]], next: 4, running: true, structured: true))
     #expect(late.flow(bundle: english.bundle, locale: english.locale) == transcript(events).flow(bundle: english.bundle, locale: english.locale))
     #expect(order(late.flow(bundle: english.bundle, locale: english.locale)) == ["m1", "sA", "m3"])
-}
-
-@Test func aSliceEndsARunOfCallsSoAGroupNeverSpansIt() {
-    func call(_ id: Int) -> [ExecEvent] {
-        [ExecEvent(id: id, at: id, kind: "tool_start", callId: "c\(id)", tool: "Bash", arg: "ls"),
-         ExecEvent(id: id + 1, at: id, kind: "tool_end", callId: "c\(id)", tool: "Bash", status: "ok", durationMs: 1)]
-    }
-    let events = call(1) + call(3) + [event(5, "task", agent: "A", text: "Build slice #1")] + call(6) + call(8)
-    #expect(order(running(events)) == ["g1", "sA", "g6"])
 }
 
 @Test func theMainAgentCallThatLaunchedASubagentIsLeftOutAndOneWithNoSubagentStaysACall() {

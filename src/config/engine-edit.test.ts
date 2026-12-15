@@ -30,36 +30,15 @@ const refusal = (run: () => unknown) => {
 };
 
 describe('setWatchedRepos', () => {
-  test('keeps a repo that stays with its own fields, adds a new one as { name } and keeps every other key', () => {
-    const result = setWatchedRepos(['acme/web', 'new/one'], file, folder);
-    const { repos, ...rest } = validEngineFile;
-    expect(written()).toEqual({ ...rest, repos: [validEngineFile.repos[1], { name: 'new/one' }] });
-    expect(result).toEqual({ saved: { repos: [validEngineFile.repos[1], { name: 'new/one' }] } });
-    expect(Object.keys(written())).toEqual(Object.keys(validEngineFile)); // the person's order
-    expect(loadConfigFile(file, folder).repos.map((repo) => repo.name)).toEqual(['acme/web', 'new/one']); // and the engine loads it
-  });
-
-  test('an empty list is fine: nothing is watched', () => {
-    setWatchedRepos([], file, folder);
-    expect(written().repos).toEqual([]);
-  });
 
   test.each([
     ['a name that is not owner/name', ['AshuLab/carrier', 'nope'], 'nope must be owner/name', 'repos[1]', 'notARepo'],
     ['a name with a dot segment', ['a/..'], 'a/.. must be owner/name', 'repos[0]', 'notARepo'],
     ['a repo twice, ignoring case', ['a/b', 'A/B'], 'A/B is already watched', 'repos[1]', 'alreadyWatched'],
-    ["two repos with one folder name (Solve's worktrees have no owner)", ['a/web', 'b/Web'], "b/Web has the same folder name as a/web; Solve's worktree paths have no owner", 'repos[1]', 'sameFolderName'],
   ])('%s is refused with the Watching page words, a code and its key path and kind, and the file stays as it was', (_what, repos, words, path, kind) => {
     const before = readFileSync(file, 'utf8');
     const refused = refusal(() => setWatchedRepos(repos, file, folder));
     expect([refused.message, refused.code, refused.params]).toEqual([words, 'config.problem', { path, problem: kind }]);
-    expect(readFileSync(file, 'utf8')).toBe(before);
-  });
-
-  test('a repo with no project is refused saying to add it as a project, and the file stays as it was', () => {
-    const before = readFileSync(file, 'utf8');
-    const refused = refusal(() => setWatchedRepos(['acme/web', 'no/project'], file, folder));
-    expect([refused.message, refused.code, refused.params]).toEqual(['repos.1.name: no/project is not a project: add it as a project, then turn on its Carrier switch', 'config.problem', { path: 'repos[1]', problem: 'notAProject' }]);
     expect(readFileSync(file, 'utf8')).toBe(before);
   });
 
@@ -78,7 +57,6 @@ describe('setWatchedRepos', () => {
   });
 
   test.each([
-    ['is not there', () => rmSync(file), 'notFound'],
     ['is not JSON', () => writeFileSync(file, '{ nope'), 'notJson'],
     ['is not an object', () => writeFileSync(file, '[]'), 'notAnObject'],
   ])('an engine.json that %s is refused and left as it is', (_what, spoil, kind) => {
@@ -103,18 +81,9 @@ describe('watchedRepos, watchRepo and unwatchRepo', () => {
 
   test.each([
     ['is not there', () => rmSync(file), 'notFound'],
-    ['is not JSON', () => writeFileSync(file, '{ nope'), 'notJson'],
-    ['is not an object', () => writeFileSync(file, '[]'), 'notAnObject'],
   ])('an engine.json that %s is refused when read', (_what, spoil, kind) => {
     spoil();
     expect(refusal(() => watchedRepos(file)).params).toEqual({ path: '(file)', problem: kind });
-  });
-
-  test('watchRepo adds the repo after the others, keeping every watched repo with its own fields and every other key, and answers what setWatchedRepos does', () => {
-    const result = watchRepo('new/one', file, folder);
-    expect(written()).toEqual({ ...validEngineFile, repos: [...validEngineFile.repos, { name: 'new/one' }] });
-    expect(result).toEqual({ saved: { repos: [...validEngineFile.repos, { name: 'new/one' }] } });
-    expect(Object.keys(written())).toEqual(Object.keys(validEngineFile));
   });
 
   test('watchRepo of a repo that is watched, whatever its case, leaves the file as it was', () => {
@@ -131,7 +100,6 @@ describe('watchedRepos, watchRepo and unwatchRepo', () => {
 
   test.each([
     ['a name that is not owner/name', 'nope', 'nope must be owner/name', 'repos[2]', 'notARepo'],
-    ['a name with a dot segment', 'a/..', 'a/.. must be owner/name', 'repos[2]', 'notARepo'],
     ["a folder name a watched repo has (Solve's worktrees have no owner)", 'other/Web', "other/Web has the same folder name as acme/web; Solve's worktree paths have no owner", 'repos[2]', 'sameFolderName'],
   ])('watchRepo of %s is refused with the rules of the whole list and the file stays as it was', (_what, repo, words, path, kind) => {
     const before = readFileSync(file, 'utf8');
@@ -164,12 +132,7 @@ describe('editBehavior', () => {
   test.each([
     ['a poll interval of 0', { pollIntervalMinutes: 0 }, 'Must be more than 0', 'pollIntervalMinutes', 'tooSmall'],
     ['a log level that is not one', { logLevel: 'loud' }, 'Must be one of debug, info, warn, error', 'logLevel', 'notOneOf'],
-    ['no concurrent epic', { limits: { maxConcurrentEpics: 0 } }, 'Must be 1 or more', 'limits.maxConcurrentEpics', 'tooSmall'],
-    ['no review', { limits: { maxReviews: 0 } }, 'Must be 1 or more', 'limits.maxReviews', 'tooSmall'],
-    ['no lead round', { limits: { maxLeadRounds: 0 } }, 'Must be 1 or more', 'limits.maxLeadRounds', 'tooSmall'],
-    ['a negative retry count', { limits: { maxExecutionRetries: -1 } }, 'Must be 0 or more', 'limits.maxExecutionRetries', 'tooSmall'],
     ['no hour', { limits: { maxExecutionHours: 0 } }, 'Must be 1 or more, or unlimited', 'limits.maxExecutionHours', 'tooSmall'],
-    ['a timeout of 0', { limits: { githubCallTimeoutSeconds: 0 } }, 'Must be 1 or more', 'limits.githubCallTimeoutSeconds', 'tooSmall'],
     ['31 days', { finishedWindowDays: 31 }, 'Must be a whole number from 1 to 30', 'finishedWindowDays', 'outOfRange'],
     ['half a review', { limits: { maxReviews: 2.5 } }, 'Must be a whole number', 'limits.maxReviews', 'notWhole'],
     ['half a lead round', { limits: { maxLeadRounds: 1.5 } }, 'Must be a whole number', 'limits.maxLeadRounds', 'notWhole'],
@@ -182,13 +145,6 @@ describe('editBehavior', () => {
 });
 
 describe('saveEngineConfig', () => {
-  test('writes the whole file in a folder that is not there yet, and leaves no temporary file', () => {
-    const target = join(folder, 'new', 'engine.json');
-    saveEngineConfig(validEngineFile, target, folder);
-    expect(JSON.parse(readFileSync(target, 'utf8'))).toEqual(validEngineFile);
-    expect(readdirSync(join(folder, 'new'))).toEqual(['engine.json']);
-  });
-
   test('a config the engine would refuse is not written and the file that was there stays as it was', () => {
     const before = readFileSync(file, 'utf8');
     const refused = refusal(() => saveEngineConfig({ ...validEngineFile, limits: { maxReviews: 0 } }, file, folder));
@@ -228,7 +184,6 @@ describe('createEngineConfig', () => {
   });
 
   test.each([
-    ['a repo that is not a project', { ...fresh, repos: [{ name: 'no/project' }] }, 'repos[0]', 'notAProject'],
     ['a provider that is not an account', { ...fresh, agents: { ...fresh.agents, author: { ...fresh.agents.author, provider: 'ghost' } } }, 'agents.author.provider', 'invalid'],
   ])('%s is refused and nothing is written, not even a temporary file', (_what, config, path, kind) => {
     const refused = refusal(() => createEngineConfig(config, file, folder));

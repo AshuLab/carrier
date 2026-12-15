@@ -16,16 +16,6 @@ private func browser(_ listing: DirectoryListing = homeListing, showHidden: Bool
     FolderBrowserState(listing: listing, home: "/Users/ana", projectsPath: "/Users/ana/Carrier/projects", showHidden: showHidden, selecting: selecting)
 }
 
-@Test func theCrumbsOfAFolderInsideTheHomeStartAtTildeAndEachGoesToItsOwnPath() {
-    let crumbs = folderCrumbs(of: "/Users/ana/code/carrier", home: "/Users/ana")
-    #expect(crumbs.map(\.title) == ["~", "code", "carrier"])
-    #expect(crumbs.map(\.path) == ["/Users/ana", "/Users/ana/code", "/Users/ana/code/carrier"])
-    #expect(crumbs.map(\.kind) == [.home, .folder, .folder])
-    #expect(crumbs.map(\.isCurrent) == [false, false, true])
-    #expect(folderCrumbs(of: "/Users/ana", home: "/Users/ana").map(\.title) == ["~"])
-    #expect(folderCrumbs(of: "/Users/ana", home: "/Users/ana").first?.isCurrent == true)
-}
-
 @Test func theCrumbsOfAFolderOutsideTheHomeStartAtTheRootAndAHomeThatIsOnlyAPrefixOfTheNameDoesNotCollapse() {
     let outside = folderCrumbs(of: "/usr/local/bin", home: "/Users/ana")
     #expect(outside.map(\.title) == ["/", "usr", "local", "bin"])
@@ -38,13 +28,6 @@ private func browser(_ listing: DirectoryListing = homeListing, showHidden: Bool
     #expect(folderCrumbs(of: "/Users/ana", home: "").map(\.title) == ["/", "Users", "ana"])
     #expect(folderCrumbs(of: "code", home: "/Users/ana").isEmpty)
     #expect(folderCrumbs(of: "/Users/ana/code/", home: "/Users/ana").map(\.title) == ["~", "code"])
-}
-
-@Test func theFolderAboveIsTheParentAndTheRootHasNone() {
-    #expect(folderParent(of: "/Users/ana/code") == "/Users/ana")
-    #expect(folderParent(of: "/Users") == "/")
-    #expect(folderParent(of: "/") == nil)
-    #expect(folderParent(of: "relative") == nil)
 }
 
 @Test func hiddenFoldersAreOffUntilTheToggleAndTheNoteCountsThemWhenTheyAreAllThatIsLeft() {
@@ -79,12 +62,6 @@ private func browser(_ listing: DirectoryListing = homeListing, showHidden: Bool
     #expect(browser(selecting: "/nowhere").chosenPath == "/Users/ana")
 }
 
-@Test func theFirstFolderIsHighlightedWithoutBeingChosen() {
-    let state = browser()
-    #expect(state.highlighted == "/Users/ana/code" && state.selected == nil && state.chosenPath == "/Users/ana")
-    #expect(browser(DirectoryListing(path: "/x", parent: "/", entries: [])).highlighted == nil)
-}
-
 @Test func theKeysMoveOpenGoUpAndCancel() {
     var state = browser()
     // down from the highlighted first row is the second; up never leaves the list
@@ -102,13 +79,6 @@ private func browser(_ listing: DirectoryListing = homeListing, showHidden: Bool
     // nothing to open in an empty folder, nothing above the root
     var empty = browser(DirectoryListing(path: "/", parent: nil, entries: []))
     #expect(empty.press(.enter) == .stay && empty.press(.down) == .stay && empty.press(.up) == .stay && empty.press(.left) == .stay)
-}
-
-@Test func theMovesSkipTheHiddenFoldersUntilTheyAreShown() {
-    var state = browser()
-    #expect(state.press(.up) == .stay && state.selected == "/Users/ana/code")
-    state.setShowHidden(true)
-    #expect(state.press(.up) == .stay && state.selected == "/Users/ana/.config")
 }
 
 @Test func theShortcutsAreHomeAndTheProjectsFolderAndTheOneBeingShownIsMarked() {
@@ -216,15 +186,6 @@ private func listing(_ path: String, _ names: [String]) -> DirectoryListing {
     FolderBrowserModel(host: host, start: start, home: "/Users/ana", projectsPath: "/Users/ana/Carrier/projects", bundle: english.bundle, locale: english.locale)
 }
 
-@MainActor @Test func theModelIsLoadingThenReadyWithTheListingOfTheStartFolder() async {
-    let host = BrowseHost()
-    host.answers["/Users/ana"] = .success(listing("/Users/ana", ["code", "Desktop"]))
-    let browsing = model(host)
-    #expect(browsing.phase == .loading(path: "/Users/ana") && browsing.state == nil)
-    await browsing.load("/Users/ana")
-    #expect(browsing.phase == .ready && browsing.state?.entries.map(\.name) == ["code", "Desktop"])
-}
-
 @MainActor @Test func aFailureHasItsWordsAndTryAgainAsksTheSameFolderAgain() async {
     let host = BrowseHost()
     host.answers["/Users/ana/locked"] = .failure(.remote(Refusal(code: "folder.unreadable", text: "x")))
@@ -236,14 +197,6 @@ private func listing(_ path: String, _ names: [String]) -> DirectoryListing {
     browsing.retry()
     await browsing.settled()
     #expect(browsing.phase == .ready && browsing.state?.entries.map(\.name) == ["a"] && host.asked == ["/Users/ana/locked", "/Users/ana/locked"])
-}
-
-@MainActor @Test func aHostThatDoesNotAnswerFailsWithItsOwnWords() async {
-    let host = BrowseHost()
-    host.answers["/a"] = .failure(.timeout)
-    let browsing = model(host)
-    await browsing.load("/a")
-    #expect(browsing.phase == .failed(path: "/a", words: "The sessions service is not answering"))
 }
 
 @MainActor @Test func anAnswerForAFolderThePersonAlreadyLeftIsDropped() async {

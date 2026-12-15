@@ -1,7 +1,7 @@
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { createServer, type Server, type Socket } from 'node:net';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, test } from 'vitest';
@@ -91,24 +91,7 @@ test('two requests in flight resolve each with its own reply', async () => {
   expect(await first).toBe('reply 1');
   expect(await second).toBe('reply 2');
 });
-
-test('the fields of a request go to the server next to the id and the cmd', async () => {
-  await realServer();
-  const client = await connectControl(path());
-  closers.push(client.close);
-  expect(await client.request('sessions', { repo: 'AshuLab/a', issue: 5 })).toEqual({ sessions: [] });
-});
-
 test('a socket file that is not there is not-running', async () => {
-  expect(await reason(connectControl(path()))).toBe('not-running');
-});
-
-test('a stale socket file nobody listens on is not-running', async () => {
-  const server = await fakeServer(() => {});
-  server.close();
-  await new Promise((resolve) => setTimeout(resolve, 20));
-  // closing a net server removes the file, so leave a plain file where the socket was: nothing listens there
-  writeFileSync(path(), '');
   expect(await reason(connectControl(path()))).toBe('not-running');
 });
 

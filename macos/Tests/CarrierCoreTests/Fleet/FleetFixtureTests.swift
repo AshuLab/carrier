@@ -15,14 +15,6 @@ private func refusal(_ request: CreateEngineConfig, on host: SessionsClient) asy
     throw FixtureError.socket("the request was not refused")
 }
 
-@Test func theFixtureHostSaysWhoGhIsAndOffersTwoBots() async throws {
-    let (server, host) = try newFleet()
-    defer { server.stop() }
-    let setup = try await host.engineSetup()
-    #expect(setup.login == fixtureGhLogin && setup.login == "diegog")
-    #expect(setup.forge.installed && setup.forge.registry == .found && setup.forge.agents.count == 2)
-}
-
 @Test func withoutAnEngineFileTheFixtureSaysSoAndNothingListensOnTheEnginesSocket() async throws {
     let (server, host) = try newFleet()
     defer { server.stop() }

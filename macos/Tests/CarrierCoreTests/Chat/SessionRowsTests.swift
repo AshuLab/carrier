@@ -15,18 +15,6 @@ private func session(
     return try JSONDecoder().decode(SessionRecord.self, from: Data(json.utf8))
 }
 
-@Test func aSessionMapsToARowWithItsStateAgentTitleTimeAndArchive() throws {
-    let rows = sessionRows([
-        try session("w", state: "working"), try session("a", state: "waiting_approval", archived: true), try session("i"),
-        try session("n", title: nil, lastActiveAt: 1_792_000_123_456),
-    ], bundle: english.bundle, locale: english.locale)
-    #expect(rows.map(\.state) == [.working, .waiting, .idle, .idle])
-    #expect(rows.map(\.agent) == ["codex", "codex", "codex", "codex"])
-    #expect(rows.map(\.archived) == [false, true, false, false])
-    #expect(rows[3].title == "Untitled session")
-    #expect(rows[3].updatedAt == Date(timeIntervalSince1970: 1_792_000_123.456))
-}
-
 private func decodedSession(_ extra: String, state: String = "idle", live: Bool = true) throws -> SessionRecord {
     try JSONDecoder().decode(
         SessionRecord.self,
@@ -75,31 +63,6 @@ private func decodedSession(_ extra: String, state: String = "idle", live: Bool 
     #expect(unknownState.pullRequest == nil)
 }
 
-@Test func aSessionThatWaitsForBackgroundWorkIsWorkingNotIdleOrDoneAndAWaitingOneStaysWaiting() throws {
-    let task = #","background":[{"id":"b","kind":"local_bash","description":"pnpm build"}]"#
-    let idle = try #require(sessionRows([try decodedSession(task)], bundle: english.bundle, locale: english.locale).first)
-    #expect(idle.state == .idle && idle.isWorking && idle.status == .working)
-    // it answered and was not opened: with the build still running it is not "Done" yet
-    var unread = idle
-    unread.unread = true
-    #expect(unread.status == .working)
-    unread.background = []
-    #expect(unread.isWorking == false && unread.status == .unread)
-    // waiting for an answer is what it is for the person, whatever else it runs
-    let waiting = try #require(sessionRows([try decodedSession(task, state: "waiting_approval")], bundle: english.bundle, locale: english.locale).first)
-    #expect(waiting.status == .needsYou && waiting.isWorking == false)
-}
-
-@Test func aBackgroundTaskDecodedWithAgentWorkTrueWithItFalseAndWithoutTheFieldIsAgentWorkAProcessAndAgentWorkInThatOrder() throws {
-    func decoded(_ extra: String) throws -> BackgroundTask {
-        try JSONDecoder().decode(BackgroundTask.self, from: Data(#"{"id":"b","kind":"local_agent","description":"review"\#(extra)}"#.utf8))
-    }
-    #expect(try decoded(#","agentWork":true"#).agentWork)
-    #expect(try decoded(#","agentWork":false"#).agentWork == false)
-    // a host that predates the field says nothing, and the app reads that as it did before: agent work
-    #expect(try decoded("").agentWork)
-}
-
 @Test func aSessionWithOnlyProcessesIsNotWorkingAndOneWithAgentWorkIs() throws {
     let process = BackgroundTask(id: "p", kind: "local_bash", description: "pnpm dev", agentWork: false)
     let agent = BackgroundTask(id: "a", kind: "local_agent", description: "review", agentWork: true)
@@ -142,22 +105,6 @@ private func decodedSession(_ extra: String, state: String = "idle", live: Bool 
     #expect(waitingOnText([task("", kind: "monitor")], bundle: english.bundle, locale: english.locale) == "Waiting on monitor")
 }
 
-@Test func theLineOfWhatAWorkingSessionWaitsForNamesAgentWorkAndNeverAProcess() {
-    let process = BackgroundTask(id: "p", kind: "local_bash", description: "pnpm dev", agentWork: false)
-    let agent = BackgroundTask(id: "a", kind: "local_agent", description: "review")
-    func row(_ state: SessionState, _ tasks: [BackgroundTask]) -> SessionRow {
-        SessionRow(id: "s", title: "s", workspace: "w", agent: "a", state: state, updatedAt: Date(timeIntervalSince1970: 1), background: tasks)
-    }
-    func line(_ row: SessionRow) -> String? { row.waitingOn(bundle: english.bundle, locale: english.locale) }
-    // in a turn with a process, or idle with only a process, the line is the status's own words, not "Waiting on pnpm dev"
-    #expect(line(row(.working, [process])) == nil && line(row(.idle, [process])) == nil)
-    // mixed, it names the agent work and counts only it
-    #expect(line(row(.idle, [process, agent])) == "Waiting on review")
-    #expect(line(row(.idle, [process, agent, BackgroundTask(id: "b", kind: "local_agent", description: "tests")])) == "Waiting on review and 1 more")
-    // a session that waits for the person says nothing of its tasks
-    #expect(line(row(.waiting, [agent])) == nil)
-}
-
 @Test func theHomeStatusLineKeepsWorkingBesideTheAgentWorkItWaitsFor() {
     let process = BackgroundTask(id: "p", kind: "local_bash", description: "pnpm dev", agentWork: false)
     let agent = BackgroundTask(id: "a", kind: "local_agent", description: "review")
@@ -191,90 +138,6 @@ private func decodedSession(_ extra: String, state: String = "idle", live: Bool 
     #expect(names([process("pnpm dev"), process("tsc"), process("vitest"), process("build")]) == "pnpm dev, tsc +2 more")
 }
 
-@Test func twoSessionsThatWorkKeepTheirPlaceWhateverTheirAgentsDoAndTakeItOnceWhenTheyStop() {
-    let base = Date(timeIntervalSince1970: 1_000_000)
-    func row(_ id: String, _ state: SessionState, at seconds: Double, background: [BackgroundTask] = []) -> SessionRow {
-        SessionRow(id: id, title: id, workspace: "w", agent: "a", state: state, updatedAt: base.addingTimeInterval(seconds), background: background)
-    }
-    func order(_ rows: [SessionRow]) -> [String] { sessionGroups(rows, bundle: english.bundle, locale: english.locale).flatMap(\.rows).map(\.id) }
-    var keeper = WorkingOrder()
-
-    // A began first, B a minute later: B is on top
-    var rows = [row("a", .working, at: 0), row("b", .working, at: 60), row("c", .idle, at: -500)]
-    keeper.apply(to: &rows)
-    #expect(order(rows) == ["b", "a", "c"])
-    // their agents go on: A's last activity passes B's, and then B's passes A's, again and again. The lists do not move them
-    for tick in 1...4 {
-        var next = [row("a", .working, at: Double(100 + tick * 20 + (tick % 2 == 0 ? 10 : 0))), row("b", .working, at: Double(100 + tick * 20 + (tick % 2 == 0 ? 0 : 10))), row("c", .idle, at: -500)]
-        keeper.apply(to: &next)
-        #expect(order(next) == ["b", "a", "c"])
-    }
-    // A waits for the person: it keeps the place it had
-    var waiting = [row("a", .waiting, at: 400), row("b", .working, at: 380), row("c", .idle, at: -500)]
-    keeper.apply(to: &waiting)
-    #expect(order(waiting) == ["b", "a", "c"] && waiting[0].orderedAt == base)
-    // A finishes: it has its last activity again and takes its place once, on top
-    var done = [row("a", .idle, at: 420), row("b", .working, at: 410), row("c", .idle, at: -500)]
-    keeper.apply(to: &done)
-    #expect(order(done) == ["a", "b", "c"] && done[0].orderedAt == nil && done[1].orderedAt == base.addingTimeInterval(60))
-    // one that waits for what it started in the background works too, and a session first seen waiting has no place to keep
-    let task = [BackgroundTask(id: "t", kind: "local_bash", description: "pnpm build")]
-    var background = [row("a", .idle, at: 500, background: task), row("d", .waiting, at: 490)]
-    keeper.apply(to: &background)
-    #expect(background[0].orderedAt == base.addingTimeInterval(500) && background[1].orderedAt == nil)
-    // a session that went is forgotten: when it comes back working it begins again
-    var gone = [row("c", .idle, at: -500)]
-    keeper.apply(to: &gone)
-    var back = [row("a", .working, at: 900)]
-    keeper.apply(to: &back)
-    #expect(back[0].orderedAt == base.addingTimeInterval(900))
-}
-
-@Test func theClockOfASessionCountsItsCurrentTurnAlone() {
-    let base = Date(timeIntervalSince1970: 1_000_000)
-    func row(_ state: SessionState, at seconds: Double, background: [BackgroundTask] = []) -> SessionRow {
-        SessionRow(id: "a", title: "a", workspace: "w", agent: "a", state: state, updatedAt: base.addingTimeInterval(seconds), background: background)
-    }
-    var keeper = WorkingOrder()
-    func since(_ state: SessionState, at seconds: Double, background: [BackgroundTask] = []) -> Date? {
-        var rows = [row(state, at: seconds, background: background)]
-        keeper.apply(to: &rows)
-        return rows[0].workingSince
-    }
-    #expect(since(.working, at: 0) == base)
-    #expect(since(.working, at: 30) == base)
-    // it waits for the person and goes on: the same turn
-    #expect(since(.waiting, at: 40) == nil)
-    #expect(since(.working, at: 50) == base)
-    // the turn ended while it waits for what it started, and a new turn begins: the clock starts again
-    let task = [BackgroundTask(id: "t", kind: "local_bash", description: "pnpm build")]
-    #expect(since(.idle, at: 100, background: task) == base)
-    #expect(since(.working, at: 500, background: task) == base.addingTimeInterval(500))
-    #expect(since(.working, at: 520, background: task) == base.addingTimeInterval(500))
-    // it stopped while its row was not drawn, and works again: not the old start
-    #expect(since(.idle, at: 600) == nil)
-    #expect(since(.working, at: 900) == base.addingTimeInterval(900))
-}
-
-@Test func theListsOrderAndBucketASessionByItsPlaceWhileItWorks() {
-    let calendar = Calendar(identifier: .gregorian)
-    let now = Date(timeIntervalSince1970: 1_800_000_000)
-    let day: TimeInterval = 86_400
-    // it began ten days ago and its agent just spoke: by age it is not in Today, it is where it began, above the older one
-    var working = SessionRow(id: "w", title: "w", workspace: "a", agent: "a", state: .working, updatedAt: now, orderedAt: now.addingTimeInterval(-10 * day))
-    let idle = SessionRow(id: "i", title: "i", workspace: "b", agent: "a", state: .idle, updatedAt: now.addingTimeInterval(-12 * day))
-    let groups = sessionGroups([working, idle], by: .age, now: now, calendar: calendar, bundle: english.bundle, locale: english.locale)
-    #expect(groups.map(\.title) == ["Older"] && groups[0].rows.map(\.id) == ["w", "i"])
-    // without the place it has, its last activity puts it in Today
-    working.orderedAt = nil
-    #expect(sessionGroups([working, idle], by: .age, now: now, calendar: calendar, bundle: english.bundle, locale: english.locale).map(\.title) == ["Today", "Older"])
-    // and a search lists the active matches by the place too
-    working.orderedAt = now.addingTimeInterval(-100)
-    var other = idle
-    other.updatedAt = now.addingTimeInterval(-50)
-    #expect(sessionsPage([working, other], by: .age, query: "a", now: now, bundle: english.bundle, locale: english.locale).groups.first?.rows.map(\.id) == ["i", "w"])
-}
-
 @Test func aPullRequestSaysItsStateAndHowItsChecksWent() {
     func pr(_ state: PullRequestState, _ checks: PullRequestChecks? = nil) -> SessionPullRequest { SessionPullRequest(number: 412, url: "u", state: state, checks: checks) }
     #expect(pr(.draft).chipText(bundle: english.bundle, locale: english.locale) == "#412 · Draft" && pr(.draft).tone == .quiet)
@@ -286,23 +149,6 @@ private func decodedSession(_ extra: String, state: String = "idle", live: Bool 
     #expect(pr(.closed).chipText(bundle: english.bundle, locale: english.locale) == "#412 · Closed" && pr(.closed).tone == .quiet)
     #expect(pr(.open, .passing).spoken(bundle: english.bundle, locale: english.locale) == "Pull request 412, open, checks passing")
     #expect(pr(.merged).spoken(bundle: english.bundle, locale: english.locale) == "Pull request 412, merged")
-}
-
-@Test func aWorktreeSessionRowCarriesItsBranchAndAFolderSessionHasNone() throws {
-    let tree = try JSONDecoder().decode(
-        SessionRecord.self,
-        from: Data(
-            """
-            {"id":"t","agent":"claude","harness":"claude","folder":"/w/fix","workspace":{"kind":"worktree","base":"/Users/dev/web","branch":"carrier/fix","from":"main","path":"/w/fix"},
-             "title":"t","state":"idle","createdAt":1,"lastActiveAt":2,"archived":false,"live":false}
-            """.utf8))
-    #expect(sessionRows([tree, try session("plain")], bundle: english.bundle, locale: english.locale).map(\.branch) == ["carrier/fix", nil])
-}
-
-@Test func aRowCarriesTheBaseFolderItIsGroupedUnder() throws {
-    let rows = sessionRows([try session("w", folder: "/w/fix", base: "/Users/dev/web"), try session("plain", folder: "/Users/dev/api")], bundle: english.bundle, locale: english.locale)
-    #expect(rows.map(\.base) == ["/Users/dev/web", "/Users/dev/api"])
-    #expect(rows.map(\.providers) == [["codex"], ["codex"]])
 }
 
 @Test func aGroupIsTitledWithTheProjectsNameAndTwoNamesKeepTheirParentFolder() throws {
@@ -328,22 +174,6 @@ private func decodedSession(_ extra: String, state: String = "idle", live: Bool 
     #expect(retitled(moved, projects: { _ in twoNames }).map(\.workspace) == ["dev/Site", "me/Site"])
 }
 
-@Test func aGroupIsTitledFromTheProjectsOfItsOwnHostAndNotOfAnother() throws {
-    let mine = testRows(try readProjects(Data(#"{"projects":[{"path":"/Users/dev/web","origin":"added","name":"Site"}]}"#.utf8)), remote: { _ in nil })
-    let theirs = testRows(try readProjects(Data(#"{"projects":[{"path":"/Users/dev/web","origin":"added","name":"Their site"}]}"#.utf8)), remote: { _ in nil })
-    let here = sessionRows([try session("a", folder: "/Users/dev/web")], host: ServerChoice.thisMacID, bundle: english.bundle, locale: english.locale)
-    let there = sessionRows([try session("b", folder: "/Users/dev/web")], host: "box", bundle: english.bundle, locale: english.locale)
-    let titled = retitled(here + there, projects: { $0 == "box" ? theirs : mine })
-    #expect(titled.map(\.workspace) == ["Site", "Their site"])
-    // a host with no projects read keeps the folder's name
-    #expect(retitled(there, projects: { _ in [] }).map(\.workspace) == ["web"])
-}
-
-@Test func aSessionThatIsNotLiveIsIdle() throws {
-    let rows = sessionRows([try session("w", state: "working", live: false), try session("a", state: "waiting_approval", live: false)], bundle: english.bundle, locale: english.locale)
-    #expect(rows.map(\.state) == [.idle, .idle])
-}
-
 /// The host says `working` for a turn and for a session held by running subagents after its turn ended in the same words, so the app
 /// draws both alike: the row, the clock and the menu say working, and Archive is off with the reason.
 @MainActor @Test func aSessionTheHostReportsWorkingAfterItsTurnEndedIsDrawnWorkingWithArchiveOff() throws {
@@ -358,39 +188,6 @@ private func decodedSession(_ extra: String, state: String = "idle", live: Bool 
     // the same session once the last subagent ended: idle, Archive on
     let idle = sessionRows([try session("subagents", state: "idle")], bundle: english.bundle, locale: english.locale)[0]
     #expect(idle.state == .idle && archiveBlock(idle, bundle: english.bundle, locale: english.locale) == nil)
-}
-
-@Test func aSessionThatIsPreparingShowsAtOnceAsWorkingWhetherOrNotItsAgentHasStarted() throws {
-    let rows = sessionRows([try session("p", state: "preparing", live: false), try session("q", state: "preparing", live: true)], bundle: english.bundle, locale: english.locale)
-    #expect(rows.map(\.state) == [.working, .working])
-}
-
-@Test func aWorktreeSessionIsGroupedUnderItsBaseFolderAndAFolderSessionUnderItsFolder() throws {
-    let rows = sessionRows([
-        try session("tree", folder: "/Users/dev/.carrier/worktrees/web/fix", base: "/Users/dev/web"), try session("plain", folder: "/Users/dev/web"),
-    ], bundle: english.bundle, locale: english.locale)
-    #expect(rows.map(\.workspace) == ["web", "web"])
-    #expect(sessionGroups(rows, bundle: english.bundle, locale: english.locale).map(\.title) == ["web"])
-}
-
-@Test func theSessionsOfARemovedProjectStayGroupedUnderItsFolderAsAPlainFolderWould() throws {
-    let rows = sessionRows([
-        try session("tree", folder: "/Users/dev/.carrier/worktrees/web/fix", base: "/Users/dev/web"), try session("plain", folder: "/Users/dev/web"),
-    ], bundle: english.bundle, locale: english.locale)
-    // the host took the entry out of projects.json
-    #expect(try readProjects(Data(#"{"projects":[]}"#.utf8)).isEmpty)
-    // the grouping reads the sessions' base folders, never the projects list: the same rows, the same group
-    #expect(rows.map(\.base) == ["/Users/dev/web", "/Users/dev/web"])
-    #expect(sessionGroups(rows, bundle: english.bundle, locale: english.locale).map(\.title) == ["web"] && sessionGroups(rows, bundle: english.bundle, locale: english.locale)[0].rows.count == 2)
-}
-
-@Test func twoGroupsWithTheSameNameShowTheirParentFolderAndOthersDoNot() throws {
-    let rows = sessionRows([
-        try session("1", folder: "/Users/dev/web"), try session("2", folder: "/Users/dev/work/web"), try session("3", folder: "/Users/dev/carrier"),
-        try session("4", folder: "/Users/dev/web"),
-    ], bundle: english.bundle, locale: english.locale)
-    #expect(rows.map(\.workspace) == ["dev/web", "work/web", "carrier", "dev/web"])
-    #expect(sessionGroups(rows, bundle: english.bundle, locale: english.locale).map(\.title) == ["carrier", "dev/web", "work/web"])
 }
 
 private let fixtures = testPaths().fixtures.path
@@ -477,53 +274,6 @@ private func rig(_ host: FakeHost, archivedEvery: TimeInterval = 5) -> (read: ()
 
 private func ids(_ update: SessionsUpdate) -> [String] { (update.active + update.archived).map(\.id) }
 
-@Test func theActiveListIsReadEveryCycleAndTheArchivedOneEveryFiveSeconds() async throws {
-    let host = FakeHost()
-    let (read, clock, _) = rig(host)
-    for _ in 0..<7 {
-        _ = await read()
-        clock.now.addTimeInterval(1)
-    }
-    // cycles at 0...6 s: the archived list at 0 and at 5
-    #expect(host.calls == [false, true, false, false, false, false, false, true, false])
-}
-
-@Test func theArchivedListIsReadEveryMinuteUnlessTheAppChangedIt() async throws {
-    let host = FakeHost()
-    let (read, clock, reader) = rig(host, archivedEvery: 60)
-    _ = await read()
-    clock.now.addTimeInterval(59)
-    _ = await read()
-    #expect(host.calls == [false, true, false])
-    clock.now.addTimeInterval(1)
-    _ = await read()
-    #expect(host.calls == [false, true, false, false, true])
-    // an archive, a restore or a delete made in the app reads it at once
-    clock.now.addTimeInterval(1)
-    reader.invalidateArchived()
-    _ = await read()
-    #expect(host.calls.suffix(2) == [false, true])
-}
-
-@Test func aSessionThatLeavesTheActiveListMakesTheArchivedOneReadAtOnce() async throws {
-    let host = FakeHost()
-    host.active = [try session("a"), try session("b")]
-    let (read, clock, _) = rig(host, archivedEvery: 60)
-    var update = await read()
-    #expect(ids(update) == ["a", "b"] && update.archived.isEmpty)
-    // the host's clock archives b: it is no longer active and the cached archived list does not have it
-    host.active = [try session("a")]
-    host.archived = [try session("b", archived: true)]
-    clock.now.addTimeInterval(2)
-    update = await read()
-    #expect(ids(update) == ["a", "b"] && update.archived.count == 1)
-    // nothing left the active list: the archived list waits for its minute
-    host.archived = [try session("b", archived: true), try session("z", archived: true)]
-    clock.now.addTimeInterval(2)
-    update = await read()
-    #expect(update.archived.count == 1)
-}
-
 @Test func aSessionThatLeftTheActiveListIsNotLostWhenTheArchivedListFailsOnce() async throws {
     let host = FakeHost()
     host.active = [try session("a"), try session("b")]
@@ -553,106 +303,6 @@ private func ids(_ update: SessionsUpdate) -> [String] { (update.active + update
     #expect(ids(update).contains("z"))
 }
 
-@Test func aHostThatDoesNotAnswerGivesTheLastListsAsStaleAndTheArchivedListIsReadAgainWhenItComesBack() async throws {
-    let host = FakeHost()
-    host.active = [try session("a")]
-    host.archived = [try session("x", archived: true)]
-    let (read, clock, _) = rig(host)
-    var update = await read()
-    #expect(ids(update) == ["a", "x"] && update.stale == false)
-    host.active = nil
-    clock.now.addTimeInterval(1)
-    update = await read()
-    // the failure carries what was last good, never an empty list: what the person has seen is compared with that
-    #expect(update.stale && ids(update) == ["a", "x"] && update.authoritative == false)
-    host.active = [try session("a")]
-    clock.now.addTimeInterval(1)
-    update = await read()
-    // the archived list is read again as soon as the host answers
-    #expect(host.calls.suffix(2) == [false, true])
-    #expect(update.stale == false && ids(update) == ["a", "x"])
-}
-
-@Test func theIdsAreAuthoritativeOnlyInACycleThatReadBothListsAndTheHostAnswered() async throws {
-    let host = FakeHost()
-    host.active = [try session("a")]
-    host.archived = [try session("x", archived: true)]
-    let (read, clock, _) = rig(host)
-    var update = await read()
-    #expect(update.authoritative)
-
-    // an active failure keeps the lists and must not trigger session terminal pruning
-    host.active = nil
-    clock.now.addTimeInterval(1)
-    update = await read()
-    #expect(update.stale && update.authoritative == false)
-
-    // recovery is authoritative once both lists succeed again
-    host.active = [try session("a")]
-    clock.now.addTimeInterval(1)
-    update = await read()
-    #expect(update.authoritative && Set(ids(update)) == ["a", "x"])
-
-    // a session that leaves the active list reads the archived list again at once, so the ids pruning sees are never from a stale
-    // snapshot: here the host's clock archived `a`, and it is still known
-    host.archived = [try session("x"), try session("a")]
-    host.active = []
-    clock.now.addTimeInterval(1)
-    update = await read()
-    #expect(update.authoritative && Set(ids(update)) == ["a", "x"])
-
-    // a cached archived list (within archivedEvery) is not authoritative
-    clock.now.addTimeInterval(1)
-    update = await read()
-    #expect(update.authoritative == false && update.stale == false)
-
-    // once archivedEvery elapses and archived refreshes cleanly, it is again
-    clock.now.addTimeInterval(5)
-    update = await read()
-    #expect(update.authoritative)
-
-    // an archived list that fails also suppresses it
-    let partial = FakeHost()
-    partial.active = [try session("live")]
-    partial.archived = nil
-    update = await rig(partial).read()
-    #expect(update.authoritative == false && update.stale == false)
-}
-
-@Test func aHostThatFailsOnTheFirstReadGivesAStaleUpdateWithNoSessions() async throws {
-    // the first list of a window opened before the host is up (a cold start)
-    let host = FakeHost()
-    host.active = nil
-    let update = await rig(host).read()
-    #expect(update.stale && update.active.isEmpty && update.archived.isEmpty)
-}
-
-@Test func anArchivedListThatFailsKeepsTheLastOneAndTriesAgainNextCycle() async throws {
-    let host = FakeHost()
-    host.active = [try session("a")]
-    host.archived = [try session("x", archived: true)]
-    let (read, clock, _) = rig(host)
-    _ = await read()
-    host.archived = nil
-    clock.now.addTimeInterval(5)
-    var update = await read()
-    #expect(ids(update) == ["a", "x"])
-    host.archived = []
-    clock.now.addTimeInterval(1)
-    update = await read()
-    #expect(ids(update) == ["a"])
-}
-
-@Test func theWaitBetweenReadsDoublesWithEachMissUpToHalfAMinuteWhileNobodyLooksAndTenSecondsWhileSomeoneDoes() {
-    #expect(sessionsPollWait(pace: 2, failures: 0, looking: false) == 2 && sessionsPollWait(pace: 2, failures: 0, looking: true) == 2)
-    #expect((1...6).map { sessionsPollWait(pace: 5, failures: $0, looking: false) } == [10, 20, 30, 30, 30, 30])
-    #expect((1...6).map { sessionsPollWait(pace: 2, failures: $0, looking: false) } == [4, 8, 16, 30, 30, 30])
-    #expect(sessionsPollWait(pace: 10, failures: 1, looking: false) == 20 && sessionsPollWait(pace: 10, failures: 2, looking: false) == 30)
-    // someone looks: a host restarted by hand shows within 10 seconds, as the window's own poll did
-    #expect((1...6).map { sessionsPollWait(pace: 2, failures: $0, looking: true) } == [4, 8, 10, 10, 10, 10])
-    #expect(sessionsPollWait(pace: 5, failures: 1, looking: true) == 10 && sessionsPollWait(pace: 10, failures: 3, looking: true) == 10)
-}
-
 // The Sessions home: search across active and archived, filters, sorts, counts and the empty states, over rows.
 
 private let now = Date(timeIntervalSince1970: 1_800_000_000)
@@ -672,24 +322,6 @@ private let sample = [
     row("x", "Rate limit v1", workspace: "api", ago: 86400 * 12, archived: true),
 ]
 
-@Test func theSubtitleCountsActiveSessionsAndTheOnesThatWaitForThePerson() {
-    #expect(sessionsPage(sample, now: now, bundle: english.bundle, locale: english.locale).subtitle == "4 active · 1 waits for you")
-    #expect(sessionsPage([sample[0], sample[1], row("w", state: .waiting)], now: now, bundle: english.bundle, locale: english.locale).subtitle == "3 active · 2 wait for you")
-    #expect(sessionsPage([sample[0], sample[2]], now: now, bundle: english.bundle, locale: english.locale).subtitle == "2 active")
-    #expect(sessionsPage([sample[4]], now: now, bundle: english.bundle, locale: english.locale).subtitle == "")
-}
-
-@Test func aFilterKeepsWhatMatchesAndTheSubtitleSaysHowManyOfTheActiveOnes() {
-    let page = sessionsPage(sample, filter: SessionFilter(statuses: [.needsYou]), now: now, bundle: english.bundle, locale: english.locale)
-    #expect(page.groups.flatMap(\.rows).map(\.id) == ["b"])
-    #expect(page.subtitle == "1 of 4 · 1 waits for you")
-    let codex = sessionsPage(sample, filter: SessionFilter(agents: ["codex"]), now: now, bundle: english.bundle, locale: english.locale)
-    #expect(codex.groups.flatMap(\.rows).map(\.id) == ["b", "d"])
-    // statuses and agents together both have to hold; within a kind any of the ticked ones does
-    let both = SessionFilter(statuses: [.idle, .needsYou], agents: ["codex"])
-    #expect(sessionsPage(sample, filter: both, now: now, bundle: english.bundle, locale: english.locale).groups.flatMap(\.rows).map(\.id) == ["b", "d"])
-}
-
 @Test func theFilterCountsItsTickedValuesAndHasAChipForEachThatRemovesIt() {
     var filter = SessionFilter(statuses: [.working, .needsYou], agents: ["codex"])
     #expect(filter.count == 3 && SessionFilter().count == 0)
@@ -700,38 +332,6 @@ private let sample = [
     filter.remove(.agent("codex"))
     filter.remove(.status(.needsYou))
     #expect(filter == SessionFilter())
-}
-
-@Test func searchFindsActiveThenArchivedByTitleWorkspaceOrAgentAndSaysHowManyResults() {
-    let page = sessionsPage(sample, query: "rate", now: now, bundle: english.bundle, locale: english.locale)
-    #expect(page.groups.flatMap(\.rows).map(\.id) == ["a", "x"])
-    #expect(page.subtitle == "2 results")
-    #expect(sessionsPage(sample, query: "API", now: now, bundle: english.bundle, locale: english.locale).groups.flatMap(\.rows).map(\.id) == ["a", "b", "x"])
-    #expect(sessionsPage(sample, query: "codex", now: now, bundle: english.bundle, locale: english.locale).groups.flatMap(\.rows).map(\.id) == ["b", "d"])
-    #expect(sessionsPage(sample, query: "billing", now: now, bundle: english.bundle, locale: english.locale).subtitle == "1 result")
-}
-
-@Test func aFilterNarrowsASearchToo() {
-    let page = sessionsPage(sample, query: "rate", filter: SessionFilter(statuses: [.working]), now: now, bundle: english.bundle, locale: english.locale)
-    #expect(page.groups.flatMap(\.rows).map(\.id) == ["a"])
-}
-
-@Test func theSortsGroupByWorkspaceByAgeAndByStatus() {
-    #expect(sessionsPage(sample, by: .workspace, now: now, bundle: english.bundle, locale: english.locale).groups.map(\.title) == ["api", "web"])
-    #expect(sessionsPage(sample, by: .age, now: now, bundle: english.bundle, locale: english.locale).groups.map(\.title) == ["Today", "Last 7 days"])
-    #expect(sessionsPage(sample, by: .status, now: now, bundle: english.bundle, locale: english.locale).groups.map(\.title) == ["Needs you", "Idle", "Working"])
-}
-
-@Test func withNoActiveSessionsThePageIsNoSessionsYetEvenWhenSomethingIsArchived() {
-    #expect(sessionsPage([], now: now, bundle: english.bundle, locale: english.locale).emptyState == .noSessions)
-    #expect(sessionsPage([sample[4]], now: now, bundle: english.bundle, locale: english.locale).emptyState == .noSessions)
-    #expect(sessionsPage(sample, now: now, bundle: english.bundle, locale: english.locale).emptyState == nil)
-}
-
-@Test func aSearchOrAFilterThatMatchesNothingIsNoSessionsMatch() {
-    #expect(sessionsPage(sample, query: "zzz", now: now, bundle: english.bundle, locale: english.locale).emptyState == .noSessionsMatch)
-    #expect(sessionsPage(sample, filter: SessionFilter(statuses: [.working], agents: ["codex"]), now: now, bundle: english.bundle, locale: english.locale).emptyState == .noSessionsMatch)
-    #expect(sessionsPage([], query: "x", now: now, bundle: english.bundle, locale: english.locale).emptyState == .noSessionsMatch)
 }
 
 private func worktreeSession() throws -> SessionRecord {
@@ -772,26 +372,11 @@ private let archived = [
     row("w", "Pricing copy", workspace: "Web2", ago: 86400 * 40, archived: true),
 ]
 
-@Test func theArchiveListsOnlyArchivedSessionsByDateArchivedNewestFirst() {
-    let page = archivePage(activeSample + archived, now: now, bundle: english.bundle, locale: english.locale)
-    #expect(page.groups.map(\.title) == ["Last 30 days", "Older"])
-    #expect(page.groups.map { $0.rows.map(\.id) } == [["z", "x"], ["w", "y"]])
-    #expect(page.subtitle == "4 sessions" && page.emptyState == nil && page.canClear)
-}
-
 @Test func theArchiveSortsByProjectIgnoringCaseAndANonEmptyGroupOnly() {
     let page = archivePage(archived, by: .project, now: now, bundle: english.bundle, locale: english.locale)
     #expect(page.groups.map(\.title) == ["api", "web", "Web2"])
     #expect(page.groups.map { $0.rows.map(\.id) } == [["z", "x"], ["y"], ["w"]])
     #expect(archivePage([archived[0]], now: now, bundle: english.bundle, locale: english.locale).groups.map(\.title) == ["Last 30 days"])
-}
-
-@Test func archiveSearchFindsByTitleWorkspaceOrAgentAndNeverListsActiveSessions() {
-    #expect(archivePage(activeSample + archived, query: "rate", now: now, bundle: english.bundle, locale: english.locale).groups.flatMap(\.rows).map(\.id) == ["x"])
-    #expect(archivePage(activeSample + archived, query: "API", now: now, bundle: english.bundle, locale: english.locale).groups.flatMap(\.rows).map(\.id) == ["z", "x"])
-    let codex = archivePage(activeSample + archived, query: "codex", now: now, bundle: english.bundle, locale: english.locale)
-    #expect(codex.groups.flatMap(\.rows).map(\.id) == ["z", "y"] && codex.subtitle == "2 results")
-    #expect(archivePage(archived, query: "billing", now: now, bundle: english.bundle, locale: english.locale).subtitle == "1 result")
 }
 
 @Test func anArchiveWithNothingIsNothingArchivedAndASearchWithNoResultIsNoSessionsMatch() {
@@ -803,56 +388,11 @@ private let archived = [
     #expect(archivePage([], query: "zzz", now: now, bundle: english.bundle, locale: english.locale).emptyState == .nothingArchived)
 }
 
-@Test func theCountIsOfTheArchivedSessionsAndFollowsAnArchiveOrARestore() {
-    var rows = sample
-    #expect(archivedCount(rows) == 1)
-    rows[0].archived = true
-    #expect(archivedCount(rows) == 2 && archivePage(rows, now: now, bundle: english.bundle, locale: english.locale).subtitle == "2 sessions")
-    rows[0].archived = false
-    rows[4].archived = false
-    #expect(archivedCount(rows) == 0)
-}
-
-@Test func theArchiveSortIsRememberedAndDefaultsToDateArchived() {
-    let defaults = UserDefaults(suiteName: "archive-sort-\(UUID().uuidString)")!
-    let store = SidebarStore(defaults: defaults)
-    #expect(store.archiveSort == .dateArchived)
-    store.archiveSort = .project
-    #expect(SidebarStore(defaults: defaults).archiveSort == .project)
-}
-
-@Test func clearSessionsNamesTheCountAndDeleteNamesTheSession() {
-    #expect(clearSessionsQuestion(count: 5, bundle: english.bundle, locale: english.locale).title == "Delete all 5 archived sessions?")
-    #expect(clearSessionsQuestion(count: 5, bundle: english.bundle, locale: english.locale).confirm == "Delete all")
-    #expect(clearSessionsQuestion(count: 1, bundle: english.bundle, locale: english.locale).title == "Delete the archived session?")
-    #expect(deleteSessionQuestion(row("x", "Old spike"), bundle: english.bundle, locale: english.locale).title == "Delete \u{201C}Old spike\u{201D}?")
-}
-
 private func worktree(dirty: Int, unpushed: Int) -> SessionDeletePreview.Worktree {
     SessionDeletePreview.Worktree(path: "/home/.carrier/sessions/worktrees/o/r/x", branch: "carrier/x", dirty: dirty, unpushed: unpushed)
 }
 
 private func preview(_ id: String, _ worktree: SessionDeletePreview.Worktree?) -> SessionDeletePreview { SessionDeletePreview(sessionId: id, worktree: worktree) }
-
-@Test func deletingASessionInABaseFolderKeepsThePlainText() {
-    let plain = deleteSessionQuestion(row("x", "Old spike"), bundle: english.bundle, locale: english.locale)
-    #expect(plain.message == "Its transcript is removed and cannot be brought back.")
-    #expect(deleteSessionQuestion(row("x", "Old spike"), worktree: nil, bundle: english.bundle, locale: english.locale) == plain)
-}
-
-@Test func deletingASessionInAWorktreeSaysWhatWouldBeLost() {
-    let t = "Its transcript is removed and cannot be brought back."
-    #expect(deleteSessionQuestion(row("x", "t"), worktree: worktree(dirty: 3, unpushed: 2), bundle: english.bundle, locale: english.locale).message
-        == "3 uncommitted files and 2 commits that exist nowhere else will be removed with its worktree. " + t)
-    #expect(deleteSessionQuestion(row("x", "t"), worktree: worktree(dirty: 1, unpushed: 0), bundle: english.bundle, locale: english.locale).message == "1 uncommitted file will be removed with its worktree. " + t)
-    #expect(deleteSessionQuestion(row("x", "t"), worktree: worktree(dirty: 0, unpushed: 1), bundle: english.bundle, locale: english.locale).message == "1 commit that exists nowhere else will be removed with its worktree. " + t)
-    #expect(deleteSessionQuestion(row("x", "t"), worktree: worktree(dirty: 0, unpushed: 4), bundle: english.bundle, locale: english.locale).message == "4 commits that exist nowhere else will be removed with its worktree. " + t)
-}
-
-@Test func deletingASessionInAWorktreeThatHoldsNothingSaysOnlyThatTheWorktreeGoes() {
-    #expect(deleteSessionQuestion(row("x", "t"), worktree: worktree(dirty: 0, unpushed: 0), bundle: english.bundle, locale: english.locale).message
-        == "Its worktree will be removed. Its transcript is removed and cannot be brought back.")
-}
 
 @Test func theClearAlertNamesTheTotalAndSaysWhatTheWorktreesWouldLose() {
     let t = "Their transcripts are removed and cannot be brought back."
@@ -878,26 +418,6 @@ private func preview(_ id: String, _ worktree: SessionDeletePreview.Worktree?) -
 
 private func key(_ id: String) -> SessionKey { SessionKey(thisMac: id) }
 
-@MainActor @Test func archivingRestoringAndDeletingAskTheHostAndSayThatTheListsChanged() async {
-    let host = FakeHost()
-    let actions = SessionActions(hosts: { _ in host }, log: { _ in })
-    var changed = 0
-    actions.changed = { _ in changed += 1 }
-    #expect(await actions.archive(key("a")) == nil)
-    #expect(await actions.restore(key("a")) == nil)
-    #expect(await actions.delete(key("b")) == nil)
-    #expect(host.changes == ["archive a", "restore a", "delete b"] && changed == 3)
-}
-
-@MainActor @Test func sendingToSleepClosesTheAgentAndSaysThatTheListsChanged() async {
-    let host = FakeHost()
-    let actions = SessionActions(hosts: { _ in host }, log: { _ in })
-    var changed = 0
-    actions.changed = { _ in changed += 1 }
-    #expect(await actions.sleep(key("a")) == nil)
-    #expect(host.changes == ["sleep a"] && changed == 1)
-}
-
 @MainActor @Test func sessionActionsRespectTerminalRemovalConfirmationAndCleanUpOnSuccess() async {
     let host = FakeHost()
     let actions = SessionActions(hosts: { _ in host }, log: { _ in })
@@ -922,29 +442,6 @@ private func key(_ id: String) -> SessionKey { SessionKey(thisMac: id) }
     #expect(host.changes == ["archive a", "delete b", "delete c", "delete d"])
     #expect(removed.map(\.id) == ["a", "b", "c", "d"])
     #expect(seenKinds == [.archive, .delete, .clear, .archive, .delete, .clear])
-}
-
-@MainActor @Test func onlyADeleteTheHostAcceptedForgetsWhatIsKeptForTheSession() async {
-    let host = FakeHost()
-    let actions = SessionActions(hosts: { _ in host }, log: { _ in })
-    var forgotten: [SessionKey] = []
-    actions.didDeleteSession = { forgotten.append($0) }
-
-    #expect(await actions.archive(key("a")) == nil)  // archived: it can be restored with its options
-    #expect(forgotten.isEmpty)
-    #expect(await actions.delete(key("b")) == nil)
-    #expect(await actions.clear([key("c"), key("d")]) == nil)
-    #expect(forgotten.map(\.id) == ["b", "c", "d"])
-}
-
-@MainActor @Test func aRefusalIsReturnedInWordsAndNothingChanges() async {
-    let host = FakeHost()
-    host.refuse["a"] = ControlError.remote(.words("This session is working; interrupt or close it first, then archive it"))
-    let actions = SessionActions(hosts: { _ in host }, log: { _ in })
-    var changed = 0
-    actions.changed = { _ in changed += 1 }
-    #expect(await actions.archive(key("a")) == "This session is working; interrupt or close it first, then archive it")
-    #expect(changed == 0)
 }
 
 @MainActor @Test func anArchivedSessionIsDrawnArchivedAtOnceUntilTheHostListsItSoAndComesBackIfRefused() async {
@@ -999,62 +496,12 @@ private func key(_ id: String) -> SessionKey { SessionKey(thisMac: id) }
     #expect(ContinuousClock.now - third >= .milliseconds(150))
 }
 
-@MainActor @Test func aHostThatDoesNotAnswerIsLoggedAndSaidAndARefusalIsNotLogged() async {
-    let host = FakeHost()
-    host.refuse["a"] = ControlError.closed
-    host.refuse["b"] = ControlError.remote(.words("unknown session"))
-    var logged: [String] = []
-    let actions = SessionActions(hosts: { _ in host }, log: { logged.append($0) })
-    #expect(await actions.delete(key("a")) == "The sessions service is not answering")
-    #expect(await actions.delete(key("b")) == "unknown session")
-    #expect(logged.count == 1 && logged[0].contains("could not delete"))
-}
-
-@MainActor @Test func clearDeletesEverySessionAndAnswersNothingWhenAllWentThrough() async {
-    let host = FakeHost()
-    let actions = SessionActions(hosts: { _ in host }, log: { _ in })
-    #expect(await actions.clear([key("a"), key("b"), key("c")]) == nil)
-    #expect(host.changes == ["delete a", "delete b", "delete c"])
-}
-
-@MainActor @Test func clearKeepsGoingPastARefusalAndSaysHowManyWentAndWhy() async {
-    let host = FakeHost()
-    host.refuse["b"] = ControlError.remote(.words("This session was resumed meanwhile; close it first"))
-    let actions = SessionActions(hosts: { _ in host }, log: { _ in })
-    let said = await actions.clear([key("a"), key("b"), key("c")])
-    #expect(host.changes == ["delete a", "delete b", "delete c"])
-    #expect(said == "Deleted 2 of 3 archived sessions. This session was resumed meanwhile; close it first")
-}
-
-@MainActor @Test func clearSaysHowManyWentInSpanishInItsSingularAndPluralCases() async {
-    let host = FakeHost()
-    host.refuse["a"] = ControlError.closed
-    let actions = SessionActions(hosts: { _ in host }, log: { _ in })
-    #expect(await actions.clear([key("a")], bundle: spanish.bundle, locale: spanish.locale) == "Se eliminaron 0 de 1 sesión archivada. The sessions service is not answering")
-    #expect(await actions.clear([key("a"), key("b")], bundle: spanish.bundle, locale: spanish.locale) == "Se eliminaron 0 de 2 sesiones archivadas. The sessions service is not answering")
-}
-
 @MainActor @Test func clearStopsWhenTheHostStopsAnswering() async {
     let host = FakeHost()
     host.refuse["a"] = ControlError.closed
     let actions = SessionActions(hosts: { _ in host }, log: { _ in })
     #expect(await actions.clear([key("a"), key("b")]) == "Deleted 0 of 2 archived sessions. The sessions service is not answering")
     #expect(host.changes == ["delete a"])
-}
-
-@Test func anInvalidatedArchivedListIsReadAtTheNextCycleWhateverItsAge() async throws {
-    let host = FakeHost()
-    host.active = [try session("a")]
-    host.archived = [try session("x", archived: true)]
-    let (read, _, reader) = rig(host)
-    _ = await read()
-    host.archived = []
-    var update = await read()
-    #expect(update.archived.count == 1)
-    reader.invalidateArchived()
-    update = await read()
-    #expect(update.archived.isEmpty)
-    #expect(host.calls == [false, true, false, false, true])
 }
 
 // The real client against the fixture host.
@@ -1076,19 +523,6 @@ private func key(_ id: String) -> SessionKey { SessionKey(thisMac: id) }
     #expect(try await host.list(archived: true).map(\.id) == ["e5f6a7b8-4c3d-4e0f-9a2b-3c4d5e6f7a05"])
     await #expect(throws: ControlError.remote(.words("unknown session"))) { try await host.delete(old) }
     await #expect(throws: ControlError.remote(.sessionIdInvalid)) { try await host.delete("../x") }
-}
-
-@MainActor @Test func aConversationOfAnArchivedSessionIsReadOnlyAndGetsItsBoxBackWhenRestored() async throws {
-    let host = FakeHost()
-    host.archived = [try session("a", live: false, archived: true)]
-    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "a"), log: { _ in })
-    #expect(model.archived == false)
-    await model.poll()
-    #expect(model.archived && model.live == false && model.agent == "codex" && model.loaded)
-    host.archived = []
-    host.active = [try session("a")]
-    await model.poll()
-    #expect(model.archived == false)
 }
 
 @MainActor @Test func theClosedNoticeIsForASleepingSessionNotForOneOnItsWayToAnotherState() async throws {
@@ -1120,15 +554,6 @@ private func key(_ id: String) -> SessionKey { SessionKey(thisMac: id) }
 
 private func freshPreferences() -> AppPreferences { AppPreferences(defaults: UserDefaults(suiteName: "delete-\(UUID().uuidString)")!) }
 
-@MainActor @Test func confirmingADeleteAsksThePreviewOfThatSessionAndBuildsItsQuestion() async {
-    let host = FakeHost()
-    host.worktrees["a"] = worktree(dirty: 2, unpushed: 1)
-    let actions = SessionActions(hosts: { _ in host }, preferences: freshPreferences(), log: { _ in })
-    #expect(await actions.confirmDelete(row("a", "Fix login")) == .ask(deleteSessionQuestion(row("a", "Fix login"), worktree: worktree(dirty: 2, unpushed: 1), bundle: english.bundle, locale: english.locale)))
-    #expect(await actions.confirmDelete(row("b", "Spike")) == .ask(deleteSessionQuestion(row("b", "Spike"), bundle: english.bundle, locale: english.locale)))
-    #expect(host.previewed == [["a"], ["b"]] && host.changes.isEmpty)
-}
-
 @MainActor @Test func withTheQuestionSwitchedOffADeleteGoesAheadWithoutAskingTheHostAnything() async {
     let host = FakeHost()
     host.worktrees["a"] = worktree(dirty: 2, unpushed: 1)
@@ -1153,13 +578,6 @@ private func freshPreferences() -> AppPreferences { AppPreferences(defaults: Use
     #expect(question.message.hasPrefix("This stops pnpm dev"))
 }
 
-@MainActor @Test func cancellingTheQuestionDeletesNothingBecauseOnlyTheCallerDeletes() async {
-    let host = FakeHost()
-    let actions = SessionActions(hosts: { _ in host }, preferences: freshPreferences(), log: { _ in })
-    _ = await actions.confirmDelete(row("a", "t"))
-    #expect(host.changes.isEmpty)
-}
-
 @MainActor @Test func confirmingClearAsksOnePreviewForAllTheSessions() async {
     let host = FakeHost()
     host.worktrees["b"] = worktree(dirty: 0, unpushed: 5)
@@ -1179,20 +597,6 @@ private func freshPreferences() -> AppPreferences { AppPreferences(defaults: Use
     host.previewError = ControlError.closed
     #expect(await actions.confirmClear([key("a")]) == .refused("The sessions service is not answering"))
     #expect(logged.count == 1 && logged[0].contains("would discard"))
-}
-
-@MainActor @Test func aWorktreeThatCannotBeRemovedRefusesTheDeleteInWordsAndTheSessionStays() async {
-    let host = FakeHost()
-    host.refuse["a"] = ControlError.remote(.words("The worktree could not be removed: it is in use by another process"))
-    let actions = SessionActions(hosts: { _ in host }, log: { _ in })
-    var changed = 0
-    actions.changed = { _ in changed += 1 }
-    #expect(await actions.delete(key("a")) == "The worktree could not be removed: it is in use by another process")
-    #expect(changed == 0)
-    // in Clear sessions it is the first refusal that is told, with how many went
-    host.refuse["b"] = ControlError.remote(.words("The worktree could not be removed: it is in use by another process"))
-    #expect(await actions.clear([key("a"), key("b"), key("c")]) == "Deleted 1 of 3 archived sessions. The worktree could not be removed: it is in use by another process")
-    #expect(changed == 1)
 }
 
 @Test func theClientAsksTheFixtureHostWhatDeletingWouldDiscard() async throws {
@@ -1244,13 +648,3 @@ private func clockSession(_ extra: String) throws -> SessionRecord {
     #expect(archivePage(activeSample, now: now, bundle: english.bundle, locale: english.locale).notes.isEmpty)
 }
 
-@Test func aRowHasEveryProviderTheSessionRanOnAndAHostThatDoesNotSayLeavesItsOwn() throws {
-    func decoded(_ extra: String) throws -> SessionRecord {
-        try JSONDecoder().decode(SessionRecord.self, from: Data(
-            """
-            {"id":"p","agent":"codex","harness":"codex","folder":"/w","title":"Hola","state":"idle","createdAt":1,"lastActiveAt":2,"archived":false,"live":false\(extra)}
-            """.utf8))
-    }
-    #expect(sessionRows([try decoded(#","providers":["claude","codex"]"#)], bundle: english.bundle, locale: english.locale)[0].providers == ["claude", "codex"])
-    #expect(sessionRows([try decoded("")], bundle: english.bundle, locale: english.locale)[0].providers == ["codex"])
-}

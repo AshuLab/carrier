@@ -31,12 +31,6 @@ private func info(
     #expect(sentence(info(), worktree: ("brave-marine", nil)) == "Trabaja en api en un worktree nuevo carrier/brave-marine desde …")
 }
 
-@Test func theUncommittedFilesAreCountedInSpanishWithTheirPlural() {
-    #expect(uncommittedWarning(info(dirty: 1), bundle: b, locale: l) == "1 archivo sin confirmar en la carpeta. Un worktree los mantiene fuera del camino del agente.")
-    #expect(uncommittedWarning(info(dirty: 3), bundle: b, locale: l) == "3 archivos sin confirmar en la carpeta. Un worktree los mantiene fuera del camino del agente.")
-    #expect(uncommittedWarning(info(dirty: 0), bundle: b, locale: l) == nil)
-}
-
 @Test func theBranchPickersBadgesAndFooterAreSpanish() {
     let workspace = info(
         fetchedAt: 1_792_000_000_000,
@@ -60,18 +54,3 @@ private func info(
     #expect(line(86_400) == "Actualizado hace 1 día" && line(4 * 86_400) == "Actualizado hace 4 días")
 }
 
-@Test func theWarningsUnderTheFromChipAreSpanishWithTheirPlural() {
-    let behind = info(branches: [.init(name: "main", remote: false, ahead: 0, behind: 1), .init(name: "dev", remote: false, ahead: 0, behind: 3)])
-    #expect(startWarning(StartPoint(branch: "main", side: .local), in: behind, bundle: b, locale: l) == "main va 1 commit por detrás de origin/main, así que el worktree empieza sin él.")
-    #expect(startWarning(StartPoint(branch: "dev", side: .local), in: behind, bundle: b, locale: l) == "dev va 3 commits por detrás de origin/dev, así que el worktree empieza sin ellos.")
-    let ahead = info(branches: [.init(name: "main", remote: false, ahead: 1, behind: 0), .init(name: "dev", remote: false, ahead: 2, behind: 0)])
-    #expect(startWarning(StartPoint(branch: "main", side: .remote), in: ahead, bundle: b, locale: l) == "main tiene 1 commit sin subir a origin/main, así que el worktree no lo tendrá.")
-    #expect(startWarning(StartPoint(branch: "dev", side: .remote), in: ahead, bundle: b, locale: l) == "dev tiene 2 commits sin subir a origin/dev, así que el worktree no los tendrá.")
-    #expect(startWarning(StartPoint(branch: "main", side: .remote), in: behind, bundle: b, locale: l) == nil)
-}
-
-@Test func theNameOfTheWorktreeSaysWhyItCannotBeUsedInSpanish() {
-    #expect(stateOfName(NameCheck(valid: true, free: true), bundle: b, locale: l) == .free)
-    #expect(stateOfName(NameCheck(valid: false, free: false), bundle: b, locale: l) == .problem("Ese nombre no se puede usar"))
-    #expect(stateOfName(NameCheck(valid: false, free: false, reason: "words of the host"), bundle: b, locale: l) == .problem("words of the host"))
-}

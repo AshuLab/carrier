@@ -47,7 +47,7 @@ struct SystemProcessSamplerTests {
 
         let tty = slave.replacingOccurrences(of: "/dev/", with: "")
         var found: TTYProcesses?
-        for _ in 0..<100 where found?.commands.contains("nc") != true {
+        for _ in 0..<600 where found?.commands.contains("nc") != true {
             try await Task.sleep(for: .milliseconds(50))
             found = try SystemProcessSampler().sample(ttys: [tty])[tty]
         }

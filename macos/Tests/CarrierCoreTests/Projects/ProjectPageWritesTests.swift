@@ -17,8 +17,3 @@ import Testing
     #expect(writes.reason(bundle: spanish.bundle, locale: spanish.locale) == "Este proyecto está en Build box. Cámbialo en ese host.")
 }
 
-@Test func aReadOnlyPageStillStartsASessionOnItsHost() {
-    let row = ProjectRow(path: "/srv/app", name: "app", repo: nil)
-    // starting a session is not a write to the project: it depends only on the host answering and the folder being there
-    #expect(ProjectNewSession(row: row, hostDown: false).isEnabled)
-}

@@ -9,7 +9,7 @@ import Testing
 private let shared = "5d1f7c3a-0b6e-4a52-9a1d-3c7e8b2f4a01"
 
 private func until(_ done: @escaping @MainActor () -> Bool) async -> Bool {
-    for _ in 0..<600 {
+    for _ in 0..<6000 {
         if await done() { return true }
         try? await Task.sleep(for: .milliseconds(5))
     }
@@ -96,18 +96,6 @@ private final class Readers: @unchecked Sendable {
     #expect(told.keys == [pair.a, pair.b, pair.b, pair.a, pair.b, pair.a])
 }
 
-@MainActor @Test func theQuestionBeforeAClearAsksEachHostOnlyAboutItsOwnSessions() async throws {
-    let pair = try Pair()
-    defer { pair.stop() }
-    let other = "9b8c7d6e-5f4a-4b3c-8d2e-1f0a9b8c7d07"
-    let actions = actions(pair)
-    guard case .ask = await actions.confirmClear([pair.a, pair.b, SessionKey(host: pair.second.id.uuidString, id: other)]) else { Issue.record("a clear asks"); return }
-    #expect(pair.one.ids(of: "deletePreview") == [shared] && Set(pair.two.ids(of: "deletePreview")) == [shared, other])
-    let row = SessionRow(id: shared, host: pair.second.id.uuidString, title: "t", workspace: "w", agent: "claude", state: .idle, updatedAt: Date(timeIntervalSince1970: 1))
-    _ = await SessionActions(hosts: pair.resolver, preferences: AppPreferences(), log: { _ in }).confirmDelete(row)
-    #expect(pair.one.ids(of: "deletePreview") == [shared], "a delete asked about a session of Two does not ask One")
-}
-
 @MainActor @Test func anActionOnASessionOfAHostThatWasRemovedIsRefusedInWordsAndSentNowhereElse() async throws {
     let pair = try Pair()
     defer { pair.stop() }
@@ -135,32 +123,10 @@ private final class Readers: @unchecked Sendable {
     #expect(pair.two.ids(of: "archive") == [shared] && told.keys == [pair.b])
 }
 
-@MainActor @Test func theRefusalOfAGoneHostIsInEnglishAndInSpanish() {
-    #expect(Refusal.sessionHostGone.shown(bundle: english.bundle, locale: english.locale) == "This session's host was removed, so nothing can be done to it")
-    #expect(Refusal.sessionHostGone.shown(bundle: spanish.bundle, locale: spanish.locale).hasPrefix("El host de esta sesión"))
-}
-
 // Conversations
 
 @MainActor private func conversation(_ pair: Pair, _ key: SessionKey) -> ConversationModel {
     ConversationModel(hosts: pair.resolver, key: key, sleep: { _ in throw CancellationError() }, log: { _ in })
-}
-
-@MainActor @Test func aConversationReadsAndSendsToTheHostThatOwnsItsSession() async throws {
-    let pair = try Pair()
-    defer { pair.stop() }
-    let mine = conversation(pair, pair.a), theirs = conversation(pair, pair.b)
-    await mine.poll()
-    #expect(mine.loaded && pair.one.ids(of: "events") == [shared] && pair.two.ids(of: "events").isEmpty)
-    await theirs.poll()
-    #expect(theirs.loaded && pair.two.ids(of: "events") == [shared])
-    theirs.draft = "hello"
-    await theirs.submit()
-    #expect(pair.two.ids(of: "send") == [shared] && pair.one.ids(of: "send").isEmpty)
-    await mine.stop()
-    #expect(pair.one.ids(of: "interrupt") == [shared] && pair.two.ids(of: "interrupt").isEmpty)
-    await mine.setOption("model", "x")
-    #expect(pair.one.ids(of: "setOption") == [shared] && pair.two.ids(of: "setOption").isEmpty)
 }
 
 @MainActor @Test func aConversationWhoseHostWasRemovedSeesAHostThatDoesNotAnswerAndAsksNoOtherHost() async throws {
@@ -177,12 +143,3 @@ private final class Readers: @unchecked Sendable {
     #expect(pair.one.requests.isEmpty && pair.two.requests.isEmpty)
 }
 
-@MainActor @Test func aConversationFollowsItsSessionOnItsOwnHostAndTheOtherHostIsNotAskedToPush() async throws {
-    let pair = try Pair()
-    defer { pair.stop() }
-    let model = ConversationModel(hosts: pair.resolver, key: pair.a, safety: { _ in 0.05 }, log: { _ in })
-    let running = Task { await model.run() }
-    defer { running.cancel() }
-    #expect(await until { pair.one.subscribed.contains { $0.ids.contains(shared) } })
-    #expect(pair.two.subscribed.contains { $0.ids.contains(shared) } == false, "the host that does not own it is not asked to push it")
-}

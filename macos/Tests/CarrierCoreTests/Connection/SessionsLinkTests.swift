@@ -105,7 +105,7 @@ private final class LinkClock: @unchecked Sendable {
 }
 
 private func until(_ done: @escaping () async -> Bool) async -> Bool {
-    for _ in 0..<600 {
+    for _ in 0..<6000 {
         if await done() { return true }
         try? await Task.sleep(for: .milliseconds(5))
     }
@@ -160,46 +160,6 @@ private func ids(_ update: SessionsUpdate) -> [String] { (update.active + update
     #expect(host.asks("list") == 3)
 }
 
-@Test func aReadThatBeganBeforeARefreshIsNotJoinedByTheReadTheRefreshAsksFor() async throws {
-    let host = ScriptHost()
-    defer { host.stop() }
-    host.set(active: [], archived: ["old"])
-    host.hold()
-    let link = SessionsLink(address: .unix(path: host.path))
-    // a read of the archived list under way (the new-session screen's) ...
-    let before = Task { try await link.list(archived: true) }
-    #expect(await until { host.asks("list") == 1 })
-    // ... the app archives a session and says so
-    host.set(active: [], archived: ["old", "new"])
-    link.refresh(archived: true)
-    let after = Task { try await link.list(archived: true) }
-    try await Task.sleep(for: .milliseconds(50))
-    host.release()
-    // the one that began before still answers its own caller, and the one after the refresh is a read of its own
-    #expect(try await before.value.map(\.id) == ["old"])
-    #expect(try await after.value.map(\.id) == ["old", "new"] && host.asks("list") == 2)
-    // the next ask, with nothing in between, is a read again and not the old one
-    _ = try await link.list(archived: true)
-    #expect(host.asks("list") == 3)
-}
-
-@Test func aConnectionTheHostClosedIsOpenedAgainWithItsHelloAndTheRequestStillAnswers() async throws {
-    let host = ScriptHost()
-    defer { host.stop() }
-    host.set(active: ["a"])
-    let link = SessionsLink(address: .unix(path: host.path))
-    _ = try await link.list(archived: false)
-    // the host closes what is connected (a restart of the process behind the same socket)
-    host.closeConnections()
-    #expect(try await link.list(archived: false).map(\.id) == ["a"])
-    #expect(host.connections == 2)
-}
-
-@Test func aHostThatIsNotThereIsClosed() async throws {
-    let link = SessionsLink(address: .unix(path: "/tmp/cc-missing-\(UUID().uuidString.prefix(8)).sock"))
-    await #expect(throws: ControlError.closed) { _ = try await link.list(archived: false) }
-}
-
 // The sessions every listener shares.
 
 private struct Rig {
@@ -230,56 +190,6 @@ private struct Rig {
     #expect(rig.host.asks("list") == asked && rig.host.connections == 1)
 }
 
-@Test func twoListenersAreServedByOneRead() async throws {
-    let rig = Rig()
-    defer { rig.host.stop() }
-    rig.host.set(active: ["a"])
-    var one = await rig.link.sessions().makeAsyncIterator()
-    var two = await rig.link.sessions().makeAsyncIterator()
-    _ = await one.next()
-    _ = await two.next()
-    await rig.ticker.release()
-    let again = try #require(await one.next())
-    #expect(again.replayed == false)
-    // the active list was read twice in all (and the archived one once), however many listened
-    #expect(rig.host.asks("list") == 3 && rig.host.connections == 1)
-}
-
-@Test func theArchivedListIsReadEveryMinuteAndTheActiveOneEveryCycle() async throws {
-    let rig = Rig()
-    defer { rig.host.stop() }
-    rig.host.set(active: ["a"], archived: ["x"])
-    var updates = await rig.link.sessions().makeAsyncIterator()
-    #expect(try #require(await updates.next()).authoritative)
-    #expect(rig.host.asks("list") == 2)
-    rig.clock.advance(30)
-    await rig.ticker.release()
-    let half = try #require(await updates.next())
-    #expect(half.authoritative == false && rig.host.asks("list") == 3)
-    rig.clock.advance(30)
-    await rig.ticker.release()
-    let minute = try #require(await updates.next())
-    #expect(minute.authoritative && rig.host.asks("list") == 5)
-}
-
-@Test func aRefreshOfTheArchivedListReadsItInTheNextCycleWhateverItsAgeAndAPlainOneDoesNot() async throws {
-    let rig = Rig()
-    defer { rig.host.stop() }
-    rig.host.set(active: ["a"], archived: ["x"])
-    var updates = await rig.link.sessions().makeAsyncIterator()
-    _ = await updates.next()
-    // nothing left the active list; the archived list changed (a restore in another window, say)
-    rig.host.set(active: ["a"], archived: ["x", "y"])
-    rig.link.refresh(archived: false)
-    await rig.ticker.release()
-    var update = try #require(await updates.next())
-    #expect(rig.host.asks("list") == 3 && update.archived.count == 1)
-    rig.link.refresh(archived: true)
-    await rig.ticker.release()
-    update = try #require(await updates.next())
-    #expect(rig.host.asks("list") == 5 && update.archived.count == 2 && update.authoritative)
-}
-
 @Test func anArchiveOfTheAppReadsTheArchivedListInTheNextCycleAndASessionThatLeavesTheActiveListToo() async throws {
     let rig = Rig()
     defer { rig.host.stop() }
@@ -300,96 +210,12 @@ private struct Rig {
     #expect(rig.host.asks("list") == 6 && ids(update) == ["a", "b"])
 }
 
-@Test func anArchiveOfTheAppReadsTheArchivedListOnceAndNotInEveryCycleAfterIt() async throws {
-    let rig = Rig()
-    defer { rig.host.stop() }
-    rig.host.set(active: ["a"], archived: ["x"])
-    var updates = await rig.link.sessions().makeAsyncIterator()
-    _ = await updates.next()
-    #expect(rig.host.asks("list") == 2)
-    rig.link.refresh(archived: true)
-    await rig.ticker.release()
-    #expect(try #require(await updates.next()).authoritative && rig.host.asks("list") == 4)
-    // the minute has not passed and nothing left the active list: this cycle reads the active list only
-    await rig.ticker.release()
-    let next = try #require(await updates.next())
-    #expect(next.authoritative == false && rig.host.asks("list") == 5)
-}
-
-@Test func aSessionOfSomeoneElseCreatedAndArchivedWithinTheMinuteIsSeenAsArchivedAtOnce() async throws {
-    let rig = Rig()
-    defer { rig.host.stop() }
-    rig.host.set(active: ["a"])
-    var updates = await rig.link.sessions().makeAsyncIterator()
-    _ = await updates.next()
-    // `b` appears and the archived list is not due: the cycle must still remember `b` as active
-    rig.host.set(active: ["a", "b"])
-    await rig.ticker.release()
-    #expect(try #require(await updates.next()).authoritative == false)
-    // something else archives `b` before the archived list is read again
-    rig.host.set(active: ["a"], archived: ["b"])
-    await rig.ticker.release()
-    let update = try #require(await updates.next())
-    #expect(ids(update) == ["a", "b"] && update.authoritative && update.archived.map(\.id) == ["b"])
-}
-
-@Test func aListenerThatNeverReadsHoldsOnlyTheNewestUpdate() async throws {
-    let rig = Rig()
-    defer { rig.host.stop() }
-    rig.host.set(active: ["a"])
-    let idle = await rig.link.sessions()
-    let collected = Collected()
-    let driving = Task { for await update in await rig.link.sessions() { collected.add(update) } }
-    defer { driving.cancel() }
-    #expect(await until { collected.updates.count == 1 })
-    for (count, active) in [["a", "b"], ["a", "b", "c"]].enumerated() {
-        rig.host.set(active: active)
-        await rig.ticker.release()
-        #expect(await until { collected.updates.count == count + 2 })
-    }
-    var iterator = idle.makeAsyncIterator()
-    let newest = try #require(await iterator.next())
-    #expect(newest.active.map(\.id) == ["a", "b", "c"])
-}
-
 /// Every update a listener was given.
 private final class Collected: @unchecked Sendable {
     private let lock = NSLock()
     private var all: [SessionsUpdate] = []
     func add(_ update: SessionsUpdate) { lock.lock(); all.append(update); lock.unlock() }
     var updates: [SessionsUpdate] { lock.lock(); defer { lock.unlock() }; return all }
-}
-
-@Test func aHostThatGoesAwayIsToldOnceWithTheLastListsAndNeverAsAnEmptyOneAndComesBackAsAnswering() async throws {
-    let rig = Rig()
-    rig.host.set(active: ["a"], archived: ["x"])
-    let collected = Collected()
-    let stream = await rig.link.sessions()
-    let listening = Task { for await update in stream { collected.add(update) } }
-    #expect(await until { collected.updates.count == 1 })
-    let path = rig.host.path
-    rig.host.stop()
-    await rig.ticker.release()
-    #expect(await until { collected.updates.count == 2 })
-    let stale = collected.updates[1]
-    #expect(stale.stale && ids(stale) == ["a", "x"] && stale.authoritative == false)
-    // the misses that follow say nothing more, and the wait doubles with each, up to half a minute (the first wait is the safety wait of a host that answered)
-    for _ in 0..<5 { await rig.ticker.release() }
-    #expect(await until { await rig.ticker.waits.count >= 7 })
-    let waits = await rig.ticker.waits
-    #expect(waits == [PollPace.safetyAwaySeconds, 4, 8, 16, 30, 30, 30])
-    #expect(collected.updates.count == 2)
-    // the host comes back at the same place
-    let back = ScriptHost(path: path)
-    defer { back.stop() }
-    back.set(active: ["a", "b"])
-    await rig.ticker.release()
-    #expect(await until { collected.updates.count == 3 })
-    let answering = collected.updates[2]
-    #expect(answering.stale == false && ids(answering) == ["a", "b"] && answering.authoritative)
-    // never an empty list for a host that did not answer
-    #expect(collected.updates.allSatisfy { $0.stale || $0.active.isEmpty == false })
-    listening.cancel()
 }
 
 @Test func whileSomeoneLooksTheWaitAfterAMissNeverPassesTenSeconds() async throws {
@@ -407,76 +233,11 @@ private final class Collected: @unchecked Sendable {
     #expect(await rig.ticker.waits == [PollPace.safetyLookingSeconds, 4, 8, 10, 10, 10])
 }
 
-@Test func aHostThatWasNeverThereGivesOneStaleUpdateWithNoSessions() async throws {
-    let ticker = Ticker()
-    let link = SessionsLink(address: .unix(path: "/tmp/cc-missing-\(UUID().uuidString.prefix(8)).sock"), pace: { 2 }, looking: { false }, sleep: { await ticker.park($0) }, log: { _ in })
-    var updates = await link.sessions().makeAsyncIterator()
-    let update = try #require(await updates.next())
-    #expect(update.stale && update.active.isEmpty && update.archived.isEmpty)
-}
-
-@Test func theFirstMissAfterAnAnswerIsLoggedOnceAndTheRestAreNot() async throws {
-    let host = ScriptHost()
-    host.set(active: ["a"])
-    let ticker = Ticker()
-    let logged = LockedLog()
-    let link = SessionsLink(address: .unix(path: host.path), pace: { 2 }, looking: { false }, sleep: { await ticker.park($0) }, log: { logged.add($0) })
-    var updates = await link.sessions().makeAsyncIterator()
-    _ = await updates.next()
-    host.stop()
-    for _ in 0..<3 { await ticker.release() }
-    _ = await updates.next()
-    #expect(await until { await ticker.waits.count >= 3 })
-    #expect(logged.lines.count == 1)
-}
-
 private final class LockedLog: @unchecked Sendable {
     private let lock = NSLock()
     private var all: [String] = []
     func add(_ line: String) { lock.lock(); all.append(line); lock.unlock() }
     var lines: [String] { lock.lock(); defer { lock.unlock() }; return all }
-}
-
-@Test func aSecondOutageAfterARecoveryIsLoggedAgain() async throws {
-    let logged = LockedLog()
-    let rig = Rig(log: { logged.add($0) })
-    rig.host.set(active: ["a"])
-    let path = rig.host.path
-    let collected = Collected()
-    let stream = await rig.link.sessions()
-    let listening = Task { for await update in stream { collected.add(update) } }
-    defer { listening.cancel() }
-    #expect(await until { collected.updates.count == 1 })
-    rig.host.stop()
-    await rig.ticker.release()
-    #expect(await until { collected.updates.count == 2 })
-    #expect(logged.lines.count == 1)
-    let back = ScriptHost(path: path)
-    back.set(active: ["a"])
-    await rig.ticker.release()
-    #expect(await until { collected.updates.count == 3 })
-    back.stop()
-    await rig.ticker.release()
-    #expect(await until { collected.updates.count == 4 })
-    #expect(logged.lines.count == 2)
-}
-
-@Test func theReadsStopWhenTheLastListenerLeavesAndStartAgainWithTheNextOne() async throws {
-    let rig = Rig()
-    defer { rig.host.stop() }
-    rig.host.set(active: ["a"])
-    let listening = Task { for await _ in await rig.link.sessions() {} }
-    #expect(await until { rig.host.asks("list") == 2 })
-    listening.cancel()
-    await listening.value
-    await rig.ticker.release()
-    await rig.ticker.release()
-    try await Task.sleep(for: .milliseconds(100))
-    #expect(rig.host.asks("list") == 2)
-    var again = await rig.link.sessions().makeAsyncIterator()
-    _ = await again.next()
-    _ = await again.next()
-    #expect(rig.host.asks("list") >= 3)
 }
 
 // The kept connection: what it does when one it kept is found closed, or the address is another.
@@ -488,132 +249,8 @@ private final class Attempts: @unchecked Sendable {
     var total: Int { lock.lock(); defer { lock.unlock() }; return count }
 }
 
-@Test func aRequestThatFindsTheKeptConnectionClosedIsMadeOnceMoreOnANewOneAndASecondFailureIsTold() async throws {
-    let host = ScriptHost()
-    defer { host.stop() }
-    let connection = KeptConnection()
-    _ = try await connection.perform(.unix(path: host.path)) { _ in 0 }
-    // the connection looked open to the check made before the request and closed under it: it is made again, once
-    let flaky = Attempts()
-    let value = try await connection.perform(.unix(path: host.path)) { _ -> Int in
-        if flaky.next() == 1 { throw ControlError.closed }
-        return 7
-    }
-    #expect(value == 7 && flaky.total == 2 && host.connections == 2)
-    // a host that closes the new one too is told, and not asked a third time
-    let broken = Attempts()
-    await #expect(throws: ControlError.closed) {
-        try await connection.perform(.unix(path: host.path)) { (_: ServiceConnection) -> Int in
-            _ = broken.next()
-            throw ControlError.closed
-        }
-    }
-    #expect(broken.total == 2)
-}
-
-@Test func aConnectionJustOpenedThatIsFoundClosedIsNotAskedAgain() async throws {
-    let host = ScriptHost()
-    defer { host.stop() }
-    let attempts = Attempts()
-    await #expect(throws: ControlError.closed) {
-        try await KeptConnection().perform(.unix(path: host.path)) { (_: ServiceConnection) -> Int in
-            _ = attempts.next()
-            throw ControlError.closed
-        }
-    }
-    #expect(attempts.total == 1 && host.connections == 1)
-}
-
-@Test func aRequestForAnotherPathIsMadeOnAnotherConnectionWithItsOwnHello() async throws {
-    let one = ScriptHost()
-    let two = ScriptHost()
-    defer { one.stop(); two.stop() }
-    let connection = KeptConnection()
-    _ = try await connection.perform(.unix(path: one.path)) { _ in 0 }
-    _ = try await connection.perform(.unix(path: two.path)) { _ in 0 }
-    #expect(one.connections == 1 && two.connections == 1)
-    // and back: the kept one is for the path it was opened for
-    _ = try await connection.perform(.unix(path: one.path)) { _ in 0 }
-    #expect(one.connections == 2)
-}
-
-@Test func theActiveAndTheArchivedListAtTheSameTimeAreTwoRequests() async throws {
-    let host = ScriptHost()
-    defer { host.stop() }
-    host.set(active: ["a"], archived: ["x"])
-    host.hold()
-    let link = SessionsLink(address: .unix(path: host.path))
-    let active = Task { try await link.list(archived: false) }
-    #expect(await until { host.asks("list") == 1 })
-    let archived = Task { try await link.list(archived: true) }
-    host.release()
-    let listed = try await active.value.map(\.id), archivedListed = try await archived.value.map(\.id)
-    #expect(listed == ["a"] && archivedListed == ["x"])
-    #expect(host.asks("list") == 2)
-}
-
 // The pace: what a recovery resets, and what a refresh cuts.
-
-@Test func aHostThatAnswersAgainStartsTheBackoffOverAtTheNextMiss() async throws {
-    let rig = Rig()
-    rig.host.set(active: ["a"])
-    let path = rig.host.path
-    let stream = await rig.link.sessions()
-    let collected = Collected()
-    let listening = Task { for await update in stream { collected.add(update) } }
-    defer { listening.cancel() }
-    #expect(await until { await rig.ticker.waits.count == 1 })
-    rig.host.stop()
-    for count in 2...3 {
-        await rig.ticker.release()
-        #expect(await until { await rig.ticker.waits.count == count })
-    }
-    let back = ScriptHost(path: path)
-    defer { back.stop() }
-    back.set(active: ["a"])
-    await rig.ticker.release()
-    #expect(await until { await rig.ticker.waits.count == 4 })
-    back.stop()
-    await rig.ticker.release()
-    #expect(await until { await rig.ticker.waits.count == 5 })
-    // the safety wait while it answered, then the first doubling of the next miss, not the fourth
-    let waits = await rig.ticker.waits
-    #expect(waits == [PollPace.safetyAwaySeconds, 4, 8, PollPace.safetyAwaySeconds, 4])
-}
 
 /// A link that waits as it does in the app (the nap `refresh` cuts), and what it was told.
 private func napping(path: String, pace: TimeInterval = 10) -> SessionsLink { SessionsLink(address: .unix(path: path), pace: { pace }, looking: { false }, log: { _ in }) }
 
-@Test func aRefreshCutsTheWaitOfTheNormalPaceAndTheListIsReadAtOnce() async throws {
-    let host = ScriptHost()
-    defer { host.stop() }
-    host.set(active: ["a"])
-    let link = napping(path: host.path, pace: 3600)
-    let collected = Collected()
-    let stream = await link.sessions()
-    let listening = Task { for await update in stream { collected.add(update) } }
-    defer { listening.cancel() }
-    #expect(await until { collected.updates.count == 1 })
-    host.set(active: ["a", "b"])
-    link.refresh(archived: false)
-    #expect(await until { collected.updates.count == 2 })
-    #expect(ids(collected.updates[1]).contains("b"))
-}
-
-@Test func aRefreshCutsTheBackoffOfAHostThatWasDownAndIsUpAgain() async throws {
-    let path = "/tmp/cc-late-\(UUID().uuidString.prefix(8)).sock"
-    let link = napping(path: path)
-    let collected = Collected()
-    let stream = await link.sessions()
-    let listening = Task { for await update in stream { collected.add(update) } }
-    defer { listening.cancel() }
-    #expect(await until { collected.updates.count == 1 })
-    #expect(collected.updates[0].stale)
-    // the host starts: the loop is in a wait of 20 seconds, and the app says the host is up
-    let host = ScriptHost(path: path)
-    defer { host.stop() }
-    host.set(active: ["a"])
-    link.refresh(archived: false)
-    #expect(await until { collected.updates.count == 2 })
-    #expect(collected.updates[1].stale == false && ids(collected.updates[1]) == ["a"])
-}

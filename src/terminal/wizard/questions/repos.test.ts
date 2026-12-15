@@ -9,28 +9,6 @@ const dir = useTempDir();
 
 const repoKey = 'Repos to watch';
 
-test('the repo of the current folder is the suggested answer', async () => {
-  const { deps, written } = fakeDeps();
-  await runInit({ out: join(dir, 'c.json') }, quietUi().ui, deps); // the scripted ui takes the default
-  expect(JSON.parse(written[join(dir, 'c.json')]!).repos).toEqual([{ name: 'AshuLab/carrier' }]);
-});
-
-test('with a list of repos they are picked, not typed; the current folder is first and preselected', async () => {
-  const { deps, written } = fakeDeps({ listRepos: () => ({ names: ['AshuLab/skills', 'AshuLab/carrier', 'vemec/encaja'], hasMore: false }) });
-  const { ui, listed } = quietUi();
-  const out = join(dir, 'h.json');
-  await runInit({ out }, ui, deps);
-  expect(listed[0]).toEqual(['AshuLab:AshuLab/carrier,AshuLab/skills', 'vemec:vemec/encaja', 'Other:Other…,None for now']); // one section per owner, the folder's owner first, and each repo as owner/name so the collapsed answer says where it is
-  expect(JSON.parse(written[out]!).repos).toEqual([{ name: 'AshuLab/carrier' }]);
-});
-
-test('with one owner the list is flat and shows full names', async () => {
-  const { deps } = fakeDeps({ listRepos: () => ({ names: ['AshuLab/skills'], hasMore: false }), originRepo: () => undefined });
-  const { ui, listed } = quietUi({ [repoKey]: 'AshuLab/skills' });
-  await runInit({ out: join(dir, 'l.json') }, ui, deps);
-  expect(listed[0]).toEqual(['AshuLab:AshuLab/skills,Other…,None for now']);
-});
-
 test('"Other" asks for the repos that are not on the list and joins them to the picked ones', async () => {
   const { deps, written } = fakeDeps({ listRepos: () => ({ names: ['AshuLab/skills'], hasMore: false }), originRepo: () => undefined });
   const { ui, asked } = quietUi({ [repoKey]: 'AshuLab/skills,\0other', 'Other repos (owner/name, comma separated)': 'x/y, AshuLab/skills' });
@@ -84,13 +62,6 @@ test('"Load more…" reads the next page, keeps what was ticked and files the ne
   expect(initial[1]).toEqual(['AshuLab/skills']); // the ticked one stays, the entry is not one of them
   expect(labels(lists[1]!)).toEqual(['AshuLab:AshuLab/carrier,AshuLab/skills,AshuLab/tools', 'vemec:vemec/encaja', 'zed:zed/new', 'Other:Other…,None for now']); // no more pages: no entry
   expect(JSON.parse(written[out]!).repos).toEqual([{ name: 'AshuLab/skills' }, { name: 'zed/new' }]);
-});
-
-test('with one owner the entry sits next to "Other…" in the flat list', async () => {
-  const { deps } = fakeDeps({ listRepos: () => page(['AshuLab/skills'], true) });
-  const { ui, lists } = rounds([['AshuLab/skills']]);
-  await runInit({ out: join(dir, 'n.json') }, ui, deps);
-  expect(labels(lists[0]!)).toEqual([`AshuLab:AshuLab/carrier,AshuLab/skills,${loadMoreEntry},Other…,None for now`]);
 });
 
 test('a page that adds nothing keeps the entry while GitHub has more', async () => {

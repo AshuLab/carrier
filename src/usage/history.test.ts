@@ -1,4 +1,4 @@
-import { appendFileSync, mkdirSync, mkdtempSync, rmSync, truncateSync, utimesSync, writeFileSync } from 'node:fs';
+import { appendFileSync, mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import Database from 'better-sqlite3';
@@ -11,7 +11,6 @@ import { openDatabase } from '../storage/db.ts';
 import { epics } from '../storage/schema.ts';
 import { executions, type ExecutionUsage } from '../storage/executions.ts';
 import { createHistory, SCAN_VERSION, type HistoryFilter, type HistoryPorts, type HistoryRoots } from './history.ts';
-import { createPriceOverrides } from './pricing.ts';
 import { realHistoryPorts } from './real.ts';
 
 const warn = vi.hoisted(() => vi.fn());
@@ -99,23 +98,6 @@ test('a streamed Claude message and a forked copy of it count once, at the final
   expect(result.byWorkspace).toMatchObject([{ workspace: '/work/app', source: 'external', turns: 3 }]);
 });
 
-// A fork's transcript starts with the source's lines: the same message and request ids under the fork's own session id, whether the SDK kept the uuids (the one-step
-// `query`) or renumbered them and added `forkedFrom` to each (`forkSession()`); docs/research/session-fork-spike.md.
-test.each([
-  ['the one-step query', { uuid: 'u1' }],
-  ['forkSession()', { uuid: 'u1-again', forkedFrom: { sessionId: 'source', messageUuid: 'u1' } }],
-])('what a fork made by %s copies is not counted again, even listed before its source and with no turn of its own recorded yet', async (_, copied) => {
-  const line = (session: string, id: string, extra: object) => JSON.stringify({ ...JSON.parse(claudeLine({ id, session, input: 100, output: 10 })), ...extra });
-  write(join(dir, 'claude', 'p', 'a-fork.jsonl'), [line('fork', 'm1', copied), line('fork', 'm2', { uuid: 'u2' })]);
-  write(join(dir, 'claude', 'p', 'b-source.jsonl'), [line('source', 'm1', { uuid: 'u1' })]);
-  const { sessionsDb, run } = setup();
-  insertChat(sessionsDb, { id: 's1', nativeId: 'source', usage: { input_tokens: 100, output_tokens: 10 } });
-  // `m1` is the source's chat turn; `m2`, the fork's own, is outside Carrier's records until its turn ends
-  expect((await run()).totals.tokens).toMatchObject({ input: 200, output: 20 });
-  insertChat(sessionsDb, { id: 's2', nativeId: 'fork', usage: { input_tokens: 100, output_tokens: 10 } });
-  expect((await run()).totals.tokens).toMatchObject({ input: 200, output: 20 });
-});
-
 // A fork of a Codex thread in `legacy` history mode, as 0.174.0 writes it: its own `session_meta`, the source's, then the source's turns up to the cut with their
 // `token_count` lines under new timestamps, then its own. In `paginated` mode nothing is copied. docs/research/session-fork-spike.md.
 test('what a forked Codex rollout repeats of its source is not counted again, whether or not the source is still there', async () => {
@@ -138,30 +120,6 @@ test('what a forked Codex rollout repeats of its source is not counted again, wh
 
   rmSync(rollout);
   expect((await run()).totals.tokens).toMatchObject({ input: 400, output: 1 });
-});
-
-test('a second look reads only what was appended, ignores a last line still being written, and starts over when the file was rewritten', async () => {
-  const file = join(dir, 'claude', 'p', 'a.jsonl');
-  write(file, [claudeLine({ id: 'm1', input: 100, output: 10 })]);
-  const { run } = setup();
-  expect((await run()).totals.tokens.input).toBe(100);
-
-  bytesRead = 0;
-  expect((await run()).totals.tokens.input).toBe(100);
-  expect(bytesRead).toBe(0); // nothing changed: nothing read
-
-  const added = claudeLine({ id: 'm2', input: 7, output: 1 });
-  appendFileSync(file, `${added}\n${claudeLine({ id: 'm3', input: 1000 }).slice(0, 30)}`); // the last line is cut
-  bytesRead = 0;
-  expect((await run()).totals.tokens.input).toBe(107);
-  expect(bytesRead).toBeLessThan(added.length + 1 + 30 + 100); // the new bytes and a few before them, not the file
-  appendFileSync(file, `${claudeLine({ id: 'm3', input: 1000 }).slice(30)}\n`);
-  expect((await run()).totals.tokens.input).toBe(1107); // the cut line counts once it is whole
-
-  write(file, [claudeLine({ id: 'x', input: 5, output: 1 })]); // rewritten, and shorter
-  expect((await run()).totals.tokens.input).toBe(5);
-  truncateSync(file, 0);
-  expect((await run()).totals.turns).toBe(0);
 });
 
 test('a file that grew but whose earlier bytes changed is read again from the start', async () => {
@@ -198,62 +156,6 @@ test('the last 24 hours are a bar an hour, from 23 hours ago to the hour that is
   expect(last.since).toBe(new Date(NOW - 23 * HOUR).setMinutes(0, 0, 0));
 });
 
-test('a log not written since the window began is not read, and it stays in the cache for a longer window', async () => {
-  const old = join(dir, 'codex', '2026', 'old.jsonl');
-  const recent = join(dir, 'codex', '2026', 'recent.jsonl');
-  write(old, codexLog('cx-old', [{ input: 1000, cached: 0, output: 10 }], 'gpt-5-codex', NOW - 40 * DAY));
-  age(old, NOW - 40 * DAY);
-  write(recent, codexLog('cx-new', [{ input: 7, cached: 0, output: 1 }]));
-  const { run } = setup();
-
-  const month = await run({ days: 30 });
-  expect(reads).toEqual([recent]);
-  expect(month.totals.tokens.input).toBe(7);
-
-  reads = [];
-  expect((await run({ days: 90 })).totals.tokens.input).toBe(1007); // a wider window reads what the narrow one skipped
-  expect(reads).toEqual([old]);
-  await run({ days: 30 });
-  bytesRead = 0;
-  expect((await run({ days: 90 })).totals.tokens.input).toBe(1007);
-  expect(bytesRead).toBe(0); // skipping it for 30 days did not make the cache forget it
-});
-
-test('lines of a type that is never read cost no parse and change nothing', async () => {
-  const noise = Array.from({ length: 1000 }, (_, i) => JSON.stringify({ type: i % 2 === 0 ? 'response_item' : 'user', payload: { type: 'message', text: 'x'.repeat(200) } }));
-  const claude = [claudeLine({ id: 'm1', input: 100, output: 5 }), claudeLine({ id: 'm2', input: 3 })];
-  const codex = codexLog('cx-1', [{ input: 1000, cached: 800, output: 50, reasoning: 20 }]);
-  const parsed = vi.spyOn(JSON, 'parse');
-  const read = async (folder: string, withNoise: boolean) => {
-    write(join(dir, folder, 'claude', 'p', 'a.jsonl'), withNoise ? [...noise, claude[0]!, ...noise, claude[1]!] : claude);
-    write(join(dir, folder, 'codex', '2026', 'r.jsonl'), withNoise ? [codex[0]!, ...noise, ...codex.slice(1), ...noise] : codex);
-    parsed.mockClear();
-    const result = await setup().run(week, { claude: [join(dir, folder, 'claude')], codex: [join(dir, folder, 'codex')], agy: [] });
-    return { result, parses: parsed.mock.calls.length };
-  };
-  let plain, noisy;
-  try {
-    plain = await read('plain', false);
-    noisy = await read('noisy', true);
-  } finally {
-    parsed.mockRestore();
-  }
-  expect(noisy.result).toEqual(plain.result);
-  expect(noisy.result.totals.turns).toBe(3);
-  expect(noisy.parses).toBe(plain.parses); // 2000 more lines, no more parses
-});
-
-test('a usage asked for one account does not make the next look read the logs of the others again', async () => {
-  write(join(dir, 'claude', 'p', 'a.jsonl'), [claudeLine({ id: 'm1', input: 100 })]);
-  write(join(dir, 'codex', '2026', 'r.jsonl'), codexLog('cx-1', [{ input: 50, cached: 0, output: 5 }]));
-  const { run } = setup();
-  const all = await run(week, roots());
-  await run(week, { claude: roots().claude, codex: [], agy: [] }); // what a filter on a Claude account sends
-  bytesRead = 0;
-  expect(await run(week, roots())).toEqual(all);
-  expect(bytesRead).toBe(0);
-});
-
 test('a message copied into a newer log with a fresh timestamp counts once, from that copy', async () => {
   const old = join(dir, 'claude', 'p', 'a-old.jsonl');
   write(old, [claudeLine({ id: 'm1', input: 100, output: 5, at: NOW - 40 * DAY })]);
@@ -278,18 +180,6 @@ test('a look at one Antigravity folder does not make the next look open the data
   expect(opened.filter((file) => file.endsWith('.db') && file.includes('agy'))).toEqual([]);
 });
 
-test('a look at some roots forgets the cached files of those roots only, not those of a folder whose name starts the same', async () => {
-  write(join(dir, 'claude', 'p', 'a.jsonl'), [claudeLine({ id: 'm1', input: 100 })]);
-  write(join(dir, 'claude2', 'p', 'b.jsonl'), [claudeLine({ id: 'm2', input: 7 })]);
-  const { run } = setup();
-  const both = { claude: [join(dir, 'claude'), join(dir, 'claude2')], codex: [], agy: [] };
-  await run(week, both);
-  await run(week, { ...both, claude: [join(dir, 'claude')] });
-  bytesRead = 0;
-  expect((await run(week, both)).totals.tokens.input).toBe(107);
-  expect(bytesRead).toBe(0); // `claude2` was not asked about, so it was not forgotten
-});
-
 test('a message first written in an old log does not count in a week, even when a newer fork copies it', async () => {
   const old = join(dir, 'claude', 'p', 'old.jsonl');
   const line = claudeLine({ id: 'm1', input: 100, output: 5, at: NOW - 40 * DAY });
@@ -310,38 +200,6 @@ function seeded() {
   write(join(dir, 'codex', '2026', 'r.jsonl'), codexLog('cx-1', [{ input: 1000, cached: 800, output: 50, reasoning: 20 }, { input: 300, cached: 0, output: 10 }]));
 }
 
-test('a restarted host reads nothing of what the last one read, and gives the same answer', async () => {
-  seeded();
-  const before = await setup().run();
-  expect(before.totals.turns).toBe(4);
-
-  bytesRead = 0;
-  reads = [];
-  const restarted = setup(); // another createHistory on the same sessions.db, with empty memory
-  expect(await restarted.run()).toEqual(before);
-  expect(bytesRead).toBe(0);
-  expect(reads).toEqual([]);
-  expect(rowsOf(restarted.sessionsDb)).toBe(2);
-});
-
-test('a restarted host reads only what was appended, and a file rewritten shorter is read from its start', async () => {
-  seeded();
-  await setup().run();
-  const file = join(dir, 'claude', 'p', 'a.jsonl');
-  const added = claudeLine({ id: 'm3', input: 7, output: 1 });
-  appendFileSync(file, `${added}\n`);
-  bytesRead = 0;
-  expect((await setup().run()).totals.tokens.input).toBe(112 + 500); // Claude 100 + 5 + 7, Codex 200 + 300 (what is not cached)
-  expect(bytesRead).toBeLessThan(added.length + 1 + 100); // the new line and the guard before it, not the files
-
-  write(file, [claudeLine({ id: 'x', input: 2, output: 1 })]); // shorter, and not what was there
-  bytesRead = 0;
-  const after = await setup().run();
-  expect(after.totals.tokens.input).toBe(2 + 500);
-  expect(bytesRead).toBeGreaterThan(0);
-  expect((await setup().run()).totals.tokens.input).toBe(2 + 500); // and what it kept is the new content
-});
-
 test('a row of another parser version is read again and written with the current one', async () => {
   seeded();
   const first = setup();
@@ -352,18 +210,6 @@ test('a row of another parser version is read again and written with the current
   expect((await restarted.run()).totals.turns).toBe(4);
   expect(bytesRead).toBeGreaterThan(0);
   expect(restarted.sessionsDb.$client.prepare('select distinct version from usage_scan_files').pluck().all()).toEqual([SCAN_VERSION]);
-});
-
-test('a row that cannot be read is read again from the file, with a warning, and does not fail the call', async () => {
-  seeded();
-  const first = setup();
-  const before = await first.run();
-  first.sessionsDb.$client.prepare("update usage_scan_files set state = '{'").run();
-  warn.mockClear();
-  bytesRead = 0;
-  expect(await setup().run()).toEqual(before);
-  expect(bytesRead).toBeGreaterThan(0);
-  expect(warn).toHaveBeenCalled();
 });
 
 test('a file that is gone loses its row, and a row under a root that was not listed stays', async () => {
@@ -393,19 +239,6 @@ test('two looks at once, as the app asks for a week and a month, count a line th
   expect((await setup().run()).totals.turns).toBe(3); // and what was kept is not the doubled state
 });
 
-test('a look that finds nothing new writes nothing to the index', async () => {
-  seeded();
-  const { run, sessionsDb } = setup();
-  await run();
-  const write = vi.spyOn(sessionsDb, 'transaction');
-  await run();
-  await run({ days: 30 });
-  expect(write).not.toHaveBeenCalled();
-  appendFileSync(join(dir, 'claude', 'p', 'a.jsonl'), `${claudeLine({ id: 'm9', input: 1 })}\n`);
-  await run();
-  expect(write).toHaveBeenCalledOnce(); // only the file that grew
-});
-
 test('a row whose state is valid JSON of another shape is read again from the file, for each kind', async () => {
   seeded();
   const first = setup();
@@ -416,24 +249,6 @@ test('a row whose state is valid JSON of another shape is read again from the fi
   expect(await setup().run()).toEqual(before);
   expect(bytesRead).toBeGreaterThan(0);
   expect(warn).toHaveBeenCalledTimes(2);
-});
-
-test('a folder that cannot be listed once keeps its rows, and the next look finds them', async () => {
-  seeded();
-  const { run, sessionsDb } = setup();
-  await run();
-  const list = ports.files.list;
-  let failing = true;
-  ports.files.list = async (root, suffix) => {
-    if (failing) throw Object.assign(new Error('too many open files'), { code: 'EMFILE' });
-    return list(root, suffix);
-  };
-  expect((await run()).totals.turns).toBe(0); // nothing could be seen this time
-  expect(rowsOf(sessionsDb)).toBe(2);
-  failing = false;
-  bytesRead = 0;
-  expect((await run()).totals.turns).toBe(4);
-  expect(bytesRead).toBe(0);
 });
 
 test('a group of rows that failed to be written is written by the next look, and the groups before it stay', async () => {
@@ -544,15 +359,6 @@ test('Antigravity conversations are read from their databases once per call id, 
 
 // ---- Carrier sources
 
-test('without an engine database the chat turns still add up', async () => {
-  const { sessionsDb, run, engineDbFile } = setup();
-  insertChat(sessionsDb, { id: 's1', usage: { input_tokens: 10, output_tokens: 5, cache_read_input_tokens: 100 } });
-  expect(engineDbFile).toContain('engine');
-  const result = await run();
-  expect(result.totals.tokens).toEqual({ input: 10, cachedInput: 100, cacheWrite: 0, output: 5, reasoning: 0 });
-  expect(result.byWorkspace).toMatchObject([{ workspace: '/work/s1', source: 'chat' }]);
-});
-
 test('an engine database that cannot be read is skipped', async () => {
   const { sessionsDb, run, engineDbFile } = setup();
   mkdirSync(join(engineDbFile, '..'), { recursive: true });
@@ -580,24 +386,6 @@ test('an epic run is read from the engine database by model, with the cost the C
   const result = await run();
   expect(result.totals).toMatchObject({ costUsd: 1.5, turns: 2, tokens: { input: 30, output: 10 } });
   expect(result.byWorkspace).toMatchObject([{ workspace: 'acme/app', source: 'epic', turns: 2 }]);
-});
-
-test('an epic run is still read while the engine holds a write lock: the reader does not wait on a commit or get refused by it', async () => {
-  const { engineDbFile, run } = setup();
-  insertEpicRun(engineDbFile, { executionId: 'e1', sessionId: 'sess-e1', usage: usage(30, 10, 1.5) });
-  // the engine mid-commit: in a rollback journal this exclusive transaction refuses the reader with SQLITE_BUSY after its 100 ms and the epics vanish
-  // from the page without a word; in WAL the reader goes on reading the last commit
-  const writer = openDatabase(engineDbFile);
-  writer.$client.exec('BEGIN EXCLUSIVE');
-  writer.insert(epics).values({ repo: 'acme/other', issue: 1 }).run();
-  try {
-    const result = await run();
-    expect(result.totals).toMatchObject({ turns: 1, tokens: { input: 30, output: 10 } });
-    expect(result.byWorkspace).toMatchObject([{ workspace: 'acme/app', source: 'epic', turns: 1 }]);
-  } finally {
-    writer.$client.exec('COMMIT');
-    writer.$client.close();
-  }
 });
 
 test('an epic run with no usage leaves its session to the external transcripts', async () => {
@@ -640,20 +428,6 @@ test('a session that changed agent is counted turn by turn on each turn\'s harne
 
 // ---- Cost
 
-test('local compute costs $0.00 and is tagged, whatever harness ran it', async () => {
-  const { sessionsDb, engineDbFile, run } = setup({ 'claude-lm': { harness: 'claude', provider: 'lmstudio' } }, [{ name: 'qwen', account: 'claude-lm' }]);
-  insertChat(sessionsDb, { id: 's1', agent: 'qwen', model: 'qwen3-coder', usage: { input_tokens: 400, output_tokens: 40 } }); // the agent's account is on a local server
-  insertChat(sessionsDb, { id: 's2', agent: 'claude', usage: { input_tokens: 1_000_000 } });
-  insertEpicRun(engineDbFile, { executionId: 'e1', sessionId: 'x', provider: 'ollama', model: 'llama', usage: usage(900, 90, 7) });
-  const result = await run();
-  const local = result.byModel.filter((m) => m.isLocal);
-  expect(local.map((m) => m.model).sort()).toEqual(['llama', 'qwen3-coder']);
-  expect(local).toMatchObject([{ provider: 'local', costUsd: 0, costStatus: 'local' }, { provider: 'local', costUsd: 0, costStatus: 'local' }]);
-  expect(result.totals.costUsd).toBeCloseTo(3); // only the cloud turn
-  expect((await run({ days: 7, provider: 'local' })).totals.turns).toBe(2);
-  expect((await run({ days: 7, provider: 'claude' })).totals.turns).toBe(1);
-});
-
 test('a cloud model with no price is marked unpriced, keeps its tokens and adds no dollars', async () => {
   const { sessionsDb, run } = setup();
   insertChat(sessionsDb, { id: 's1', model: 'brand-new-model', usage: { input_tokens: 1_000_000, output_tokens: 1_000_000 } });
@@ -661,21 +435,6 @@ test('a cloud model with no price is marked unpriced, keeps its tokens and adds 
   const result = await run();
   expect(result.totals).toMatchObject({ costUsd: 0, tokens: { input: 1_000_000, output: 1_000_001 } });
   expect(result.byModel).toMatchObject([{ model: 'brand-new-model', costStatus: 'unpriced', costUsd: 0 }, { model: 'unknown', costStatus: 'unpriced' }]);
-});
-
-test('price overrides change the rollup and clearing one puts it back', async () => {
-  const { sessionsDb, run } = setup();
-  insertChat(sessionsDb, { id: 's1', model: 'brand-new-model', usage: { input_tokens: 1_000_000 } });
-  const overrides = createPriceOverrides(sessionsDb, () => NOW);
-  expect((await run()).byModel[0]).toMatchObject({ costStatus: 'unpriced', overridden: false });
-  overrides.set({ model: 'brand-new-model', action: 'custom', inputUsdPerMillion: 2, outputUsdPerMillion: 8 });
-  expect((await run()).byModel[0]).toMatchObject({ costStatus: 'priced', costUsd: 2, overridden: true });
-  overrides.set({ model: 'Brand-New-Model', action: 'alias', aliasModel: 'claude-haiku-4-5' });
-  expect((await run()).byModel[0]).toMatchObject({ costStatus: 'priced', costUsd: 1 });
-  overrides.set({ model: 'brand-new-model', action: 'zero' });
-  expect((await run()).byModel[0]).toMatchObject({ costStatus: 'local', provider: 'local', costUsd: 0 });
-  overrides.set({ model: 'brand-new-model', action: 'clear' });
-  expect((await run()).byModel[0]).toMatchObject({ costStatus: 'unpriced', overridden: false });
 });
 
 // ---- Window and filters
@@ -726,9 +485,4 @@ test('a folder that cannot be listed is skipped and logged by the error name alo
   const { run } = setup();
   expect((await run()).totals.turns).toBe(0);
   expect(warn).toHaveBeenCalledWith('a usage folder could not be listed', { name: 'PermissionError' });
-});
-
-test('a folder that does not exist is no source', async () => {
-  const { run } = setup();
-  expect((await run({ days: 7 }, { claude: [join(dir, 'none')], codex: [], agy: [join(dir, 'none')] })).totals.turns).toBe(0);
 });

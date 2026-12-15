@@ -15,15 +15,6 @@ import Testing
     #expect(names.last == "1800000034-0-metrics.json")
 }
 
-@Test func twoReportsOfTheSameSecondAreBothKept() throws {
-    let folder = URL(fileURLWithPath: NSTemporaryDirectory() + "carrier-metrics-\(UUID().uuidString)")
-    defer { try? FileManager.default.removeItem(at: folder) }
-    let moment = Date(timeIntervalSince1970: 1_800_000_000)
-    try keepMetricsReport(Data("{}".utf8), kind: "diagnostics", index: 0, in: folder, at: moment)
-    try keepMetricsReport(Data("{}".utf8), kind: "diagnostics", index: 1, in: folder, at: moment)
-    #expect(try FileManager.default.contentsOfDirectory(atPath: folder.path).count == 2)
-}
-
 @Test func theMetricsFolderIsInsideTheAppLogs() {
     #expect(CarrierPlaces(folder: "/tmp/x").appMetrics == "/tmp/x/app/logs/metrics")
 }

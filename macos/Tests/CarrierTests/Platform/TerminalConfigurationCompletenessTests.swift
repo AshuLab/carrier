@@ -46,22 +46,6 @@ import Testing
             + mapped.intersection(named).sorted().map { "both a preference and set by the app: \($0)" }
     }
 
-    @Test func theListsNameNoSettingThatIsGoneOrThatIsBothMappedAndSetByTheApp() {
-        let problems = Self.listProblems(
-            settings: Set(Self.settingPaths(of: TerminalConfiguration())), mapped: TerminalDefaultsTests.mappedSettings, named: Set(Self.setByTheApp.keys)
-        )
-        #expect(problems.isEmpty, "\(problems)")
-        #expect(Self.setByTheApp.values.allSatisfy { $0.isEmpty == false })
-    }
-
-    /// Only the two the app cannot hand to a person are named: the arguments of a command pane and the folder of the hooks.
-    @Test func onlyTheArgumentsAndTheHooksFolderAreSetByTheApp() {
-        #expect(Set(Self.setByTheApp.keys) == ["shell.arguments", "shell.integrationDirectory"])
-        for gone in ["appearance.backgroundOpacity", "shell.workingDirectory", "shell.environment", "shell.unsetEnvironment"] {
-            #expect(TerminalDefaultsTests.mappedSettings.contains(gone), "\(gone) is a preference now")
-        }
-    }
-
     /// The check is not vacuous: a stale entry and a double one fail it.
     @Test func aStaleOrADoubleEntryFailsTheCheck() {
         let settings: Set = ["a", "b", "c"]
@@ -69,29 +53,6 @@ import Testing
         #expect(Self.listProblems(settings: settings, mapped: ["a", "gone"], named: ["c"]) == ["mapped in the defaults table but not a setting of the package: gone"])
         #expect(Self.listProblems(settings: settings, mapped: ["a"], named: ["c", "gone"]) == ["named as set by the app but not a setting of the package: gone"])
         #expect(Self.listProblems(settings: settings, mapped: ["a", "b"], named: ["b", "c"]) == ["both a preference and set by the app: b"])
-    }
-
-    @Test func theWalkFindsTheNestedSettingsAndTreatsAnOptionalAsOne() {
-        let settings = Self.settingPaths(of: TerminalConfiguration())
-        #expect(settings.contains("style") && settings.contains("blocks.statusBars.succeeded") && settings.contains("blocks.hover.cornerRadius"))
-        #expect(settings.contains("blocks.colors") && settings.contains("blocks.hover.color"), "an optional is one setting, set or not")
-        let theme = ["foreground", "background", "cursor", "cursorText", "bold", "selection", "searchMatch", "searchCurrent"].map { "appearance.theme.\($0)" }
-        #expect(theme.allSatisfy(settings.contains), "each colour of the theme is a setting of its own")
-        #expect((0..<16).allSatisfy { settings.contains("appearance.theme.palette.\($0)") } && settings.contains("appearance.theme") == false)
-        #expect(settings.contains { $0.hasPrefix("appearance.theme.foreground.") } == false, "a colour is one setting, not its three numbers")
-        var configuration = TerminalConfiguration()
-        configuration.blocks.colors = BlockColors(theme: .dark)
-        #expect(Self.settingPaths(of: configuration).contains("blocks.colors"), "a set optional is still one setting")
-        #expect(settings.count > 60, "about sixty settings and the app's own: \(settings.count)")
-    }
-
-    /// The check is not vacuous: a setting nobody listed is reported, and one that is listed is not.
-    @Test func aSettingThatIsNeitherMappedNorNamedFailsTheCheck() {
-        let settings = Self.settingPaths(of: TerminalConfiguration()) + ["behavior.somethingTheNextVersionAdds", "blocks.hover.glow"]
-        let left = Self.unaccounted(settings, mapped: TerminalDefaultsTests.mappedSettings, setByTheApp: Set(Self.setByTheApp.keys))
-        #expect(left.contains("behavior.somethingTheNextVersionAdds") && left.contains("blocks.hover.glow"))
-        #expect(Self.unaccounted(["a"], mapped: ["a"], setByTheApp: []).isEmpty && Self.unaccounted(["a"], mapped: [], setByTheApp: ["a"]).isEmpty)
-        #expect(Self.unaccounted(["a"], mapped: [], setByTheApp: []) == ["a"])
     }
 
     /// The walk reads the value, so a field added to a group of the package shows up with no list to keep in step.

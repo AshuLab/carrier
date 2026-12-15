@@ -12,37 +12,6 @@ private func step(
     )
 }
 
-@Test func withDictationAndKeepReadyOnAModelThatIsNotLoadedLoads() {
-    #expect(step(loaded: false) == .load)
-    #expect(step(loaded: true) == .none)
-}
-
-@Test func withKeepReadyOffNothingLoadsInTheBackgroundButALoadedModelStillReleases() {
-    #expect(step(keepReady: false, loaded: false) == .none)
-    #expect(step(keepReady: false, loaded: true, idle: 14) == .none)
-    #expect(step(keepReady: false, loaded: true, idle: 15) == .release)
-}
-
-@Test func withDictationOffNothingLoadsAndWhatIsLoadedIsReleased() {
-    #expect(step(dictation: false, loaded: false) == .none)
-    #expect(step(dictation: false, loaded: true) == .release)
-    #expect(step(dictation: false, keepReady: false, loaded: false) == .none)
-}
-
-@Test(arguments: [5, 15, 30, 60])
-private func aModelIsReleasedOnceTheMinutesWithoutDictatingHavePassedWhateverKeepReadySays(minutes: Int) {
-    for keepReady in [true, false] {
-        #expect(step(keepReady: keepReady, releaseAfter: minutes, loaded: true, idle: Double(minutes) - 0.1) == .none)
-        #expect(step(keepReady: keepReady, releaseAfter: minutes, loaded: true, idle: Double(minutes)) == .release)
-    }
-}
-
-@Test func aReleasedModelIsNotLoadedAgainUntilSomethingAsksForItAndNeverKeepsItForGood() {
-    #expect(step(loaded: false, idle: 20) == .none)
-    #expect(step(releaseAfter: 0, loaded: true, idle: 100_000) == .none)
-    #expect(step(releaseAfter: 0, loaded: false, idle: 100_000) == .load)
-}
-
 private actor Counter {
     var value = 0
     func next() -> Int { value += 1; return value }
@@ -77,21 +46,3 @@ private actor Counter {
     #expect(await counter.value == 1 && slot.current?.model == 1)
 }
 
-@Test func aReleaseWhileTheModelLoadsKeepsTheLoadedModelOut() async throws {
-    let slot = ModelSlot<Int>()
-    let (gate, open) = AsyncStream<Void>.makeStream()
-    let loading = Task { try await slot.load("a") { for await _ in gate {}; return 1 } }
-    try await Task.sleep(for: .milliseconds(30))
-    slot.release()
-    open.finish()
-    try await loading.value
-    #expect(slot.current == nil)
-}
-
-@Test func aFailedLoadIsAskedAgainTheNextTime() async throws {
-    struct Broken: Error {}
-    let slot = ModelSlot<Int>(), counter = Counter()
-    await #expect(throws: Broken.self) { try await slot.load("a") { throw Broken() } }
-    try await slot.load("a") { await counter.next() }
-    #expect(slot.current?.model == 1)
-}

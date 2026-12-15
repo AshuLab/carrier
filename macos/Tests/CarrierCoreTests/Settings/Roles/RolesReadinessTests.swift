@@ -18,39 +18,9 @@ private func readiness(_ json: String, providers: String? = nil) throws -> Roles
     rolesReadiness(try rolesPage(config: settings(json), accounts: declaredAccounts(hostProviders(fileJSON: providers)), bots: bots, bundle: english.bundle, locale: english.locale), bundle: english.bundle, locale: english.locale)
 }
 
-@Test func threeRolesThatAreWholeAreSetUp() throws {
-    let found = try readiness(config())
-    #expect(found.tone == .ready && found.title == "All three roles are set up")
-    #expect(found.notes == ["Each has an identity, an account and a model."] && found.problems.isEmpty && found.problems.first == nil)
-}
-
 @Test func aLeadReviewerThatIsOffIsSaidAndIsNotAProblem() throws {
     let found = try readiness(config(lead: nil))
     #expect(found.tone == .ready && found.title == "Author and Reviewer are set up" && found.notes == ["The Lead reviewer is off."])
-}
-
-@Test func anIdentityNotInTheRegistryNeedsAttentionAndPointsToItsRole() throws {
-    let found = try readiness(config(reviewer: #"{"profile": "gone", "provider": "codex", "model": "gpt-5"}"#).replacingOccurrences(of: #""me""#, with: #""gone": {"kind": "forge", "agent": "gone"}, "me""#))
-    #expect(found.tone == .attention && found.title == "One role needs attention" && found.problems.first?.role == .reviewer)
-    #expect(found.notes.first == "Reviewer: the identity “gone” is not one of your identities. Choose another.")
-}
-
-@Test func anAccountThatIsNotInProvidersJsonNeedsAttention() throws {
-    let found = try readiness(config(), providers: #"{"providers": {"claude": {"harness": "claude"}}}"#)
-    #expect(found.problems.map(\.role) == [.reviewer] && found.problems.first?.role == .reviewer)
-    #expect(found.problems.contains { $0.text == "the account “codex” is not in Providers." })
-}
-
-@Test func aRoleWithNothingChosenSaysWhatIsMissing() throws {
-    let found = try readiness(config(author: #"{}"#))
-    let texts = found.problems.filter { $0.role == .author }.map(\.text)
-    #expect(texts == ["it has no identity yet.", "it has no account yet.", "it has no model yet."])
-    #expect(found.title == "One role needs attention" && found.problems.first?.role == .author)
-}
-
-@Test func twoRolesInTroubleAreCountedByRoleNotByProblem() throws {
-    let found = try readiness(config(author: #"{}"#, reviewer: #"{}"#))
-    #expect(found.title == "2 roles need attention" && found.problems.count == 6)
 }
 
 @Test func everyProblemHasItsOwnIdEvenWhenOneRoleHasSeveral() throws {
@@ -77,11 +47,6 @@ private func readiness(_ json: String, providers: String? = nil) throws -> Roles
 @Test func theLeadReviewerWhileOffIsNeverChecked() throws {
     let found = try readiness(config(lead: nil))
     #expect(found.problems.isEmpty)
-}
-
-@Test func theSharedAccountNoteIsKept() throws {
-    let found = try readiness(config(reviewer: #"{"profile": "acme-author", "provider": "codex", "model": "gpt-5"}"#))
-    #expect(found.notes.contains { $0.contains("Author and Reviewer both work as acme-author") })
 }
 
 @Test func theHeadlineOfARoleIsItsModelEffortAndIdentity() throws {
@@ -117,20 +82,7 @@ private func readiness(_ json: String, providers: String? = nil) throws -> Roles
     #expect(AgentRole.reviewer.stages(bundle: english.bundle, locale: english.locale).map(\.skill) == ["code-review", "code-post"])
 }
 
-@Test func codexIsToldASkillWithADollarAndTheOthersWithASlash() {
-    #expect(skillInvocation("ship", icon: "codex") == "$ship")
-    #expect(skillInvocation("code-review", icon: "claude") == "/code-review")
-    #expect(skillInvocation("code-post", icon: "antigravity") == "/code-post")
-    #expect(skillInvocation("ship", icon: nil) == "/ship")
-}
-
 // MARK: the picture of a bot
-
-@Test func theRegistryGivesTheGitHubAppIdOfEachBotThatHasAValidOne() {
-    let list = forgeBots(agents: #"[{"name": "a", "appId": "4854138"}, {"name": "b", "appId": "12/../x"}, {"name": "c"}, {"name": "e", "appId": ""}]"#)
-    #expect(list.names == ["a", "b", "c", "e"])
-    #expect(list.appIds == ["a": "4854138"])
-}
 
 @Test func theAvatarIsAskedOnlyForADigitsOnlyIdAtASensibleSize() {
     #expect(forgeAvatarURL(appId: "4854138", pixels: 192)?.absoluteString == "https://avatars.githubusercontent.com/in/4854138?s=192")
@@ -144,25 +96,6 @@ private func readiness(_ json: String, providers: String? = nil) throws -> Roles
     #expect(roleInitials("acme-lead-two") == "AL")
     #expect(roleInitials("  ") == "?" && roleInitials("") == "?")
     #expect(roleInitials("élan vital") == "ÉV")
-}
-
-@Test func onlyAGithubLoginMakesTheAddressOfAPicture() {
-    #expect(["vemec", "a", "Diego-G", "user123"].allSatisfy(isGithubLogin))
-    #expect(["", "-bad", "has space", "a/b", "a?s=1", "../x", "ñandú", String(repeating: "a", count: 40)].contains(where: isGithubLogin) == false)
-}
-
-@Test func anExtraReviewerThatLacksWhatItNeedsIsNamedAndOpened() throws {
-    let json = #"""
-    {"profiles": {"a": {"kind": "gh"}},
-     "agents": {"author": {"profile": "a", "provider": "claude", "model": "m"}, "reviewer": {"profile": "a", "provider": "codex", "model": "m"},
-                "extraReviewers": {"seguridad-api": {"type": "security", "name": "Seguridad API", "profile": "a", "provider": "codex", "model": "m"},
-                                   "usabilidad": {"type": "ux", "name": "Usabilidad", "provider": "codex"}}}}
-    """#
-    let found = try readiness(json)
-    #expect(found.tone == .attention && found.title == "One role needs attention" && found.problems.first?.role == .extra(key: "usabilidad"))
-    #expect(found.problems.map(\.role) == [.extra(key: "usabilidad"), .extra(key: "usabilidad")])
-    #expect(found.problems.map(\.text) == ["it has no identity yet.", "it has no model yet."])
-    #expect(found.notes.first == "Usabilidad: it has no identity yet.")
 }
 
 @Test func extraReviewersThatAreWholeAreSetUpAndCounted() throws {

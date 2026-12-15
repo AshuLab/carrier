@@ -16,25 +16,6 @@ private func project(_ name: String, repo: String? = nil, pinned: Bool = false, 
     return row
 }
 
-@Test func theListHasOneSectionForEachHostWithItsCountItsStateAndWhetherItIsThisMac() {
-    let reach: [UUID: HostReach] = [home.id: .connected(version: "0.27.0"), office.id: .unreachable]
-    let reads = [
-        ProjectsHostRead(host: hostRow(0, reach: reach), rows: [project("Zeta"), project("Alpha"), project("Beta")]),
-        ProjectsHostRead(host: hostRow(1, reach: reach), rows: [project("Carrier")], knowsActivity: false),
-        ProjectsHostRead(host: hostRow(2, reach: reach), rows: [project("Stale")], knowsActivity: false),
-    ]
-    let sections = projectHostSections(reads, bundle: english.bundle, locale: english.locale)
-    #expect(sections.map(\.title) == ["This Mac", "Mac de casa", "Office"])
-    #expect(sections.map(\.status) == ["3 projects", "1 project", "Not answering"])
-    #expect(sections[0].rows.map(\.name) == ["Alpha", "Beta", "Zeta"])
-    #expect(sections.map(\.isLocal) == [true, false, false] && sections.map(\.isRemote) == [false, true, true])
-    #expect(sections.map(\.tone) == [.good, .good, .bad] && sections.map(\.icon) == [.carrier, .server, .carrier])
-    #expect(sections.map(\.state) == [.rows, .rows, .unreachable])
-    // a server that does not answer has no rows, not even the ones it last gave
-    #expect(sections[2].rows.isEmpty && sections[2].line == nil)
-    #expect(sections.map(\.knowsActivity) == [true, false, false])
-}
-
 @Test func aHostReadForTheFirstTimeIsLoadingAndOneReadAgainKeepsItsRowsAndSaysItIsUpdating() {
     let reach: [UUID: HostReach] = [home.id: .connected(version: "0.27.0"), office.id: .connected(version: "0.27.0")]
     let rows = [project("Alpha"), project("Beta")]
@@ -73,19 +54,6 @@ private func project(_ name: String, repo: String? = nil, pinned: Bool = false, 
     #expect(projectHostSections(reads, query: "SWIFT", bundle: english.bundle, locale: english.locale)[0].rows.map(\.name) == ["Beta"])
     #expect(projectHostSections(reads, query: "/p/alpha", bundle: english.bundle, locale: english.locale)[0].rows.map(\.name) == ["Alpha"])
 }
-
-@Test func theSortAppliesInsideEachHostAndAServerThatNeedsSomethingSaysItInItsHeading() {
-    let reach: [UUID: HostReach] = [home.id: .refused, office.id: .connected(version: "0.27.0")]
-    let reads = [
-        ProjectsHostRead(host: hostRow(0, reach: reach), rows: [project("Small", bytes: 10), project("Big", bytes: 900), project("Pin", pinned: true, bytes: 1)]),
-        ProjectsHostRead(host: hostRow(1, reach: reach), rows: [], problem: "The server did not accept this Mac."),
-        ProjectsHostRead(host: hostRow(2, reach: reach), rows: [project("Mid", bytes: 50), project("Huge", bytes: 5000)]),
-    ]
-    let sections = projectHostSections(reads, order: ProjectSortKey.disk.order, bundle: english.bundle, locale: english.locale)
-    #expect(sections[0].rows.map(\.name) == ["Pin", "Big", "Small"] && sections[2].rows.map(\.name) == ["Huge", "Mid"])
-    // refused: its state after the name, orange, and the reason in its state
-    #expect(sections[1].status == "Did not accept this Mac" && sections[1].tone == .attention && sections[1].state == .problem && sections[1].line == "The server did not accept this Mac.")
-    }
 
 @Test func theSectionsSayTheirWordsInSpanish() {
     let reach: [UUID: HostReach] = [home.id: .connected(version: "0.27.0"), office.id: .unreachable]

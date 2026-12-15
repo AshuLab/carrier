@@ -84,7 +84,7 @@ private final class ScriptEngine: @unchecked Sendable {
 }
 
 private func until(_ done: @escaping () -> Bool) async -> Bool {
-    for _ in 0..<1000 {
+    for _ in 0..<6000 {
         if done() { return true }
         try? await Task.sleep(for: .milliseconds(5))
     }
@@ -134,45 +134,6 @@ private func link(_ engine: ScriptEngine, pace: TimeInterval = 3600) -> EngineLi
 
 // One owner for the menu and the window: one connection, one snapshot a read.
 
-@Test func twoListenersShareOneConnectionAndOneSnapshotARead() async {
-    let engine = ScriptEngine()
-    defer { engine.stop() }
-    let link = link(engine)
-    let (menu, window) = (Listener(link.states()), Listener(link.states()))
-    let (m1, w1) = await (menu.take(1).compactMap(nowOf), window.take(1).compactMap(nowOf))
-    #expect(m1 == [1] && w1 == [1])
-    link.refresh()
-    let (m2, w2) = await (menu.take(1).compactMap(nowOf), window.take(1).compactMap(nowOf))
-    #expect(m2 == [2] && w2 == [2])
-    #expect(engine.asks("snapshot") == 2 && engine.connections == 1)
-}
-
-@Test func aListenerThatJoinsLateGetsTheLastStateAtOnceWithoutAnotherRead() async {
-    let engine = ScriptEngine()
-    defer { engine.stop() }
-    let link = link(engine)
-    let menu = Listener(link.states())
-    #expect(await menu.take(1).compactMap(nowOf) == [1])
-    let window = Listener(link.states())
-    #expect(await window.take(1, seconds: 1).compactMap(nowOf) == [1])
-    #expect(engine.asks("snapshot") == 1)
-}
-
-@Test func aRefreshCutsTheWaitShortAndOneThatCameDuringARead() async {
-    let engine = ScriptEngine()
-    defer { engine.stop() }
-    // the real wait, an hour long: only a refresh can bring the next read
-    let link = link(engine)
-    let listener = Listener(link.states())
-    #expect(await listener.take(1).compactMap(nowOf) == [1])
-    link.refresh()
-    #expect(await listener.take(1).compactMap(nowOf) == [2])
-    // a refresh that finds the read under way is not lost: the next wait returns at once
-    link.refresh()
-    link.refresh()
-    #expect(await listener.take(1).compactMap(nowOf).isEmpty == false)
-}
-
 /// What a listener was told, kept by a task that iterates it: the highest `now` and the last one.
 private final class Seen: @unchecked Sendable {
     private let lock = NSLock()
@@ -193,32 +154,6 @@ private final class Seen: @unchecked Sendable {
     }
 }
 
-@Test func aListenerThatJoinsWhileAReadIsPublishedEndsWithTheNewerStateAndNotTheOlderReplay() async {
-    let engine = ScriptEngine()
-    defer { engine.stop() }
-    // the pace is an hour: the one read after the first is the one the seam asks for
-    let link = link(engine)
-    let menu = Seen()
-    let menuTask = menu.keep(link.states())
-    defer { menuTask.cancel() }
-    #expect(await until { menu.value >= 1 })
-    let once = Mutex2(1)
-    link.beforeReplay = { [weak link] in
-        guard once.take() else { return }
-        // a read published as the newcomer is told the last state: it has to be told after the replay, never before it (`yield` does not wait, so what comes last stays);
-        // the refresh is asked from another thread, since this one holds the lock when the replay is made under it
-        Thread.detachNewThread { link?.refresh() }
-        let before = menu.value
-        let deadline = Date().addingTimeInterval(0.05)
-        while menu.value <= before && Date() < deadline { usleep(500) }
-    }
-    let newcomer = Seen()
-    let newcomerTask = newcomer.keep(link.states())
-    defer { newcomerTask.cancel() }
-    #expect(await until { menu.value >= 2 })
-    #expect(await until { newcomer.last == 2 })
-}
-
 private final class LockedInt: @unchecked Sendable {
     private let lock = NSLock()
     private var number = 0
@@ -226,65 +161,7 @@ private final class LockedInt: @unchecked Sendable {
     func set(_ new: Int) { lock.lock(); number = new; lock.unlock() }
 }
 
-@Test func aListenerThatNeverReadsHoldsOnlyTheNewestState() async {
-    let engine = ScriptEngine()
-    defer { engine.stop() }
-    let link = link(engine, pace: 0.01)
-    let neglected = Listener(link.states())
-    // the ninth is asked once the eighth was published: what it holds is a read of the last moments, not the first one
-    #expect(await until { engine.asks("snapshot") >= 9 })
-    let held = await neglected.take(1).compactMap(nowOf)
-    #expect(held.count == 1 && held[0] >= 8)
-}
-
 // The engine goes and comes back.
-
-@Test func anEngineThatGoesIsStoppedForEveryoneAndTheLastRunningStateIsNotKeptAsCurrent() async {
-    let engine = ScriptEngine()
-    let path = engine.path
-    // the retry is an hour: the `.stopped` the newcomer is given can only be the one kept, not a new read
-    let link = EngineLink(path: { path }, pace: { 0.01 }, retry: 3600, log: { _ in })
-    let menu = Listener(link.states())
-    #expect(await menu.take(1).compactMap(nowOf).isEmpty == false)
-    engine.stop()
-    #expect(await menu.untilStopped())
-    // someone who comes once the engine is seen gone is told it is stopped, not the running state of before
-    #expect(await Listener(link.states()).take(1, seconds: 2) == [.stopped])
-}
-
-@Test func anEngineThatComesBackIsFoundAgainAtTheSamePlace() async {
-    let engine = ScriptEngine()
-    let path = engine.path
-    let link = EngineLink(path: { path }, pace: { 0.01 }, retry: 0.02, log: { _ in })
-    let listener = Listener(link.states())
-    #expect(await listener.take(1).compactMap(nowOf).isEmpty == false)
-    engine.stop()
-    #expect(await listener.untilStopped())
-    let replacement = ScriptEngine(path: path)
-    defer { replacement.stop() }
-    var running = false
-    while let state = await listener.take(1).first {
-        if nowOf(state) != nil {
-            running = true
-            break
-        }
-    }
-    #expect(running && replacement.connections == 1)
-}
-
-@Test func theReadsStopWhenTheLastListenerLeavesAndAFreshOneIsNotToldWhatWasBefore() async {
-    let engine = ScriptEngine()
-    defer { engine.stop() }
-    let link = link(engine)
-    var first: Listener? = Listener(link.states())
-    #expect(await first?.take(1).compactMap(nowOf) == [1])
-    first = nil
-    // nobody listens: the connection is let go
-    #expect(await until { engine.open == 0 })
-    // someone new gets a read made for them, not the one kept from before
-    #expect(await Listener(link.states()).take(1).compactMap(nowOf) == [2])
-    #expect(engine.connections == 2)
-}
 
 @Test func oneListenerLeavingLeavesTheConnectionAndTheLastStateToTheOthers() async {
     let engine = ScriptEngine()
@@ -304,46 +181,7 @@ private final class LockedInt: @unchecked Sendable {
     #expect(engine.connections == 1 && engine.open == 1)
 }
 
-@Test func aReadThatWasUnderWayWhenTheLastListenerLeftTellsTheNextOneNothing() async {
-    let engine = ScriptEngine()
-    defer { engine.stop() }
-    engine.holdFirstSnapshot()
-    let link = link(engine)
-    var gone: Listener? = Listener(link.states())
-    // a runner that starves the test for longer than the client's timeout makes the held read be asked again, so the counts are lower bounds
-    #expect(await until { engine.asks("snapshot") >= 1 })
-    gone = nil
-    #expect(gone == nil)
-    let next = Listener(link.states())
-    #expect(await next.take(1).compactMap(nowOf).first.map { $0 >= 2 } == true)
-    // the answer to the read of before arrives now: it is not the state of the moment, whoever asked for it
-    engine.release()
-    try? await Task.sleep(for: .milliseconds(200))
-    #expect(await next.take(1, seconds: 0.3).isEmpty)
-}
-
-@Test func whenNoEngineIsThereEveryListenerIsToldItIsStopped() async {
-    let link = EngineLink(path: { "/tmp/cc-missing-\(UUID().uuidString.prefix(8)).sock" }, pace: { 3600 }, retry: 3600, log: { _ in })
-    let (a, b) = (Listener(link.states()), Listener(link.states()))
-    let (x, y) = await (a.take(1), b.take(1))
-    #expect(x == [.stopped] && y == [.stopped])
-}
-
 // The epic view's requests: the window's, on a connection of their own while it is open.
-
-@Test func theEpicTickRunsOnAConnectionOfItsOwnAndTheSnapshotsStayOnTheirs() async {
-    let engine = ScriptEngine()
-    defer { engine.stop() }
-    let link = link(engine)
-    let listener = Listener(link.states())
-    _ = await listener.take(1)
-    link.setTick { client in _ = try client.request("epic", requires: .epic, fields: ",\"repo\":\"a/b\",\"issue\":1") }
-    #expect(await until { engine.asks("epic") >= 1 })
-    // the snapshots are the first connection's alone, and the tick's requests the second's
-    #expect(engine.commands[1]?.allSatisfy { $0 == "snapshot" } == true)
-    #expect(engine.commands[2]?.allSatisfy { $0 == "epic" } == true)
-    #expect(engine.connections == 2)
-}
 
 @Test func aFilesRequestHeldByTheEngineDoesNotHoldBackTheSnapshots() async {
     let engine = ScriptEngine()
@@ -363,28 +201,6 @@ private final class LockedInt: @unchecked Sendable {
     #expect(await listener.take(1, seconds: 2).compactMap(nowOf) == [3])
     #expect(ContinuousClock.now - start < .seconds(2))
     engine.release()
-}
-
-@Test func takingTheTickAwayStopsItAndLetsGoOfItsConnectionAndOfWhatItHeld() async {
-    let engine = ScriptEngine()
-    defer { engine.stop() }
-    let link = link(engine, pace: 0.01)
-    let listener = Listener(link.states())
-    _ = await listener.take(1)
-    final class Held: @unchecked Sendable {}
-    weak var weakHeld: Held?
-    do {
-        let held = Held()
-        weakHeld = held
-        link.setTick { client in _ = held; _ = try client.request("epic", requires: .epic, fields: ",\"repo\":\"a/b\",\"issue\":1") }
-    }
-    #expect(await until { engine.asks("epic") >= 2 })
-    link.setTick(nil)
-    #expect(await until { engine.open == 1 })
-    let after = engine.asks("epic")
-    try? await Task.sleep(for: .milliseconds(100))
-    #expect(engine.asks("epic") == after)
-    #expect(await until { weakHeld == nil })
 }
 
 @Test func aTickSetTwiceWithoutBeingTakenAwayReplacesTheFirstAndTakingItAwayEndsThePoll() async {

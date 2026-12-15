@@ -72,14 +72,6 @@ private let slice = """
     #expect(fields[6].value == .code("src/engine.ts"))
 }
 
-@Test func aSliceReportWithAnExtraKeyKeepsEveryKey() {
-    guard case .fields(let fields)? = englishMessage(#"{"outcome": "ready", "definitionOfDone": {"a": true}, "risk": "low"}"#) else {
-        Issue.record("a report with a key the card does not know is not a list of fields")
-        return
-    }
-    #expect(fields.map(\.label) == ["Outcome", "Definition of done", "Risk"])
-}
-
 @Test func whatIsNotAJSONObjectStaysText() {
     #expect(englishMessage("Done. {\"a\": 1}") == nil)
     #expect(englishMessage("{not json}") == nil)

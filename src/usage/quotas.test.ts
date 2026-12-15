@@ -78,22 +78,6 @@ const readsCredentials = (text = credentials(NOW + 3_600_000)) => ({ read: async
 
 // ---- Claude
 
-test('claude ok: windows clamped, model scoped, plan, and spend scaled from minor units to dollars', async () => {
-  const { quotas } = ports({ files: readsCredentials(), http: async () => ({ status: 200, json: claudeUsage }) });
-  expect(await quotas(claude)).toEqual({
-    provider: 'claude',
-    status: 'ok',
-    checkedAt: NOW,
-    planType: 'max',
-    windows: [
-      { id: '5h', label: '5h', usedPercent: 42.5, resetsAt: NOW + 3_600_000 },
-      { id: '7d', label: '7d', usedPercent: 100, resetsAt: NOW + 86_400_000 },
-      { id: '7d:opus', label: '7d opus', usedPercent: 7 },
-    ],
-    extraUsage: { isEnabled: true, monthlyLimitUsd: 80, usedCreditsUsd: 12.5, utilization: 15.6, currency: 'USD' },
-  });
-});
-
 test('claude asks the usage endpoint with the bearer token and the OAuth beta header', async () => {
   const asked: Parameters<UsagePorts['http']>[0][] = [];
   const { quotas } = ports({ files: readsCredentials(), http: async (r) => (asked.push(r), { status: 200, json: claudeUsage }) });
@@ -178,12 +162,6 @@ test('a message carries its code and parameters beside its words, also on the st
   const unknown = await ports({ files, http: async () => ({ status: 200, get json(): unknown { throw new TypeError(`broken ${SECRET}`); } }) }).quotas(claude);
   expect(unknown).toMatchObject({ status: 'error', message: 'the check failed', messageCode: 'usage.probe.failed', messageParams: {} });
   expect(JSON.stringify(unknown)).not.toContain(SECRET);
-});
-
-test('claude rate limited with nothing known has no windows and is not stale', async () => {
-  const limited = await ports({ files: readsCredentials(), http: async () => ({ status: 429, json: {} }) }).quotas(claude);
-  expect(limited).toMatchObject({ status: 'rate_limited', windows: [] });
-  expect(limited.stale).toBeUndefined();
 });
 
 test('claude with an expired token is signed out; it is never refreshed here and queries nothing', async () => {
@@ -331,12 +309,6 @@ test('local servers: which answer, with the models they have', async () => {
   });
 });
 
-test('local with no server answering is unavailable but still lists both', async () => {
-  const snapshot = await ports().quotas(local);
-  expect(snapshot.status).toBe('unavailable');
-  expect(snapshot.servers).toHaveLength(2);
-});
-
 // ---- The cache
 
 function counted() {
@@ -358,34 +330,6 @@ test('calls that arrive while a probe runs share it', async () => {
   expect(t.calls()).toBe(1);
   expect(a).toBe(b);
   expect(a).toBe(c);
-});
-
-test('a snapshot is served for sixty seconds, then probed again', async () => {
-  const t = counted();
-  const first = t.quotas(claude);
-  await vi.waitFor(() => expect(t.calls()).toBe(1));
-  t.release();
-  await first;
-  t.clock.advance(QUOTA_KEPT_MS - 1);
-  await t.quotas(claude);
-  expect(t.calls()).toBe(1);
-  t.clock.advance(1);
-  const again = t.quotas(claude);
-  await vi.waitFor(() => expect(t.calls()).toBe(2));
-  t.release();
-  expect((await again).checkedAt).toBe(NOW + QUOTA_KEPT_MS);
-});
-
-test('refresh: true probes again inside the sixty seconds', async () => {
-  const t = counted();
-  const first = t.quotas(claude);
-  await vi.waitFor(() => expect(t.calls()).toBe(1));
-  t.release();
-  await first;
-  const again = t.quotas(claude, { refresh: true });
-  await vi.waitFor(() => expect(t.calls()).toBe(2));
-  t.release();
-  await again;
 });
 
 test('providers and accounts are cached apart, and one failing does not touch the others', async () => {

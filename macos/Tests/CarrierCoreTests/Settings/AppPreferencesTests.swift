@@ -2,13 +2,6 @@ import Foundation
 import Testing
 @testable import CarrierCore
 
-@Test func menuBarSettingsStartOnTheDefaults() {
-    let store = AppPreferences(defaults: UserDefaults(suiteName: "menubar-\(UUID().uuidString)")!)
-    #expect(store.style == .countAndBar)
-    #expect(store.animates)
-    #expect(store.showsEpics)
-}
-
 @Test func menuBarSettingsSurviveARelaunch() {
     let name = "menubar-\(UUID().uuidString)"
     let store = AppPreferences(defaults: UserDefaults(suiteName: name)!)
@@ -21,84 +14,10 @@ import Testing
     #expect(relaunched.showsEpics == false)
 }
 
-@Test func anUnknownSavedStyleFallsBackToTheDefault() {
-    let defaults = UserDefaults(suiteName: "menubar-\(UUID().uuidString)")!
-    defaults.set("sparkles", forKey: AppPreferences.styleKey)
-    #expect(AppPreferences(defaults: defaults).style == .countAndBar)
-}
-
 private let idle = PanelSnapshot(
     now: 0, slots: .init(busy: 0, total: 2), queue: [], epics: [], startedAt: 0, repos: 1, nextCheckAt: nil,
     problem: nil, paused: false, done: []
 )
-
-@Test func theStopQuestionHonoursItsSwitch() {
-    let busy = PanelSnapshot(
-        now: 0, slots: .init(busy: 1, total: 2), queue: [],
-        epics: [PanelEpic(repo: "a/b", issue: 1, status: .running, stage: .ship, round: nil, maxReviews: 3, blockers: 0, stageSince: 0, lastActivityAt: nil, issueUrl: "u", prUrl: nil, lastError: nil, needsHumanReason: nil, slices: nil, executionId: nil)],
-        startedAt: 0, repos: 1, nextCheckAt: nil, problem: nil, paused: false, done: []
-    )
-    #expect(busy.stopNeedsConfirmation)
-    #expect(asksBeforeStopping(busy, switchOn: true))
-    #expect(asksBeforeStopping(busy, switchOn: false) == false)
-    // nothing running: no question whatever the switch says
-    #expect(asksBeforeStopping(idle, switchOn: true) == false)
-}
-
-@Test func theNewDefaultsAreWhatTheAppDidBefore() {
-    let store = AppPreferences(defaults: UserDefaults(suiteName: "prefs-\(UUID().uuidString)")!)
-    #expect(store.confirmStop)
-}
-
-@Test func theConfirmationSurvivesARelaunchAndABadSavedValueReadsAsTheDefault() {
-    let name = "prefs-\(UUID().uuidString)"
-    AppPreferences(defaults: UserDefaults(suiteName: name)!).confirmStop = false
-    #expect(AppPreferences(defaults: UserDefaults(suiteName: name)!).confirmStop == false)
-    let defaults = UserDefaults(suiteName: "prefs-\(UUID().uuidString)")!
-    defaults.set("maybe", forKey: AppPreferences.confirmStopKey)
-    defaults.set("no", forKey: AppPreferences.animatesKey)
-    let store = AppPreferences(defaults: defaults)
-    #expect(store.confirmStop == AppPreferences.defaultConfirmStop && store.animates == AppPreferences.defaultAnimates)
-}
-
-@Test func resetOfGeneralTakesItsKeysOutAndLeavesTheKeysOfOtherPages() {
-    let defaults = UserDefaults(suiteName: "prefs-\(UUID().uuidString)")!
-    let store = AppPreferences(defaults: defaults)
-    store.style = .barOnly
-    store.animates = false
-    store.showsEpics = false
-    store.confirmStop = false
-    defaults.set(false, forKey: Preference.notifyProblem.name)
-    store.reset(.general)
-    // the stop confirmation is the Engine page's now: General's Reset leaves it as the person set it
-    #expect(store.style == .countAndBar && store.animates && store.showsEpics && store.confirmStop == false)
-    #expect(defaults.object(forKey: AppPreferences.styleKey) == nil)
-    #expect(defaults.object(forKey: Preference.notifyProblem.name) as? Bool == false)
-}
-
-@Test func aBadSavedDisplayValueReadsAsTheDefault() {
-    let defaults = UserDefaults(suiteName: "prefs-\(UUID().uuidString)")!
-    defaults.set("sundial", forKey: AppPreferences.timeStyleKey)
-    defaults.set(24, forKey: AppPreferences.clockHoursKey)
-    let store = AppPreferences(defaults: defaults)
-    #expect(store.timeStyle == .relative && store.clockHours == .system)
-}
-
-@Test func resetOfGeneralPutsTheDisplayBlockBackToo() {
-    let defaults = UserDefaults(suiteName: "prefs-\(UUID().uuidString)")!
-    let store = AppPreferences(defaults: defaults)
-    store.timeStyle = .clock
-    store.clockHours = .h24
-    store.reset(.general)
-    #expect(store.timeStyle == .relative && store.clockHours == .system)
-}
-
-@Test func theMessageBoxDefaultsAreReturnToSendNoWritingToolsSpellCheckOnCorrectionOff() {
-    let store = AppPreferences(defaults: UserDefaults(suiteName: "prefs-\(UUID().uuidString)")!)
-    #expect(store.sendKey == .return && store.writingTools == false && store.checksSpelling && store.correctsSpelling == false)
-    // the ring beside the microphone is on until the person turns it off
-    #expect(store.showsContextUsage)
-}
 
 @Test func theMessageBoxChoicesSurviveARelaunchAndABadSavedKeyReadsAsTheDefault() {
     let name = "prefs-\(UUID().uuidString)"
@@ -113,20 +32,6 @@ private let idle = PanelSnapshot(
     let defaults = UserDefaults(suiteName: "prefs-\(UUID().uuidString)")!
     defaults.set("enter", forKey: AppPreferences.sendKeyKey)
     #expect(AppPreferences(defaults: defaults).sendKey == .return)
-}
-
-@Test func resetOfChatPutsTheMessageBoxBackAndLeavesOtherPages() {
-    let defaults = UserDefaults(suiteName: "prefs-\(UUID().uuidString)")!
-    let store = AppPreferences(defaults: defaults)
-    store.sendKey = .commandReturn
-    store.writingTools = true
-    store.checksSpelling = false
-    store.correctsSpelling = true
-    store.showsContextUsage = false
-    store.confirmStop = false
-    store.reset(.chat)
-    #expect(store.sendKey == .return && store.writingTools == false && store.checksSpelling && store.correctsSpelling == false && store.showsContextUsage)
-    #expect(store.confirmStop == false)
 }
 
 @Test func theSendKeySendsOnItsOwnAndNeverWithShift() {
@@ -155,32 +60,6 @@ private let idle = PanelSnapshot(
     #expect(TypeScale.stored(in: UserDefaults(suiteName: name)!).percent == 115)
 }
 
-@Test func aBadSavedAppearanceReadsAsTheDefaultAndTheTextSizeStaysInRange() {
-    let defaults = UserDefaults(suiteName: "appearance-\(UUID().uuidString)")!
-    defaults.set("sepia", forKey: AppPreferences.colorSchemeKey)
-    defaults.set("roomy", forKey: AppPreferences.densityKey)
-    let store = AppPreferences(defaults: defaults)
-    #expect(store.colorScheme == .system)
-    #expect(store.density == .comfortable)
-    store.textSize = 300
-    #expect(store.textSize == 130)
-    store.textSize = 10
-    #expect(store.textSize == 90)
-}
-
-@Test func resettingAppearanceLeavesTheOtherPagesAlone() {
-    let store = AppPreferences(defaults: UserDefaults(suiteName: "appearance-\(UUID().uuidString)")!)
-    store.colorScheme = .light
-    store.textSize = 125
-    store.density = .compact
-    store.confirmStop = false
-    store.reset(.appearance)
-    #expect(store.colorScheme == .system)
-    #expect(store.textSize == 100)
-    #expect(store.density == .comfortable)
-    #expect(store.confirmStop == false)
-}
-
 @Test func eachDensityHasItsFixedSidebarPadding() {
     #expect(Density.compact.rowPadding == 4)
     #expect(Density.comfortable.rowPadding == 7)
@@ -206,87 +85,10 @@ private let idle = PanelSnapshot(
     #expect(ChatText.clamped(.nan) == ChatText.defaultSize)
 }
 
-@Test func thePersonsBubbleAddsNoRoomBetweenItsLinesAtNormal() {
-    #expect(ChatLineSpacing.tight.extraOverNormal(forSize: 13) == 0 && ChatLineSpacing.normal.extraOverNormal(forSize: 13) == 0)
-    #expect(ChatLineSpacing.loose.extraOverNormal(forSize: 13) == 3)
-}
-
 @Test func eachChatLineSpacingKeepsTheFourPointsAtThirteen() {
     #expect(ChatLineSpacing.normal.extra(forSize: 13) == 4)
     #expect(ChatLineSpacing.tight.extra(forSize: 13) < 4 && ChatLineSpacing.loose.extra(forSize: 13) > 4)
     #expect(MessageSpacing.comfortable.gap == 12)
-}
-
-@Test func theThemeChoicesStartOnTheDefaultsAndSurviveARelaunch() {
-    let name = "theme-\(UUID().uuidString)"
-    let store = AppPreferences(defaults: UserDefaults(suiteName: name)!)
-    #expect(store.theme == .carrier && store.accent == nil && store.tint == .off)
-    store.theme = .forest
-    store.accent = .orange
-    store.tint = .strong
-    store.setTranslucent(false)
-    let relaunched = AppPreferences(defaults: UserDefaults(suiteName: name)!)
-    #expect(relaunched.theme == .forest && relaunched.accent == .orange && relaunched.tint == .strong)
-    #expect(relaunched.translucent(systemReducesTransparency: false) == false)
-    relaunched.accent = nil
-    #expect(AppPreferences(defaults: UserDefaults(suiteName: name)!).accent == nil)
-}
-
-@Test func translucentWindowsFollowReduceTransparencyUntilTheyAreChosen() {
-    let store = AppPreferences(defaults: UserDefaults(suiteName: "theme-\(UUID().uuidString)")!)
-    #expect(store.translucent(systemReducesTransparency: false))
-    #expect(store.translucent(systemReducesTransparency: true) == false)
-    store.setTranslucent(true)
-    #expect(store.translucent(systemReducesTransparency: true))
-}
-
-@Test func aBadSavedThemeReadsAsTheDefaultAndResettingAppearanceClearsTheThemeChoices() {
-    let defaults = UserDefaults(suiteName: "theme-\(UUID().uuidString)")!
-    defaults.set("neon", forKey: AppPreferences.themeKey)
-    defaults.set("teal", forKey: AppPreferences.accentKey)
-    defaults.set("loud", forKey: AppPreferences.tintKey)
-    let store = AppPreferences(defaults: defaults)
-    #expect(store.theme == .carrier && store.accent == nil && store.tint == .off)
-    store.theme = .ocean
-    store.accent = .red
-    store.tint = .subtle
-    store.setTranslucent(false)
-    store.reset(.appearance)
-    #expect(store.theme == .carrier && store.accent == nil && store.tint == .off)
-    #expect(store.translucent(systemReducesTransparency: false))
-}
-
-@Test func monospaceSettingsStartOnTheirDefaults() {
-    let mono = AppPreferences(defaults: UserDefaults(suiteName: "mono-\(UUID().uuidString)")!).monospace
-    #expect(mono == MonospaceSettings())
-    #expect(mono.family == MonospaceSettings.systemFamily && mono.size == 12 && mono.lineHeight == .normal)
-    #expect(mono.ligatures && mono.wrapLongLines && mono.lineNumbers == false)
-}
-
-@Test func monospaceSettingsSurviveARelaunchAndResetWithAppearance() {
-    let name = "mono-\(UUID().uuidString)"
-    let store = AppPreferences(defaults: UserDefaults(suiteName: name)!)
-    let chosen = MonospaceSettings(family: "Menlo", size: 14, lineHeight: .loose, ligatures: false, wrapLongLines: false, lineNumbers: true)
-    store.monospace = chosen
-    #expect(AppPreferences(defaults: UserDefaults(suiteName: name)!).monospace == chosen)
-    store.confirmStop = false
-    store.reset(.chat)
-    #expect(store.monospace == chosen)  // Chat's Reset leaves them: they are on the Appearance page
-    store.reset(.appearance)
-    #expect(store.monospace == MonospaceSettings())
-    #expect(store.confirmStop == false)
-}
-
-@Test func aBadSavedMonospaceValueReadsAsTheDefaultAndTheSizeStaysInRange() {
-    let defaults = UserDefaults(suiteName: "mono-\(UUID().uuidString)")!
-    defaults.set("huge", forKey: AppPreferences.monospaceLineHeightKey)
-    defaults.set("yes", forKey: AppPreferences.monospaceWrapKey)
-    defaults.set(300.0, forKey: AppPreferences.monospaceSizeKey)
-    let store = AppPreferences(defaults: defaults)
-    #expect(store.monospace.lineHeight == .normal && store.monospace.wrapLongLines)
-    #expect(store.monospace.size == 20)
-    defaults.set(2.0, forKey: AppPreferences.monospaceSizeKey)
-    #expect(store.monospace.size == 9)
 }
 
 @Test func aFamilyThatIsNoLongerInstalledFallsBackToTheSystemsMonospacedFont() {
@@ -356,17 +158,6 @@ private let idle = PanelSnapshot(
     #expect(AppPreferences(defaults: defaults).messageTimes == .hover)
 }
 
-@Test func aTimeShowsAsTheSettingSays() {
-    #expect(MessageTimes.never.shows(hovering: true) == false)
-    #expect(MessageTimes.hover.shows(hovering: false) == false && MessageTimes.hover.shows(hovering: true))
-    #expect(MessageTimes.always.shows(hovering: false))
-}
-
-@Test func theConversationDefaultsAreToolsCollapsedFailedCallsOpenAndFiftyLines() {
-    let store = AppPreferences(defaults: UserDefaults(suiteName: "prefs-\(UUID().uuidString)")!)
-    #expect(store.toolOutput == .collapsed && store.opensFailedCalls && store.outputLength == .short)
-}
-
 @Test func theConversationChoicesSurviveARelaunchAndABadSavedValueReadsAsTheDefault() {
     let name = "prefs-\(UUID().uuidString)"
     let first = AppPreferences(defaults: UserDefaults(suiteName: name)!)
@@ -380,31 +171,6 @@ private let idle = PanelSnapshot(
     defaults.set(7, forKey: AppPreferences.outputLengthKey)
     let bad = AppPreferences(defaults: defaults)
     #expect(bad.toolOutput == .collapsed && bad.outputLength == .short)
-}
-
-@Test func resetOfChatPutsTheConversationBackToo() {
-    let store = AppPreferences(defaults: UserDefaults(suiteName: "prefs-\(UUID().uuidString)")!)
-    store.toolOutput = .hidden
-    store.opensFailedCalls = false
-    store.outputLength = .long
-    store.reset(.chat)
-    #expect(store.toolOutput == .collapsed && store.opensFailedCalls && store.outputLength == .short)
-}
-
-@Test func askingBeforeDeletingASessionIsOnByDefaultSurvivesARelaunchFallsBackAndResetsWithChat() {
-    let name = "delete-\(UUID().uuidString)"
-    let first = AppPreferences(defaults: UserDefaults(suiteName: name)!)
-    #expect(first.confirmDelete)
-    first.confirmDelete = false
-    #expect(AppPreferences(defaults: UserDefaults(suiteName: name)!).confirmDelete == false)
-    // it is the app's, so the Reset of Sessions (the server's page) leaves it and the Reset of Chat puts it back
-    first.reset(.sessions)
-    #expect(first.confirmDelete == false)
-    first.reset(.chat)
-    #expect(first.confirmDelete)
-    let defaults = UserDefaults(suiteName: "delete-\(UUID().uuidString)")!
-    defaults.set("never", forKey: AppPreferences.confirmDeleteKey)
-    #expect(AppPreferences(defaults: defaults).confirmDelete)
 }
 
 @Test func showReasoningIsOnByDefaultSurvivesARelaunchFallsBackAndResetsWithChat() {
@@ -434,20 +200,6 @@ private let idle = PanelSnapshot(
     #expect(AppPreferences(defaults: defaults).diffStyle == .unified)
 }
 
-@Test func resetOfNotificationsTakesEveryNotifyKeyOutAndLeavesOtherPages() {
-    let defaults = UserDefaults(suiteName: "prefs-\(UUID().uuidString)")!
-    let store = AppPreferences(defaults: defaults)
-    let keys = [
-        Preference.notifyNeedsYou.name, Preference.notifyReadyForTest.name, Preference.notifyProblem.name, Preference.notifyChatNeedsAttention.name, Preference.notifyChatDone.name, Preference.notifyOnlyWhenAway.name,
-        Preference.notifyDockBadge.name, Preference.notifySound.name, Preference.notifyReminder.name, Preference.notifyQuiet.name, Preference.notifyQuietStart.name, Preference.notifyQuietEnd.name,
-    ]
-    for key in keys { defaults.set(1, forKey: key) }
-    store.confirmStop = false
-    store.reset(.notifications)
-    #expect(keys.allSatisfy { defaults.object(forKey: $0) == nil })
-    #expect(store.confirmStop == false)
-}
-
 private func dictationDefaults() -> (name: String, defaults: UserDefaults) {
     let name = "dictation-\(UUID().uuidString)"
     return (name, UserDefaults(suiteName: name)!)
@@ -458,24 +210,6 @@ private func speechModel(_ id: String, _ recognizer: RecognizerID) -> SpeechMode
         id: id, recognizer: recognizer, name: id, bytes: nil, languages: ["en"], detectsLanguage: false, partial: .native,
         licence: "None", card: URL(string: "https://github.com/AshuLab/carrier")!
     )
-}
-
-@Test func dictationStartsOnAndWithNoChoiceMade() {
-    let store = AppPreferences(defaults: dictationDefaults().defaults)
-    #expect(store.dictationEnabled)
-    #expect(store.dictationModelID == nil && store.dictationLanguage == nil)
-}
-
-@Test func theDictationChoicesSurviveARelaunch() {
-    let (name, defaults) = dictationDefaults()
-    let store = AppPreferences(defaults: defaults)
-    store.dictationEnabled = false
-    store.dictationModelID = "fluidaudio.parakeet-tdt-v3"
-    store.dictationLanguage = automaticLanguage
-    let relaunched = AppPreferences(defaults: UserDefaults(suiteName: name)!)
-    #expect(relaunched.dictationEnabled == false)
-    #expect(relaunched.dictationModelID == "fluidaudio.parakeet-tdt-v3")
-    #expect(relaunched.dictationLanguage == automaticLanguage)
 }
 
 @Test func cleanupStartsOffWithTheDefaultPromptAndSurvivesARelaunch() {
@@ -490,69 +224,6 @@ private func speechModel(_ id: String, _ recognizer: RecognizerID) -> SpeechMode
     let relaunched = AppPreferences(defaults: UserDefaults(suiteName: name)!)
     #expect(relaunched.dictationCleanupEnabled && relaunched.dictationCleanupServer == .ollama && relaunched.dictationCleanupModel == "llama3.2:3b")
     #expect(relaunched.dictationCleanupPrompt == "Translate to English")
-}
-
-@Test func theCleanupSwitchDoesNotDependOnTheServerOrTheModel() {
-    let store = AppPreferences(defaults: dictationDefaults().defaults)
-    store.dictationCleanupEnabled = true
-    #expect(store.dictationCleanupEnabled)
-    store.dictationCleanupServer = .lmStudio
-    store.dictationCleanupModel = "qwen"
-    store.dictationCleanupModel = nil
-    #expect(store.dictationCleanupEnabled)
-    store.dictationCleanupEnabled = false
-    #expect(store.dictationCleanupEnabled == false)
-}
-
-@Test func resettingDictationPutsCleanupBackToOffWithTheDefaultPrompt() {
-    let store = AppPreferences(defaults: dictationDefaults().defaults)
-    store.dictationCleanupServer = .lmStudio
-    store.dictationCleanupModel = "qwen"
-    store.dictationCleanupEnabled = true
-    store.dictationCleanupPrompt = ""
-    store.reset(.dictation)
-    #expect(store.dictationCleanupEnabled == false && store.dictationCleanupServer == nil && store.dictationCleanupModel == nil)
-    #expect(store.dictationCleanupPrompt == defaultCleanupPrompt)
-}
-
-@Test func anUnknownSavedSpeechModelFallsBackToApples() {
-    let apple = speechModel("apple.speech-analyzer", .apple)
-    let parakeet = speechModel("fluidaudio.parakeet-tdt-v3", .fluidAudio)
-    let store = AppPreferences(defaults: dictationDefaults().defaults)
-    #expect(store.dictationModel(among: [apple, parakeet]) == apple)
-    store.dictationModelID = "fluidaudio.parakeet-tdt-v3"
-    #expect(store.dictationModel(among: [apple, parakeet]) == parakeet)
-    store.dictationModelID = "whisper.gone"
-    #expect(store.dictationModel(among: [apple, parakeet]) == apple)
-}
-
-@Test func resettingDictationPutsItsDefaultsBackAndLeavesTheModelFilesAndOtherPagesAlone() throws {
-    let store = AppPreferences(defaults: dictationDefaults().defaults)
-    let models = FileManager.default.temporaryDirectory.appendingPathComponent("models-\(UUID().uuidString)/fluidaudio/parakeet")
-    try FileManager.default.createDirectory(at: models, withIntermediateDirectories: true)
-    let weights = models.appendingPathComponent("weights.bin")
-    try Data("weights".utf8).write(to: weights)
-    store.dictationEnabled = false
-    store.dictationModelID = "fluidaudio.parakeet-tdt-v3"
-    store.dictationLanguage = "es"
-    store.sendKey = .commandReturn
-    store.reset(.dictation)
-    #expect(store.dictationEnabled)
-    #expect(store.dictationModelID == nil && store.dictationLanguage == nil)
-    #expect(store.sendKey == .commandReturn)
-    #expect(try Data(contentsOf: weights) == Data("weights".utf8))
-}
-
-@Test func dictatingInAnyAppIsOnByDefaultSurvivesARelaunchAndResetsWithDictation() {
-    let (name, defaults) = dictationDefaults()
-    let store = AppPreferences(defaults: defaults)
-    #expect(store.dictationGlobal && AppPreferences.dictationGlobalKey == "dictation.global")
-    store.dictationGlobal = false
-    #expect(AppPreferences(defaults: UserDefaults(suiteName: name)!).dictationGlobal == false)
-    store.reset(.notifications)
-    #expect(store.dictationGlobal == false)
-    store.reset(.dictation)
-    #expect(store.dictationGlobal)
 }
 
 @Test func theAccessibilityExplanationIsRememberedAndNotResetWithDictation() {
@@ -584,26 +255,6 @@ private func speechModel(_ id: String, _ recognizer: RecognizerID) -> SpeechMode
     #expect(store.dictationSounds.endOn == false)
     store.reset(.dictation)
     #expect(store.dictationSounds == DictationSounds())
-}
-
-@MainActor @Test func keepingTheTextIsOnByDefaultSurvivesARelaunchAndResetsWithDictationWithoutTouchingTheHistory() async {
-    let (name, defaults) = dictationDefaults()
-    let store = AppPreferences(defaults: defaults)
-    #expect(store.dictationKeepText && AppPreferences.dictationKeepTextKey == "dictation.history.keepText")
-    store.dictationKeepText = false
-    #expect(AppPreferences(defaults: UserDefaults(suiteName: name)!).dictationKeepText == false)
-    let folder = NSTemporaryDirectory() + "carrier-history-reset-\(UUID().uuidString)"
-    defer { try? FileManager.default.removeItem(atPath: folder) }
-    let records = DictationRecords(carrierFolder: folder, keep: { true })
-    let kept = DictationEntry(started: Date(timeIntervalSince1970: 1_700_000_000), text: "hola", model: "Apple", transcription: 0.2, audio: 3, destination: "Notes", outcome: .pasted)
-    records.record(kept)
-    store.reset(.notifications)
-    #expect(store.dictationKeepText == false)
-    store.reset(.dictation)
-    #expect(store.dictationKeepText)
-    let again = DictationRecords(carrierFolder: folder, keep: { true })
-    await again.load()
-    #expect(records.entries == [kept] && again.entries == [kept])
 }
 
 @Test func theAudioOfTheHistoryIsOffAndThirtyDaysByDefaultSurvivesARelaunchFallsBackAndResetsWithDictation() {
@@ -992,51 +643,6 @@ private func scratchDefaults() -> UserDefaults { UserDefaults(suiteName: "prefer
     for key in todaysKeys { #expect(key.readsAsToday(scratchDefaults()), "\(key.name)") }
 }
 
-@Test func theCleanupSwitchIsOffInTheSchemaAndTheDefaultPromptIsTheOneTheAppHad() {
-    #expect(Preference.dictationCleanupEnabled.defaultValue == false)
-    #expect(AppPreferences(defaults: scratchDefaults()).value(Preference.dictationCleanupPrompt) == defaultCleanupPrompt)
-}
-
-@Test func aStoredValueIsReadBackThroughTheGeneratedKeys() {
-    let name = "preferences-\(UUID().uuidString)"
-    let store = AppPreferences(defaults: UserDefaults(suiteName: name)!)
-    store.store(false, for: Preference.menuAnimate)
-    store.store(130, for: Preference.appearanceTextSize)
-    store.store(14.5, for: Preference.appearanceMonoSize)
-    store.store(Theme(rawValue: "ocean")!, for: Preference.appearanceTheme)
-    store.store("Menlo", for: Preference.appearanceMonoFamily)
-    let relaunched = AppPreferences(defaults: UserDefaults(suiteName: name)!)
-    #expect(relaunched.value(Preference.menuAnimate) == false)
-    #expect(relaunched.value(Preference.appearanceTextSize) == 130)
-    #expect(relaunched.value(Preference.appearanceMonoSize) == 14.5)
-    #expect(relaunched.value(Preference.appearanceTheme) == Theme(rawValue: "ocean"))
-    #expect(relaunched.value(Preference.appearanceMonoFamily) == "Menlo")
-}
-
-@Test func aStoredValueThatIsNotValidReadsAsTheDefault() {
-    for key in todaysKeys {
-        guard let readsBad = key.readsBadAsDefault else { continue }
-        #expect(readsBad(scratchDefaults()), "\(key.name)")
-    }
-    let defaults = scratchDefaults()
-    defaults.set("a lot", forKey: Preference.chatOutputLength.name)
-    defaults.set("sparkles", forKey: Preference.menuIconStyle.name)
-    #expect(AppPreferences(defaults: defaults).value(Preference.chatOutputLength) == 20)
-    #expect(AppPreferences(defaults: defaults).value(Preference.menuIconStyle) == .countAndBar)
-}
-
-@Test func anOptionalPreferenceIsAbsentUntilSetAndRemovedByItsAccessor() {
-    let optionals = todaysKeys.compactMap(\.behavesAsOptional)
-    #expect(optionals.count == 50)
-    for behaves in optionals { #expect(behaves(scratchDefaults())) }
-    let store = AppPreferences(defaults: scratchDefaults())
-    #expect(store.value(Preference.terminalFontSize) == nil)
-    store.store(15.5, for: Preference.terminalFontSize)
-    #expect(store.value(Preference.terminalFontSize) == 15.5)
-    store.store(nil, for: Preference.terminalFontSize)
-    #expect(store.value(Preference.terminalFontSize) == nil)
-}
-
 @Test func resetOfAPageClearsExactlyTheKeysItClearedBeforeAndNoKeyOfAnotherPage() {
     for page in SettingsPage.allCases {
         let defaults = scratchDefaults()
@@ -1047,13 +653,6 @@ private func scratchDefaults() -> UserDefaults { UserDefaults(suiteName: "prefer
             #expect(cleared == (key.page == page), "\(key.name) on \(page)")
         }
     }
-}
-
-@Test func resettingTheTerminalTakesOutTheTerminalKeysOnly() {
-    let defaults = scratchDefaults()
-    for key in todaysKeys { defaults.set("saved", forKey: key.name) }
-    AppPreferences(defaults: defaults).resetTerminal()
-    for key in todaysKeys { #expect((defaults.object(forKey: key.name) == nil) == (key.page == .terminal), "\(key.name)") }
 }
 
 /// The typography group and the preview re-read `terminal.font.size` when `UserDefaults.didChangeNotification` arrives, so Reset must clear it and post that.

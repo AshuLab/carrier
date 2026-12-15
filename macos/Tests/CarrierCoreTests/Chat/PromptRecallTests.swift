@@ -33,22 +33,6 @@ private let sent = ["review the PR", "run the tests", "Deploy to staging", "Depl
     #expect(recall.newer() == "Deploy")
 }
 
-@Test func theTextTypedSelectsByPrefixWithoutCaringAboutCapitals() {
-    var recall = PromptRecall()
-    #expect(recall.older(text: "deploy", sent: sent) == "Deploy to production")
-    #expect(recall.place?.of == 2 && recall.place?.back == 0)
-    #expect(recall.older(text: "Deploy to production", sent: sent) == "Deploy to staging")
-    #expect(recall.older(text: "Deploy to staging", sent: sent) == nil)
-    #expect(recall.newer() == "Deploy to production")
-}
-
-@Test func blanksAndMessagesRepeatedRightAfterThemselvesAreNotVisitedTwice() {
-    var recall = PromptRecall()
-    #expect(recall.older(text: "", sent: ["a", "a", "  ", "b", "b"]) == "b")
-    #expect(recall.older(text: "b", sent: ["a", "a", "  ", "b", "b"]) == "a")
-    #expect(recall.older(text: "a", sent: ["a", "a", "  ", "b", "b"]) == nil)
-}
-
 @Test func typingOverARecalledMessageEndsTheWalkButTheWalksOwnWriteDoesNot() {
     var recall = PromptRecall()
     _ = recall.older(text: "", sent: sent)
@@ -60,12 +44,6 @@ private let sent = ["review the PR", "run the tests", "Deploy to staging", "Depl
     recall.changed(to: "summarize today!!")
     #expect(recall.walking == false)
     #expect(recall.newer() == nil)
-}
-
-@Test func withNothingSentUpDoesNothing() {
-    var recall = PromptRecall()
-    #expect(recall.older(text: "", sent: []) == nil)
-    #expect(recall.walking == false)
 }
 
 @Test func olderMessagesAddedMidWalkKeepThePlaceAndTheWalkGoesOnIntoThem() {

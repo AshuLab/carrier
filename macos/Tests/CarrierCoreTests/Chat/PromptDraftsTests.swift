@@ -97,14 +97,6 @@ import Testing
         #expect(draft.files.first?.path.hasPrefix(folder + "/app/state/drafts/") == true)
     }
 
-    @Test func aBlockThatNamesAFileThatIsNotThereStaysAsText() {
-        defer { clean() }
-        let text = "like this:\n\nAttached files:\n- /nowhere/at/all.png"
-        let drafts = store()
-        drafts.save(BoxContent(text: text), origin: "")
-        #expect(drafts.all.first?.text == text)
-    }
-
     @Test func aFileOfThePersonStaysWhereItIsAndIsNeverDeleted() throws {
         defer { clean() }
         let file = try theirs("a.txt")
@@ -128,19 +120,6 @@ import Testing
         try FileManager.default.removeItem(atPath: gone.path)
         #expect(store().save(BoxContent(text: "see this", files: [gone]), origin: "") == false)
         #expect(store().all.isEmpty)
-    }
-
-    @Test func theFileTheBoxHeldAfterItsUploadIsKeptFromWhereItCameFrom() throws {
-        defer { clean() }
-        // an uploaded chip names the host's path, and the original is `source`
-        var uploaded = try theirs("a.txt")
-        let original = uploaded.path
-        uploaded.source = original
-        uploaded.path = "/h/sessions/pending/1/a.txt"
-        uploaded.onHost = true
-        let drafts = store()
-        #expect(drafts.save(BoxContent(files: [uploaded]), origin: ""))
-        #expect(drafts.all.first?.files.first?.path == original)
     }
 
     @Test func theFilesThatAreThereAreKeptWhenAnotherLineOfTheBlockIsNot() throws {

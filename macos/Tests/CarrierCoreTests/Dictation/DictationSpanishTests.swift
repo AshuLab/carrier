@@ -60,17 +60,6 @@ private func count(daysAgo: Int, words: Int, dictations: Int = 1, seconds: Doubl
     #expect(MicrophoneBlockedPopover.button(bundle: b, locale: l) == "Abrir Ajustes del Sistema")
 }
 
-@Test func whatVoiceOverIsToldIsSaidInSpanishWithTheWordsAddedAsAPlural() {
-    func said(_ notice: DictationNotice) -> String { dictationAnnouncement(notice, bundle: b, locale: l) }
-    #expect(said(.gettingReady) == "Preparando el modelo" && said(.listening) == "Escuchando")
-    #expect(said(.stopped(words: 0)) == "Dictado detenido, sin palabras añadidas")
-    #expect(said(.stopped(words: 1)) == "Dictado detenido, 1 palabra añadida")
-    #expect(said(.stopped(words: 2)) == "Dictado detenido, 2 palabras añadidas")
-    #expect(said(.failed(DictationFailure(.noSpeechModel))) == "El dictado falló: No hay ningún modelo de voz disponible")
-    // a system's own words are not translated
-    #expect(said(.failed(DictationFailure("boom"))) == "El dictado falló: boom")
-}
-
 // MARK: why a dictation could not go on
 
 @Test func aFailureKeepsItsEnglishCauseForTheLogAndSaysItsReasonInSpanish() {
@@ -154,25 +143,6 @@ private func count(daysAgo: Int, words: Int, dictations: Int = 1, seconds: Doubl
     #expect(two.title == "Listo, con 2 cosas por arreglar" && two.items[2].state == "sin descargar")
     #expect(two.notes.first == "Whisper Small no está descargado: descárgalo en Reconocimiento de voz o elige otro.")
     #expect(card(model: .downloading("Whisper Small")).items[2].state == "descargando")
-}
-
-@Test func theScreensOfThePageHaveTheirTitleAndTheirLineInSpanish() {
-    let titles = DictationScreen.allCases.map { $0.title(bundle: b, locale: l) }
-    #expect(titles == ["Reconocimiento de voz", "Dictado global", "Limpieza", "Sonidos", "Historial", "Estadísticas"])
-    let details = DictationScreen.allCases.map { $0.detail(bundle: b, locale: l) }
-    #expect(details == [
-        "Modelos, idioma y memoria", "Cualquier app: su atajo y el widget", "Un modelo de este Mac reescribe lo que dijiste", "Inicio y fin de un dictado",
-        "Lo que dictaste, para copiarlo de nuevo", "Cuánto dictas y el tiempo que ahorras",
-    ])
-}
-
-@Test func theLanguageHintSaysWhyInSpanish() {
-    func hint(_ model: SpeechModel, saved: String? = nil) -> String { languageChoices(for: model, macOSLanguages: [], saved: saved, bundle: b, locale: l).hint }
-    let detecting = model("fluidaudio.parakeet", .fluidAudio, languages: ["en", "es"], detects: true)
-    #expect(hint(detecting) == "Elige el idioma mientras hablas, así que puedes mezclar español e inglés")
-    #expect(hint(detecting, saved: "en") == "Elige Automático para mezclar idiomas")
-    #expect(hint(model("fluidaudio.nemotron", .fluidAudio)) == "Este modelo solo entiende inglés")
-    #expect(hint(model("apple.speech", .apple, bytes: nil, languages: ["en", "es"])) == "apple.speech escucha en un solo idioma; elige un modelo que lo detecte para mezclarlos")
 }
 
 @Test func theChoicesOfHistoryAndMemoryAreSaidInSpanishWithTheirPlurals() {
@@ -273,26 +243,6 @@ private func count(daysAgo: Int, words: Int, dictations: Int = 1, seconds: Doubl
 }
 
 // MARK: speech models
-
-@Test func theRowsOfTheSpeechModelsTableAreSaidInSpanish() {
-    let apple = model("apple.speech", .apple, bytes: nil, languages: ["en", "es"])
-    let parakeet = model("fluidaudio.parakeet", .fluidAudio, languages: ["de", "en", "es"], detects: true)
-    let tiny = model("whisper.tiny", .whisper, bytes: 75_000_000, partial: .atTheEnd)
-    let german = model("whisper.german", .whisper, bytes: 75_000_000, languages: ["de"], partial: .atTheEnd)
-    let rows = speechModelRows(
-        models: [apple, parakeet, tiny, german], filter: nil, state: { $0.bytes == nil || $0.id == parakeet.id ? .downloaded : .notDownloaded }, inUse: parakeet.id, bundle: b, locale: l)
-    #expect(rows.map(\.size) == ["Sistema", "500 MB", "75 MB", "75 MB"])
-    #expect(rows[0].licence == "Sistema" && rows[1].licence == "MIT")
-    #expect(rows.map(\.languages) == ["Los idiomas de tu macOS", "3 idiomas", "Solo inglés", "Solo alemán"])
-    #expect(rows.map(\.text) == ["En vivo", "En vivo", "Al parar", "Al parar"])
-    #expect(rows[1].label == "fluidaudio.parakeet, FluidAudio, 500 MB, 3 idiomas, el texto aparece en vivo, en uso")
-    #expect(rows[0].label == "apple.speech, Apple, Sistema, Los idiomas de tu macOS, el texto aparece en vivo, descargado")
-    #expect(rows[2].label == "whisper.tiny, Whisper, 75 MB, Solo inglés, el texto aparece al parar, sin descargar")
-    let downloading = speechModelRows(models: [tiny], filter: nil, state: { _ in .downloading(0.47) }, inUse: nil, bundle: b, locale: l)
-    #expect(downloading[0].label.hasSuffix("descargando, 40 por ciento"))
-    let failed = speechModelRows(models: [tiny], filter: nil, state: { _ in .failed("Sin conexión") }, inUse: nil, bundle: b, locale: l)
-    #expect(failed[0].label.hasSuffix("falló la descarga, Sin conexión") && failed[0].action == .failed(cause: "Sin conexión"))
-}
 
 // MARK: the pasted text
 

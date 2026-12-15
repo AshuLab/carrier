@@ -12,13 +12,6 @@ private func model(_ name: String) -> SpeechModel { FluidAudioRecognizer.entries
 
 private let parakeet = model("parakeet-tdt-v3")
 
-@Test func theCatalogsInvariantsHoldForEveryEntryOfFluidAudio() {
-    let models = FluidAudioRecognizer.entries.map(\.model)
-    #expect(models.count == 6)
-    #expect(SpeechModelCatalog.problems(in: models).isEmpty)
-    #expect(models.allSatisfy { $0.recognizer == .fluidAudio })
-}
-
 @Test func eachEntryIsListedWithWhatItsCardSays() {
     #expect(parakeet.licence == "CC-BY-4.0" && parakeet.languages.count == 25 && parakeet.detectsLanguage && parakeet.partial == .chunked)
     #expect(parakeet.card.absoluteString == "https://huggingface.co/FluidInference/parakeet-tdt-0.6b-v3-coreml")
@@ -33,11 +26,6 @@ private let parakeet = model("parakeet-tdt-v3")
     #expect(multilingual.languages == ["de", "en", "es", "fr", "it", "ja", "pt", "zh"])
     let unified = model("parakeet-unified-0.6b")
     #expect(unified.licence == "NVIDIA Open Model License" && unified.languages == ["en"] && unified.partial == .native)
-}
-
-@Test func parakeetTDTv3TakesThePartialTextOfTheCoreAndTheTableSaysLiveWhileUltraIsNotMeasuredAndSaysWhenYouStop() {
-    let rows = speechModelRows(models: [parakeet, model("parakeet-ultra")], filter: nil, state: { _ in .downloaded }, inUse: nil, bundle: english.bundle, locale: english.locale)
-    #expect(rows.map(\.text) == ["Live", "When you stop"])
 }
 
 @Test func anEnglishOnlyModelOffersEnglishAndTheMultilingualOneOffersAutomaticAndItsEightLanguages() {

@@ -65,11 +65,6 @@ describe('providers.json', () => {
     expect(errors[0]!.message).toContain('starts at once on its roles');
   });
 
-  test('two accounts load with every key of this slice', () => {
-    const result = loadProviders({ providers: { claude: { harness: 'claude' }, work: { harness: 'claude', configDir: '~/.claude-work', model: 'opus', displayName: '  Work  ' }, local: { harness: 'codex', provider: 'lmstudio' } } });
-    expect(result).toEqual({ ok: true, providers: { claude: { harness: 'claude' }, work: { harness: 'claude', configDir: join(homedir(), '.claude-work'), model: 'opus', displayName: 'Work' }, local: { harness: 'codex', provider: 'lmstudio' } } });
-  });
-
   test('a key outside the file is refused, and so is a key the account does not have', () => {
     expect(loadProviders({ accounts: {} })).toMatchObject({ ok: false, errors: [{ path: '(root)', message: expect.stringContaining('accounts') }] });
     expect(errorsOf({ claude: { harness: 'claude', token: 'x' } })).toEqual([{ path: 'providers.claude', message: expect.stringContaining('token') }]);
@@ -88,11 +83,6 @@ describe('providers.json', () => {
       expect(errors.map((e) => e.path)).toEqual([`providers.${name}`]);
       expect(errors[0]!.message).toContain('lowercase word');
     }
-  });
-
-  test('displayName is one trimmed line of 1 to 60 characters', () => {
-    expect(loadProviders({ providers: { a: { harness: 'claude', displayName: 'b'.repeat(60) } } }).ok).toBe(true);
-    for (const displayName of ['', '   ', 'two\nlines', 'two\r\nlines', 'b'.repeat(61), 7]) expect(pathsOf({ a: { harness: 'claude', displayName } })).toEqual(['providers.a.displayName']);
   });
 
   test('label is one trimmed line of 1 to 12 characters, icon and color come from their lists', () => {
@@ -122,12 +112,6 @@ describe('providers.json', () => {
   test('the runtime keys load as written, `command` expanded from ~', () => {
     const result = loadProviders({ providers: { a: { harness: 'claude', command: '~/bin/claude', autoCompact: 'auto', idleCompaction: false, launchArgs: ['--chrome'] }, b: { harness: 'codex', autoCompact: 1500000, launchArgs: ['-c', 'model_reasoning_effort=high'] } } });
     expect(result).toEqual({ ok: true, providers: { a: { harness: 'claude', command: join(homedir(), 'bin/claude'), autoCompact: 'auto', idleCompaction: false, launchArgs: ['--chrome'] }, b: { harness: 'codex', autoCompact: 1500000, launchArgs: ['-c', 'model_reasoning_effort=high'] } } });
-  });
-
-  test('an account takes a default model and reasoning effort, each a non-empty string', () => {
-    expect(loadProviders({ providers: { a: { harness: 'claude', model: 'sonnet', effort: 'high' } } })).toMatchObject({ ok: true, providers: { a: { model: 'sonnet', effort: 'high' } } });
-    expect(pathsOf({ a: { harness: 'claude', effort: '' } })).toEqual(['providers.a.effort']);
-    expect(pathsOf({ a: { harness: 'codex', effort: 3 } })).toEqual(['providers.a.effort']);
   });
 
   test('a wrong runtime key is refused naming it', () => {

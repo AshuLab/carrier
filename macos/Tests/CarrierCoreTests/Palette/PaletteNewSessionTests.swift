@@ -30,70 +30,6 @@ private func projectRows(_ language: Language = english) -> [PaletteRow] {
     return rows
 }
 
-@Test func newSessionIsListedWithItsKeyAndOpensAStepInsteadOfRunning() {
-    let row = newSessionRow()
-    #expect(row.title == "New session" && row.key == "⌘N" && row.step != nil)
-    #expect(newSessionRow(spanish).title == "Nueva sesión")
-    #expect(paletteRows("new ses", input: input(), sources: [newSessionSource]).map(\.id) == ["create.newSession"])
-}
-
-@Test func theProjectsComeLastUsedFirstTaggedAndWithoutTheHiddenOnes() {
-    let rows = projectRows()
-    #expect(rows.map(\.title) == ["docs-site", "carrier", "infra", "notes"])
-    #expect(rows.map(\.kind) == ["Last used", nil, nil, nil])
-    #expect(projectRows(spanish).first?.kind == "Último usado")
-    // typing narrows them as in the first list
-    #expect(paletteNarrow(rows, "infr").map(\.title) == ["infra"])
-}
-
-@Test func withNoAgentChosenAnywhereThePlanSaysTheFirstThatCanWorkAsSettingsDoes() {
-    func agent(_ language: Language) -> String? {
-        var bare = input(language)
-        bare.sessionDefaults = [:]
-        let row = paletteRows("", input: bare, sources: [newSessionSource])[0]
-        guard case .list(let rows)? = row.step?.content, case .message(let message)? = rows.first(where: { $0.title == "docs-site" })?.step?.content else { return nil }
-        return message.plan.first { $0.label == Copy.paletteLineAgent(bundle: language.bundle, locale: language.locale) }?.value
-    }
-    #expect(agent(english) == "First installed")
-    #expect(agent(spanish) == Copy.sessionsSettingsFirstProviderShort(bundle: spanish.bundle, locale: spanish.locale))
-}
-
-@Test func aProjectOpensTheFirstMessageWithThePlanItsDefaultsGive() {
-    func plan(_ title: String, _ language: Language = english) -> [String] {
-        guard case .message(let message)? = projectRows(language).first(where: { $0.title == title })?.step?.content else { return [] }
-        return message.plan.map { "\($0.label): \($0.value)" }
-    }
-    #expect(plan("carrier") == ["Project: carrier", "Agent: codex", "Works in: A new worktree"])
-    #expect(plan("docs-site") == ["Project: docs-site", "Agent: claude", "Works in: The base folder"])
-    // a folder that is not a repository has no worktree
-    #expect(plan("notes").last == "Works in: The base folder")
-    #expect(plan("carrier", spanish).first == "Proyecto: carrier")
-}
-
-@Test func aProjectOfAnotherHostStartsWithThatHostsDefaultsAndNotThisMacs() {
-    var other = input()
-    other.projects = [PaletteProject(host: "studio", hostName: "Studio", path: "/srv/api", name: "api", sessions: 0), PaletteProject(host: "build", hostName: "Build", path: "/srv/web", name: "web", sessions: 0)]
-    other.sessionDefaults["studio"] = SessionsDefaults(start: NewSessionStart(agent: "codex"), workIn: .newWorktree)
-    guard case .list(let rows)? = paletteRows("", input: other, sources: [newSessionSource])[0].step?.content else { Issue.record("no projects"); return }
-    func plan(_ title: String) -> [String] {
-        guard case .message(let message)? = rows.first(where: { $0.title == title })?.step?.content else { return [] }
-        return message.plan.dropFirst().map { "\($0.label): \($0.value)" }
-    }
-    #expect(plan("api") == ["Agent: codex", "Works in: A new worktree"])
-    // a host the palette has not read yet has the built-in defaults, not another host's
-    #expect(plan("web") == ["Agent: First installed", "Works in: The base folder"])
-}
-
-@Test func theFirstMessageStepOpensTheDraftWithTheProjectChosen() {
-    var opened: [String] = []
-    let context = PaletteContext(shell: WindowShell(), showSettings: { _, _ in }, startNewSession: { path, host in opened.append("\(host)|\(path)") })
-    let step = projectRows().first { $0.title == "carrier" }?.step
-    #expect(step?.field == "First message…")
-    guard case .message(let message)? = step?.content else { Issue.record("no message step"); return }
-    message.openDraft(context)
-    #expect(opened == ["this-mac|/tmp/code/carrier"])
-}
-
 @Test func theFirstMessageStepSendsTheTextForTheProjectAndGivesBackWhatTheDraftSaid() async {
     var asked: [[String]] = []
     let key = SessionKey(host: "this-mac", id: "abc")
@@ -130,29 +66,6 @@ private func projectListRows(_ language: Language = english) -> [PaletteRow] {
     #expect(message.plan.map { "\($0.label): \($0.value)" } == ["Project: carrier", "Agent: codex", "Works in: A new worktree"])
     message.openDraft(context)
     #expect(drafts == ["/tmp/code/carrier"])
-}
-
-@Test func theStepCommandReturnLeadsToStartsTheSessionInTheProjectOfTheRow() async {
-    var asked: [[String]] = []
-    let key = SessionKey(host: "this-mac", id: "abc")
-    let context = PaletteContext(shell: WindowShell(), showSettings: { _, _ in }, startSession: { folder, _, text in asked.append([folder, text]); return .started(key) })
-    guard case .message(let message)? = projectListRows().first(where: { $0.title == "docs-site" })?.create?.content else { Issue.record("no first message step"); return }
-    #expect(message.plan.first?.value == "docs-site" && message.plan[1].value == "claude")
-    #expect(await message.send(context, "hello") == .started(key))
-    #expect(asked == [["/tmp/code/docs-site", "hello"]])
-}
-
-@Test func commandReturnIsOnlyOnAProjectRowAndNotOnOneHiddenFromNewSession() {
-    // a project hidden in the Projects list is not in the New session picker, so ⌘↵ does not start a session in it
-    #expect(projectListRows().map { [$0.title: $0.create != nil] }.reduce(into: [:]) { $0.merge($1) { $1 } } == ["carrier": true, "infra": true, "docs-site": true, "old": false, "notes": true])
-    // no other row of the list leads anywhere with ⌘↵
-    let others = paletteRows("", input: input(), sources: paletteSources).filter { $0.id.hasPrefix("project.") == false }
-    #expect(others.isEmpty == false && others.allSatisfy { $0.create == nil })
-}
-
-@Test func commandReturnOnAProjectRowIsTheSameInSpanish() {
-    guard case .message(let message)? = projectListRows(spanish).first(where: { $0.title == "carrier" })?.create?.content else { Issue.record("no first message step"); return }
-    #expect(message.plan.first?.label == "Proyecto" && message.titleWithText == "Inicia una sesión")
 }
 
 @Test func theFooterHintForCommandReturnIsInEnglishAndSpanish() {

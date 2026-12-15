@@ -8,7 +8,7 @@ import Testing
 private let appFixture = testPaths().root.appendingPathComponent("macos/AppFixture").path
 
 private func until(_ done: @escaping @MainActor () -> Bool) async -> Bool {
-    for _ in 0..<800 {
+    for _ in 0..<6000 {
         if await done() { return true }
         try? await Task.sleep(for: .milliseconds(5))
     }

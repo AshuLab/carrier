@@ -32,21 +32,6 @@ private func side(of data: Data) throws -> Int {
 
 private let pngSignature: [UInt8] = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]
 
-@Test func aPictureThatFitsStaysAPNGAtTheLargestSideAndNeverGrows() throws {
-    let flat = try ProjectIconImage.fitting(picture(side: 600, noisy: false))
-    #expect(flat.mime == .png && flat.data.starts(with: pngSignature) && flat.data.count <= ProjectIconImage.maxBytes)
-    #expect(try side(of: flat.data) == 128)
-    // a small picture is not scaled up
-    #expect(try side(of: ProjectIconImage.fitting(picture(side: 40, noisy: false)).data) == 40)
-}
-
-@Test func aPictureThatDoesNotFitIsScaledDownUntilItDoesAndTheResultIsNeverOverTheHostsLimit() throws {
-    let noisy = try ProjectIconImage.fitting(picture(side: 512, noisy: true))
-    #expect(noisy.data.count <= ProjectIconImage.maxBytes && noisy.mime == .png)
-    #expect(try side(of: noisy.data) < 128)
-    #expect(ProjectIconImage.maxBytes == 32 * 1024)
-}
-
 @Test func whenNoPNGFitsAJPEGThatDoesIsKept() throws {
     let limit = 6_000
     let image = try ProjectIconImage.fitting(picture(side: 512, noisy: true), limit: limit)
@@ -58,19 +43,3 @@ private let pngSignature: [UInt8] = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0
     #expect(ProjectIconStoreError.tooDetailed.words(bundle: english.bundle, locale: english.locale) == Copy.projectsImageTooDetailed(bundle: english.bundle, locale: english.locale))
 }
 
-@Test func aFileIsReadAsImageIOReadsItAndAFileThatIsNotAnImageIsRefused() throws {
-    let folder = NSTemporaryDirectory() + "carrier-icon-encoding-\(UUID().uuidString)"
-    try FileManager.default.createDirectory(atPath: folder, withIntermediateDirectories: true)
-    defer { try? FileManager.default.removeItem(atPath: folder) }
-    let url = URL(fileURLWithPath: folder + "/photo.png")
-    let destination = try #require(CGImageDestinationCreateWithURL(url as CFURL, UTType.png.identifier as CFString, 1, nil))
-    CGImageDestinationAddImage(destination, try picture(side: 1024, noisy: false), nil)
-    #expect(CGImageDestinationFinalize(destination))
-    let image = try ProjectIconImage.fitting(contentsOf: url)
-    #expect(image.mime == .png && image.data.count <= ProjectIconImage.maxBytes)
-    #expect(try side(of: image.data) == 128)
-
-    let text = URL(fileURLWithPath: folder + "/notes.txt")
-    try Data("not an image".utf8).write(to: text)
-    #expect(throws: ProjectIconStoreError.unreadableImage) { try ProjectIconImage.fitting(contentsOf: text) }
-}

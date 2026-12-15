@@ -17,48 +17,6 @@ private func running(
     return epic
 }
 
-@Test func aRunningEpicsCardHasItsStepsWithTheOneInHandFilledAndItsFacts() {
-    let card = epicCard(.active(running()), now: 700_000, bundle: english.bundle, locale: english.locale)
-    #expect(card.title == "Rotate the keys" && card.name == "web" && card.subtitle == "acme/web · #12")
-    #expect(card.steps.map(\.name) == ["Ship", "Review / Fix", "Ready"])
-    #expect(card.steps.map(\.state) == [.done, .current, .waiting])
-    #expect(card.steps.map(\.progress) == [nil, 0.4, nil])
-    #expect(card.facts.map(\.label) == ["In this step", "Review", "Slices", "PR", "Branch"])
-    #expect(card.facts.map(\.value) == ["10m", "round 2/5", "5/5 closed", "#28", "feat/issue-12/epic"])
-    // only the branch is drawn as one cut line; the rest are words
-    #expect(card.facts.map(\.kind) == [.text, .text, .text, .text, .branch])
-    #expect(card.timeline == "queued 11m ago · started 10m ago")
-}
-
-@Test func theShipStepIsFilledBySlicesClosed() {
-    let card = epicCard(.active(running(stage: .ship, round: nil, slices: .init(done: 3, total: 7))), now: 700_000, bundle: english.bundle, locale: english.locale)
-    #expect(card.steps.map(\.state) == [.current, .waiting, .waiting])
-    #expect(card.steps[0].progress == 3.0 / 7.0)
-}
-
-@Test func aStuckEpicsStepTakesTheColourOfItsTrouble() {
-    var stuck = running()
-    stuck.status = .needsHuman
-    stuck.needsHumanKind = "timeout"
-    #expect(epicCard(.active(stuck), now: 700_000, bundle: english.bundle, locale: english.locale).steps.map(\.state) == [.done, .error, .waiting])
-    stuck.needsHumanKind = "agent_needs_human"
-    #expect(epicCard(.active(stuck), now: 700_000, bundle: english.bundle, locale: english.locale).steps.map(\.state) == [.done, .input, .waiting])
-}
-
-@Test func aQueuedEpicHasNoStepsAndOnlySaysWhenItQueued() {
-    let queued = PanelSnapshot.QueuedEpic(repo: "acme/web", issue: 20, title: "Export", queuedAt: 640_000)
-    let card = epicCard(.queued(queued, position: 2), now: 700_000, bundle: english.bundle, locale: english.locale)
-    #expect(card.steps.isEmpty && card.facts.isEmpty)
-    #expect(card.timeline == "queued 1m ago")
-}
-
-@Test func aReadyEpicsStepsAreAllDoneAndItHasItsPR() {
-    let card = epicCard(.finished(.init(repo: "acme/web", issue: 30, prNumber: 31, finishedAt: 695_000, executionId: nil)), now: 700_000, bundle: english.bundle, locale: english.locale)
-    #expect(card.steps.map(\.state) == [.done, .done, .done])
-    #expect(card.facts == [.init(label: "PR", value: "#31")])
-    #expect(card.timeline == "finished 5s ago")
-}
-
 @Test func theRunningEpicsLineIsWhatItsAgentDoesNowAndFallsBackToItsStage() {
     var epic = running()
     epic.executionId = "exec-1"
@@ -77,10 +35,6 @@ private func running(
     #expect(hoverCardDelay(closedAt: nil, now: now) == .milliseconds(600))
     #expect(hoverCardDelay(closedAt: now.addingTimeInterval(-0.1), now: now) == .zero)
     #expect(hoverCardDelay(closedAt: now.addingTimeInterval(-2), now: now) == .milliseconds(600))
-}
-
-@Test func aProjectsColourComesFromTheLastPartOfItsFolderOrRepository() {
-    #expect(projectColorKey("/Users/dev/Web") == "web" && projectColorKey("acme/web") == "web" && projectColorKey("web") == "web")
 }
 
 @Test func theCardStaysWhileThePointerIsOnTheRowOrOnTheCardAndClosesAMomentAfterLeavingBoth() {

@@ -3,10 +3,11 @@ import SwiftUI
 
 /// A fenced block of an agent's message: the language by name (or the file it is from) over the code, coloured by what each piece is. A diff
 /// tints its added and removed lines, a shell session greys its prompts, and Copy, which shows when the pointer is over the block, takes
-/// what can be pasted. Numbers show from five lines, a block of more than 25 folds under Show more lines, and long lines scroll sideways
-/// or wrap, as the monospace settings say. The language, the pieces of the code, the lines of a diff, the words Copy takes and the settings are
-/// values the area gives (`CodeBlockView(language:file:code:)`); the piece draws them. A block with a `diagram` shows its image in
-/// place of the code, with a choice between the two and a button to see it large, or says in the header why it could not be drawn.
+/// what can be pasted. Numbers show when the Line numbers setting is on (a diff has none), a block of more than 25 folds under Show more
+/// lines, and long lines scroll sideways or wrap, as the monospace settings say. The language, the pieces of the code, the lines of a diff,
+/// the words Copy takes and the settings are values the area gives (`CodeBlockView(language:file:code:)`); the piece draws them. A block
+/// with a `diagram` shows its image in place of the code, with a choice between the two and a button to see it large, or says in the header
+/// why it could not be drawn.
 public struct CodeBlockView: View {
     /// What a piece of code is, which gives it its color.
     public enum Role: Equatable { case plain, prompt, keyword, string, number, comment, function, type }
@@ -83,7 +84,6 @@ public struct CodeBlockView: View {
     @State private var showsCode = false
     @State private var width: CGFloat = 0
 
-    private static let numbersFrom = 5
     /// A taller drawing shrinks to this; the large view is where it is read.
     private static let drawingHeight: CGFloat = 360
     /// The air over the first line and under the last one, plain code and diff alike.
@@ -154,11 +154,11 @@ public struct CodeBlockView: View {
     }
 
     @ViewBuilder private var highlighted: some View {
-        if wrapped, lines.count >= Self.numbersFrom {
+        if wrapped, monospace.lineNumbers {
             wrappedNumbered
         } else {
             HStack(alignment: .top, spacing: Tokens.Space.s12) {
-                if lines.count >= Self.numbersFrom {
+                if monospace.lineNumbers {
                     Text((1...shownLines.count).map(String.init).joined(separator: "\n"))
                         .foregroundStyle(.tertiary).multilineTextAlignment(.trailing).textSelection(.disabled).accessibilityHidden(true)
                 }

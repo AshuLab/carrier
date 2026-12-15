@@ -2539,6 +2539,9 @@ func theMainThreadsCostOfAChangeDoesNotGrowWithTheHistory() async {
     model.state(ofRow: "e5").copied = true
     #expect(model.state(ofRow: "e5") === model.state(ofRow: "e5") && model.state(ofRow: "e5").copied)
     #expect(model.state(ofRow: "e6").copied == false)
+    // the fold of a cut's error or a reach row is kept there too: it is still open after the row leaves and comes back
+    model.state(ofRow: "e5").opened = true
+    #expect(model.state(ofRow: "e5").opened && model.state(ofRow: "e6").opened == false)
 }
 
 @MainActor @Test func theRowsOfALongSessionAreTheFeedOfAllItsEventsAfterEveryKindOfChange() async {

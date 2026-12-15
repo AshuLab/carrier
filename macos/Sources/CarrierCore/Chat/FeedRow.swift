@@ -58,6 +58,8 @@ public enum FeedRow: Equatable, Identifiable {
     public var copied = false
     public var overCopy = false
     public var overFork = false
+    /// Whether the row's own fold is open: the error of a cut, the detail of a reach.
+    public var opened = false
 
     public init() {}
 }

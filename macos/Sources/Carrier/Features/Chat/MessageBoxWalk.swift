@@ -19,7 +19,8 @@ extension MessageBox {
         guard let older = walk.older(text: text, sent: sent) else {
             // at the oldest message held the session may hold older ones, in its file or its host: they are read and the walk goes on
             if walk.walking {
-                Task { await walkOlderRead() }
+                // an Up while the older events are being read waits for that read and does not ask for another
+                if readingOlder == false { Task { await walkOlderRead() } }
                 return true
             }
             // with text that no message starts like, a note says so; a screen reader is told
@@ -33,18 +34,22 @@ extension MessageBox {
         return true
     }
 
-    /// Up at the oldest message held: older events are read and the walk goes one more back, or the rail gives a nudge when there is none.
+    /// Up at the oldest message held: older events are read until one more message of the walk is found (with text typed before the walk, the first that starts like it), and the walk goes
+    /// there; when there is none, or the host does not answer, the rail gives a nudge.
     private func walkOlderRead() async {
-        _ = await loadOlderHistory()
-        guard walk.walking else { return }
-        walk.extend(sent: history())
-        if let older = walk.older(text: text, sent: history()) {
-            walkTo(older, caretAtEnd: false)
-            announceStep()
-        } else {
-            nudges += 1
-            announce(Copy.chatRecallOldest())
+        readingOlder = true
+        defer { readingOlder = false }
+        while walk.walking, await loadOlderHistory() {
+            walk.extend(sent: history())
+            if let older = walk.older(text: text, sent: history()) {
+                walkTo(older, caretAtEnd: false)
+                announceStep()
+                return
+            }
         }
+        guard walk.walking else { return }
+        nudges += 1
+        announce(Copy.chatRecallOldest())
     }
 
     /// Down: the next message, or what was in the box when the walk began, past the newest.

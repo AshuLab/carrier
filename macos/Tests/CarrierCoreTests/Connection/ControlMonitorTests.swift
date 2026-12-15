@@ -56,7 +56,7 @@ private func observe(path: String, waits: Int) -> (states: [ConnectionState], in
         asked = connection.readRequestId() != nil
     }
     defer { server.stop() }
-    #expect(observe(path: server.path, waits: 1).states == [.incompatible(update: "The carrier that is running is older than this app. Run brew upgrade carrier in Terminal, then carrier stop, and restart Carrier.")])
+    #expect(observe(path: server.path, waits: 1).states == [.incompatible(update: "The carrier that is running is older than this app. Run brew upgrade carrier in Terminal, then carrier stop and carrier chat --stop, and restart Carrier.")])
     #expect(asked == false)
 }
 
@@ -182,8 +182,8 @@ private func observe(path: String, waits: Int) -> (states: [ConnectionState], in
 }
 
 @Test func theMenuAndTheCardShowTheSentenceOfTheSideToUpdate() {
-    let state = ConnectionState.incompatible(update: "The carrier that is running is older than this app. Run brew upgrade carrier in Terminal, then carrier stop, and restart Carrier.")
-    #expect(state.menuStatus(bundle: english.bundle, locale: english.locale).detail == "The carrier that is running is older than this app. Run brew upgrade carrier in Terminal, then carrier stop, and restart Carrier.")
+    let state = ConnectionState.incompatible(update: "The carrier that is running is older than this app. Run brew upgrade carrier in Terminal, then carrier stop and carrier chat --stop, and restart Carrier.")
+    #expect(state.menuStatus(bundle: english.bundle, locale: english.locale).detail == "The carrier that is running is older than this app. Run brew upgrade carrier in Terminal, then carrier stop and carrier chat --stop, and restart Carrier.")
     #expect(ConnectionState.incompatible(update: nil).menuStatus(bundle: english.bundle, locale: english.locale).detail == nil)
 }
 

@@ -90,6 +90,8 @@ struct MessageBox<Selects: View>: View {
     /// Counts the Ups that found no older message, so the rail gives a nudge, and the Ups that found no message that starts as the text does, so a note says so.
     @State var nudges = 0
     @State var misses = 0
+    /// Older events are being read for the walk: another Up waits for them.
+    @State var readingOlder = false
     /// How much room there is at the left of the box, in the pane that holds it: the word that says how far back the walk is hangs there when it fits.
     @State private var roomAtLeft: CGFloat = .infinity
 

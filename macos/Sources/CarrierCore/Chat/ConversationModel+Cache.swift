@@ -112,7 +112,7 @@ extension ConversationModel {
                 }
                 gathered = older + gathered
                 exhausted = older.isEmpty && atStart
-                if older.isEmpty || startsFeed(gathered + events) { break }
+                if older.isEmpty || startsFeed(gathered, before: events) { break }
             }
         } catch {
             log("session \(sessionId): older events were not read: \(Self.words(error))")
@@ -130,11 +130,14 @@ extension ConversationModel {
         rows.compactMap { if case .user(_, let sent) = $0 { sent } else { nil } } + (queued.map { [$0] } ?? [])
     }
 
-    /// The walk back through the messages sent reached the oldest held: reads older events, which bring at least one more message or all there is. False when there is nothing older.
+    /// The walk back through the messages sent reached the oldest held: reads older events (after the read that is in progress, if there is one), which bring at least one more message
+    /// or all there is. False when nothing was read: there is nothing older, or the host did not answer.
     public func loadOlderMessages() async -> Bool {
+        while loadingOlder { await Task.yield() }
         guard hasOlder else { return false }
+        let held = events.count
         await loadOlder()
-        return true
+        return events.count > held
     }
 
     /// The feed starts at a place it can be cut (`FeedPiece.cut`: a message of the person after a turn that ended, with no subagent running): older events of a turn that began
@@ -145,9 +148,12 @@ extension ConversationModel {
         resetSealed()
     }
 
-    /// Whether a feed of `events` has a place to start at: it begins with a message of the person, or can be cut at one.
-    private func startsFeed(_ events: [ChatEvent]) -> Bool {
-        startsAtMessage(events) || FeedPiece.cut(in: events, after: 0, oldest: true) != nil
+    /// Whether `gathered`, read in front of the events held, gives the feed a place to start at that is older than the one it has: it begins with a message of the person, or can be cut at one
+    /// inside it (the join with `held` is a cut already, and starting there would bring nothing).
+    private func startsFeed(_ gathered: [ChatEvent], before held: [ChatEvent]) -> Bool {
+        if startsAtMessage(gathered) { return true }
+        guard let cut = FeedPiece.cut(in: gathered + held, after: 0, oldest: true) else { return false }
+        return cut < gathered.count
     }
 
     private func startsAtMessage(_ events: [ChatEvent]) -> Bool { events.first.map { $0.kind == "user" && $0.parentCallId == nil } ?? false }

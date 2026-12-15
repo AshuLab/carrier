@@ -113,7 +113,7 @@ public actor SessionCache {
     private func file(_ session: String) -> URL { folder.appendingPathComponent(session + ".jsonl") }
 
     /// Names come from the host, so they are checked before they reach a path.
-    private static func check(_ name: String) throws {
+    static func check(_ name: String) throws {
         guard name.range(of: #"^[A-Za-z0-9_-]{1,128}$"#, options: .regularExpression) != nil else { throw SessionCacheError.badName(name) }
     }
 

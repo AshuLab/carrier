@@ -35,10 +35,17 @@ import SwiftUI
         actions.forgetDeletedSessions(in: .userDefaults)
         return actions
     }()
+    /// Keeps the session cache with the sessions lists; none when the app has no cache folder (`SessionCache.appRoot`).
+    let cacheKeeper = SessionCache.appRoot.map { SessionCacheKeeper(root: $0) }
     /// The file explorer of each session: what it has read, and how it was left (`ExplorerMemory`).
     let files = MainActor.assumeIsolated { FileExplorers(memory: .userDefaults) { HostConnections.shared.client(for: $0) } }
     init() {
         // after the terminals of the session are closed, the window leaves it if it is the one on screen
+        let forgetDeleted = actions.didDeleteSession
+        actions.didDeleteSession = { [cacheKeeper] key in
+            forgetDeleted(key)
+            if let cacheKeeper { Task { await cacheKeeper.deleted(key) } }
+        }
         let closeTerminals = actions.didRemoveSession
         actions.didRemoveSession = { [shell, files] key in
             closeTerminals(key)
@@ -72,9 +79,20 @@ import SwiftUI
     /// that has answered become the window's; only a list read in full lets what was seen of its vanished sessions be forgotten, and only for that host.
     @MainActor func adopt(_ change: HostSessions) {
         reconcileKnownSessions(change)
+        followCache(change)
         guard change.read else { return }
         hostRows[change.host] = change.rows
         refreshUnread(pruning: change.canPrune ? [change.host] : [])
+    }
+
+    /// The session cache follows the list: a host that is no longer connected took its cache with it, and for one that is, a list read in full says which files go (`SessionCacheKeeper`, off the main thread).
+    @MainActor private func followCache(_ change: HostSessions) {
+        guard let keeper = cacheKeeper else { return }
+        if HostConnections.shared.connection(for: change.host) == nil {
+            Task { await keeper.removed(host: change.host) }
+        } else {
+            Task { await keeper.reconcile(with: change) }
+        }
     }
 
     /// The window reads how each host stands (a rename, a new icon, a host that stops answering or comes back, one added or removed) and sets the rows again. Called once the app is up.

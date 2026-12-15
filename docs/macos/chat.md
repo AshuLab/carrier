@@ -201,6 +201,10 @@ The app keeps the chat events of a session on disk ([ADR 0094](../adr/sessions/0
 A file is `<root>/v<format>-<database id>/<session id>.jsonl`, one event written again from its decoded form on each line, one unbroken stretch of the transcript that grows only at its ends.
 `append` adds after the last event, `prepend` puts older events in front by replacing the file from a temporary one beside it, and both refuse events whose ids do not follow or precede what the file holds (ids may skip, since an event of another session can sit between two of this one).
 `tail` and `before` answer the newest events and the ones before an id, `ids` says the first and last id the file holds, and a last line with no newline, a write that was cut short, is dropped when the file is read.
+`SessionCacheKeeper` keeps the cache with the sessions lists, off the main thread (`SessionCacheKeeperTests`, wired in `PanelModel`):
+a list a host answered in full (`HostSessions.canPrune`, archived sessions counting as in it) deletes the files of that host's sessions it does not have, at start and at each read; a host that is off, slow or unreachable deletes nothing, and a file written after the list was read is not judged by it.
+A session the person deletes loses its file at once, and a host removed in Settings loses its folder.
+A folder is named after a database, so the keeper learns whose it is from the lists: a folder holding a file of a session a host listed is marked with a `host` file inside it, and only the lists of that host judge it.
 The folder is readable by its owner alone (`0700`, files `0600`) and excluded from backups after every save and every replacement.
 `SessionCache.format` changes with any change of the keys of `ChatEvent`: `SessionCacheTests` lists the keys of each format and fails when they change under the same number, and `removeOtherFormats` drops the folders of the others instead of converting them.
 Every read and write goes through the one actor, off the main thread, and the events of one call are written together.

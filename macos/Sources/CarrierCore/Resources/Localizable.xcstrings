@@ -3311,7 +3311,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Una carpeta no se puede adjuntar a una sesión en %1$@: es solo una ruta de esta Mac, que %1$@ no puede leer. Adjunta los archivos que contiene, o inicia la sesión en esta Mac."
+            "value": "Una carpeta no se puede adjuntar a una sesión en %1$@: es solo una ruta de este Mac, que %1$@ no puede leer. Adjunta los archivos que contiene, o inicia la sesión en este Mac."
           }
         }
       }
@@ -31003,7 +31003,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La terminal solo está en esta Mac"
+            "value": "La terminal solo está en este Mac"
           }
         }
       }
@@ -39781,7 +39781,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ningún host responde. Inicia el servidor de esta Mac en Ajustes, o revisa tus hosts remotos."
+            "value": "Ningún host responde. Inicia el servidor de este Mac en Ajustes, o revisa tus hosts remotos."
           }
         }
       }
@@ -42832,7 +42832,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Servidor en esta Mac"
+            "value": "Servidor en este Mac"
           }
         }
       }
@@ -46686,13 +46686,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Where repositories are cloned and new projects are made"
+            "value": "Cloned repositories and new projects are made here."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dónde se clonan los repositorios y se crean los proyectos nuevos"
+            "value": "Aquí se clonan los repositorios y se crean los proyectos nuevos."
           }
         }
       }
@@ -47053,13 +47053,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "New clones go to "
+            "value": "Projects folder"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Las clonaciones nuevas van a "
+            "value": "Carpeta de proyectos"
           }
         }
       }
@@ -47709,13 +47709,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The folder fills the plan; nothing is written"
+            "value": "The session works in that folder, and it joins your projects once the session starts"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La carpeta rellena el plan; no se escribe nada"
+            "value": "La sesión trabaja en esa carpeta, y pasa a tus proyectos cuando la sesión empieza"
           }
         }
       }
@@ -48977,13 +48977,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "When you choose where to work, %1$@ is in the list"
+            "value": "%1$@ is in the list when you choose where to work."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cuando eliges dónde trabajar, %1$@ está en la lista"
+            "value": "%1$@ sale en la lista cuando eliges dónde trabajar."
           }
         }
       }
@@ -49623,13 +49623,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Takes %1$@ out of Carrier, and its files too if you choose"
+            "value": "Takes %1$@ out of Carrier. You can delete its files too."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Saca %1$@ de Carrier, y también sus archivos si lo eliges"
+            "value": "Saca %1$@ de Carrier. También puedes eliminar sus archivos."
           }
         }
       }
@@ -49922,13 +49922,13 @@
                   "one": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "%arg needs you"
+                      "value": "%arg waits for you"
                     }
                   },
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "%arg needs you"
+                      "value": "%arg wait for you"
                     }
                   }
                 }
@@ -49950,13 +49950,13 @@
                   "one": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "%arg te necesita"
+                      "value": "%arg te espera"
                     }
                   },
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "%arg te necesitan"
+                      "value": "%arg te esperan"
                     }
                   }
                 }
@@ -49972,7 +49972,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your GitHub login can't see this repository. Check the name, or sign in with another account."
+            "value": "Your GitHub account can't see this repository. Check the name, or sign in with another account."
           }
         },
         "es": {
@@ -50505,7 +50505,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Elige un proyecto, un repositorio de GitHub o una carpeta. Se añade a los proyectos de esta Mac."
+            "value": "Elige un proyecto, un repositorio de GitHub o una carpeta. Se añade a los proyectos de este Mac."
           }
         }
       }
@@ -60587,7 +60587,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "En el otro dispositivo:\n1. Ejecuta la línea y déjala abierta. La primera vez pide confiar en esta Mac y su contraseña, y no imprime nada mientras trabaja.\n2. En Agregar servidor remoto, escribe %1$@ y el token.\n3. Para probar antes el túnel, ejecuta ahí el comando de prueba: responde 200.\nEl puerto es %2$@, no el del servidor, para no chocar con un servidor de Carrier propio."
+            "value": "En el otro dispositivo:\n1. Ejecuta la línea y déjala abierta. La primera vez pide confiar en este Mac y su contraseña, y no imprime nada mientras trabaja.\n2. En Agregar servidor remoto, escribe %1$@ y el token.\n3. Para probar antes el túnel, ejecuta ahí el comando de prueba: responde 200.\nEl puerto es %2$@, no el del servidor, para no chocar con un servidor de Carrier propio."
           }
         }
       }
@@ -68868,7 +68868,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carrier en esta Mac"
+            "value": "Carrier en este Mac"
           }
         }
       }

@@ -57,8 +57,8 @@ public struct SettingsTabRow<Control: View>: View {
     private var words: some View {
         VStack(alignment: .leading, spacing: Tokens.Space.s1) {
             HStack(spacing: Tokens.Space.s4) {
-                Text(title).fontWeight(.medium).restoreIcon(id: id, title: title)
-                if let titleAccessory { titleAccessory }
+                Text(title).fontWeight(.medium).lineLimit(titleAccessory == nil ? nil : 1).restoreIcon(id: id, title: title)
+                if let titleAccessory { titleAccessory.fixedSize() }
             }
             if detail.isEmpty == false || problem != nil {
                 Group {

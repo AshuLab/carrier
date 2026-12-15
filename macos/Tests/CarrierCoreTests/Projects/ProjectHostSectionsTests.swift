@@ -103,16 +103,16 @@ private func project(_ name: String, repo: String? = nil, pinned: Bool = false, 
     #expect(Copy.projectsNothingMatchesLine(bundle: spanish.bundle, locale: spanish.locale) == "Nada de aquí lo tiene en su nombre, repositorio, ruta o etiquetas.")
 }
 
-@Test func aRowsLastLineSaysWhenItWasLastActiveAndItsSizeWithNeverAndDashesForWhatIsNotKnown() {
+@Test func aRowsLastLineSaysWhenItWasLastActiveAndItsSizeWithNeverAndNothingForWhatIsNotKnown() {
     let now = Date(timeIntervalSince1970: 10_000)
     let format = TimeFormat(style: .relative, hours: .system, locale: english.locale)
     let known = project("Local", bytes: 118_000_000, ago: 2 * 3600)
     #expect(known.meta(now: now, format: format, bundle: english.bundle, locale: english.locale) == "Last active 2h · Size \(formatDiskSize(118_000_000))")
-    // never worked in, never measured
-    #expect(project("New").meta(now: now, format: format, bundle: english.bundle, locale: english.locale) == "Last active Never · Size —")
+    // never worked in, never measured: no size is said
+    #expect(project("New").meta(now: now, format: format, bundle: english.bundle, locale: english.locale) == "Last active Never")
     // a host that is not the one in use does not know its activity, and says nothing of it
     #expect(known.meta(now: now, knowsActivity: false, format: format, bundle: english.bundle, locale: english.locale) == "Size \(formatDiskSize(118_000_000))")
-    #expect(project("New").meta(now: now, knowsActivity: false, format: format, bundle: english.bundle, locale: english.locale) == "Size —")
+    #expect(project("New").meta(now: now, knowsActivity: false, format: format, bundle: english.bundle, locale: english.locale) == "")
     let spanishFormat = TimeFormat(style: .relative, hours: .system, locale: spanish.locale)
-    #expect(project("New").meta(now: now, format: spanishFormat, bundle: spanish.bundle, locale: spanish.locale) == "Última actividad Nunca · Tamaño —")
+    #expect(project("New").meta(now: now, format: spanishFormat, bundle: spanish.bundle, locale: spanish.locale) == "Última actividad Nunca")
 }

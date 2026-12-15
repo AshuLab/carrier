@@ -600,7 +600,7 @@ Use for: lines of output as the monospace settings draw them. Not for: a block o
 
 ### NavigationRow
 Kind: Rows · File: `macos/Sources/CarrierUI/Rows/NavigationRow.swift` · Web: `<NavigationRow>`
-Takes: `title`, `detail`, `leading`, `first`, `problem`, `action`, `trailing` (a slot).
+Takes: `title`, `detail`, `leading`, `first`, `note` (a third line in mono, for a path), `titleAccessory` (chips beside the title, which stay whole while the title is cut), `problem`, `action`, `trailing` (a slot).
 States: normal; with a tile before the title and a value at the end; error (`problem` replaces the detail, in orange, as `SettingsTabRow`'s does); hover (live).
 Use for: a row that opens a screen, a chevron at its end and clickable all over. Not for: a row with a control (that is `SettingsTabRow`).
 
@@ -746,7 +746,7 @@ A sidebar row's mark is the system's `.badge` count: the Server's is what Carrie
 
 Spacing: **14 between blocks, 4 inside a block** (a name and its version), 12 between a tile and its text. A row's line is one line: what does not fit goes to the group's `footer`.
 A page is a column of `settingsColumnWidth` (760 pt), centered in the window.
-A list of things that open a screen (the projects) is a card of `NavigationRow`s, the first with `first: true` so no line is above it, each with its tile before the name; the empty list is an `EmptyStateView` in the same card with its one action as an `accentGlass` pill, and Add project over a list that has rows is a small Secondary button at the right above the card.
+A list of things that open a screen (the projects) is a card of `NavigationRow`s, the first with `first: true` so no line is above it, each with its tile before the name; the empty list is an `EmptyStateView` in the same card with its one action as an `accentGlass` pill, and Add project over a list that has rows is the toolbar's button. A clone that runs or failed is a `SettingsTabRow` with its chip beside the name and no chevron; where a host's new projects go is the last row of its card, with Change… for This Mac.
 A row that stands for work that is not a place yet (a clone) is the same row with no chevron and cannot be clicked: its name with a `StatusChip` (Cloning in the accent, Failed in orange), the progress line or the reason under it (orange when failed) and, for a failure, a small Secondary Dismiss button at the end.
 **The sheet that chooses where to work** (`AddProjectSheet`, in Settings' Add project and in New Session alike) is a sheet of the window's own, `.windowSheetSize(maxWidth: 700)`, and draws its margins and radii only with the scale steps.
 Under its field it has two groups, Projects and then Your repositories, each an uppercase `.sectionLabel()` over a `.settingsCard()` of rows with a `SettingsDivider` between them; there is no group of folders used lately, and a repository that is a project is in Projects only.

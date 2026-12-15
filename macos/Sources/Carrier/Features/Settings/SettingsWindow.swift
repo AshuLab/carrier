@@ -152,6 +152,7 @@ struct SettingsRoot: View {
                             .glassSurface(in: .capsule)
                             .help(headerAction.help.isEmpty ? actionTitle : headerAction.help)
                             .accessibilityAddTraits(headerAction.active ? .isSelected : [])
+                            .padding(.trailing, Tokens.Space.s10) // a pill that hides the toolbar's glass has no room at the window's edge
                         }
                         .sharedBackgroundVisibility(.hidden)
                     }
@@ -161,6 +162,7 @@ struct SettingsRoot: View {
                     if let saveTitle = saver.title {
                         ToolbarItem(placement: .primaryAction) {
                             Button { saver.run?() } label: { buttonWords(saveTitle, icon: saver.icon, size: 11) }.buttonStyle(.carrier(.glass, size: .regular)).disabled(saver.enabled == false)
+                                .padding(.trailing, Tokens.Space.s10)
                         }
                         .sharedBackgroundVisibility(.hidden)
                     }

@@ -87,12 +87,7 @@ extension ProjectDetailView {
                 ProjectTagChip(tag: tag, remove: writes.canChange ? { Task { await model.removeTag(tag, path: row.path) } } : nil)
             }
             if writes.canChange {
-                TextField("", text: $newTag, prompt: Text(Copy.projectsAddTag()))
-                    .scaledFont(12)
-                    .settingsField(width: 130, icon: .plus)
-                    .autocorrectionDisabled()
-                    .onSubmit(addTag)
-                    .accessibilityLabel(Copy.projectsAddTag())
+                ProjectAddTagChip(text: $newTag, submit: addTag)
             }
         }
     }

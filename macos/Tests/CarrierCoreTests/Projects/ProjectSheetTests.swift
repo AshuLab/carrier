@@ -315,7 +315,7 @@ private let myRepos = [
 
 @Test func aRepositoryTheLoginCannotSeeIsOrangeWithCloneOffAndAListedOneIsNeverChecked() {
     let missing = projectSheetState(mode: .settings, query: "acme/secret", projects: [], github: github(myRepos, visibility: ["acme/secret": .notVisible]), home: "/Users/ana", bundle: english.bundle, locale: english.locale)
-    #expect(missing.firstResult?.problem == "Your GitHub login can't see this repository. Check the name, or sign in with another account.")
+    #expect(missing.firstResult?.problem == "Your GitHub account can't see this repository. Check the name, or sign in with another account.")
     #expect(missing.firstResult?.isEnabled == false)
     // still being checked, or seen: Clone is on
     #expect(projectSheetState(mode: .settings, query: "acme/secret", projects: [], github: github(visibility: ["acme/secret": .checking]), home: "/Users/ana", bundle: english.bundle, locale: english.locale).firstResult?.isEnabled == true)
@@ -526,7 +526,7 @@ private let myRepos = [
     let private_ = projectSheetState(mode: .settings, query: "acme/web", projects: [], github: known, home: "/Users/ana", bundle: english.bundle, locale: english.locale).firstResult!
     #expect(private_.accessibilityLabel(bundle: english.bundle, locale: english.locale).hasPrefix("acme/web, Private, The marketing site"))
     let missing = projectSheetState(mode: .settings, query: "acme/secret", projects: [], github: github(visibility: ["acme/secret": .notVisible]), home: "/Users/ana", bundle: english.bundle, locale: english.locale).firstResult!
-    #expect(missing.accessibilityLabel(bundle: english.bundle, locale: english.locale) == "acme/secret, Your GitHub login can't see this repository. Check the name, or sign in with another account.")
+    #expect(missing.accessibilityLabel(bundle: english.bundle, locale: english.locale) == "acme/secret, Your GitHub account can't see this repository. Check the name, or sign in with another account.")
 }
 
 @Test func aPastedRepositoryIsMarkedCheckingOnlyWhileGitHubIsBeingAsked() {

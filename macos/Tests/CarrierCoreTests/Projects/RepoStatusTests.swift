@@ -25,7 +25,7 @@ private func snapshot(_ watched: [(String, Bool)]) throws -> PanelSnapshot {
 
 @Test func theEpicsReadyRunningAndWaitingAreSaid() {
     let row = RepoRow(name: "a/b", health: .ok, line: "Checked 2m ago", epics: RepoEpics(running: 1, queued: 3, needsYou: 2), isNew: false, isLoaded: true)
-    #expect(repoStatus(row, projectFolder: folder, cloneExists: true, notLoaded: note, bundle: english.bundle, locale: english.locale).epics == "3 ready · 1 running · 2 needs you")
+    #expect(repoStatus(row, projectFolder: folder, cloneExists: true, notLoaded: note, bundle: english.bundle, locale: english.locale).epics == "3 ready · 1 running · 2 wait for you")
 }
 
 @Test func aRepoThatFailedStillShowsTheEnginesReason() throws {

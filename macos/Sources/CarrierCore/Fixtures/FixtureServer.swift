@@ -236,7 +236,7 @@ public final class FixtureServer {
                 var event = event
                 if let ago = event.removeValue(forKey: "ago") as? Int { event["at"] = nowMs - ago }
                 return event
-            }, golden["streaming"] as? String ?? "")
+            }, (golden["streaming"] as? [String: Any])?["text"] as? String ?? "")
             chatOptions[session] = golden["options"] as? [[String: Any]] ?? []
         }
         if longTranscript {

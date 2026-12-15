@@ -7,5 +7,5 @@
     { "id": 4, "at": 1792001003000, "kind": "approval", "approvalId": "b1", "tool": "Bash", "arg": "pnpm db:check", "choices": [{ "id": "accept", "label": "Allow", "allow": true }, { "id": "acceptForSession", "label": "Allow for this session", "allow": true }, { "id": "decline", "label": "Decline", "allow": false }, { "id": "cancel", "label": "Decline and stop the turn", "allow": false }] }
   ],
   "cursor": 4,
-  "streaming": ""
+  "streaming": {"id": 1, "from": 0, "text": ""}
 }

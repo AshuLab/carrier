@@ -9,5 +9,5 @@
     {"id": 6, "at": 1792000006000, "kind": "turn_end", "outcome": "ok", "model": "claude-sonnet-5-5", "usage": {"output_tokens": 120, "context_tokens": 18400, "context_window": 200000}, "providerTurnId": "turn-c", "forkable": true}
   ],
   "cursor": 6,
-  "streaming": ""
+  "streaming": {"id": 1, "from": 0, "text": ""}
 }

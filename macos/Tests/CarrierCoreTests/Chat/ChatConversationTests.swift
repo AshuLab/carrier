@@ -139,7 +139,7 @@ private func group(_ rows: [FeedRow]) -> ToolGroup {
 }
 
 @Test func theHostsPendingApprovalsAreReadFromTheEventsReply() throws {
-    let reply = try JSONDecoder().decode(ChatEvents.self, from: Data(#"{"events":[],"cursor":0,"streaming":"","approvals":[{"approvalId":"p","tool":"Bash","choices":[]}],"options":[]}"#.utf8))
+    let reply = try JSONDecoder().decode(ChatEvents.self, from: Data(#"{"events":[],"cursor":0,"streaming":{"id":0,"from":0,"text":""},"approvals":[{"approvalId":"p","tool":"Bash","choices":[]}],"options":[]}"#.utf8))
     #expect(reply.pending == ["p"])
 }
 
@@ -540,7 +540,7 @@ private func call(_ id: Int, _ tool: String, _ arg: String = "", output: [String
 
 @Test func theSummaryOfEventsGivesFactsOnlyWhenTheHostSaysWhetherTheSessionRuns() throws {
     func decode(_ session: String) throws -> ChatEvents {
-        try JSONDecoder().decode(ChatEvents.self, from: Data(#"{"events":[],"cursor":0,"streaming":"","session":\#(session)}"#.utf8))
+        try JSONDecoder().decode(ChatEvents.self, from: Data(#"{"events":[],"cursor":0,"streaming":{"id":0,"from":0,"text":""},"session":\#(session)}"#.utf8))
     }
     let new = try decode(#"{"state":"idle","agent":"claude","archived":false,"live":true,"background":[{"id":"b","kind":"local_bash","description":"pnpm build","startedAt":5}]}"#)
     #expect(new.facts?.live == true && new.facts?.agent == "claude" && new.facts?.background.map(\.id) == ["b"])
@@ -1444,7 +1444,7 @@ private func runs(_ rows: [FeedRow]) -> [ToolGroup] { rows.compactMap { if case 
       {"id":6,"at":6,"kind":"reasoning","text":"Now answer."},
       {"id":7,"at":7,"kind":"assistant","text":"done"},
       {"id":8,"at":8,"kind":"turn_end","outcome":"ok"}
-    ],"cursor":8,"streaming":""}
+    ],"cursor":8,"streaming":{"id":0,"from":0,"text":""}}
     """
     let reply = try JSONDecoder().decode(ChatEvents.self, from: Data(json.utf8))
     #expect(reply.events[1].kind == "reasoning" && reply.events[1].text == "Look at the file first.")
@@ -1654,7 +1654,7 @@ private func eventsRequest() async throws -> String {
         connection.send("{\"event\":\"hello\",\"protocol\":2,\"pid\":0,\"startedAt\":0}\n")
         guard let line = connection.readLine() else { return }
         asked.value = line
-        connection.send("{\"id\":1,\"ok\":true,\"data\":{\"events\":[],\"cursor\":0,\"streaming\":\"\"}}\n")
+        connection.send("{\"id\":1,\"ok\":true,\"data\":{\"events\":[],\"cursor\":0,\"streaming\":{\"id\":0,\"from\":0,\"text\":\"\"}}}\n")
     }
     defer { server.stop() }
     let host = SessionsClient(socketPath: { server.path })

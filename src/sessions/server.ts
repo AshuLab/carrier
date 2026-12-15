@@ -141,7 +141,7 @@ export const sessionsRequest = z.union([
   z.strictObject({ id, cmd: z.literal('stopTask'), sessionId, taskId: z.string().min(1) }),
   z.strictObject({ id, cmd: z.literal('agentOptions'), agent: z.string().min(1) }),
   z.strictObject({ id, cmd: z.literal('setOption'), sessionId, option: z.string().min(1), value: z.string().min(1) }),
-  z.strictObject({ id, cmd: z.literal('events'), sessionId, after: z.number().int().min(0).optional(), before: z.union([z.literal('end'), z.number().int().min(1)]).optional(), since: z.number().int().min(0).optional(), until: z.number().int().min(0).optional(), kinds: z.array(z.string().min(1)).min(1).max(32).optional(), limit: z.number().int().min(1).max(200), reasoning: z.boolean().optional(), lists: z.string().min(1).max(64).optional() }),
+  z.strictObject({ id, cmd: z.literal('events'), sessionId, after: z.number().int().min(0).optional(), before: z.union([z.literal('end'), z.number().int().min(1)]).optional(), since: z.number().int().min(0).optional(), until: z.number().int().min(0).optional(), kinds: z.array(z.string().min(1)).min(1).max(32).optional(), limit: z.number().int().min(1).max(200), reasoning: z.boolean().optional(), lists: z.string().min(1).max(64).optional(), summary: z.string().min(1).max(64).optional(), streamed: z.strictObject({ id: z.number().int().min(0), length: z.number().int().min(0) }).optional() }),
   z.strictObject({ id, cmd: z.literal('close'), sessionId }),
   z.strictObject({ id, cmd: z.literal('archive'), sessionId, archived: z.boolean() }),
   z.strictObject({ id, cmd: z.literal('delete'), sessionId }),
@@ -412,7 +412,7 @@ async function run(request: Exclude<Request, { cmd: 'stop' | 'subscribe' }>, con
     case 'setOption':
       return controls.setOption({ sessionId: request.sessionId, option: request.option, value: request.value });
     case 'events':
-      return controls.events({ sessionId: request.sessionId, after: request.after, before: request.before, since: request.since, until: request.until, kinds: request.kinds, limit: request.limit, reasoning: request.reasoning, lists: request.lists });
+      return controls.events({ sessionId: request.sessionId, after: request.after, before: request.before, since: request.since, until: request.until, kinds: request.kinds, limit: request.limit, reasoning: request.reasoning, lists: request.lists, summary: request.summary, streamed: request.streamed });
     case 'close':
       return controls.close({ sessionId: request.sessionId });
     case 'archive':

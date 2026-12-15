@@ -958,10 +958,10 @@ test('the host stores the transcript of the replayed conversation and the native
   const { session } = await sessions.open({ agent: 'codex', folder: join(dir, 'work') });
   for (const text of mainTexts.slice(0, 2)) {
     sessions.send({ sessionId: session.id, text });
-    await vi.waitFor(() => expect(sessions.events({ sessionId: session.id, limit: 1 }).session.state).toBe('idle'));
+    await vi.waitFor(() => expect(sessions.events({ sessionId: session.id, limit: 1 }).session?.state).toBe('idle'));
   }
   const { events, session: after } = sessions.events({ sessionId: session.id, limit: 200 });
-  expect(after.nativeId).toBe(threadId);
+  expect(after?.nativeId).toBe(threadId);
   expect(events.map((e) => e.kind)).toEqual(['user', 'assistant', 'turn_end', 'user', 'assistant', 'turn_end']);
   await sessions.closeAll();
   db.$client.close();

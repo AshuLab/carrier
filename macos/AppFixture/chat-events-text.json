@@ -2148,7 +2148,7 @@
     }
   ],
   "cursor": 173,
-  "streaming": "",
+  "streaming": {"id": 1, "from": 0, "text": ""},
   "options": [
     {
       "id": "model",

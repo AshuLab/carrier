@@ -736,10 +736,10 @@ test('the host stores the transcript of the replayed conversation and the native
   expect(session.nativeId).toBeNull();
   for (const segment of main.slice(0, 3)) {
     sessions.send({ sessionId: session.id, text: segment.text });
-    await vi.waitFor(() => expect(sessions.events({ sessionId: session.id, limit: 1 }).session.state).toBe('idle'));
+    await vi.waitFor(() => expect(sessions.events({ sessionId: session.id, limit: 1 }).session?.state).toBe('idle'));
   }
   const { events, session: after } = sessions.events({ sessionId: session.id, limit: 200 });
-  expect(after.nativeId).toBe(sessionId);
+  expect(after?.nativeId).toBe(sessionId);
   expect(events.map((e) => e.kind)).toEqual(['user', 'assistant', 'turn_end', 'user', 'assistant', 'turn_end', 'user', 'tool_start', 'tool_end', 'assistant', 'turn_end']);
   expect(events[0]).toMatchObject({ kind: 'user', text: main[0]!.text });
   expect(events.at(-1)).toMatchObject({ kind: 'turn_end', outcome: 'ok', model: 'claude-haiku-5-5' });

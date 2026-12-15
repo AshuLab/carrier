@@ -212,7 +212,7 @@ final class RemoteHostServer: @unchecked Sendable {
                     return
                 }
                 if command == "events" {
-                    say(connection, ok(id, #"{"events":[],"cursor":0,"streaming":"","session":{"state":"idle","live":true,"agent":"claude","archived":false}}"#))
+                    say(connection, ok(id, #"{"events":[],"cursor":0,"streaming":{"id":0,"from":0,"text":""},"session":{"state":"idle","live":true,"agent":"claude","archived":false}}"#))
                     receive(connection)
                     return
                 }

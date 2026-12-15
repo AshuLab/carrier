@@ -28,5 +28,5 @@
     { "id": 25, "at": 1791960009900, "kind": "task", "callId": "n1", "taskId": "t4", "state": "completed", "tools": 1, "tokens": 900, "ms": 3700, "parentCallId": "a1" }
   ],
   "cursor": 25,
-  "streaming": ""
+  "streaming": {"id": 1, "from": 0, "text": ""}
 }

@@ -14,6 +14,7 @@ struct ConversationView: View {
     @Environment(SessionActions.self) private var actions
     /// The session's files: the names it holds are asked again when a turn ends.
     @Environment(\.fileExplorer) private var explorer
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// The tool groups and calls the person flipped from how the tools show, by id; here and not in each row, which the lazy stack may recreate.
     @State private var flipped: Set<String> = []
     @State private var boxFocused = false
@@ -193,7 +194,7 @@ struct ConversationView: View {
             .frame(maxWidth: messageWidth.points, alignment: .leading)
             .frame(maxWidth: .infinity)
             // the count and whether the agent is busy (the dots of Thinking come and go with it)
-            .animation(animatesRows ? .smooth(duration: 0.28) : nil, value: [shown.rows.count, model.busy ? 1 : 0])
+            .animation(animatesRows && reduceMotion == false ? .smooth(duration: 0.28) : nil, value: [shown.rows.count, model.busy ? 1 : 0])
             .opacity(model.loaded == false || positioned ? 1 : 0)
         }
         // the end of the conversation is what shows; it stays in view as it grows only when Follow new output is on (the model says when to scroll)
@@ -236,7 +237,7 @@ struct ConversationView: View {
                     Signposts.render.emitEvent("session open scrolled")
                 }
                 try? await Task.sleep(for: .milliseconds(60))
-                withAnimation(.easeOut(duration: 0.18)) { positioned = true }
+                withAnimation(reduceMotion ? nil : .easeOut(duration: 0.18)) { positioned = true }
                 if let state = opening.state {
                     Signposts.render.endInterval("session open", state, "\(model.rows.count) rows")
                     opening.state = nil

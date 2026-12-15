@@ -23,7 +23,7 @@ extension ConversationModel {
         hasOlder = true
         trimToCut()
         if let user = events.last(where: { $0.kind == "user" }) { lastUserText = user.text }
-        remake()
+        await remake()
         loaded = true
     }
 
@@ -40,6 +40,7 @@ extension ConversationModel {
     private func drop(_ held: (store: SessionCache, dbId: String)) async {
         do { try await held.store.removeDatabase(held.dbId) } catch { log("session \(sessionId): the cache of another database was not removed: \(error)") }
         (cache, events, cursor, rows, loaded, hasOlder, atStart) = (nil, [], 0, [], false, false, false)
+        resetSealed()
     }
 
     /// Adds what a read brought to the file, and says what the first read of a session says of its past.
@@ -96,14 +97,16 @@ extension ConversationModel {
         hasOlder = exhausted == false
         guard gathered.isEmpty == false else { return }
         events = gathered + events
+        resetSealed()
         trimToCut()
-        remake()
+        await remake()
     }
 
     /// The feed starts at a message of the person: older events of a turn that began before are in the file and are read when the person scrolls up.
     private func trimToCut() {
         guard hasOlder, let cut = events.firstIndex(where: isMessageOfThePerson), cut > 0 else { return }
         events.removeFirst(cut)
+        resetSealed()
     }
 
     private func isMessageOfThePerson(_ event: ChatEvent) -> Bool { event.kind == "user" && event.parentCallId == nil }

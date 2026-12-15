@@ -3,7 +3,7 @@ import Testing
 @testable import CarrierCore
 
 // Where the feed of a conversation can be cut (docs/research/where-the-feed-can-be-cut.md): the feed of pieces cut at the messages of the person, joined, against the feed of
-// all the events. The rule and what a cut carries live here as `mayCut` and `carry`; they are the spec of the slice that makes older parts once, not code of the app.
+// all the events. The rule and what a cut carries live here as `mayCut` and `carry`, written apart from the app's `FeedPiece.cut` and `contextBefore`, which the last tests hold to them.
 
 // MARK: the rule and what crosses a cut
 
@@ -242,4 +242,46 @@ private func differs(_ events: [ChatEvent], at cut: Int, working: Bool) -> Bool 
     #expect(derived(events, cutAt: cuts, working: false, pending: [], streaming: "") == whole)
     #expect(derived(events, cutAt: cuts, working: false, pending: [], streaming: "", carrying: false) != whole)
     #expect(whole.rows.contains(.cleared(id: "e8", freed: 5000)))
+}
+
+// MARK: the feed the conversation makes
+
+/// The feed pass of the conversation (`makeFeed`) run as the model runs it, at every length of the events, with what it sealed carried from one to the next.
+private func incremental(_ events: [ChatEvent], working: Bool, pendingOfTheLastTurn: Bool) -> [(prefix: [ChatEvent], made: FeedMade, pending: Set<String>)] {
+    var sealed = FeedPiece()
+    var count = 0
+    return events.indices.map { index in
+        let prefix = Array(events[...index])
+        let last = prefix.lastIndex { $0.kind == "user" && $0.parentCallId == nil } ?? 0
+        let pending = pendingOfTheLastTurn ? Set(prefix[last...].compactMap(\.approvalId)) : []
+        let made = makeFeed(FeedJob(events: prefix, sealed: sealed, sealedCount: count, streaming: "in progr", pending: pending, working: working, outgoing: nil, firstMessage: nil, openCall: nil, shown: []))
+        (sealed, count) = (made.sealed, made.sealedCount)
+        return (prefix, made, pending)
+    }
+}
+
+@Test func theFeedTheConversationMakesIsTheFeedOfTheWholeAtEveryEventOfEveryGolden() throws {
+    var checked = 0
+    for (name, events) in try goldens() {
+        for working in [true, false] {
+            for (prefix, made, pending) in incremental(events, working: working, pendingOfTheLastTurn: true) {
+                let whole = derived(prefix, working: working, pending: pending, streaming: "in progr")
+                let at = "\(name) at \(prefix.count) working \(working)"
+                #expect(made.rows == whole.rows, "\(at)")
+                #expect(made.piece.forkPoints == whole.forks && made.piece.mentions == whole.mentions && made.piece.ended == whole.ended, "\(at)")
+                #expect(subagentsList(launched: made.piece.launched, scope: nil).subagents.sorted { $0.id < $1.id } == whole.subagents, "\(at)")
+                #expect(made.piece.taskIds == Set(prefix.compactMap { $0.kind == "task" ? $0.taskId : nil }), "\(at)")
+                checked += 1
+            }
+        }
+    }
+    #expect(checked >= 500)
+}
+
+@Test func theNewestCutIsTheNewestOneTheRuleAllows() throws {
+    var all = try goldens().map(\.events)
+    all += [try subagentEndedByALaterTurn(), try subagentThatNeverEnded(), try messageInTheMiddleOfATurn()]
+    for events in all {
+        #expect(FeedPiece.cut(in: events, after: 0) == messages(events).last { mayCut(events, before: $0) })
+    }
 }

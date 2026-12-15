@@ -11,12 +11,22 @@ public final class MarkdownMemory: @unchecked Sendable {
     /// Least recently used first. ponytail: a move is O(capacity); a linked list if the capacity ever grows past a few thousand.
     private var order: [String] = []
     /// How many texts were read, for the tests.
-    public private(set) var parses = 0
+    public var parses: Int {
+        lock.lock()
+        defer { lock.unlock() }
+        return reads
+    }
+    private var reads = 0
 
     public init(capacity: Int) { self.capacity = max(1, capacity) }
 
     public func blocks(of text: String, ended: Bool) -> [MarkdownBlock] {
-        guard ended else { return read(text) }
+        guard ended else {
+            lock.lock()
+            reads += 1
+            lock.unlock()
+            return markdownBlocks(text)
+        }
         lock.lock()
         defer { lock.unlock() }
         if let known = blocks[text] {
@@ -24,15 +34,11 @@ public final class MarkdownMemory: @unchecked Sendable {
             order.append(text)
             return known
         }
-        let fresh = read(text)
+        reads += 1
+        let fresh = markdownBlocks(text)
         blocks[text] = fresh
         order.append(text)
         if order.count > capacity { blocks[order.removeFirst()] = nil }
         return fresh
-    }
-
-    private func read(_ text: String) -> [MarkdownBlock] {
-        parses += 1
-        return markdownBlocks(text)
     }
 }

@@ -43,11 +43,35 @@ import Testing
         try await cache.prepend(events(7...9), to: "s")
         #expect(try await cache.tail(of: "s", count: 50).map(\.id) == Array(7...12))
         await #expect(throws: SessionCacheError.notContiguous) { try await cache.prepend(events(9...10), to: "s") }
-        await #expect(throws: SessionCacheError.notContiguous) { try await cache.append(events(12...13), to: "s") }
-        await #expect(throws: SessionCacheError.notContiguous) { try await cache.append(events(5...6), to: "s") }
         await #expect(throws: SessionCacheError.notContiguous) { try await cache.append([events(14...14)[0], events(13...13)[0]], to: "s") }
         #expect(try await cache.ids(of: "s") == 7...12)
         #expect(try FileManager.default.contentsOfDirectory(atPath: file("s").deletingLastPathComponent().path) == ["s.jsonl"])
+        try? FileManager.default.removeItem(at: root)
+    }
+
+    @Test func appendSkipsTheEventsTheFileHoldsAndKeepsTheRest() async throws {
+        let cache = try open()
+        try await cache.append(events(10...12), to: "s")
+        // a conversation and a follower read the same events: what is behind the end is not added twice
+        try await cache.append(events(5...6), to: "s")
+        try await cache.append(events(11...12), to: "s")
+        #expect(try await cache.ids(of: "s") == 10...12)
+        try await cache.append(events(12...14), to: "s")
+        #expect(try await cache.tail(of: "s", count: 50).map(\.id) == Array(10...14))
+        try? FileManager.default.removeItem(at: root)
+    }
+
+    @Test func theLastIdIsReadFromTheEndEvenWhenTheLastLineIsLongerThanTheFirstWindow() async throws {
+        let cache = try open()
+        #expect(try await cache.lastId(of: "s") == nil)
+        try await cache.append([ChatEvent(id: 1, at: 0, kind: "user", text: "short")], to: "s")
+        #expect(try await cache.lastId(of: "s") == 1)
+        // a line of 300 KiB: wider than the first window the end is read in
+        try await cache.append([ChatEvent(id: 7, at: 0, kind: "assistant", text: String(repeating: "x", count: 300 * 1024))], to: "s")
+        #expect(try await cache.lastId(of: "s") == 7)
+        try await cache.append(events(8...9), to: "s")
+        #expect(try await cache.lastId(of: "s") == 9)
+        #expect(try await cache.tail(of: "s", count: 50).map(\.id) == [1, 7, 8, 9])
         try? FileManager.default.removeItem(at: root)
     }
 

@@ -6,7 +6,7 @@ import Foundation
 extension ConversationModel {
     /// Draws the newest events of the session's file, with no loading row, before any request: the round that follows asks only for what came after the last one.
     func openFromCache() async {
-        guard let cacheRoot, events.isEmpty, let dbId = SessionCache.database(of: sessionId, in: cacheRoot), let store = try? SessionCache(root: cacheRoot, dbId: dbId) else { return }
+        guard let cacheRoot, events.isEmpty, let dbId = SessionCache.database(of: sessionId, in: cacheRoot), let store = try? SessionCache.shared(root: cacheRoot, dbId: dbId) else { return }
         let held: [ChatEvent]
         do {
             held = try await store.tail(of: sessionId, count: Self.cached)
@@ -50,7 +50,7 @@ extension ConversationModel {
             trimToCut()
         }
         guard let cacheRoot else { return }
-        if cache == nil, reply.dbId.isEmpty == false, let store = try? SessionCache(root: cacheRoot, dbId: reply.dbId) { cache = (store, reply.dbId) }
+        if cache == nil, reply.dbId.isEmpty == false, let store = try? SessionCache.shared(root: cacheRoot, dbId: reply.dbId) { cache = (store, reply.dbId) }
         guard let held = cache, fresh.isEmpty == false else { return }
         do {
             try await held.store.append(fresh, to: sessionId)

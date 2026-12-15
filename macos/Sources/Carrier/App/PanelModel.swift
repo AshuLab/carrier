@@ -37,6 +37,8 @@ import SwiftUI
     }()
     /// Keeps the session cache with the sessions lists; none when the app has no cache folder (`SessionCache.appRoot`).
     let cacheKeeper = SessionCache.appRoot.map { SessionCacheKeeper(root: $0) }
+    /// Keeps the events of the sessions that work in the background in the cache, with no view of them open.
+    let cacheFollower = SessionCache.appRoot.map { root in SessionCacheFollower(root: root) { HostConnections.shared.host(for: $0) } }
     /// The file explorer of each session: what it has read, and how it was left (`ExplorerMemory`).
     let files = MainActor.assumeIsolated { FileExplorers(memory: .userDefaults) { HostConnections.shared.client(for: $0) } }
     init() {
@@ -87,11 +89,15 @@ import SwiftUI
 
     /// The session cache follows the list: a host that is no longer connected took its cache with it, and for one that is, a list read in full says which files go (`SessionCacheKeeper`, off the main thread).
     @MainActor private func followCache(_ change: HostSessions) {
-        guard let keeper = cacheKeeper else { return }
+        guard let keeper = cacheKeeper, let follower = cacheFollower else { return }
         if HostConnections.shared.connection(for: change.host) == nil {
-            Task { await keeper.removed(host: change.host) }
+            Task {
+                await follower.stop(host: change.host)
+                await keeper.removed(host: change.host)
+            }
         } else {
             Task { await keeper.reconcile(with: change) }
+            Task { await follower.adopt(change) }
         }
     }
 

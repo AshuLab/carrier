@@ -45,8 +45,8 @@ extension ConversationModel {
             optionRefusal = nil
             return
         }
-        // a closed session cannot change anything: the choice waits for the message that wakes it
-        if options.isEmpty, loaded, remembered.contains(where: { $0.id == option && $0.values.contains { $0.id == value } }) {
+        // a closed session cannot change anything: the choice waits for the message that wakes it; before the host has answered the options are not known yet (the cache draws first)
+        if options.isEmpty, answered, remembered.contains(where: { $0.id == option && $0.values.contains { $0.id == value } }) {
             wakeOptions[option] = value
             optionRefusal = nil
             return

@@ -267,7 +267,7 @@ struct ConversationView: View {
     /// The person is at the top of the feed: the events before its first row are read (from the cache, then from the host) and put in front, and the view stays on the row it was on.
     /// A feed shorter than the pane stays at its top, so it reads on until the pane is full or there is nothing older.
     private func readOlder(above top: String?) {
-        guard positioned, model.hasOlder, readingOlder == false, var top else { return }
+        guard readsOlder(positioned: positioned, atTop: atTop, hasOlder: model.hasOlder, reading: readingOlder), var top else { return }
         readingOlder = true
         Task {
             while true {

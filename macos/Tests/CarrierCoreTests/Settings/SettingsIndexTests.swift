@@ -168,13 +168,12 @@ private func found(_ query: String, _ language: (bundle: Bundle, locale: Locale)
     #expect(found("Identities", english).first.map { $0.isPage && $0.page == .identities } == true)
     #expect(found("Identidades", spanish).first.map { $0.isPage && $0.page == .identities } == true)
     #expect(englishIndex.filter { $0.page == .identities && $0.isPage == false }.map(\.anchor) == [
-        "identities.who-signs", "identities.who-signs.create-a-bot", "identities.github-identity.orchestratorProfile", "identities.signs-as", "identities.open-on-github",
+        "identities.who-signs", "identities.github-identity.orchestratorProfile", "identities.signs-as",
     ])
-    #expect(found("Create a bot", english).first { $0.rowID == "create-a-bot" }?.page == .identities)
-    #expect(found("Crear un bot", spanish).first { $0.rowID == "create-a-bot" }?.page == .identities)
+    // the toolbar's buttons are not rows, so their words are keywords of the list
+    #expect(found("Create a bot", english).first?.page == .identities)
+    #expect(found("Crear un bot", spanish).first?.page == .identities)
     #expect(englishIndex.contains { $0.page == .roles && $0.rowID == "create-a-bot" } == false)
-    // the words of the rows an identity's screen draws are found in both languages
-    #expect(found("Abrir en GitHub", spanish).contains { $0.page == .identities && $0.rowID == "open-on-github" })
 }
 
 @Test func theSearchFindsTheSkillsGroupOfARoleAndItsNewSkillRowInBothLanguages() {

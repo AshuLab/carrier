@@ -34959,13 +34959,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "An identity is the GitHub account that signs what a role posts. A bot must be installed on the owner of every repository it works in."
+            "value": "An identity is the GitHub account a role posts as. A bot must be installed on the owner of every repository it works in."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Una identidad es la cuenta de GitHub que firma lo que publica un rol. Un bot debe estar instalado en el propietario de cada repositorio donde trabaja."
+            "value": "Una identidad es la cuenta de GitHub con la que publica un rol. Un bot debe estar instalado en el propietario de cada repositorio donde trabaja."
           }
         }
       }
@@ -35915,7 +35915,7 @@
         }
       }
     },
-    "identitiesCreateBotDetail": {
+    "identitiesCreateBotHelp": {
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -35928,23 +35928,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Abre Terminal en agent-forge add; la lista se actualiza cuando vuelves"
-          }
-        }
-      }
-    },
-    "identitiesCreateBotHelp": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Opens Terminal and runs agent-forge add"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Abre Terminal y ejecuta agent-forge add"
           }
         }
       }
@@ -35972,13 +35955,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "An identity is the GitHub account that signs what a role posts. A role picks its own on its screen."
+            "value": "An identity is the GitHub account a role posts as. Each role picks its own in Roles."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Una identidad es la cuenta de GitHub que firma lo que publica un rol. Cada rol elige la suya en su pantalla."
+            "value": "Una identidad es la cuenta de GitHub con la que publica un rol. Cada rol elige la suya en Roles."
           }
         }
       }
@@ -36119,41 +36102,7 @@
         }
       }
     },
-    "identitiesOpenOnGitHubDetail": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Its installations and permissions live there"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sus instalaciones y permisos están ahí"
-          }
-        }
-      }
-    },
     "identitiesReadsAsDefault": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Default"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Predeterminada"
-          }
-        }
-      }
-    },
-    "identitiesReadsAsDetail": {
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -36166,6 +36115,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Igual que el Autor"
+          }
+        }
+      }
+    },
+    "identitiesReadsAsDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reads epics and pull requests and changes their labels. Change it only if the Author’s account cannot see a repo"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lee epics y pull requests y cambia sus etiquetas. Cámbiala solo si la cuenta del Autor no ve un repositorio"
           }
         }
       }
@@ -67275,19 +67241,19 @@
         }
       }
     },
-    "settingsIndexIdentitiesCreateABotDetail": {
+    "settingsIndexIdentitiesKeywords": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Opens Terminal on agent-forge add, to make a GitHub identity for a role"
+            "value": "create a bot new bot agent-forge GitHub App open on GitHub"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Abre Terminal con agent-forge add, para crear una identidad de GitHub para un rol"
+            "value": "crear un bot nuevo bot agent-forge App de GitHub abrir en GitHub"
           }
         }
       }
@@ -68624,13 +68590,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The GitHub accounts roles sign as, and where each can sign"
+            "value": "The GitHub accounts roles sign as, and which role uses each"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Las cuentas de GitHub con las que firman los roles y dónde puede firmar cada una"
+            "value": "Las cuentas de GitHub con las que firman los roles, y qué rol usa cada una"
           }
         }
       }

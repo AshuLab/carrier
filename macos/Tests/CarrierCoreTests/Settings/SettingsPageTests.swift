@@ -11,7 +11,7 @@ import Testing
     #expect(SettingsPage.pages(in: .fleet) == [.watching, .roles, .identities, .behavior])
     #expect(SettingsPage.sessions.detail(bundle: english.bundle, locale: english.locale) == "New sessions, sleep and cleanup")
     #expect(SettingsPage.identities.title(bundle: english.bundle, locale: english.locale) == "Identities" && SettingsPage.identities.rawValue == "identities" && SettingsPage.identities.icon == .user)
-    #expect(SettingsPage.identities.detail(bundle: english.bundle, locale: english.locale) == "The GitHub accounts roles sign as, and where each can sign")
+    #expect(SettingsPage.identities.detail(bundle: english.bundle, locale: english.locale) == "The GitHub accounts roles sign as, and which role uses each")
     #expect(SettingsPage.behavior.detail(bundle: english.bundle, locale: english.locale) == "How Fleet runs epics, and its logs")
     #expect(SettingsPage.roles.title(bundle: english.bundle, locale: english.locale) == "Roles" && SettingsPage.roles.rawValue == "roles")
     #expect(SettingsPage.roles.detail(bundle: english.bundle, locale: english.locale) == "Who works on an epic and where it goes when its tokens run out")

@@ -12394,10 +12394,6 @@ public enum Copy {
         String(localized: "identitiesCreateBotTitle", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func identitiesCreateBotDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "identitiesCreateBotDetail", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func identitiesCreateBotHelp(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "identitiesCreateBotHelp", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -12440,10 +12436,6 @@ public enum Copy {
 
     public static func identitiesOpenOnGitHub(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "identitiesOpenOnGitHub", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func identitiesOpenOnGitHubDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "identitiesOpenOnGitHubDetail", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func identitiesAppId(id: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -15953,8 +15945,8 @@ public enum Copy {
         String(localized: "settingsIndexTerminalOpacityDetail", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func settingsIndexIdentitiesCreateABotDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "settingsIndexIdentitiesCreateABotDetail", bundle: bundle ?? carrierResources, locale: locale)
+    public static func settingsIndexIdentitiesKeywords(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "settingsIndexIdentitiesKeywords", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func settingsIndexIdentitiesSignsAsDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {

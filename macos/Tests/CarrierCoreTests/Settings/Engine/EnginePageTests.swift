@@ -117,11 +117,11 @@ private func rows(_ programs: EnginePrograms) -> [EngineRow] { programRows(progr
 
 @Test func theIdentityChoiceListsTheDefaultFirstThenTheProfiles() throws {
     let identity = EngineIdentity(config: settings(#"{"profiles":{"zed":{"kind":"gh"},"bot":{"kind":"gh"}},"orchestratorProfile":"gone"}"#))
-    #expect(EngineIdentity.options(identity, bundle: english.bundle, locale: english.locale).map(\.title) == ["Default", "bot", "zed", "gone"])
+    #expect(EngineIdentity.options(identity, bundle: english.bundle, locale: english.locale).map(\.title) == ["Same as the Author", "bot", "zed", "gone"])
     #expect(EngineIdentity.options(identity, bundle: english.bundle, locale: english.locale).map(\.value) == [nil, "bot", "zed", "gone"])
-    #expect(EngineIdentity.options(nil, bundle: english.bundle, locale: english.locale).map(\.title) == ["Default"])
+    #expect(EngineIdentity.options(nil, bundle: english.bundle, locale: english.locale).map(\.title) == ["Same as the Author"])
 }
 
 @Test func theDefaultIdentityReadsInSpanish() {
-    #expect(EngineIdentity.options(nil, bundle: spanish.bundle, locale: spanish.locale).map(\.title) == ["Predeterminada"])
+    #expect(EngineIdentity.options(nil, bundle: spanish.bundle, locale: spanish.locale).map(\.title) == ["Igual que el Autor"])
 }

@@ -40,6 +40,7 @@ struct ShareValueWithCopy: View {
 
 /// An ⓘ button that opens the longer word about a row or a group in a popover, as the help buttons of macOS do (a click opens it, a click outside or Escape closes it), so the page keeps one
 /// short line each and the rest is one click away.
+/// No taller than a row's title, so one that appears later does not move the row.
 struct InfoTip: View {
     let text: String
     @State private var open = false
@@ -47,7 +48,7 @@ struct InfoTip: View {
 
     var body: some View {
         Button { open.toggle() } label: {
-            Glyph(.info, size: 16).foregroundStyle(open ? theme.accent : .secondary).frame(width: 24, height: 24).contentShape(Rectangle())
+            Glyph(.info, size: 14).foregroundStyle(open ? theme.accent : .secondary).frame(width: 16, height: 16).contentShape(Rectangle())
         }
         .buttonStyle(CarrierButtonStyle(.bare, selected: open))
         .accessibilityLabel(text)

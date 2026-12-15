@@ -2520,7 +2520,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
      * `streamed` is what the client holds of the message being written: `streaming` answers only the characters after `length` when `id` is that message and it has not got shorter, else the whole of it.
      * With `before` (an id, or `end` for the newest) the reply is the `limit` events immediately before it, oldest first, and none from the first held-back event on;
      * `more` says whether the session has events (of the kinds a read answers) older than the first one answered; `dbId` says which database answered.
-     * `cursor` is the id of the last event answered, or `after` when there is none newer, or, in a read with no `kinds`, `since` or `until`, the newest event the session has when that is below `after`.
+     * `cursor` is the id of the last event answered, or `after` when there is none newer, or, in a read with no `kinds`, `since` or `until`, the newest event this read could answer when that is below `after`.
      * `since` and `until` keep the events stored in that interval, `kinds` those kinds, all with `after`, `before` and `limit`; a page is also cut when its events pass `PAGE_BYTES` (`fitting`).
      */
     events({ sessionId, after, before, since, until, kinds, limit, reasoning = false, lists, summary: summaryHeld, streamed }: { sessionId: string; after?: number; before?: number | 'end'; since?: number; until?: number; kinds?: string[]; limit: number; reasoning?: boolean; lists?: string; summary?: string; streamed?: { id: number; length: number } }) {
@@ -2536,7 +2536,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       if (before === undefined) rows = fitting(db.select().from(chatEvents).where(and(wanted, gt(chatEvents.id, after ?? 0))).orderBy(asc(chatEvents.id)).limit(limit).all());
       else rows = fitting(db.select().from(chatEvents).where(and(wanted, lt(chatEvents.id, before === 'end' ? Number.MAX_SAFE_INTEGER : before))).orderBy(desc(chatEvents.id)).limit(limit).all()).reverse();
       const older = rows[0]?.id ?? (before === undefined ? (after ?? 0) + 1 : 0);
-      // with nothing after `after` the cursor is the newest event the session has when that is below `after`, so a client that holds more than the database has (one restored from a backup) can tell
+      // with nothing after `after` the cursor is the newest event this read could answer when that is below `after`, so a client that holds more than the database has (one restored from a backup) can tell
       const unfiltered = before === undefined && kinds === undefined && since === undefined && until === undefined;
       const cursor = rows.at(-1)?.id ?? (unfiltered ? Math.min(after ?? 0, db.select({ id: max(chatEvents.id) }).from(chatEvents).where(wanted).get()?.id ?? 0) : after ?? 0);
       const more = db.select({ id: chatEvents.id }).from(chatEvents).where(and(wanted, lt(chatEvents.id, older))).limit(1).get() !== undefined;

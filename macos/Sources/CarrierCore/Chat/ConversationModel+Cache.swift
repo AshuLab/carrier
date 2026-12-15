@@ -75,10 +75,20 @@ extension ConversationModel {
 
     /// Reads older events, from the file and then from the host, until the feed can start at a message of the person (a feed made from the middle of a turn
     /// would draw orphans) or there is nothing older. The feed of the events held is made again.
-    public func loadOlder() async {
-        guard hasOlder, loadingOlder == false else { return }
-        loadingOlder = true
-        defer { loadingOlder = false }
+    /// True when it read events; false when none was read, or another read is in progress (it asks nothing more).
+    @discardableResult
+    public func loadOlder() async -> Bool {
+        guard hasOlder, olderRead == nil else { return false }
+        let read = Task {
+            let read = await readOlder()
+            olderRead = nil
+            return read
+        }
+        olderRead = read
+        return await read.value
+    }
+
+    private func readOlder() async -> Bool {
         var gathered: [ChatEvent] = []
         var exhausted = false
         let started = cache?.dbId
@@ -97,11 +107,11 @@ extension ConversationModel {
                 if older.isEmpty && atStart == false {
                     let reply = try await owner().eventsBefore(sessionId, before: first, limit: Self.tail)
                     // a round that dropped the cache while the host answered emptied the events: this page is of the database that went
-                    if let started, cache?.dbId != started { return }
+                    if let started, cache?.dbId != started { return false }
                     if let held = cache, reply.dbId.isEmpty == false, reply.dbId != held.dbId {
                         await drop(held)
                         await poll()
-                        return
+                        return false
                     }
                     older = reply.events.filter { $0.id < first }
                     atStart = reply.more == false
@@ -118,11 +128,12 @@ extension ConversationModel {
             log("session \(sessionId): older events were not read: \(Self.words(error))")
         }
         hasOlder = exhausted == false
-        guard gathered.isEmpty == false else { return }
+        guard gathered.isEmpty == false else { return false }
         events = gathered + events
         resetSealed()
         trimToCut()
         await remake()
+        return true
     }
 
     /// The messages the person sent that the model holds (the feed's, oldest first), and the one held while a turn is open: what Up in the box walks back through.
@@ -133,11 +144,9 @@ extension ConversationModel {
     /// The walk back through the messages sent reached the oldest held: reads older events (after the read that is in progress, if there is one), which bring at least one more message
     /// or all there is. False when nothing was read: there is nothing older, or the host did not answer.
     public func loadOlderMessages() async -> Bool {
-        while loadingOlder { await Task.yield() }
+        if let running = olderRead { _ = await running.value }
         guard hasOlder else { return false }
-        let held = events.count
-        await loadOlder()
-        return events.count > held
+        return await loadOlder()
     }
 
     /// The feed starts at a place it can be cut (`FeedPiece.cut`: a message of the person after a turn that ended, with no subagent running): older events of a turn that began

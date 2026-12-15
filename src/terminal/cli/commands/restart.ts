@@ -1,12 +1,11 @@
 import { enginePlacesOf } from '../../../config/places.ts';
-import { protocolVersion } from '../../../protocol/messages.ts';
 import type { ControlSnapshot, EpicAdditions, PanelEpic } from '../../../status/types.ts';
 import { cancelled, makeClackUi } from '../../prompts/clack.ts';
 import { Cancelled, type Ui } from '../../prompts/types.ts';
 import type { EpicTarget } from '../args.ts';
 import type { TextParams } from '../../../orchestration/text-params.ts';
 import { CliError } from '../cli-error.ts';
-import { connectControl, ControlRefused, ControlUnreachable, type CarrierClient } from '../control-client.ts';
+import { connectControl, ControlRefused, ControlUnreachable, type CarrierClient, protocolMismatch } from '../control-client.ts';
 
 // The engine waits up to 30 seconds for the epic to start again before it refuses.
 const RESTART_WAIT_MS = 40_000;
@@ -69,10 +68,10 @@ export async function restartCommand(folder: string, { repo, issue }: EpicTarget
   const path = enginePlacesOf(folder).socket;
   let client: CarrierClient;
   try {
-    client = await connectControl(path, { timeoutMs: RESTART_WAIT_MS });
+    client = await connectControl(path, { timeoutMs: RESTART_WAIT_MS, anyProtocol: true });
   } catch (error) {
     if (error instanceof ControlUnreachable === false) throw error;
-    if (error.reason === 'incompatible') throw new CliError(2, `The running Carrier speaks a protocol this command does not (it expects ${protocolVersion}). Update one of them.`);
+    if (error.reason === 'incompatible') throw new CliError(2, protocolMismatch(error, 'Carrier', '`carrier stop`'));
     if (error.reason === 'no-answer') throw new CliError(1, `Carrier does not answer on ${path}`);
     throw new CliError(1, 'Carrier is not running');
   }

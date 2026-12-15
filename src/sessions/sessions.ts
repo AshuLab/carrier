@@ -245,7 +245,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
   const listed = () => (typeof agents === 'function' ? agents() : agents);
   const providers = createProviders({ clock, machine, binaryFound });
   const lives = new Map<string, Live>();
-  // seeded from the clock so a message of a host that restarted is never taken for one a client held before
+  // seeded from the clock so a message of a host that restarted is never taken for one a client held before; it assumes the clock does not go back between runs
   let lastStreamId = clock.now();
   /** Set by closeAll, the host's shutdown: a clock pass in flight leaves the sessions it has not reached alone. */
   let closed = false;
@@ -679,7 +679,10 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
 
   // The snapshot of each session that is being taken, one at a time per session: a delete and the host's stop wait for it.
   const snapshotting = new Map<string, Promise<void>>();
-  const dbId = db.select({ id: databaseIdentity.id }).from(databaseIdentity).get()!.id; // written by the migration that made the table
+  // written by the migration that made the table, so a missing row is a database that was not migrated
+  const identity = db.select({ id: databaseIdentity.id }).from(databaseIdentity).get();
+  if (identity === undefined) throw new Error('the sessions database has no identity row: its migrations did not run');
+  const dbId = identity.id;
   // The `turn_end` events whose `forkable` mark waits for a snapshot: `events` holds them back, since a client reads each event once.
   const unmarked = new Set<number>();
   /** The `turn_end` events among `ids` a fork can be cut at (docs/specs/session-fork.md); none of a child session's. */

@@ -1,7 +1,6 @@
 import { enginePlacesOf } from '../../../config/places.ts';
-import { protocolVersion } from '../../../protocol/messages.ts';
 import { CliError } from '../cli-error.ts';
-import { connectControl, ControlUnreachable, type CarrierClient } from '../control-client.ts';
+import { connectControl, ControlUnreachable, protocolMismatch, type CarrierClient } from '../control-client.ts';
 
 export type ControlName = 'stop' | 'pause' | 'resume' | 'check' | 'reload';
 
@@ -15,7 +14,7 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 export async function socketGone(path: string): Promise<boolean> {
   for (const deadline = Date.now() + STOP_WAIT_MS; Date.now() < deadline; await sleep(100)) {
     try {
-      (await connectControl(path, { timeoutMs: 500 })).close();
+      (await connectControl(path, { timeoutMs: 500, anyProtocol: true })).close();
     } catch {
       return true;
     }
@@ -43,12 +42,13 @@ export async function controlCommand(name: ControlName, folder: string): Promise
   const path = enginePlacesOf(folder).socket;
   let client: CarrierClient;
   try {
-    client = await connectControl(path);
+    // stopping reaches a Carrier left running from before an upgrade, whatever protocol it speaks
+    client = await connectControl(path, { anyProtocol: name === 'stop' });
     await ask(client, name);
   } catch (error) {
     if (error instanceof CliError) throw error;
     if (error instanceof ControlUnreachable) {
-      if (error.reason === 'incompatible') throw new CliError(2, `The running Carrier speaks a protocol this command does not (it expects ${protocolVersion}). Update one of them.`);
+      if (error.reason === 'incompatible') throw new CliError(2, protocolMismatch(error, 'Carrier', '`carrier stop`'));
       if (error.reason === 'no-answer') throw new CliError(1, `Carrier does not answer on ${path}`);
       if (name === 'stop') {
         process.stdout.write('Carrier is not running\n');

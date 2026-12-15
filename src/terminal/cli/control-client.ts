@@ -45,11 +45,16 @@ const nobodyListening = new Set(['ENOENT', 'ECONNREFUSED', 'ENOTSOCK', 'ENAMETOO
 const refusalOf = (message: { error?: unknown; code?: unknown; params?: unknown }) =>
   new ControlRefused(String(message.error), typeof message.code === 'string' ? message.code : undefined, typeof message.params === 'object' && message.params !== null ? (message.params as TextParams) : {});
 
+/** What a command says when the hello it read is of another protocol: which one, and how the running process is stopped, which no protocol blocks. */
+export const protocolMismatch = (error: ControlUnreachable, running: string, stop: string) =>
+  `The ${running} that is running speaks ${error.protocol === undefined ? 'something else' : `protocol ${String(error.protocol)}`} and this carrier speaks protocol ${protocolVersion}, so it is another version than this carrier. Stop it with ${stop}, start it again, and upgrade carrier if it is the older one.`;
+
 /**
  * Connects to a running Carrier's control socket and reads its hello. `timeoutMs` bounds the hello and each request.
+ * `anyProtocol` accepts a hello of any protocol, for what must reach an older process still running after an upgrade: stopping it.
  * Rejects with a `ControlUnreachable`; the path is never tried when it does not fit the socket limit.
  */
-export function connectControl<H extends Hello = EngineHello>(path: string, { timeoutMs = 5000 }: { timeoutMs?: number } = {}): Promise<CarrierClient<H>> {
+export function connectControl<H extends Hello = EngineHello>(path: string, { timeoutMs = 5000, anyProtocol = false }: { timeoutMs?: number; anyProtocol?: boolean } = {}): Promise<CarrierClient<H>> {
   if (socketPathFits(path).fits === false) return Promise.reject(new ControlUnreachable('not-running'));
   return new Promise((resolve, reject) => {
     const socket = connect(path);
@@ -81,7 +86,7 @@ export function connectControl<H extends Hello = EngineHello>(path: string, { ti
         return hello === undefined ? fail('incompatible') : undefined;
       }
       if (hello === undefined) {
-        if (message?.event !== 'hello' || message.protocol !== protocolVersion) return fail('incompatible', message?.event === 'hello' ? message.protocol : undefined);
+        if (message?.event !== 'hello' || (anyProtocol === false && message.protocol !== protocolVersion)) return fail('incompatible', message?.event === 'hello' ? message.protocol : undefined);
         clearTimeout(helloTimer);
         hello = message as H;
         return resolve({ hello, request, close: () => socket.destroy() });

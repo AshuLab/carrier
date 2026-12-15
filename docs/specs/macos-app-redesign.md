@@ -107,7 +107,7 @@ export const request = z.union([
   z.strictObject({ id, cmd: z.literal('files'), repo, issue: z.number().int().positive(), executionId: z.uuid().optional() }),
   z.strictObject({ id, cmd: z.literal('availableRepos'), page: z.int().min(1).max(100).optional() }),
 ]);
-type Hello = { event: 'hello'; protocol: 1; pid: number; startedAt: number; version: string; capabilities: ('sessions' | 'events' | 'epic' | 'files' | 'availableRepos' | 'availableReposPaged')[] };
+type Hello = { event: 'hello'; protocol: 2; pid: number; startedAt: number; version: string; capabilities: ('sessions' | 'events' | 'epic' | 'files' | 'availableRepos' | 'availableReposPaged')[] };
 ```
 
 The repository check rejects an empty string, three segments and a `.` or `..` part. An unknown epic gets an error reply.

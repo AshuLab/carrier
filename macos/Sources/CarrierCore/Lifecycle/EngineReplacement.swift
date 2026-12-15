@@ -24,8 +24,9 @@ private func readEngine(_ path: String) throws -> EngineState {
 }
 
 /// The engine's version, intake and executions in flight, from a connection that has not said hello yet.
+/// Its protocol is not checked: an engine older than the installed `carrier` is the one this reads in order to replace it.
 func readEngine(from client: ControlClient) throws -> EngineState {
-    let version = try client.supportedHello().version ?? ""
+    let version = try client.hello().version ?? ""
     let snapshot = try client.snapshot()
     return EngineState(version: version, paused: snapshot.paused, inFlight: snapshot.sessions?.count ?? snapshot.runningEpics)
 }

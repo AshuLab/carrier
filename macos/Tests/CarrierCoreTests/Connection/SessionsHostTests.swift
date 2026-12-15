@@ -152,7 +152,7 @@ private func hello(protocol version: Int = 2) -> String {
 
 @Test func aHostOfAnotherProtocolIsNotAskedAndSaysWhichSideToUpdate() async {
     let cases = [
-        (1, "carrier is older than this app. Run brew upgrade carrier in Terminal, then restart Carrier."),
+        (1, "The carrier that is running is older than this app. Run brew upgrade carrier in Terminal, then carrier stop, and restart Carrier."),
         (3, "This app is older than carrier. It updates itself; if it has not, run brew upgrade --cask carrier in Terminal, then open the app again."),
     ]
     for (version, sentence) in cases {

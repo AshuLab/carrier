@@ -5,19 +5,19 @@ import type { EventEmitter } from 'node:events';
 import type { Readable } from 'node:stream';
 import { sessionsPlacesOf } from '../../../config/places.ts';
 import { CliError } from '../cli-error.ts';
-import { protocolVersion, type Hello } from '../../../protocol/messages.ts';
-import { connectControl, ControlUnreachable, type CarrierClient } from '../control-client.ts';
+import { type Hello } from '../../../protocol/messages.ts';
+import { connectControl, ControlUnreachable, protocolMismatch, type CarrierClient } from '../control-client.ts';
 import { startDetached } from '../detached.ts';
 import { socketGone } from './control.ts';
 
 /** A client on the sessions service's socket; null when no host answers. `timeoutMs` bounds the hello and each request (5 s when left out). */
-async function connectHost(path: string, timeoutMs?: number): Promise<CarrierClient<Hello> | null> {
+async function connectHost(path: string, timeoutMs?: number, anyProtocol = false): Promise<CarrierClient<Hello> | null> {
   try {
-    return await connectControl<Hello>(path, { timeoutMs });
+    return await connectControl<Hello>(path, { timeoutMs, ...(anyProtocol && { anyProtocol }) });
   } catch (error) {
     if (error instanceof ControlUnreachable === false) throw error;
     if (error.reason === 'not-running') return null;
-    if (error.reason === 'incompatible') throw new CliError(2, `The running sessions service speaks a protocol this command does not (it expects ${protocolVersion}). Update one of them.`);
+    if (error.reason === 'incompatible') throw new CliError(2, protocolMismatch(error, 'sessions service', '`carrier chat --stop`'));
     throw new CliError(1, `The sessions service does not answer on ${path}`);
   }
 }
@@ -262,7 +262,8 @@ export async function chatCommand(
 ): Promise<number> {
   const socketPath = sessionsPlacesOf().socket;
   if (flags.stop) {
-    const client = await connectHost(socketPath);
+    // a service left running from before an upgrade is stopped whatever protocol it speaks
+    const client = await connectHost(socketPath, undefined, true);
     if (client === null) {
       process.stdout.write('No sessions service is running\n');
       return 0;

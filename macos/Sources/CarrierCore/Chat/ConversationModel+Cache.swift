@@ -32,13 +32,24 @@ extension ConversationModel {
     func readPage() async throws -> ChatEvents {
         let host = try owner()
         let reply = events.isEmpty ? try await host.eventsBefore(sessionId, before: nil, limit: Self.tail) : try await host.events(sessionId, after: cursor, limit: Self.page)
-        guard let held = cache, reply.dbId.isEmpty == false, reply.dbId != held.dbId else { return reply }
-        await drop(held)
+        guard let held = cache, reply.dbId.isEmpty == false else { return reply }
+        // a cursor below the one held means the database was restored (the same id, older ids reused): what the file holds is not this session's any more
+        if reply.dbId != held.dbId {
+            await drop(held)
+        } else if reply.cursor < cursor {
+            await drop(held, wholeDatabase: false)
+        } else {
+            return reply
+        }
         return try await readPage()
     }
 
-    private func drop(_ held: (store: SessionCache, dbId: String)) async {
-        do { try await held.store.removeDatabase(held.dbId) } catch { log("session \(sessionId): the cache of another database was not removed: \(error)") }
+    private func drop(_ held: (store: SessionCache, dbId: String), wholeDatabase: Bool = true) async {
+        do {
+            if wholeDatabase { try await held.store.removeDatabase(held.dbId) } else { try await held.store.remove(sessionId) }
+        } catch {
+            log("session \(sessionId): the cache was not removed: \(error)")
+        }
         (cache, events, cursor, rows, loaded, hasOlder, atStart) = (nil, [], 0, [], false, false, false)
         resetSealed()
     }
@@ -70,6 +81,7 @@ extension ConversationModel {
         defer { loadingOlder = false }
         var gathered: [ChatEvent] = []
         var exhausted = false
+        let started = cache?.dbId
         do {
             while let first = gathered.first?.id ?? events.first?.id {
                 var older: [ChatEvent]
@@ -84,6 +96,8 @@ extension ConversationModel {
                 }
                 if older.isEmpty && atStart == false {
                     let reply = try await owner().eventsBefore(sessionId, before: first, limit: Self.tail)
+                    // a round that dropped the cache while the host answered emptied the events: this page is of the database that went
+                    if let started, cache?.dbId != started { return }
                     if let held = cache, reply.dbId.isEmpty == false, reply.dbId != held.dbId {
                         await drop(held)
                         await poll()

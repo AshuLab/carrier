@@ -144,6 +144,13 @@ test('a hello whose protocol is not 2 is incompatible', async () => {
   expect(await connectControl(path()).catch((error) => error.protocol)).toBe(3);
 });
 
+test('anyProtocol takes a hello of another protocol but still not what is no hello', async () => {
+  await fakeServer((socket) => socket.write(hello(1)));
+  const client = await connectControl(path(), { anyProtocol: true });
+  closers.push(client.close);
+  expect(client.hello.protocol).toBe(1);
+});
+
 test('something that is not a hello is incompatible', async () => {
   await fakeServer((socket) => socket.write('not json\n'));
   expect(await reason(connectControl(path()))).toBe('incompatible');

@@ -73,7 +73,7 @@ export const request = z.union([
   z.strictObject({ id, cmd: z.enum(['snapshot', 'pause', 'resume', 'checkNow', 'stop']) }),
   z.strictObject({ id, cmd: z.literal('tail'), executionId: z.uuid(), lines: z.number().int().min(1).max(500) }),
 ]);
-type Hello = { event: 'hello'; protocol: 1; pid: number; startedAt: number };
+type Hello = { event: 'hello'; protocol: 2; pid: number; startedAt: number };
 type Reply = { id: number; ok: true; data?: unknown } | { id: number | null; ok: false; error: string };
 ```
 

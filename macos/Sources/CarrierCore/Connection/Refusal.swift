@@ -99,7 +99,7 @@ extension Refusal {
     static let projectNameTooLong = Refusal(code: "app.projectName.tooLong", text: "A name has at most 100 characters")
     static let projectNameBadStart = Refusal(code: "app.projectName.badStart", text: "A name starts with a letter, a digit or _")
     static let projectNameBadCharacters = Refusal(code: "app.projectName.badCharacters", text: "Use only letters, digits, _, . and -")
-    static let carrierOlder = Refusal(code: "app.protocol.carrierOlder", text: "carrier is older than this app. Run brew upgrade carrier in Terminal, then restart Carrier.")
+    static let carrierOlder = Refusal(code: "app.protocol.carrierOlder", text: "The carrier that is running is older than this app. Run brew upgrade carrier in Terminal, then carrier stop, and restart Carrier.")
     static let appOlder = Refusal(
         code: "app.protocol.appOlder", text: "This app is older than carrier. It updates itself; if it has not, run brew upgrade --cask carrier in Terminal, then open the app again.")
 }

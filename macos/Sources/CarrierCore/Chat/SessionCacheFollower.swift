@@ -66,9 +66,10 @@ public actor SessionCacheFollower {
 
     /// Adds to the session's file what the host has after its last event; a session the app holds nothing of keeps its tail.
     private func read(_ key: SessionKey) async {
+        var held: String?
         do {
             guard let host = await hosts(key.host) else { return }
-            var held = SessionCache.database(of: key.id, in: root)
+            held = SessionCache.database(of: key.id, in: root)
             var after = try await held.map { try SessionCache.shared(root: root, dbId: $0) }?.lastId(of: key.id)
             while true {
                 let reply: ChatEvents
@@ -84,6 +85,7 @@ public actor SessionCacheFollower {
                     (held, after) = (nil, nil)
                     continue
                 }
+                held = reply.dbId
                 try await SessionCache.shared(root: root, dbId: reply.dbId).append(reply.events, to: key.id)
                 guard after != nil, reply.events.count >= Self.page, let last = reply.events.last else { return }
                 after = last.id
@@ -92,6 +94,8 @@ public actor SessionCacheFollower {
             // a read cut short because the session is let go says nothing
             guard Task.isCancelled == false else { return }
             log("session \(key.id): its events were not kept in the cache: \(error)")
+            // a line that does not decode never heals by itself: the file goes, and the next notice reads the tail again
+            if error is DecodingError, let held, let store = try? SessionCache.shared(root: root, dbId: held) { try? await store.remove(key.id) }
         }
     }
 }

@@ -5,7 +5,7 @@
 //
 // Never run it against ~/.carrier: it refuses any folder that is not under /tmp/carrier.
 import { spawn } from 'node:child_process';
-import { existsSync, mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync, realpathSync } from 'node:fs';
 import { loadavg } from 'node:os';
 import { join } from 'node:path';
 import { sessionsPlacesOf } from '../src/config/places.ts';
@@ -13,8 +13,11 @@ import { openSessionsDatabase } from '../src/sessions/db.ts';
 import { chatEvents, chatTurns, sessions } from '../src/sessions/schema.ts';
 import { connectControl, type CarrierClient } from '../src/terminal/cli/control-client.ts';
 
-const home = process.env.CARRIER_HOME ?? '';
-if (home.startsWith('/tmp/carrier.') === false) throw new Error('CARRIER_HOME must be a scratch folder under /tmp/carrier.*');
+// the real path of both, so a `..` or a link out of /tmp does not pass (on macOS /tmp is itself a link to /private/tmp)
+const scratch = join(realpathSync('/tmp'), 'carrier.');
+const home = existsSync(process.env.CARRIER_HOME ?? '') ? realpathSync(process.env.CARRIER_HOME!) : '';
+if (home.startsWith(scratch) === false) throw new Error('CARRIER_HOME must be an existing scratch folder under /tmp/carrier.*');
+process.env.CARRIER_HOME = home;
 const sessionCount = Number(process.argv[2] ?? 200);
 const bigEvents = Number(process.argv[3] ?? 5005);
 const smallEvents = 21; // three turns of seven events, as a short session

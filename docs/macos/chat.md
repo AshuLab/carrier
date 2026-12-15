@@ -212,7 +212,7 @@ A session that stops (its state leaves working and waiting) is read once more an
 At most 49 sessions of a host are followed, so the 50th subscription of a connection is left to the conversation that is open; a list that reorders the working sessions does not make the followed ones let go.
 A folder is named after a database, so the keeper learns whose it is from the lists: a folder holding a file of a session a host listed is marked with a `host` file inside it, and only the lists of that host judge it.
 The folder is readable by its owner alone (`0700`, files `0600`) and excluded from backups after every save and every replacement.
-`SessionCache.format` changes with any change of the keys of `ChatEvent`: `SessionCacheTests` lists the keys of each format and fails when they change under the same number, and `removeOtherFormats` drops the folders of the others instead of converting them.
+`SessionCache.format` changes with any change of the keys of `ChatEvent`: `SessionCacheTests` lists the keys of each format and fails when they change under the same number, and the keeper's `sweep` drops the folders of the others at app start instead of converting them (and the `.tmp` files a cut-short `prepend` left).
 Every read and write goes through the one actor, off the main thread, and the events of one call are written together.
 Session and database ids come from the host, so they are checked against `[A-Za-z0-9_-]` before they reach a path.
 
@@ -220,7 +220,8 @@ Opening a session (`ConversationModel+Cache.swift`):
 A session the app has a file of draws the rows of its newest 60 events at once, with no loading row, and its first request asks only for the events after the last one in the file (`events` by cursor); the database the file belongs to is found from its folder (`SessionCache.database(of:in:)`), since the host has not said yet.
 A session the app holds nothing of asks the host once for its tail (`eventsBefore` from the end, 100 events), draws it and keeps it.
 Every event a read brings is added to the file; a file that does not read, or that cannot take what follows it, is dropped and filled again from the next read.
-A reply that names another database than the file's drops everything the app kept of that database, and the session opens as one never seen.
+A reply that names another database than the file's drops everything the app kept of that database, and the session opens as one never seen; a reply whose cursor is below the one held (the database was restored under the same id) drops that session's file, and it opens the same way.
+The follower drops a file with a line that does not decode, and the next notice reads the tail again.
 The feed of the events held starts where it can be cut: at a message of the person after a turn that ended, with no subagent running (`FeedPiece.cut`, the rule the sealed stretches use; a message another session delivered in the middle of a turn is not a place, since a feed made from the middle of a turn draws orphans, [where the feed can be cut](../research/where-the-feed-can-be-cut.md)).
 When the person scrolls to the top of the feed (or the feed is shorter than the pane, and the feed is in place) the view calls `loadOlder()`: it reads 100 events before the first one held from the file, then from the host (`before`, kept in the file in front), until the events held can be cut or the host says there are none, and keeps the view on the row it was on.
 A view that is at the end never calls it: `readsOlder` is false unless the person is at the top, so opening a session leaves it at its end.

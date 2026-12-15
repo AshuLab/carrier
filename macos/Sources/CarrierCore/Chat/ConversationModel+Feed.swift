@@ -41,9 +41,11 @@ extension ConversationModel {
     }
 
     func feedJob() -> FeedJob {
-        FeedJob(
+        var held = FeedPiece()
+        (held.rows, held.forkPoints, held.ended, held.taskIds, held.times, held.mentions) = (rows, forkPoints, ended, subagentTasks, times, mentions)
+        return FeedJob(
             events: events, sealed: sealed, sealedCount: sealedCount, streaming: streaming, pending: pending, working: working,
-            outgoing: outgoing, firstMessage: firstMessage, openCall: openCall, shown: rows
+            outgoing: outgoing, firstMessage: firstMessage, openCall: openCall, held: held
         )
     }
 
@@ -58,14 +60,29 @@ extension ConversationModel {
         sealed = made.sealed
         sealedCount = made.sealedCount
         if made.quotaError { onQuotaError?() }
-        rows = made.rows
-        if made.openCall == openCall { openSubagent = made.openSubagent }
-        forkPoints = made.piece.forkPoints
-        ended = made.piece.ended
-        subagentTasks = made.piece.taskIds
+        // only what differs is assigned (the pass compared it off the main thread): a streamed update changes the text of `streamed` and nothing here
+        if made.changes.contains(.rows) { rows = made.rows }
+        if made.openCall == openCall { assign(\.openSubagent, made.openSubagent) }
+        if made.changes.contains(.forkPoints) { forkPoints = made.piece.forkPoints }
+        if made.changes.contains(.ended) { ended = made.piece.ended }
+        if made.changes.contains(.taskIds) { subagentTasks = made.piece.taskIds }
         launched = made.piece.launched
-        times = made.piece.times
-        mentions = made.piece.mentions
+        if made.changes.contains(.times) { times = made.piece.times }
+        if made.changes.contains(.mentions) { mentions = made.piece.mentions }
+        if streamed.text != made.streamed { streamed.text = made.streamed }
         rebuildSubagents()
+    }
+
+    /// What the row keeps for itself (`FeedRowState`): it is here and not in the row's view, so it is there when the row comes back.
+    public func state(ofRow id: String) -> FeedRowState {
+        if let held = rowStates[id] { return held }
+        let made = FeedRowState()
+        rowStates[id] = made
+        return made
+    }
+
+    /// Writes an observed property only when the value differs: one written with what it holds wakes every view that reads it all the same.
+    func assign<Value: Equatable>(_ path: ReferenceWritableKeyPath<ConversationModel, Value>, _ value: Value) {
+        if self[keyPath: path] != value { self[keyPath: path] = value }
     }
 }

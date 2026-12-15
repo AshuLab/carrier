@@ -198,7 +198,7 @@ extension ConversationModel {
 
     /// The subagents of the open view: the main agent's in the conversation, those the open subagent launched in its view, less what Clear hid.
     func rebuildSubagents() {
-        subagents = scopeKnown ? subagentsList(launched: launched, scope: scopeTask).hiding(cleared) : .empty
+        assign(\.subagents, scopeKnown ? subagentsList(launched: launched, scope: scopeTask).hiding(cleared) : .empty)
     }
 
     /// Clear in the Subagents list: hides the subagents that ended from this view; they come back when the conversation is opened again.

@@ -7,7 +7,7 @@ public enum FeedRow: Equatable, Identifiable {
     case user(id: String, text: String)
     /// The agent listed, read, created, wrote to or stopped a session, or delegated a task.
     case reach(id: String, SessionReach)
-    /// What the agent wrote, as markdown; `inProgress` is the text still being written, which is not stored yet.
+    /// What the agent wrote, as markdown; `inProgress` is the message still being written, which is not stored yet: its row holds no text, the text is `ConversationModel.streamed`.
     case agent(id: String, text: String, inProgress: Bool)
     /// The line that closes a turn: the model, how long it took and the usage the provider reported.
     case turnEnd(id: String, TurnSummary)
@@ -43,6 +43,23 @@ public enum FeedRow: Equatable, Identifiable {
             .line(let id, _), .forked(let id, _, _, _), .notice(let id, _, _), .switched(let id, _), .switching(let id, _), .error(let id, _), .stopped(let id), .cleared(let id, _), .compacted(let id, _), .reach(let id, _): id
         }
     }
+}
+
+/// The text of the message being written, in a state of its own: a streamed update changes this and not the rows, so the row that draws it is evaluated again and the conversation is not.
+@MainActor @Observable public final class StreamedMessage {
+    public internal(set) var text = ""
+
+    public init() {}
+}
+
+/// What a row of the feed keeps for itself while the person looks at it. It lives in the conversation's model and not in the row's view, which the lazy stack may drop and make again.
+@MainActor @Observable public final class FeedRowState {
+    public var hovering = false
+    public var copied = false
+    public var overCopy = false
+    public var overFork = false
+
+    public init() {}
 }
 
 /// The notices of the host about one session that the app knows by their code; any other, and one stored before the codes, stays a plain line.

@@ -30,3 +30,18 @@ struct TimelineOverlay: View {
         }
     }
 }
+
+/// Takes the feed to its end each time the model counts a scroll (new output while it follows and the person is at the end). The count is read here and not in the
+/// conversation's body: it goes up at every update of the message being written, and that must not evaluate the conversation.
+struct ScrollsToEnd: ViewModifier {
+    let model: ConversationModel
+    let scroll: ScrollState
+    let positioned: Bool
+
+    func body(content: Content) -> some View {
+        content.onChange(of: model.scrolls) {
+            // the first load is not eased: it is the end already, seen from the first moment
+            if positioned { withAnimation(.smooth(duration: 0.25)) { scroll.position.scrollTo(edge: .bottom) } } else { scroll.position.scrollTo(edge: .bottom) }
+        }
+    }
+}

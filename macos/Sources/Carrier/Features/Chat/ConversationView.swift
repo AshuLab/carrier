@@ -8,7 +8,9 @@ import SwiftUI
 struct ConversationView: View {
     /// The smoke check reports how the feed is laid out from these.
     static let layout = "lazy stack, the newest events first and older ones when scrolled up, pages of \(ConversationModel.page) events, polled every \(Int(conversationTurnWait * 1000)) ms during a turn, every 2 s idle in front, every 5 s idle behind another app, and about every 30 s while hidden"
-    @State private var model: ConversationModel
+    /// The conversation's model, made the first time the body asks for it (`MadeOnce`).
+    @State private var made: MadeOnce<ConversationModel>
+    private var model: ConversationModel { made.value }
     @Environment(SessionActions.self) private var actions
     /// The session's files: the names it holds are asked again when a turn ends.
     @Environment(\.fileExplorer) private var explorer
@@ -70,13 +72,18 @@ struct ConversationView: View {
         _processes = processes
         self.cancelled = cancelled
         self.forked = forked
-        // a model made at every pass over the parent's body is wasted work: the events count them
+        // a `State` takes its first value at every pass over the parent's body and keeps the first: what is made here is made again and thrown away, so only the holder is
+        _made = State(initialValue: MadeOnce { Self.makeModel(key: key) })
+    }
+
+    private static func makeModel(key: SessionKey) -> ConversationModel {
+        // the events count the models made: one while the conversation stays open
         Signposts.render.emitEvent("ConversationModel init")
         let model = ConversationModel(hosts: { HostConnections.shared.client(for: $0) }, key: key, memory: .userDefaults, offers: .shared, cacheRoot: SessionCache.appRoot)
         // the quota that ran out is the session's host's: that host's usage is asked again, This Mac's included
         let usage = HostConnections.shared.connection(for: key.host)?.usage
         model.onQuotaError = { if let usage { Task { await usage.load(refresh: true) } } }
-        _model = State(initialValue: model)
+        return model
     }
 
     var body: some View {
@@ -214,11 +221,8 @@ struct ConversationView: View {
         .onChange(of: followsOutput, initial: true) { _, follows in model.followsOutput = follows }
         // markers are rebuilt when the feed gains or loses a row, not at each token of the answer in progress nor at each scroll
         .onChange(of: shown.rows.count, initial: true) { markers = turnMarkers(in: shown.rows) }
-        // eased like the rows that come in, so the two do not move against each other
-        .onChange(of: model.scrolls) {
-            // the first load is not eased: it is the end already, seen from the first moment (see `loaded` below)
-            if positioned { withAnimation(.smooth(duration: 0.25)) { scroll.position.scrollTo(edge: .bottom) } } else { scroll.position.scrollTo(edge: .bottom) }
-        }
+        // eased like the rows that come in, so the two do not move against each other; it reads `scrolls` in a modifier of its own, as the model counts one for each update of the message being written
+        .modifier(ScrollsToEnd(model: model, scroll: scroll, positioned: positioned))
         .onChange(of: request) { if let request { perform(request.action) } }
         .onChange(of: model.loaded) { _, loaded in
             guard loaded else { return }
@@ -306,7 +310,8 @@ struct ConversationView: View {
         case .toggleToolFolds:
             flipped = togglingToolGroups(in: visibleFeed(model.rows, mode: toolOutput, showsReasoning: showsReasoning), flipped: flipped)
         case .copyLastAnswer:
-            guard let answer = lastAnswer(in: model.rows) else { return }
+            // the message being written is the last answer, and its row holds no text
+            guard let answer = model.streamed.text.isEmpty ? lastAnswer(in: model.rows) : model.streamed.text else { return }
             NSPasteboard.general.clearContents()
             NSPasteboard.general.setString(answer, forType: .string)
         }
@@ -327,6 +332,24 @@ struct ConversationView: View {
     /// The message box, the same as the draft's (chat-ui-conv.html, section 3): the queued message above it, then the box with the
     /// session's provider and the options the provider lists in one button, and what the host refused under it.
     private var box: some View { ConversationBox(model: model, boxFocused: $boxFocused, dictations: dictations) }
+}
+
+/// Makes its value the first time it is asked for and keeps it: held in a `State`, it is made once while the view lives, and not at each pass of the parent.
+@MainActor final class MadeOnce<Value> {
+    private let make: () -> Value
+    private var made: Value?
+
+    init(_ make: @escaping () -> Value) { self.make = make }
+
+    /// Whether it has been made.
+    var isMade: Bool { made != nil }
+
+    var value: Value {
+        if let made { return made }
+        let value = make()
+        made = value
+        return value
+    }
 }
 
 /// The "session open" interval, from the view's task to the end drawn (`ConversationView.opening`).

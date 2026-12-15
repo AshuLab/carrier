@@ -589,6 +589,9 @@ private func call(_ id: Int, _ tool: String, _ arg: String = "", output: [String
 private final class ScriptedHost: SessionsHost, @unchecked Sendable {
     var events: [ChatEvent] = []
     var streaming = ""
+    /// What the summary of `events` lists: the provider's options and what it lets the person invoke.
+    var options: [ChatOption] = []
+    var commands: [ChatCommand] = []
     var failing: Error?
     var asked: [(after: Int, limit: Int)] = []
     /// The reads for the tail (`before` nil) or for events before an id, and the database the host says it is.
@@ -689,14 +692,14 @@ private final class ScriptedHost: SessionsHost, @unchecked Sendable {
         }
         if stale {
             if asked.count > 20 { throw ControlError.closed }
-            return ChatEvents(events: Array(events.prefix(limit)), cursor: 0, streaming: streaming, state: state, turn: turn, preparation: preparation, facts: facts, progress: progress, dbId: dbId)
+            return ChatEvents(events: Array(events.prefix(limit)), cursor: 0, streaming: streaming, state: state, turn: turn, options: options, commands: commands, preparation: preparation, facts: facts, progress: progress, dbId: dbId)
         }
         if rewind {
             rewind = false
-            return ChatEvents(events: Array(events.prefix(limit)), cursor: 0, streaming: streaming, state: state, turn: turn, preparation: preparation, facts: facts, progress: progress, dbId: dbId)
+            return ChatEvents(events: Array(events.prefix(limit)), cursor: 0, streaming: streaming, state: state, turn: turn, options: options, commands: commands, preparation: preparation, facts: facts, progress: progress, dbId: dbId)
         }
         let page = Array(events.filter { $0.id > after }.prefix(limit))
-        return ChatEvents(events: page, cursor: page.last?.id ?? after, streaming: streaming, state: state, turn: turn, preparation: preparation, facts: facts, progress: progress, dbId: dbId)
+        return ChatEvents(events: page, cursor: page.last?.id ?? after, streaming: streaming, state: state, turn: turn, options: options, commands: commands, preparation: preparation, facts: facts, progress: progress, dbId: dbId)
     }
 
     func eventsBefore(_ id: String, before: Int?, limit: Int) async throws -> ChatEvents {
@@ -708,7 +711,7 @@ private final class ScriptedHost: SessionsHost, @unchecked Sendable {
         }
         let older = events.filter { $0.id < (before ?? .max) }
         let page = Array(older.suffix(limit))
-        return ChatEvents(events: page, cursor: page.last?.id ?? 0, streaming: streaming, state: state, turn: turn, preparation: preparation, facts: facts, progress: progress, more: older.count > page.count, dbId: dbId)
+        return ChatEvents(events: page, cursor: page.last?.id ?? 0, streaming: streaming, state: state, turn: turn, options: options, commands: commands, preparation: preparation, facts: facts, progress: progress, more: older.count > page.count, dbId: dbId)
     }
 }
 
@@ -798,14 +801,15 @@ private func say(_ id: Int) -> ChatEvent { ChatEvent(id: id, at: id, kind: "assi
     host.streaming = "Hel"
     let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in })
     await model.poll()
-    #expect(texts(model.rows) == ["user: hi", "agent…: Hel"])
+    // the row of the message being written holds no text: it is `streamed`
+    #expect(texts(model.rows) == ["user: hi", "agent…: "] && model.streamed.text == "Hel")
     host.streaming = "Hello there"
     await model.poll()
-    #expect(texts(model.rows) == ["user: hi", "agent…: Hello there"])
+    #expect(texts(model.rows) == ["user: hi", "agent…: "] && model.streamed.text == "Hello there")
     host.events.append(ChatEvent(id: 2, at: 2, kind: "assistant", text: "Hello there"))
     host.streaming = ""
     await model.poll()
-    #expect(texts(model.rows) == ["user: hi", "agent: Hello there"])
+    #expect(texts(model.rows) == ["user: hi", "agent: Hello there"] && model.streamed.text.isEmpty)
 }
 
 @MainActor @Test func aFailedPollIsSaidOnceAndTheNextOneThatWorksClearsIt() async {
@@ -2475,11 +2479,76 @@ func theMainThreadsCostOfAChangeDoesNotGrowWithTheHistory() async {
     #expect(model.feedWork - before == 7)
 }
 
+// MARK: the body of the conversation (docs/specs/sessions-that-open-fast.md, "The feed")
+
+/// What the conversation view's body reads of the model for the feed: when one of these changes the view is evaluated again. A property the body starts to read is added here.
+@MainActor private func readFeedAsTheConversationViewDoes(_ model: ConversationModel) {
+    _ = (model.rows, model.loaded, model.steps, model.preparation, model.busy, model.working, model.times, model.mentions, model.agent, model.shownCommands, model.shownOptions)
+    _ = (model.offeredForks, model.refusedText, model.sentTags, model.failure, model.archived, model.refusal, model.openSubagent, model.subagents, model.processesCard, model.folder, model.live)
+}
+
+/// Whether `change` woke whoever read `read`.
+@MainActor private func wakes(_ model: ConversationModel, reading read: (ConversationModel) -> Void, when change: () async -> Void) async -> Bool {
+    let woken = Flag()
+    withObservationTracking { read(model) } onChange: { woken.raised = true }
+    await change()
+    return woken.raised
+}
+
+@MainActor private func modelWritingATurn() async -> (model: ConversationModel, host: ScriptedHost) {
+    let (model, host) = await modelOfALongSession()
+    host.state = .working
+    host.streaming = "Module 715"
+    await model.poll()
+    return (model, host)
+}
+
+@MainActor @Test func aStreamedUpdateWakesTheRowThatDrawsTheMessageAndNotTheConversation() async {
+    let (model, host) = await modelWritingATurn()
+    #expect(model.streamed.text == "Module 715")
+    #expect(model.rows.last.map { if case .agent("streaming", "", true) = $0 { true } else { false } } == true)
+    let conversation = await wakes(model, reading: readFeedAsTheConversationViewDoes) { host.streaming = "Module 715 has"; await model.poll() }
+    #expect(conversation == false)
+    #expect(model.streamed.text == "Module 715 has")
+    let row = await wakes(model, reading: { _ = $0.streamed.text }) { host.streaming = "Module 715 has ended"; await model.poll() }
+    #expect(row)
+}
+
+@MainActor @Test func aRoundThatBringsNothingNewWakesNoOneAndTheMessageStoredDoes() async {
+    let (model, host) = await modelWritingATurn()
+    #expect(await wakes(model, reading: readFeedAsTheConversationViewDoes) { await model.poll() } == false)
+    // the message is stored: its row takes another id and the feed changes
+    #expect(await wakes(model, reading: readFeedAsTheConversationViewDoes) { host.events.append(say(5006)); host.streaming = ""; await model.poll() })
+    #expect(model.rows.last?.id == "e5006" && model.streamed.text.isEmpty)
+}
+
+@MainActor @Test func writingTheOptionsAndTheCommandsWithTheValuesHeldDoesNotWakeTheView() async {
+    let (model, host) = await modelOfALongSession()
+    host.options = [ChatOption(id: "model", label: "Model", values: [ChatOption.Value(id: "sonnet", label: "Sonnet")], current: "sonnet")]
+    host.commands = [ChatCommand(id: "s:review", name: "review", description: "")]
+    await model.poll()
+    #expect(model.options == host.options && model.commands == host.commands)
+    let equal = await wakes(model, reading: { _ = ($0.options, $0.commands, $0.shownOptions, $0.shownCommands) }) { await model.poll() }
+    #expect(equal == false)
+    let other = await wakes(model, reading: { _ = $0.shownCommands }) { host.commands = []; host.commands.append(ChatCommand(id: "s:other", name: "other", description: "")); await model.poll() }
+    #expect(other)
+}
+
+@MainActor @Test func whatARowKeepsForItselfIsTheModelsAndIsTheSameWhenTheRowComesBack() async {
+    let (model, _) = await modelOfALongSession()
+    model.state(ofRow: "e5").copied = true
+    #expect(model.state(ofRow: "e5") === model.state(ofRow: "e5") && model.state(ofRow: "e5").copied)
+    #expect(model.state(ofRow: "e6").copied == false)
+}
+
 @MainActor @Test func theRowsOfALongSessionAreTheFeedOfAllItsEventsAfterEveryKindOfChange() async {
     let (model, host) = await modelOfALongSession()
     func same(_ events: [ChatEvent], streaming: String = "") -> Bool {
+        // the message being written is `streamed`, and its row holds no text
+        var expected = chatFeed(events, streaming: streaming, working: model.working)
+        if streaming.isEmpty == false, let last = expected.indices.last { expected[last] = .agent(id: "streaming", text: "", inProgress: true) }
         let parts = [
-            model.rows == chatFeed(events, streaming: streaming, working: model.working), model.forkPoints == forkPoints(in: events), model.ended == endedProcesses(in: events),
+            model.rows == expected && model.streamed.text == streaming, model.forkPoints == forkPoints(in: events), model.ended == endedProcesses(in: events),
             model.mentions == rowMentions(events), model.subagents == subagentsList(in: events, working: model.working),
         ]
         return model.events.count == events.count && parts.allSatisfy { $0 }

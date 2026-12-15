@@ -40,6 +40,10 @@ public func rowMentions(_ events: [ChatEvent]) -> [String: RowMention] {
     /// The id the host knows it by, for what is asked of the host.
     public var sessionId: String { key.id }
     public internal(set) var rows: [FeedRow] = []
+    /// The message being written: its text is here and its row in `rows` holds none, so a streamed update wakes the row that draws it and not whoever reads the rows.
+    public let streamed = StreamedMessage()
+    /// What each row keeps for itself, by the id of the row; made when a row first asks.
+    @ObservationIgnored var rowStates: [String: FeedRowState] = [:]
     /// Whether there is something to draw: the cache's events, else the host's first answer; until then the view is loading, not empty.
     public internal(set) var loaded = false
     /// Whether the host has answered once; `loaded` can come before, from the cache.

@@ -89,7 +89,19 @@ struct FeedJob {
     var firstMessage: String?
     /// The subagent view that is open, if any, and the rows the view draws now (for a quota error that is new).
     var openCall: String?
-    var shown: [FeedRow]
+    /// What the model holds now (`rows`, and the tables beside them), to tell what the pass changed.
+    var held: FeedPiece
+}
+
+/// What of the model's published state a pass changed: only that is assigned, as an observed property written with what it holds still wakes whoever reads it.
+struct FeedChanges: OptionSet {
+    let rawValue: Int
+    static let rows = FeedChanges(rawValue: 1)
+    static let forkPoints = FeedChanges(rawValue: 2)
+    static let ended = FeedChanges(rawValue: 4)
+    static let taskIds = FeedChanges(rawValue: 8)
+    static let times = FeedChanges(rawValue: 16)
+    static let mentions = FeedChanges(rawValue: 32)
 }
 
 /// What the pass made: all the model keeps of the events, and the sealed part for the next change.
@@ -103,6 +115,9 @@ struct FeedMade {
     var openCall: String?
     var openSubagent: SubagentWork?
     var quotaError: Bool
+    /// The message being written, which `rows` leave out (its row holds no text), and what differs from what the model holds.
+    var streamed: String
+    var changes: FeedChanges
 }
 
 /// The feed and everything beside it for the events of `job`: the stretch before the newest cut is made once and kept in `sealed`, the stretch after it is made again.
@@ -122,10 +137,20 @@ func makeFeed(_ job: FeedJob) -> FeedMade {
     piece.append(FeedPiece(tail, contextBefore: sealed.context, streaming: job.streaming, pending: job.pending, working: job.working))
     var rows = showing(job.outgoing, in: piece.rows, events: job.events)
     if let firstMessage = job.firstMessage, job.events.contains(where: { $0.kind == "user" }) == false { rows.insert(.user(id: "first-message", text: firstMessage), at: 0) }
+    // the message being written is not in the rows: its text changes at each update and the rows must not, so a streamed update is not a change of the feed
+    if let index = rows.lastIndex(where: { $0.id == streamingRowId }) { rows[index] = .agent(id: streamingRowId, text: "", inProgress: true) }
+    var changes: FeedChanges = []
+    if rows != job.held.rows { changes.insert(.rows) }
+    if piece.forkPoints != job.held.forkPoints { changes.insert(.forkPoints) }
+    if piece.ended != job.held.ended { changes.insert(.ended) }
+    if piece.taskIds != job.held.taskIds { changes.insert(.taskIds) }
+    if piece.times != job.held.times { changes.insert(.times) }
+    if piece.mentions != job.held.mentions { changes.insert(.mentions) }
     Signposts.feed.endInterval("chat feed", signpost, "\(work) of \(job.events.count) events")
     return FeedMade(
         piece: piece, rows: rows, sealed: sealed, sealedCount: sealedCount, work: work, openCall: job.openCall,
-        openSubagent: job.openCall.flatMap { subagentWork(in: job.events, call: $0, working: job.working) }, quotaError: quotaErrorAppeared(from: job.shown, to: rows)
+        openSubagent: job.openCall.flatMap { subagentWork(in: job.events, call: $0, working: job.working) }, quotaError: quotaErrorAppeared(from: job.held.rows, to: rows),
+        streamed: job.streaming, changes: changes
     )
 }
 

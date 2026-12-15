@@ -47,6 +47,27 @@ extension FixtureServer {
         }
     }
 
+    /// `longChatStreams`: the message of the agent grows a word each 100 ms; at 3,000 characters it is stored as an event and the next one begins.
+    func streamLongChat() {
+        var words = 0
+        while true {
+            Thread.sleep(forTimeInterval: 0.1)
+            let more: Bool = locked {
+                guard stopped == false, let last = longChat?.last?["id"] as? Int else { return false }
+                words += 1
+                longChatStream += "word\(words) "
+                if longChatStream.count > 3_000 {
+                    longChat?.append(["id": last + 1, "at": Int(Date().timeIntervalSince1970 * 1000), "kind": "assistant", "text": longChatStream])
+                    longChatStream = ""
+                }
+                return true
+            }
+            if more == false { return }
+            // as the service does, the sessions that are followed are told of each change
+            for session in locked({ chatSessions.compactMap { $0["id"] as? String } }) { announceEvents(of: session) }
+        }
+    }
+
     func sessionsReply(to line: Data, on fd: Int32) -> Data {
         let request = (try? JSONSerialization.jsonObject(with: line)) as? [String: Any]
         if let cmd = request?["cmd"] as? String { locked { sessionsAsked[cmd, default: 0] += 1 } }
@@ -90,7 +111,7 @@ extension FixtureServer {
             let after = request?["after"] as? Int ?? 0
             let limit = min(max(request?["limit"] as? Int ?? 200, 1), 200)
             lock.lock()
-            let conversation = longChat.map { ($0, "") } ?? chatConversations[session] ?? ([], "")
+            let conversation = longChat.map { ($0, longChatStream) } ?? chatConversations[session] ?? ([], "")
             lock.unlock()
             // as the service: `before` is an id or "end", the page is the newest `limit` events before it, oldest first, and `more` says whether older ones exist
             let eventId = { (event: [String: Any]) in event["id"] as? Int ?? 0 }

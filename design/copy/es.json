@@ -386,6 +386,7 @@
   "text.epic.stop.worktreeNotFound": "no se encontró el worktree de la rama {branch} en el clon de {repo}",
   "text.epic.unknown": "epic desconocido",
   "text.events.rangeConflict": "Pide los eventos después de un id o antes de uno, no ambos",
+  "text.events.unknownKind": "El servicio no guarda eventos del tipo {kind}",
   "text.execution.unknown": "ejecución desconocida",
   "text.fake.refused": "El servicio de sesiones de pruebas rechazó la petición",
   "text.file.unknown": "archivo desconocido",

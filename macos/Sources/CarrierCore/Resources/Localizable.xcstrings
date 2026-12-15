@@ -87541,6 +87541,23 @@
         }
       }
     },
+    "text.events.unknownKind %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The service does not store events of kind %1$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El servicio no guarda eventos del tipo %1$@"
+          }
+        }
+      }
+    },
     "text.execution.unknown": {
       "extractionState": "manual",
       "localizations": {

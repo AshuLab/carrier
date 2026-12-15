@@ -278,6 +278,62 @@ test('events from the end or before an id answer the events before it oldest fir
   expect(sessions.events({ sessionId: id, after: 3, limit: 1 })).toMatchObject({ more: true });
 });
 
+test('events between two times and of some kinds, together with after, before and limit, with more and the cursor right', async () => {
+  const { sessions, conversation, id, clock } = await openOne();
+  clock.time = 1000;
+  sessions.send({ sessionId: id, text: 'go' }); // 1 user at 1000
+  clock.time = 2000;
+  conversation.emit({ kind: 'assistant', text: 'a' }, { kind: 'tool_start', callId: 'c1', tool: 'Bash' }); // 2, 3 at 2000
+  clock.time = 3000;
+  conversation.emit({ kind: 'assistant', text: 'b' }, { kind: 'assistant', text: 'c' }, { kind: 'turn_end', outcome: 'ok' }); // 4, 5, 6 at 3000
+  const ids = (request: object) => sessions.events({ sessionId: id, limit: 50, ...request }).events.map((e) => e.id);
+  expect(ids({ since: 2000, until: 3000 })).toEqual([2, 3]); // until is exclusive
+  expect(ids({ since: 3000 })).toEqual([4, 5, 6]); // since is inclusive
+  expect(ids({ until: 1500 })).toEqual([1]);
+  expect(ids({ kinds: ['assistant'] })).toEqual([2, 4, 5]);
+  expect(ids({ kinds: ['assistant', 'user'], since: 2000 })).toEqual([2, 4, 5]);
+  expect(ids({ kinds: ['assistant'], after: 2, limit: 1 })).toEqual([4]);
+  expect(ids({ kinds: ['assistant'], before: 'end', limit: 2 })).toEqual([4, 5]);
+  expect(ids({ since: 2000, before: 5 })).toEqual([2, 3, 4]);
+  const page = sessions.events({ sessionId: id, kinds: ['assistant'], before: 'end', limit: 2 });
+  expect(page).toMatchObject({ more: true, cursor: 5 }); // the assistant message at 2 is older
+  expect(sessions.events({ sessionId: id, kinds: ['assistant'], since: 3000, before: 'end', limit: 5 }).more).toBe(false); // what is before the interval is not older
+  expect(sessions.events({ sessionId: id, kinds: ['assistant'], until: 1000, limit: 5 })).toMatchObject({ events: [], cursor: 0, more: false });
+  expect(ids({ kinds: ['reasoning'] })).toEqual([]); // reasoning is still only for a request that asks for it
+  expect(() => sessions.events({ sessionId: id, kinds: ['assistant', 'delta'], limit: 5 })).toThrowError(expect.objectContaining({ code: 'events.unknownKind' }));
+  expect(sessions.mcpView.storedEvents(id, { after: -1, since: 2000, until: 3000, kinds: ['user', 'assistant'], limit: 10 }).map((e) => e.position)).toEqual([2]);
+});
+
+test('a page of long messages is cut at 1 MiB with at least one event, and a client that continues from the cursor, or from its first event reading back, loses none', async () => {
+  const { sessions, conversation, id } = await openOne();
+  sessions.send({ sessionId: id, text: 'go' }); // 1
+  const long = 'x'.repeat(64_000);
+  conversation.emit(...Array.from({ length: 40 }, () => ({ kind: 'assistant' as const, text: long }))); // 2..41, about 2.5 MB together
+  const forward: number[] = [];
+  for (let cursor = 0, seen = 1; seen > 0; ) {
+    const reply = sessions.events({ sessionId: id, after: cursor, limit: 200 });
+    const size = reply.events.reduce((sum, event) => sum + JSON.stringify(event).length, 0);
+    expect(size <= 1024 * 1024).toBe(true);
+    forward.push(...reply.events.map((e) => e.id));
+    cursor = reply.cursor;
+    seen = reply.events.length;
+  }
+  expect(forward).toEqual(Array.from({ length: 41 }, (_, i) => i + 1));
+  const back: number[] = [];
+  for (let before: number | 'end' = 'end'; ; ) {
+    const reply = sessions.events({ sessionId: id, before, limit: 200 });
+    expect(reply.events.length).toBeGreaterThan(0);
+    back.unshift(...reply.events.map((e) => e.id));
+    if (reply.more === false) break;
+    before = reply.events[0]!.id;
+  }
+  expect(back).toEqual(forward);
+  expect(sessions.events({ sessionId: id, before: 'end', limit: 200 }).events.at(-1)!.id).toBe(41); // reading back keeps the newest
+  expect(sessions.events({ sessionId: id, limit: 200 }).events[0]!.id).toBe(1); // reading forward keeps the oldest
+  const one = sessions.events({ sessionId: id, after: 1, limit: 200 }).events;
+  expect(one.length).toBeLessThan(40);
+});
+
 test('events with both before and after are refused with a code', async () => {
   const { sessions, id } = await openOne();
   expect(() => sessions.events({ sessionId: id, after: 1, before: 'end', limit: 5 })).toThrowError(expect.objectContaining({ code: 'events.rangeConflict' }));

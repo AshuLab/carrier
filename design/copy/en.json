@@ -386,6 +386,7 @@
   "text.epic.stop.worktreeNotFound": "could not find the worktree for branch {branch} in the clone of {repo}",
   "text.epic.unknown": "unknown epic",
   "text.events.rangeConflict": "Ask for the events after an id or before one, not both",
+  "text.events.unknownKind": "The service does not store events of kind {kind}",
   "text.execution.unknown": "unknown execution",
   "text.fake.refused": "The fake sessions service refused the request",
   "text.file.unknown": "unknown file",

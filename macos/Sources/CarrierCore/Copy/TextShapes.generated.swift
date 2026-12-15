@@ -88,6 +88,7 @@ epic.stop.worktreeListFailed||=repo:s attempts:n error:s
 epic.stop.worktreeNotFound||=branch:s repo:s
 epic.unknown||=
 events.rangeConflict||=
+events.unknownKind||=kind:s
 execution.unknown||=
 fake.refused||=
 file.unknown||=

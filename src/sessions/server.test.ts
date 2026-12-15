@@ -81,7 +81,7 @@ const controls = (): ChatControls => ({
   },
   setOption: async ({ option, value }) => ({ option, value }),
   agentOptions: async ({ agent }) => ({ agent }),
-  events: ({ after = 0, reasoning, lists }) => ({ after, ...(reasoning !== undefined && { reasoning }), ...(lists !== undefined && { lists }) }),
+  events: ({ after = 0, reasoning, lists, since, until, kinds }) => ({ after, ...(reasoning !== undefined && { reasoning }), ...(lists !== undefined && { lists }), ...(since !== undefined && { since }), ...(until !== undefined && { until }), ...(kinds !== undefined && { kinds }) }),
   close: async () => ({}),
   archive: async ({ archived }) => ({ archived }),
   delete: async () => ({}),
@@ -326,6 +326,13 @@ test('events takes the lists revision the client has and passes it on', async ()
   await open();
   const c = await client();
   expect(await c.ask(`{"id":1,"cmd":"events","sessionId":"${uuid}","limit":10,"lists":"abc123"}`)).toEqual({ id: 1, ok: true, data: { after: 0, lists: 'abc123' } });
+});
+
+test('events takes a time interval and kinds and passes them on; an empty list of kinds is a request that is not valid', async () => {
+  await open();
+  const c = await client();
+  expect(await c.ask(`{"id":1,"cmd":"events","sessionId":"${uuid}","limit":10,"since":5,"until":9,"kinds":["user"]}`)).toEqual({ id: 1, ok: true, data: { after: 0, since: 5, until: 9, kinds: ['user'] } });
+  expect(await c.ask(`{"id":2,"cmd":"events","sessionId":"${uuid}","limit":10,"kinds":[]}`)).toMatchObject({ id: 2, ok: false });
 });
 
 test('events takes an optional reasoning and passes it on', async () => {

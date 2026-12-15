@@ -14,6 +14,14 @@ public actor SessionCache {
     /// Changes with any change of what a `ChatEvent` writes (`SessionCacheTests` holds the keys of each format): a folder of another format is dropped, not converted.
     public static let format = 1
 
+    /// The app's folder for the cache, in the caches folder that backups leave out; `CARRIER_SESSION_CACHE` names another one, and `--fixture` has none unless it does,
+    /// as a run on the fixture must not touch what a real run kept.
+    public static var appRoot: URL? {
+        if let named = ProcessInfo.processInfo.environment["CARRIER_SESSION_CACHE"], named.isEmpty == false { return URL(fileURLWithPath: named, isDirectory: true) }
+        guard CommandLine.arguments.contains("--fixture") == false else { return nil }
+        return FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first?.appendingPathComponent("dev.ashulab.carrier", isDirectory: true).appendingPathComponent("sessions", isDirectory: true)
+    }
+
     private let root: URL
     private let folder: URL
     private let files = FileManager.default
@@ -22,6 +30,15 @@ public actor SessionCache {
         try Self.check(dbId)
         self.root = root
         folder = root.appendingPathComponent("v\(Self.format)-\(dbId)", isDirectory: true)
+    }
+
+    /// The database whose folder under `root` holds a file of `session`, so a conversation finds its cache before the host has said which database it talks to; nil when none does.
+    /// Session ids are unique across hosts, so a file in a folder is that session's.
+    public static func database(of session: String, in root: URL) -> String? {
+        guard (try? check(session)) != nil, let names = try? FileManager.default.contentsOfDirectory(atPath: root.path) else { return nil }
+        let prefix = "v\(format)-"
+        return names.lazy.filter { $0.hasPrefix(prefix) && FileManager.default.fileExists(atPath: root.appendingPathComponent($0).appendingPathComponent(session + ".jsonl").path) }
+            .first.map { String($0.dropFirst(prefix.count)) }
     }
 
     /// The first and last id the session's file holds; nil when there is no file or it holds nothing.

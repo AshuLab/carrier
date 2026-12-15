@@ -99,6 +99,40 @@ Release build, 30 changes each (the models hold 730, 5,035 and 10,040 events at 
 `apply` grew with the history at first (0.02, 0.06 and 0.11 ms in debug at 700, 5,005 and 10,010 events) because the thread that assigned the new rows and tables freed the old ones, work that grows with their size; now another thread frees them.
 What is left of the growth (0.007 to 0.015 ms) is the size of the tables the model replaces, and 500 times below the 8 ms the epic aims at.
 
+## The body of the conversation for a streamed update
+
+Before #1918 the conversation view read the whole feed in its body, so each change of the model evaluated it again, and a streamed update is a change of the feed: the text of the message being written is a row.
+`--fixture-long-chat-streams` (with `--fixture-long-transcript`) writes a message of the agent at the end of the long conversation, a word every 100 ms and a notice of the sessions service after each, as the service does; it becomes an event at 3,000 characters and the next one begins.
+The signposts count what the view does for it: `conversation body` and `conversation rows` (the conversation's body), `markdown` (the body of the row that draws the message being written) and the `ConversationModel init` events.
+
+The conversation of 5,005 events (`--fixture-long-chat-rounds 715`), 42 s of streaming after the opening, a release build, the counts of the app's own process (a recording also holds the other Carrier processes of the Mac, which `--process` does not tell apart: filter by the process id):
+
+| | Before (the epic at #1917), two runs | After |
+|---|---|---|
+| Polls that changed something (a streamed update each) | 324 and 340 | 320 |
+| `conversation body` evaluated | 330 and 349 | 9 |
+| `conversation rows` evaluated | 330 and 349 | 9 |
+| `markdown`, the row that draws the message being written | 22 and 22 | 342 (one for each update; median 1.14 ms) |
+| `ConversationModel init` in the run | 4 and 5 | 1 |
+| `feed apply`, median | 0.055 ms | 0.042 ms |
+
+- **The body of the conversation went from once for each update to nine times in 42 s** (the opening, the message being stored and the next one beginning); what runs for an update is the body of the one row that draws the message.
+- **The `markdown` count is not comparable**: on this fixture the end of the conversation is out of view after the opening in both builds, and before the change the row that was not on screen was not evaluated while the conversation's body was.
+  Now its body is evaluated for each update because it observes its own text, on screen or not, 1.1 ms each at the length of this message (up to 3,000 characters): the markdown of a message being written is still parsed whole on each update, which the spec leaves out of scope.
+- **The model is made once**: the extra models before were passes of the parent's body (three in the first 130 ms of the opening).
+- The same measure for one new event is the `grows` flag as before; a new event changes the rows, so it still evaluates the conversation's body once.
+
+```sh
+cd macos
+./build-app.sh
+xcrun xctrace record --instrument os_signpost --all-processes --time-limit 50s --output /tmp/streams.trace &
+sleep 4
+perl -e '$SIG{PIPE}="IGNORE"; exec @ARGV' ./Carrier.app/Contents/MacOS/Carrier --fixture --fixture-long-transcript \
+  --fixture-long-chat-rounds 715 --fixture-long-chat-streams --fixture-open-session &
+APP=$!; sleep 42; kill $APP; wait
+scripts/signpost-summary.py /tmp/streams.trace --process Carrier --after "session open"   # count the rows `conversation body`, `markdown` and the events
+```
+
 ## The sessions list next to `events`
 
 Service in its own process on a scratch Carrier folder, 200 sessions (the first with 5,005 events), the median of three runs of `scripts/measure-sessions-list.ts`, in milliseconds.

@@ -254,7 +254,7 @@ private func incremental(_ events: [ChatEvent], working: Bool, pendingOfTheLastT
         let prefix = Array(events[...index])
         let last = prefix.lastIndex { $0.kind == "user" && $0.parentCallId == nil } ?? 0
         let pending = pendingOfTheLastTurn ? Set(prefix[last...].compactMap(\.approvalId)) : []
-        let made = makeFeed(FeedJob(events: prefix, sealed: sealed, sealedCount: count, streaming: "in progr", pending: pending, working: working, outgoing: nil, firstMessage: nil, openCall: nil, shown: []))
+        let made = makeFeed(FeedJob(events: prefix, sealed: sealed, sealedCount: count, streaming: "in progr", pending: pending, working: working, outgoing: nil, firstMessage: nil, openCall: nil, held: FeedPiece()))
         (sealed, count) = (made.sealed, made.sealedCount)
         return (prefix, made, pending)
     }
@@ -267,7 +267,9 @@ private func incremental(_ events: [ChatEvent], working: Bool, pendingOfTheLastT
             for (prefix, made, pending) in incremental(events, working: working, pendingOfTheLastTurn: true) {
                 let whole = derived(prefix, working: working, pending: pending, streaming: "in progr")
                 let at = "\(name) at \(prefix.count) working \(working)"
-                #expect(made.rows == whole.rows, "\(at)")
+                // the row of the message being written holds no text: it is `made.streamed`
+                let expected = whole.rows.map { row -> FeedRow in if case .agent("streaming", _, true) = row { .agent(id: "streaming", text: "", inProgress: true) } else { row } }
+                #expect(made.rows == expected && made.streamed == "in progr", "\(at)")
                 #expect(made.piece.forkPoints == whole.forks && made.piece.mentions == whole.mentions && made.piece.ended == whole.ended, "\(at)")
                 #expect(subagentsList(launched: made.piece.launched, scope: nil).subagents.sorted { $0.id < $1.id } == whole.subagents, "\(at)")
                 #expect(made.piece.taskIds == Set(prefix.compactMap { $0.kind == "task" ? $0.taskId : nil }), "\(at)")

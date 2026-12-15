@@ -1,6 +1,9 @@
 import Foundation
 import Observation
 
+/// The id of the row of the message being written.
+let streamingRowId = "streaming"
+
 /// The rows the events make, in order, and then the message in progress when `streaming` has text. Consecutive calls are one row
 /// at the place where the first started, each completed by its end (a turn that ends first stops the calls still going); an
 /// approval is one row at the place where it was asked: a card while its id is in `pending` (what the host still waits for),
@@ -159,7 +162,7 @@ public func chatFeed(
             rows[index] = .tools(id: id, run)
         }
     }
-    if streaming.isEmpty == false { rows.append(.agent(id: "streaming", text: streaming, inProgress: true)) }
+    if streaming.isEmpty == false { rows.append(.agent(id: streamingRowId, text: streaming, inProgress: true)) }
     return rows
 }
 

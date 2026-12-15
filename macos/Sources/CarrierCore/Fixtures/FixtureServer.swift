@@ -125,6 +125,8 @@ public final class FixtureServer {
     var engineConnected = 0
     /// Under `longTranscript`, every listed session answers this instead.
     var longChat: [[String: Any]]?
+    /// Under `longChatStreams`, the message of the agent being written, which grows ten times a second (`streamLongChat`).
+    var longChatStream = ""
     /// Sessions already titled by `regenerateTitle` or `regenerateTitles`, so a second bulk ask sees 0 left.
     var regeneratedSessionIds: Set<String> = []
     let sessionsHello: Data
@@ -157,9 +159,10 @@ public final class FixtureServer {
     /// `longTranscript`: `events` answers with a made-up transcript of thousands of events instead of the golden file.
     /// `longChatRounds`: how many rounds of seven events the sessions service's conversation has (500 are 3,500 events, 715 are 5,005).
     /// `longChatGrows`: one more event a second at its end, as a session that is being used.
+    /// `longChatStreams`: a message of the agent being written at its end, a word ten times a second, which becomes an event when it is long.
     /// `engineRunning`: false is Carrier stopped: nothing listens on the engine's socket, and the host answers alone, as it does (`setWatchedRepos` and `editBehavior` write the file and say `notRunning`).
     /// `noEngineConfig`: Carrier is not set up on this host, so the home has no `engine.json` (`createEngineConfig` makes it) and, as there is nothing to run on, the engine is off.
-    public init(fixtures: String, longTranscript: Bool = false, longChatRounds: Int = 500, longChatGrows: Bool = false, engineRunning: Bool = true, noEngineConfig: Bool = false, thisMacSessions: [[String: Any]] = []) throws {
+    public init(fixtures: String, longTranscript: Bool = false, longChatRounds: Int = 500, longChatGrows: Bool = false, longChatStreams: Bool = false, engineRunning: Bool = true, noEngineConfig: Bool = false, thisMacSessions: [[String: Any]] = []) throws {
         let engineRunning = engineRunning && noEngineConfig == false
         self.engineRunning = engineRunning
         var data: [String: Data] = [:]
@@ -277,6 +280,7 @@ public final class FixtureServer {
         if let listener { Thread.detachNewThread { [self] in accept(listener, sessions: false) } }
         Thread.detachNewThread { [self] in accept(sessionsListener, sessions: true) }
         if longTranscript, longChatGrows { Thread.detachNewThread { [self] in growLongChat() } }
+        if longTranscript, longChatStreams { Thread.detachNewThread { [self] in streamLongChat() } }
     }
 
     /// The Projects page's list: a project with a GitHub origin (`acme/web`, the fixture's epic repository, which gives that epic's rows the project's image), one whose name and remote are very long, a folder that is not a repository, one

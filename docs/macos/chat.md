@@ -229,6 +229,10 @@ The events are made into rows off the main thread, and the main thread only assi
 The stretches before the newest message of the person where the turn before it has ended and no subagent runs (`FeedPiece.cut`) are made once and kept (`sealed`), and the newest stretch is made again on each change, so a new event or a streamed word costs the work of the newest turn and not of the history; the context the turns before ended with crosses the cut (`contextBefore`), the one value a `/clear` needs from them.
 A session with a subagent that never ended keeps everything after it as the newest stretch.
 Changes are made one at a time in the order they were asked; older events coming in front (`loadOlder`) or a cache dropped make the sealed part again.
+The pass also compares what it made with what the model holds, off the main thread, and `apply` assigns only what differs: an observed property written with what it holds wakes every view that reads it, so the round writes the rest of its observed state (the options, the commands, the lists, the flags) the same way (`assign`).
+The text of the message being written is not in the rows: its row is `.agent(id: "streaming", text: "", inProgress: true)` and the text is `ConversationModel.streamed` (`StreamedMessage`), read by the row's own view, so a streamed update evaluates that row and not the conversation view (`aStreamedUpdateWakesTheRowThatDrawsTheMessageAndNotTheConversation` holds the list of what the view's body reads; a property the body starts to read is added to it).
+What a row keeps for itself (hover, the copy tick) is `ConversationModel.state(ofRow:)`, so it is there when the lazy stack makes the row again.
+The conversation view makes its model once while it stays open (`MadeOnce`: a `State` takes its first value at every pass of the parent), and a row of the feed is one view (`FeedRowView` has no `switch` at the top of its body).
 `CARRIER_SESSION_CACHE` names another cache folder (for measuring); under `--fixture` there is none unless it is set.
 
 ## Context and limits beside the microphone

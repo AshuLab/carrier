@@ -63,8 +63,8 @@ import Testing
 // changes it), or in `notCompared` with the reason it does not need to. A property that is in neither makes this test fail, so it cannot be forgotten.
 @MainActor @Test func everyStoredPropertyOfARowIsComparedOrDeliberatelyLeftOut() {
     let compared: Set<String> = ["row", "time", "summary", "pinned", "flippedHere", "agent", "host", "commands", "offersWayOut", "work", "forkAt", "mention"]
-    // `flipped` is only written to, `flippedHere` is what is compared; the environment, the defaults and the states invalidate the row by themselves
-    let notCompared: Set<String> = ["flipped", "actions", "messageTimes", "hovering", "copied", "overCopy", "overFork", "theme"]
+    // `flipped` is only written to, `flippedHere` is what is compared; the environment, the defaults and the state kept in the model (`kept` is only the fallback of a row with no model) invalidate the row by themselves
+    let notCompared: Set<String> = ["flipped", "actions", "messageTimes", "kept", "theme"]
     // a property wrapper shows as `_name` (`__name` for a `@State`), so the underscores are dropped
     let stored = Set(Mirror(reflecting: row()).children.compactMap { $0.label?.drop(while: { $0 == "_" }).description })
     #expect(stored == compared.union(notCompared))

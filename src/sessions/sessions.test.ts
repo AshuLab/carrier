@@ -379,6 +379,9 @@ test('a conversation over several turns: events come in order after the cursor, 
   expect(reply.streaming).toMatchObject({ from: 0, text: '' });
   expect(reply.session).toMatchObject({ state: 'idle', nativeId: 'native-1', createdAt: 0, lastActiveAt: 2500 });
   expect(sessions.events({ sessionId: id, after: 5, limit: 50 })).toMatchObject({ events: [], cursor: 5 });
+  // a client that holds more than the database has (restored from a backup) is told the newest event there is, which is below what it holds
+  expect(sessions.events({ sessionId: id, after: 40, limit: 50 })).toMatchObject({ events: [], cursor: 5 });
+  expect(sessions.events({ sessionId: id, after: 40, kinds: ['assistant'], limit: 50 })).toMatchObject({ events: [], cursor: 40 });
   expect(sessions.events({ sessionId: id, limit: 2 })).toMatchObject({ cursor: 2 });
 
   // the agent remembers: the second turn goes to the same conversation

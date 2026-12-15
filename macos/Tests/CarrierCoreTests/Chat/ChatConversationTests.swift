@@ -700,7 +700,8 @@ private final class ScriptedHost: SessionsHost, @unchecked Sendable {
             return ChatEvents(events: Array(events.prefix(limit)), cursor: 0, streaming: streaming, state: state, turn: turn, options: options, commands: commands, preparation: preparation, facts: facts, progress: progress, dbId: dbId)
         }
         let page = Array(events.filter { $0.id > after }.prefix(limit))
-        return ChatEvents(events: page, cursor: page.last?.id ?? after, streaming: streaming, state: state, turn: turn, options: options, commands: commands, preparation: preparation, facts: facts, progress: progress, dbId: dbId)
+        // as the service answers: with nothing after `after`, the newest event the session has when that is below it
+        return ChatEvents(events: page, cursor: page.last?.id ?? min(after, events.last?.id ?? 0), streaming: streaming, state: state, turn: turn, options: options, commands: commands, preparation: preparation, facts: facts, progress: progress, dbId: dbId)
     }
 
     func eventsBefore(_ id: String, before: Int?, limit: Int) async throws -> ChatEvents {
@@ -2884,6 +2885,27 @@ private func cacheFolder() -> URL { FileManager.default.temporaryDirectory.appen
     #expect(model.hasOlder && model.rows.first?.id == "e55")
 }
 
+@MainActor @Test func olderEventsAreReadPastTheEndOfALongTurnUntilThereIsAMessageToStartAt() async throws {
+    // one turn of 298 events: a page of older events that ends inside it joins the feed at a place that is a cut already, and says nothing more than what is held
+    func event(_ i: Int) -> ChatEvent {
+        switch i {
+        case 1, 301: return ChatEvent(id: i, at: i, kind: "user", text: "q\(i)")
+        case 300, 303: return ChatEvent(id: i, at: i, kind: "turn_end", outcome: "ok")
+        default: return say(i)
+        }
+    }
+    let root = cacheFolder()
+    defer { try? FileManager.default.removeItem(at: root) }
+    let host = ScriptedHost()
+    host.dbId = "db1"
+    host.events = (1...303).map(event)
+    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in }, cacheRoot: root)
+    await model.poll()
+    #expect(model.rows.first?.id == "e301" && model.hasOlder)
+    await model.loadOlder()
+    #expect(model.rows.first?.id == "e1")
+}
+
 @MainActor @Test func olderMessagesAreReadForTheWalkBackThroughWhatWasSentWhileThereAreOlderEvents() async throws {
     let root = cacheFolder()
     defer { try? FileManager.default.removeItem(at: root) }
@@ -2898,6 +2920,29 @@ private func cacheFolder() -> URL { FileManager.default.temporaryDirectory.appen
     #expect(model.sentMessages.first == "q251" && model.sentMessages.last == "q441")
     while await model.loadOlderMessages() {}
     #expect(model.sentMessages.count == 45 && model.sentMessages.first == "q1" && model.hasOlder == false)
+}
+
+@MainActor @Test func theWalkBackWaitsForTheReadThatIsInProgressAndSaysNothingWasReadWhenNothingWas() async throws {
+    let root = cacheFolder()
+    defer { try? FileManager.default.removeItem(at: root) }
+    let host = ScriptedHost()
+    host.dbId = "db1"
+    host.events = turns(450)
+    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in }, cacheRoot: root)
+    await model.poll()
+    // a scroll is reading from the host while the walk asks: the walk does not return at once with nothing read, it reads the page after
+    let (gate, open) = AsyncStream<Void>.makeStream()
+    host.hold = { for await _ in gate {} }
+    let scroll = Task { await model.loadOlder() }
+    while host.tails.count < 2 { await Task.yield() }
+    let walk = Task { await model.loadOlderMessages() }
+    for _ in 0..<20 { await Task.yield() }
+    open.finish()
+    await scroll.value
+    #expect(await walk.value && model.sentMessages.first == "q151")
+    // a host that does not answer reads nothing, and the walk is told so
+    host.failing = ControlError.closed
+    #expect(await model.loadOlderMessages() == false && model.hasOlder)
 }
 
 @MainActor @Test func anUndecodableFileIsDroppedWhenScrollingUpAndTheHostIsAskedForWhatIsOlder() async throws {
@@ -2960,7 +3005,6 @@ private func cacheFolder() -> URL { FileManager.default.temporaryDirectory.appen
     let host = ScriptedHost()
     host.dbId = "db1"
     host.events = turns(50)
-    host.rewind = true
     let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in }, cacheRoot: root)
     await model.poll()
     #expect(host.asked.map(\.after) == [100] && host.tails.map(\.limit) == [100])

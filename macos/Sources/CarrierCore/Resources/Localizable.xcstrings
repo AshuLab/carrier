@@ -86190,13 +86190,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The carrier that is running is older than this app. Run brew upgrade carrier in Terminal, then carrier stop, and restart Carrier."
+            "value": "The carrier that is running is older than this app. Run brew upgrade carrier in Terminal, then carrier stop and carrier chat --stop, and restart Carrier."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El carrier que se está ejecutando es más antiguo que esta app. Ejecuta brew upgrade carrier en Terminal, luego carrier stop, y reinicia Carrier."
+            "value": "El carrier que se está ejecutando es más antiguo que esta app. Ejecuta brew upgrade carrier en Terminal, luego carrier stop y carrier chat --stop, y reinicia Carrier."
           }
         }
       }

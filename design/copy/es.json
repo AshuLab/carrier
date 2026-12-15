@@ -337,7 +337,7 @@
   "text.app.projectName.empty": "Escribe un nombre",
   "text.app.projectName.tooLong": "Un nombre tiene como máximo 100 caracteres",
   "text.app.protocol.appOlder": "Esta app es más antigua que carrier. Se actualiza sola; si no lo ha hecho, ejecuta brew upgrade --cask carrier en Terminal y abre la app de nuevo.",
-  "text.app.protocol.carrierOlder": "carrier es más antiguo que esta app. Ejecuta brew upgrade carrier en Terminal y reinicia Carrier.",
+  "text.app.protocol.carrierOlder": "El carrier que se está ejecutando es más antiguo que esta app. Ejecuta brew upgrade carrier en Terminal, luego carrier stop y carrier chat --stop, y reinicia Carrier.",
   "text.app.request.epicInvalid": "no es un epic válido",
   "text.app.request.executionInvalid": "no es un id de ejecución válido",
   "text.app.request.fileInvalid": "no es un archivo válido",

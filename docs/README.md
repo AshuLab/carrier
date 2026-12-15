@@ -278,6 +278,7 @@ Images used by the README: [assets](assets/) (`carrier-logo.png`, `app-overview.
 - [macos-app-structure-map](research/macos-app-structure-map.md): the macOS app today, and where each file goes.
 - [macos-performance-baseline](research/macos-performance-baseline.md): CPU, memory, launch and `usage` of the macOS app on 0.13.1, measured with the signposts of #1115 (2026-11-19).
 - [sessions-opening-and-use](research/sessions-opening-and-use.md): where the time goes when a session opens and is used, and whether the sessions list slows `events` (2026-12-14).
+- [textkit-2-one-message](research/textkit-2-one-message.md): one message drawn, selected and copied with TextKit 2 and layout fragments, and two ways of building it measured at 5,000 messages (2026-12-14).
 - [sidebar-structure-spike](research/sidebar-structure-spike.md): whether the new sidebar fits the native `List(.sidebar)` (2026-10-27).
 
 ### Chat and sessions
@@ -311,6 +312,6 @@ Images used by the README: [assets](assets/) (`carrier-logo.png`, `app-overview.
 - [spike-switch-and-delegate results with Codex](research/spike-switch-and-delegate/results-codex.md).
 - [spike-switch-and-delegate results of the handoff](research/spike-switch-and-delegate/results-handoff.md).
 - [spike-switch-and-delegate results of the usage limits](research/spike-switch-and-delegate/results-limits.md).
-- Code and fixtures of the other spikes, linked from the research that uses them: [chat-spike](research/chat-spike/), [session-titles-spike](research/session-titles-spike/), [spike-agent-containers](research/spike-agent-containers/), [spike-logging-panel](research/spike-logging-panel/), [spike-sidebar](research/spike-sidebar/), [spike-theme-reach](research/spike-theme-reach/).
+- Code and fixtures of the other spikes, linked from the research that uses them: [chat-spike](research/chat-spike/), [session-titles-spike](research/session-titles-spike/), [spike-agent-containers](research/spike-agent-containers/), [spike-logging-panel](research/spike-logging-panel/), [spike-sidebar](research/spike-sidebar/), [spike-theme-reach](research/spike-theme-reach/), [textkit-2-one-message](research/textkit-2-one-message/).
 
 [research/README.md](research/README.md) is the dated list.

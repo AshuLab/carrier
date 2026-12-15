@@ -60587,7 +60587,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "En Agregar servidor remoto del otro dispositivo, con el token de abajo."
+            "value": "En Añadir servidor remoto del otro dispositivo, con el token de abajo."
           }
         }
       }
@@ -60604,7 +60604,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dirección para agregar"
+            "value": "Dirección para añadir"
           }
         }
       }
@@ -60689,7 +60689,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "En el otro dispositivo, agrega esta dirección en Agregar servidor remoto. Tus propios dispositivos no necesitan token."
+            "value": "En el otro dispositivo, añade esta dirección en Añadir servidor remoto. Tus propios dispositivos no necesitan token."
           }
         }
       }
@@ -61352,7 +61352,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Agregar servidor remoto…"
+            "value": "Añadir servidor remoto…"
           }
         }
       }
@@ -61386,24 +61386,24 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Agregar servidor remoto"
+            "value": "Añadir servidor remoto"
           }
         }
       }
     },
-    "serversAddressHelp": {
+    "serversAddressDetail": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A Tailscale name or address, with :port if it is not 47770. If this Mac is signed in to the same Tailscale account as the server, no token is needed; otherwise paste the file server.token from the Carrier folder on that machine (it is kept in the Keychain)."
+            "value": "Shown in Settings › Server there"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un nombre o dirección de Tailscale, con :puerto si no es 47770. Si esta Mac tiene la misma cuenta de Tailscale que el servidor, no hace falta token; si no, pega el archivo server.token de la carpeta de Carrier de esa máquina (se guarda en el llavero)."
+            "value": "La que muestra allí Ajustes › Servidor"
           }
         }
       }
@@ -61459,36 +61459,19 @@
         }
       }
     },
-    "serversCheckAgain": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Check again"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Comprobar de nuevo"
-          }
-        }
-      }
-    },
     "serversCheckUnreachable %@": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Can't reach %1$@. Check that the other machine is awake and running carrier server, and that the address is right."
+            "value": "Can’t reach %1$@. Check that the machine is awake, its server is running and the address is right."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No se puede llegar a %1$@. Revisa que la otra máquina esté despierta y ejecutando carrier server, y que la dirección sea correcta."
+            "value": "No se puede conectar con %1$@. Revisa que la máquina esté despierta, su servidor en marcha y la dirección sea correcta."
           }
         }
       }
@@ -61510,104 +61493,19 @@
         }
       }
     },
-    "serversConnection": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Connection"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Conexión"
-          }
-        }
-      }
-    },
     "serversEmptyDetail": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Use the sessions and projects of another machine. If it is on your Tailscale account you only need its address: no token. With no Tailscale, open an SSH tunnel and add it with the token."
+            "value": "Use the sessions of another machine from here. You need its address, and its token if it is not on your Tailscale account."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Usa las sesiones y proyectos de otra máquina. Si está en tu cuenta de Tailscale solo necesitas su dirección: sin token. Sin Tailscale, abre un túnel SSH y agrégala con el token."
-          }
-        }
-      }
-    },
-    "serversEmptyHow1": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "1. Settings › Server › turn on Allow other devices to connect."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "1. Ajustes › Servidor › activa Permitir que otros dispositivos se conecten."
-          }
-        }
-      }
-    },
-    "serversEmptyHow2": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "2. Copy its address from the Tailscale group (or the SSH line and token)."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "2. Copia su dirección del grupo Tailscale (o la línea de SSH y el token)."
-          }
-        }
-      }
-    },
-    "serversEmptyHow3": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "3. Add it here."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "3. Agrégala aquí."
-          }
-        }
-      }
-    },
-    "serversEmptyHowTitle": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "On the other machine"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "En la otra máquina"
+            "value": "Usa aquí las sesiones de otra máquina. Necesitas su dirección, y su token si no está en tu cuenta de Tailscale."
           }
         }
       }
@@ -61625,6 +61523,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Aún no hay servidores remotos"
+          }
+        }
+      }
+    },
+    "serversFooter": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To get its address, turn on “Allow other devices to connect” in Settings › Server on that machine."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Para obtener su dirección, activa “Permitir que otros dispositivos se conecten” en Ajustes › Servidor de esa máquina."
           }
         }
       }
@@ -61669,13 +61584,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "It is not an own device of that server (another Tailscale account, or tagged). Paste the token from its Server page."
+            "value": "This Mac is not on that machine’s Tailscale account. Paste the token shown in Settings › Server there."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No es un dispositivo propio de ese servidor (otra cuenta de Tailscale, o con etiqueta). Pega el token de su página Servidor."
+            "value": "Este Mac no está en la cuenta de Tailscale de esa máquina. Pega el token que muestra allí Ajustes › Servidor."
           }
         }
       }
@@ -61686,13 +61601,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The server is up but nothing started its sessions service. It starts when a client asks: check again."
+            "value": "Its sessions start when they are asked for. Press Check again."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El servidor está en marcha, pero nadie inició su servicio de sesiones. Arranca cuando un cliente lo pide: comprueba de nuevo."
+            "value": "Sus sesiones arrancan cuando se piden. Pulsa Comprobar de nuevo."
           }
         }
       }
@@ -61703,13 +61618,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Is the server running there, and is Tailscale up on both machines? Try carrier server status on that machine."
+            "value": "Check that the machine is awake, its server is running and Tailscale is on at both ends."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "¿Está el servidor en marcha ahí, y Tailscale activo en las dos máquinas? Prueba carrier server status en esa máquina."
+            "value": "Revisa que la máquina esté despierta, su servidor en marcha y Tailscale activo en las dos."
           }
         }
       }
@@ -62304,7 +62219,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Una dirección ws sin cifrar debe estar en Tailscale, en esta Mac o ser un nombre .ts.net. Cualquier otra necesita wss://."
+            "value": "Una dirección ws sin cifrar debe estar en Tailscale, en este Mac o ser un nombre .ts.net. Cualquier otra necesita wss://."
           }
         }
       }
@@ -62372,7 +62287,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Conectado, más antiguo que la app"
+            "value": "Conectado, anterior a la app"
           }
         }
       }
@@ -62389,7 +62304,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No aceptó esta Mac"
+            "value": "No aceptó este Mac"
           }
         }
       }
@@ -62400,13 +62315,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Connected, sessions service not running"
+            "value": "Connected, sessions not running"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Conectado, el servicio de sesiones no está en marcha"
+            "value": "Conectado, sin las sesiones en marcha"
           }
         }
       }
@@ -62417,13 +62332,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cannot reach it"
+            "value": "Not answering"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No se puede llegar a él"
+            "value": "No responde"
           }
         }
       }
@@ -62468,13 +62383,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Remove %1$@? Its token is deleted from the Keychain."
+            "value": "Remove %1$@? Its sessions leave the sidebar and its token is deleted."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "¿Quitar %1$@? Su token se borra del llavero."
+            "value": "¿Quitar %1$@? Sus sesiones salen de la barra lateral y se borra su token."
           }
         }
       }
@@ -62513,40 +62428,6 @@
         }
       }
     },
-    "serversServerIdTitle": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Server id"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Id del servidor"
-          }
-        }
-      }
-    },
-    "serversStatusTitle": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Status"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Estado"
-          }
-        }
-      }
-    },
     "serversThisMac": {
       "extractionState": "manual",
       "localizations": {
@@ -62559,7 +62440,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Esta Mac"
+            "value": "Este Mac"
           }
         }
       }
@@ -62581,6 +62462,23 @@
         }
       }
     },
+    "serversTokenDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Optional with Tailscale"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opcional con Tailscale"
+          }
+        }
+      }
+    },
     "serversTokenNeeded": {
       "extractionState": "manual",
       "localizations": {
@@ -62594,23 +62492,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lo necesita este servidor"
-          }
-        }
-      }
-    },
-    "serversTokenNotSet": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Not set"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sin definir"
           }
         }
       }
@@ -62632,19 +62513,19 @@
         }
       }
     },
-    "serversTokenPlaceholder": {
+    "serversTokenReplace": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Only if the server asks for it"
+            "value": "Type to replace it"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Solo si el servidor lo pide"
+            "value": "Escribe para reemplazarlo"
           }
         }
       }
@@ -62672,30 +62553,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Token (optional)"
+            "value": "Token"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Token (opcional)"
-          }
-        }
-      }
-    },
-    "serversVersionTitle": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Version"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Versión"
+            "value": "Token"
           }
         }
       }
@@ -69066,13 +68930,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The servers of other machines this app can use"
+            "value": "Other machines whose sessions you can use here"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Los servidores de otras máquinas que la app puede usar"
+            "value": "Otras máquinas cuyas sesiones puedes usar aquí"
           }
         }
       }

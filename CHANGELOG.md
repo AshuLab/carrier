@@ -12,6 +12,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- Settings › Remote Hosts says each thing in plain words, in both languages: a host that does not answer says "Not answering" and what to check, each field says where its value comes from, and the steps to get a host's address are one visible line under the list.
+- A host's row opens its sheet with a chevron, as the rows of Providers do, and the sheet shows what to do in an alert; its token field no longer says "Not set" when a token is saved.
 - The ⓘ button beside a row's title is no taller than the title, so the row no longer moves when the button appears.
 - Settings › Server says each thing in plain words, in both languages: what each switch does, how another device connects and what is missing for Fleet to start.
 - A missing Node.js is no longer reported as a missing engine, a failure of "Keep the server running" is said at its own row, and with `carrier` missing the switch that lets other devices connect says why it is off limits.

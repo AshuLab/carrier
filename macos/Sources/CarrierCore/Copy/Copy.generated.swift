@@ -14550,6 +14550,10 @@ public enum Copy {
         String(localized: "serversGroupHosts", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func serversFooter(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serversFooter", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func serversAddHost(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "serversAddHost", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -14690,10 +14694,6 @@ public enum Copy {
         String(localized: "serversIconStack", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func serversAddressHelp(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "serversAddressHelp", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func serversChecking(host: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "serversChecking \(host)", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -14726,6 +14726,10 @@ public enum Copy {
         String(localized: "serversAddressTitle", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func serversAddressDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serversAddressDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func serversAddressPlaceholder(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "serversAddressPlaceholder", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -14734,8 +14738,8 @@ public enum Copy {
         String(localized: "serversTokenTitle", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func serversTokenPlaceholder(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "serversTokenPlaceholder", bundle: bundle ?? carrierResources, locale: locale)
+    public static func serversTokenDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serversTokenDetail", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func serversAdd(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -17281,22 +17285,6 @@ public enum Copy {
         String(localized: "serversSameServerAs \(server)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func serversConnection(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "serversConnection", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func serversStatusTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "serversStatusTitle", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func serversVersionTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "serversVersionTitle", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func serversServerIdTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "serversServerIdTitle", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func serversNameHelp(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "serversNameHelp", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -17309,12 +17297,12 @@ public enum Copy {
         String(localized: "serversTokenNeeded", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func serversTokenNotSet(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "serversTokenNotSet", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func serversTokenPaste(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "serversTokenPaste", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serversTokenReplace(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serversTokenReplace", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func serversRemoveButton(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -17329,10 +17317,6 @@ public enum Copy {
         String(localized: "serversKeep", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func serversCheckAgain(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "serversCheckAgain", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func serversSave(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "serversSave", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -17343,22 +17327,6 @@ public enum Copy {
 
     public static func serversEmptyDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "serversEmptyDetail", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func serversEmptyHowTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "serversEmptyHowTitle", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func serversEmptyHow1(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "serversEmptyHow1", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func serversEmptyHow2(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "serversEmptyHow2", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func serversEmptyHow3(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "serversEmptyHow3", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func projectsHostCount(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {

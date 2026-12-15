@@ -25,16 +25,15 @@ struct AddRemoteHostSheet: View {
             header
             SettingsDivider()
             VStack(alignment: .leading, spacing: Tokens.Space.s6) {
-                Text(Copy.serversHostDetails()).sectionLabel().padding(.horizontal, Tokens.Space.s4)
-                SettingsTabCard {
-                    SettingsTabRow(title: Copy.serversAddressTitle(), detail: "", first: true) {
+                SettingsGroup(title: Copy.serversHostDetails()) {
+                    SettingsTabRow(title: Copy.serversAddressTitle(), detail: Copy.serversAddressDetail(), first: true) {
                         TextField("", text: $address, prompt: Text(Copy.serversAddressPlaceholder())).accessibilityLabel(Copy.serversAddressTitle()).settingsField(width: 300)
                     }
                     SettingsTabRow(title: Copy.serversNameTitle(), detail: "") {
                         TextField("", text: $name, prompt: Text(Copy.serversNamePlaceholder())).accessibilityLabel(Copy.serversNameTitle()).settingsField(width: 300)
                     }
-                    SettingsTabRow(title: Copy.serversTokenTitle(), detail: "") {
-                        SecureField("", text: $token, prompt: Text(Copy.serversTokenPlaceholder())).accessibilityLabel(Copy.serversTokenTitle()).settingsField(width: 300)
+                    SettingsTabRow(title: Copy.serversTokenTitle(), detail: Copy.serversTokenDetail()) {
+                        SecureField("", text: $token, prompt: Text(Copy.serversTokenPaste())).accessibilityLabel(Copy.serversTokenTitle()).settingsField(width: 300)
                     }
                     SettingsTabRow(title: Copy.serversIconTitle(), detail: "") {
                         ChoicePopUp(
@@ -83,15 +82,13 @@ struct AddRemoteHostSheet: View {
         .padding(.horizontal, Tokens.Space.s18).padding(.top, Tokens.Space.s16).padding(.bottom, Tokens.Space.s14)
     }
 
-    /// What is wrong, else that the server is being checked, else how to fill the card.
+    /// What is wrong, else that the server is being checked.
     @ViewBuilder private var note: some View {
         Group {
             if let problem {
                 ProblemLine(text: problem)
             } else if checking {
                 Text(Copy.serversChecking(host: host)).foregroundStyle(.secondary)
-            } else {
-                Text(Copy.serversAddressHelp()).foregroundStyle(.secondary)
             }
         }
         .scaledFont(11).padding(.horizontal, Tokens.Space.s4).fixedSize(horizontal: false, vertical: true)

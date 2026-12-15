@@ -12,7 +12,7 @@ private let choices: [ServerChoice] = [.thisMac, .remote(home), .remote(office)]
         reach: [home.id: .connected(version: "0.25.3"), office.id: .unreachable], bundle: english.bundle, locale: english.locale)
     #expect(rows.map(\.title) == ["This Mac", "Mac de casa", "Office"])
     #expect(rows.map(\.detail) == [
-        "Running · Local server · 0.26.0", "Connected · ws://100.101.102.103:47770 · 0.25.3", "Cannot reach it · wss://carrier.example.com",
+        "Running · Local server · 0.26.0", "Connected · ws://100.101.102.103:47770 · 0.25.3", "Not answering · wss://carrier.example.com",
     ])
     #expect(rows.map(\.tone) == [.good, .good, .bad])
     #expect(rows.map(\.id) == choices.map(\.id))
@@ -37,9 +37,9 @@ private let choices: [ServerChoice] = [.thisMac, .remote(home), .remote(office)]
     let rows = serverRows(
         choices: choices, thisMac: (.running, "0.26.0"), reach: [home.id: .connected(version: "0.26.0"), office.id: .unreachable],
         bundle: spanish.bundle, locale: spanish.locale)
-    #expect(rows[0].title == "Esta Mac" && rows[0].detail == "En marcha · Servidor local · 0.26.0")
+    #expect(rows[0].title == "Este Mac" && rows[0].detail == "En marcha · Servidor local · 0.26.0")
     #expect(rows[1].title == "Mac de casa" && rows[1].detail == "Conectado · ws://100.101.102.103:47770 · 0.26.0")
-    #expect(rows[2].detail == "No se puede llegar a él · wss://carrier.example.com")
+    #expect(rows[2].detail == "No responde · wss://carrier.example.com")
 }
 
 @Test func theRowsFollowTheRegistryWhenAServerIsAddedAndRemoved() throws {
@@ -57,7 +57,7 @@ private let choices: [ServerChoice] = [.thisMac, .remote(home), .remote(office)]
     (ServerProblem.urlInvalid, "That address does not look right. Use a host name or an IP address, such as mac-casa.tail1234.ts.net, with :port or wss:// if needed.",
      "Esa dirección no parece correcta. Usa un nombre de equipo o una dirección IP, como mac-casa.tail1234.ts.net, con :puerto o wss:// si hace falta."),
     (ServerProblem.urlInsecure, "A plain ws address must be on Tailscale, on this Mac or a .ts.net name. Anything else needs wss://.",
-     "Una dirección ws sin cifrar debe estar en Tailscale, en esta Mac o ser un nombre .ts.net. Cualquier otra necesita wss://."),
+     "Una dirección ws sin cifrar debe estar en Tailscale, en este Mac o ser un nombre .ts.net. Cualquier otra necesita wss://."),
 ])
 func eachProblemWithWhatWasTypedIsSaidInWordsInBothLanguages(problem: ServerProblem, inEnglish: String, inSpanish: String) {
     #expect(serverAddProblem(problem, bundle: english.bundle, locale: english.locale) == inEnglish)
@@ -68,9 +68,9 @@ func eachProblemWithWhatWasTypedIsSaidInWordsInBothLanguages(problem: ServerProb
     let refusal = Refusal.words("bad token")
     #expect(serverCheckProblem(ControlError.remote(refusal), host: "casa", bundle: english.bundle, locale: english.locale) == refusal.shown(bundle: english.bundle, locale: english.locale))
     #expect(serverCheckProblem(ControlError.timeout, host: "casa", bundle: english.bundle, locale: english.locale)
-        == "Can't reach casa. Check that the other machine is awake and running carrier server, and that the address is right.")
+        == "Can’t reach casa. Check that the machine is awake, its server is running and the address is right.")
     #expect(serverCheckProblem(ControlError.closed, host: "casa", bundle: spanish.bundle, locale: spanish.locale)
-        == "No se puede llegar a casa. Revisa que la otra máquina esté despierta y ejecutando carrier server, y que la dirección sea correcta.")
+        == "No se puede conectar con casa. Revisa que la máquina esté despierta, su servidor en marcha y la dirección sea correcta.")
 }
 
 @Test func everyIconOfAServerHasATitleInBothLanguagesAndOnlyTheCarrierMarkHasNoAppIcon() {
@@ -152,7 +152,7 @@ private struct RefusingTokens: TokenStore {
     let spanishEntries = buildSettingsIndex(bundle: spanish.bundle, locale: spanish.locale).filter { $0.page == .server }
     #expect(spanishEntries.map(\.title) == [
         "Servidor", "Servidor de Carrier", "Iniciar el servidor al abrir la app", "Mantener el servidor encendido",
-        "Permitir que otros dispositivos se conecten", "Tailscale", "Sesión remota", "Comando del túnel para el otro dispositivo", "Dirección para agregar", "Probar el túnel",
+        "Permitir que otros dispositivos se conecten", "Tailscale", "Sesión remota", "Comando del túnel para el otro dispositivo", "Dirección para añadir", "Probar el túnel",
         "Token", "Programas", "carrier", "node", "git", "GitHub CLI", "PATH",
     ])
 }
@@ -164,9 +164,9 @@ private func hostRows(_ reach: [UUID: HostReach], appVersion: String = "0.27.0",
 @Test func theRemoteHostsPageListsOnlyTheServersAddedEachWithOneLineOfItsState() {
     let rows = hostRows([home.id: .connected(version: "0.27.0"), office.id: .unreachable])
     #expect(rows.map(\.title) == ["Mac de casa", "Office"])
-    #expect(rows.map(\.detail) == ["Connected · ws://100.101.102.103:47770 · 0.27.0", "Cannot reach it · wss://carrier.example.com"])
+    #expect(rows.map(\.detail) == ["Connected · ws://100.101.102.103:47770 · 0.27.0", "Not answering · wss://carrier.example.com"])
     #expect(rows.map(\.state) == [.connected, .unreachable] && rows.map(\.tone) == [.good, .bad])
-    #expect(rows.map(\.problem) == [nil, "Is the server running there, and is Tailscale up on both machines? Try carrier server status on that machine."])
+    #expect(rows.map(\.problem) == [nil, "Check that the machine is awake, its server is running and Tailscale is on at both ends."])
     #expect(remoteHostRows(records: []).isEmpty)
 }
 
@@ -176,23 +176,23 @@ private func hostRows(_ reach: [UUID: HostReach], appVersion: String = "0.27.0",
     #expect(checking.state == .checking && checking.status == "Checking…" && checking.tone == .pending && checking.problem == nil)
     let refused = row(.refused)
     #expect(refused.state == .refused && refused.status == "Did not accept this Mac" && refused.tone == .attention)
-    #expect(refused.problem == "It is not an own device of that server (another Tailscale account, or tagged). Paste the token from its Server page.")
+    #expect(refused.problem == "This Mac is not on that machine’s Tailscale account. Paste the token shown in Settings › Server there.")
     let older = row(.connected(version: "0.26.0"))
     #expect(older.state == .older && older.status == "Connected, older than the app" && older.tone == .attention && older.version == "0.26.0")
     #expect(older.detail == "Connected, older than the app · ws://100.101.102.103:47770 · 0.26.0")
     #expect(older.problem == "Update Carrier on that machine; an older server may lack some features.")
     let stopped = row(.sessionsDown)
-    #expect(stopped.state == .sessionsDown && stopped.status == "Connected, sessions service not running" && stopped.tone == .attention)
-    #expect(stopped.problem?.hasPrefix("The server is up but nothing started its sessions service.") == true)
+    #expect(stopped.state == .sessionsDown && stopped.status == "Connected, sessions not running" && stopped.tone == .attention)
+    #expect(stopped.problem == "Its sessions start when they are asked for. Press Check again.")
     // a newer server, a version that cannot be read and an app whose version is not known are connected
     #expect(row(.connected(version: "0.28.0")).state == .connected && row(.connected(version: nil)).state == .connected && row(.connected(version: "0.1.0"), appVersion: "").state == .connected)
 }
 
 @Test func theStatesAreSaidInSpanish() {
     let rows = hostRows([home.id: .refused, office.id: .sessionsDown], appVersion: "0.27.0", spanish)
-    #expect(rows[0].detail == "No aceptó esta Mac · ws://100.101.102.103:47770")
-    #expect(rows[1].detail == "Conectado, el servicio de sesiones no está en marcha · wss://carrier.example.com")
-    #expect(rows[0].problem == "No es un dispositivo propio de ese servidor (otra cuenta de Tailscale, o con etiqueta). Pega el token de su página Servidor.")
+    #expect(rows[0].detail == "No aceptó este Mac · ws://100.101.102.103:47770")
+    #expect(rows[1].detail == "Conectado, sin las sesiones en marcha · wss://carrier.example.com")
+    #expect(rows[0].problem == "Este Mac no está en la cuenta de Tailscale de esa máquina. Pega el token que muestra allí Ajustes › Servidor.")
 }
 
 @Test func whatAServerSaidWhenItFailedToOpenIsTheState() {

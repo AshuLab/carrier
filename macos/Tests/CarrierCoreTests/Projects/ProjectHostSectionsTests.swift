@@ -25,7 +25,7 @@ private func project(_ name: String, repo: String? = nil, pinned: Bool = false, 
     ]
     let sections = projectHostSections(reads, bundle: english.bundle, locale: english.locale)
     #expect(sections.map(\.title) == ["This Mac", "Mac de casa", "Office"])
-    #expect(sections.map(\.status) == ["3 projects", "1 project", "Cannot reach it"])
+    #expect(sections.map(\.status) == ["3 projects", "1 project", "Not answering"])
     #expect(sections[0].rows.map(\.name) == ["Alpha", "Beta", "Zeta"])
     #expect(sections.map(\.isLocal) == [true, false, false] && sections.map(\.isRemote) == [false, true, true])
     #expect(sections.map(\.tone) == [.good, .good, .bad] && sections.map(\.icon) == [.carrier, .server, .carrier])
@@ -95,7 +95,7 @@ private func project(_ name: String, repo: String? = nil, pinned: Bool = false, 
         ProjectsHostRead(host: hostRow(2, reach: reach, spanish), rows: []),
     ]
     let sections = projectHostSections(reads, bundle: spanish.bundle, locale: spanish.locale)
-    #expect(sections.map(\.status) == ["2 proyectos", "Leyendo proyectos…", "No se puede llegar a él"])
+    #expect(sections.map(\.status) == ["2 proyectos", "Leyendo proyectos…", "No responde"])
     #expect(Copy.projectsHostEmpty(bundle: spanish.bundle, locale: spanish.locale) == "Aún no hay proyectos en este host")
     #expect(Copy.projectsHostDown(bundle: spanish.bundle, locale: spanish.locale) == "Sus proyectos no se muestran hasta que responda.")
     #expect(Copy.projectsHostUpdating(bundle: spanish.bundle, locale: spanish.locale) == "Actualizando")

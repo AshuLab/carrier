@@ -213,5 +213,5 @@ private let record = ServerRecord(id: UUID(), name: "Mac by Tailscale", url: URL
     #expect(await rig.settled())
     #expect(await until { rig.hosts.duplicates.count == 1 })
     #expect(rig.hosts.sameServerNames(bundle: english.bundle, locale: english.locale) == [rig.tailscaleRecord.id: "This Mac"])
-    #expect(rig.hosts.sameServerNames(bundle: spanish.bundle, locale: spanish.locale) == [rig.tailscaleRecord.id: "Esta Mac"])
+    #expect(rig.hosts.sameServerNames(bundle: spanish.bundle, locale: spanish.locale) == [rig.tailscaleRecord.id: "Este Mac"])
 }

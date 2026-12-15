@@ -169,11 +169,12 @@ public struct AlertView: View {
     }
 
     /// The width it asks for is small, so the buttons stay beside it while there is this much room for it, and go under it when there is not.
+    /// The least one bounds the height: a window asks its smallest size with no width, and a text wrapped a letter a line pushes it all off screen.
     private var words: some View {
         Group {
             if let tapRun { Button(action: tapRun) { text }.buttonStyle(.plain) } else { text }
         }
-        .frame(idealWidth: 180, maxWidth: .infinity, alignment: .leading)
+        .frame(minWidth: 120, idealWidth: 180, maxWidth: .infinity, alignment: .leading)
     }
 
     private var text: some View {

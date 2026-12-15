@@ -12,6 +12,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- Settings › Server says each thing in plain words, in both languages: what each switch does, how another device connects and what is missing for Fleet to start.
+- A missing Node.js is no longer reported as a missing engine, a failure of "Keep the server running" is said at its own row, and with `carrier` missing the switch that lets other devices connect says why it is off limits.
+- A warning over a Settings page no longer pushes the whole window, sidebar included, off screen.
 - The home of Settings › Terminal is drawn as the rest of Settings: one card per family with a row per screen, and one notice for the screens that Classic hides.
 - Settings › Terminal says each setting in plainer words, on all its screens, and a setting that would change nothing as things are is dimmed, saying why.
 - In Terminal settings, a fallback font that is not installed says so, and the Text preview no longer names it as the one drawing the icons.

@@ -32,7 +32,9 @@ struct ServerShareGroup: View {
     }
 
     private func switchDetail(_ status: ServerShareStatus?) -> String {
-        guard let status, status.running, let listen = status.listen else { return Copy.serverShareOff() }
+        // no status: the switch is off limits, and the line says why
+        guard let status else { return model.unavailable ? Copy.serverShareNoCarrier() : Copy.serverStatusReading() }
+        guard status.running, let listen = status.listen else { return Copy.serverShareOff() }
         return status.tailscale.address == listen.host ? Copy.serverShareOnTailscale() : Copy.serverShareOnLoopback()
     }
 }

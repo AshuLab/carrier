@@ -16,7 +16,7 @@ struct ServerTailscaleGroup: View {
             let state = ServerShareTailscale(status.tailscale)
             SettingsGroup(id: "tailscale", title: Copy.serverGroupTailscale(), accessory: { recommended }) {
                 SettingsTabRow(
-                    id: "tailscale-state", title: Copy.serverShareTailscaleTitle(), detail: detail(state, listening: listening(status)), first: true, wrapsDetail: true,
+                    id: "tailscale-state", title: Copy.serverShareTailscaleTitle(), detail: detail(state, status: status), first: true, wrapsDetail: true,
                     leading: AnyView(ShareTile(tone: tone(state)) { TailscaleMark(dimmed: state != .running) }),
                     titleAccessory: AnyView(InfoTip(text: Copy.serverShareTailscaleFooter()))
                 ) { control(state, status: status) }
@@ -25,8 +25,7 @@ struct ServerTailscaleGroup: View {
     }
 
     private var recommended: some View {
-        Text(Copy.serverShareRecommended()).scaledFont(10.5, weight: .semibold).foregroundStyle(theme.accent)
-            .padding(.horizontal, Tokens.Space.s6).padding(.vertical, Tokens.Space.s1).background(Capsule().fill(theme.accent.opacity(0.18)))
+        StatusChip(text: Copy.serverShareRecommended(), tint: theme.accent)
     }
 
     private func listening(_ status: ServerShareStatus) -> Bool { status.tailscale.address == status.listen?.host }
@@ -39,9 +38,13 @@ struct ServerTailscaleGroup: View {
         }
     }
 
-    private func detail(_ state: ServerShareTailscale, listening: Bool) -> String {
+    private func detail(_ state: ServerShareTailscale, status: ServerShareStatus) -> String {
         switch state {
-        case .running: listening ? Copy.serverShareTailscaleConnected() : Copy.serverShareTailscaleNotListening()
+        case .running:
+            // with the login job installed it decides where the server listens, so that is the switch to turn
+            if listening(status) { Copy.serverShareTailscaleConnected() }
+            else if status.startup?.installed == true { Copy.serverShareTailscaleNotListeningStartup() }
+            else { Copy.serverShareTailscaleNotListening() }
         case .notInstalled: Copy.serverShareTailscaleMissing()
         case .signedOut: Copy.serverShareTailscaleSignedOut()
         case .stopped: Copy.serverShareTailscaleStopped()

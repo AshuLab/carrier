@@ -22987,23 +22987,6 @@
         }
       }
     },
-    "engineDetect": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Detect"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Detectar"
-          }
-        }
-      }
-    },
     "engineDetecting": {
       "extractionState": "manual",
       "localizations": {
@@ -23537,13 +23520,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "What Fleet and the sessions service run with"
+            "value": "What Fleet and the server run with"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Con lo que se ejecutan Fleet y el servicio de sesiones"
+            "value": "Con lo que se ejecutan Fleet y el servidor"
           }
         }
       }
@@ -23554,13 +23537,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Not found yet, so Fleet and the sessions service start from the system’s"
+            "value": "Not found yet, so Fleet and the server use the system’s PATH"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aún no se encontró, así que Fleet y el servicio de sesiones parten del PATH del sistema"
+            "value": "Aún no se encontró, así que Fleet y el servidor usan el PATH del sistema"
           }
         }
       }
@@ -23656,13 +23639,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This app has no engine inside. Install carrier with Homebrew, or use “Use another…” and then Detect under Programs on the Server page."
+            "value": "This app doesn’t include Carrier’s engine. Install carrier with Homebrew, or choose your own copy under Programs, then press Check again."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Esta app no trae el motor. Instala carrier con Homebrew, o usa “Usar otro…” y luego Detectar en Programas, en la página Servidor."
+            "value": "Esta app no trae el motor de Carrier. Instala carrier con Homebrew, o elige tu propia copia en Programas, y pulsa Comprobar de nuevo."
           }
         }
       }
@@ -23673,13 +23656,30 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Start Fleet needs %1$@"
+            "value": "Fleet needs %1$@ to start"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Iniciar Fleet necesita %1$@"
+            "value": "A Fleet le falta %1$@ para iniciar"
+          }
+        }
+      }
+    },
+    "engineReadinessNodeDetail %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "carrier was found, but it needs Node.js %1$lld or newer. Install it, then press Check again."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se encontró carrier, pero necesita Node.js %1$lld o posterior. Instálalo y pulsa Comprobar de nuevo."
           }
         }
       }
@@ -23792,13 +23792,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The app starts the sessions service of this Mac as it opens. Turn it off and it starts when you start a session or press Start on this page"
+            "value": "If off, it starts when you start a session or press Start Server."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La app inicia el servicio de sesiones de este Mac al abrirse. Si lo desactivas, se inicia cuando empiezas una sesión o pulsas Iniciar en esta página"
+            "value": "Desactivado, se inicia cuando empiezas una sesión o pulsas Iniciar servidor."
           }
         }
       }
@@ -23809,13 +23809,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Start this Mac's server when the app opens"
+            "value": "Start the server when the app opens"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Iniciar el servidor de este Mac al abrir la app"
+            "value": "Iniciar el servidor al abrir la app"
           }
         }
       }
@@ -60082,91 +60082,6 @@
         }
       }
     },
-    "serverCompatibilityDetail": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "With this version of the app"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Con esta versión de la app"
-          }
-        }
-      }
-    },
-    "serverCompatibilityTitle": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Compatibility"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Compatibilidad"
-          }
-        }
-      }
-    },
-    "serverCompatible": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Compatible"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Compatible"
-          }
-        }
-      }
-    },
-    "serverCompatibleNewer": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Newer than the app"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Más nueva que la app"
-          }
-        }
-      }
-    },
-    "serverCompatibleOlder": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Older than the app. Restart it."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Más antigua que la app. Reinicialo."
-          }
-        }
-      }
-    },
     "serverDetailRunning": {
       "extractionState": "manual",
       "localizations": {
@@ -60179,7 +60094,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "En marcha. Las sesiones de esta Mac están disponibles."
+            "value": "En marcha. Las sesiones de este Mac están disponibles."
           }
         }
       }
@@ -60196,7 +60111,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Detenido. Las sesiones de esta Mac no están disponibles."
+            "value": "Detenido. Las sesiones de este Mac no están disponibles."
           }
         }
       }
@@ -60218,36 +60133,19 @@
         }
       }
     },
-    "serverDetailsName": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Server details"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Detalles del servidor"
-          }
-        }
-      }
-    },
     "serverGroupSSH": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "SSH"
+            "value": "Connect with SSH"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "SSH"
+            "value": "Conectar con SSH"
           }
         }
       }
@@ -60309,64 +60207,30 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tailscale"
+            "value": "Connect with Tailscale"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tailscale"
+            "value": "Conectar con Tailscale"
           }
         }
       }
     },
-    "serverGroupVersion": {
+    "serverGroupToken": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Version"
+            "value": "Access token"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Versión"
-          }
-        }
-      }
-    },
-    "serverInstalledDetail": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "What the server of this Mac reports"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lo que informa el servidor de esta Mac"
-          }
-        }
-      }
-    },
-    "serverInstalledTitle": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Installed"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Instalada"
+            "value": "Token de acceso"
           }
         }
       }
@@ -60418,57 +60282,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "carrier, Node.js, git, GitHub CLI"
-          }
-        }
-      }
-    },
-    "serverSessionsDetail": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "On this Mac"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "En esta Mac"
-          }
-        }
-      }
-    },
-    "serverSessionsTitle": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sessions"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sesiones"
-          }
-        }
-      }
-    },
-    "serverSessionsValue %@ %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ working · %2$@ in total"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ trabajando · %2$@ en total"
           }
         }
       }
@@ -60530,13 +60343,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Anyone who gets in can use the sessions of this Mac and see its folders. Turn this off when you do not need it."
+            "value": "Whoever connects can use the sessions of this Mac and see its folders. Turn this off when you do not need it."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Quien logre entrar puede usar las sesiones de esta Mac y ver sus carpetas. Apágalo cuando no lo necesites."
+            "value": "Quien se conecte puede usar las sesiones de este Mac y ver sus carpetas. Desactívalo cuando no lo necesites."
           }
         }
       }
@@ -60581,13 +60394,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carrier's command line is missing. Fix it in Settings › Server, then try again."
+            "value": "carrier or Node.js was not found. Fix it under Programs, below."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Falta la línea de comandos de Carrier. Arréglalo en Ajustes › Servidor y vuelve a intentar."
+            "value": "No se encontró carrier o Node.js. Arréglalo en Programas, más abajo."
           }
         }
       }
@@ -60598,13 +60411,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Off. Only this Mac uses this server."
+            "value": "Only this Mac can use this server."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apagado. Solo esta Mac usa este servidor."
+            "value": "Solo este Mac puede usar este servidor."
           }
         }
       }
@@ -60615,13 +60428,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "On, for SSH only: it listens on this Mac and a tunnel brings a device to it."
+            "value": "Devices can connect only through an SSH tunnel, below."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Encendido solo para SSH: escucha en esta Mac y un túnel lleva al dispositivo hasta ella."
+            "value": "Los dispositivos solo pueden conectarse por un túnel SSH, más abajo."
           }
         }
       }
@@ -60632,13 +60445,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "On. Devices on your Tailscale network can reach this Mac from anywhere."
+            "value": "Devices on your Tailscale network can connect from anywhere."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Encendido. Los dispositivos de tu red de Tailscale pueden llegar a esta Mac desde cualquier lugar."
+            "value": "Los dispositivos de tu red de Tailscale pueden conectarse desde cualquier lugar."
           }
         }
       }
@@ -60689,7 +60502,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El interruptor de macOS que deja a otro dispositivo abrir una sesión SSH en esta Mac: Ajustes del Sistema › General › Compartir."
+            "value": "El interruptor de macOS que permite a otro dispositivo abrir una sesión SSH en este Mac: Ajustes del Sistema › General › Compartir."
           }
         }
       }
@@ -60706,7 +60519,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apagada. Enciéndela para que otro dispositivo llegue a esta Mac por SSH."
+            "value": "Desactivada. Actívala para que otro dispositivo llegue a este Mac por SSH."
           }
         }
       }
@@ -60723,7 +60536,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Encendida. Otro dispositivo puede abrir un túnel hacia esta Mac."
+            "value": "Activada. Otro dispositivo puede abrir un túnel hacia este Mac."
           }
         }
       }
@@ -60740,7 +60553,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Encendida. Con Tailscale no la necesitas: puedes apagarla en Compartir."
+            "value": "Activada. Con Tailscale no la necesitas: puedes desactivarla en Compartir."
           }
         }
       }
@@ -60768,13 +60581,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "On the other device, in Add Remote Host, with the token."
+            "value": "In Add Remote Host on the other device, with the token below."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "En el otro dispositivo, en Agregar servidor remoto, con el token."
+            "value": "En Agregar servidor remoto del otro dispositivo, con el token de abajo."
           }
         }
       }
@@ -60836,13 +60649,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tunnel"
+            "value": "Tunnel command for the other device"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Túnel"
+            "value": "Comando del túnel para el otro dispositivo"
           }
         }
       }
@@ -60870,13 +60683,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Connected. Your own devices need no token."
+            "value": "On the other device, add this address in Add Remote Host. Your own devices need no token."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Conectado. Tus propios dispositivos no necesitan token."
+            "value": "En el otro dispositivo, agrega esta dirección en Agregar servidor remoto. Tus propios dispositivos no necesitan token."
           }
         }
       }
@@ -60921,13 +60734,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Not installed. A free account that joins your devices in a private network, with no token to copy."
+            "value": "Not installed. It joins your devices in a private network, free, with no token to copy."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No está instalado. Una cuenta gratuita que une tus dispositivos en una red privada, sin token que copiar."
+            "value": "No está instalado. Une tus dispositivos en una red privada, gratis y sin copiar ningún token."
           }
         }
       }
@@ -60938,13 +60751,30 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Connected, but the server is not listening on it. Turn sharing off and on again."
+            "value": "The server is not using Tailscale yet. Turn “Allow other devices to connect” off and on."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Conectado, pero el servidor no escucha en esa red. Apaga y vuelve a encender el permiso."
+            "value": "El servidor aún no usa Tailscale. Desactiva y vuelve a activar “Permitir que otros dispositivos se conecten”."
+          }
+        }
+      }
+    },
+    "serverShareTailscaleNotListeningStartup": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The server is not using Tailscale yet. Turn “Keep the server running” off and on."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El servidor aún no usa Tailscale. Desactiva y vuelve a activar “Mantener el servidor encendido”."
           }
         }
       }
@@ -60955,13 +60785,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Installed, but signed out. Sign in, or create a free account."
+            "value": "Signed out. Open Tailscale and sign in, or create a free account."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Instalado, pero sin sesión. Inicia sesión o crea una cuenta gratuita."
+            "value": "Sin sesión iniciada. Abre Tailscale e inicia sesión, o crea una cuenta gratuita."
           }
         }
       }
@@ -60972,13 +60802,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Installed, but not running. Open Tailscale and turn it on."
+            "value": "Not running. Open Tailscale and turn it on."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Instalado, pero apagado. Abre Tailscale y enciéndelo."
+            "value": "No está en marcha. Abre Tailscale y actívalo."
           }
         }
       }
@@ -61023,13 +60853,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Test command"
+            "value": "Test the tunnel"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Comando de prueba"
+            "value": "Probar el túnel"
           }
         }
       }
@@ -61057,13 +60887,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "For a device that is not on your Tailscale account, and for SSH. It is made once and kept in the Carrier folder."
+            "value": "Needed over SSH, and by a device that is not on your Tailscale account. Treat it like a password."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Para un dispositivo que no está en tu cuenta de Tailscale, y para SSH. Se hace una vez y queda en la carpeta de Carrier."
+            "value": "Hace falta por SSH y en un dispositivo que no está en tu cuenta de Tailscale. Trátalo como una contraseña."
           }
         }
       }
@@ -61125,13 +60955,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carrier starts the server when you log in to this Mac and starts it again if it crashes, so another device can connect without the app open. Stop ends it until you log in again or start it here."
+            "value": "Use it to connect from another device without the app open. Stop Server ends it until you log in again or start it here."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carrier inicia el servidor al iniciar sesión en esta Mac y lo vuelve a iniciar si se cae, para que otro dispositivo se conecte sin la app abierta. Detener lo apaga hasta que vuelvas a iniciar sesión o lo inicies desde aquí."
+            "value": "Úsalo para conectarte desde otro dispositivo sin la app abierta. Detener servidor lo apaga hasta que vuelvas a iniciar sesión o lo inicies desde aquí."
           }
         }
       }
@@ -61142,13 +60972,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "On, but the server is not running. Check the log in the Carrier folder."
+            "value": "The server is not running. See server/logs/server.log in the Carrier folder."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Encendido, pero el servidor no está corriendo. Revisa el registro en la carpeta de Carrier."
+            "value": "El servidor no está en marcha. Revisa server/logs/server.log en la carpeta de Carrier."
           }
         }
       }
@@ -61159,13 +60989,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Off. The server runs only while you start it from here or from the app."
+            "value": "Turn it on to start the server when you log in to this Mac, and again if it crashes."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apagado. El servidor corre solo mientras lo inicias desde aquí o desde la app."
+            "value": "Actívalo para iniciar el servidor cuando inicies sesión en este Mac, y otra vez si se cae."
           }
         }
       }
@@ -61176,13 +61006,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "On. Starts when you log in and again if it crashes."
+            "value": "Starts when you log in to this Mac, and again if it crashes."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Encendido. Inicia al iniciar sesión y otra vez si se cae."
+            "value": "Se inicia cuando inicias sesión en este Mac, y otra vez si se cae."
           }
         }
       }
@@ -61210,13 +61040,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "On. Waiting for Tailscale to come up before it listens…"
+            "value": "Waiting for Tailscale to be running…"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Encendido. Esperando a que Tailscale esté listo para escuchar…"
+            "value": "Esperando a que Tailscale esté en marcha…"
           }
         }
       }
@@ -61227,13 +61057,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Looking…"
+            "value": "Checking…"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mirando…"
+            "value": "Comprobando…"
           }
         }
       }
@@ -61369,7 +61199,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Las sesiones que están trabajando en esta Mac terminarán. Su historial se conserva. Las sesiones de otras máquinas no se tocan."
+            "value": "Las sesiones que están trabajando en este Mac terminarán. Su historial se conserva. Las sesiones de otras máquinas no se tocan."
           }
         }
       }
@@ -61397,13 +61227,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Running for %1$@, since %2$@."
+            "value": "Running for %1$@, since %2$@"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "En marcha desde hace %1$@, desde las %2$@."
+            "value": "En marcha desde hace %1$@, desde las %2$@"
           }
         }
       }
@@ -61425,53 +61255,36 @@
         }
       }
     },
-    "serverValueNone": {
+    "serverVersionNewer %@": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "—"
+            "value": "Version %1$@, newer than the app"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "—"
+            "value": "Versión %1$@, posterior a la app"
           }
         }
       }
     },
-    "serverVersionFooter": {
+    "serverVersionOlder %@": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The server is part of the app and updates with it."
+            "value": "Version %1$@, older than the app: stop and start it"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El servidor es parte de la app y se actualiza con ella."
-          }
-        }
-      }
-    },
-    "serverVersionInline %@ %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Version %1$@ (%2$@)"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Versión %1$@ (%2$@)"
+            "value": "Versión %1$@, anterior a la app: detenlo e inícialo"
           }
         }
       }

@@ -13,7 +13,7 @@ struct ReadinessBannerView: View {
     var body: some View {
         AlertView(.warning, title: banner.title, line: banner.detail)
             .media { if banner.state == .detecting { ProgressView().controlSize(.small) } }
-            .actions { Button(Copy.engineDetect(), action: detectAgain).disabled(detecting) }
+            .actions { Button(Copy.checkAgain(), action: detectAgain).disabled(detecting) }
     }
 }
 

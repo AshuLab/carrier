@@ -12,6 +12,10 @@ import Observation
     private(set) var busy = false
     /// Why the last change did not work, in words; cleared by the next one.
     private(set) var failure: String?
+    /// The same for Keep the server running, said at its own row.
+    private(set) var startupFailure: String?
+    /// The status could not be asked: `carrier` or `node` is missing.
+    private(set) var unavailable = false
     private(set) var token: String?
     /// Whether macOS's Remote Login (`sshd`) is on, which an SSH tunnel to this Mac needs; nil until it was asked.
     private(set) var remoteLogin: Bool?
@@ -28,7 +32,11 @@ import Observation
             status = status ?? ServerShareStatus(running: false, listen: nil, startup: .init(installed: false), tokenFile: "", tailscale: Self.sample)
             return
         }
-        guard let result = await run(["status", "--json"]) else { return }
+        guard let result = await run(["status", "--json"]) else {
+            unavailable = true
+            return
+        }
+        unavailable = false
         if let decoded = decodeServerShare(result.output) { status = decoded } else { NSLog("Carrier: carrier server status gave something else: %@", result.error) }
     }
 
@@ -36,7 +44,7 @@ import Observation
     func setSharing(_ on: Bool) async {
         guard busy == false, let current = status else { return }
         busy = true
-        failure = nil
+        (failure, startupFailure) = (nil, nil)
         defer { busy = false }
         if fixture {
             let listen = on ? ServerShareStatus.Listen(host: current.tailscale.address ?? "127.0.0.1", port: 47770) : nil
@@ -58,7 +66,7 @@ import Observation
     func setStartup(_ on: Bool) async {
         guard busy == false, let current = status else { return }
         busy = true
-        failure = nil
+        (failure, startupFailure) = (nil, nil)
         defer { busy = false }
         if fixture {
             status = current.with(startup: .init(installed: on, loaded: on))
@@ -68,11 +76,11 @@ import Observation
         if on == false, current.running, let listen = current.listen { steps.append(["start", "--listen", "\(listen.host):\(listen.port)"]) }
         for arguments in steps {
             guard let result = await run(arguments) else {
-                failure = Copy.serverShareNoCarrier()
+                startupFailure = Copy.serverShareNoCarrier()
                 return
             }
             if result.status != 0 {
-                failure = Copy.serverShareFailed(reason: result.error.isEmpty ? String(result.status) : result.error)
+                startupFailure = Copy.serverShareFailed(reason: result.error.isEmpty ? String(result.status) : result.error)
                 break
             }
         }

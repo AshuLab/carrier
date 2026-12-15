@@ -9,8 +9,8 @@ import Testing
 
 @Test func whatIsMissingIsNamedInTheBanner() {
     #expect(readinessBanner(missing: ["carrier"], detecting: false, bundle: english.bundle, locale: english.locale).state == .missing)
-    #expect(readinessBanner(missing: ["carrier"], detecting: false, bundle: english.bundle, locale: english.locale).title == "Start Fleet needs carrier")
-    #expect(readinessBanner(missing: ["node"], detecting: false, bundle: english.bundle, locale: english.locale).title == "Start Fleet needs node")
+    #expect(readinessBanner(missing: ["carrier"], detecting: false, bundle: english.bundle, locale: english.locale).title == "Fleet needs carrier to start")
+    #expect(readinessBanner(missing: ["node"], detecting: false, bundle: english.bundle, locale: english.locale).title == "Fleet needs node to start")
 }
 
 @Test func whileDetectingTheBannerSaysSoWhateverIsMissing() {
@@ -20,5 +20,10 @@ import Testing
 
 @Test func whenSomethingIsMissingTheBannerPointsToProgramsOnTheEnginePage() {
     let detail = readinessBanner(missing: ["carrier"], detecting: false, bundle: english.bundle, locale: english.locale).detail
-    #expect(detail == "This app has no engine inside. Install carrier with Homebrew, or use “Use another…” and then Detect under Programs on the Server page.")
+    #expect(detail == "This app doesn’t include Carrier’s engine. Install carrier with Homebrew, or choose your own copy under Programs, then press Check again.")
+}
+
+@Test func aMissingNodeIsNotSaidToBeAMissingEngine() {
+    let detail = readinessBanner(missing: ["node"], detecting: false, bundle: english.bundle, locale: english.locale).detail
+    #expect(detail == "carrier was found, but it needs Node.js 22 or newer. Install it, then press Check again.")
 }

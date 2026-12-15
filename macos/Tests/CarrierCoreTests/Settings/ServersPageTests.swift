@@ -151,8 +151,8 @@ private struct RefusingTokens: TokenStore {
     ])
     let spanishEntries = buildSettingsIndex(bundle: spanish.bundle, locale: spanish.locale).filter { $0.page == .server }
     #expect(spanishEntries.map(\.title) == [
-        "Servidor", "Servidor de Carrier", "Iniciar el servidor de este Mac al abrir la app", "Mantener el servidor encendido",
-        "Permitir que otros dispositivos se conecten", "Tailscale", "Sesión remota", "Túnel", "Dirección para agregar", "Comando de prueba",
+        "Servidor", "Servidor de Carrier", "Iniciar el servidor al abrir la app", "Mantener el servidor encendido",
+        "Permitir que otros dispositivos se conecten", "Tailscale", "Sesión remota", "Comando del túnel para el otro dispositivo", "Dirección para agregar", "Probar el túnel",
         "Token", "Programas", "carrier", "node", "git", "GitHub CLI", "PATH",
     ])
 }

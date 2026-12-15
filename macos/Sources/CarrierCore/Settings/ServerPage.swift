@@ -73,40 +73,17 @@ public func serverCompatibility(hostVersion: String?, appVersion: String) -> Ser
     return host.lexicographicallyPrecedes(app) ? .older : .newer
 }
 
-/// The words of the Compatibility row's value; nothing (the row shows a dash) when the version could not be compared.
-public func serverCompatibilityWord(_ compatibility: ServerCompatibility, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-    switch compatibility {
-    case .compatible: Copy.serverCompatible(bundle: bundle, locale: locale)
-    case .older: Copy.serverCompatibleOlder(bundle: bundle, locale: locale)
-    case .newer: Copy.serverCompatibleNewer(bundle: bundle, locale: locale)
-    case .unreadable: Copy.serverValueNone(bundle: bundle, locale: locale)
-    }
-}
-
-/// The Sessions row's value: how many are working and how many there are; a dash while the server cannot say.
-public func serverSessionsValue(working: Int?, total: Int?, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-    guard let working, let total else { return Copy.serverValueNone(bundle: bundle, locale: locale) }
-    return Copy.serverSessionsValue(working: String(working), total: String(total), bundle: bundle, locale: locale)
-}
-
-/// The Installed row's value: the version as the server reported it, or a dash while it is not running.
-public func serverInstalledValue(_ version: String?, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-    guard let version = version?.trimmingCharacters(in: .whitespaces), version.isEmpty == false else { return Copy.serverValueNone(bundle: bundle, locale: locale) }
-    return version
-}
-
 /// The detail line of the Server status row: status (or uptime when sharing) with version and compatibility inline while running.
 public func serverStatusLine(
     _ status: ServerStatus, uptime: Date? = nil, version: String?, appVersion: String, bundle: Bundle? = nil, locale: Locale = .current
 ) -> String {
     let trimmed = version?.trimmingCharacters(in: .whitespaces)
     let versionText: String? = if let trimmed, trimmed.isEmpty == false {
+        // a version that matches, or that cannot be compared, needs no word after it
         switch serverCompatibility(hostVersion: trimmed, appVersion: appVersion) {
-        case .unreadable: Copy.serverVersionOnly(version: trimmed, bundle: bundle, locale: locale)
-        case let compatibility:
-            Copy.serverVersionInline(
-                version: trimmed, compatibility: serverCompatibilityWord(compatibility, bundle: bundle, locale: locale),
-                bundle: bundle, locale: locale)
+        case .older: Copy.serverVersionOlder(version: trimmed, bundle: bundle, locale: locale)
+        case .newer: Copy.serverVersionNewer(version: trimmed, bundle: bundle, locale: locale)
+        case .compatible, .unreadable: Copy.serverVersionOnly(version: trimmed, bundle: bundle, locale: locale)
         }
     } else {
         nil

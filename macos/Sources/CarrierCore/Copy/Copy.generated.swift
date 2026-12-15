@@ -11945,10 +11945,6 @@ public enum Copy {
         String(localized: "engineLookAgainDetail", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func engineDetect(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "engineDetect", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func engineDetecting(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "engineDetecting", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -12035,6 +12031,10 @@ public enum Copy {
 
     public static func engineReadinessMissingDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "engineReadinessMissingDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func engineReadinessNodeDetail(minimum: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "engineReadinessNodeDetail \(minimum)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public enum RolesRole: Sendable { case author; case reviewer; case leadReviewer }
@@ -14378,6 +14378,10 @@ public enum Copy {
         String(localized: "serverShareTailscaleNotListening", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func serverShareTailscaleNotListeningStartup(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverShareTailscaleNotListeningStartup", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func serverShareGetTailscale(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "serverShareGetTailscale", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -14396,6 +14400,10 @@ public enum Copy {
 
     public static func serverGroupSSH(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "serverGroupSSH", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverGroupToken(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverGroupToken", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func serverShareRemoteLoginTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -14466,22 +14474,6 @@ public enum Copy {
         String(localized: "serverCancel", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func serverSessionsTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "serverSessionsTitle", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func serverSessionsDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "serverSessionsDetail", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func serverSessionsValue(working: String, total: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "serverSessionsValue \(working) \(total)", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func serverValueNone(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "serverValueNone", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func serverUptime(duration: String, time: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "serverUptime \(duration) \(time)", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -14494,20 +14486,20 @@ public enum Copy {
         String(localized: "serverDetails \(pid) \(version) \(address) \(id) \(log)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func serverDetailsName(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "serverDetailsName", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func serverGroupStartup(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "serverGroupStartup", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func serverVersionInline(version: String, compatibility: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "serverVersionInline \(version) \(compatibility)", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func serverVersionOnly(version: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "serverVersionOnly \(version)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverVersionOlder(version: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverVersionOlder \(version)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverVersionNewer(version: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverVersionNewer \(version)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func serverProgramsSummary(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -14540,42 +14532,6 @@ public enum Copy {
 
     public static func serverStartupNotRunning(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "serverStartupNotRunning", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func serverGroupVersion(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "serverGroupVersion", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func serverInstalledTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "serverInstalledTitle", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func serverInstalledDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "serverInstalledDetail", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func serverCompatibilityTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "serverCompatibilityTitle", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func serverCompatibilityDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "serverCompatibilityDetail", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func serverCompatible(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "serverCompatible", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func serverCompatibleOlder(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "serverCompatibleOlder", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func serverCompatibleNewer(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "serverCompatibleNewer", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func serverVersionFooter(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "serverVersionFooter", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func serverStopFailed(bundle: Bundle? = nil, locale: Locale = .current) -> String {

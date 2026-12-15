@@ -299,7 +299,7 @@ struct IndexBuilder {
                 + page(.server, "share", "serverGroupShare", [("share-switch", "serverShareTitle", "serverShareFooter")])
                 + page(.server, "tailscale", "serverGroupTailscale", [("tailscale-state", "serverShareTailscaleTitle", "serverShareTailscaleFooter")])
                 + page(.server, "ssh", "serverGroupSSH", [("ssh-remote-login", "serverShareRemoteLoginTitle", "serverShareRemoteLoginInfo"), ("ssh-line", "serverShareSSHTitle", ""), ("ssh-address", "serverShareSSHAddressTitle", "serverShareSSHAddressDetail"), ("ssh-test", "serverShareTestTitle", "serverShareTestInfo")])
-                + page(.server, "token", "serverShareTokenTitle", [("token-value", "serverShareTokenTitle", "serverShareTokenDetail")])
+                + page(.server, "token", "serverGroupToken", [("token-value", "serverShareTokenTitle", "serverShareTokenDetail")])
                 + page(.server, "programs", "engineGroupPrograms", [("programs", "engineGroupPrograms", "settingsIndexProgramsDetail")])
                 + page(.server, "programs", "engineGroupPrograms", [
                     ("carrier", "settingsIndexEngineCarrierTitle", "settingsIndexEngineCarrierDetail"),

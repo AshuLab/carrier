@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 
 /// Why the cache refused: the events do not follow (or precede) what the file holds, or a name is not one the cache writes.
 public enum SessionCacheError: Error, Equatable {
@@ -32,6 +33,19 @@ public actor SessionCache {
         folder = root.appendingPathComponent("v\(Self.format)-\(dbId)", isDirectory: true)
     }
 
+    private static let instances = Mutex<[String: SessionCache]>([:])
+
+    /// The one store of a folder: a conversation and the follower of a session in the background write the same file, and the actor is what puts their writes in order.
+    public static func shared(root: URL, dbId: String) throws -> SessionCache {
+        try instances.withLock { instances in
+            let name = root.appendingPathComponent(dbId).path
+            if let held = instances[name] { return held }
+            let made = try SessionCache(root: root, dbId: dbId)
+            instances[name] = made
+            return made
+        }
+    }
+
     /// The database whose folder under `root` holds a file of `session`, so a conversation finds its cache before the host has said which database it talks to; nil when none does.
     /// Session ids are unique across hosts, so a file in a folder is that session's.
     public static func database(of session: String, in root: URL) -> String? {
@@ -47,6 +61,13 @@ public actor SessionCache {
         return try id(of: first)...id(of: last)
     }
 
+    /// The id of the last event the file holds, read from the end of the file; nil when there is no file or it holds nothing.
+    public func lastId(of session: String) throws -> Int? {
+        try Self.check(session)
+        guard files.fileExists(atPath: file(session).path), let (line, _) = try lastLine(of: file(session)) else { return nil }
+        return try id(of: line)
+    }
+
     /// The newest `count` events, in order.
     public func tail(of session: String, count: Int) throws -> [ChatEvent] {
         try (read(session) ?? []).suffix(count).map(decode)
@@ -57,19 +78,22 @@ public actor SessionCache {
         Array(try (read(session) ?? []).map(decode).filter { $0.id < id }.suffix(count))
     }
 
-    /// Adds events after the last one the file holds; refuses ones whose ids are not after it.
+    /// Adds events after the last one the file holds, skipping the ones it already holds (a conversation and a follower read the same events); refuses events that are not in order.
+    /// Only the end of the file is read, so an append costs the size of one line and not of the transcript.
     public func append(_ events: [ChatEvent], to session: String) throws {
-        guard let first = events.first else { return }
         try Self.check(session)
         guard Self.ascending(events) else { throw SessionCacheError.notContiguous }
         let url = file(session)
-        if let held = try finished(session, repairing: true), let last = held.split(separator: 0x0A).last {
-            guard first.id > (try id(of: Data(last))) else { throw SessionCacheError.notContiguous }
+        if files.fileExists(atPath: url.path), let (line, _) = try lastLine(of: url, repairing: true) {
+            let last = try id(of: line)
+            let fresh = events.filter { $0.id > last }
+            guard fresh.isEmpty == false else { return }
             let handle = try FileHandle(forWritingTo: url)
             defer { try? handle.close() }
             try handle.seekToEnd()
-            try handle.write(contentsOf: lines(events))
+            try handle.write(contentsOf: lines(fresh))
         } else {
+            guard events.isEmpty == false else { return }
             try write(lines(events), to: url)
         }
         try keepOutOfBackups(url)
@@ -134,6 +158,33 @@ public actor SessionCache {
     private func decode(_ line: Data) throws -> ChatEvent { try JSONDecoder().decode(ChatEvent.self, from: line) }
 
     private func id(of line: Data) throws -> Int { try decode(line).id }
+
+    /// The last finished line of a file and where the finished part ends, read from the end in growing windows; with `repairing`, a last line with no newline (a write cut short) is cut off the file.
+    /// nil when the file holds no finished line.
+    private func lastLine(of url: URL, repairing: Bool = false) throws -> (line: Data, end: UInt64)? {
+        let handle = try FileHandle(forUpdating: url)
+        defer { try? handle.close() }
+        let size = try handle.seekToEnd()
+        var window: UInt64 = 64 * 1024
+        while true {
+            let start = size > window ? size - window : 0
+            try handle.seek(toOffset: start)
+            let data = try handle.read(upToCount: Int(size - start)) ?? Data()
+            if let newline = data.lastIndex(of: 0x0A) {
+                let before = data[data.startIndex..<newline]
+                let from = before.lastIndex(of: 0x0A).map { $0 + 1 } ?? (start == 0 ? data.startIndex : nil)
+                if let from {
+                    let end = start + UInt64(newline - data.startIndex) + 1
+                    if repairing && end < size { try handle.truncate(atOffset: end) }
+                    return (Data(data[from..<newline]), end)
+                }
+            } else if start == 0 {
+                if repairing && size > 0 { try handle.truncate(atOffset: 0) }
+                return nil
+            }
+            window *= 2
+        }
+    }
 
     private func read(_ session: String) throws -> [Data]? {
         try finished(session).map { $0.split(separator: 0x0A).map { Data($0) } }

@@ -223,6 +223,7 @@ A reply that names another database than the file's drops everything the app kep
 The feed of the events held starts at a message of the person (older events of a turn that began before it are not drawn, since a feed made from the middle of a turn draws orphans, [where the feed can be cut](../research/where-the-feed-can-be-cut.md)).
 When the person scrolls to the top of the feed (or the feed is shorter than the pane) the view calls `loadOlder()`: it reads 100 events before the first one held from the file, then from the host (`before`, kept in the file in front), until it finds a message of the person or the host says there are none, and keeps the view on the row it was on.
 `hasOlder` says whether there is more to read.
+The view takes the feed to its end out of sight and fades it in; with Reduce Motion on it shows at once, the scroll to the end that follows new output (and the timeline's) is not animated, and rows are not animated in.
 
 The feed (`ConversationModel+Feed.swift`, `FeedPiece.swift`):
 The events are made into rows off the main thread, and the main thread only assigns what came out (`apply`); the rows, the fork points, the processes that ended, the mentions, the times and the subagents the session launched all come from the same pass.

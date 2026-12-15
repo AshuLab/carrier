@@ -23,10 +23,11 @@ struct ScrollsWith: ViewModifier {
 struct TimelineOverlay: View {
     let markers: [TurnMarker]
     let scroll: ScrollState
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         ConversationTimeline(markers: markers, current: turns(showing: scroll.visible, in: markers)) { id in
-            withAnimation(.smooth(duration: 0.3)) { scroll.position.scrollTo(id: id, anchor: .top) }
+            withAnimation(reduceMotion ? nil : .smooth(duration: 0.3)) { scroll.position.scrollTo(id: id, anchor: .top) }
         }
     }
 }
@@ -37,11 +38,12 @@ struct ScrollsToEnd: ViewModifier {
     let model: ConversationModel
     let scroll: ScrollState
     let positioned: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func body(content: Content) -> some View {
         content.onChange(of: model.scrolls) {
-            // the first load is not eased: it is the end already, seen from the first moment
-            if positioned { withAnimation(.smooth(duration: 0.25)) { scroll.position.scrollTo(edge: .bottom) } } else { scroll.position.scrollTo(edge: .bottom) }
+            // the first load is not eased: it is the end already, seen from the first moment; with Reduce Motion nothing is
+            withAnimation(positioned && reduceMotion == false ? .smooth(duration: 0.25) : nil) { scroll.position.scrollTo(edge: .bottom) }
         }
     }
 }

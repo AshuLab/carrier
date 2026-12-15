@@ -32,14 +32,15 @@ private final class FollowHost: SessionsHost, @unchecked Sendable {
         return stream
     }
 
-    /// An empty page after a cursor answers that cursor, as the service does.
-    private func reply(_ events: [ChatEvent], more: Bool = false, after: Int = 0) -> ChatEvents {
-        ChatEvents(events: events, cursor: events.last?.id ?? after, facts: SessionFacts(live: true), more: more, dbId: "db1")
+    /// An empty page after a cursor answers that cursor, or the newest event the session has when that is below it, as the service does.
+    private func reply(_ events: [ChatEvent], more: Bool = false, after: Int = 0, newest: Int = .max) -> ChatEvents {
+        ChatEvents(events: events, cursor: events.last?.id ?? min(after, newest), facts: SessionFacts(live: true), more: more, dbId: "db1")
     }
 
     func events(_ id: String, after: Int, limit: Int) async throws -> ChatEvents {
         lock.withLock { reads.append((after, id)) }
-        return reply(Array(lock.withLock { held[id] ?? [] }.filter { $0.id > after }.prefix(limit)), after: after)
+        let all = lock.withLock { held[id] ?? [] }
+        return reply(Array(all.filter { $0.id > after }.prefix(limit)), after: after, newest: all.last?.id ?? 0)
     }
 
     func eventsBefore(_ id: String, before: Int?, limit: Int) async throws -> ChatEvents {
@@ -126,6 +127,16 @@ private final class FollowHost: SessionsHost, @unchecked Sendable {
         // the first read found the line and dropped the file; the notice that follows brings the tail
         host.notify("a")
         try await eventually("the file is rebuilt") { (try? await ids("a")) == 1...5 }
+    }
+
+    @Test func aFileAheadOfTheSameDatabaseRestoredFromABackupIsDroppedAndReadAgainFromTheHost() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        // the file holds 1 to 8 of the database "db1" and the host's "db1" holds 1 to 5: the host says its newest is below the file's last event
+        try await SessionCache.shared(root: root, dbId: "db1").append((1...8).map { ChatEvent(id: $0, at: $0, kind: "assistant", text: "old\($0)") }, to: "a")
+        host.add("a", 1...5)
+        let follower = follower()
+        await follower.adopt(list([row("a", .working)]))
+        try await eventually("the file is the host's") { (try? await ids("a")) == 1...5 }
     }
 
     @Test func aSessionThatWaitsForAnApprovalIsFollowedAndAnIdleOneIsNot() async throws {

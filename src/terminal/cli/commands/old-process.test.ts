@@ -61,6 +61,6 @@ test('carrier chat --stop reaches a sessions service that speaks protocol 1', as
 
 test('any other command refuses an engine of another protocol and says how to stop it', async () => {
   const requests = await oldProcess(join(root, 'engine', 'state', 'control.sock'));
-  await expect(controlCommand('pause', root)).rejects.toMatchObject({ code: 2, lines: [expect.stringContaining('Stop it with `carrier stop`')] });
+  await expect(controlCommand('pause', root)).rejects.toMatchObject({ code: 2, lines: [expect.stringMatching(/is older than this carrier .*Stop it with carrier stop/)] });
   expect(requests).toEqual([]);
 });

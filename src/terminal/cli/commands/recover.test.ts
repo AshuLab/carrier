@@ -21,12 +21,12 @@ const refusal = (words: string, code?: string) => Object.assign(new Error(words)
 const code = (error: Error) => (error as Error & { code?: string }).code;
 
 // A stand-in for a running Carrier: says hello with `capabilities`, records each request and answers `reply(request)`; an Error refuses it.
-async function fakeCarrier(capabilities: string[], reply: (request: any) => unknown = () => undefined) {
+async function fakeCarrier(capabilities: string[], reply: (request: any) => unknown = () => undefined, protocol = 2) {
   folder = mkdtempSync(join(tmpdir(), 'rc-')); // short: a socket path holds 103 bytes
   mkdirSync(join(folder, 'engine', 'state'), { recursive: true });
   const requests: any[] = [];
   server = createServer((connection) => {
-    connection.write(`${JSON.stringify({ event: 'hello', protocol: 2, pid: 1, startedAt: 0, version: 'x', capabilities })}\n`);
+    connection.write(`${JSON.stringify({ event: 'hello', protocol, pid: 1, startedAt: 0, version: 'x', capabilities })}\n`);
     connection.on('data', (chunk) => {
       for (const line of String(chunk).split('\n').filter(Boolean)) {
         const request = JSON.parse(line);
@@ -54,6 +54,15 @@ test('an engine that does not list recoverEpic is told so and is not asked', asy
   const requests = await fakeCarrier(['resumeEpic']);
   const error = await refused();
   expect([error.code, error.message]).toEqual([1, 'The running Carrier is too old to recover an epic: restart it to get this command.']);
+  expect(requests).toEqual([]);
+});
+
+test('a Carrier of another protocol is told so with the way to stop it, and is not asked', async () => {
+  const requests = await fakeCarrier(['recoverEpic'], () => undefined, 1);
+  const error = await refused();
+  expect(error.code).toBe(2);
+  expect(error.message).toContain('protocol 1');
+  expect(error.message).toContain('carrier stop');
   expect(requests).toEqual([]);
 });
 

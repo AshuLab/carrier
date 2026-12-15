@@ -42,8 +42,10 @@ struct MessageBox<Selects: View>: View {
     var dictateRequest = 0
     /// The messages the person sent in this session, oldest first, read when Up starts a walk back through them; none when there is nothing to walk (the draft).
     var history: () -> [String] = { [] }
-    /// Reads older messages when the walk is at the oldest held; false when the session has none older.
+    /// Reads older messages when the walk is at the oldest held; false when nothing was read: the session has none older, or its host did not answer.
     var loadOlderHistory: () async -> Bool = { false }
+    /// Whether the session has older events than the ones held, which Up reads.
+    var hasOlderHistory: () -> Bool = { false }
     /// Sends the files dropped on the box to the host of the session, and takes the host's copy away when a chip is taken out.
     var uploads: AttachmentUploads
     /// The host the box's session is on, which decides how the files of a message already sent are shown (`sentFile`).

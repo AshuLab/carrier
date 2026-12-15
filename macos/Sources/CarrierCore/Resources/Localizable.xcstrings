@@ -9450,6 +9450,23 @@
         }
       }
     },
+    "chatRecallFailed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Older messages could not be read"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudieron leer los mensajes más antiguos"
+          }
+        }
+      }
+    },
     "chatRecallLatest": {
       "extractionState": "manual",
       "localizations": {
@@ -9497,6 +9514,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mensaje más antiguo"
+          }
+        }
+      }
+    },
+    "chatRecallReading": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reading older messages"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leyendo mensajes más antiguos"
           }
         }
       }

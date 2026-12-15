@@ -408,7 +408,7 @@ test('status against a carrier that speaks another protocol exits 2 naming both'
       child.on('close', (status) => resolve({ status, stderr }));
     });
     expect(result.status).toBe(2);
-    expect(result.stderr).toMatch(/protocol 3.*protocol 2/);
+    expect(result.stderr).toMatch(/is newer than this carrier \(protocol 3, this carrier speaks 2\)/);
   } finally {
     server.close();
   }

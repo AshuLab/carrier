@@ -30,14 +30,29 @@ public func rowMentions(_ events: [ChatEvent]) -> [String: RowMention] {
 /// when the person leaves the session), in pages of at most `ConversationModel.page`, and keeps the feed.
 @MainActor @Observable public final class ConversationModel {
     public static let page = 200
+    /// How many events the first read of a session the app holds nothing of asks for (its tail), and how many a read for older ones does.
+    static let tail = 100
+    /// How many of the newest events a conversation draws from the cache before the host has answered.
+    static let cached = 60
 
     /// The session, by host and id (docs/adr/server/0077): what its memory is kept under.
     public let key: SessionKey
     /// The id the host knows it by, for what is asked of the host.
     public var sessionId: String { key.id }
     public internal(set) var rows: [FeedRow] = []
-    /// Whether the first answer has arrived: until it does the view is loading, not empty.
+    /// Whether there is something to draw: the cache's events, else the host's first answer; until then the view is loading, not empty.
     public internal(set) var loaded = false
+    /// Whether the host has answered once; `loaded` can come before, from the cache.
+    @ObservationIgnored var answered = false
+    /// Whether the session has events older than the first one held (the cache's, or the host's): scrolling up reads them (`loadOlder`).
+    public internal(set) var hasOlder = false
+    /// The session's file in the cache and the database it belongs to; nil with no cache folder, or before the cache has anything of it.
+    @ObservationIgnored var cache: (store: SessionCache, dbId: String)?
+    @ObservationIgnored let cacheRoot: URL?
+    /// Whether the cache was read at opening, and whether the cache's first event is the first of the transcript (the host said there is nothing older).
+    @ObservationIgnored var opened = false
+    @ObservationIgnored var atStart = false
+    @ObservationIgnored var loadingOlder = false
     /// Why the last poll failed, nil when it worked; the polling goes on, as the host may come back.
     public internal(set) var failure: String?
     /// The `after` of the next request.
@@ -233,8 +248,9 @@ public func rowMentions(_ events: [ChatEvent]) -> [String: RowMention] {
         hosts: @escaping SessionHosts, key: SessionKey, sleep: ((Duration) async throws -> Void)? = nil, safety: @escaping (Bool) -> TimeInterval = { PollPace.safetySeconds(looking: $0) },
         log: @escaping (String) -> Void = { FileHandle.standardError.write(Data("carrier: \($0)\n".utf8)) },
         memory: OptionsMemory = .none, viewing: Viewing? = nil, folderExists: @escaping (String) -> Bool = projectFolderExists,
-        offers: AgentOfferStore? = nil
+        offers: AgentOfferStore? = nil, cacheRoot: URL? = nil
     ) {
+        self.cacheRoot = cacheRoot
         self.offers = offers ?? AgentOfferStore()
         self.folderExists = folderExists
         self.hosts = hosts

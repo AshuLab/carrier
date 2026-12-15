@@ -497,12 +497,16 @@ private func call(_ id: Int, _ tool: String, _ arg: String = "", output: [String
     #expect(after.pending.isEmpty && after.events.map(\.kind) == ["approval_answered"] && after.events[0].choiceId == "decline")
 }
 
-@Test func theLongConversationBehindTheFlagIsServedInPagesAndMakesAFeed() async throws {
+@Test func theLongConversationBehindTheFlagIsOpenedFromItsTailAndScrollingUpBringsTheRestOfTheFeed() async throws {
     let server = try FixtureServer(fixtures: fixtures, longTranscript: true)
     defer { server.stop() }
     let model = await ConversationModel(hosts: { _ in SessionsClient(socketPath: { server.sessionsSocketPath }) }, key: SessionKey(thisMac: "5d1f7c3a-0b6e-4a52-9a1d-3c7e8b2f4a01"))
     await model.poll()
     #expect(await model.cursor == 3500)
+    let drawn = await model.rows.count
+    let older = await model.hasOlder
+    #expect(drawn > 0 && drawn < 2000 && older)
+    while await model.hasOlder { await model.loadOlder() }
     // a message, the two calls as one row, an answer and the turn's end: four rows a round
     #expect(await model.rows.count == 2000)
 }
@@ -587,6 +591,9 @@ private final class ScriptedHost: SessionsHost, @unchecked Sendable {
     var streaming = ""
     var failing: Error?
     var asked: [(after: Int, limit: Int)] = []
+    /// The reads for the tail (`before` nil) or for events before an id, and the database the host says it is.
+    var tails: [(before: Int?, limit: Int)] = []
+    var dbId = ""
     var live = true
     /// Whether the session is in the archive, for `list(archived:)` and the summary of `events`.
     var archivedSession = false
@@ -682,14 +689,26 @@ private final class ScriptedHost: SessionsHost, @unchecked Sendable {
         }
         if stale {
             if asked.count > 20 { throw ControlError.closed }
-            return ChatEvents(events: Array(events.prefix(limit)), cursor: 0, streaming: streaming, state: state, turn: turn, preparation: preparation, facts: facts, progress: progress)
+            return ChatEvents(events: Array(events.prefix(limit)), cursor: 0, streaming: streaming, state: state, turn: turn, preparation: preparation, facts: facts, progress: progress, dbId: dbId)
         }
         if rewind {
             rewind = false
-            return ChatEvents(events: Array(events.prefix(limit)), cursor: 0, streaming: streaming, state: state, turn: turn, preparation: preparation, facts: facts, progress: progress)
+            return ChatEvents(events: Array(events.prefix(limit)), cursor: 0, streaming: streaming, state: state, turn: turn, preparation: preparation, facts: facts, progress: progress, dbId: dbId)
         }
         let page = Array(events.filter { $0.id > after }.prefix(limit))
-        return ChatEvents(events: page, cursor: page.last?.id ?? after, streaming: streaming, state: state, turn: turn, preparation: preparation, facts: facts, progress: progress)
+        return ChatEvents(events: page, cursor: page.last?.id ?? after, streaming: streaming, state: state, turn: turn, preparation: preparation, facts: facts, progress: progress, dbId: dbId)
+    }
+
+    func eventsBefore(_ id: String, before: Int?, limit: Int) async throws -> ChatEvents {
+        tails.append((before, limit))
+        if let failing { throw failing }
+        if let wait = hold {
+            hold = nil
+            await wait()
+        }
+        let older = events.filter { $0.id < (before ?? .max) }
+        let page = Array(older.suffix(limit))
+        return ChatEvents(events: page, cursor: page.last?.id ?? 0, streaming: streaming, state: state, turn: turn, preparation: preparation, facts: facts, progress: progress, more: older.count > page.count, dbId: dbId)
     }
 }
 
@@ -700,16 +719,17 @@ private func say(_ id: Int) -> ChatEvent { ChatEvent(id: id, at: id, kind: "assi
     host.events = (1...450).map(say)
     let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in })
     await model.poll()
-    #expect(host.asked.map(\.after) == [0, 200, 400] && host.asked.allSatisfy { $0.limit == 200 })
-    #expect(model.cursor == 450 && model.rows.count == 450 && model.loaded)
+    // a session the model holds nothing of is opened from its tail, in one request
+    #expect(host.tails.map(\.limit) == [100] && host.tails[0].before == nil && host.asked.isEmpty)
+    #expect(model.cursor == 450 && model.rows.count == 100 && model.loaded)
     // the next round asks from the cursor and finds only what is new
     host.events.append(say(451))
     await model.poll()
-    #expect(host.asked.last?.after == 450 && model.rows.count == 451)
+    #expect(host.asked.map(\.after) == [450] && model.rows.count == 101)
     // a page that is exactly full is followed by one more, which is empty
     host.events += (452...651).map(say)
     await model.poll()
-    #expect(model.cursor == 651 && host.asked.suffix(2).map(\.after) == [451, 651])
+    #expect(model.cursor == 651 && host.asked.suffix(2).map(\.after) == [451, 651] && host.asked.allSatisfy { $0.limit == 200 })
 }
 
 // A project deleted from disk leaves its idle sessions as history: a notice says their folder is gone and a send is refused (docs/adr/0040).
@@ -885,7 +905,7 @@ private func say(_ id: Int) -> ChatEvent { ChatEvent(id: id, at: id, kind: "assi
     // not told it is on screen, it is hidden: the wait is the pause of 30 seconds, in the model's own nap
     let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in }, viewing: Viewing())
     let running = Task { await model.run() }
-    while host.asked.isEmpty { await Task.yield() }
+    while host.asked.isEmpty && host.tails.isEmpty { await Task.yield() }
     try? await Task.sleep(for: .milliseconds(50))
     let started = ContinuousClock.now
     running.cancel()
@@ -912,7 +932,7 @@ private func say(_ id: Int) -> ChatEvent { ChatEvent(id: id, at: id, kind: "assi
     viewing.update(appActive: true, windowShown: true, asleep: false, lowPower: false, pace: pace)
     #expect(model.nap.wakes == 0)
     let running = Task { await model.run() }
-    while host.asked.isEmpty { await Task.yield() }
+    while host.asked.isEmpty && host.tails.isEmpty { await Task.yield() }
     viewing.update(appActive: true, windowShown: false, asleep: false, lowPower: false, pace: pace)
     // the wake comes from a task of the main actor that the change started
     for _ in 0..<1000 where model.nap.wakes == 0 { try? await Task.sleep(for: .milliseconds(10)) }
@@ -2424,16 +2444,16 @@ private final class Flag: @unchecked Sendable { var raised = false }
     let (gate, open) = AsyncStream<Void>.makeStream()
     host.hold = { for await _ in gate {} }
     let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in })
-    // the round `run()` starts, held inside `events` with the cursor at 0
+    // the round `run()` starts, held inside its first read (the tail, as the model holds nothing of the session)
     let first = Task { await model.poll() }
-    while host.asked.isEmpty { await Task.yield() }
+    while host.tails.isEmpty { await Task.yield() }
     host.events = [say(1), say(2)]
     // an action's poll while the first waits: it does not read, the one under way goes round again when it ends
     await model.poll()
-    #expect(host.asked.map(\.after) == [0])
+    #expect(host.asked.isEmpty && host.tails.count == 1)
     open.finish()
     await first.value
-    #expect(host.asked.map(\.after) == [0, 2])
+    #expect(host.tails.count == 1 && host.asked.map(\.after) == [2])
     #expect(model.rows.map(\.id) == ["e1", "e2"] && model.cursor == 2)
 }
 
@@ -2459,7 +2479,7 @@ private final class Flag: @unchecked Sendable { var raised = false }
     host.stale = true
     await model.poll()
     #expect(host.asked.count - before == 1)
-    #expect(model.cursor == 200 && model.rows.count == 200)
+    #expect(model.cursor == 200 && model.rows.count == 100)
 }
 
 @MainActor @Test func aQueuedMessageIsStillDeliveredAndReadAgainWhenTheRoundThatSeesTheAgentIdleEnds() async {
@@ -2627,4 +2647,91 @@ private func asked(_ id: Int) -> ChatEvent { ChatEvent(id: id, at: id, kind: "us
         .notice(id: "e2", .forkLeftOut, text: "demo.mov was left out"),
         .line(id: "e3", text: "new conversation"),
     ])
+}
+
+// MARK: the session cache (ADR 0094)
+
+/// A transcript of `count` events: a message of the person at 1, 11, 21... and an answer in each id between.
+private func turns(_ count: Int) -> [ChatEvent] {
+    (1...count).map { $0 % 10 == 1 ? ChatEvent(id: $0, at: $0, kind: "user", text: "q\($0)") : say($0) }
+}
+
+private func cacheFolder() -> URL { FileManager.default.temporaryDirectory.appendingPathComponent("conversation-cache-\(UUID().uuidString)", isDirectory: true) }
+
+@MainActor @Test func aSessionInTheCacheDrawsItsNewestEventsBeforeTheHostAnswersAndAsksOnlyForWhatCameAfter() async throws {
+    let root = cacheFolder()
+    defer { try? FileManager.default.removeItem(at: root) }
+    try await SessionCache(root: root, dbId: "db1").append(turns(100), to: "s")
+    let host = ScriptedHost()
+    host.dbId = "db1"
+    host.events = turns(103)
+    let (gate, open) = AsyncStream<Void>.makeStream()
+    host.hold = { for await _ in gate {} }
+    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in }, cacheRoot: root)
+    let round = Task { await model.poll() }
+    while host.asked.isEmpty && host.tails.isEmpty { await Task.yield() }
+    // the host has not answered: the rows of the newest 60 events are there, with no loading row, and the request names the cursor of the file
+    #expect(model.loaded && model.answered == false && model.rows.count == 60 && model.cursor == 100)
+    #expect(host.tails.isEmpty && host.asked.map(\.after) == [100])
+    open.finish()
+    await round.value
+    #expect(model.rows.count == 63 && model.cursor == 103 && host.asked.map(\.after) == [100])
+    // what the host brought is in the file
+    #expect(try await SessionCache(root: root, dbId: "db1").ids(of: "s") == 1...103)
+}
+
+@MainActor @Test func aSessionNotInTheCacheAsksTheHostOnceForItsTailAndKeepsIt() async throws {
+    let root = cacheFolder()
+    defer { try? FileManager.default.removeItem(at: root) }
+    let host = ScriptedHost()
+    host.dbId = "db1"
+    host.events = turns(450)
+    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in }, cacheRoot: root)
+    await model.poll()
+    #expect(host.tails.map(\.limit) == [100] && host.tails[0].before == nil && host.asked.isEmpty)
+    // the feed starts at a message of the person: the tail is 351 to 450 and the first message in it is 351
+    #expect(model.cursor == 450 && model.rows.first?.id == "e351" && model.hasOlder)
+    #expect(SessionCache.database(of: "s", in: root) == "db1")
+    #expect(try await SessionCache(root: root, dbId: "db1").ids(of: "s") == 351...450)
+}
+
+@MainActor @Test func scrollingUpReadsOlderEventsFromTheFileThenFromTheHostAndStopsWhenThereAreNoMore() async throws {
+    let root = cacheFolder()
+    defer { try? FileManager.default.removeItem(at: root) }
+    try await SessionCache(root: root, dbId: "db1").append(Array(turns(300)[100...]), to: "s")
+    let host = ScriptedHost()
+    host.dbId = "db1"
+    host.events = turns(300)
+    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in }, cacheRoot: root)
+    await model.poll()
+    // the file's newest 60 are 241 to 300, and the feed starts at the message of the person among them
+    #expect(model.rows.first?.id == "e241" && model.hasOlder)
+    await model.loadOlder()
+    #expect(host.tails.isEmpty && model.rows.first?.id == "e141")
+    // the file holds 101 to 300: older than it comes from the host and goes into the file in front
+    while model.rows.first?.id != "e101" { await model.loadOlder() }
+    #expect(host.tails.isEmpty)
+    await model.loadOlder()
+    #expect(host.tails.map(\.before) == [101] && model.rows.first?.id == "e1" && model.rows.count == 300)
+    #expect(try await SessionCache(root: root, dbId: "db1").ids(of: "s") == 1...300)
+    // the host said there is nothing older: the next scroll up asks nothing more and ends
+    await model.loadOlder()
+    #expect(model.hasOlder == false && host.tails.count == 1)
+}
+
+@MainActor @Test func aCacheOfAnotherDatabaseIsDroppedAndTheSessionOpensAsOneNeverSeen() async throws {
+    let root = cacheFolder()
+    defer { try? FileManager.default.removeItem(at: root) }
+    try await SessionCache(root: root, dbId: "old").append(turns(100), to: "s")
+    let host = ScriptedHost()
+    host.dbId = "new"
+    host.events = turns(150)
+    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in }, cacheRoot: root)
+    await model.poll()
+    // asked from the old file's cursor, found another database, dropped it and read the tail
+    #expect(host.asked.map(\.after) == [100] && host.tails.map(\.limit) == [100])
+    #expect(model.cursor == 150 && model.rows.first?.id == "e51")
+    #expect(SessionCache.database(of: "s", in: root) == "new")
+    #expect(try await SessionCache(root: root, dbId: "new").ids(of: "s") == 51...150)
+    #expect(FileManager.default.fileExists(atPath: root.appendingPathComponent("v\(SessionCache.format)-old").path) == false)
 }

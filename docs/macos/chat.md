@@ -205,6 +205,16 @@ The folder is readable by its owner alone (`0700`, files `0600`) and excluded fr
 Every read and write goes through the one actor, off the main thread, and the events of one call are written together.
 Session and database ids come from the host, so they are checked against `[A-Za-z0-9_-]` before they reach a path.
 
+Opening a session (`ConversationModel+Cache.swift`):
+A session the app has a file of draws the rows of its newest 60 events at once, with no loading row, and its first request asks only for the events after the last one in the file (`events` by cursor); the database the file belongs to is found from its folder (`SessionCache.database(of:in:)`), since the host has not said yet.
+A session the app holds nothing of asks the host once for its tail (`eventsBefore` from the end, 100 events), draws it and keeps it.
+Every event a read brings is added to the file; a file that does not read, or that cannot take what follows it, is dropped and filled again from the next read.
+A reply that names another database than the file's drops everything the app kept of that database, and the session opens as one never seen.
+The feed of the events held starts at a message of the person (older events of a turn that began before it are not drawn, since a feed made from the middle of a turn draws orphans, [where the feed can be cut](../research/where-the-feed-can-be-cut.md)).
+When the person scrolls to the top of the feed (or the feed is shorter than the pane) the view calls `loadOlder()`: it reads 100 events before the first one held from the file, then from the host (`before`, kept in the file in front), until it finds a message of the person or the host says there are none, and keeps the view on the row it was on.
+`hasOlder` says whether there is more to read.
+`CARRIER_SESSION_CACHE` names another cache folder (for measuring); under `--fixture` there is none unless it is set.
+
 ## Context and limits beside the microphone
 
 Settings > Chat > Message box > Context and limits (`chat.showsContextUsage`, on by default) shows or hides it; off, the box has nothing beside the microphone.

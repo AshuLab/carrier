@@ -7,7 +7,7 @@ import SwiftUI
 /// while it is on screen: the task ends, and with it the polling, when the person selects something else.
 struct ConversationView: View {
     /// The smoke check reports how the feed is laid out from these.
-    static let layout = "lazy stack, pages of \(ConversationModel.page) events, polled every \(Int(conversationTurnWait * 1000)) ms during a turn, every 2 s idle in front, every 5 s idle behind another app, and about every 30 s while hidden"
+    static let layout = "lazy stack, the newest events first and older ones when scrolled up, pages of \(ConversationModel.page) events, polled every \(Int(conversationTurnWait * 1000)) ms during a turn, every 2 s idle in front, every 5 s idle behind another app, and about every 30 s while hidden"
     @State private var model: ConversationModel
     @Environment(SessionActions.self) private var actions
     /// The session's files: the names it holds are asked again when a turn ends.
@@ -21,6 +21,9 @@ struct ConversationView: View {
     @State private var animatesRows = false
     /// Whether the feed has been taken to its end after it loaded: until then it is not drawn, so the way down is not seen.
     @State private var positioned = false
+    /// Whether the feed is scrolled to its top (older events are read then), and whether older ones are being read.
+    @State private var atTop = false
+    @State private var readingOlder = false
     /// The height of the conversation's pane, for what sits over the message box to leave it room (`cardRoom`).
     @State private var paneHeight: CGFloat = 0
     /// The room a scroll bar that stays on screen takes from the feed: the box under it leaves the same, so both are centred in the same width.
@@ -69,7 +72,7 @@ struct ConversationView: View {
         self.forked = forked
         // a model made at every pass over the parent's body is wasted work: the events count them
         Signposts.render.emitEvent("ConversationModel init")
-        let model = ConversationModel(hosts: { HostConnections.shared.client(for: $0) }, key: key, memory: .userDefaults, offers: .shared)
+        let model = ConversationModel(hosts: { HostConnections.shared.client(for: $0) }, key: key, memory: .userDefaults, offers: .shared, cacheRoot: SessionCache.appRoot)
         // the quota that ran out is the session's host's: that host's usage is asked again, This Mac's included
         let usage = HostConnections.shared.connection(for: key.host)?.usage
         model.onQuotaError = { if let usage { Task { await usage.load(refresh: true) } } }
@@ -191,6 +194,12 @@ struct ConversationView: View {
         .defaultScrollAnchor(.top, for: .alignment)
         .modifier(ScrollsWith(scroll: scroll))
         .onScrollGeometryChange(for: Bool.self) { $0.visibleRect.maxY >= $0.contentSize.height - 24 } action: { _, atEnd in model.atEnd = atEnd }
+        .onScrollGeometryChange(for: Bool.self) { $0.visibleRect.minY <= 80 } action: { _, top in
+            atTop = top
+            if top { readOlder(above: shown.rows.first?.id) }
+        }
+        // a feed shorter than the pane is at its top from the start: older events are read once it is in place
+        .onChange(of: positioned) { _, placed in if placed { readOlder(above: shown.rows.first?.id) } }
         .onScrollTargetVisibilityChange(idType: String.self, threshold: 0.5) { ids in
             if scroll.visible != Set(ids) { scroll.visible = Set(ids) }
         }
@@ -247,6 +256,24 @@ struct ConversationView: View {
             }
             if let first = draft?.takeFirstMessage(of: model.sessionId) { model.show(firstMessage: first) }
             await model.run()
+        }
+    }
+
+    /// The person is at the top of the feed: the events before its first row are read (from the cache, then from the host) and put in front, and the view stays on the row it was on.
+    /// A feed shorter than the pane stays at its top, so it reads on until the pane is full or there is nothing older.
+    private func readOlder(above top: String?) {
+        guard positioned, model.hasOlder, readingOlder == false, var top else { return }
+        readingOlder = true
+        Task {
+            while true {
+                let before = model.rows.first?.id
+                await model.loadOlder()
+                withTransaction(Transaction(animation: nil)) { scroll.position.scrollTo(id: top, anchor: .top) }
+                try? await Task.sleep(for: .milliseconds(100))
+                guard atTop, model.hasOlder, let first = model.rows.first?.id, first != before else { break }
+                top = first
+            }
+            readingOlder = false
         }
     }
 

@@ -206,9 +206,6 @@ public protocol SessionsHost {
 }
 
 extension SessionsHost {
-    /// A host that only reads forward answers no tail.
-    public func eventsBefore(_ id: String, before: Int?, limit: Int) async throws -> ChatEvents { throw ControlError.closed }
-
     /// A host with no references gets the message without them.
     public func send(_ id: String, _ text: String, command: String?, references: [MessageReference]) async throws { try await send(id, text, command: command) }
 

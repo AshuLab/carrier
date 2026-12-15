@@ -131,9 +131,17 @@ public func rowMentions(_ events: [ChatEvent]) -> [String: RowMention] {
     /// Whether the session is idle and the folder it works from is gone (its project was deleted from disk): a notice shows and a send is refused. A worktree
     /// session is judged by its base folder, since a cleaned worktree's own folder is brought back by the next message.
     public internal(set) var folderGone = false
-    /// The events the feed was built from, added up over every rebuild: a test tells a rebuild (all the events) from an append (one), as
-    /// `Transcript.work` does for an epic.
+    /// The events the feed was made from, added up over every change: the newest stretch and what was sealed, so a test tells a feed made again from all the events
+    /// from one made again from the newest stretch, as `Transcript.work` does for an epic.
     @ObservationIgnored var feedWork = 0
+    /// The feed of the events before the newest cut, made once (`ConversationModel+Feed.swift`), and how many events it holds; `feedEpoch` changes when what a change in progress
+    /// was made from is no longer what the model holds, and `making` is the last change asked for.
+    @ObservationIgnored var sealed = FeedPiece()
+    @ObservationIgnored var sealedCount = 0
+    @ObservationIgnored var feedEpoch = 0
+    @ObservationIgnored var making: Task<Void, Never>?
+    /// Every subagent the events show, for `subagents` to pick the open view's from.
+    @ObservationIgnored var launched: [Launched] = []
     @ObservationIgnored var closedSince: Date?
     @ObservationIgnored let folderExists: (String) -> Bool
     @ObservationIgnored public internal(set) var baseFolder: String?

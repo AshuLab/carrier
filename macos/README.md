@@ -138,7 +138,7 @@ They are declared in `CarrierCore/Support/Signposts.swift`, in four categories:
 
 - `launch`: what `applicationDidFinishLaunching` does, the first commit of the run loop, the dictation history, the model store, the terminal store and the window.
 - `poll`: each request on a socket (`request` for either socket, with its command and the bytes read; `sessions request` for a sessions service call), the time a reply takes to decode (`reply envelope`, then `reply decode`, with its bytes), each poll of the epic, the sessions list and a conversation (`conversation poll`), and each page a conversation asks for (`events request`, with the events it brought).
-- `feed`: each rebuild of the chat feed and each transcript merge, with the events they took, and `round derive`, everything a conversation's round makes of the events once they are in (the feed included).
+- `feed`: each pass that makes the chat feed (`chat feed`, off the main thread, with the events it took of all those held), what the main thread does with its result (`feed apply`), and each transcript merge.
 - `render`: the views that recompute in `body` (`PanelView body`, `ConversationModel init`, `history body`, `markdown`, `conversation body` and `conversation rows` with the rows they worked on), a session's opening (`session open`, from the conversation's task to the end drawn, with the events `session loaded` and `session open scrolled`), the window's state publishes and the writes to user defaults.
 
 A signpost costs next to nothing while nobody records.
@@ -169,7 +169,7 @@ Start the app with `MallocStackLogging=lite` and ask `malloc_history <pid> <addr
 The system's own reports on hangs, CPU and disk use, crashes and the daily metrics reach the app through MetricKit (`Carrier/Platform/MetricsSink.swift`) and are kept as JSON in `<Carrier folder>/app/logs/metrics/`, the newest 30.
 macOS decides when to deliver them, up to a day later, and may deliver none to an app signed ad hoc (a Developer ID app does not have that doubt); a fixture, a self-test and a smoke run do not subscribe.
 
-A performance test counts work, never time, so it gives the same answer in CI: `ConversationModel.feedWork` (the events a feed was built from), `dictationDays(_:calendar:work:)`, `filesChangedModel(_:lookups:)` and the `publishes(_:over:)` seam.
+A performance test counts work, never time, so it gives the same answer in CI: `ConversationModel.feedWork` (the events a feed was made from), `dictationDays(_:calendar:work:)`, `filesChangedModel(_:lookups:)` and the `publishes(_:over:)` seam.
 Where a finding is not fixed yet, the test says so with `withKnownIssue("what is missing")`: it passes today and the failed expectation shows the real number.
 The day the fix lands, Swift Testing reports that the known issue did not happen, and whoever fixes it takes the `withKnownIssue` out.
 

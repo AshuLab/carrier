@@ -105,41 +105,18 @@ extension ConversationModel {
             failure = message
             failures += 1
         }
-        // what the round makes of the events besides the feed, which has its own interval: the steps, the fork points, the subagents, the times
-        let deriving = Signposts.feed.beginInterval("round derive", id: Signposts.feed.makeSignpostID())
+        // what the round does on the main thread with the events: the steps, and what the feed pass made (`remake` waits for it off the main thread and `apply` is its own interval)
         let preparing = preparationSteps(events, preparation: preparation, progress: progress, restoring: restoring)
         if preparing != steps { steps = preparing }
         if changed {
-            remake()
+            await remake()
             if followsOutput && atEnd { scrolls += 1 }
         }
-        Signposts.feed.endInterval("round derive", deriving, "\(self.events.count) events")
         // a round that ends after its view went away (its task is cancelled) leaves the held message to the model of the session's next view,
         // which loaded it from `memory`: both would send it
         if busy == false, Task.isCancelled == false, let next = queued {
             queued = nil
             await deliver(next)
         }
-    }
-
-    /// Everything made of the events: the feed and what the lists beside it read.
-    func remake() {
-        let next = feed()
-        if quotaErrorAppeared(from: rows, to: next) { onQuotaError?() }
-        rows = next
-        openSubagent = openCall.flatMap(work)
-        forkPoints = CarrierCore.forkPoints(in: events)
-        ended = endedProcesses(in: events)
-        subagentTasks = Set(events.compactMap { $0.kind == "task" ? $0.taskId : nil })
-        rebuildSubagents()
-        // a stopped turn's cut is the second row of its `turn_end`
-        times = Dictionary(events.compactMap { event -> (String, Int)? in
-            switch event.kind {
-            case "user", "assistant", "error", "compact", "notice": ("e\(event.id)", event.at)
-            case "turn_end": (event.outcome == "interrupted" ? "e\(event.id)-stopped" : "e\(event.id)", event.at)
-            default: nil
-            }
-        }) { $1 }
-        mentions = rowMentions(events)
     }
 }

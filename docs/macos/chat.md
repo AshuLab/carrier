@@ -218,6 +218,12 @@ A reply that names another database than the file's drops everything the app kep
 The feed of the events held starts at a message of the person (older events of a turn that began before it are not drawn, since a feed made from the middle of a turn draws orphans, [where the feed can be cut](../research/where-the-feed-can-be-cut.md)).
 When the person scrolls to the top of the feed (or the feed is shorter than the pane) the view calls `loadOlder()`: it reads 100 events before the first one held from the file, then from the host (`before`, kept in the file in front), until it finds a message of the person or the host says there are none, and keeps the view on the row it was on.
 `hasOlder` says whether there is more to read.
+
+The feed (`ConversationModel+Feed.swift`, `FeedPiece.swift`):
+The events are made into rows off the main thread, and the main thread only assigns what came out (`apply`); the rows, the fork points, the processes that ended, the mentions, the times and the subagents the session launched all come from the same pass.
+The stretches before the newest message of the person where the turn before it has ended and no subagent runs (`FeedPiece.cut`) are made once and kept (`sealed`), and the newest stretch is made again on each change, so a new event or a streamed word costs the work of the newest turn and not of the history; the context the turns before ended with crosses the cut (`contextBefore`), the one value a `/clear` needs from them.
+A session with a subagent that never ended keeps everything after it as the newest stretch.
+Changes are made one at a time in the order they were asked; older events coming in front (`loadOlder`) or a cache dropped make the sealed part again.
 `CARRIER_SESSION_CACHE` names another cache folder (for measuring); under `--fixture` there is none unless it is set.
 
 ## Context and limits beside the microphone

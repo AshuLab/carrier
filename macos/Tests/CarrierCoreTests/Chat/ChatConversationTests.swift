@@ -2403,18 +2403,21 @@ private func launched(_ call: String, at: Int, id: Int) -> [ChatEvent] {
 
 private final class Flag: @unchecked Sendable { var raised = false }
 
-/// A model that has read a session of 5,005 events.
+/// A model that holds a session of 5,005 events: its first read is the newest 100, so the rest is what scrolling up would have read.
 @MainActor private func modelOfALongSession() async -> (model: ConversationModel, host: ScriptedHost) {
     let host = ScriptedHost()
     host.events = longChatEvents(rounds: 715)
     let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in })
     await model.poll()
+    model.events = host.events
+    model.resetSealed()
+    await model.remake()
     return (model, host)
 }
 
 @MainActor @Test func anIdlePollDoesNoFeedWorkAndDoesNotTouchTheRows() async {
     let (model, _) = await modelOfALongSession()
-    #expect(model.cursor == 5005 && model.rows.isEmpty == false)
+    #expect(model.cursor == 5005 && model.events.count == 5005 && model.rows.isEmpty == false)
     let before = model.feedWork
     let touched = Flag()
     withObservationTracking { _ = model.rows } onChange: { touched.raised = true }
@@ -2422,21 +2425,39 @@ private final class Flag: @unchecked Sendable { var raised = false }
     #expect(model.feedWork == before && touched.raised == false)
 }
 
-@MainActor @Test func aNewEventCostsOneUnitOfFeedWork() async {
+@MainActor @Test func aNewEventCostsTheWorkOfTheNewestTurnAndNotOfTheHistory() async {
     let (model, host) = await modelOfALongSession()
     let before = model.feedWork
     host.events.append(say(5006))
     await model.poll()
     #expect(model.cursor == 5006)
-    withKnownIssue("the feed is rebuilt from every event") { #expect(model.feedWork - before == 1) }
+    // the newest turn (seven events) and the new one are made again; the 4,998 before them are not
+    #expect(model.feedWork - before == 8)
 }
 
-@MainActor @Test func aStreamingTokenCostsAtMostOneUnitOfFeedWork() async {
+@MainActor @Test func aStreamingTokenCostsTheWorkOfTheNewestTurnAndNotOfTheHistory() async {
     let (model, host) = await modelOfALongSession()
     let before = model.feedWork
     host.streaming = "Module 715 has"
     await model.poll()
-    withKnownIssue("the feed is rebuilt from every event") { #expect(model.feedWork - before <= 1) }
+    #expect(model.feedWork - before == 7)
+}
+
+@MainActor @Test func theRowsOfALongSessionAreTheFeedOfAllItsEventsAfterEveryKindOfChange() async {
+    let (model, host) = await modelOfALongSession()
+    func same(_ events: [ChatEvent], streaming: String = "") -> Bool {
+        let parts = [
+            model.rows == chatFeed(events, streaming: streaming, working: model.working), model.forkPoints == forkPoints(in: events), model.ended == endedProcesses(in: events),
+            model.mentions == rowMentions(events), model.subagents == subagentsList(in: events, working: model.working),
+        ]
+        return model.events.count == events.count && parts.allSatisfy { $0 }
+    }
+    #expect(same(host.events))
+    // a new message of the person seals the turn before it, and the new turn is the newest part
+    host.events += longChatEvents(rounds: 717)[5005...]
+    host.streaming = "Module 717 has"
+    await model.poll()
+    #expect(model.cursor == 5019 && same(host.events, streaming: "Module 717 has"))
 }
 
 @MainActor @Test func aPollAskedWhileAnotherIsInFlightNeverRepeatsAnEvent() async {

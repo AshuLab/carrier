@@ -17,20 +17,34 @@ extension MessageBox {
         dictation.stop(ownedBy: dictationOwner)
         let starting = walk.walking == false
         guard let older = walk.older(text: text, sent: sent) else {
-            // at the oldest message the rail gives a nudge; with text that no message starts like, a note says so; a screen reader is told either way
+            // at the oldest message held the session may hold older ones, in its file or its host: they are read and the walk goes on
             if walk.walking {
-                nudges += 1
-                announce(Copy.chatRecallOldest())
-            } else {
-                misses += 1
-                announce(Copy.chatRecallNoMatch())
+                Task { await walkOlderRead() }
+                return true
             }
+            // with text that no message starts like, a note says so; a screen reader is told
+            misses += 1
+            announce(Copy.chatRecallNoMatch())
             return true
         }
         if starting { held = HeldDraft(files: attachments) }
         walkTo(older, caretAtEnd: false)
         announceStep()
         return true
+    }
+
+    /// Up at the oldest message held: older events are read and the walk goes one more back, or the rail gives a nudge when there is none.
+    private func walkOlderRead() async {
+        _ = await loadOlderHistory()
+        guard walk.walking else { return }
+        walk.extend(sent: history())
+        if let older = walk.older(text: text, sent: history()) {
+            walkTo(older, caretAtEnd: false)
+            announceStep()
+        } else {
+            nudges += 1
+            announce(Copy.chatRecallOldest())
+        }
     }
 
     /// Down: the next message, or what was in the box when the walk began, past the newest.

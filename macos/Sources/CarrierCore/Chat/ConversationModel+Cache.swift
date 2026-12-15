@@ -84,7 +84,16 @@ extension ConversationModel {
         let started = cache?.dbId
         do {
             while let first = gathered.first?.id ?? events.first?.id {
-                var older = try await cache?.store.before(first, in: sessionId, count: Self.tail) ?? []
+                var older: [ChatEvent]
+                do {
+                    older = try await cache?.store.before(first, in: sessionId, count: Self.tail) ?? []
+                } catch {
+                    // a file that does not read is dropped, and what is older is asked of the host (which says again whether there is more)
+                    log("session \(sessionId): its cache did not read older events, it is dropped: \(error)")
+                    try? await cache?.store.remove(sessionId)
+                    atStart = false
+                    older = []
+                }
                 if older.isEmpty && atStart == false {
                     let reply = try await owner().eventsBefore(sessionId, before: first, limit: Self.tail)
                     // a round that dropped the cache while the host answered emptied the events: this page is of the database that went
@@ -103,7 +112,7 @@ extension ConversationModel {
                 }
                 gathered = older + gathered
                 exhausted = older.isEmpty && atStart
-                if older.isEmpty || older.contains(where: isMessageOfThePerson) { break }
+                if older.isEmpty || startsFeed(gathered + events) { break }
             }
         } catch {
             log("session \(sessionId): older events were not read: \(Self.words(error))")
@@ -116,12 +125,36 @@ extension ConversationModel {
         await remake()
     }
 
-    /// The feed starts at a message of the person: older events of a turn that began before are in the file and are read when the person scrolls up.
+    /// The messages the person sent that the model holds (the feed's, oldest first), and the one held while a turn is open: what Up in the box walks back through.
+    public var sentMessages: [String] {
+        rows.compactMap { if case .user(_, let sent) = $0 { sent } else { nil } } + (queued.map { [$0] } ?? [])
+    }
+
+    /// The walk back through the messages sent reached the oldest held: reads older events, which bring at least one more message or all there is. False when there is nothing older.
+    public func loadOlderMessages() async -> Bool {
+        guard hasOlder else { return false }
+        await loadOlder()
+        return true
+    }
+
+    /// The feed starts at a place it can be cut (`FeedPiece.cut`: a message of the person after a turn that ended, with no subagent running): older events of a turn that began
+    /// before are in the file and are read when the person scrolls up.
     private func trimToCut() {
-        guard hasOlder, let cut = events.firstIndex(where: isMessageOfThePerson), cut > 0 else { return }
+        guard hasOlder, startsAtMessage(events) == false, let cut = FeedPiece.cut(in: events, after: 0, oldest: true) else { return }
         events.removeFirst(cut)
         resetSealed()
     }
 
-    private func isMessageOfThePerson(_ event: ChatEvent) -> Bool { event.kind == "user" && event.parentCallId == nil }
+    /// Whether a feed of `events` has a place to start at: it begins with a message of the person, or can be cut at one.
+    private func startsFeed(_ events: [ChatEvent]) -> Bool {
+        startsAtMessage(events) || FeedPiece.cut(in: events, after: 0, oldest: true) != nil
+    }
+
+    private func startsAtMessage(_ events: [ChatEvent]) -> Bool { events.first.map { $0.kind == "user" && $0.parentCallId == nil } ?? false }
+}
+
+/// Whether the view reads older events now: the feed is in place, the person is at its top (a view at the end is never taken to the top by what is read), the session has older
+/// events and none are being read.
+public func readsOlder(positioned: Bool, atTop: Bool, hasOlder: Bool, reading: Bool) -> Bool {
+    positioned && atTop && hasOlder && reading == false
 }

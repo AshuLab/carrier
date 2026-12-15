@@ -55,13 +55,17 @@ struct FeedPiece {
 
     /// The newest place the feed of `events[start...]` can be cut, which is the index of a message of the person: the turn before it has ended (its last event is a `turn_end`)
     /// and no subagent runs. `start` is a cut already made (or 0), so what is before it has ended and runs nothing; nil when there is no cut after `start`.
-    static func cut(in events: [ChatEvent], after start: Int) -> Int? {
+    /// With `oldest`, the first such place and not the newest: where a stretch of events read from the middle of a transcript can start.
+    static func cut(in events: [ChatEvent], after start: Int, oldest: Bool = false) -> Int? {
         var cut: Int?
         var ended = true
         var running: Set<String> = []
         for index in start..<events.count {
             let event = events[index]
-            if event.kind == "user", event.parentCallId == nil, index > start, ended, running.isEmpty { cut = index }
+            if event.kind == "user", event.parentCallId == nil, index > start, ended, running.isEmpty {
+                cut = index
+                if oldest { return cut }
+            }
             if event.parentCallId == nil, turnFlow.contains(event.kind) { ended = event.kind == "turn_end" }
             guard event.kind == "task", let task = event.taskId else { continue }
             switch event.state {

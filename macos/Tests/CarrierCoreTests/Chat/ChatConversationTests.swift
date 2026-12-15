@@ -673,7 +673,8 @@ private final class ScriptedHost: SessionsHost, @unchecked Sendable {
     func send(_ id: String, _ text: String) async throws { sent.append(text) }
     func interrupt(_ id: String) async throws { interrupts += 1 }
     func answer(_ id: String, approval: String, choice: String, answers: [String: String]?) async throws {}
-    func setOption(_ id: String, option: String, value: String) async throws {}
+    var changes: [String] = []
+    func setOption(_ id: String, option: String, value: String) async throws { changes.append("\(option)=\(value)") }
     func archive(_ id: String, _ archived: Bool) async throws {}
     func delete(_ id: String) async throws {}
     func stopTask(_ id: String, task: String) async throws {
@@ -2859,6 +2860,96 @@ private func cacheFolder() -> URL { FileManager.default.temporaryDirectory.appen
     #expect(SessionCache.database(of: "s", in: root) == "new")
     #expect(try await SessionCache(root: root, dbId: "new").ids(of: "s") == 51...150)
     #expect(FileManager.default.fileExists(atPath: root.appendingPathComponent("v\(SessionCache.format)-old").path) == false)
+}
+
+@MainActor @Test func theNewestEventsStartAtAPlaceTheFeedCanBeCutAndNotAtAMessageDeliveredMidTurn() async throws {
+    // 49..148 is the tail: a message from another session came in the middle of the turn of the call at 50, and the person's own message is 55
+    func event(_ i: Int) -> ChatEvent {
+        switch i {
+        case 50: return ChatEvent(id: i, at: i, kind: "tool_start", callId: "c", tool: "Read", arg: "a.ts")
+        case 52: return ChatEvent(id: i, at: i, kind: "tool_end", callId: "c", tool: "Read", output: ["x"], status: "ok")
+        case 51, 55: return ChatEvent(id: i, at: i, kind: "user", text: "q\(i)")
+        case 54: return ChatEvent(id: i, at: i, kind: "turn_end", outcome: "ok")
+        case 60...: return i % 10 == 0 ? ChatEvent(id: i, at: i, kind: "turn_end", outcome: "ok") : i % 10 == 1 ? ChatEvent(id: i, at: i, kind: "user", text: "q\(i)") : say(i)
+        default: return say(i)
+        }
+    }
+    let root = cacheFolder()
+    defer { try? FileManager.default.removeItem(at: root) }
+    let host = ScriptedHost()
+    host.dbId = "db1"
+    host.events = (1...148).map(event)
+    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in }, cacheRoot: root)
+    await model.poll()
+    #expect(model.hasOlder && model.rows.first?.id == "e55")
+}
+
+@MainActor @Test func olderMessagesAreReadForTheWalkBackThroughWhatWasSentWhileThereAreOlderEvents() async throws {
+    let root = cacheFolder()
+    defer { try? FileManager.default.removeItem(at: root) }
+    let host = ScriptedHost()
+    host.dbId = "db1"
+    host.events = turns(450)
+    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in }, cacheRoot: root)
+    await model.poll()
+    // the tail holds the messages from 351 on, a tenth of what the session has
+    #expect(model.sentMessages.count == 10 && model.sentMessages.first == "q351")
+    #expect(await model.loadOlderMessages())
+    #expect(model.sentMessages.first == "q251" && model.sentMessages.last == "q441")
+    while await model.loadOlderMessages() {}
+    #expect(model.sentMessages.count == 45 && model.sentMessages.first == "q1" && model.hasOlder == false)
+}
+
+@MainActor @Test func anUndecodableFileIsDroppedWhenScrollingUpAndTheHostIsAskedForWhatIsOlder() async throws {
+    let root = cacheFolder()
+    defer { try? FileManager.default.removeItem(at: root) }
+    let store = try SessionCache(root: root, dbId: "db1")
+    try await store.append(Array(turns(300)[100...]), to: "s")
+    // the oldest line of the file is not an event: the newest are read, and the way up is not
+    let file = root.appendingPathComponent("v\(SessionCache.format)-db1/s.jsonl")
+    var lines = try String(contentsOf: file, encoding: .utf8).split(separator: "\n", omittingEmptySubsequences: false)
+    lines[0] = "{not json"
+    try lines.joined(separator: "\n").write(to: file, atomically: true, encoding: .utf8)
+    let host = ScriptedHost()
+    host.dbId = "db1"
+    host.events = turns(300)
+    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in }, cacheRoot: root)
+    await model.poll()
+    #expect(model.rows.first?.id == "e241")
+    await model.loadOlder()
+    #expect(host.tails.map(\.before) == [241] && model.rows.first?.id == "e141" && model.hasOlder)
+    #expect(try await store.ids(of: "s") == nil)
+}
+
+@MainActor @Test func anOptionChosenBeforeTheHostHasAnsweredIsNotTakenForOneOfAClosedSession() async throws {
+    let root = cacheFolder()
+    defer { try? FileManager.default.removeItem(at: root) }
+    try await SessionCache(root: root, dbId: "db1").append(turns(100), to: "s")
+    let effort = ChatOption(id: "effort", label: "Effort", values: [.init(id: "medium", label: "Medium"), .init(id: "high", label: "High")], current: "high")
+    let host = ScriptedHost()
+    host.dbId = "db1"
+    host.events = turns(100)
+    host.options = [effort]
+    let box = [SessionKey(thisMac: "s"): [effort]]
+    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in }, memory: OptionsMemory(load: { box[$0] ?? [] }, save: { _, _ in }), cacheRoot: root)
+    let (gate, open) = AsyncStream<Void>.makeStream()
+    host.hold = { for await _ in gate {} }
+    let round = Task { await model.poll() }
+    while host.asked.isEmpty { await Task.yield() }
+    // drawn from the cache, no options yet: the host is the one asked, and the choice does not wait for a wake
+    #expect(model.loaded && model.options.isEmpty)
+    open.finish()
+    await model.setOption("effort", "medium")
+    await round.value
+    #expect(host.changes == ["effort=medium"] && model.wakeOptions.isEmpty)
+}
+
+@Test func theViewReadsOlderEventsOnlyWhenItIsInPlaceAndAtTheTopSoOneAtTheEndIsNeverTakenToTheTop() {
+    #expect(readsOlder(positioned: true, atTop: true, hasOlder: true, reading: false))
+    #expect(readsOlder(positioned: true, atTop: false, hasOlder: true, reading: false) == false)
+    #expect(readsOlder(positioned: false, atTop: true, hasOlder: true, reading: false) == false)
+    #expect(readsOlder(positioned: true, atTop: true, hasOlder: false, reading: false) == false)
+    #expect(readsOlder(positioned: true, atTop: true, hasOlder: true, reading: true) == false)
 }
 
 @MainActor @Test func aReplyWithACursorBelowTheCachedOneDropsThatSessionsFileAndOpensItAsOneNeverSeen() async throws {

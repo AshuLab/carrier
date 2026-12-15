@@ -81,7 +81,7 @@ struct FeedRowView: View, Equatable {
             .onHover { hovering = $0 }
         case .agent(_, let text, let inProgress):
             VStack(alignment: .leading, spacing: Tokens.Space.s10) {
-                MarkdownView(text: text)
+                MarkdownView(text: text, ended: inProgress == false)
                 // the cursor takes the footer's height, so the answer does not grow when it ends and the footer takes its place
                 if inProgress { Text("▍").foregroundStyle(.secondary).frame(height: 24, alignment: .leading) }
                 if inProgress == false { footer(text, summary: summary, asks: true, forkAt: forkAt) }

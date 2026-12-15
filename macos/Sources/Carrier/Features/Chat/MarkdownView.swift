@@ -8,10 +8,12 @@ struct MarkdownView: View {
     let text: String
     /// The whole message quieter.
     var dim = false
+    /// False while it is being written: it changes on every update, so it is read each time and not remembered.
+    var ended = true
 
     var body: some View {
         let signpost = Signposts.render.beginInterval("markdown", id: Signposts.render.makeSignpostID())
-        let blocks = markdownBlocks(text)
+        let blocks = MarkdownMemory.shared.blocks(of: text, ended: ended)
         Signposts.render.endInterval("markdown", signpost, "\(text.utf8.count) bytes")
         return MarkdownBlocksView(blocks: blocks, dim: dim).chatText()
     }

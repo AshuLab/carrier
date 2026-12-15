@@ -155,18 +155,3 @@ import AppKit
     check("control: after asking for it, none (the view went back to TextKit 1)", control.textLayoutManager == nil)
     print(failures == 0 ? "all checks passed" : "\(failures) failed")
 }
-
-@MainActor func dumpFragments() {
-    let scene = Scene(width: 560, dark: false)
-    scene.show()
-    let lm = scene.tk2.asTk2!.textLayoutManager!
-    lm.enumerateTextLayoutFragments(from: lm.documentRange.location, options: [.ensuresLayout]) { f in
-        let p = (f.textElement as? NSTextParagraph)?.attributedString.string.prefix(14) ?? ""
-        print("fragment \(f.layoutFragmentFrame) lines \(f.textLineFragments.map { "\($0.typographicBounds) origin \($0.glyphOrigin)" }) \(p)")
-        return true
-    }
-    let l = scene.today.asToday!.layoutManager!
-    l.enumerateLineFragments(forGlyphRange: NSRange(location: 0, length: l.numberOfGlyphs)) { rect, used, _, range, _ in
-        print("tk1 line rect \(rect) used \(used) \(l.textStorage!.string.prefix(range.location + 8).suffix(8))")
-    }
-}

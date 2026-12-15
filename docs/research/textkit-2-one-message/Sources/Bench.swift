@@ -53,7 +53,7 @@ func percentile(_ values: [Double], _ p: Double) -> Double {
      look.line([.text("After the block, a closing line with "), .code("code"), .text(".")])]
 }
 
-@MainActor func runBench(_ count: Int) {
+@MainActor func runBench() {
     let words = Array(args.dropFirst(2))
     if words.first == "stream" { return runStream(words.dropFirst().first ?? "tail", Int(words.dropFirst(2).first ?? "") ?? 2000) }
     let kind = words.first ?? "today"

@@ -32,13 +32,14 @@ private final class FollowHost: SessionsHost, @unchecked Sendable {
         return stream
     }
 
-    private func reply(_ events: [ChatEvent], more: Bool = false) -> ChatEvents {
-        ChatEvents(events: events, cursor: events.last?.id ?? 0, facts: SessionFacts(live: true), more: more, dbId: "db1")
+    /// An empty page after a cursor answers that cursor, as the service does.
+    private func reply(_ events: [ChatEvent], more: Bool = false, after: Int = 0) -> ChatEvents {
+        ChatEvents(events: events, cursor: events.last?.id ?? after, facts: SessionFacts(live: true), more: more, dbId: "db1")
     }
 
     func events(_ id: String, after: Int, limit: Int) async throws -> ChatEvents {
         lock.withLock { reads.append((after, id)) }
-        return reply(Array(lock.withLock { held[id] ?? [] }.filter { $0.id > after }.prefix(limit)))
+        return reply(Array(lock.withLock { held[id] ?? [] }.filter { $0.id > after }.prefix(limit)), after: after)
     }
 
     func eventsBefore(_ id: String, before: Int?, limit: Int) async throws -> ChatEvents {
@@ -107,6 +108,24 @@ private final class FollowHost: SessionsHost, @unchecked Sendable {
         try await eventually("its new events are kept") { try await ids("a") == 1...8 }
         // from then on the notice brings only what came after the last event of the file
         #expect(host.asked.filter { $0.session == "a" }.compactMap(\.after).last == 5)
+    }
+
+    @Test func aFileWithALineThatDoesNotDecodeIsDroppedAndReadAgainFromTheHost() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let store = try SessionCache.shared(root: root, dbId: "db1")
+        try await store.append((1...3).map { ChatEvent(id: $0, at: $0, kind: "assistant", text: "m\($0)") }, to: "a")
+        let handle = try FileHandle(forWritingTo: root.appendingPathComponent("v\(SessionCache.format)-db1/a.jsonl"))
+        try handle.seekToEnd()
+        try handle.write(contentsOf: Data("not json\n".utf8))
+        try handle.close()
+        host.add("a", 1...5)
+        let host = host
+        let follower = SessionCacheFollower(root: root, hosts: { _ in host }, pause: .milliseconds(1), log: { _ in })
+        await follower.adopt(list([row("a", .working)]))
+        try await eventually("followed") { host.subscribed == ["a"] }
+        // the first read found the line and dropped the file; the notice that follows brings the tail
+        host.notify("a")
+        try await eventually("the file is rebuilt") { (try? await ids("a")) == 1...5 }
     }
 
     @Test func aSessionThatWaitsForAnApprovalIsFollowedAndAnIdleOneIsNot() async throws {

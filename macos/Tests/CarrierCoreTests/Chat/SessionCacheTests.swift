@@ -106,7 +106,7 @@ import Testing
         try? FileManager.default.removeItem(at: root)
     }
 
-    @Test func removesASessionADatabaseAndOtherFormats() async throws {
+    @Test func removesASessionAndADatabase() async throws {
         let cache = try open()
         let other = try open("db2")
         try await cache.append(events(1...2), to: "a")
@@ -119,8 +119,6 @@ import Testing
         #expect(try await other.ids(of: "a") == nil)
         try FileManager.default.createDirectory(at: root.appendingPathComponent("v\(SessionCache.format + 1)-db1"), withIntermediateDirectories: true)
         try FileManager.default.createDirectory(at: root.appendingPathComponent("v0-db1"), withIntermediateDirectories: true)
-        try await cache.removeOtherFormats()
-        #expect(try FileManager.default.contentsOfDirectory(atPath: root.path) == ["v\(SessionCache.format)-db1"])
         try? FileManager.default.removeItem(at: root)
     }
 

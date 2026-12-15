@@ -302,6 +302,10 @@ test('events between two times and of some kinds, together with after, before an
   expect(ids({ kinds: ['reasoning'] })).toEqual([]); // reasoning is still only for a request that asks for it
   expect(() => sessions.events({ sessionId: id, kinds: ['assistant', 'delta'], limit: 5 })).toThrowError(expect.objectContaining({ code: 'events.unknownKind' }));
   expect(sessions.mcpView.storedEvents(id, { after: -1, since: 2000, until: 3000, kinds: ['user', 'assistant'], limit: 10 }).map((e) => e.position)).toEqual([2]);
+  const back = (args: object) => sessions.mcpView.storedEvents(id, { after: -1, kinds: ['user', 'assistant'], limit: 10, ...args } as never).map((e) => e.position);
+  expect(back({ before: 'end', limit: 2 })).toEqual([4, 5]); // the newest, oldest first
+  expect(back({ before: 4 })).toEqual([1, 2]);
+  expect(back({ before: 'end', since: 2000, until: 3000 })).toEqual([2]);
 });
 
 test('a page of long messages is cut at 1 MiB with at least one event, and a client that continues from the cursor, or from its first event reading back, loses none', async () => {

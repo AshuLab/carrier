@@ -523,13 +523,14 @@ private func streamedReply(_ id: Int, stream: String, session: String) -> String
 @Test func theHostIsToldWhatTheClientHoldsOfTheMessageAndTheSummaryAndTheReplyIsMadeWholeFromTheEnd() async throws {
     let asked = Asked()
     let idle = #","session":{"state":"idle","live":true,"agent":"claude","archived":false}"#
-    // the answers in the order of the requests: the whole message, its new end with the summary left out, the same end read twice, another message, the end of it
+    // the answers in the order of the requests: the whole message, its new end with the summary left out, the same end read twice, another message, the end of it, the end of the message
     let answers = [
         { (id: Int) in streamedReply(id, stream: #"{"id":7,"from":0,"text":"Hel"}"#, session: idle) },
         { (id: Int) in streamedReply(id, stream: #"{"id":7,"from":3,"text":"lo ü"}"#, session: "") },
         { (id: Int) in streamedReply(id, stream: #"{"id":7,"from":3,"text":"lo ü"}"#, session: "") },
         { (id: Int) in streamedReply(id, stream: #"{"id":8,"from":0,"text":"Another one"}"#, session: "") },
         { (id: Int) in streamedReply(id, stream: #"{"id":8,"from":11,"text":"!"}"#, session: "") },
+        { (id: Int) in streamedReply(id, stream: #"{"id":0,"from":0,"text":""}"#, session: "") },
     ]
     let server = TestServer { connection in
         connection.send(hello())
@@ -551,8 +552,10 @@ private func streamedReply(_ id: Int, stream: String, session: String) -> String
     // another message replaces the text, whatever length the held one had
     #expect(try await host.events(session, after: 0, limit: 50).streaming == "Another one")
     #expect(try await host.events(session, after: 0, limit: 50).streaming == "Another one!")
+    // the message ends: the reply is from 0 with no text, which replaces the held one, so the model sees it end
+    #expect(try await host.events(session, after: 0, limit: 50).streaming == "")
 
-    #expect(asked.all.map { $0.contains("\"streamed\"") } == [false, true, true, true, true])
+    #expect(asked.all.map { $0.contains("\"streamed\"") } == [false, true, true, true, true, true])
     #expect(asked.all[1].contains(#""streamed":{"id":7,"length":3}"#) && asked.all[1].contains(#""summary":"ab12""#))
     #expect(asked.all[2].contains(#""streamed":{"id":7,"length":7}"#))
     #expect(asked.all[4].contains(#""streamed":{"id":8,"length":11}"#))

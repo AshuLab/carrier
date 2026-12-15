@@ -76,6 +76,29 @@ A round that brings new events, as it runs on the main thread, in milliseconds (
   The signpost counts every evaluation of the run, those the lazy stack made on its own included, so it cannot say how many a round causes.
 - Not measured: the layout SwiftUI does after a change, and a streamed update of the message in progress (the fixture adds whole events).
 
+## The main thread's cost of a change
+
+Since the feed is made off the main thread (#1917), the main thread's part of a change is `apply`, which assigns what the pass made (signpost `feed apply`).
+The fixture app holds only the newest events of a session since the cache (#1914), so 5,000 held events are reached only by scrolling up; the cost is measured in-process on a model that holds the long-chat fixture, as a test that prints its figures and asserts nothing about time.
+It makes 30 changes (one event each) at 700, 5,005 and 10,010 events held, and times `apply` and, for comparison, the whole feed and the passes beside it that the main thread made before #1917:
+
+```sh
+cd macos
+CARRIER_MEASURE_FEED=1 swift test -c release -Xswiftc -enable-testing --filter theMainThreadsCostOfAChange   # prints the lines "FEEDCOST ..."
+```
+
+Release build, 30 changes each (the models hold 730, 5,035 and 10,040 events at the end), milliseconds, load average about 11 from other work on the Mac:
+
+| Events held | `apply`, median | `apply`, max | Whole feed and passes on the main thread (before #1917), median | max |
+|---|---|---|---|---|
+| 700 | 0.007 | 0.011 | 1.09 | 1.18 |
+| 5,005 | 0.011 | 0.018 | 7.77 | 8.20 |
+| 10,010 | 0.015 | 0.034 | 15.41 | 16.43 |
+
+`-c release` is the build the app ships; without it the times are about ten times larger.
+`apply` grew with the history at first (0.02, 0.06 and 0.11 ms in debug at 700, 5,005 and 10,010 events) because the thread that assigned the new rows and tables freed the old ones, work that grows with their size; now another thread frees them.
+What is left of the growth (0.007 to 0.015 ms) is the size of the tables the model replaces, and 500 times below the 8 ms the epic aims at.
+
 ## The sessions list next to `events`
 
 Service in its own process on a scratch Carrier folder, 200 sessions (the first with 5,005 events), the median of three runs of `scripts/measure-sessions-list.ts`, in milliseconds.

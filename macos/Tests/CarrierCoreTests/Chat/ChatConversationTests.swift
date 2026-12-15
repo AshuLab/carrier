@@ -2404,15 +2404,47 @@ private func launched(_ call: String, at: Int, id: Int) -> [ChatEvent] {
 private final class Flag: @unchecked Sendable { var raised = false }
 
 /// A model that holds a session of 5,005 events: its first read is the newest 100, so the rest is what scrolling up would have read.
-@MainActor private func modelOfALongSession() async -> (model: ConversationModel, host: ScriptedHost) {
+@MainActor private func modelOfALongSession(rounds: Int = 715) async -> (model: ConversationModel, host: ScriptedHost) {
     let host = ScriptedHost()
-    host.events = longChatEvents(rounds: 715)
+    host.events = longChatEvents(rounds: rounds)
     let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in })
     await model.poll()
     model.events = host.events
     model.resetSealed()
     await model.remake()
     return (model, host)
+}
+
+// MARK: the main thread's cost of a change, measured (docs/research/sessions-opening-and-use.md, "The main thread's cost of a change")
+
+/// Prints, for 700 / 5,005 / 10,010 events held, the median and the largest of `apply` (the main thread's part of a change) over 30 changes, and of the whole feed and the passes beside it
+/// that the main thread made before the feed went off it. Off unless `CARRIER_MEASURE_FEED` is set, as a time is no assertion: `CARRIER_MEASURE_FEED=1 swift test -c release -Xswiftc -enable-testing --filter theMainThreadsCostOfAChange`.
+@MainActor @Test(.enabled(if: ProcessInfo.processInfo.environment["CARRIER_MEASURE_FEED"] != nil))
+func theMainThreadsCostOfAChangeDoesNotGrowWithTheHistory() async {
+    func ms(_ d: Duration) -> Double { Double(d.components.seconds) * 1000 + Double(d.components.attoseconds) / 1e15 }
+    func stats(_ times: [Double]) -> String {
+        let sorted = times.sorted()
+        return String(format: "median %.3f ms, max %.3f ms", sorted[sorted.count / 2], sorted[sorted.count - 1])
+    }
+    let clock = ContinuousClock()
+    for rounds in [100, 715, 1430] {
+        let (model, host) = await modelOfALongSession(rounds: rounds)
+        var applied: [Double] = []
+        var whole: [Double] = []
+        for round in 0..<30 {
+            host.events.append(ChatEvent(id: host.events.count + 1, at: host.events.count + 1, kind: "assistant", text: "m\(round)"))
+            model.events = host.events
+            // made as the detached pass makes it, then assigned on the main thread, the only part timed
+            let made = makeFeed(model.feedJob())
+            applied.append(ms(clock.measure { model.apply(made) }))
+            let events = model.events
+            whole.append(ms(clock.measure {
+                let rows = chatFeed(events, working: model.working)
+                _ = (rows, forkPoints(in: events), endedProcesses(in: events), rowMentions(events), subagentsList(in: events, working: model.working))
+            }))
+        }
+        print("FEEDCOST \(model.events.count) events: apply \(stats(applied)); the whole feed and its passes on the main thread \(stats(whole))")
+    }
 }
 
 @MainActor @Test func anIdlePollDoesNoFeedWorkAndDoesNotTouchTheRows() async {

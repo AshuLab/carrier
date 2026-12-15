@@ -40,7 +40,7 @@ extension ConversationModel {
         }
     }
 
-    private func feedJob() -> FeedJob {
+    func feedJob() -> FeedJob {
         FeedJob(
             events: events, sealed: sealed, sealedCount: sealedCount, streaming: streaming, pending: pending, working: working,
             outgoing: outgoing, firstMessage: firstMessage, openCall: openCall, shown: rows
@@ -48,10 +48,13 @@ extension ConversationModel {
     }
 
     /// The main thread's part of a change: assigns what the pass made.
-    private func apply(_ made: FeedMade) {
+    func apply(_ made: FeedMade) {
         let signpost = Signposts.feed.beginInterval("feed apply")
         defer { Signposts.feed.endInterval("feed apply", signpost, "\(made.rows.count) rows") }
         feedWork += made.work
+        // What this replaces is freed by another thread, and not by this one: freeing the rows and tables of a long history is work that grows with it (the value is built
+        // in the capture so no local holds it, and this thread never frees it last).
+        Task.detached(priority: .utility) { [replaced = (rows, forkPoints, ended, subagentTasks, launched, times, mentions, sealed)] in withExtendedLifetime(replaced) {} }
         sealed = made.sealed
         sealedCount = made.sealedCount
         if made.quotaError { onQuotaError?() }

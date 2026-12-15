@@ -179,6 +179,10 @@ func theStatesThatNeedTextOrAButtonOpenThePillAsTheSmallBoxAndKeepTheChosenBox(s
     #expect(dictationWidgetLook(.pastedRaw, style: .pill).linger > dictationWidgetLook(.pasted, style: .pill).linger)
 }
 
+@Test func aTextPastedIntoTheFieldLeavesOnlyAFlashOfTheCheck() {
+    for style in DictationWidgetStyle.allCases { #expect((0.01...0.5).contains(dictationWidgetLook(.pasted, style: style).linger)) }
+}
+
 @Test(arguments: [DictationWidgetState.cleaning, .pastedRaw])
 func cleaningAndThePastedWithoutCleaningNeedNoTextOrButtonSoThePillStaysAPill(state: DictationWidgetState) {
     let pill = dictationWidgetLook(state, style: .pill)

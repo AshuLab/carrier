@@ -317,6 +317,14 @@
   "epic.unknown": {
     "params": {}
   },
+  "events.rangeConflict": {
+    "params": {}
+  },
+  "events.unknownKind": {
+    "params": {
+      "kind": "example"
+    }
+  },
   "execution.unknown": {
     "params": {}
   },

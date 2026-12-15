@@ -46,11 +46,11 @@ private let codex = [
 
 @Test func theEventsReplyCarriesTheOptions() throws {
     let json = """
-    {"events":[],"cursor":0,"streaming":"","approvals":[],"options":[{"id":"model","label":"Model","values":[{"id":"sonnet","label":"Sonnet"}],"current":"sonnet"}]}
+    {"events":[],"cursor":0,"streaming":{"id":0,"from":0,"text":""},"approvals":[],"options":[{"id":"model","label":"Model","values":[{"id":"sonnet","label":"Sonnet"}],"current":"sonnet"}]}
     """
     #expect(try JSONDecoder().decode(ChatEvents.self, from: Data(json.utf8)).options == [option("model", "Model", [("sonnet", "Sonnet")], current: "sonnet")])
     // a host that says nothing of options lists none
-    #expect(try JSONDecoder().decode(ChatEvents.self, from: Data(#"{"events":[],"cursor":0,"streaming":""}"#.utf8)).options.isEmpty)
+    #expect(try JSONDecoder().decode(ChatEvents.self, from: Data(#"{"events":[],"cursor":0,"streaming":{"id":0,"from":0,"text":""}}"#.utf8)).options.isEmpty)
 }
 
 // MARK: through a fake host

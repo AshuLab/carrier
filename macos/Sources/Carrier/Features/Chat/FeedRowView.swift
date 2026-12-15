@@ -31,10 +31,13 @@ struct FeedRowView: View, Equatable {
     let mention: RowMention?
     @Environment(\.feedActions) private var actions
     @AppStorage(Preference.chatMessageTimes) private var messageTimes
-    @State private var hovering = false
-    @State private var copied = false
-    @State private var overCopy = false
-    @State private var overFork = false
+    /// What the row keeps for itself (hover, the copy tick) is the conversation's model's, so it is there when the lazy stack makes the row again; a row with no model (the Settings preview) keeps it here.
+    @State private var kept = FeedRowState()
+    private var state: FeedRowState { actions.model?.state(ofRow: row.id) ?? kept }
+    private var hovering: Bool { state.hovering }
+    private var copied: Bool { state.copied }
+    private var overCopy: Bool { state.overCopy }
+    private var overFork: Bool { state.overFork }
 
     init(row: FeedRow, time: Int?, summary: TurnSummary?, pinned: Bool, flipped: Binding<Set<String>>, agent: String, host: String, commands: [ChatCommand], offersWayOut: Bool, work: WorkState, forkAt: Int? = nil, mention: RowMention? = nil) {
         (self.row, self.time, self.summary, self.pinned, self.agent, self.host, self.commands, self.offersWayOut, self.work, self.forkAt, self.mention) = (row, time, summary, pinned, agent, host, commands, offersWayOut, work, forkAt, mention)
@@ -48,7 +51,12 @@ struct FeedRowView: View, Equatable {
             && a.commands == b.commands && a.offersWayOut == b.offersWayOut && a.work == b.work && a.forkAt == b.forkAt && a.mention == b.mention
     }
 
+    /// Every row is one view, whatever it is: the kind is picked inside it, so the stack counts one view for each row of the feed.
     var body: some View {
+        VStack(alignment: .leading, spacing: Tokens.Space.none) { content }
+    }
+
+    @ViewBuilder private var content: some View {
         switch row {
         case .user(_, let text):
             // the files that came with it are chips over the bubble, and the bubble is what the person wrote
@@ -78,15 +86,18 @@ struct FeedRowView: View, Equatable {
             }
             .frame(maxWidth: .infinity, alignment: .trailing)
             .padding(.leading, Tokens.Space.bubbleMargin)
-            .onHover { hovering = $0 }
-        case .agent(_, let text, let inProgress):
+            .onHover { state.hovering = $0 }
+            .onDisappear { state.hovering = false }
+        case .agent(_, _, true):
+            // the text of the message being written is not in the row: `StreamingMessage` reads it, so an update does not evaluate this body
+            StreamingMessage(streamed: actions.model?.streamed ?? StreamedMessage())
+        case .agent(_, let text, false):
             VStack(alignment: .leading, spacing: Tokens.Space.s10) {
-                MarkdownView(text: text)
-                // the cursor takes the footer's height, so the answer does not grow when it ends and the footer takes its place
-                if inProgress { Text("▍").foregroundStyle(.secondary).frame(height: 24, alignment: .leading) }
-                if inProgress == false { footer(text, summary: summary, asks: true, forkAt: forkAt) }
+                MarkdownView(text: text, ended: true)
+                footer(text, summary: summary, asks: true, forkAt: forkAt)
             }
-            .onHover { hovering = $0 }
+            .onHover { state.hovering = $0 }
+            .onDisappear { state.hovering = false }
         case .turnEnd(_, let summary):
             Text(summary.text()).scaledFont(12).foregroundStyle(.secondary).textSelection(.enabled)
         case .tools(let id, let group):
@@ -104,7 +115,7 @@ struct FeedRowView: View, Equatable {
                 }
             }
         case .reach(_, let reach):
-            SessionReachRow(reach: reach, host: host)
+            SessionReachRow(reach: reach, host: host, rowId: row.id)
         case .forked(_, let from, let turn, let filesRewound):
             ContextCutDivider(glyph: .gitBranch, title: Copy.chatForkedTitle(), notes: [from, Copy.chatForkedTurn(turn: turn)],
                               detail: filesRewound ? nil : Copy.chatForkedWithoutFiles(), tint: filesRewound ? nil : .orange, arrives: arrives)
@@ -122,7 +133,7 @@ struct FeedRowView: View, Equatable {
                               detail: cut.detail(agent: ProviderIdentityStore.shared.shortName(of: agent, host: host)), tint: cut.error == nil ? nil : .red, arrives: arrives)
         case .error(_, let text):
             ContextCutDivider(glyph: .warning, title: failedTurnBanner(agent: ProviderIdentityStore.shared.shortName(of: agent, host: host), error: text).title, tint: .red,
-                              action: offersWayOut ? CutAction(glyph: .refresh, title: Copy.pieceTryAgain(), run: actions.retry) : nil, error: text, arrives: arrives)
+                              action: offersWayOut ? CutAction(glyph: .refresh, title: Copy.pieceTryAgain(), run: actions.retry) : nil, error: text, arrives: arrives, rowState: state)
         case .stopped:
             ContextCutDivider(glyph: .stopFilled, title: Copy.chatStoppedTurn(), tint: .orange,
                               action: offersWayOut ? CutAction(glyph: .playFilled, title: Copy.chatContinue(), run: actions.continueTurn) : nil, arrives: arrives)
@@ -193,14 +204,14 @@ extension FeedRowView {
             }
         }
         .buttonStyle(.plain).fixedSize()
-        .onHover { overCopy = $0 }
+        .onHover { state.overCopy = $0 }
         .help(Copy.chatCopyMessage()).accessibilityLabel(Copy.chatCopyMessage())
     }
 
     private func forkControl(_ eventId: Int) -> some View {
         Button { actions.fork(at: eventId) } label: { footerIcon(.gitBranch, tint: .secondary, over: overFork) }
             .buttonStyle(.plain).fixedSize()
-            .onHover { overFork = $0 }
+            .onHover { state.overFork = $0 }
             .help(Copy.chatForkFromHere()).accessibilityLabel(Copy.chatForkFromHere())
     }
 
@@ -215,10 +226,11 @@ extension FeedRowView {
     private func copy(_ text: String) {
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(text, forType: .string)
-        copied = true
+        let state = state
+        state.copied = true
         Task {
             try? await Task.sleep(for: .seconds(1.5))
-            copied = false
+            state.copied = false
         }
     }
 
@@ -230,6 +242,19 @@ extension FeedRowView {
 
     @ViewBuilder fileprivate func stamp(shown: Bool) -> some View {
         if let time { MessageTimeLabel(ms: time, mode: messageTimes, hovering: shown) }
+    }
+}
+
+/// The message being written. It reads its own text, so a streamed update evaluates this view and neither its row nor the conversation.
+private struct StreamingMessage: View {
+    let streamed: StreamedMessage
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Tokens.Space.s10) {
+            MarkdownView(text: streamed.text, ended: false)
+            // the cursor takes the footer's height, so the answer does not grow when it ends and the footer takes its place
+            Text("▍").foregroundStyle(.secondary).frame(height: 24, alignment: .leading)
+        }
     }
 }
 

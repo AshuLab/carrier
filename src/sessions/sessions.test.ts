@@ -257,6 +257,101 @@ test('the stored events through mcpView: filtered by kind before the limit, one 
   expect(view.toolStatuses(id, [])).toEqual({});
 });
 
+test('events from the end or before an id answer the events before it oldest first, with whether older ones exist', async () => {
+  const { sessions, conversation, id } = await openOne();
+  sessions.send({ sessionId: id, text: 'go' });
+  conversation.emit({ kind: 'reasoning', text: 'thinking' }, { kind: 'assistant', text: 'a' }, { kind: 'assistant', text: 'b' }, { kind: 'assistant', text: 'c' }, { kind: 'turn_end', outcome: 'ok' });
+  // ids: 1 user, 2 reasoning, 3 a, 4 b, 5 c, 6 turn_end
+  const tail = sessions.events({ sessionId: id, before: 'end', limit: 2 });
+  expect(tail.events.map((e) => e.id)).toEqual([5, 6]);
+  expect(tail).toMatchObject({ more: true, cursor: 6 });
+  const before = sessions.events({ sessionId: id, before: 5, limit: 2 });
+  expect(before.events.map((e) => e.id)).toEqual([3, 4]);
+  expect(before.more).toBe(true); // the user message is older
+  const first = sessions.events({ sessionId: id, before: 3, limit: 5 });
+  expect(first.events.map((e) => e.id)).toEqual([1]); // the reasoning is not asked for, so it is not older either
+  expect(first.more).toBe(false);
+  expect(sessions.events({ sessionId: id, before: 3, limit: 5, reasoning: true }).events.map((e) => e.id)).toEqual([1, 2]);
+  expect(sessions.events({ sessionId: id, before: 'end', limit: 50 })).toMatchObject({ more: false });
+  expect(sessions.events({ sessionId: id, before: 1, limit: 5 })).toMatchObject({ events: [], more: false });
+  expect(sessions.events({ sessionId: id, limit: 50 }).more).toBe(false); // from the start, nothing is older
+  expect(sessions.events({ sessionId: id, after: 3, limit: 1 })).toMatchObject({ more: true });
+});
+
+test('events between two times and of some kinds, together with after, before and limit, with more and the cursor right', async () => {
+  const { sessions, conversation, id, clock } = await openOne();
+  clock.time = 1000;
+  sessions.send({ sessionId: id, text: 'go' }); // 1 user at 1000
+  clock.time = 2000;
+  conversation.emit({ kind: 'assistant', text: 'a' }, { kind: 'tool_start', callId: 'c1', tool: 'Bash' }); // 2, 3 at 2000
+  clock.time = 3000;
+  conversation.emit({ kind: 'assistant', text: 'b' }, { kind: 'assistant', text: 'c' }, { kind: 'turn_end', outcome: 'ok' }); // 4, 5, 6 at 3000
+  const ids = (request: object) => sessions.events({ sessionId: id, limit: 50, ...request }).events.map((e) => e.id);
+  expect(ids({ since: 2000, until: 3000 })).toEqual([2, 3]); // until is exclusive
+  expect(ids({ since: 3000 })).toEqual([4, 5, 6]); // since is inclusive
+  expect(ids({ until: 1500 })).toEqual([1]);
+  expect(ids({ kinds: ['assistant'] })).toEqual([2, 4, 5]);
+  expect(ids({ kinds: ['assistant', 'user'], since: 2000 })).toEqual([2, 4, 5]);
+  expect(ids({ kinds: ['assistant'], after: 2, limit: 1 })).toEqual([4]);
+  expect(ids({ kinds: ['assistant'], before: 'end', limit: 2 })).toEqual([4, 5]);
+  expect(ids({ since: 2000, before: 5 })).toEqual([2, 3, 4]);
+  const page = sessions.events({ sessionId: id, kinds: ['assistant'], before: 'end', limit: 2 });
+  expect(page).toMatchObject({ more: true, cursor: 5 }); // the assistant message at 2 is older
+  expect(sessions.events({ sessionId: id, kinds: ['assistant'], since: 3000, before: 'end', limit: 5 }).more).toBe(false); // what is before the interval is not older
+  expect(sessions.events({ sessionId: id, kinds: ['assistant'], until: 1000, limit: 5 })).toMatchObject({ events: [], cursor: 0, more: false });
+  expect(ids({ kinds: ['reasoning'] })).toEqual([]); // reasoning is still only for a request that asks for it
+  expect(() => sessions.events({ sessionId: id, kinds: ['assistant', 'delta'], limit: 5 })).toThrowError(expect.objectContaining({ code: 'events.unknownKind' }));
+  expect(sessions.mcpView.storedEvents(id, { after: -1, since: 2000, until: 3000, kinds: ['user', 'assistant'], limit: 10 }).map((e) => e.position)).toEqual([2]);
+  const back = (args: object) => sessions.mcpView.storedEvents(id, { after: -1, kinds: ['user', 'assistant'], limit: 10, ...args } as never).map((e) => e.position);
+  expect(back({ before: 'end', limit: 2 })).toEqual([4, 5]); // the newest, oldest first
+  expect(back({ before: 4 })).toEqual([1, 2]);
+  expect(back({ before: 'end', since: 2000, until: 3000 })).toEqual([2]);
+});
+
+test('a page of long messages is cut at 1 MiB with at least one event, and a client that continues from the cursor, or from its first event reading back, loses none', async () => {
+  const { sessions, conversation, id } = await openOne();
+  sessions.send({ sessionId: id, text: 'go' }); // 1
+  const long = 'x'.repeat(64_000);
+  conversation.emit(...Array.from({ length: 40 }, () => ({ kind: 'assistant' as const, text: long }))); // 2..41, about 2.5 MB together
+  const forward: number[] = [];
+  for (let cursor = 0, seen = 1; seen > 0; ) {
+    const reply = sessions.events({ sessionId: id, after: cursor, limit: 200 });
+    const size = reply.events.reduce((sum, event) => sum + JSON.stringify(event).length, 0);
+    expect(size <= 1024 * 1024).toBe(true);
+    forward.push(...reply.events.map((e) => e.id));
+    cursor = reply.cursor;
+    seen = reply.events.length;
+  }
+  expect(forward).toEqual(Array.from({ length: 41 }, (_, i) => i + 1));
+  const back: number[] = [];
+  for (let before: number | 'end' = 'end'; ; ) {
+    const reply = sessions.events({ sessionId: id, before, limit: 200 });
+    expect(reply.events.length).toBeGreaterThan(0);
+    back.unshift(...reply.events.map((e) => e.id));
+    if (reply.more === false) break;
+    before = reply.events[0]!.id;
+  }
+  expect(back).toEqual(forward);
+  expect(sessions.events({ sessionId: id, before: 'end', limit: 200 }).events.at(-1)!.id).toBe(41); // reading back keeps the newest
+  expect(sessions.events({ sessionId: id, limit: 200 }).events[0]!.id).toBe(1); // reading forward keeps the oldest
+  const one = sessions.events({ sessionId: id, after: 1, limit: 200 }).events;
+  expect(one.length).toBeLessThan(40);
+});
+
+test('events with both before and after are refused with a code', async () => {
+  const { sessions, id } = await openOne();
+  expect(() => sessions.events({ sessionId: id, after: 1, before: 'end', limit: 5 })).toThrowError(expect.objectContaining({ code: 'events.rangeConflict' }));
+});
+
+test('every reply says which database answered, the same one while the file lives and another for a new file', async () => {
+  const one = await openOne();
+  const dbId = one.sessions.events({ sessionId: one.id, limit: 1 }).dbId;
+  expect(dbId).toMatch(/^[0-9a-f]{32}$/);
+  expect(one.sessions.events({ sessionId: one.id, before: 'end', limit: 1 }).dbId).toBe(dbId);
+  const other = await openOne(setup(undefined, { db: openSessionsDatabase(join(dir, 'other.db')) }));
+  expect(other.sessions.events({ sessionId: other.id, limit: 1 }).dbId).not.toBe(dbId);
+});
+
 test('a conversation over several turns: events come in order after the cursor, with state, title and the streaming text', async () => {
   const { sessions, conversation, id, clock } = await openOne();
   conversation.reply = (text, c) => {
@@ -267,7 +362,7 @@ test('a conversation over several turns: events come in order after the cursor, 
   sessions.send({ sessionId: id, text: 'first line\nsecond line' });
   let reply = sessions.events({ sessionId: id, limit: 50 });
   expect(reply.events).toEqual([{ id: 1, at: 1000, kind: 'user', text: 'first line\nsecond line' }]); // a delta is never stored
-  expect(reply.streaming).toBe('Hello');
+  expect(reply.streaming).toEqual({ id: expect.any(Number), from: 0, text: 'Hello' });
   expect(reply.session).toMatchObject({ title: 'first line', state: 'working', lastActiveAt: 1000 });
 
   clock.time = 2500;
@@ -281,9 +376,12 @@ test('a conversation over several turns: events come in order after the cursor, 
   expect(reply.events.map((e) => [e.id, e.kind])).toEqual([[2, 'assistant'], [3, 'tool_start'], [4, 'tool_end'], [5, 'turn_end']]);
   expect(reply.events[2]).toMatchObject({ callId: 'c1', output: ['a', 'b'], status: 'ok' });
   expect(reply.cursor).toBe(5);
-  expect(reply.streaming).toBe('');
+  expect(reply.streaming).toMatchObject({ from: 0, text: '' });
   expect(reply.session).toMatchObject({ state: 'idle', nativeId: 'native-1', createdAt: 0, lastActiveAt: 2500 });
   expect(sessions.events({ sessionId: id, after: 5, limit: 50 })).toMatchObject({ events: [], cursor: 5 });
+  // a client that holds more than the database has (restored from a backup) is told the newest event there is, which is below what it holds
+  expect(sessions.events({ sessionId: id, after: 40, limit: 50 })).toMatchObject({ events: [], cursor: 5 });
+  expect(sessions.events({ sessionId: id, after: 40, kinds: ['assistant'], limit: 50 })).toMatchObject({ events: [], cursor: 40 });
   expect(sessions.events({ sessionId: id, limit: 2 })).toMatchObject({ cursor: 2 });
 
   // the agent remembers: the second turn goes to the same conversation
@@ -501,6 +599,43 @@ test('mcpView gives an agent\'s configured options and the options its probe lis
   await expect(sessions.mcpView.offer('nope')).rejects.toThrow('no chat agent named "nope"');
 });
 
+test('a message being written is answered from what the client holds of it: the new end, or the whole when it is another message or shorter', async () => {
+  const { sessions, conversation, id } = await openOne();
+  sessions.send({ sessionId: id, text: 'go' });
+  conversation.emit({ kind: 'delta', text: 'Hel' });
+  const first = sessions.events({ sessionId: id, limit: 10 });
+  expect(first.streaming).toMatchObject({ from: 0, text: 'Hel' });
+  const { id: held } = first.streaming;
+  conversation.emit({ kind: 'delta', text: 'lo' });
+  // the second read answers only what was added, and the client's text is the message so far
+  const second = sessions.events({ sessionId: id, limit: 10, streamed: { id: held, length: 3 } });
+  expect(second.streaming).toEqual({ id: held, from: 3, text: 'lo' });
+  expect(sessions.events({ sessionId: id, limit: 10, streamed: { id: held, length: 5 } }).streaming).toEqual({ id: held, from: 5, text: '' });
+  // a length past the message is another message the client took for this one
+  expect(sessions.events({ sessionId: id, limit: 10, streamed: { id: held, length: 9 } }).streaming).toEqual({ id: held, from: 0, text: 'Hello' });
+  // the message ended and the next one passed the length the client held: it gets the whole new one, not a slice
+  conversation.emit({ kind: 'assistant', text: 'Hello' });
+  expect(sessions.events({ sessionId: id, limit: 10, streamed: { id: held, length: 5 } }).streaming).toEqual({ id: held, from: 0, text: '' });
+  conversation.emit({ kind: 'delta', text: 'A second message, longer' });
+  const other = sessions.events({ sessionId: id, limit: 10, streamed: { id: held, length: 5 } }).streaming;
+  expect(other).toEqual({ id: expect.any(Number), from: 0, text: 'A second message, longer' });
+  expect(other.id).not.toBe(held);
+});
+
+test('the summary is left out of the events while the client has the current summaryRev, and sent again when it changes', async () => {
+  const { sessions, id } = await openOne();
+  const first = sessions.events({ sessionId: id, limit: 10 });
+  expect(first.session).toMatchObject({ state: 'idle' });
+  const same = sessions.events({ sessionId: id, limit: 10, summary: first.summaryRev });
+  expect(same).toMatchObject({ summaryRev: first.summaryRev, session: undefined });
+  expect(JSON.stringify(same)).not.toContain('"session"');
+  expect(sessions.events({ sessionId: id, limit: 10, summary: 'old' }).session).toEqual(first.session);
+  sessions.send({ sessionId: id, text: 'go' });
+  const changed = sessions.events({ sessionId: id, limit: 10, summary: first.summaryRev });
+  expect(changed.summaryRev).not.toBe(first.summaryRev);
+  expect(changed.session).toMatchObject({ state: 'working' });
+});
+
 test('a failure of agentOptions is not kept: the next ask tries again', async () => {
   const { sessions, claude } = setup();
   claude.refuseWith = 'claude is not logged in';
@@ -647,7 +782,7 @@ test('an approval holds the session waiting, and it is not idle-closed while it 
   const { sessions, conversation, id, clock } = await openOne();
   sessions.send({ sessionId: id, text: 'touch it' });
   conversation.emit({ kind: 'approval', approvalId: 'a1', tool: 'Bash', arg: 'touch x', choices: [{ id: 'allow', label: 'Allow', allow: true }] });
-  expect(sessions.events({ sessionId: id, limit: 10 }).session.state).toBe('waiting_approval');
+  expect(sessions.events({ sessionId: id, limit: 10 }).session?.state).toBe('waiting_approval');
   await clock.advance(10 * 60_000);
   expect(conversation.closed).toBe(false);
 });
@@ -759,7 +894,7 @@ test('what the agent waits for in the background is in its row, as it says it, r
 test('the summary of events says whether the session is live and what it waits for, as its row of the list does, so a client asks for no list', async () => {
   const s = setup();
   const one = await openOne(s);
-  const from = (id: string) => s.sessions.events({ sessionId: id, limit: 10 }).session;
+  const from = (id: string) => s.sessions.events({ sessionId: id, limit: 10 }).session!;
   const row = (id: string) => s.sessions.list({}).sessions.find((found) => found.id === id)!;
   expect(from(one.id)).toMatchObject({ agent: 'claude', archived: false, live: true, background: [] });
   one.conversation.emit({ kind: 'background', tasks: [{ id: 'a', kind: 'local_bash', description: 'deploy', agentWork: false }] });
@@ -783,7 +918,7 @@ test('a process that ends leaves a stored record with its owner and outcome, red
   // the owner travels on every entry that has one, in the row and in the events reply
   expect(background(s, one.id)).toMatchObject([{ id: 'm' }, { id: 'p', parentTaskId: 's1' }, { id: 's2', parentTaskId: 's1' }]);
   expect(background(s, one.id)[0]).not.toHaveProperty('parentTaskId');
-  expect(s.sessions.events({ sessionId: one.id, limit: 50 }).session.background).toMatchObject([{ id: 'm' }, { id: 'p', parentTaskId: 's1' }, { id: 's2', parentTaskId: 's1' }]);
+  expect(s.sessions.events({ sessionId: one.id, limit: 50 }).session?.background).toMatchObject([{ id: 'm' }, { id: 'p', parentTaskId: 's1' }, { id: 's2', parentTaskId: 's1' }]);
   one.conversation.emit({ kind: 'turn_end', outcome: 'ok' });
   expect(stateOf(s, one.id)).toBe('idle'); // the processes and the listed agent work are the app's to read; the host's state is the turn and its `task` events
   one.conversation.emit({ kind: 'background', tasks: [tasks[0]!, tasks[2]!] });
@@ -1245,7 +1380,7 @@ test('an agent that ends on its own ends the live session: idle, or mid-turn wit
   second.die({ kind: 'error', text: 'The Claude process ended' }, { kind: 'turn_end', outcome: 'error' });
   await vi.waitFor(() => expect(sessions.liveCount()).toBe(0));
   expect(rows('chat_turns').map((t) => t.outcome)).toEqual(['ok', 'error']);
-  expect(sessions.events({ sessionId: id, limit: 50 })).toMatchObject({ session: { state: 'idle' }, approvals: [], streaming: '' });
+  expect(sessions.events({ sessionId: id, limit: 50 })).toMatchObject({ session: { state: 'idle' }, approvals: [], streaming: { from: 0, text: '' } });
 
   // an adapter that does not say the turn ended: the host records it
   await sessions.resume({ sessionId: id });
@@ -1391,7 +1526,7 @@ test('a session that works only because of a task is refused by archive and by d
   expect(conversation.closed).toBe(true);
 });
 
-const turnOf = (s: { sessions: ReturnType<typeof createSessions> }, id: string) => s.sessions.events({ sessionId: id, limit: 1 }).session.turn;
+const turnOf = (s: { sessions: ReturnType<typeof createSessions> }, id: string) => s.sessions.events({ sessionId: id, limit: 1 }).session?.turn;
 
 test('a message sent while only subagents run opens a turn: working until its turn_end, and the wait for an SDK turn cannot flip it idle', async () => {
   const s = setup();
@@ -1505,7 +1640,7 @@ test('an interrupt ends the running turn as interrupted and the session takes th
   clock.time = 700;
   expect(await sessions.interrupt({ sessionId: id })).toEqual({}); // this adapter never says the turn ended: the host records it
   expect(conversation.interrupts).toBe(1);
-  expect(sessions.events({ sessionId: id, limit: 10 }).session.state).toBe('idle');
+  expect(sessions.events({ sessionId: id, limit: 10 }).session?.state).toBe('idle');
   expect(sessions.events({ sessionId: id, limit: 10 }).events.map((e) => [e.kind, (e as any).outcome])).toEqual([['user', undefined], ['turn_end', 'interrupted']]);
   expect(rows('chat_turns')).toMatchObject([{ outcome: 'interrupted', durationMs: 600 }]);
 
@@ -1519,11 +1654,11 @@ test('an adapter that ends the turn on interrupt is recorded once, and a waiting
   conversation.onInterrupt = (c) => c.emit({ kind: 'turn_end', outcome: 'interrupted', model: 'sonnet' });
   sessions.send({ sessionId: id, text: 'touch it' });
   conversation.emit({ kind: 'approval', approvalId: 'a1', tool: 'Bash', choices: [] });
-  expect(sessions.events({ sessionId: id, limit: 10 }).session.state).toBe('waiting_approval');
+  expect(sessions.events({ sessionId: id, limit: 10 }).session?.state).toBe('waiting_approval');
   await sessions.interrupt({ sessionId: id });
   conversation.emit({ kind: 'turn_end', outcome: 'interrupted' }); // a late duplicate
   expect(rows('chat_turns')).toMatchObject([{ outcome: 'interrupted', model: 'sonnet' }]);
-  expect(sessions.events({ sessionId: id, limit: 10 }).session.state).toBe('idle');
+  expect(sessions.events({ sessionId: id, limit: 10 }).session?.state).toBe('idle');
 });
 
 test('an interrupt on a closed session is ok and changes nothing; on an unknown one it is refused', async () => {
@@ -5524,7 +5659,7 @@ describe('live updates: what the service tells a connection that subscribed (ADR
     expect(cursor).toBeGreaterThan(0);
     one.conversation.emit({ kind: 'delta', text: 'par' });
     expect(await flushed(s, heard)).toEqual([{ event: 'changed', topic: 'session', sessionId: one.id, cursor }]); // the same cursor: `events` answers the text so far
-    expect(s.sessions.events({ sessionId: one.id, limit: 10 }).streaming).toBe('par');
+    expect(s.sessions.events({ sessionId: one.id, limit: 10 }).streaming).toMatchObject({ from: 0, text: 'par' });
     s.sessions.send({ sessionId: other.id, text: 'hello' });
     other.conversation.emit({ kind: 'assistant', text: 'there' });
     expect(await flushed(s, heard)).toEqual([]);
@@ -5762,6 +5897,17 @@ describe('forkable turns', () => {
     expect(early.events.map((e) => e.kind)).toEqual(['user']);
     await tick();
     expect(s.sessions.events({ sessionId: one.id, after: early.cursor, limit: 50 }).events).toEqual([expect.objectContaining({ kind: 'turn_end', forkable: true })]);
+  });
+
+  test('a tail ends before the turn_end that waits for its mark, and so does what follows it', async () => {
+    const { s } = inFolder();
+    const one = await openOne(s);
+    await one.sessions.send({ sessionId: one.id, text: 'go' });
+    one.conversation.emit({ kind: 'turn_end', outcome: 'ok', providerTurnId: 'turn-a' }, { kind: 'notice', text: 'after' });
+    expect(s.sessions.events({ sessionId: one.id, before: 'end', limit: 50 }).events.map((e) => e.kind)).toEqual(['user']);
+    expect(s.sessions.events({ sessionId: one.id, before: 99, limit: 50 }).events.map((e) => e.kind)).toEqual(['user']);
+    await tick();
+    expect(s.sessions.events({ sessionId: one.id, before: 'end', limit: 50 }).events.map((e) => e.kind)).toEqual(['user', 'turn_end', 'notice']);
   });
 
   test('the turns of a child session are never marked, though what they ran is stored', async () => {
@@ -6245,18 +6391,27 @@ describe('reaching other sessions', () => {
     expect(s.db.select().from(schemaSessions).where(eq(schemaSessions.id, other.id)).get()).toMatchObject({ agent: 'cx', ownOptions: null });
   });
 
-  test('a message that could not be delivered is not kept as sent: a retry with its requestId sends it again', async () => {
+  test('a message that could not be delivered leaves no trace, the cursor included, and a retry with its requestId delivers it once, before the answer', async () => {
     const { s, other, me } = await lowerable();
     await s.sessions.mcpView.sendToSession(me.id, other.id, { message: 'first' }); // reopens it lowered
     const lowered = s.claude.conversations.at(-1)!;
     end(lowered);
+    const cursor = () => s.sessions.events({ sessionId: other.id, limit: 500 }).cursor;
+    const before = cursor();
     const send = lowered.send.bind(lowered);
     lowered.send = () => { throw new Error('the pipe is closed'); };
     await expect(s.sessions.mcpView.sendToSession(me.id, other.id, { message: 'again', requestId: 'r9' })).rejects.toMatchObject({ code: 'session.deliveryFailed' });
     expect(eventsOf(s, other.id).filter((event) => event.kind === 'user' && event.requestId === 'r9')).toEqual([]);
+    expect(cursor()).toBe(before);
     lowered.send = send;
+    lowered.reply = (_text, conversation) => conversation.emit({ kind: 'assistant', text: 'on it' }, { kind: 'turn_end', outcome: 'ok' });
     await s.sessions.mcpView.sendToSession(me.id, other.id, { message: 'again', requestId: 'r9' });
     expect(lowered.sent.at(-1)).toContain('again');
+    const all = eventsOf(s, other.id);
+    const asked = all.filter((event) => event.kind === 'user' && event.requestId === 'r9');
+    expect(asked).toHaveLength(1);
+    expect(all.at(-1)).toMatchObject({ kind: 'turn_end' });
+    expect(all.findIndex((event) => event.kind === 'assistant' && event.text === 'on it')).toBeGreaterThan(all.indexOf(asked[0]!));
   });
 
   test('a session that is switching its agent is not written to from another', async () => {

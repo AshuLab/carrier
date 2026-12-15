@@ -69,6 +69,11 @@ export const chatEvents = sqliteTable(
   (table) => [index('chat_events_session').on(table.sessionId, table.id)],
 );
 
+/** The identity of this `sessions.db`: one row with a random id, written by the migration that made the table, so it is the same for as long as the file lives. A client that keeps events compares it. */
+export const databaseIdentity = sqliteTable('database_identity', {
+  id: text().primaryKey(),
+});
+
 /** One row per finished turn, so statistics can be built later without touching the transcripts. */
 export const chatTurns = sqliteTable(
   'chat_turns',

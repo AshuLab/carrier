@@ -6,8 +6,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- The app keeps a cache of the sessions you open, on this Mac in its caches folder (one file of events per session, readable by you alone and left out of backups): a session you saw before opens from it without waiting for the service, and the service is asked only for what came after. Sessions that are working keep filling their cache while their view is closed (up to 49 per host), a session that is deleted or no longer listed loses its file, and a host removed in Settings takes its folder with it. Spec: `docs/specs/sessions-that-open-fast.md`; decisions in ADRs 0094 to 0096.
+- The sessions service answers any stretch of a transcript: from the end, before an id, between two times and by kinds, cut at a size as well as in events, saying whether there is more before and which database it is. The sessions MCP `session_read` reads from the end, before a position and between two times with the same filters.
+- With Reduce Motion on, the conversation opens without the fade and its scrolls (to the end, the timeline's, a new row) are not animated.
+
 ### Changed
 
+- Sessions open and run faster. A long conversation is no longer read from its first event: the app draws the newest events first and reads older ones as you scroll up. The feed of a conversation is rebuilt only for its newest part and off the main thread (the feed's share of the main thread for one new event in a session of 5,000 is about 0.01 ms, it was 8 ms; the markdown of the message being written still costs about 1 ms per update), the markdown of a finished message is parsed once, a streamed update wakes only the row that draws it, and the conversation model is made once. The service sends only the new end of the message being written, and the session's summary only when it changed. The figures and how to repeat them: `docs/research/sessions-opening-and-use.md`.
+- The protocol number is now 2, the forward-only `events` read and its reply are replaced, and the cache and its format are new: an app and a service of different versions refuse each other, so update both together.
 - Dictating in any app: once the text is pasted into the field you were in, the floating widget flashes its check for a moment and fades away instead of staying about a second and a half. A text that could not be pasted stays in the widget with its buttons until you press Copy (which closes it, since the text is then on the clipboard) or Dismiss.
 
 ### Fixed

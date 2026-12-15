@@ -56,5 +56,5 @@
     }
   ],
   "cursor": 7,
-  "streaming": ""
+  "streaming": {"id": 1, "from": 0, "text": ""}
 }

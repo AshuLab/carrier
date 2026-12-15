@@ -1,0 +1,55 @@
+--- a/macos/Sources/Carrier/Features/Chat/ConversationView.swift
++++ b/macos/Sources/Carrier/Features/Chat/ConversationView.swift
+@@ -202,6 +202,7 @@
+         .defaultScrollAnchor(.top, for: .alignment)
+         .modifier(ScrollsWith(scroll: scroll))
+         .onScrollGeometryChange(for: Bool.self) { $0.visibleRect.maxY >= $0.contentSize.height - 24 } action: { _, atEnd in model.atEnd = atEnd }
++        .onScrollGeometryChange(for: String.self) { g in "offset=\(Int(g.contentOffset.y)) content=\(Int(g.contentSize.height)) view=\(Int(g.containerSize.height)) gap=\(Int(g.contentSize.height - g.visibleRect.maxY))" } action: { _, text in SpikeLog.write("geo \(text) positioned=\(positioned)") }
+         .onScrollGeometryChange(for: Bool.self) { $0.visibleRect.minY <= 80 } action: { _, top in
+             atTop = top
+             if top { readOlder(above: shown.rows.first?.id) }
+@@ -228,6 +229,12 @@
+         .onChange(of: model.loaded) { _, loaded in
+             guard loaded else { return }
+             Signposts.render.emitEvent("session loaded")
++            SpikeLog.write("loaded rows=\(model.rows.count)")
++            switch ProcessInfo.processInfo.environment["SPIKE_OPEN"] {
++            case "nowait": positioned = true; animatesRows = true; SpikeLog.write("positioned (mode nowait)"); return
++            case "scroll1": withTransaction(Transaction(animation: nil)) { scroll.position.scrollTo(edge: .bottom) }; positioned = true; animatesRows = true; SpikeLog.write("positioned (mode scroll1)"); return
++            default: break
++            }
+             Task {
+                 // opening a session shows its end, not the way there: the rows are measured as they come, so the end moves while they do;
+                 // it is gone to again, out of sight, until they have settled, and the feed fades in there
+@@ -238,6 +245,7 @@
+                 }
+                 try? await Task.sleep(for: .milliseconds(60))
+                 withAnimation(reduceMotion ? nil : .easeOut(duration: 0.18)) { positioned = true }
++                SpikeLog.write("positioned (base)")
+                 if let state = opening.state {
+                     Signposts.render.endInterval("session open", state, "\(model.rows.count) rows")
+                     opening.state = nil
+@@ -254,6 +262,7 @@
+         .onReceive(NotificationCenter.default.publisher(for: ScrollerRoom.changed)) { _ in scrollerRoom = ScrollerRoom.now }
+         .scaledFont(13)
+         .task {
++            SpikeLog.start()
+             opening.state = Signposts.render.beginInterval("session open", id: Signposts.render.makeSignpostID())
+             model.onForked = { id in
+                 actions.changed(model.key)
+@@ -357,3 +366,15 @@
+ private final class OpeningSignpost {
+     var state: OSSignpostIntervalState?
+ }
++
++/// Spike only: milliseconds since the view's task, one line each, into the file named by SPIKE_LOG.
++enum SpikeLog {
++    nonisolated(unsafe) static var t0 = Date()
++    static func start() { t0 = Date(); try? "".write(toFile: path, atomically: true, encoding: .utf8) }
++    static var path: String { ProcessInfo.processInfo.environment["SPIKE_LOG"] ?? "/tmp/spike-open-log.txt" }
++    static func write(_ line: String) {
++        let ms = Int(Date().timeIntervalSince(t0) * 1000)
++        guard let handle = FileHandle(forWritingAtPath: path) else { return }
++        handle.seekToEndOfFile(); handle.write("\(ms) \(line)\n".data(using: .utf8)!); try? handle.close()
++    }
++}

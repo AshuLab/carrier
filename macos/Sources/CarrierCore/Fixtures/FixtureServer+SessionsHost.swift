@@ -34,6 +34,40 @@ extension FixtureServer {
 
     private var currentProjectsFolderOfFixture: String { CarrierPlaces(folder: home).projectsFolder }
 
+    /// `longChatGrows`: a message of the agent each second, with the next id, until the fixture stops.
+    func growLongChat() {
+        while true {
+            Thread.sleep(forTimeInterval: 1)
+            let more: Bool = locked {
+                guard stopped == false, let last = longChat?.last?["id"] as? Int else { return false }
+                longChat?.append(["id": last + 1, "at": Int(Date().timeIntervalSince1970 * 1000), "kind": "assistant", "text": "One more message while the session is used."])
+                return true
+            }
+            if more == false { return }
+        }
+    }
+
+    /// `longChatStreams`: the message of the agent grows a word each 100 ms; at 3,000 characters it is stored as an event and the next one begins.
+    func streamLongChat() {
+        var words = 0
+        while true {
+            Thread.sleep(forTimeInterval: 0.1)
+            let more: Bool = locked {
+                guard stopped == false, let last = longChat?.last?["id"] as? Int else { return false }
+                words += 1
+                longChatStream += "word\(words) "
+                if longChatStream.count > 3_000 {
+                    longChat?.append(["id": last + 1, "at": Int(Date().timeIntervalSince1970 * 1000), "kind": "assistant", "text": longChatStream])
+                    longChatStream = ""
+                }
+                return true
+            }
+            if more == false { return }
+            // as the service does, the sessions that are followed are told of each change
+            for session in locked({ chatSessions.compactMap { $0["id"] as? String } }) { announceEvents(of: session) }
+        }
+    }
+
     func sessionsReply(to line: Data, on fd: Int32) -> Data {
         let request = (try? JSONSerialization.jsonObject(with: line)) as? [String: Any]
         if let cmd = request?["cmd"] as? String { locked { sessionsAsked[cmd, default: 0] += 1 } }
@@ -71,14 +105,28 @@ extension FixtureServer {
             guard let session = request?["sessionId"] as? String, locked({ chatSessions.contains(where: { $0["id"] as? String == session }) }) else {
                 return Self.refused(id, "session.unknown", "unknown session")
             }
+            if request?["after"] != nil, request?["before"] != nil {
+                return Self.refused(id, "events.rangeConflict", "Ask for the events after an id or before one, not both")
+            }
             let after = request?["after"] as? Int ?? 0
             let limit = min(max(request?["limit"] as? Int ?? 200, 1), 200)
             lock.lock()
-            let conversation = longChat.map { ($0, "") } ?? chatConversations[session] ?? ([], "")
+            let conversation = longChat.map { ($0, longChatStream) } ?? chatConversations[session] ?? ([], "")
             lock.unlock()
-            let page = Array(conversation.0.filter { ($0["id"] as? Int ?? 0) > after }.prefix(limit))
+            // as the service: `before` is an id or "end", the page is the newest `limit` events before it, oldest first, and `more` says whether older ones exist
+            let eventId = { (event: [String: Any]) in event["id"] as? Int ?? 0 }
+            let page: [[String: Any]]
+            let older: Bool
+            if let before = request?["before"] {
+                let upTo = before as? Int ?? Int.max
+                page = Array(conversation.0.filter { eventId($0) < upTo }.suffix(limit))
+                older = page.first.map { first in conversation.0.contains { eventId($0) < eventId(first) } } ?? false
+            } else {
+                page = Array(conversation.0.filter { eventId($0) > after }.prefix(limit))
+                older = conversation.0.contains { eventId($0) < (page.first.map(eventId) ?? after + 1) }
+            }
             let reply: [String: Any] = [
-                "events": page, "cursor": page.last?["id"] as? Int ?? after, "streaming": conversation.1,
+                "events": page, "cursor": page.last?["id"] as? Int ?? after, "more": older, "dbId": "fixture-db", "streaming": ["id": 1, "from": 0, "text": conversation.1] as [String: Any],
                 "approvals": Self.pending(conversation.0), "options": chatOptions[session] ?? [],
                 "session": locked {
                     let listed = chatSessions.first { $0["id"] as? String == session }
@@ -335,48 +383,5 @@ extension FixtureServer {
         default: break
         }
         return Self.line("{\"id\":\(id),\"ok\":false,\"error\":\"unknown request\"}")
-    }
-}
-
-extension FixtureServer {
-    /// What a chat agent offers: two models, one with no reasoning levels, so a tag's panel shows both.
-    static func agentOffer(_ agent: String) -> [String: Any] {
-        let codex = agent.hasPrefix("codex")
-        let models: [[String: Any]] = codex
-            ? [["id": "gpt-5.5", "label": "GPT-5.5", "efforts": ["low", "medium", "high"], "defaultEffort": "medium"], ["id": "gpt-5.5-mini", "label": "GPT-5.5 mini", "efforts": [String]()]]
-            : [["id": "sonnet", "label": "Sonnet", "efforts": ["low", "medium", "high"], "defaultEffort": "medium"], ["id": "haiku", "label": "Haiku", "efforts": [String]()]]
-        return ["options": [
-            ["id": "model", "label": "Model", "values": models, "current": models[0]["id"] as Any],
-            ["id": "effort", "label": "Effort", "values": [["id": "low", "label": "Low"], ["id": "medium", "label": "Medium"], ["id": "high", "label": "High"]], "current": "medium"],
-        ], "commands": [Any]()]
-    }
-}
-
-extension FixtureServer {
-    /// The sample for the last 24 hours: the sample's last day spread over the hours of a working day, with quiet ones, the bars keyed `YYYY-MM-DDTHH`
-    /// as the host keys an hour.
-    static func hourly(_ sample: [String: Any]) -> [String: Any] {
-        guard let days = sample["daily"] as? [[String: Any]], let last = days.last, let date = last["date"] as? String else { return sample }
-        let weights: [Double] = [0, 0, 0, 0, 0, 0, 0, 1, 3, 4, 2, 0, 0, 3, 5, 4, 2, 1, 0, 2, 3, 1, 0, 0]
-        let total = weights.reduce(0, +)
-        func scaled(_ value: Any?, by share: Double) -> Any {
-            // a count is whole, a cost keeps its cents
-            if let number = value as? Int { return Int((Double(number) * share).rounded()) }
-            if let number = value as? Double { return (number * share * 100).rounded() / 100 }
-            return 0
-        }
-        func row(_ source: [String: Any], by share: Double) -> [String: Any] {
-            let tokens = (source["tokens"] as? [String: Any] ?? [:]).mapValues { scaled($0, by: share) }
-            return ["tokens": tokens, "costUsd": scaled(source["costUsd"], by: share), "turns": scaled(source["turns"], by: share)]
-        }
-        let hours: [[String: Any]] = weights.enumerated().map { hour, weight in
-            let share = weight / total
-            guard weight > 0 else { return row(["tokens": [:] as [String: Any]], by: 0).merging(["date": "\(date)T\(String(format: "%02d", hour))", "providers": [:] as [String: Any]]) { $1 } }
-            let providers = (last["providers"] as? [String: [String: Any]] ?? [:]).mapValues { row($0, by: share) }
-            return row(last, by: share).merging(["date": "\(date)T\(String(format: "%02d", hour))", "providers": providers]) { $1 }
-        }
-        var made = sample
-        made["daily"] = hours
-        return made
     }
 }

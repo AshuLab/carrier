@@ -10,7 +10,8 @@ public enum Command: String {
 public func send(_ command: Command, socketPath: String) throws {
     guard let client = ControlClient.connect(path: socketPath) else { throw ControlError.closed }
     defer { client.close() }
-    _ = try client.supportedHello()
+    // a stop reaches a Carrier left running from before an upgrade, whatever protocol it speaks; the rest only a Carrier of this app's
+    if command == .stop { _ = try client.hello() } else { _ = try client.supportedHello() }
     _ = try client.request(command.rawValue)
 }
 

@@ -3,7 +3,7 @@ import type { PanelSnapshot } from '../../../status/types.ts';
 import type { SessionsReply } from '../../../control/replies.ts';
 import { colorWanted, renderDashboard } from '../../dashboard/dashboard.ts';
 import type { Sessions } from '../../dashboard/history.ts';
-import { connectControl, ControlRefused, ControlUnreachable, type CarrierClient } from '../control-client.ts';
+import { connectControl, ControlRefused, ControlUnreachable, protocolMismatch, type CarrierClient } from '../control-client.ts';
 
 /** The one code `status` decides by. */
 export const unknownEpic = 'epic.unknown';
@@ -18,7 +18,7 @@ export async function attach(folder: string): Promise<CarrierClient | number> {
   } catch (error) {
     if (error instanceof ControlUnreachable === false) throw error;
     if (error.reason === 'incompatible') {
-      err(`This carrier speaks control protocol 1; the running one speaks ${error.protocol === undefined ? 'something else' : `protocol ${String(error.protocol)}`}. Update the older one so both match.`);
+      err(protocolMismatch(error, 'Carrier', 'carrier stop'));
       return 2;
     }
     err(error.reason === 'no-answer' ? 'Carrier is running but does not answer. Try again, or check its log.' : 'Carrier is not running. Start it with "carrier start".');

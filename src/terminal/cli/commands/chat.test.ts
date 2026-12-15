@@ -14,6 +14,21 @@ import { CliError } from '../cli-error.ts';
 import { connectControl } from '../control-client.ts';
 import { chatCommand } from './chat.ts';
 
+// every request the clients of this file send, so a test can say what the CLI asked
+const sent = vi.hoisted(() => [] as { cmd: string; body: Record<string, unknown> | undefined }[]);
+vi.mock('../control-client.ts', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../control-client.ts')>();
+  return {
+    ...actual,
+    connectControl: async (...args: Parameters<typeof actual.connectControl>) => {
+      const client = await actual.connectControl(...args);
+      const request = client.request.bind(client);
+      client.request = ((cmd: string, body?: Record<string, unknown>) => (sent.push({ cmd, body }), request(cmd as never, body as never))) as typeof client.request;
+      return client;
+    },
+  };
+});
+
 let root: string;
 let stops: (() => Promise<void>)[];
 let written: string[];
@@ -102,6 +117,8 @@ test('--workspace opens a conversation, prints the answer as it streams and a to
   expect(out).toContain('with claude in ');
   expect(out).toContain('> You said HELLO.\n  [Bash ls -la]\nDone\n> You said AGAIN.\n  [Bash ls -la]\nDone\n> \n');
   expect(claude.conversations[0]!.sent).toEqual(['hello', 'again']);
+  // it says how much of the message it holds, so the host answers only the new end
+  expect(sent.some(({ cmd, body }) => cmd === 'events' && ((body?.streamed as { length: number } | undefined)?.length ?? 0) > 0)).toBe(true);
   expect(claude.conversations[0]!.closed).toBe(false); // /quit leaves, the session stays open
   expect(claude.opened[0]!.folder).toContain('work');
 });
@@ -215,9 +232,14 @@ test('--resume prints the last 20 events of the transcript, then continues the c
   second.setup = nativeReply;
   const next = await startSessionsHost({ installLogging: () => {}, clock: new FakeClock(), exit: vi.fn(), signals: false, runners: { claude: second } });
   stops.push(next.stop);
+  sent.length = 0;
   expect(await chatCommand({ resume: session.id }, { input: typed('and now', '/quit'), pollMs: 5 })).toBe(0);
   const out = written.join('');
   expect(second.opened[0]).toMatchObject({ resume: 'native-1' });
+  // the history is one request for the end, not a read of the transcript from its start
+  const reads = sent.filter(({ cmd }) => cmd === 'events').map(({ body }) => body);
+  expect(reads[0]).toMatchObject({ sessionId: session.id, before: 'end', limit: 20 });
+  expect(reads.some((body) => body?.after === 0)).toBe(false);
   // 15 turns of user, assistant and turn_end make 45 events; the last 20 begin at the answer to message 9
   expect(out).not.toContain('message 8');
   expect(out).not.toContain('> message 9\n');

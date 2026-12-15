@@ -24,34 +24,50 @@ public struct SessionFacts: Equatable {
 public struct ChatEvents: Decodable, Equatable {
     public let events: [ChatEvent]
     public let cursor: Int
-    public let streaming: String
-    public let state: SessionRecord.State?
+    /// The message being written, whole: the host answers only its new end (`streamFrom` characters of it are held), and `SessionsClient` puts the end on what it holds before the model reads it.
+    public internal(set) var streaming: String
+    /// Names the message `streaming` is of, and where in it the text of the reply begins (0 when it is the whole message), as the host answered; only `EventsMemory` reads them.
+    let streamId: Int
+    let streamFrom: Int
+    public internal(set) var state: SessionRecord.State?
     /// Whether a turn is open (the model thinking or answering), from the summary's `turn`; false while only subagents run; nil from a host that does not say.
-    public let turn: Bool?
+    public internal(set) var turn: Bool?
     public let pending: Set<String>
     /// What the provider offers for this session, with the current values; empty for a closed session.
-    public let options: [ChatOption]
+    public internal(set) var options: [ChatOption]
     /// What the provider lets the person invoke; empty for a closed session.
-    public let commands: [ChatCommand]
+    public internal(set) var commands: [ChatCommand]
     /// How the session's preparation stands (from its summary), nil when it is not being prepared or the host does not say.
-    public let preparation: SessionRecord.Preparation?
+    public internal(set) var preparation: SessionRecord.Preparation?
     /// What the session's summary says of the session itself, so the model asks for no list; nil from a host that does not say whether it runs.
-    public let facts: SessionFacts?
+    public internal(set) var facts: SessionFacts?
+    /// The host's name for this version of the summary; nil from a host that does not say. Sent back in the next request, it makes the host leave the summary out while it stays as it is.
+    let summaryRev: String?
+    /// The host left the summary out because it is the one of `summaryRev`, which the caller sent: `state`, `turn`, `preparation` and `facts` are nil here, not gone.
+    let summaryUnchanged: Bool
     /// The latest line of git's own progress while a clone runs; nil when there is none or the host leaves it out.
     public let progress: String?
     /// The host's name for this version of `options` and `commands`; nil from a host that does not say. Sent back in the next request, it makes
     /// the host leave both out while they stay as they are.
     public let listsRev: String?
     /// The host left `options` and `commands` out because they are the ones of `listsRev`, which the caller sent: they are empty here, not gone.
-    public let listsUnchanged: Bool
+    public internal(set) var listsUnchanged: Bool
+    /// The session has events older than the first one of `events`, of the kinds the host answers.
+    public let more: Bool
+    /// The host's database, written once when `sessions.db` is created: a cache kept from another one is not this host's.
+    public let dbId: String
 
     public init(
         events: [ChatEvent], cursor: Int, streaming: String = "", state: SessionRecord.State? = nil, turn: Bool? = nil, pending: Set<String> = [], options: [ChatOption] = [],
-        commands: [ChatCommand] = [], preparation: SessionRecord.Preparation? = nil, facts: SessionFacts? = nil, progress: String? = nil, listsRev: String? = nil, listsUnchanged: Bool = false
+        commands: [ChatCommand] = [], preparation: SessionRecord.Preparation? = nil, facts: SessionFacts? = nil, progress: String? = nil, listsRev: String? = nil, listsUnchanged: Bool = false, more: Bool = false, dbId: String = ""
     ) {
         self.events = events
         self.cursor = cursor
         self.streaming = streaming
+        streamId = 0
+        streamFrom = 0
+        summaryRev = nil
+        summaryUnchanged = false
         self.state = state
         self.turn = turn
         self.pending = pending
@@ -62,17 +78,22 @@ public struct ChatEvents: Decodable, Equatable {
         self.progress = progress
         self.listsRev = listsRev
         self.listsUnchanged = listsUnchanged
+        self.more = more
+        self.dbId = dbId
     }
 
     /// The same reply with the lists the caller kept for `listsRev`, when the host left them out.
     func with(options: [ChatOption], commands: [ChatCommand]) -> ChatEvents {
-        ChatEvents(
-            events: events, cursor: cursor, streaming: streaming, state: state, turn: turn, pending: pending, options: options, commands: commands,
-            preparation: preparation, facts: facts, progress: progress, listsRev: listsRev, listsUnchanged: false
-        )
+        var copy = self
+        copy.options = options
+        copy.commands = commands
+        copy.listsUnchanged = false
+        return copy
     }
 
-    private enum CodingKeys: String, CodingKey { case events, cursor, streaming, session, approvals, options, commands, progress, listsRev, listsUnchanged }
+    private struct Streaming: Decodable { let id: Int; let from: Int; let text: String }
+
+    private enum CodingKeys: String, CodingKey { case events, cursor, streaming, session, summaryRev, approvals, options, commands, progress, listsRev, listsUnchanged, more, dbId }
     private struct Summary: Decodable {
         let state: SessionRecord.State
         let turn: Bool?
@@ -114,8 +135,13 @@ public struct ChatEvents: Decodable, Equatable {
         let values = try decoder.container(keyedBy: CodingKeys.self)
         events = try values.decode([ChatEvent].self, forKey: .events)
         cursor = try values.decode(Int.self, forKey: .cursor)
-        streaming = try values.decode(String.self, forKey: .streaming)
+        let streamed = try values.decode(Streaming.self, forKey: .streaming)
+        streaming = streamed.text
+        streamId = streamed.id
+        streamFrom = streamed.from
         let summary = try values.decodeIfPresent(Summary.self, forKey: .session)
+        summaryRev = try values.decodeIfPresent(String.self, forKey: .summaryRev)
+        summaryUnchanged = summary == nil && summaryRev != nil
         state = summary?.state
         turn = summary?.turn
         preparation = summary?.preparation
@@ -126,5 +152,7 @@ public struct ChatEvents: Decodable, Equatable {
         commands = try values.decodeIfPresent([ChatCommand].self, forKey: .commands) ?? []
         listsRev = try values.decodeIfPresent(String.self, forKey: .listsRev)
         listsUnchanged = try values.decodeIfPresent(Bool.self, forKey: .listsUnchanged) ?? false
+        more = try values.decodeIfPresent(Bool.self, forKey: .more) ?? false
+        dbId = try values.decodeIfPresent(String.self, forKey: .dbId) ?? ""
     }
 }

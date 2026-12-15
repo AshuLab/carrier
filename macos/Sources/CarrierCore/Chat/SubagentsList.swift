@@ -67,8 +67,14 @@ public struct SubagentsList: Equatable {
 /// the main agent's when its call is one of the main agent's, and a subagent's when its launching call (`parentCallId`) is that subagent's; one whose launcher
 /// the events do not show is the main agent's.
 public func subagentsList(in events: [ChatEvent], working: Bool = true, scope: String? = nil, bundle: Bundle? = nil, locale: Locale = .current) -> SubagentsList {
-    let rows = chatFeed(events, working: working, bundle: bundle, locale: locale)
+    subagentsList(launched: launchedSubagents(in: events, rows: chatFeed(events, working: working, bundle: bundle, locale: locale), working: working, bundle: bundle, locale: locale), scope: scope)
+}
 
+/// A subagent and the call that launched it when another subagent did (`parentCallId`); nil for the main agent's.
+typealias Launched = (parent: String?, subagent: Subagent)
+
+/// Every subagent the events show, from the `rows` they make: the main agent's are in the rows, the nested ones are made from the events.
+func launchedSubagents(in events: [ChatEvent], rows: [FeedRow], working: Bool, bundle: Bundle? = nil, locale: Locale = .current) -> [Launched] {
     // Nested subagents (`parentCallId != nil`) are not placed in `ToolGroup.subagents` by `chatFeed`, so collect them here.
     var nested: [String: (parent: String, subagent: Subagent)] = [:]
     for event in events {
@@ -93,12 +99,17 @@ public func subagentsList(in events: [ChatEvent], working: Bool = true, scope: S
         }
     }
 
-    var launched: [(parent: String?, subagent: Subagent)] = []
+    var launched: [Launched] = []
     for row in rows {
         guard case .tools(_, let group) = row else { continue }
         launched += group.subagents.map { (nil, $0) }
     }
     launched += nested.values.map { ($0.parent, $0.subagent) }
+    return launched
+}
+
+/// The subagents `scope` launched among all of them.
+func subagentsList(launched: [Launched], scope: String?) -> SubagentsList {
     let launchers = Dictionary(launched.map { ($0.subagent.id, $0.subagent) }) { first, _ in first }
     let owned = launched.enumerated().filter { $0.element.parent.flatMap { launchers[$0]?.taskId } == scope }.sorted {
         let s0 = $0.element.subagent.startedAt

@@ -23,6 +23,23 @@ extension SessionsHost {
         return stream
     }
 
+    /// A fake that holds events and answers `events` by cursor gives its tail the way the service does: all of them read forward, then cut. Its metadata is the last page's.
+    func eventsBefore(_ id: String, before: Int?, limit: Int) async throws -> ChatEvents {
+        var all: [ChatEvent] = []
+        var page = try await events(id, after: 0, limit: 200)
+        while page.events.isEmpty == false {
+            all += page.events
+            guard page.events.count >= 200 else { break }
+            page = try await events(id, after: all.last?.id ?? 0, limit: 200)
+        }
+        let older = all.filter { $0.id < (before ?? .max) }
+        let held = Array(older.suffix(limit))
+        return ChatEvents(
+            events: held, cursor: held.last?.id ?? 0, streaming: page.streaming, state: page.state, turn: page.turn, pending: page.pending, options: page.options, commands: page.commands,
+            preparation: page.preparation, facts: page.facts, progress: page.progress, more: older.count > held.count
+        )
+    }
+
     func liveEvents(of id: String) async -> AsyncStream<Int>? { nil }
     func offerNotices() async -> AsyncStream<String>? { nil }
     func projectNotices() async -> AsyncStream<String>? { nil }

@@ -9450,6 +9450,23 @@
         }
       }
     },
+    "chatRecallFailed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Older messages could not be read"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudieron leer los mensajes más antiguos"
+          }
+        }
+      }
+    },
     "chatRecallLatest": {
       "extractionState": "manual",
       "localizations": {
@@ -9497,6 +9514,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mensaje más antiguo"
+          }
+        }
+      }
+    },
+    "chatRecallReading": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reading older messages"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leyendo mensajes más antiguos"
           }
         }
       }
@@ -86190,13 +86224,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "carrier is older than this app. Run brew upgrade carrier in Terminal, then restart Carrier."
+            "value": "The carrier that is running is older than this app. Run brew upgrade carrier in Terminal, then carrier stop and carrier chat --stop, and restart Carrier."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "carrier es más antiguo que esta app. Ejecuta brew upgrade carrier en Terminal y reinicia Carrier."
+            "value": "El carrier que se está ejecutando es más antiguo que esta app. Ejecuta brew upgrade carrier en Terminal, luego carrier stop y carrier chat --stop, y reinicia Carrier."
           }
         }
       }
@@ -87520,6 +87554,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "epic desconocido"
+          }
+        }
+      }
+    },
+    "text.events.rangeConflict": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ask for the events after an id or before one, not both"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pide los eventos después de un id o antes de uno, no ambos"
+          }
+        }
+      }
+    },
+    "text.events.unknownKind %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The service does not store events of kind %1$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El servicio no guarda eventos del tipo %1$@"
           }
         }
       }

@@ -40,6 +40,7 @@ Specs of one area that build on each other are listed oldest first.
 - [delegate-from-any-mode](delegate-from-any-mode.md): a session delegates in any mode, with no approval, and a child runs at its parent's permission level. Spec, epic #1129.
 - [sessions-an-agent-can-reach](sessions-an-agent-can-reach.md): an agent reads, creates and drives other sessions, and delegates to an account, all named with one `@` list. Spec, epic #1864.
 - [session-titles-from-a-text-generator](session-titles-from-a-text-generator.md): a local model writes the session titles, chosen in Providers. Spec, epic #1196.
+- [sessions-that-open-fast](sessions-that-open-fast.md): a session opens from what the app kept and the service answers any stretch of a transcript. Spec, epic #1902.
 
 ## Usage
 

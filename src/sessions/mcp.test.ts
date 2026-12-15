@@ -294,18 +294,18 @@ test('capabilities is a readsAsSession tool that takes no arguments and answers 
 
 // ---- session_read ----
 
-type Stored = StoredEvent & { sessionId: string };
+type Stored = StoredEvent & { sessionId: string; at?: number };
 const longText = 'x'.repeat(9000);
 const stored: Stored[] = [
-  { sessionId: 's1', position: 1, kind: 'user', data: { text: 'hello' } },
+  { sessionId: 's1', position: 1, kind: 'user', at: Date.parse('2026-12-14T09:00:00Z'), data: { text: 'hello' } },
   { sessionId: 's1', position: 2, kind: 'reasoning', data: { text: 'private thoughts' } },
   { sessionId: 's1', position: 3, kind: 'tool_start', data: { callId: 'c1', tool: 'Bash', arg: 'ls' } },
   { sessionId: 's1', position: 4, kind: 'tool_end', data: { callId: 'c1', tool: 'Bash', output: ['TOP SECRET OUTPUT'], status: 'ok' } },
   { sessionId: 's1', position: 5, kind: 'tool_start', data: { callId: 'c2', tool: 'Read' } },
   { sessionId: 's1', position: 6, kind: 'tool_start', data: { callId: 'c3', tool: 'Grep', arg: 'foo' } },
   { sessionId: 's1', position: 7, kind: 'tool_end', data: { callId: 'c3', tool: 'Grep', output: ['STDERR'], status: 'err' } },
-  { sessionId: 's1', position: 8, kind: 'assistant', data: { text: longText } },
-  { sessionId: 's1', position: 9, kind: 'user', data: { text: '/review src', command: 'review' } },
+  { sessionId: 's1', position: 8, kind: 'assistant', at: Date.parse('2026-12-14T10:00:00Z'), data: { text: longText } },
+  { sessionId: 's1', position: 9, kind: 'user', at: Date.parse('2026-12-14T11:00:00Z'), data: { text: '/review src', command: 'review' } },
   { sessionId: 's2', position: 10, kind: 'assistant', data: { text: 'not yours' } },
 ];
 const store: McpSessions = {
@@ -315,7 +315,10 @@ const store: McpSessions = {
   agents: () => [],
   agentOptions: () => ({}),
   offer: async () => [],
-  storedEvents: (id, { after, kinds, limit }) => stored.filter((e) => e.sessionId === id && e.position > after && kinds.includes(e.kind)).slice(0, limit),
+  storedEvents: (id, { after, before, since, until, kinds, limit }) => {
+    const of = stored.filter((e) => e.sessionId === id && kinds.includes(e.kind) && (since === undefined || (e.at ?? 0) >= since) && (until === undefined || (e.at ?? 0) < until));
+    return before === undefined ? of.filter((e) => e.position > after).slice(0, limit) : of.filter((e) => before === 'end' || e.position < before).slice(-limit);
+  },
   storedEvent: (id, position, kinds) => stored.find((e) => e.sessionId === id && e.position === position && kinds.includes(e.kind)),
   delegationRefusal: () => undefined,
   startChild: async () => { throw new Error('not used'); },
@@ -350,6 +353,47 @@ test('session_read pages the messages view from the start to a null nextPosition
     const three = await ask({ limit: 1, afterPosition: two.body.nextPosition });
     expect(three.body).toMatchObject({ events: [{ position: 9 }], nextPosition: null });
     expect((await ask({ sessionId: 's1', view: 'messages', afterPosition: 9 })).body).toEqual({ events: [], nextPosition: null });
+  } finally {
+    await own.close();
+  }
+});
+
+test('session_read reads from the end, before a position and between two times, says whether there are earlier events, and refuses what an agent can act on', async () => {
+  const own = await startMcpServer({ registry, tools: [sessionRead], sessions: store });
+  try {
+    const token = issue();
+    const ask = async (args?: unknown) => {
+      const res = (await (await fetch(own.url, { method: 'POST', headers: { authorization: `Bearer ${token}` }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'session_read', ...(args !== undefined && { arguments: args }) } }) })).json()) as any;
+      return { isError: res.result.isError as boolean, body: res.result.isError ? (res.result.content[0].text as string) : JSON.parse(res.result.content[0].text) };
+    };
+    const positions = (read: { body: any }) => read.body.events.map((e: any) => e.position);
+
+    const end = await ask({ fromEnd: true, limit: 2 });
+    expect(positions(end)).toEqual([8, 9]); // the newest, oldest first
+    expect(end.body).not.toHaveProperty('nextPosition');
+    expect(end.body.earlierPosition).toBe(8);
+    const earlier = await ask({ beforePosition: end.body.earlierPosition, limit: 2 });
+    expect(positions(earlier)).toEqual([1]);
+    expect(earlier.body.earlierPosition).toBeNull();
+    expect(positions(await ask({ fromEnd: true, view: 'activity', limit: 3 }))).toEqual([6, 8, 9]);
+    expect((await ask({ fromEnd: true })).body.earlierPosition).toBeNull(); // all three fit
+
+    expect(positions(await ask({ since: '2026-12-14T10:00:00Z' }))).toEqual([8, 9]); // inclusive
+    expect(positions(await ask({ since: '2026-12-14T10:00:00Z', until: '2026-12-14T11:00:00Z' }))).toEqual([8]); // exclusive
+    expect(positions(await ask({ since: '2026-12-14T12:00:00+02:00', until: '2026-12-14T13:00:00+02:00' }))).toEqual([8]); // an offset is a time
+    const from = await ask({ since: '2026-12-14T09:30:00Z', limit: 1 });
+    expect(from.body).toMatchObject({ events: [{ position: 8 }], nextPosition: 8 }); // forward, as with afterPosition
+    expect(positions(await ask({ since: '2026-12-14T09:00:00Z', fromEnd: true, limit: 5 }))).toEqual([1, 8, 9]);
+
+    const both = await ask({ fromEnd: true, afterPosition: 1 });
+    expect(both.isError).toBe(true);
+    expect(both.body).toContain('pass only one');
+    expect((await ask({ beforePosition: 5, afterPosition: 1 })).isError).toBe(true);
+    const bad = await ask({ since: 'yesterday' });
+    expect(bad.isError).toBe(true);
+    expect(bad.body).toContain('ISO 8601');
+    expect((await ask({ until: '2026-12-14' })).isError).toBe(true);
+    expect(sessionRead.description).toContain('fromEnd');
   } finally {
     await own.close();
   }

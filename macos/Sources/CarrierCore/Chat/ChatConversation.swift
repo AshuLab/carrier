@@ -30,14 +30,34 @@ public func rowMentions(_ events: [ChatEvent]) -> [String: RowMention] {
 /// when the person leaves the session), in pages of at most `ConversationModel.page`, and keeps the feed.
 @MainActor @Observable public final class ConversationModel {
     public static let page = 200
+    /// How many events the first read of a session the app holds nothing of asks for (its tail), and how many a read for older ones does.
+    static let tail = 100
+    /// How many of the newest events a conversation draws from the cache before the host has answered.
+    static let cached = 60
 
     /// The session, by host and id (docs/adr/server/0077): what its memory is kept under.
     public let key: SessionKey
     /// The id the host knows it by, for what is asked of the host.
     public var sessionId: String { key.id }
     public internal(set) var rows: [FeedRow] = []
-    /// Whether the first answer has arrived: until it does the view is loading, not empty.
+    /// The message being written: its text is here and its row in `rows` holds none, so a streamed update wakes the row that draws it and not whoever reads the rows.
+    public let streamed = StreamedMessage()
+    /// What each row keeps for itself, by the id of the row; made when a row first asks.
+    @ObservationIgnored var rowStates: [String: FeedRowState] = [:]
+    /// Whether there is something to draw: the cache's events, else the host's first answer; until then the view is loading, not empty.
     public internal(set) var loaded = false
+    /// Whether the host has answered once; `loaded` can come before, from the cache.
+    @ObservationIgnored var answered = false
+    /// Whether the session has events older than the first one held (the cache's, or the host's): scrolling up reads them (`loadOlder`).
+    public internal(set) var hasOlder = false
+    /// The session's file in the cache and the database it belongs to; nil with no cache folder, or before the cache has anything of it.
+    @ObservationIgnored var cache: (store: SessionCache, dbId: String)?
+    @ObservationIgnored let cacheRoot: URL?
+    /// Whether the cache was read at opening, and whether the cache's first event is the first of the transcript (the host said there is nothing older).
+    @ObservationIgnored var opened = false
+    @ObservationIgnored var atStart = false
+    /// The read of older events that is in progress (`loadOlder`): another asks wait for it.
+    @ObservationIgnored var olderRead: Task<Bool, Never>?
     /// Why the last poll failed, nil when it worked; the polling goes on, as the host may come back.
     public internal(set) var failure: String?
     /// The `after` of the next request.
@@ -116,9 +136,17 @@ public func rowMentions(_ events: [ChatEvent]) -> [String: RowMention] {
     /// Whether the session is idle and the folder it works from is gone (its project was deleted from disk): a notice shows and a send is refused. A worktree
     /// session is judged by its base folder, since a cleaned worktree's own folder is brought back by the next message.
     public internal(set) var folderGone = false
-    /// The events the feed was built from, added up over every rebuild: a test tells a rebuild (all the events) from an append (one), as
-    /// `Transcript.work` does for an epic.
+    /// The events the feed was made from, added up over every change: the newest stretch and what was sealed, so a test tells a feed made again from all the events
+    /// from one made again from the newest stretch, as `Transcript.work` does for an epic.
     @ObservationIgnored var feedWork = 0
+    /// The feed of the events before the newest cut, made once (`ConversationModel+Feed.swift`), and how many events it holds; `feedEpoch` changes when what a change in progress
+    /// was made from is no longer what the model holds, and `making` is the last change asked for.
+    @ObservationIgnored var sealed = FeedPiece()
+    @ObservationIgnored var sealedCount = 0
+    @ObservationIgnored var feedEpoch = 0
+    @ObservationIgnored var making: Task<Void, Never>?
+    /// Every subagent the events show, for `subagents` to pick the open view's from.
+    @ObservationIgnored var launched: [Launched] = []
     @ObservationIgnored var closedSince: Date?
     @ObservationIgnored let folderExists: (String) -> Bool
     @ObservationIgnored public internal(set) var baseFolder: String?
@@ -233,8 +261,9 @@ public func rowMentions(_ events: [ChatEvent]) -> [String: RowMention] {
         hosts: @escaping SessionHosts, key: SessionKey, sleep: ((Duration) async throws -> Void)? = nil, safety: @escaping (Bool) -> TimeInterval = { PollPace.safetySeconds(looking: $0) },
         log: @escaping (String) -> Void = { FileHandle.standardError.write(Data("carrier: \($0)\n".utf8)) },
         memory: OptionsMemory = .none, viewing: Viewing? = nil, folderExists: @escaping (String) -> Bool = projectFolderExists,
-        offers: AgentOfferStore? = nil
+        offers: AgentOfferStore? = nil, cacheRoot: URL? = nil
     ) {
+        self.cacheRoot = cacheRoot
         self.offers = offers ?? AgentOfferStore()
         self.folderExists = folderExists
         self.hosts = hosts

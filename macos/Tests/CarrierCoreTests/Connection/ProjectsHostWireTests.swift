@@ -23,7 +23,7 @@ private final class Wire: @unchecked Sendable {
 /// A host that answers each request with `reply` (its `ok`, `data` or `error`), recording what it was sent without the id.
 private func serve(reply: [String: Any], wire: Wire) -> TestServer {
     TestServer { connection in
-        connection.send("{\"event\":\"hello\",\"protocol\":1,\"pid\":42,\"startedAt\":1000,\"version\":\"x\"}\n")
+        connection.send("{\"event\":\"hello\",\"protocol\":2,\"pid\":42,\"startedAt\":1000,\"version\":\"x\"}\n")
         while let line = connection.readLine(), var request = (try? JSONSerialization.jsonObject(with: Data(line.utf8))) as? [String: Any], let id = request.removeValue(forKey: "id") as? Int {
             wire.add(request)
             var answer = reply

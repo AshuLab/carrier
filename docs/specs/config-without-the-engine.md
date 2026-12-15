@@ -90,7 +90,8 @@ What is added is named for what it does (config, skills, validation) and not for
 The decision to give the host every config file, and what it loses to, is [ADR 0067](../adr/config/0067-the-chat-host-owns-every-config-file-and-the-engine-only-reads-engine-json.md); this spec does not restate it.
 The write path and its refusals stay as [0053](../adr/config/0053-a-carrier-config-file-has-one-owner-process-and-a-front-end-writes-it-through-that-process.md) and [0055](../adr/design/0055-a-refusal-carries-a-code-and-its-parameters-and-its-english-words-are-the-fallback.md) say.
 
-The protocol number of the hello (`ProtocolMatch`, always 1) is not bumped: it is a compatibility check between versions of the wire and nothing here is compatible, so the release version, which `hostReplacement` already compares, is what decides a host is older.
+The protocol number of the hello (`ProtocolMatch`) was not bumped by this spec: nothing here is compatible, so the release version, which `hostReplacement` already compares, is what decides a host is older.
+It rose to 2 later, with the sessions service's reads ([0095](../adr/sessions/0095-the-sessions-service-answers-any-stretch-of-a-transcript-and-says-which-database-it-is.md)), and the engine announces the same number.
 
 Every request that moves keeps its zod schema and its reply, and only the socket that answers it changes, so the goldens that `UPDATE_FIXTURES=1 pnpm test` writes (`config-goldens.test.ts`, `capabilities-contract.test.ts`) change in where they are announced and not in what they carry.
 

@@ -1,6 +1,9 @@
 import Foundation
 import Observation
 
+/// The id of the row of the message being written.
+let streamingRowId = "streaming"
+
 /// The rows the events make, in order, and then the message in progress when `streaming` has text. Consecutive calls are one row
 /// at the place where the first started, each completed by its end (a turn that ends first stops the calls still going); an
 /// approval is one row at the place where it was asked: a card while its id is in `pending` (what the host still waits for),
@@ -12,8 +15,10 @@ import Observation
 /// from events that come after the turn ended. Neither its own steps nor a nested subagent is drawn in the conversation; `subagentsList` lists them
 /// in the header. A subagent that started and never ended, in a session that is not `working`, is shown stopped: the host that ran it is gone.
 /// Anything else the host may add is not drawn.
+/// `contextBefore` is the context the turns before these events ended with (`contextEnding` of the rows before), which a `/clear` here says it freed: the feed of a stretch
+/// cut where `FeedPiece.cut` says is the feed of the whole transcript (docs/research/where-the-feed-can-be-cut.md).
 public func chatFeed(
-    _ events: [ChatEvent], streaming: String = "", pending: Set<String> = [], working: Bool = true, bundle: Bundle? = nil, locale: Locale = .current
+    _ events: [ChatEvent], streaming: String = "", pending: Set<String> = [], working: Bool = true, contextBefore: Double? = nil, bundle: Bundle? = nil, locale: Locale = .current
 ) -> [FeedRow] {
     var rows: [FeedRow] = []
     // where each call still going is: its row and its place in it
@@ -21,7 +26,7 @@ public func chatFeed(
     var asked: [String: (row: Int, event: ChatEvent)] = [:]
     var turnStart: Int?
     /// The context the last turn that said it ended with: what a `/clear` frees.
-    var lastContext: Double?
+    var lastContext = contextBefore
     var held: [Thought] = []
     // the calls that launched a subagent of the main agent (a `task` event names its call), and where each subagent is: its row and its place in it
     let nested = Set(events.compactMap { $0.kind == "task" && $0.parentCallId != nil ? $0.callId : nil })
@@ -157,8 +162,22 @@ public func chatFeed(
             rows[index] = .tools(id: id, run)
         }
     }
-    if streaming.isEmpty == false { rows.append(.agent(id: "streaming", text: streaming, inProgress: true)) }
+    if streaming.isEmpty == false { rows.append(.agent(id: streamingRowId, text: streaming, inProgress: true)) }
     return rows
+}
+
+/// The context the rows end with, as `chatFeed` keeps it: the last turn that said its context, what a `compact` left (a failed one changed nothing) or none after a `/clear`;
+/// `before` when the rows say nothing of it.
+func contextEnding(_ rows: [FeedRow], before: Double?) -> Double? {
+    for row in rows.reversed() {
+        switch row {
+        case .turnEnd(_, let summary): if let context = summary.contextTokens { return context }
+        case .compacted(_, let cut): if cut.error == nil { return cut.after }
+        case .cleared: return nil
+        default: break
+        }
+    }
+    return before
 }
 
 /// The cut a fork starts with, from the host's notice that names its source and the turn.

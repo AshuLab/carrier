@@ -6,11 +6,13 @@ import Foundation
 /// With some text typed when the walk starts, only the messages that begin with it are visited (capitals ignored), so a word typed and Up finds the
 /// last message that began with it. Typing anything over a recalled message ends the walk and the text is the new draft.
 public struct PromptRecall: Equatable, Sendable {
-    /// The messages being walked, oldest first, kept as they were when the walk started so a new one arriving does not shift the position.
+    /// The messages being walked, newest first, kept as they were when the walk started so a new one arriving does not shift the position; older ones are added at the end (`extend`).
     private var entries: [String] = []
+    /// What the walk filters by (capitals ignored); nil when it visits every message.
+    private var start: String?
     /// The indexes of `entries` the walk visits: all of them, or those that begin with what was typed.
     private var visits: [Int] = []
-    /// The place in `visits` of the message shown; nil when no walk is under way.
+    /// The place in `visits` of the message shown, newest first; nil when no walk is under way.
     private var at: Int?
     /// What was in the box when the walk started, which Down past the newest and Escape bring back.
     private var draft = ""
@@ -25,7 +27,7 @@ public struct PromptRecall: Equatable, Sendable {
     /// How many steps back from the newest the shown message is (0 for the newest) and how many are visited; nil when no walk is under way.
     public var place: (back: Int, of: Int)? {
         guard let at else { return nil }
-        return (visits.count - 1 - at, visits.count)
+        return (at, visits.count)
     }
 
     /// Up: the text of the message before the one shown (the newest when none is), nil when there is none to go to. `sent` is every message of the
@@ -34,24 +36,33 @@ public struct PromptRecall: Equatable, Sendable {
         if at == nil {
             entries = Self.walkable(sent)
             draft = text
-            let start = text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : text.lowercased()
-            visits = entries.indices.filter { index in start.map { entries[index].lowercased().hasPrefix($0) } ?? true }
+            start = text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : text.lowercased()
+            visits = visiting()
             guard visits.isEmpty == false else { return nil }
-            at = visits.count - 1
-        } else if let current = at, current > 0 {
-            at = current - 1
+            at = 0
+        } else if let current = at, current + 1 < visits.count {
+            at = current + 1
         } else {
             return nil
         }
         return put(entries[visits[at!]])
     }
 
+    /// Older messages came (the session read more of its past): `sent` is the same list as before with earlier messages in front, and the place in the walk stays where it is.
+    public mutating func extend(sent: [String]) {
+        guard at != nil else { return }
+        entries = Self.walkable(sent)
+        visits = visiting()
+    }
+
+    private func visiting() -> [Int] { entries.indices.filter { index in start.map { entries[index].lowercased().hasPrefix($0) } ?? true } }
+
     /// Down: the text of the message after the one shown, or the draft past the newest, which ends the walk; nil when no walk is under way.
     public mutating func newer() -> String? {
         guard let current = at else { return nil }
-        if current + 1 < visits.count {
-            at = current + 1
-            return put(entries[visits[current + 1]])
+        if current > 0 {
+            at = current - 1
+            return put(entries[visits[current - 1]])
         }
         return leave()
     }
@@ -81,9 +92,10 @@ public struct PromptRecall: Equatable, Sendable {
         return back
     }
 
+    /// `sent` newest first, with the blank ones and the ones repeated right after themselves left out.
     private static func walkable(_ sent: [String]) -> [String] {
         var out: [String] = []
-        for message in sent where message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false && message != out.last { out.append(message) }
+        for message in sent.reversed() where message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false && message != out.last { out.append(message) }
         return out
     }
 }

@@ -9,7 +9,7 @@ private func fixture() throws -> Data {
     return try JSONSerialization.data(withJSONObject: json)
 }
 
-private func hello(protocol version: Int = 1) -> String { "{\"event\":\"hello\",\"protocol\":\(version),\"pid\":42,\"startedAt\":1000}\n" }
+private func hello(protocol version: Int = 2) -> String { "{\"event\":\"hello\",\"protocol\":\(version),\"pid\":42,\"startedAt\":1000}\n" }
 
 /// Runs a monitor to its end and returns what it reported and the intervals it waited. `wait` never sleeps: it records
 /// the interval and says stop once `waits` of them have gone by.
@@ -39,7 +39,7 @@ private func observe(path: String, waits: Int) -> (states: [ConnectionState], in
 @Test func aHigherProtocolSaysTheAppIsOlderAndSendsNothing() {
     var asked = false
     let server = TestServer { connection in
-        connection.send(hello(protocol: 2))
+        connection.send(hello(protocol: 3))
         asked = connection.readRequestId() != nil
     }
     defer { server.stop() }
@@ -52,11 +52,11 @@ private func observe(path: String, waits: Int) -> (states: [ConnectionState], in
 @Test func aLowerProtocolSaysCarrierIsOlderAndSendsNothing() {
     var asked = false
     let server = TestServer { connection in
-        connection.send(hello(protocol: 0))
+        connection.send(hello(protocol: 1))
         asked = connection.readRequestId() != nil
     }
     defer { server.stop() }
-    #expect(observe(path: server.path, waits: 1).states == [.incompatible(update: "carrier is older than this app. Run brew upgrade carrier in Terminal, then restart Carrier.")])
+    #expect(observe(path: server.path, waits: 1).states == [.incompatible(update: "The carrier that is running is older than this app. Run brew upgrade carrier in Terminal, then carrier stop and carrier chat --stop, and restart Carrier.")])
     #expect(asked == false)
 }
 
@@ -182,8 +182,8 @@ private func observe(path: String, waits: Int) -> (states: [ConnectionState], in
 }
 
 @Test func theMenuAndTheCardShowTheSentenceOfTheSideToUpdate() {
-    let state = ConnectionState.incompatible(update: "carrier is older than this app. Run brew upgrade carrier in Terminal, then restart Carrier.")
-    #expect(state.menuStatus(bundle: english.bundle, locale: english.locale).detail == "carrier is older than this app. Run brew upgrade carrier in Terminal, then restart Carrier.")
+    let state = ConnectionState.incompatible(update: "The carrier that is running is older than this app. Run brew upgrade carrier in Terminal, then carrier stop and carrier chat --stop, and restart Carrier.")
+    #expect(state.menuStatus(bundle: english.bundle, locale: english.locale).detail == "The carrier that is running is older than this app. Run brew upgrade carrier in Terminal, then carrier stop and carrier chat --stop, and restart Carrier.")
     #expect(ConnectionState.incompatible(update: nil).menuStatus(bundle: english.bundle, locale: english.locale).detail == nil)
 }
 
@@ -226,7 +226,7 @@ private func observe(path: String, waits: Int) -> (states: [ConnectionState], in
 @Test func whatAnIncompatibleEngineMakesTheMonitorAutoreleaseIsFreedBeforeTheNextRetry() {
     let box = FreedBox()
     var freedAtEachWait: [Int] = []
-    let server = TestServer { connection in connection.send(hello(protocol: 2)) }
+    let server = TestServer { connection in connection.send(hello(protocol: 3)) }
     defer { server.stop() }
     ControlMonitor(
         socketPath: { server.path }, pollInterval: 1, retryInterval: 3,

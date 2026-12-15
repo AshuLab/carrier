@@ -60,7 +60,7 @@
     }
   ],
   "cursor": 6,
-  "streaming": "",
+  "streaming": {"id": 1, "from": 0, "text": ""},
   "session": {
     "state": "waiting_approval"
   }

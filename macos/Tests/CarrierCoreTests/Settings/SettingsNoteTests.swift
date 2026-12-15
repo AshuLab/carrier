@@ -8,8 +8,8 @@ private func running() throws -> ConnectionState {
 }
 
 @Test func anEngineThatListsReloadAppliesTheSettingsToTheNextEpic() throws {
-    #expect(settingsNote(state: try running(), canReload: true, outcome: nil, bundle: english.bundle, locale: english.locale) == "Fleet applies this repository to the next epic")
-    #expect(settingsNote(state: try running(), canReload: true, outcome: .applied, repo: "a/b", bundle: english.bundle, locale: english.locale) == "Fleet applies a/b to the next epic")
+    #expect(settingsNote(state: try running(), canReload: true, outcome: nil, bundle: english.bundle, locale: english.locale) == "Fleet picks up this repository at its next check")
+    #expect(settingsNote(state: try running(), canReload: true, outcome: .applied, repo: "a/b", bundle: english.bundle, locale: english.locale) == "Fleet picks up a/b at its next check")
 }
 
 @Test func anEngineThatDoesNotListReloadKeepsTheOldText() throws {

@@ -51026,13 +51026,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fleet does not look for issues marked ready in %1$@."
+            "value": "Fleet does not look for epics marked ready in %1$@."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fleet no busca issues marcados como listos en %1$@."
+            "value": "Fleet no busca epics marcados como listos en %1$@."
           }
         }
       }
@@ -51043,13 +51043,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fleet does not look for issues marked ready in %1$@. Fleet reads the list when it starts."
+            "value": "Fleet does not look for epics marked ready in %1$@. Fleet reads the list when it starts."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fleet no busca issues marcados como listos en %1$@. Fleet lee la lista cuando arranca."
+            "value": "Fleet no busca epics marcados como listos en %1$@. Fleet lee la lista cuando arranca."
           }
         }
       }
@@ -68216,13 +68216,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fleet applies %1$@ to the next epic"
+            "value": "Fleet picks up %1$@ at its next check"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fleet aplica %1$@ al próximo epic"
+            "value": "Fleet toma %1$@ en su próxima comprobación"
           }
         }
       }
@@ -95116,13 +95116,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Look for issues marked ready now"
+            "value": "Look for epics marked ready now"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Buscar issues marcados como listos ahora"
+            "value": "Buscar epics marcados como listos ahora"
           }
         }
       }
@@ -95184,13 +95184,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Clone"
+            "value": "Fleet’s clone"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Clon"
+            "value": "Clon de Fleet"
           }
         }
       }
@@ -95218,13 +95218,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pick a project and Fleet works on its issues marked ready."
+            "value": "Pick a project and Fleet works on its epics marked ready."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Elige un proyecto y Fleet trabaja en sus issues marcados como listos."
+            "value": "Elige un proyecto y Fleet trabaja en sus epics marcados como listos."
           }
         }
       }
@@ -95806,13 +95806,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Not in use yet"
+            "value": "Fleet has not picked it up yet"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aún no se usa"
+            "value": "Fleet aún no la ha tomado"
           }
         }
       }
@@ -95976,13 +95976,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Its reviewers are taken out of engine.json. Choosing Own list again starts from a copy of Roles."
+            "value": "Its reviewers stop running here. Choosing Own list again starts from a copy of Roles."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sus revisores se quitan de engine.json. Si eliges Lista propia otra vez, empieza con una copia de Roles."
+            "value": "Sus revisores dejan de correr aquí. Si eliges Lista propia otra vez, empieza con una copia de Roles."
           }
         }
       }
@@ -96309,13 +96309,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The %1$@'s failover step %2$lld uses a provider that is not declared in providers."
+            "value": "The %1$@'s failover step %2$lld uses a provider that is not in Providers."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El paso de respaldo %2$lld de %1$@ usa un proveedor que no está declarado en providers."
+            "value": "El paso de respaldo %2$lld de %1$@ usa un proveedor que no está en Proveedores."
           }
         }
       }
@@ -96659,13 +96659,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ has the same folder name as %2$@; Solve's worktree paths have no owner"
+            "value": "%1$@ has the same folder name as %2$@, and Fleet cannot tell them apart"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ tiene el mismo nombre de carpeta que %2$@; las rutas de worktree de Solve no llevan propietario"
+            "value": "%1$@ tiene el mismo nombre de carpeta que %2$@, y Fleet no puede distinguirlos"
           }
         }
       }

@@ -21,7 +21,7 @@ private func running() throws -> PanelSnapshot { try decodeSnapshot(Data(content
     #expect(repoProblem("bad name", joining: [], bundle: b, locale: l) == "bad name debe ser propietario/nombre")
     #expect(repoProblem("ACME/Web", joining: ["acme/web"], bundle: b, locale: l) == "ACME/Web ya se vigila")
     #expect(repoProblem("other/web", joining: ["acme/web"], bundle: b, locale: l)
-        == "other/web tiene el mismo nombre de carpeta que acme/web; las rutas de worktree de Solve no llevan propietario")
+        == "other/web tiene el mismo nombre de carpeta que acme/web, y Fleet no puede distinguirlos")
     #expect(reposProblem(["acme/web", "ok/ok", "acme/web"], bundle: b, locale: l) == "acme/web ya se vigila")
 }
 
@@ -51,7 +51,7 @@ private func running() throws -> PanelSnapshot { try decodeSnapshot(Data(content
     let rows = repoRows(draft: [name, "bad/repo", "later/one", "new/repo"], saved: [name, "bad/repo", "later/one"], snapshot: snapshot, bundle: b, locale: l)
     #expect(rows[0].line.hasPrefix("Comprobado"))
     #expect(rows[1].line == "GitHub lo rechazó")
-    #expect(rows[2].line == "Aún no se usa")
+    #expect(rows[2].line == "Fleet aún no la ha tomado")
     #expect(rows[3].line == "Aún sin comprobar")
     #expect(repoRows(draft: ["a/b"], saved: ["a/b"], snapshot: nil, bundle: b, locale: l)[0].line == "Fleet está detenido")
 }
@@ -63,7 +63,7 @@ private func project(_ name: String, repo: String?) -> ProjectRow { ProjectRow(p
 @Test func theProjectThatCannotBeWatchedSaysWhyInSpanish() {
     let choices = watchChoices(projects: [project("notes", repo: nil), project("web-old", repo: "other/web"), project("lib", repo: "acme/lib")], watched: ["acme/web"], bundle: b, locale: l)
     #expect(choices.map(\.project.name) == ["lib", "web-old"])
-    #expect(choices[1].reason == "other/web tiene el mismo nombre de carpeta que acme/web; las rutas de worktree de Solve no llevan propietario")
+    #expect(choices[1].reason == "other/web tiene el mismo nombre de carpeta que acme/web, y Fleet no puede distinguirlos")
 }
 
 // MARK: a refused config

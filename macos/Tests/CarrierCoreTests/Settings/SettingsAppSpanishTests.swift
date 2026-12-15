@@ -188,7 +188,7 @@ private let l = spanish.locale
 
 @Test func theNoteOfAWatchedRepoIsSpanish() throws {
     let state = ConnectionState.running(try decodeSnapshot(Data(contentsOf: testPaths().fixtures.appendingPathComponent("snapshot.json"))))
-    #expect(settingsNote(state: state, canReload: true, outcome: nil, bundle: b, locale: l) == "Fleet aplica este repositorio al próximo epic")
+    #expect(settingsNote(state: state, canReload: true, outcome: nil, bundle: b, locale: l) == "Fleet toma este repositorio en su próxima comprobación")
     #expect(settingsNote(state: state, canReload: false, outcome: .nobody, repo: "a/b", bundle: b, locale: l) == "Fleet lee a/b cuando arranca")
     #expect(settingsNote(state: state, canReload: true, outcome: .refused(.words("x")), bundle: b, locale: l) == "Sin usar: Fleet conservó su configuración anterior")
     #expect(settingsNote(state: state, canReload: true, outcome: .noAnswer, repo: "a/b", bundle: b, locale: l) == "Fleet no respondió: puede que no haya aplicado a/b")

@@ -298,7 +298,7 @@ private func temporaryFolder() throws -> String {
     let off = projectWatchRow(repo: "acme/web", repos: [], engineRunning: true, outcome: nil, failure: nil, bundle: b, locale: l)
     #expect(off.detail.isEmpty == false)
     let stopped = projectWatchRow(repo: "acme/web", repos: [], engineRunning: false, outcome: nil, failure: nil, bundle: b, locale: l)
-    #expect(stopped.detail == "Fleet no busca issues marcados como listos en acme/web. Fleet lee la lista cuando arranca.")
+    #expect(stopped.detail == "Fleet no busca epics marcados como listos en acme/web. Fleet lee la lista cuando arranca.")
 }
 
 @Test func theStartAndTheTabsAreSaidInSpanish() {

@@ -5,7 +5,9 @@
 
 ## Context
 
-The `events` request of the sessions service reads forward from a cursor and nothing else: a client that wants the end of a transcript has to read all of it, 200 events at a time. The agents that read another session through the sessions MCP have their own read, by position, that can only start from the beginning either. A client that keeps events ([0094](0094-the-app-keeps-each-sessions-events-on-disk-as-the-service-sent-them-and-the-service-stays-the-authority.md)) needs to ask for the newest events and for the ones before what it has, and an agent needs to find a place in a long session by the time something happened.
+The `events` request of the sessions service reads forward from a cursor and nothing else: a client that wants the end of a transcript has to read all of it, 200 events at a time.
+The agents that read another session through the sessions MCP have their own read, by position, that can only start from the beginning either.
+A client that keeps events ([0094](0094-the-app-keeps-each-sessions-events-on-disk-as-the-service-sent-them-and-the-service-stays-the-authority.md)) needs to ask for the newest events and for the ones before what it has, and an agent needs to find a place in a long session by the time something happened.
 
 A cache also has to know it is talking to the same database it was filled from: the ids only grow inside one `sessions.db`, and a Carrier folder that is erased starts them again.
 
@@ -18,15 +20,21 @@ The events always come in order, oldest first, whichever way they were asked for
 The reply says whether there are older events than the ones it holds, and it carries the identity of the database: a random id written once, when `sessions.db` is created.
 The reply also stops repeating what the client already has: the text of the message being written is sent from where the client says it holds it, and the session's summary and the lists are sent when they changed.
 The forward-only read and the reply as they were are replaced, not kept beside the new ones, and the `protocol` number of the hello rises, so an app and a host of different versions say so instead of failing on a request.
+One number serves the sessions service, the engine's control socket and the gateway's info, because the app and the CLI compare a single number, so the engine announces 2 although its own requests did not change, and it rises when any of them changes its wire.
+A number that differs never blocks stopping: `carrier stop`, `carrier restart`, `carrier recover`, `carrier chat --stop` and the app's replacement of an older engine or sessions service read the hello and go on whatever it says, so a process left running from before an upgrade can always be stopped by the new one.
+Every other command refuses it, says that the running process is of another version and that `carrier stop` (or `carrier chat --stop`) stops it.
 The MCP read offers the same ways of finding a place to the agent, in its own words.
 
 ## Alternatives considered
 
-A request that returns only the last N. It would answer the app and leave the agents and the next client with nothing, and the same filters are what a reader of any size needs.
+A request that returns only the last N.
+It would answer the app and leave the agents and the next client with nothing, and the same filters are what a reader of any size needs.
 
-Reading by time only. Ids are the cursor everything already speaks, and a time is not unique.
+Reading by time only.
+Ids are the cursor everything already speaks, and a time is not unique.
 
-Keeping the old forward-only read and reply beside the new ones, for an older app or host. Nothing in Carrier is kept for an older version, and a second shape of the same read is code that only ever runs on a mismatch the protocol already refuses.
+Keeping the old forward-only read and reply beside the new ones, for an older app or host.
+Nothing in Carrier is kept for an older version, and a second shape of the same read is code that only ever runs on a mismatch the protocol already refuses.
 
 ## Consequences
 

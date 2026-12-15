@@ -64,6 +64,22 @@ private let hello = "{\"event\":\"hello\",\"protocol\":2,\"pid\":42,\"startedAt\
     }
 }
 
+@Test func aStopReachesACarrierOfAnotherProtocol() throws {
+    for version in [1, 3] {
+        var received: [String] = []
+        let server = TestServer { connection in
+            connection.send("{\"event\":\"hello\",\"protocol\":\(version),\"pid\":42,\"startedAt\":1000}\n")
+            while let line = connection.readLine() {
+                received.append((try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any])?["cmd"] as? String ?? "?")
+                connection.send("{\"id\":1,\"ok\":true}\n")
+            }
+        }
+        defer { server.stop() }
+        try send(.stop, socketPath: server.path)
+        #expect(received == ["stop"])
+    }
+}
+
 @Test func stopIsOkWhenTheConnectionClosesRightAfterTheReply() throws {
     let server = TestServer { connection in
         connection.send(hello)

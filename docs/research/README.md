@@ -45,4 +45,5 @@ Folders hold the code or mockups of a spike and are linked from the document tha
 - [skill-listing-hooks-and-antigravity](skill-listing-hooks-and-antigravity.md): whether listing skills runs Codex's hooks (it does not) and how Antigravity is asked for its skills (`agy -p "/skills"`) (2026-12-03).
 - [sessions-opening-and-use](sessions-opening-and-use.md): where the time goes when a session opens and is used, and whether the sessions list slows `events` (2026-12-14).
 - [where-the-feed-can-be-cut](where-the-feed-can-be-cut.md): where the feed of a conversation can be cut at the messages of the person, and what a cut carries (2026-12-14).
+- [lazyvstack-or-nstableview](lazyvstack-or-nstableview.md): whether the conversation's list stays on `LazyVStack` or moves to an `NSTableView`, with a prototype and its figures (2026-12-15).
 - [textkit-2-one-message](textkit-2-one-message.md): one message of the conversation drawn, selected and copied with TextKit 2 and layout fragments, and two ways of building it measured at 5,000 messages (2026-12-14).

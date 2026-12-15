@@ -1,6 +1,6 @@
 import Foundation
 
-// What a conversation makes of a stretch of its events, and where its feed can be cut (docs/research/where-the-feed-can-be-cut.md, ADR 0095): the newest stretch is made again on
+// What a conversation makes of a stretch of its events, and where its feed can be cut (docs/research/where-the-feed-can-be-cut.md): the newest stretch is made again on
 // each change, the older ones once, and the pieces joined are what the whole transcript makes, on every golden conversation (`FeedCutTests`). Pure values, so it runs off the main thread.
 
 /// The events a turn is made of: what the feed draws in order, and what a turn's end closes. A `notice`, a `step`, a `process` and a subagent's own events are not part of it.

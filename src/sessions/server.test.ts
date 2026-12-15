@@ -81,7 +81,7 @@ const controls = (): ChatControls => ({
   },
   setOption: async ({ option, value }) => ({ option, value }),
   agentOptions: async ({ agent }) => ({ agent }),
-  events: ({ after = 0, reasoning, lists, since, until, kinds }) => ({ after, ...(reasoning !== undefined && { reasoning }), ...(lists !== undefined && { lists }), ...(since !== undefined && { since }), ...(until !== undefined && { until }), ...(kinds !== undefined && { kinds }) }),
+  events: ({ after = 0, before, reasoning, lists, summary, streamed, since, until, kinds }) => ({ after, ...(before !== undefined && { before }), ...(reasoning !== undefined && { reasoning }), ...(lists !== undefined && { lists }), ...(summary !== undefined && { summary }), ...(streamed !== undefined && { streamed }), ...(since !== undefined && { since }), ...(until !== undefined && { until }), ...(kinds !== undefined && { kinds }) }),
   close: async () => ({}),
   archive: async ({ archived }) => ({ archived }),
   delete: async () => ({}),
@@ -258,6 +258,10 @@ test.each([
   ['providers with a field', '{"id":12,"cmd":"providers","refresh":true}', 12],
   ['events with a lists that is not a string', `{"id":50,"cmd":"events","sessionId":"${uuid}","limit":10,"lists":7}`, 50],
   ['events with an empty lists', `{"id":51,"cmd":"events","sessionId":"${uuid}","limit":10,"lists":""}`, 51],
+  ['events with before 0', `{"id":52,"cmd":"events","sessionId":"${uuid}","limit":10,"before":0}`, 52],
+  ['events with a negative streamed length', `{"id":53,"cmd":"events","sessionId":"${uuid}","limit":10,"streamed":{"id":3,"length":-1}}`, 53],
+  ['events with a streamed that carries more than its id and length', `{"id":54,"cmd":"events","sessionId":"${uuid}","limit":10,"streamed":{"id":3,"length":1,"text":"x"}}`, 54],
+  ['events with more than 32 kinds', `{"id":55,"cmd":"events","sessionId":"${uuid}","limit":10,"kinds":[${Array.from({ length: 33 }, (_, i) => `"k${i}"`).join(',')}]}`, 55],
   ['events asking for reasoning with a non-boolean', `{"id":11,"cmd":"events","sessionId":"${uuid}","limit":10,"reasoning":"yes"}`, 11],
   ['usage with a range that is not offered', '{"id":20,"cmd":"usage","days":10}', 20],
   ['usage with a provider that is not one', '{"id":21,"cmd":"usage","provider":"gemini"}', 21],
@@ -333,6 +337,14 @@ test('events takes a time interval and kinds and passes them on; an empty list o
   const c = await client();
   expect(await c.ask(`{"id":1,"cmd":"events","sessionId":"${uuid}","limit":10,"since":5,"until":9,"kinds":["user"]}`)).toEqual({ id: 1, ok: true, data: { after: 0, since: 5, until: 9, kinds: ['user'] } });
   expect(await c.ask(`{"id":2,"cmd":"events","sessionId":"${uuid}","limit":10,"kinds":[]}`)).toMatchObject({ id: 2, ok: false });
+});
+
+test('events passes on the summary revision and the streamed message the client has, and the page it reads back from', async () => {
+  await open();
+  const c = await client();
+  expect(await c.ask(`{"id":1,"cmd":"events","sessionId":"${uuid}","limit":10,"summary":"s7","streamed":{"id":3,"length":120}}`)).toEqual({ id: 1, ok: true, data: { after: 0, summary: 's7', streamed: { id: 3, length: 120 } } });
+  expect(await c.ask(`{"id":2,"cmd":"events","sessionId":"${uuid}","limit":10,"before":"end"}`)).toEqual({ id: 2, ok: true, data: { after: 0, before: 'end' } });
+  expect(await c.ask(`{"id":3,"cmd":"events","sessionId":"${uuid}","limit":10,"before":40}`)).toEqual({ id: 3, ok: true, data: { after: 0, before: 40 } });
 });
 
 test('events takes an optional reasoning and passes it on', async () => {

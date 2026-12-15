@@ -7,8 +7,12 @@ It sits next to [the baseline of #1115](macos-performance-baseline.md).
 
 ## The answer
 
-- **Opening a session of 3,500 events takes about 1.06 s from its view's task to its end drawn; one of 5,005 takes about 1.3 s.**
+- **Before the cache (the measurements this document was written from), opening a session of 3,500 events took about 1.06 s from its view's task to its end drawn; one of 5,005 took about 1.3 s.**
   Both are over the epic's goal of 300 ms without a cache and 100 ms with one.
+  The answers below describe that opening.
+- **After the epic's cache and tail reads, the same 3,500-event fixture opens in about 650 to 750 ms, with or without a file in the cache.**
+  The figures are 718, 748 and 774 ms with the tail from the service and 717, 760 and 745 ms with the cache filled ([the description of #1932](https://github.com/AshuLab/carrier/pull/1932)), and 649 and 674 ms for the end shown in the two runs of the app in [LazyVStack or NSTableView](lazyvstack-or-nstableview.md).
+  What remains is the view's own wait of 370 ms before the fade and its first layout, which the view slices and that spike address; the cache saves the request, not that.
 - **Three things share the time, in this order of size: the wait the view adds on purpose and the SwiftUI work around it (about 60%), the requests (about 20%), and the first draw of the view after the data is there (about 20%).**
   The feed, the markdown and the evaluation of the view are each 1% or less of an opening.
 - **The requests grow with the history, one page of 200 events at a time: 18 pages for 3,500 events, 26 for 5,005, about 10 ms a page in the app and about 1 ms of that in the service.**

@@ -1,6 +1,6 @@
 import Foundation
 
-// The feed of an open conversation (ADR 0095, docs/research/where-the-feed-can-be-cut.md): the stretches of events before the newest cut are made once (`sealed`), the newest
+// The feed of an open conversation (docs/research/where-the-feed-can-be-cut.md): the stretches of events before the newest cut are made once (`sealed`), the newest
 // stretch on each change, and the pass runs off the main thread: the main thread takes the events at the start and assigns what came out (`apply`).
 
 extension ConversationModel {

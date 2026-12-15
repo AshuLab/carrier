@@ -2093,8 +2093,13 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
         return { ...chosen.options };
       },
       offer: async (name: string) => (await offerOf({ agent: name })).options,
-      storedEvents: (sessionId: string, { after, since, until, kinds, limit }: { after: number; since?: number; until?: number; kinds: string[]; limit: number }) =>
-        db.select().from(chatEvents).where(and(eq(chatEvents.sessionId, sessionId), gt(chatEvents.id, after), ...stored(since, until), ofKinds(kinds))).orderBy(asc(chatEvents.id)).limit(limit).all().map(asMessage),
+      storedEvents: (sessionId: string, { after, before, since, until, kinds, limit }: { after: number; before?: number | 'end'; since?: number; until?: number; kinds: string[]; limit: number }) => {
+        const wanted = and(eq(chatEvents.sessionId, sessionId), ...stored(since, until), ofKinds(kinds));
+        const read = db.select().from(chatEvents);
+        // before an id (or the end) it reads the newest ones first and answers them oldest first
+        if (before === undefined) return read.where(and(wanted, gt(chatEvents.id, after))).orderBy(asc(chatEvents.id)).limit(limit).all().map(asMessage);
+        return read.where(and(wanted, lt(chatEvents.id, before === 'end' ? Number.MAX_SAFE_INTEGER : before))).orderBy(desc(chatEvents.id)).limit(limit).all().reverse().map(asMessage);
+      },
       storedEvent: (sessionId: string, position: number, kinds: string[]) => {
         const found = db.select().from(chatEvents).where(and(eq(chatEvents.sessionId, sessionId), eq(chatEvents.id, position), ofKinds(kinds))).get();
         return found === undefined ? undefined : asMessage(found);

@@ -14,6 +14,14 @@ public actor SessionCache {
     /// Changes with any change of what a `ChatEvent` writes (`SessionCacheTests` holds the keys of each format): a folder of another format is dropped, not converted.
     public static let format = 1
 
+    /// The app's folder for the cache, in the caches folder that backups leave out; `CARRIER_SESSION_CACHE` names another one, and `--fixture` has none unless it does,
+    /// as a run on the fixture must not touch what a real run kept.
+    public static var appRoot: URL? {
+        if let named = ProcessInfo.processInfo.environment["CARRIER_SESSION_CACHE"], named.isEmpty == false { return URL(fileURLWithPath: named, isDirectory: true) }
+        guard CommandLine.arguments.contains("--fixture") == false else { return nil }
+        return FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first?.appendingPathComponent("dev.ashulab.carrier", isDirectory: true).appendingPathComponent("sessions", isDirectory: true)
+    }
+
     private let root: URL
     private let folder: URL
     private let files = FileManager.default
@@ -96,7 +104,7 @@ public actor SessionCache {
     private func file(_ session: String) -> URL { folder.appendingPathComponent(session + ".jsonl") }
 
     /// Names come from the host, so they are checked before they reach a path.
-    private static func check(_ name: String) throws {
+    static func check(_ name: String) throws {
         guard name.range(of: #"^[A-Za-z0-9_-]{1,128}$"#, options: .regularExpression) != nil else { throw SessionCacheError.badName(name) }
     }
 

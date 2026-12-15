@@ -16,5 +16,5 @@
     ], "choices": [{ "id": "allow", "label": "Send answers", "allow": true }, { "id": "deny", "label": "Skip", "allow": false }] }
   ],
   "cursor": 2,
-  "streaming": ""
+  "streaming": {"id": 1, "from": 0, "text": ""}
 }

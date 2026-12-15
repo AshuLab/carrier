@@ -7,5 +7,5 @@
     {"id": 4, "at": 1792000004000, "kind": "step", "step": "restore", "status": "running"}
   ],
   "cursor": 4,
-  "streaming": ""
+  "streaming": {"id": 1, "from": 0, "text": ""}
 }

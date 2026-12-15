@@ -164,7 +164,7 @@ private final class FixtureHostServer: @unchecked Sendable {
                 case "hostInfo" where serverId != nil:
                     say(connection, #"{"id":\#(id),"ok":true,"data":{"home":"/Users/demo","projectsFolder":"/Users/demo/projects","carrierFolder":"/Users/demo/.carrier","hostname":"\#(name)","serverId":"\#(serverId ?? "")"}}"#)
                 case "events":
-                    say(connection, #"{"id":\#(id),"ok":true,"data":{"events":[],"cursor":0,"more":false,"dbId":"fixture-db","streaming":"","session":{"state":"idle","live":true,"agent":"claude","archived":false}}}"#)
+                    say(connection, #"{"id":\#(id),"ok":true,"data":{"events":[],"cursor":0,"more":false,"dbId":"fixture-db","streaming":{"id":0,"from":0,"text":""},"session":{"state":"idle","live":true,"agent":"claude","archived":false}}}"#)
                 default:
                     say(connection, #"{"id":\#(id),"ok":false,"error":"This fixture host only lists sessions","code":"fixture.unsupported","params":{}}"#)
                 }

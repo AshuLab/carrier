@@ -7,6 +7,8 @@ const PART = 4000;
 // What each view lists. Reasoning is in neither, and a tool call is its start (its end only says how it went).
 const kinds = { messages: ['user', 'assistant'], activity: ['user', 'assistant', 'tool_start'] };
 
+const when = z.iso.datetime({ offset: true, error: 'must be an ISO 8601 date-time such as 2026-12-14T09:30:00Z' }).optional();
+
 const noSession = () => new ChatRefused('session.read.noSession', 'There is no such session');
 const noItem = () => new ChatRefused('session.read.noItem', 'There is no such item');
 
@@ -23,7 +25,10 @@ export const sessionRead = defineTool({
   description:
     "Reads the stored events of this session, or of another when sessionId names it (one of its children, its parent, or a session the person named with @ or this one created), oldest first. view 'messages' (default) lists what the person and the assistant said (a message another session sent has kind 'agent' and `from`, the sender's session id and title, since the person did not say it); 'activity' also lists each tool call as one line, with no output. Reasoning is never returned. " +
     `A list holds at most limit events (1 to 100, default 40) after afterPosition (-1, the default, starts at the beginning); each event has a position, its id, and its text cut to ${LIST_TEXT} characters. ` +
-    `Call again with afterPosition set to nextPosition until it is null. To read one event whole, pass its id as itemId: it answers ${PART} characters at a time with nextTextOffset, which you pass back as textOffset until it is null.`,
+    `Call again with afterPosition set to nextPosition until it is null. ` +
+    `To find a place in a long session without reading it all: since and until (ISO 8601 date-times, since inclusive, until exclusive) keep the events stored in that interval, and since alone starts reading at that time, forward as above. ` +
+    `fromEnd true answers the newest events, and beforePosition the events just before that position: both still come oldest first, and the reply has earlierPosition instead of nextPosition, the position to pass as beforePosition for the earlier ones, null when there are none. Pass only one of afterPosition, beforePosition and fromEnd. `+
+    `To read one event whole, pass its id as itemId: it answers ${PART} characters at a time with nextTextOffset, which you pass back as textOffset until it is null.`,
   access: 'readsAsSession',
   // no defaults in the schema: a client would read a defaulted key as required
   input: z
@@ -31,12 +36,17 @@ export const sessionRead = defineTool({
       sessionId: z.string().max(100).optional(),
       view: z.enum(['messages', 'activity']).optional(),
       afterPosition: z.int().min(-1).optional(),
+      beforePosition: z.int().min(0).optional(),
+      fromEnd: z.boolean().optional(),
+      since: when,
+      until: when,
       limit: z.int().min(1).max(100).optional(),
       itemId: z.string().max(100).optional(),
       textOffset: z.int().min(0).optional(),
     })
-    .refine((args) => args.textOffset === undefined || args.itemId !== undefined, { message: 'textOffset needs an itemId' }),
-  handler: ({ sessionId: asked, view = 'messages', afterPosition = -1, limit = 40, itemId, textOffset = 0 }, ctx) => {
+    .refine((args) => args.textOffset === undefined || args.itemId !== undefined, { message: 'textOffset needs an itemId' })
+    .refine((args) => [args.afterPosition !== undefined, args.beforePosition !== undefined, args.fromEnd === true].filter(Boolean).length <= 1, { message: 'afterPosition reads forward, beforePosition and fromEnd read backward: pass only one of them' }),
+  handler: ({ sessionId: asked, view = 'messages', afterPosition = -1, beforePosition, fromEnd, since, until, limit = 40, itemId, textOffset = 0 }, ctx) => {
     const { sessions } = ctx;
     if (asked !== undefined && asked !== ctx.sessionId && !sessions.related(ctx.sessionId, asked)) throw noSession(); // the same words as a session that does not exist
     const sessionId = asked ?? ctx.sessionId;
@@ -51,12 +61,15 @@ export const sessionRead = defineTool({
     }
 
     // one more than asked, to know whether the end was reached
-    const found = sessions.storedEvents(sessionId, { after: afterPosition, kinds: kinds[view], limit: limit + 1 });
-    const page = found.slice(0, limit);
+    const before = beforePosition ?? (fromEnd === true ? ('end' as const) : undefined);
+    const found = sessions.storedEvents(sessionId, { after: afterPosition, ...(before !== undefined && { before }), ...(since !== undefined && { since: Date.parse(since) }), ...(until !== undefined && { until: Date.parse(until) }), kinds: kinds[view], limit: limit + 1 });
+    // read backward the extra one is the oldest, and what is kept is the newest `limit`
+    const page = before === undefined ? found.slice(0, limit) : found.slice(Math.max(found.length - limit, 0));
     const status = sessions.toolStatuses(sessionId, page.filter((event) => event.kind === 'tool_start').map((event) => String(event.data.callId)));
-    return {
+    const reply = {
       events: page.map((event) => ({ position: event.position, id: String(event.position), kind: event.kind === 'tool_start' ? 'tool' : event.kind, ...sender(event), text: textOf(event, status).slice(0, LIST_TEXT) })),
-      nextPosition: found.length > limit ? page.at(-1)!.position : null,
     };
+    if (before === undefined) return { ...reply, nextPosition: found.length > limit ? page.at(-1)!.position : null };
+    return { ...reply, earlierPosition: found.length > limit ? page[0]!.position : null };
   },
 });

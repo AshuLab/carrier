@@ -83,7 +83,7 @@ final class LiveHost: @unchecked Sendable {
                     let after = request?["after"] as? Int ?? 0
                     let cursor = locked { cursors[session] ?? 0 }
                     let events = (after < cursor ? Array((after + 1)...cursor) : []).map { "{\"id\":\($0),\"at\":1,\"kind\":\"user\",\"text\":\"e\($0)\"}" }.joined(separator: ",")
-                    say(connection, "{\"id\":\(id),\"ok\":true,\"data\":{\"events\":[\(events)],\"cursor\":\(cursor),\"streaming\":\"\",\"session\":{\"state\":\"idle\",\"live\":true,\"agent\":\"claude\",\"archived\":false}}}\n")
+                    say(connection, "{\"id\":\(id),\"ok\":true,\"data\":{\"events\":[\(events)],\"cursor\":\(cursor),\"streaming\":{\"id\":0,\"from\":0,\"text\":\"\"},\"session\":{\"state\":\"idle\",\"live\":true,\"agent\":\"claude\",\"archived\":false}}}\n")
                 case "hostInfo":
                     say(connection, "{\"id\":\(id),\"ok\":true,\"data\":{\"home\":\"/h\",\"projectsFolder\":\"/h/p\",\"carrierFolder\":\"/h/.carrier\",\"hostname\":\"x\"}}\n")
                 default:

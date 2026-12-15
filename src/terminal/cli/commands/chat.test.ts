@@ -117,6 +117,8 @@ test('--workspace opens a conversation, prints the answer as it streams and a to
   expect(out).toContain('with claude in ');
   expect(out).toContain('> You said HELLO.\n  [Bash ls -la]\nDone\n> You said AGAIN.\n  [Bash ls -la]\nDone\n> \n');
   expect(claude.conversations[0]!.sent).toEqual(['hello', 'again']);
+  // it says how much of the message it holds, so the host answers only the new end
+  expect(sent.some(({ cmd, body }) => cmd === 'events' && ((body?.streamed as { length: number } | undefined)?.length ?? 0) > 0)).toBe(true);
   expect(claude.conversations[0]!.closed).toBe(false); // /quit leaves, the session stays open
   expect(claude.opened[0]!.folder).toContain('work');
 });

@@ -38,7 +38,7 @@ export async function hostClient(socketPath: string, start: typeof startDetached
 
 type Option = { id: string; label: string; values: { id: string; label: string }[]; current: string };
 type Approval = { approvalId: string; tool: string; arg?: string; choices: { id: string; label: string; allow: boolean }[]; questions?: { question: string }[] };
-type Reply = { events: Record<string, any>[]; cursor: number; streaming: string; options: Option[]; approvals: Approval[] };
+type Reply = { events: Record<string, any>[]; cursor: number; streaming: { id: number; from: number; text: string }; options: Option[]; approvals: Approval[] };
 
 const HISTORY_EVENTS = 20;
 
@@ -70,6 +70,7 @@ async function converse(client: CarrierClient<Hello>, { start, input, pollMs, ke
 
   let cursor = 0;
   let printed = 0; // characters of the message being written that are already on screen
+  let held = { id: 0, text: '' }; // the message being written as the host's replies built it: they bring only what is new
   let finished = false; // a turn_end has been shown
   const show = (reply: Reply) => {
     for (const event of reply.events) {
@@ -83,10 +84,12 @@ async function converse(client: CarrierClient<Hello>, { start, input, pollMs, ke
         if (event.outcome === 'interrupted') write('\n[interrupted]\n');
       }
     }
-    if (reply.streaming.length > printed) write(reply.streaming.slice(printed)), (printed = reply.streaming.length);
+    const { id, from, text } = reply.streaming;
+    held = { id, text: from === 0 ? text : held.text + text };
+    if (held.text.length > printed) write(held.text.slice(printed)), (printed = held.text.length);
     cursor = reply.cursor;
   };
-  const poll = async () => (await client.request('events', { sessionId, after: cursor, limit: 200 })) as Reply;
+  const poll = async () => (await client.request('events', { sessionId, after: cursor, limit: 200, streamed: { id: held.id, length: held.text.length } })) as Reply;
 
   let waitingOn = false; // a resumed session that was waiting for an approval when the person left
   if (start.cmd === 'resume') {

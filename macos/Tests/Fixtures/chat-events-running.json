@@ -10,7 +10,7 @@
     {"ago": 20000, "kind": "tool_start", "callId": "h4", "tool": "Task", "arg": "Check how NSPopover treats the first click", "at": 0, "id": 7}
   ],
   "cursor": 7,
-  "streaming": "The popover is `applicationDefined`, so a click outside it is not swallowed. While the tests run I am reading how",
+  "streaming": {"id": 1, "from": 0, "text": "The popover is `applicationDefined`, so a click outside it is not swallowed. While the tests run I am reading how"},
   "options": [
     {"id": "model", "label": "Model", "values": [{"id": "sonnet", "label": "Sonnet"}, {"id": "opus", "label": "Opus"}], "current": "sonnet"},
     {"id": "effort", "label": "Effort", "values": [{"id": "medium", "label": "Medium"}, {"id": "high", "label": "High"}], "current": "high"},

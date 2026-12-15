@@ -78,3 +78,56 @@ final class ListsMemory: @unchecked Sendable {
         return reply
     }
 }
+
+/// What this client holds of each session's `events` that the host sends only when it is new: the message being written (the host answers the characters after the
+/// length it is told, and the whole when the message is another one) and the summary (left out while it is the revision it is told). The reply that leaves
+/// `filled` has the whole message and the summary in it, whoever reads it. A reference, so every copy of the host that holds it shares what was kept.
+final class EventsMemory: @unchecked Sendable {
+    private struct Held {
+        var streamId = 0
+        var text = ""
+        var summaryRev: String?
+        var state: SessionRecord.State?
+        var turn: Bool?
+        var preparation: SessionRecord.Preparation?
+        var facts: SessionFacts?
+    }
+
+    private let lock = NSLock()
+    private var held: [String: Held] = [:]
+
+    /// The fields of the request that say what is held. The length is in UTF-16 units, as the host counts it.
+    func fields(_ session: String) -> String {
+        lock.withLock {
+            guard let kept = held[session] else { return "" }
+            let summary = kept.summaryRev.map { ",\"summary\":\"\($0)\"" } ?? ""
+            return ",\"streamed\":{\"id\":\(kept.streamId),\"length\":\(kept.text.utf16.count)}" + summary
+        }
+    }
+
+    func filled(_ reply: ChatEvents, for session: String) -> ChatEvents {
+        var reply = reply
+        lock.withLock {
+            var kept = held[session] ?? Held()
+            let length = kept.text.utf16.count
+            if reply.streamFrom == 0 {
+                kept.text = reply.streaming
+                kept.streamId = reply.streamId
+            } else if reply.streamId == kept.streamId, reply.streamFrom <= length {
+                // another read of this client may have added the same end already: what is after `streamFrom` is replaced, not added twice
+                let before = reply.streamFrom == length ? kept.text : String(decoding: Array(kept.text.utf16.prefix(reply.streamFrom)), as: UTF16.self)
+                kept.text = before + reply.streaming
+            }
+            reply.streaming = kept.text
+            if reply.summaryUnchanged {
+                (reply.state, reply.turn, reply.preparation, reply.facts) = (kept.state, kept.turn, kept.preparation, kept.facts)
+            } else if reply.state != nil, let rev = reply.summaryRev, rev.isEmpty == false, rev.count <= 64, rev.allSatisfy(\.isHexDigit) {
+                (kept.summaryRev, kept.state, kept.turn, kept.preparation, kept.facts) = (rev, reply.state, reply.turn, reply.preparation, reply.facts)
+            } else {
+                kept.summaryRev = nil
+            }
+            held[session] = kept
+        }
+        return reply
+    }
+}

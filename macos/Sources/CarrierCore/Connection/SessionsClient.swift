@@ -8,6 +8,7 @@ public struct SessionsClient: SessionsHost {
     let address: () -> ServiceAddress
     /// What each session's options and commands were when the host last sent them, so the host can leave them out of the next answers.
     private let lists = ListsMemory()
+    private let held = EventsMemory()
 
     /// How `carrier config` is run for a request the host cannot take; nil in a context that makes none.
     private let configLauncher: CarrierConfigLauncher?
@@ -266,8 +267,8 @@ public struct SessionsClient: SessionsHost {
         let fields = ",\"sessionId\":\"\(try wireId(id))\",\(range),\"limit\":\(limit)"
         let kept = lists.kept(id)
         let known = kept.map { ",\"lists\":\"\($0.rev)\"" } ?? ""
-        let reply: ChatEvents = try await link.read("events", fields: fields + ",\"reasoning\":true" + known)
-        return lists.filled(reply, for: id, kept: kept)
+        let reply: ChatEvents = try await link.read("events", fields: fields + ",\"reasoning\":true" + known + held.fields(id))
+        return held.filled(lists.filled(reply, for: id, kept: kept), for: id)
     }
 
     public func liveEvents(of id: String) async -> AsyncStream<Int>? {

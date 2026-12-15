@@ -124,11 +124,12 @@ public actor SessionCache {
         try removeIfThere(root.appendingPathComponent("v\(Self.format)-\(dbId)", isDirectory: true))
     }
 
-    /// Every folder of a format that is not this one.
-    public func removeOtherFormats() throws {
+    /// Every folder of a format that is not this one, at app start (`SessionCacheKeeper.sweep`): the transcripts in them are plain text that nothing reads any more.
+    static func removeOtherFormats(in root: URL) throws {
+        let files = FileManager.default
         guard files.fileExists(atPath: root.path) else { return }
-        for name in try files.contentsOfDirectory(atPath: root.path) where name.range(of: #"^v\d+-."#, options: .regularExpression) != nil && !name.hasPrefix("v\(Self.format)-") {
-            try removeIfThere(root.appendingPathComponent(name, isDirectory: true))
+        for name in try files.contentsOfDirectory(atPath: root.path) where name.range(of: #"^v\d+-."#, options: .regularExpression) != nil && !name.hasPrefix("v\(format)-") {
+            try files.removeItem(at: root.appendingPathComponent(name, isDirectory: true))
         }
     }
 

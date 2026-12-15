@@ -2860,3 +2860,44 @@ private func cacheFolder() -> URL { FileManager.default.temporaryDirectory.appen
     #expect(try await SessionCache(root: root, dbId: "new").ids(of: "s") == 51...150)
     #expect(FileManager.default.fileExists(atPath: root.appendingPathComponent("v\(SessionCache.format)-old").path) == false)
 }
+
+@MainActor @Test func aReplyWithACursorBelowTheCachedOneDropsThatSessionsFileAndOpensItAsOneNeverSeen() async throws {
+    let root = cacheFolder()
+    defer { try? FileManager.default.removeItem(at: root) }
+    // the same database id, restored from a backup: it holds 50 events where the file holds 100
+    try await SessionCache(root: root, dbId: "db1").append(turns(100), to: "s")
+    let host = ScriptedHost()
+    host.dbId = "db1"
+    host.events = turns(50)
+    host.rewind = true
+    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in }, cacheRoot: root)
+    await model.poll()
+    #expect(host.asked.map(\.after) == [100] && host.tails.map(\.limit) == [100])
+    #expect(model.cursor == 50)
+    #expect(try await SessionCache(root: root, dbId: "db1").ids(of: "s") == 1...50)
+}
+
+@MainActor @Test func olderEventsThatCameFromADatabaseTheCacheDroppedMeanwhileAreDiscarded() async throws {
+    let root = cacheFolder()
+    defer { try? FileManager.default.removeItem(at: root) }
+    try await SessionCache(root: root, dbId: "old").append(Array(turns(300)[100...]), to: "s")
+    let host = ScriptedHost()
+    host.dbId = "old"
+    host.events = turns(300)
+    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in }, cacheRoot: root)
+    await model.poll()
+    while model.rows.first?.id != "e101" { await model.loadOlder() }
+    // the file has nothing older: this scroll asks the host, and while it answers a round finds another database
+    let (gate, open) = AsyncStream<Void>.makeStream()
+    host.hold = { for await _ in gate {} }
+    let scroll = Task { await model.loadOlder() }
+    while host.tails.isEmpty { await Task.yield() }
+    host.dbId = "new"
+    host.events = turns(150)
+    await model.poll()
+    #expect(model.rows.first?.id == "e51")
+    open.finish()
+    await scroll.value
+    // the page of the old database is not put in front of the events of the new one
+    #expect(model.rows.first?.id == "e51" && model.rows.count == 100)
+}

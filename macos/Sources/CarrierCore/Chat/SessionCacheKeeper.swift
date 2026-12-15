@@ -13,6 +13,14 @@ public actor SessionCacheKeeper {
         self.log = log
     }
 
+    /// At app start: drops the folders of other formats (a format bump leaves the old plain-text transcripts behind) and the temporary files a `prepend` cut short left in the others.
+    public func sweep() {
+        do { try SessionCache.removeOtherFormats(in: root) } catch { log("session cache: could not remove the folders of other formats: \(error.localizedDescription)") }
+        for folder in folders() {
+            for name in ((try? files.contentsOfDirectory(atPath: folder.path)) ?? []) where name.hasSuffix(".jsonl.tmp") { remove(folder.appendingPathComponent(name)) }
+        }
+    }
+
     /// Deletes the files of the host's sessions that its list does not have, archived ones counting as in it. Only a list the host answered in full says a session is gone
     /// (`HostSessions.canPrune`): one that is stale, or was not read, deletes nothing. A file written after the list was read is not judged by it.
     public func reconcile(with list: HostSessions) {

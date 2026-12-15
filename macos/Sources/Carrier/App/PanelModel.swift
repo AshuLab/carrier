@@ -42,6 +42,8 @@ import SwiftUI
     /// The file explorer of each session: what it has read, and how it was left (`ExplorerMemory`).
     let files = MainActor.assumeIsolated { FileExplorers(memory: .userDefaults) { HostConnections.shared.client(for: $0) } }
     init() {
+        // the folders of old formats and the leftovers of a cut-short write go once per run, off the main thread
+        if let cacheKeeper { Task { await cacheKeeper.sweep() } }
         // after the terminals of the session are closed, the window leaves it if it is the one on screen
         let forgetDeleted = actions.didDeleteSession
         actions.didDeleteSession = { [cacheKeeper] key in

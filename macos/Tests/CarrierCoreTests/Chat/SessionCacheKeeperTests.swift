@@ -27,6 +27,22 @@ import Testing
         return (one, two)
     }
 
+    @Test func theSweepDropsFoldersOfOtherFormatsAndTemporaryFilesAndKeepsTheRest() async throws {
+        let (one, _) = try await filled()
+        let files = FileManager.default
+        for name in ["v0-db1", "v\(SessionCache.format + 1)-db1"] {
+            try files.createDirectory(at: root.appendingPathComponent(name), withIntermediateDirectories: true)
+            files.createFile(atPath: root.appendingPathComponent(name).appendingPathComponent("a.jsonl").path, contents: Data("x\n".utf8))
+        }
+        let leftover = root.appendingPathComponent("v\(SessionCache.format)-db1/a.jsonl.tmp")
+        files.createFile(atPath: leftover.path, contents: Data("x".utf8))
+        await SessionCacheKeeper(root: root).sweep()
+        #expect(try files.contentsOfDirectory(atPath: root.path).sorted() == ["v\(SessionCache.format)-db1", "v\(SessionCache.format)-db2"])
+        #expect(files.fileExists(atPath: leftover.path) == false)
+        #expect(try await one.ids(of: "a") == 1...3)
+        try? files.removeItem(at: root)
+    }
+
     @Test func aListTheHostAnsweredDeletesWhatItDoesNotHaveAndKeepsArchived() async throws {
         let (one, two) = try await filled()
         let keeper = SessionCacheKeeper(root: root)

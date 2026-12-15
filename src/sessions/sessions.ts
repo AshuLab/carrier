@@ -1949,15 +1949,15 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
   /** A stored event as a reader of messages takes it: an `inherited` one (a message a fork copied from its source, which `events` never answers) is the message it copies. */
   const asMessage = ({ id, kind, data }: typeof chatEvents.$inferSelect) => ({ position: id, kind: kind === 'inherited' ? String(data.role) : kind, data });
 
-  /** The stored events of those kinds, the ones a fork inherited by the kind of message each copies. */
   /** The events stored from `since` (inclusive) up to `until` (exclusive), as conditions: none for a bound that is not given. */
   const stored = (since?: number, until?: number) => [since === undefined ? undefined : gte(chatEvents.at, since), until === undefined ? undefined : lt(chatEvents.at, until)];
-  /** The events of a page, newest first or oldest first as read, up to `PAGE_BYTES` serialized, and always the first one: the ones left are read again by the cursor or by `more`. */
+  /** The events of a page, newest first or oldest first as read, up to `PAGE_BYTES` bytes of their data as JSON, and always the first one: the ones left are read again by the cursor or by `more`. */
   const fitting = <T extends { data: Record<string, unknown> }>(read: T[]) => {
     let bytes = 0;
     const end = read.findIndex((event) => (bytes += Buffer.byteLength(JSON.stringify(event.data))) > PAGE_BYTES);
     return end === -1 ? read : read.slice(0, Math.max(end, 1));
   };
+  /** The stored events of those kinds, the ones a fork inherited by the kind of message each copies. */
   const ofKinds = (kinds: string[]) => or(inArray(chatEvents.kind, kinds), and(eq(chatEvents.kind, 'inherited'), inArray(sql`json_extract(${chatEvents.data}, '$.role')`, kinds)));
 
   /** The handoff of a session: its messages stored before `before`, as the conversation after a switch opens with them (ADR 0032). Undefined when it holds no message. */
@@ -2510,7 +2510,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     events({ sessionId, after, before, since, until, kinds, limit, reasoning = false, lists }: { sessionId: string; after?: number; before?: number | 'end'; since?: number; until?: number; kinds?: string[]; limit: number; reasoning?: boolean; lists?: string }) {
       if (after !== undefined && before !== undefined) throw new ChatRefused('events.rangeConflict', 'Ask for the events after an id or before one, not both');
       const unknown = kinds?.find((kind) => STORED_KINDS.includes(kind) === false);
-      if (unknown !== undefined) throw new ChatRefused('events.unknownKind', `The service does not store events of kind "${unknown}"`, { kind: unknown });
+      if (unknown !== undefined) throw new ChatRefused('events.unknownKind', `The service does not store events of kind ${unknown}`, { kind: unknown });
       const current = row(sessionId);
       renew(sessionId);
       // a held-back event and what follows it are in no page

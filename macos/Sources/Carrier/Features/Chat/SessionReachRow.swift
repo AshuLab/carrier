@@ -8,8 +8,10 @@ struct SessionReachRow: View {
     let reach: SessionReach
     /// The host of the session that made the call: the sessions it reaches are that host's.
     let host: String
+    let rowId: String
     @Environment(\.feedActions) private var actions
-    @State private var open = false
+    private var open: Bool { actions.model?.state(ofRow: rowId).opened ?? local.opened }
+    @State private var local = FeedRowState()
     private var catalog: ReferenceCatalog { .of(host) }
 
     var body: some View {
@@ -42,7 +44,7 @@ struct SessionReachRow: View {
             if reach.status == .failed { Text(Copy.chatResultFailed()).scaledFont(12).foregroundStyle(.orange) }
             if reach.status == .stopped { Text(Copy.chatResultStopped()).scaledFont(12).foregroundStyle(.secondary) }
             if reach.detail != nil {
-                Button { open.toggle() } label: { Glyph(open ? .chevronDown : .chevronRight, size: 9).foregroundStyle(.secondary).frame(width: 16, height: 16).contentShape(Rectangle()) }
+                Button { (actions.model?.state(ofRow: rowId) ?? local).opened.toggle() } label: { Glyph(open ? .chevronDown : .chevronRight, size: 9).foregroundStyle(.secondary).frame(width: 16, height: 16).contentShape(Rectangle()) }
                     .buttonStyle(.plain).accessibilityLabel(words).accessibilityValue(open ? Copy.chatReachOpened() : Copy.chatReachFolded())
             }
         }

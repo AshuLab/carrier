@@ -4205,12 +4205,20 @@ public enum Copy {
         String(localized: "chatRecallBack \(count)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func chatRecallFailed(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatRecallFailed", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func chatRecallNoMatch(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "chatRecallNoMatch", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func chatRecallOldest(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "chatRecallOldest", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatRecallReading(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatRecallReading", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func chatDraftsTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {

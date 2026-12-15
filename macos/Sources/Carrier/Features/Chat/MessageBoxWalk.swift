@@ -7,30 +7,61 @@ struct HeldDraft {
     var files: [AttachedFile]
 }
 
+/// How many pages of older events one Up reads when none of them has a message to walk to.
+private let pagesPerUp = 10
+
 extension MessageBox {
-    /// Up with the caret on the first line: the message before, with the files it went with. With no message sent, Up does what it always did.
+    /// Up with the caret on the first line: the message before, with the files it went with. With no message sent and none older to read, Up does what it always did.
     func walkOlder() -> Bool {
         let sent = history()
         // a file still going up has its chip in the box: the walk would take the chip away from the upload
-        guard sent.isEmpty == false, waitingForFiles == false else { return false }
+        guard waitingForFiles == false, sent.isEmpty == false || hasOlderHistory() else { return false }
         // the text is about to be swapped: a dictation would go on writing into the message of the walk
         dictation.stop(ownedBy: dictationOwner)
         let starting = walk.walking == false
         guard let older = walk.older(text: text, sent: sent) else {
-            // at the oldest message the rail gives a nudge; with text that no message starts like, a note says so; a screen reader is told either way
-            if walk.walking {
-                nudges += 1
-                announce(Copy.chatRecallOldest())
-            } else {
-                misses += 1
-                announce(Copy.chatRecallNoMatch())
+            // at the oldest message held (or with none held, or none that starts like the text) the session may hold older ones, in its file or its host: they are read and the walk goes on
+            if walk.walking || hasOlderHistory() {
+                // an Up while the older events are being read waits for that read and does not ask for another
+                if readingOlder == false { Task { await walkOlderRead() } }
+                return true
             }
+            // with text that no message starts like, a note says so; a screen reader is told
+            misses += 1
+            announce(Copy.chatRecallNoMatch())
             return true
         }
         if starting { held = HeldDraft(files: attachments) }
         walkTo(older, caretAtEnd: false)
         announceStep()
         return true
+    }
+
+    /// Up with nothing older held to walk to: older events are read, a page at a time, until the walk has a message to go to (with text typed before the walk, the first that starts like it),
+    /// and the walk goes there. It reads `pagesPerUp` pages at most, so a rare prefix does not read a whole transcript: the next Up goes on.
+    /// When there is none, the rail gives a nudge and a screen reader hears the oldest message; when the host did not answer, it is told so.
+    private func walkOlderRead() async {
+        readingOlder = true
+        defer { readingOlder = false }
+        let starting = walk.walking == false
+        announce(Copy.chatRecallReading())
+        var pages = 0
+        while pages < pagesPerUp, starting || walk.walking {
+            guard await loadOlderHistory() else { break }
+            pages += 1
+            let sent = history()
+            if walk.walking { walk.extend(sent: sent) }
+            if let older = walk.older(text: text, sent: sent) {
+                if starting { held = HeldDraft(files: attachments) }
+                walkTo(older, caretAtEnd: false)
+                announceStep()
+                return
+            }
+        }
+        // the cap was reached while the host still answers: the next Up reads on
+        guard pages < pagesPerUp, starting || walk.walking else { return }
+        nudges += 1
+        announce(hasOlderHistory() ? Copy.chatRecallFailed() : Copy.chatRecallOldest())
     }
 
     /// Down: the next message, or what was in the box when the walk began, past the newest.

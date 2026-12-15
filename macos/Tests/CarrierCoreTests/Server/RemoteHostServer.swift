@@ -62,7 +62,7 @@ final class RemoteHostServer: @unchecked Sendable {
             connection.start(queue: queue)
             switch answer {
             case .serving(let version):
-                say(connection, #"{"event":"hello","protocol":1,"version":"\#(version)"}"#)
+                say(connection, #"{"event":"hello","protocol":2,"version":"\#(version)"}"#)
                 receive(connection)
             case .status(let code):
                 connection.receive(minimumIncompleteLength: 1, maximumLength: 4096) { _, _, _, _ in
@@ -212,7 +212,7 @@ final class RemoteHostServer: @unchecked Sendable {
                     return
                 }
                 if command == "events" {
-                    say(connection, ok(id, #"{"events":[],"cursor":0,"streaming":"","session":{"state":"idle","live":true,"agent":"claude","archived":false}}"#))
+                    say(connection, ok(id, #"{"events":[],"cursor":0,"streaming":{"id":0,"from":0,"text":""},"session":{"state":"idle","live":true,"agent":"claude","archived":false}}"#))
                     receive(connection)
                     return
                 }

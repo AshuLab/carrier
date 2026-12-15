@@ -67,3 +67,15 @@ private let sent = ["review the PR", "run the tests", "Deploy to staging", "Depl
     #expect(recall.older(text: "", sent: []) == nil)
     #expect(recall.walking == false)
 }
+
+@Test func olderMessagesAddedMidWalkKeepThePlaceAndTheWalkGoesOnIntoThem() {
+    var recall = PromptRecall()
+    #expect(recall.older(text: "", sent: ["c", "d"]) == "d")
+    #expect(recall.older(text: "d", sent: ["c", "d"]) == "c")
+    #expect(recall.older(text: "c", sent: ["c", "d"]) == nil)
+    // the session read two more from its past: Up at the oldest held goes one more back, and Down returns the way it came
+    recall.extend(sent: ["a", "b", "c", "d"])
+    #expect(recall.place?.back == 1 && recall.place?.of == 4)
+    #expect(recall.older(text: "c", sent: ["a", "b", "c", "d"]) == "b")
+    #expect(recall.newer() == "c")
+}

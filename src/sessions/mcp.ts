@@ -101,8 +101,8 @@ export type McpSessions = {
   agentOptions(name: string): Record<string, string>;
   /** The options the agent's harness lists, with their values: it starts the agent briefly, never with the MCP (kept ten minutes); rejects when it cannot. */
   offer(name: string): Promise<{ id: string; values: { id: string; label: string }[] }[]>;
-  /** The stored events of a session of the given kinds with a position above `after`, oldest first, at most `limit`: the kind filters before the limit. A position is the event's id. */
-  storedEvents(sessionId: string, args: { after: number; kinds: string[]; limit: number }): StoredEvent[];
+  /** The stored events of a session of the given kinds with a position above `after`, oldest first, at most `limit`: the kind filters before the limit; `since` (inclusive) and `until` (exclusive) keep the events stored in that interval, in ms since the epoch. A position is the event's id. With `before` (a position, or `end`) it is instead the newest `limit` events below it, still oldest first, and `after` is ignored. */
+  storedEvents(sessionId: string, args: { after: number; before?: number | 'end'; since?: number; until?: number; kinds: string[]; limit: number }): StoredEvent[];
   /** One stored event of that session and of one of those kinds, or none; an event of another session is none. */
   storedEvent(sessionId: string, position: number, kinds: string[]): StoredEvent | undefined;
   /** How the tool calls of that session with those ids ended, by call id; a call still running or unknown is absent. */

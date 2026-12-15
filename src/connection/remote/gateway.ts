@@ -5,6 +5,7 @@ import { connect, type Socket } from 'node:net';
 import type { Duplex } from 'node:stream';
 import { createScopedLogger } from '@ashulab/universal-logger';
 import { WebSocketServer, type WebSocket } from 'ws';
+import { protocolVersion } from '../../protocol/messages.ts';
 import type { ListenAddress } from '../access/address.ts';
 
 const log = createScopedLogger('gateway');
@@ -13,7 +14,7 @@ const log = createScopedLogger('gateway');
 // A client on the same machine never comes through here: it opens the Unix socket itself. What flows after the join is that service's protocol, untouched:
 // one JSON message per text frame here, one line on the socket.
 //
-//   GET  /info              the server's identity: {"protocol":1,"serverId":"...","version":"...","services":{"engine":true,"sessions":false}}
+//   GET  /info              the server's identity: {"protocol":2,"serverId":"...","version":"...","services":{"engine":true,"sessions":false}}
 //   GET  /engine or /sessions  upgrades to a WebSocket joined to that service; its own hello is the first message
 //
 // Every request carries `Authorization: Bearer <token>`. A wrong or missing token is a 401 with no body, whatever else is wrong with the request;
@@ -126,7 +127,7 @@ export async function startGateway({ address, token, serverId, version, sockets,
     if (request.headers.origin !== undefined) return finish(403);
     if ((await authorized(request)) === false) return finish(401);
     if (request.method !== 'GET' || new URL(request.url ?? '/', 'http://x').pathname !== '/info') return finish(404);
-    finish(200, { protocol: 1, serverId, version, services: { engine: existsSync(sockets.engine), sessions: existsSync(sockets.sessions) } });
+    finish(200, { protocol: protocolVersion, serverId, version, services: { engine: existsSync(sockets.engine), sessions: existsSync(sockets.sessions) } });
   })().catch((error) => {
     log.error('gateway request failed', error);
     if (response.headersSent === false) response.writeHead(500, { 'Content-Length': 0 });

@@ -24,9 +24,13 @@ struct ContextCutDivider: View {
     /// The way out that was pressed: its spinner stays at least while the light runs, though what it asked for was sent at once and the row may stop offering it before.
     @State private var pressed: CutAction?
     @State private var lit = false
-    @State private var open = false
+    /// What the feed row keeps, so the error stays open when the row leaves the lazy list and comes back; nil where the divider is shown alone.
+    var rowState: FeedRowState?
+    @State private var local = FeedRowState()
     @State private var swept = false
 
+    private var held: FeedRowState { rowState ?? local }
+    private var open: Bool { held.opened }
     private var offered: CutAction? { action ?? (lit ? pressed : nil) }
 
     var body: some View {
@@ -83,7 +87,7 @@ struct ContextCutDivider: View {
             }
             if error != nil {
                 bar
-                Button { flipCard { open.toggle() } } label: {
+                Button { flipCard { held.opened.toggle() } } label: {
                     Glyph(open ? .chevronUp : .chevronDown, size: 10).foregroundStyle(.secondary).frame(width: 14, height: 14).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain).help(Copy.chatErrorDetails()).accessibilityLabel(Copy.chatErrorDetails())

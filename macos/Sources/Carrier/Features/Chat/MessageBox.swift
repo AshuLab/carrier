@@ -42,6 +42,10 @@ struct MessageBox<Selects: View>: View {
     var dictateRequest = 0
     /// The messages the person sent in this session, oldest first, read when Up starts a walk back through them; none when there is nothing to walk (the draft).
     var history: () -> [String] = { [] }
+    /// Reads older messages when the walk is at the oldest held; false when nothing was read: the session has none older, or its host did not answer.
+    var loadOlderHistory: () async -> Bool = { false }
+    /// Whether the session has older events than the ones held, which Up reads.
+    var hasOlderHistory: () -> Bool = { false }
     /// Sends the files dropped on the box to the host of the session, and takes the host's copy away when a chip is taken out.
     var uploads: AttachmentUploads
     /// The host the box's session is on, which decides how the files of a message already sent are shown (`sentFile`).
@@ -88,6 +92,8 @@ struct MessageBox<Selects: View>: View {
     /// Counts the Ups that found no older message, so the rail gives a nudge, and the Ups that found no message that starts as the text does, so a note says so.
     @State var nudges = 0
     @State var misses = 0
+    /// Older events are being read for the walk: another Up waits for them.
+    @State var readingOlder = false
     /// How much room there is at the left of the box, in the pane that holds it: the word that says how far back the walk is hangs there when it fits.
     @State private var roomAtLeft: CGFloat = .infinity
 

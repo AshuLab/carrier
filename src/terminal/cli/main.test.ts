@@ -378,7 +378,7 @@ test('watch prints plain lines when piped and leaves on Ctrl+C with Carrier stil
 test('reload against a carrier that does not list it says it is too old, and exits 1', async () => {
   home = withAccounts(join(dir, 'ol'));
   mkdirSync(join(home, 'engine', 'state'), { recursive: true });
-  const server = createServer((socket) => socket.end(`${JSON.stringify({ event: 'hello', protocol: 1, pid: 1, startedAt: 1, version: '0.1.0', capabilities: [] })}\n`));
+  const server = createServer((socket) => socket.end(`${JSON.stringify({ event: 'hello', protocol: 2, pid: 1, startedAt: 1, version: '0.1.0', capabilities: [] })}\n`));
   await new Promise<void>((resolve) => server.listen(join(home, 'engine', 'state', 'control.sock'), resolve));
   try {
     const result = await new Promise<{ status: number | null; stdout: string; stderr: string }>((resolve) => {
@@ -398,7 +398,7 @@ test('reload against a carrier that does not list it says it is too old, and exi
 test('status against a carrier that speaks another protocol exits 2 naming both', async () => {
   home = withAccounts(join(dir, 'sp'));
   mkdirSync(join(home, 'engine', 'state'), { recursive: true });
-  const server = createServer((socket) => socket.end(`${JSON.stringify({ event: 'hello', protocol: 2, pid: 1, startedAt: 1, version: '9.0.0', capabilities: [] })}\n`));
+  const server = createServer((socket) => socket.end(`${JSON.stringify({ event: 'hello', protocol: 3, pid: 1, startedAt: 1, version: '9.0.0', capabilities: [] })}\n`));
   await new Promise<void>((resolve) => server.listen(join(home, 'engine', 'state', 'control.sock'), resolve));
   try {
     const result = await new Promise<{ status: number | null; stderr: string }>((resolve) => {
@@ -408,7 +408,7 @@ test('status against a carrier that speaks another protocol exits 2 naming both'
       child.on('close', (status) => resolve({ status, stderr }));
     });
     expect(result.status).toBe(2);
-    expect(result.stderr).toMatch(/protocol 1.*protocol 2/);
+    expect(result.stderr).toMatch(/is newer than this carrier \(protocol 3, this carrier speaks 2\)/);
   } finally {
     server.close();
   }
@@ -475,7 +475,7 @@ test('pause, resume, check and stop act on a running Carrier; a second stop and 
 test('a Carrier that speaks another protocol makes the commands exit 2', async () => {
   home = withAccounts(join(dir, 'p'));
   mkdirSync(join(home, 'engine', 'state'), { recursive: true });
-  const server = createServer((connection) => connection.write(`${JSON.stringify({ event: 'hello', protocol: 2 })}\n`));
+  const server = createServer((connection) => connection.write(`${JSON.stringify({ event: 'hello', protocol: 3 })}\n`));
   await new Promise<void>((resolve) => server.listen(join(home, 'engine', 'state', 'control.sock'), resolve));
   try {
     const result = await new Promise<{ status: number | null; stderr: string }>((resolve) => {
@@ -496,7 +496,7 @@ async function fakeCarrier(home: string, { capabilities = ['resumeEpic'], reply 
   mkdirSync(join(home, 'engine', 'state'), { recursive: true });
   const requests: any[] = [];
   const server = createServer((connection) => {
-    connection.write(`${JSON.stringify({ event: 'hello', protocol: 1, pid: 1, startedAt: 0, version: 'x', capabilities })}\n`);
+    connection.write(`${JSON.stringify({ event: 'hello', protocol: 2, pid: 1, startedAt: 0, version: 'x', capabilities })}\n`);
     connection.on('data', (chunk) => {
       for (const line of String(chunk).split('\n').filter(Boolean)) {
         const request = JSON.parse(line);
@@ -556,21 +556,9 @@ test.each([
   }
 });
 
-test('restart without a Carrier running says so and exits 1; against another protocol it exits 2', async () => {
+test('restart without a Carrier running says so and exits 1', async () => {
   home = withAccounts(join(dir, 'r4'));
   expect(await runAsync('restart', 'AshuLab/carrier#5')).toEqual({ status: 1, stdout: '', stderr: 'Carrier is not running\n' });
-
-  home = withAccounts(join(dir, 'r5'));
-  mkdirSync(join(home, 'engine', 'state'), { recursive: true });
-  const server = createServer((connection) => connection.write(`${JSON.stringify({ event: 'hello', protocol: 2 })}\n`));
-  await new Promise<void>((resolve) => server.listen(join(home, 'engine', 'state', 'control.sock'), resolve));
-  try {
-    const result = await runAsync('restart', 'AshuLab/carrier#5');
-    expect(result.status).toBe(2);
-    expect(result.stderr).toContain('protocol');
-  } finally {
-    server.close();
-  }
 });
 
 test('restart with an argument that is not owner/name#N is a usage error and sends nothing to Carrier', async () => {

@@ -105,7 +105,7 @@ private final class FixtureHostServer: @unchecked Sendable {
             guard lock.withLock({ if stopped == false { connections.append(connection) }; return stopped == false }) else { return connection.cancel() }
             connection.start(queue: queue)
             queue.asyncAfter(deadline: .now() + helloDelay) { [self] in
-                say(connection, #"{"event":"hello","protocol":1,"version":"fixture"}"#)
+                say(connection, #"{"event":"hello","protocol":2,"version":"fixture"}"#)
                 receive(connection)
             }
         }
@@ -164,7 +164,7 @@ private final class FixtureHostServer: @unchecked Sendable {
                 case "hostInfo" where serverId != nil:
                     say(connection, #"{"id":\#(id),"ok":true,"data":{"home":"/Users/demo","projectsFolder":"/Users/demo/projects","carrierFolder":"/Users/demo/.carrier","hostname":"\#(name)","serverId":"\#(serverId ?? "")"}}"#)
                 case "events":
-                    say(connection, #"{"id":\#(id),"ok":true,"data":{"events":[],"cursor":0,"streaming":"","session":{"state":"idle","live":true,"agent":"claude","archived":false}}}"#)
+                    say(connection, #"{"id":\#(id),"ok":true,"data":{"events":[],"cursor":0,"more":false,"dbId":"fixture-db","streaming":{"id":0,"from":0,"text":""},"session":{"state":"idle","live":true,"agent":"claude","archived":false}}}"#)
                 default:
                     say(connection, #"{"id":\#(id),"ok":false,"error":"This fixture host only lists sessions","code":"fixture.unsupported","params":{}}"#)
                 }

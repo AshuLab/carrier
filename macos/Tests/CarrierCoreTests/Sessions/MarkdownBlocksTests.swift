@@ -87,3 +87,39 @@ private func read(_ markdown: String) -> [String] { markdownBlocks(markdown).map
     #expect(isTextDrawing(language: nil, code: "a long line of plain output") == false)
     #expect(isTextDrawing(language: "swift", code: "// ─── Section ───") == false)
 }
+
+@Test func aMessageThatEndedIsParsedOnceWhateverTimesItIsRead() {
+    let memory = MarkdownMemory(capacity: 4)
+    let first = memory.blocks(of: "**a** and `b`\n\n| x |\n|---|\n| y |", ended: true)
+    for _ in 0..<10 { #expect(memory.blocks(of: "**a** and `b`\n\n| x |\n|---|\n| y |", ended: true) == first) }
+    #expect(memory.parses == 1)
+    #expect(first == markdownBlocks("**a** and `b`\n\n| x |\n|---|\n| y |"))
+}
+
+@Test func aMessageBeingWrittenAndAMessageThatChangedAreParsedAgain() {
+    let memory = MarkdownMemory(capacity: 4)
+    for _ in 0..<3 { _ = memory.blocks(of: "streaming", ended: false) }
+    #expect(memory.parses == 3)
+    _ = memory.blocks(of: "streaming", ended: true)
+    _ = memory.blocks(of: "streaming", ended: true)
+    #expect(memory.parses == 4)
+    _ = memory.blocks(of: "streaming more", ended: true)
+    #expect(memory.parses == 5)
+}
+
+@Test func theMemoryIsBoundedAndDropsTheLeastRecentlyUsed() {
+    let memory = MarkdownMemory(capacity: 2)
+    _ = memory.blocks(of: "a", ended: true)
+    _ = memory.blocks(of: "b", ended: true)
+    _ = memory.blocks(of: "a", ended: true) // a is the newest now
+    _ = memory.blocks(of: "c", ended: true) // b goes
+    #expect(memory.parses == 3)
+    _ = memory.blocks(of: "a", ended: true)
+    #expect(memory.parses == 3)
+    _ = memory.blocks(of: "b", ended: true)
+    #expect(memory.parses == 4)
+    for n in 0..<50 { _ = memory.blocks(of: "m\(n)", ended: true) }
+    _ = memory.blocks(of: "m49", ended: true)
+    _ = memory.blocks(of: "m48", ended: true)
+    #expect(memory.parses == 54)
+}

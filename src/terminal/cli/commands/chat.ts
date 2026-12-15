@@ -5,19 +5,19 @@ import type { EventEmitter } from 'node:events';
 import type { Readable } from 'node:stream';
 import { sessionsPlacesOf } from '../../../config/places.ts';
 import { CliError } from '../cli-error.ts';
-import type { Hello } from '../../../protocol/messages.ts';
-import { connectControl, ControlUnreachable, type CarrierClient } from '../control-client.ts';
+import { type Hello } from '../../../protocol/messages.ts';
+import { connectControl, ControlUnreachable, protocolMismatch, type CarrierClient } from '../control-client.ts';
 import { startDetached } from '../detached.ts';
 import { socketGone } from './control.ts';
 
 /** A client on the sessions service's socket; null when no host answers. `timeoutMs` bounds the hello and each request (5 s when left out). */
-async function connectHost(path: string, timeoutMs?: number): Promise<CarrierClient<Hello> | null> {
+async function connectHost(path: string, timeoutMs?: number, anyProtocol = false): Promise<CarrierClient<Hello> | null> {
   try {
-    return await connectControl<Hello>(path, { timeoutMs });
+    return await connectControl<Hello>(path, { timeoutMs, ...(anyProtocol && { anyProtocol }) });
   } catch (error) {
     if (error instanceof ControlUnreachable === false) throw error;
     if (error.reason === 'not-running') return null;
-    if (error.reason === 'incompatible') throw new CliError(2, 'The running sessions service speaks a protocol this command does not (it expects 1). Update one of them.');
+    if (error.reason === 'incompatible') throw new CliError(2, protocolMismatch(error, 'sessions service', 'carrier chat --stop'));
     throw new CliError(1, `The sessions service does not answer on ${path}`);
   }
 }
@@ -38,7 +38,7 @@ export async function hostClient(socketPath: string, start: typeof startDetached
 
 type Option = { id: string; label: string; values: { id: string; label: string }[]; current: string };
 type Approval = { approvalId: string; tool: string; arg?: string; choices: { id: string; label: string; allow: boolean }[]; questions?: { question: string }[] };
-type Reply = { events: Record<string, any>[]; cursor: number; streaming: string; options: Option[]; approvals: Approval[] };
+type Reply = { events: Record<string, any>[]; cursor: number; streaming: { id: number; from: number; text: string }; options: Option[]; approvals: Approval[] };
 
 const HISTORY_EVENTS = 20;
 
@@ -70,6 +70,7 @@ async function converse(client: CarrierClient<Hello>, { start, input, pollMs, ke
 
   let cursor = 0;
   let printed = 0; // characters of the message being written that are already on screen
+  let held = { id: 0, text: '' }; // the message being written as the host's replies built it: they bring only what is new
   let finished = false; // a turn_end has been shown
   const show = (reply: Reply) => {
     for (const event of reply.events) {
@@ -83,21 +84,19 @@ async function converse(client: CarrierClient<Hello>, { start, input, pollMs, ke
         if (event.outcome === 'interrupted') write('\n[interrupted]\n');
       }
     }
-    if (reply.streaming.length > printed) write(reply.streaming.slice(printed)), (printed = reply.streaming.length);
+    const { id, from, text } = reply.streaming;
+    held = { id, text: from === 0 ? text : held.text + text };
+    if (held.text.length > printed) write(held.text.slice(printed)), (printed = held.text.length);
     cursor = reply.cursor;
   };
-  const poll = async () => (await client.request('events', { sessionId, after: cursor, limit: 200 })) as Reply;
+  const poll = async () => (await client.request('events', { sessionId, after: cursor, limit: 200, streamed: { id: held.id, length: held.text.length } })) as Reply;
 
   let waitingOn = false; // a resumed session that was waiting for an approval when the person left
   if (start.cmd === 'resume') {
-    // the socket pages forward by cursor only, so the end of the transcript is found by reading to its end
-    let tail: Reply['events'] = [];
-    for (let page = await poll(); ; page = await poll()) {
-      tail = [...tail, ...page.events].slice(-HISTORY_EVENTS);
-      cursor = page.cursor;
-      waitingOn = page.approvals.length > 0;
-      if (page.events.length < 200) break;
-    }
+    const page = (await client.request('events', { sessionId, before: 'end', limit: HISTORY_EVENTS })) as Reply;
+    const tail = page.events;
+    cursor = page.cursor;
+    waitingOn = page.approvals.length > 0;
     for (const event of tail) {
       if (event.kind === 'user') write(`> ${event.text}\n`);
       else if (event.kind === 'assistant') write(`${event.text}\n`);
@@ -263,7 +262,8 @@ export async function chatCommand(
 ): Promise<number> {
   const socketPath = sessionsPlacesOf().socket;
   if (flags.stop) {
-    const client = await connectHost(socketPath);
+    // a service left running from before an upgrade is stopped whatever protocol it speaks
+    const client = await connectHost(socketPath, undefined, true);
     if (client === null) {
       process.stdout.write('No sessions service is running\n');
       return 0;

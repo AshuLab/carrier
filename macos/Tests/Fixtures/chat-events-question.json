@@ -8,7 +8,7 @@
     {"at": 1792000004000, "kind": "approval", "approvalId": "q1", "tool": "AskUserQuestion", "choices": [{"id": "allow", "label": "Send answers", "allow": true}, {"id": "deny", "label": "Skip", "allow": false}], "questions": [{"question": "What does the cache have to survive?", "header": "Durability", "multiSelect": false, "options": [{"label": "Nothing, it is only a speed-up", "description": "A restart empties it and that is fine."}, {"label": "A restart of one node", "description": "The data lives on disk or in a shared store.", "preview": "node A  --writes-->  shared store\nnode B  --reads--->  shared store"}, {"label": "A full outage", "description": "It is a source of truth too."}]}, {"question": "Which of these may it use?", "header": "Stack", "multiSelect": true, "options": [{"label": "Redis", "description": "Already runs in staging."}, {"label": "SQLite", "description": "No new service."}, {"label": "In-process memory", "description": "Fastest, per node."}]}], "id": 5}
   ],
   "cursor": 5,
-  "streaming": "",
+  "streaming": {"id": 1, "from": 0, "text": ""},
   "options": [
     {"id": "model", "label": "Model", "values": [{"id": "sonnet", "label": "Sonnet"}, {"id": "opus", "label": "Opus"}], "current": "sonnet"},
     {"id": "effort", "label": "Effort", "values": [{"id": "medium", "label": "Medium"}, {"id": "high", "label": "High"}], "current": "high"},

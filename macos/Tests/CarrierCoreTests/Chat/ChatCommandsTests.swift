@@ -68,10 +68,10 @@ private let commands = [
 }
 
 @Test func theEventsReplyCarriesTheCommandsAndAnOldHostSaysNone() throws {
-    let json = #"{"events":[],"cursor":0,"streaming":"","commands":[{"id":"review","name":"review","description":"Review","argumentHint":"<pr>","kind":"skill"}]}"#
+    let json = #"{"events":[],"cursor":0,"streaming":{"id":0,"from":0,"text":""},"commands":[{"id":"review","name":"review","description":"Review","argumentHint":"<pr>","kind":"skill"}]}"#
     let reply = try JSONDecoder().decode(ChatEvents.self, from: Data(json.utf8))
     #expect(reply.commands == [ChatCommand(id: "review", name: "review", description: "Review", argumentHint: "<pr>")])
-    #expect(try JSONDecoder().decode(ChatEvents.self, from: Data(#"{"events":[],"cursor":0,"streaming":""}"#.utf8)).commands.isEmpty)
+    #expect(try JSONDecoder().decode(ChatEvents.self, from: Data(#"{"events":[],"cursor":0,"streaming":{"id":0,"from":0,"text":""}}"#.utf8)).commands.isEmpty)
 }
 
 @Test func aCommandIsAWordOnceASpaceFollowsItOrTheMessageIsSent() {

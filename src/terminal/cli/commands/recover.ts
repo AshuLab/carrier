@@ -1,7 +1,7 @@
 import { enginePlacesOf } from '../../../config/places.ts';
 import type { EpicTarget } from '../args.ts';
 import { CliError } from '../cli-error.ts';
-import { connectControl, ControlRefused, ControlUnreachable, type CarrierClient } from '../control-client.ts';
+import { connectControl, ControlRefused, ControlUnreachable, type CarrierClient, protocolMismatch } from '../control-client.ts';
 
 // What each refusal code means for the person, and what to do next.
 export const refusals: Record<string, (target: string) => string> = {
@@ -22,7 +22,7 @@ export async function recoverCommand(folder: string, { repo, issue }: EpicTarget
     client = await connectControl(path);
   } catch (error) {
     if (error instanceof ControlUnreachable === false) throw error;
-    if (error.reason === 'incompatible') throw new CliError(2, 'The running Carrier speaks a protocol this command does not (it expects 1). Update one of them.');
+    if (error.reason === 'incompatible') throw new CliError(2, protocolMismatch(error, 'Carrier', 'carrier stop'));
     if (error.reason === 'no-answer') throw new CliError(1, `Carrier does not answer on ${path}`);
     throw new CliError(1, 'Carrier is not running');
   }

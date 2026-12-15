@@ -45,8 +45,8 @@ extension ConversationModel {
             optionRefusal = nil
             return
         }
-        // a closed session cannot change anything: the choice waits for the message that wakes it
-        if options.isEmpty, loaded, remembered.contains(where: { $0.id == option && $0.values.contains { $0.id == value } }) {
+        // a closed session cannot change anything: the choice waits for the message that wakes it; before the host has answered the options are not known yet (the cache draws first)
+        if options.isEmpty, answered, remembered.contains(where: { $0.id == option && $0.values.contains { $0.id == value } }) {
             wakeOptions[option] = value
             optionRefusal = nil
             return
@@ -98,13 +98,13 @@ extension ConversationModel {
             text: text, afterId: events.last?.id ?? 0,
             switched: .init(from: agent, to: target, fromModel: options.first { $0.id == "model" }?.current, toModel: pendingModel)
         )
-        rows = feed()
+        await remake()
         do {
             _ = try await owner().switchAgent(sessionId, to: target)
         } catch {
             // nothing happened: the message and the switch leave the feed, and the text goes back to the box (`deliver`)
             outgoing = nil
-            rows = feed()
+            await remake()
             throw error
         }
         let chosen = pendingOptions
@@ -183,34 +183,7 @@ extension ConversationModel {
     /// The first message the draft sent with the plan of this session: it shows as the person's message until the host records it.
     public func show(firstMessage text: String) {
         firstMessage = text
-        rows = feed()
-    }
-
-    func feed() -> [FeedRow] {
-        let signpost = Signposts.feed.beginInterval("chat feed")
-        defer { Signposts.feed.endInterval("chat feed", signpost, "\(self.events.count) events") }
-        feedWork += events.count
-        let rows = showing(outgoing, in: chatFeed(events, streaming: streaming, pending: pending, working: working))
-        guard let firstMessage, events.contains(where: { $0.kind == "user" }) == false else { return rows }
-        return [.user(id: "first-message", text: firstMessage)] + rows
-    }
-
-    /// The message of a switch and the switch itself in the feed: before the host records them they are drawn from what the person did; once it does, its own
-    /// rows take the same ids, so nothing is drawn twice and nothing moves, and the divider's spinner turns back into its arrow where it stands.
-    private func showing(_ outgoing: Outgoing?, in rows: [FeedRow]) -> [FeedRow] {
-        guard let outgoing else { return rows }
-        let recordedSwitch = events.first { $0.id > outgoing.afterId && $0.switched != nil }
-        let recordedMessage = events.first { $0.id > outgoing.afterId && $0.kind == "user" }
-        var shown = rows.map { row -> FeedRow in
-            switch row {
-            case .switched(let id, let switched) where id == recordedSwitch.map({ "e\($0.id)" }): .switched(id: "outgoing-switch", switched)
-            case .user(let id, let text) where id == recordedMessage.map({ "e\($0.id)" }): .user(id: "outgoing", text: text)
-            default: row
-            }
-        }
-        if recordedSwitch == nil { shown.append(.switching(id: "outgoing-switch", outgoing.switched)) }
-        if recordedMessage == nil { shown.append(.user(id: "outgoing", text: outgoing.text)) }
-        return shown
+        remakeNow()
     }
 
     /// The model the picked agent will run: what the panel shows for it, the choice made there or what it offers.
@@ -225,8 +198,7 @@ extension ConversationModel {
 
     /// The subagents of the open view: the main agent's in the conversation, those the open subagent launched in its view, less what Clear hid.
     func rebuildSubagents() {
-        let list = scopeKnown ? subagentsList(in: events, working: working, scope: scopeTask).hiding(cleared) : .empty
-        subagents = list
+        assign(\.subagents, scopeKnown ? subagentsList(launched: launched, scope: scopeTask).hiding(cleared) : .empty)
     }
 
     /// Clear in the Subagents list: hides the subagents that ended from this view; they come back when the conversation is opened again.

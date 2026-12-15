@@ -8,7 +8,7 @@ public enum ControlError: Error, Equatable {
 }
 
 /// The one protocol number this app speaks; a hello's is compared with it only through `protocolMatch`.
-public let supportedProtocol = 1
+public let supportedProtocol = 2
 
 public enum ProtocolMatch: Equatable {
     case match, carrierOlder, appOlder

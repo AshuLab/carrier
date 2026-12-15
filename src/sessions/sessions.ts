@@ -3,7 +3,7 @@ import { rm } from 'node:fs/promises';
 import { basename, sep } from 'node:path';
 import { tmpdir } from 'node:os';
 import { createHash, randomUUID } from 'node:crypto';
-import { and, asc, count, desc, eq, gt, inArray, isNotNull, isNull, lt, lte, min, notInArray, or, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gt, gte, inArray, isNotNull, isNull, lt, lte, max, min, notInArray, or, sql } from 'drizzle-orm';
 import { createScopedLogger } from '@ashulab/universal-logger';
 import { carrierHome, enginePlacesOf, expandHome } from '../config/places.ts';
 import { updateProjectsFile, readProjectsFile } from '../config/projects.ts';
@@ -28,7 +28,7 @@ import { redact } from '../logging/redact.ts';
 import type { CodedText, TextParams } from '../orchestration/text-params.ts';
 import { ChatRefused, refusedFor, type Reason, type BackgroundTask, type ChatChoice, type ChatCommand, type ChatConversation, type ChatEvent, type ChatOption, type ChatQuestion, type ChatRunner } from './runner.ts';
 import { clean } from '../execution/events.ts';
-import { chatEvents, chatTurns, sessions } from './schema.ts';
+import { chatEvents, chatTurns, databaseIdentity, sessions } from './schema.ts';
 import { wordsFor, type Reference } from './references.ts';
 import { sessionDiff as readDiff } from './diff.ts';
 import { sessionLinks as readLinks } from './links.ts';
@@ -83,6 +83,10 @@ const cut = (text: string, max: number) => {
 export const FOLLOW_UP_MS = 3_000;
 
 const DAY = 86_400_000;
+/** A page of `events` is cut when its serialized events pass this many bytes (a message can hold 64,000 characters, so 200 of them are megabytes). */
+const PAGE_BYTES = 1024 * 1024;
+/** The kinds the service stores, which `events` can be asked for (`delta`, `turn_start`, `title` and `background` are never stored; `inherited` is a fork's copy of the history, never sent as such). */
+const STORED_KINDS = ['user', 'assistant', 'reasoning', 'tool_start', 'tool_end', 'task', 'process', 'approval', 'approval_answered', 'option', 'turn_end', 'compact', 'error', 'notice', 'step'];
 /** The lifecycle's ages (ADR 0019) and where a new worktree starts (ADR 0037), as `sessions.json` gives them. */
 export type LiveSettings = Pick<SessionsSettings, 'archiveAfterDays' | 'deleteAfterDays'> & Partial<Pick<SessionsSettings, 'worktreeCleanup' | 'worktreeStart' | 'idleCloseMinutes' | 'newSession'>>;
 const idleFor = (row: { state: State; lastActiveAt: number }, live: boolean, now: number, days: number | 'never') => days !== 'never' && row.state === 'idle' && !live && now - row.lastActiveAt >= days * DAY;
@@ -155,6 +159,8 @@ type Live = {
   state: State;
   /** The text of the message being written, not stored until it ends. */
   streaming: string;
+  /** Names the message being written (and the last one, when none is), so a client can tell that the one it holds ended and another began. */
+  streamId: number;
   /** The approvals asked and not yet answered, as they are stored (redacted and bounded). */
   approvals: Map<string, PendingApproval>;
   turn?: Turn;
@@ -239,6 +245,8 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
   const listed = () => (typeof agents === 'function' ? agents() : agents);
   const providers = createProviders({ clock, machine, binaryFound });
   const lives = new Map<string, Live>();
+  // seeded from the clock so a message of a host that restarted is never taken for one a client held before; it assumes the clock does not go back between runs
+  let lastStreamId = clock.now();
   /** Set by closeAll, the host's shutdown: a clock pass in flight leaves the sessions it has not reached alone. */
   let closed = false;
   // Sessions being deleted: no agent may open in their folder while it is removed.
@@ -671,6 +679,10 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
 
   // The snapshot of each session that is being taken, one at a time per session: a delete and the host's stop wait for it.
   const snapshotting = new Map<string, Promise<void>>();
+  // written by the migration that made the table, so a missing row is a database that was not migrated
+  const identity = db.select({ id: databaseIdentity.id }).from(databaseIdentity).get();
+  if (identity === undefined) throw new Error('the sessions database has no identity row: its migrations did not run');
+  const dbId = identity.id;
   // The `turn_end` events whose `forkable` mark waits for a snapshot: `events` holds them back, since a client reads each event once.
   const unmarked = new Set<number>();
   /** The `turn_end` events among `ids` a fork can be cut at (docs/specs/session-fork.md); none of a child session's. */
@@ -807,6 +819,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       touch(sessionId, live, 'working');
     }
     if (event.kind === 'delta') {
+      if (live.streaming === '') live.streamId = ++lastStreamId;
       live.streaming += event.text;
       return changes.sessionChanged(sessionId); // `events` answers the text so far
     }
@@ -1049,14 +1062,17 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     live.cancelFollowUp?.(); // a message sent while only subagents run: the wait for a turn of the SDK's own must not flip the session idle under this one
     live.cancelFollowUp = undefined;
     live.turn = openTurn(byPerson);
-    const storedId = store(sessionId, { kind: 'user', text: shown, ...(invoked !== undefined && { command: invoked.name }), ...said });
-    touch(sessionId, live, 'working');
-    try {
+    const hand = () => {
+      store(sessionId, { kind: 'user', text: shown, ...(invoked !== undefined && { command: invoked.name }), ...said });
+      touch(sessionId, live, 'working');
       live.conversation.send(text, invoked);
+    };
+    try {
+      // a message another session sent is rolled back whole when the agent does not take it, the id it would have taken included, so no client ever holds it and a retry with its requestId sends it again
+      if (said.from === undefined) hand();
+      else db.transaction(hand);
     } catch (error) {
       log.error('a message could not be sent to the agent', error);
-      // a message another session sent is not kept as if it had arrived: a retry with its requestId must send it again
-      if (said.from !== undefined && storedId !== undefined) db.delete(chatEvents).where(eq(chatEvents.id, storedId)).run();
       live.turn = undefined;
       touch(sessionId, live, live.tasks.size > 0 ? 'working' : 'idle');
       throw new ChatRefused('session.deliveryFailed', 'The message could not be delivered to the agent');
@@ -1069,7 +1085,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     db.update(sessions).set({ pid, pgid, command }).where(eq(sessions.id, sessionId)).run();
   };
   const attach = (sessionId: string, conversation: ChatConversation, invocationId: string, state: State = 'idle', { record = true }: { record?: boolean } = {}) => {
-    const live: Live = { conversation, state, streaming: '', approvals: new Map(), tasks: new Set(), background: [], invocationId };
+    const live: Live = { conversation, state, streaming: '', streamId: lastStreamId, approvals: new Map(), tasks: new Set(), background: [], invocationId };
     lives.set(sessionId, live);
     if (record) recordProcess(sessionId, conversation);
     conversation.onEvent((event) => {
@@ -1941,6 +1957,14 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
   /** A stored event as a reader of messages takes it: an `inherited` one (a message a fork copied from its source, which `events` never answers) is the message it copies. */
   const asMessage = ({ id, kind, data }: typeof chatEvents.$inferSelect) => ({ position: id, kind: kind === 'inherited' ? String(data.role) : kind, data });
 
+  /** The events stored from `since` (inclusive) up to `until` (exclusive), as conditions: none for a bound that is not given. */
+  const stored = (since?: number, until?: number) => [since === undefined ? undefined : gte(chatEvents.at, since), until === undefined ? undefined : lt(chatEvents.at, until)];
+  /** The events of a page, newest first or oldest first as read, up to `PAGE_BYTES` bytes of their data as JSON, and always the first one: the ones left are read again by the cursor or by `more`. */
+  const fitting = <T extends { data: Record<string, unknown> }>(read: T[]) => {
+    let bytes = 0;
+    const end = read.findIndex((event) => (bytes += Buffer.byteLength(JSON.stringify(event.data))) > PAGE_BYTES);
+    return end === -1 ? read : read.slice(0, Math.max(end, 1));
+  };
   /** The stored events of those kinds, the ones a fork inherited by the kind of message each copies. */
   const ofKinds = (kinds: string[]) => or(inArray(chatEvents.kind, kinds), and(eq(chatEvents.kind, 'inherited'), inArray(sql`json_extract(${chatEvents.data}, '$.role')`, kinds)));
 
@@ -2077,8 +2101,13 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
         return { ...chosen.options };
       },
       offer: async (name: string) => (await offerOf({ agent: name })).options,
-      storedEvents: (sessionId: string, { after, kinds, limit }: { after: number; kinds: string[]; limit: number }) =>
-        db.select().from(chatEvents).where(and(eq(chatEvents.sessionId, sessionId), gt(chatEvents.id, after), ofKinds(kinds))).orderBy(asc(chatEvents.id)).limit(limit).all().map(asMessage),
+      storedEvents: (sessionId: string, { after, before, since, until, kinds, limit }: { after: number; before?: number | 'end'; since?: number; until?: number; kinds: string[]; limit: number }) => {
+        const wanted = and(eq(chatEvents.sessionId, sessionId), ...stored(since, until), ofKinds(kinds));
+        const read = db.select().from(chatEvents);
+        // before an id (or the end) it reads the newest ones first and answers them oldest first
+        if (before === undefined) return read.where(and(wanted, gt(chatEvents.id, after))).orderBy(asc(chatEvents.id)).limit(limit).all().map(asMessage);
+        return read.where(and(wanted, lt(chatEvents.id, before === 'end' ? Number.MAX_SAFE_INTEGER : before))).orderBy(desc(chatEvents.id)).limit(limit).all().reverse().map(asMessage);
+      },
       storedEvent: (sessionId: string, position: number, kinds: string[]) => {
         const found = db.select().from(chatEvents).where(and(eq(chatEvents.sessionId, sessionId), eq(chatEvents.id, position), ofKinds(kinds))).get();
         return found === undefined ? undefined : asMessage(found);
@@ -2487,25 +2516,49 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
      * `reasoning` is the client asking for the `reasoning` events: one that does not keeps getting the events it knew.
      * `lists` is the `listsRev` the client already has: the options and the commands, which are most of the reply and almost never change, are left
      * out while it is the current one (`listsUnchanged`), and a client that sends none gets them every time.
+     * `summary` is the `summaryRev` the client has: the session's summary is left out while it is the current one.
+     * `streamed` is what the client holds of the message being written: `streaming` answers only the characters after `length` when `id` is that message and it has not got shorter, else the whole of it.
+     * With `before` (an id, or `end` for the newest) the reply is the `limit` events immediately before it, oldest first, and none from the first held-back event on;
+     * `more` says whether the session has events (of the kinds a read answers) older than the first one answered; `dbId` says which database answered.
+     * `cursor` is the id of the last event answered, or `after` when there is none newer, or, in a read with no `kinds`, `since` or `until`, the newest event this read could answer when that is below `after`.
+     * `since` and `until` keep the events stored in that interval, `kinds` those kinds, all with `after`, `before` and `limit`; a page is also cut when its events pass `PAGE_BYTES` (`fitting`).
      */
-    events({ sessionId, after = 0, limit, reasoning = false, lists }: { sessionId: string; after?: number; limit: number; reasoning?: boolean; lists?: string }) {
+    events({ sessionId, after, before, since, until, kinds, limit, reasoning = false, lists, summary: summaryHeld, streamed }: { sessionId: string; after?: number; before?: number | 'end'; since?: number; until?: number; kinds?: string[]; limit: number; reasoning?: boolean; lists?: string; summary?: string; streamed?: { id: number; length: number } }) {
+      if (after !== undefined && before !== undefined) throw new ChatRefused('events.rangeConflict', 'Ask for the events after an id or before one, not both');
+      const unknown = kinds?.find((kind) => STORED_KINDS.includes(kind) === false);
+      if (unknown !== undefined) throw new ChatRefused('events.unknownKind', `The service does not store events of kind ${unknown}`, { kind: unknown });
       const current = row(sessionId);
       renew(sessionId);
-      const read = db.select().from(chatEvents).where(and(eq(chatEvents.sessionId, sessionId), gt(chatEvents.id, after), notInArray(chatEvents.kind, reasoning ? ['inherited'] : ['inherited', 'reasoning']))).orderBy(asc(chatEvents.id)).limit(limit).all();
-      const held = read.findIndex(({ id }) => unmarked.has(id));
-      const rows = held === -1 ? read : read.slice(0, held);
+      // a held-back event and what follows it are in no page
+      const heldFrom = unmarked.size === 0 ? undefined : db.select({ id: min(chatEvents.id) }).from(chatEvents).where(and(eq(chatEvents.sessionId, sessionId), inArray(chatEvents.id, [...unmarked]))).get()?.id ?? undefined;
+      const wanted = and(eq(chatEvents.sessionId, sessionId), notInArray(chatEvents.kind, reasoning ? ['inherited'] : ['inherited', 'reasoning']), kinds === undefined ? undefined : inArray(chatEvents.kind, kinds), ...stored(since, until), heldFrom === undefined ? undefined : lt(chatEvents.id, heldFrom));
+      let rows: (typeof chatEvents.$inferSelect)[];
+      if (before === undefined) rows = fitting(db.select().from(chatEvents).where(and(wanted, gt(chatEvents.id, after ?? 0))).orderBy(asc(chatEvents.id)).limit(limit).all());
+      else rows = fitting(db.select().from(chatEvents).where(and(wanted, lt(chatEvents.id, before === 'end' ? Number.MAX_SAFE_INTEGER : before))).orderBy(desc(chatEvents.id)).limit(limit).all()).reverse();
+      const older = rows[0]?.id ?? (before === undefined ? (after ?? 0) + 1 : 0);
+      // with nothing after `after` the cursor is the newest event this read could answer when that is below `after`, so a client that holds more than the database has (one restored from a backup) can tell
+      const unfiltered = before === undefined && kinds === undefined && since === undefined && until === undefined;
+      const cursor = rows.at(-1)?.id ?? (unfiltered ? Math.min(after ?? 0, db.select({ id: max(chatEvents.id) }).from(chatEvents).where(wanted).get()?.id ?? 0) : after ?? 0);
+      const more = db.select({ id: chatEvents.id }).from(chatEvents).where(and(wanted, lt(chatEvents.id, older))).limit(1).get() !== undefined;
       const forkable = forkableEnds(current, rows.filter(({ kind }) => kind === 'turn_end').map(({ id }) => id));
       const live = lives.get(sessionId);
       const options = live?.conversation.options ?? [];
       const commands = live?.conversation.commands ?? [];
       const listsRev = createHash('sha1').update(JSON.stringify([options, commands])).digest('hex').slice(0, 16);
+      const facts = { ...summary(current), live: live !== undefined, turn: live?.turn !== undefined, background: live?.background ?? [] };
+      const summaryRev = createHash('sha1').update(JSON.stringify(facts)).digest('hex').slice(0, 16);
+      const text = live?.streaming ?? '';
+      const from = streamed !== undefined && streamed.id === live?.streamId && streamed.length <= text.length ? streamed.length : 0;
       return {
         // an option event's data has the option's own `id`, which must not take the place of the row's: a client reads `id` as the cursor
         events: rows.map(({ id, at, kind, data }) => (kind === 'option' ? { id, at, kind, option: data.id, value: data.value } : { id, at, kind, ...data, ...(forkable.has(id) && { forkable: true }) })),
-        cursor: rows.at(-1)?.id ?? after,
+        cursor,
+        more,
+        dbId,
         // what a row of `list` says of whether the session runs, so a client that reads `events` asks for no list
-        session: { ...summary(current), live: live !== undefined, turn: live?.turn !== undefined, background: live?.background ?? [] },
-        streaming: live?.streaming ?? '',
+        summaryRev,
+        session: summaryHeld === summaryRev ? undefined : facts,
+        streaming: { id: live?.streamId ?? 0, from, text: text.slice(from) },
         progress: progress.get(sessionId) ?? null,
         approvals: [...(live?.approvals.values() ?? [])],
         listsRev,

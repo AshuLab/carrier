@@ -6,43 +6,56 @@ extension ConversationModel {
         // a round can be asked for from an action while another ends, so each interval has its own id
         let signpost = Signposts.poll.beginInterval("conversation poll", id: Signposts.poll.makeSignpostID())
         let eventsBefore = events.count
-        var changed = loaded == false
+        var changed = answered == false
         defer { Signposts.poll.endInterval("conversation poll", signpost, "\(self.events.count - eventsBefore) new events, changed \(changed)") }
         let sendsBefore = sends
+        if opened == false {
+            opened = true
+            await openFromCache()
+        }
         do {
             var reply: ChatEvents
             var fresh: [ChatEvent]
             repeat {
-                reply = try await owner().events(sessionId, after: cursor, limit: Self.page)
+                let request = Signposts.poll.beginInterval("events request", id: Signposts.poll.makeSignpostID())
+                let tail = events.isEmpty
+                do {
+                    reply = try await readPage()
+                    Signposts.poll.endInterval("events request", request, "\(reply.events.count) events")
+                } catch {
+                    Signposts.poll.endInterval("events request", request, "failed")
+                    throw error
+                }
                 // ids only grow (the host reads after the cursor, in order): one already here is never added twice
                 fresh = reply.events.filter { $0.id > (events.last?.id ?? 0) }
                 // kept as each page comes, so a later page that fails does not lose the cursor's progress
                 events += fresh
+                await keep(fresh, from: reply, tail: tail)
                 if let last = fresh.last(where: { $0.kind == "user" }) { lastUserText = last.text }
-                cursor = max(cursor, reply.cursor)
+                assign(\.cursor, max(cursor, reply.cursor))
                 changed = changed || fresh.isEmpty == false
             // a full page that brought nothing new does not move the cursor: asking again would only get the same page
             } while reply.events.count >= Self.page && fresh.isEmpty == false
-            let first = loaded == false
+            let first = answered == false
             if switchTargetsAsked == false {
                 switchTargetsAsked = true
-                if let agents = try? await owner().agents() { switchTargets = agentChoices(agents) }
+                if let agents = try? await owner().agents() { assign(\.switchTargets, agentChoices(agents)) }
                 changed = true
             }
             if let facts = reply.facts {
                 // the summary of the reply says it, and the session answered: no list is asked
-                if let named = facts.agent { agent = named }
+                if let named = facts.agent { assign(\.agent, named) }
                 // as the lists said it: a session in the archive is not live and waits for nothing, though the host's `events` say what it has
                 // (a session closed, archived and resumed is archived and live)
-                live = facts.live && !facts.archived
-                archived = facts.archived
+                assign(\.live, facts.live && !facts.archived)
+                assign(\.archived, facts.archived)
                 // `events` also answers for a child session, which the list leaves out and so never read as unknown; the app opens no child
                 // (every id it has comes from that list), so `known` is always true here
                 known = true
                 preparingSession = reply.state == .preparing
-                background = facts.archived ? [] : facts.background
+                assign(\.background, facts.archived ? [] : facts.background)
                 baseFolder = facts.baseFolder
-                if folder != facts.folder { folder = facts.folder }
+                assign(\.folder, facts.folder)
             } else {
                 try await readSessionFromLists()
             }
@@ -50,20 +63,21 @@ extension ConversationModel {
             // the path of another host's session is on that host's disk, which this Mac cannot see (that host refuses a send into a folder it lost)
             let gone = key.host == ServerChoice.thisMacID
                 ? baseFolder.map { reply.state == .idle && reply.preparation == nil && archived == false && folderExists($0) == false } ?? false : false
-            if folderGone != gone { folderGone = gone }
+            assign(\.folderGone, gone)
             settleAsleep(first: first)
             changed = changed || reply.streaming != streaming
             streaming = reply.streaming
             changed = changed || reply.pending != pending
             pending = reply.pending
-            if preparation != reply.preparation { preparation = reply.preparation }
+            assign(\.preparation, reply.preparation)
             restoring = reply.preparation == .running && reply.state != .preparing
             progress = reply.progress
-            loaded = true
-            failure = nil
+            assign(\.loaded, true)
+            answered = true
+            assign(\.failure, nil)
             failures = 0
-            options = reply.options
-            commands = reply.commands
+            assign(\.options, reply.options)
+            assign(\.commands, reply.commands)
             if agent.isEmpty == false, agent != savedAgent {
                 memory.saveAgent(key, agent)
                 savedAgent = agent
@@ -82,35 +96,20 @@ extension ConversationModel {
                 let sessionWorking = state != .idle
                 let turn = state == .waitingApproval || state == .preparing || (reply.turn ?? sessionWorking)
                 changed = changed || busy != turn || working != sessionWorking
-                busy = turn
-                working = sessionWorking
+                assign(\.busy, turn)
+                assign(\.working, sessionWorking)
             }
         } catch {
             let message = Self.words(error)
             if failure != message { log("session \(sessionId): \(message)") }
-            failure = message
+            assign(\.failure, message)
             failures += 1
         }
+        // what the round does on the main thread with the events: the steps, and what the feed pass made (`remake` waits for it off the main thread and `apply` is its own interval)
         let preparing = preparationSteps(events, preparation: preparation, progress: progress, restoring: restoring)
-        if preparing != steps { steps = preparing }
+        assign(\.steps, preparing)
         if changed {
-            let next = feed()
-            if quotaErrorAppeared(from: rows, to: next) { onQuotaError?() }
-            rows = next
-            openSubagent = openCall.flatMap(work)
-            forkPoints = CarrierCore.forkPoints(in: events)
-            ended = endedProcesses(in: events)
-            subagentTasks = Set(events.compactMap { $0.kind == "task" ? $0.taskId : nil })
-            rebuildSubagents()
-            // a stopped turn's cut is the second row of its `turn_end`
-            times = Dictionary(events.compactMap { event -> (String, Int)? in
-                switch event.kind {
-                case "user", "assistant", "error", "compact", "notice": ("e\(event.id)", event.at)
-                case "turn_end": (event.outcome == "interrupted" ? "e\(event.id)-stopped" : "e\(event.id)", event.at)
-                default: nil
-                }
-            }) { $1 }
-            mentions = rowMentions(events)
+            await remake()
             if followsOutput && atEnd { scrolls += 1 }
         }
         // a round that ends after its view went away (its task is cancelled) leaves the held message to the model of the session's next view,

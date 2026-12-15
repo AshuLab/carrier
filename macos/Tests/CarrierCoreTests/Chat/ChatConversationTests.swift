@@ -139,7 +139,7 @@ private func group(_ rows: [FeedRow]) -> ToolGroup {
 }
 
 @Test func theHostsPendingApprovalsAreReadFromTheEventsReply() throws {
-    let reply = try JSONDecoder().decode(ChatEvents.self, from: Data(#"{"events":[],"cursor":0,"streaming":"","approvals":[{"approvalId":"p","tool":"Bash","choices":[]}],"options":[]}"#.utf8))
+    let reply = try JSONDecoder().decode(ChatEvents.self, from: Data(#"{"events":[],"cursor":0,"streaming":{"id":0,"from":0,"text":""},"approvals":[{"approvalId":"p","tool":"Bash","choices":[]}],"options":[]}"#.utf8))
     #expect(reply.pending == ["p"])
 }
 
@@ -471,6 +471,20 @@ private func call(_ id: Int, _ tool: String, _ arg: String = "", output: [String
     await #expect(throws: ControlError.remote(.sessionIdInvalid)) { try await host.events("../x\",\"cmd\":\"stop", after: 0, limit: 200) }
 }
 
+@Test func theClientAsksEventsFromTheEndOrBeforeAnIdAndTheFixtureHostAnswersMoreAndTheDatabase() async throws {
+    let server = try FixtureServer(fixtures: fixtures)
+    defer { server.stop() }
+    let host = SessionsClient(socketPath: { server.sessionsSocketPath })
+    let finished = "c3d4e5f6-2a1b-4c8d-9e0f-1a2b3c4d5e03" // 14 events, ids 1 to 14
+    let tail = try await host.eventsBefore(finished, before: nil, limit: 5)
+    #expect(tail.events.map(\.id) == [10, 11, 12, 13, 14] && tail.cursor == 14 && tail.more && !tail.dbId.isEmpty)
+    let before = try await host.eventsBefore(finished, before: 10, limit: 20)
+    #expect(before.events.map(\.id) == Array(1...9) && !before.more && before.dbId == tail.dbId)
+    let forward = try await host.events(finished, after: 5, limit: 3)
+    #expect(forward.events.map(\.id) == [6, 7, 8] && forward.more)
+    #expect(try await host.events(finished, after: 0, limit: 3).more == false)
+}
+
 @Test func theFixtureHostRecordsAnAnswerAndRefusesOneThatIsNotPendingOrNotAChoice() async throws {
     let server = try FixtureServer(fixtures: fixtures)
     defer { server.stop() }
@@ -483,12 +497,16 @@ private func call(_ id: Int, _ tool: String, _ arg: String = "", output: [String
     #expect(after.pending.isEmpty && after.events.map(\.kind) == ["approval_answered"] && after.events[0].choiceId == "decline")
 }
 
-@Test func theLongConversationBehindTheFlagIsServedInPagesAndMakesAFeed() async throws {
+@Test func theLongConversationBehindTheFlagIsOpenedFromItsTailAndScrollingUpBringsTheRestOfTheFeed() async throws {
     let server = try FixtureServer(fixtures: fixtures, longTranscript: true)
     defer { server.stop() }
     let model = await ConversationModel(hosts: { _ in SessionsClient(socketPath: { server.sessionsSocketPath }) }, key: SessionKey(thisMac: "5d1f7c3a-0b6e-4a52-9a1d-3c7e8b2f4a01"))
     await model.poll()
     #expect(await model.cursor == 3500)
+    let drawn = await model.rows.count
+    let older = await model.hasOlder
+    #expect(drawn > 0 && drawn < 2000 && older)
+    while await model.hasOlder { await model.loadOlder() }
     // a message, the two calls as one row, an answer and the turn's end: four rows a round
     #expect(await model.rows.count == 2000)
 }
@@ -526,7 +544,7 @@ private func call(_ id: Int, _ tool: String, _ arg: String = "", output: [String
 
 @Test func theSummaryOfEventsGivesFactsOnlyWhenTheHostSaysWhetherTheSessionRuns() throws {
     func decode(_ session: String) throws -> ChatEvents {
-        try JSONDecoder().decode(ChatEvents.self, from: Data(#"{"events":[],"cursor":0,"streaming":"","session":\#(session)}"#.utf8))
+        try JSONDecoder().decode(ChatEvents.self, from: Data(#"{"events":[],"cursor":0,"streaming":{"id":0,"from":0,"text":""},"session":\#(session)}"#.utf8))
     }
     let new = try decode(#"{"state":"idle","agent":"claude","archived":false,"live":true,"background":[{"id":"b","kind":"local_bash","description":"pnpm build","startedAt":5}]}"#)
     #expect(new.facts?.live == true && new.facts?.agent == "claude" && new.facts?.background.map(\.id) == ["b"])
@@ -571,8 +589,14 @@ private func call(_ id: Int, _ tool: String, _ arg: String = "", output: [String
 private final class ScriptedHost: SessionsHost, @unchecked Sendable {
     var events: [ChatEvent] = []
     var streaming = ""
+    /// What the summary of `events` lists: the provider's options and what it lets the person invoke.
+    var options: [ChatOption] = []
+    var commands: [ChatCommand] = []
     var failing: Error?
     var asked: [(after: Int, limit: Int)] = []
+    /// The reads for the tail (`before` nil) or for events before an id, and the database the host says it is.
+    var tails: [(before: Int?, limit: Int)] = []
+    var dbId = ""
     var live = true
     /// Whether the session is in the archive, for `list(archived:)` and the summary of `events`.
     var archivedSession = false
@@ -649,7 +673,8 @@ private final class ScriptedHost: SessionsHost, @unchecked Sendable {
     func send(_ id: String, _ text: String) async throws { sent.append(text) }
     func interrupt(_ id: String) async throws { interrupts += 1 }
     func answer(_ id: String, approval: String, choice: String, answers: [String: String]?) async throws {}
-    func setOption(_ id: String, option: String, value: String) async throws {}
+    var changes: [String] = []
+    func setOption(_ id: String, option: String, value: String) async throws { changes.append("\(option)=\(value)") }
     func archive(_ id: String, _ archived: Bool) async throws {}
     func delete(_ id: String) async throws {}
     func stopTask(_ id: String, task: String) async throws {
@@ -668,14 +693,27 @@ private final class ScriptedHost: SessionsHost, @unchecked Sendable {
         }
         if stale {
             if asked.count > 20 { throw ControlError.closed }
-            return ChatEvents(events: Array(events.prefix(limit)), cursor: 0, streaming: streaming, state: state, turn: turn, preparation: preparation, facts: facts, progress: progress)
+            return ChatEvents(events: Array(events.prefix(limit)), cursor: 0, streaming: streaming, state: state, turn: turn, options: options, commands: commands, preparation: preparation, facts: facts, progress: progress, dbId: dbId)
         }
         if rewind {
             rewind = false
-            return ChatEvents(events: Array(events.prefix(limit)), cursor: 0, streaming: streaming, state: state, turn: turn, preparation: preparation, facts: facts, progress: progress)
+            return ChatEvents(events: Array(events.prefix(limit)), cursor: 0, streaming: streaming, state: state, turn: turn, options: options, commands: commands, preparation: preparation, facts: facts, progress: progress, dbId: dbId)
         }
         let page = Array(events.filter { $0.id > after }.prefix(limit))
-        return ChatEvents(events: page, cursor: page.last?.id ?? after, streaming: streaming, state: state, turn: turn, preparation: preparation, facts: facts, progress: progress)
+        // as the service answers: with nothing after `after`, the newest event the session has when that is below it
+        return ChatEvents(events: page, cursor: page.last?.id ?? min(after, events.last?.id ?? 0), streaming: streaming, state: state, turn: turn, options: options, commands: commands, preparation: preparation, facts: facts, progress: progress, dbId: dbId)
+    }
+
+    func eventsBefore(_ id: String, before: Int?, limit: Int) async throws -> ChatEvents {
+        tails.append((before, limit))
+        if let failing { throw failing }
+        if let wait = hold {
+            hold = nil
+            await wait()
+        }
+        let older = events.filter { $0.id < (before ?? .max) }
+        let page = Array(older.suffix(limit))
+        return ChatEvents(events: page, cursor: page.last?.id ?? 0, streaming: streaming, state: state, turn: turn, options: options, commands: commands, preparation: preparation, facts: facts, progress: progress, more: older.count > page.count, dbId: dbId)
     }
 }
 
@@ -686,16 +724,17 @@ private func say(_ id: Int) -> ChatEvent { ChatEvent(id: id, at: id, kind: "assi
     host.events = (1...450).map(say)
     let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in })
     await model.poll()
-    #expect(host.asked.map(\.after) == [0, 200, 400] && host.asked.allSatisfy { $0.limit == 200 })
-    #expect(model.cursor == 450 && model.rows.count == 450 && model.loaded)
+    // a session the model holds nothing of is opened from its tail, in one request
+    #expect(host.tails.map(\.limit) == [100] && host.tails[0].before == nil && host.asked.isEmpty)
+    #expect(model.cursor == 450 && model.rows.count == 100 && model.loaded)
     // the next round asks from the cursor and finds only what is new
     host.events.append(say(451))
     await model.poll()
-    #expect(host.asked.last?.after == 450 && model.rows.count == 451)
+    #expect(host.asked.map(\.after) == [450] && model.rows.count == 101)
     // a page that is exactly full is followed by one more, which is empty
     host.events += (452...651).map(say)
     await model.poll()
-    #expect(model.cursor == 651 && host.asked.suffix(2).map(\.after) == [451, 651])
+    #expect(model.cursor == 651 && host.asked.suffix(2).map(\.after) == [451, 651] && host.asked.allSatisfy { $0.limit == 200 })
 }
 
 // A project deleted from disk leaves its idle sessions as history: a notice says their folder is gone and a send is refused (docs/adr/0040).
@@ -764,14 +803,15 @@ private func say(_ id: Int) -> ChatEvent { ChatEvent(id: id, at: id, kind: "assi
     host.streaming = "Hel"
     let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in })
     await model.poll()
-    #expect(texts(model.rows) == ["user: hi", "agent…: Hel"])
+    // the row of the message being written holds no text: it is `streamed`
+    #expect(texts(model.rows) == ["user: hi", "agent…: "] && model.streamed.text == "Hel")
     host.streaming = "Hello there"
     await model.poll()
-    #expect(texts(model.rows) == ["user: hi", "agent…: Hello there"])
+    #expect(texts(model.rows) == ["user: hi", "agent…: "] && model.streamed.text == "Hello there")
     host.events.append(ChatEvent(id: 2, at: 2, kind: "assistant", text: "Hello there"))
     host.streaming = ""
     await model.poll()
-    #expect(texts(model.rows) == ["user: hi", "agent: Hello there"])
+    #expect(texts(model.rows) == ["user: hi", "agent: Hello there"] && model.streamed.text.isEmpty)
 }
 
 @MainActor @Test func aFailedPollIsSaidOnceAndTheNextOneThatWorksClearsIt() async {
@@ -871,7 +911,7 @@ private func say(_ id: Int) -> ChatEvent { ChatEvent(id: id, at: id, kind: "assi
     // not told it is on screen, it is hidden: the wait is the pause of 30 seconds, in the model's own nap
     let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in }, viewing: Viewing())
     let running = Task { await model.run() }
-    while host.asked.isEmpty { await Task.yield() }
+    while host.asked.isEmpty && host.tails.isEmpty { await Task.yield() }
     try? await Task.sleep(for: .milliseconds(50))
     let started = ContinuousClock.now
     running.cancel()
@@ -898,7 +938,7 @@ private func say(_ id: Int) -> ChatEvent { ChatEvent(id: id, at: id, kind: "assi
     viewing.update(appActive: true, windowShown: true, asleep: false, lowPower: false, pace: pace)
     #expect(model.nap.wakes == 0)
     let running = Task { await model.run() }
-    while host.asked.isEmpty { await Task.yield() }
+    while host.asked.isEmpty && host.tails.isEmpty { await Task.yield() }
     viewing.update(appActive: true, windowShown: false, asleep: false, lowPower: false, pace: pace)
     // the wake comes from a task of the main actor that the change started
     for _ in 0..<1000 where model.nap.wakes == 0 { try? await Task.sleep(for: .milliseconds(10)) }
@@ -1430,7 +1470,7 @@ private func runs(_ rows: [FeedRow]) -> [ToolGroup] { rows.compactMap { if case 
       {"id":6,"at":6,"kind":"reasoning","text":"Now answer."},
       {"id":7,"at":7,"kind":"assistant","text":"done"},
       {"id":8,"at":8,"kind":"turn_end","outcome":"ok"}
-    ],"cursor":8,"streaming":""}
+    ],"cursor":8,"streaming":{"id":0,"from":0,"text":""}}
     """
     let reply = try JSONDecoder().decode(ChatEvents.self, from: Data(json.utf8))
     #expect(reply.events[1].kind == "reasoning" && reply.events[1].text == "Look at the file first.")
@@ -1637,10 +1677,10 @@ private final class Asked: @unchecked Sendable {
 private func eventsRequest() async throws -> String {
     let asked = Asked()
     let server = TestServer { connection in
-        connection.send("{\"event\":\"hello\",\"protocol\":1,\"pid\":0,\"startedAt\":0}\n")
+        connection.send("{\"event\":\"hello\",\"protocol\":2,\"pid\":0,\"startedAt\":0}\n")
         guard let line = connection.readLine() else { return }
         asked.value = line
-        connection.send("{\"id\":1,\"ok\":true,\"data\":{\"events\":[],\"cursor\":0,\"streaming\":\"\"}}\n")
+        connection.send("{\"id\":1,\"ok\":true,\"data\":{\"events\":[],\"cursor\":0,\"streaming\":{\"id\":0,\"from\":0,\"text\":\"\"}}}\n")
     }
     defer { server.stop() }
     let host = SessionsClient(socketPath: { server.path })
@@ -2369,18 +2409,53 @@ private func launched(_ call: String, at: Int, id: Int) -> [ChatEvent] {
 
 private final class Flag: @unchecked Sendable { var raised = false }
 
-/// A model that has read a session of 5,005 events.
-@MainActor private func modelOfALongSession() async -> (model: ConversationModel, host: ScriptedHost) {
+/// A model that holds a session of 5,005 events: its first read is the newest 100, so the rest is what scrolling up would have read.
+@MainActor private func modelOfALongSession(rounds: Int = 715) async -> (model: ConversationModel, host: ScriptedHost) {
     let host = ScriptedHost()
-    host.events = longChatEvents(rounds: 715)
+    host.events = longChatEvents(rounds: rounds)
     let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in })
     await model.poll()
+    model.events = host.events
+    model.resetSealed()
+    await model.remake()
     return (model, host)
+}
+
+// MARK: the main thread's cost of a change, measured (docs/research/sessions-opening-and-use.md, "The main thread's cost of a change")
+
+/// Prints, for 700 / 5,005 / 10,010 events held, the median and the largest of `apply` (the main thread's part of a change) over 30 changes, and of the whole feed and the passes beside it
+/// that the main thread made before the feed went off it. Off unless `CARRIER_MEASURE_FEED` is set, as a time is no assertion: `CARRIER_MEASURE_FEED=1 swift test -c release -Xswiftc -enable-testing --filter theMainThreadsCostOfAChange`.
+@MainActor @Test(.enabled(if: ProcessInfo.processInfo.environment["CARRIER_MEASURE_FEED"] != nil))
+func theMainThreadsCostOfAChangeDoesNotGrowWithTheHistory() async {
+    func ms(_ d: Duration) -> Double { Double(d.components.seconds) * 1000 + Double(d.components.attoseconds) / 1e15 }
+    func stats(_ times: [Double]) -> String {
+        let sorted = times.sorted()
+        return String(format: "median %.3f ms, max %.3f ms", sorted[sorted.count / 2], sorted[sorted.count - 1])
+    }
+    let clock = ContinuousClock()
+    for rounds in [100, 715, 1430] {
+        let (model, host) = await modelOfALongSession(rounds: rounds)
+        var applied: [Double] = []
+        var whole: [Double] = []
+        for round in 0..<30 {
+            host.events.append(ChatEvent(id: host.events.count + 1, at: host.events.count + 1, kind: "assistant", text: "m\(round)"))
+            model.events = host.events
+            // made as the detached pass makes it, then assigned on the main thread, the only part timed
+            let made = makeFeed(model.feedJob())
+            applied.append(ms(clock.measure { model.apply(made) }))
+            let events = model.events
+            whole.append(ms(clock.measure {
+                let rows = chatFeed(events, working: model.working)
+                _ = (rows, forkPoints(in: events), endedProcesses(in: events), rowMentions(events), subagentsList(in: events, working: model.working))
+            }))
+        }
+        print("FEEDCOST \(model.events.count) events: apply \(stats(applied)); the whole feed and its passes on the main thread \(stats(whole))")
+    }
 }
 
 @MainActor @Test func anIdlePollDoesNoFeedWorkAndDoesNotTouchTheRows() async {
     let (model, _) = await modelOfALongSession()
-    #expect(model.cursor == 5005 && model.rows.isEmpty == false)
+    #expect(model.cursor == 5005 && model.events.count == 5005 && model.rows.isEmpty == false)
     let before = model.feedWork
     let touched = Flag()
     withObservationTracking { _ = model.rows } onChange: { touched.raised = true }
@@ -2388,21 +2463,107 @@ private final class Flag: @unchecked Sendable { var raised = false }
     #expect(model.feedWork == before && touched.raised == false)
 }
 
-@MainActor @Test func aNewEventCostsOneUnitOfFeedWork() async {
+@MainActor @Test func aNewEventCostsTheWorkOfTheNewestTurnAndNotOfTheHistory() async {
     let (model, host) = await modelOfALongSession()
     let before = model.feedWork
     host.events.append(say(5006))
     await model.poll()
     #expect(model.cursor == 5006)
-    withKnownIssue("the feed is rebuilt from every event") { #expect(model.feedWork - before == 1) }
+    // the newest turn (seven events) and the new one are made again; the 4,998 before them are not
+    #expect(model.feedWork - before == 8)
 }
 
-@MainActor @Test func aStreamingTokenCostsAtMostOneUnitOfFeedWork() async {
+@MainActor @Test func aStreamingTokenCostsTheWorkOfTheNewestTurnAndNotOfTheHistory() async {
     let (model, host) = await modelOfALongSession()
     let before = model.feedWork
     host.streaming = "Module 715 has"
     await model.poll()
-    withKnownIssue("the feed is rebuilt from every event") { #expect(model.feedWork - before <= 1) }
+    #expect(model.feedWork - before == 7)
+}
+
+// MARK: the body of the conversation (docs/specs/sessions-that-open-fast.md, "The feed")
+
+/// What the conversation view's body reads of the model for the feed: when one of these changes the view is evaluated again. A property the body starts to read is added here.
+@MainActor private func readFeedAsTheConversationViewDoes(_ model: ConversationModel) {
+    _ = (model.rows, model.loaded, model.steps, model.preparation, model.busy, model.working, model.times, model.mentions, model.agent, model.shownCommands, model.shownOptions)
+    _ = (model.offeredForks, model.refusedText, model.sentTags, model.failure, model.archived, model.refusal, model.openSubagent, model.subagents, model.processesCard, model.folder, model.live)
+}
+
+/// Whether `change` woke whoever read `read`.
+@MainActor private func wakes(_ model: ConversationModel, reading read: (ConversationModel) -> Void, when change: () async -> Void) async -> Bool {
+    let woken = Flag()
+    withObservationTracking { read(model) } onChange: { woken.raised = true }
+    await change()
+    return woken.raised
+}
+
+@MainActor private func modelWritingATurn() async -> (model: ConversationModel, host: ScriptedHost) {
+    let (model, host) = await modelOfALongSession()
+    host.state = .working
+    host.streaming = "Module 715"
+    await model.poll()
+    return (model, host)
+}
+
+@MainActor @Test func aStreamedUpdateWakesTheRowThatDrawsTheMessageAndNotTheConversation() async {
+    let (model, host) = await modelWritingATurn()
+    #expect(model.streamed.text == "Module 715")
+    #expect(model.rows.last.map { if case .agent("streaming", "", true) = $0 { true } else { false } } == true)
+    let conversation = await wakes(model, reading: readFeedAsTheConversationViewDoes) { host.streaming = "Module 715 has"; await model.poll() }
+    #expect(conversation == false)
+    #expect(model.streamed.text == "Module 715 has")
+    let row = await wakes(model, reading: { _ = $0.streamed.text }) { host.streaming = "Module 715 has ended"; await model.poll() }
+    #expect(row)
+}
+
+@MainActor @Test func aRoundThatBringsNothingNewWakesNoOneAndTheMessageStoredDoes() async {
+    let (model, host) = await modelWritingATurn()
+    #expect(await wakes(model, reading: readFeedAsTheConversationViewDoes) { await model.poll() } == false)
+    // the message is stored: its row takes another id and the feed changes
+    #expect(await wakes(model, reading: readFeedAsTheConversationViewDoes) { host.events.append(say(5006)); host.streaming = ""; await model.poll() })
+    #expect(model.rows.last?.id == "e5006" && model.streamed.text.isEmpty)
+}
+
+@MainActor @Test func writingTheOptionsAndTheCommandsWithTheValuesHeldDoesNotWakeTheView() async {
+    let (model, host) = await modelOfALongSession()
+    host.options = [ChatOption(id: "model", label: "Model", values: [ChatOption.Value(id: "sonnet", label: "Sonnet")], current: "sonnet")]
+    host.commands = [ChatCommand(id: "s:review", name: "review", description: "")]
+    await model.poll()
+    #expect(model.options == host.options && model.commands == host.commands)
+    let equal = await wakes(model, reading: { _ = ($0.options, $0.commands, $0.shownOptions, $0.shownCommands) }) { await model.poll() }
+    #expect(equal == false)
+    let other = await wakes(model, reading: { _ = $0.shownCommands }) { host.commands = []; host.commands.append(ChatCommand(id: "s:other", name: "other", description: "")); await model.poll() }
+    #expect(other)
+}
+
+@MainActor @Test func whatARowKeepsForItselfIsTheModelsAndIsTheSameWhenTheRowComesBack() async {
+    let (model, _) = await modelOfALongSession()
+    model.state(ofRow: "e5").copied = true
+    #expect(model.state(ofRow: "e5") === model.state(ofRow: "e5") && model.state(ofRow: "e5").copied)
+    #expect(model.state(ofRow: "e6").copied == false)
+    // the fold of a cut's error or a reach row is kept there too: it is still open after the row leaves and comes back
+    model.state(ofRow: "e5").opened = true
+    #expect(model.state(ofRow: "e5").opened && model.state(ofRow: "e6").opened == false)
+}
+
+@MainActor @Test func theRowsOfALongSessionAreTheFeedOfAllItsEventsAfterEveryKindOfChange() async {
+    let (model, host) = await modelOfALongSession()
+    func same(_ events: [ChatEvent], streaming: String = "") -> Bool {
+        // the message being written is `streamed`, and its row holds no text
+        var expected = chatFeed(events, streaming: streaming, working: model.working)
+        if streaming.isEmpty == false, let last = expected.indices.last { expected[last] = .agent(id: "streaming", text: "", inProgress: true) }
+        let parts = [
+            model.rows == expected && model.streamed.text == streaming, model.forkPoints == forkPoints(in: events), model.ended == endedProcesses(in: events),
+            model.mentions == rowMentions(events), model.subagents == subagentsList(in: events, working: model.working),
+        ]
+        return model.events.count == events.count && parts.allSatisfy { $0 }
+    }
+    #expect(same(host.events))
+    // a new message of the person seals the turn before it, and the new turn is the newest part
+    host.events += longChatEvents(rounds: 717)[5005...]
+    host.streaming = "Module 717 has"
+    await model.poll()
+    #expect(model.cursor == 5019 && same(host.events, streaming: "Module 717 has"))
 }
 
 @MainActor @Test func aPollAskedWhileAnotherIsInFlightNeverRepeatsAnEvent() async {
@@ -2410,16 +2571,16 @@ private final class Flag: @unchecked Sendable { var raised = false }
     let (gate, open) = AsyncStream<Void>.makeStream()
     host.hold = { for await _ in gate {} }
     let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in })
-    // the round `run()` starts, held inside `events` with the cursor at 0
+    // the round `run()` starts, held inside its first read (the tail, as the model holds nothing of the session)
     let first = Task { await model.poll() }
-    while host.asked.isEmpty { await Task.yield() }
+    while host.tails.isEmpty { await Task.yield() }
     host.events = [say(1), say(2)]
     // an action's poll while the first waits: it does not read, the one under way goes round again when it ends
     await model.poll()
-    #expect(host.asked.map(\.after) == [0])
+    #expect(host.asked.isEmpty && host.tails.count == 1)
     open.finish()
     await first.value
-    #expect(host.asked.map(\.after) == [0, 2])
+    #expect(host.tails.count == 1 && host.asked.map(\.after) == [2])
     #expect(model.rows.map(\.id) == ["e1", "e2"] && model.cursor == 2)
 }
 
@@ -2445,7 +2606,7 @@ private final class Flag: @unchecked Sendable { var raised = false }
     host.stale = true
     await model.poll()
     #expect(host.asked.count - before == 1)
-    #expect(model.cursor == 200 && model.rows.count == 200)
+    #expect(model.cursor == 200 && model.rows.count == 100)
 }
 
 @MainActor @Test func aQueuedMessageIsStillDeliveredAndReadAgainWhenTheRoundThatSeesTheAgentIdleEnds() async {
@@ -2613,4 +2774,265 @@ private func asked(_ id: Int) -> ChatEvent { ChatEvent(id: id, at: id, kind: "us
         .notice(id: "e2", .forkLeftOut, text: "demo.mov was left out"),
         .line(id: "e3", text: "new conversation"),
     ])
+}
+
+// MARK: the session cache (ADR 0094)
+
+/// A transcript of `count` events: a message of the person at 1, 11, 21... and an answer in each id between.
+private func turns(_ count: Int) -> [ChatEvent] {
+    (1...count).map { $0 % 10 == 1 ? ChatEvent(id: $0, at: $0, kind: "user", text: "q\($0)") : say($0) }
+}
+
+private func cacheFolder() -> URL { FileManager.default.temporaryDirectory.appendingPathComponent("conversation-cache-\(UUID().uuidString)", isDirectory: true) }
+
+@MainActor @Test func aSessionInTheCacheDrawsItsNewestEventsBeforeTheHostAnswersAndAsksOnlyForWhatCameAfter() async throws {
+    let root = cacheFolder()
+    defer { try? FileManager.default.removeItem(at: root) }
+    try await SessionCache(root: root, dbId: "db1").append(turns(100), to: "s")
+    let host = ScriptedHost()
+    host.dbId = "db1"
+    host.events = turns(103)
+    let (gate, open) = AsyncStream<Void>.makeStream()
+    host.hold = { for await _ in gate {} }
+    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in }, cacheRoot: root)
+    let round = Task { await model.poll() }
+    while host.asked.isEmpty && host.tails.isEmpty { await Task.yield() }
+    // the host has not answered: the rows of the newest 60 events are there, with no loading row, and the request names the cursor of the file
+    #expect(model.loaded && model.answered == false && model.rows.count == 60 && model.cursor == 100)
+    #expect(host.tails.isEmpty && host.asked.map(\.after) == [100])
+    open.finish()
+    await round.value
+    #expect(model.rows.count == 63 && model.cursor == 103 && host.asked.map(\.after) == [100])
+    // what the host brought is in the file
+    #expect(try await SessionCache(root: root, dbId: "db1").ids(of: "s") == 1...103)
+}
+
+@MainActor @Test func aSessionNotInTheCacheAsksTheHostOnceForItsTailAndKeepsIt() async throws {
+    let root = cacheFolder()
+    defer { try? FileManager.default.removeItem(at: root) }
+    let host = ScriptedHost()
+    host.dbId = "db1"
+    host.events = turns(450)
+    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in }, cacheRoot: root)
+    await model.poll()
+    #expect(host.tails.map(\.limit) == [100] && host.tails[0].before == nil && host.asked.isEmpty)
+    // the feed starts at a message of the person: the tail is 351 to 450 and the first message in it is 351
+    #expect(model.cursor == 450 && model.rows.first?.id == "e351" && model.hasOlder)
+    #expect(SessionCache.database(of: "s", in: root) == "db1")
+    #expect(try await SessionCache(root: root, dbId: "db1").ids(of: "s") == 351...450)
+}
+
+@MainActor @Test func scrollingUpReadsOlderEventsFromTheFileThenFromTheHostAndStopsWhenThereAreNoMore() async throws {
+    let root = cacheFolder()
+    defer { try? FileManager.default.removeItem(at: root) }
+    try await SessionCache(root: root, dbId: "db1").append(Array(turns(300)[100...]), to: "s")
+    let host = ScriptedHost()
+    host.dbId = "db1"
+    host.events = turns(300)
+    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in }, cacheRoot: root)
+    await model.poll()
+    // the file's newest 60 are 241 to 300, and the feed starts at the message of the person among them
+    #expect(model.rows.first?.id == "e241" && model.hasOlder)
+    await model.loadOlder()
+    #expect(host.tails.isEmpty && model.rows.first?.id == "e141")
+    // the file holds 101 to 300: older than it comes from the host and goes into the file in front
+    while model.rows.first?.id != "e101" { await model.loadOlder() }
+    #expect(host.tails.isEmpty)
+    await model.loadOlder()
+    #expect(host.tails.map(\.before) == [101] && model.rows.first?.id == "e1" && model.rows.count == 300)
+    #expect(try await SessionCache(root: root, dbId: "db1").ids(of: "s") == 1...300)
+    // the host said there is nothing older: the next scroll up asks nothing more and ends
+    await model.loadOlder()
+    #expect(model.hasOlder == false && host.tails.count == 1)
+}
+
+@MainActor @Test func aCacheOfAnotherDatabaseIsDroppedAndTheSessionOpensAsOneNeverSeen() async throws {
+    let root = cacheFolder()
+    defer { try? FileManager.default.removeItem(at: root) }
+    try await SessionCache(root: root, dbId: "old").append(turns(100), to: "s")
+    let host = ScriptedHost()
+    host.dbId = "new"
+    host.events = turns(150)
+    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in }, cacheRoot: root)
+    await model.poll()
+    // asked from the old file's cursor, found another database, dropped it and read the tail
+    #expect(host.asked.map(\.after) == [100] && host.tails.map(\.limit) == [100])
+    #expect(model.cursor == 150 && model.rows.first?.id == "e51")
+    #expect(SessionCache.database(of: "s", in: root) == "new")
+    #expect(try await SessionCache(root: root, dbId: "new").ids(of: "s") == 51...150)
+    #expect(FileManager.default.fileExists(atPath: root.appendingPathComponent("v\(SessionCache.format)-old").path) == false)
+}
+
+@MainActor @Test func theNewestEventsStartAtAPlaceTheFeedCanBeCutAndNotAtAMessageDeliveredMidTurn() async throws {
+    // 49..148 is the tail: a message from another session came in the middle of the turn of the call at 50, and the person's own message is 55
+    func event(_ i: Int) -> ChatEvent {
+        switch i {
+        case 50: return ChatEvent(id: i, at: i, kind: "tool_start", callId: "c", tool: "Read", arg: "a.ts")
+        case 52: return ChatEvent(id: i, at: i, kind: "tool_end", callId: "c", tool: "Read", output: ["x"], status: "ok")
+        case 51, 55: return ChatEvent(id: i, at: i, kind: "user", text: "q\(i)")
+        case 54: return ChatEvent(id: i, at: i, kind: "turn_end", outcome: "ok")
+        case 60...: return i % 10 == 0 ? ChatEvent(id: i, at: i, kind: "turn_end", outcome: "ok") : i % 10 == 1 ? ChatEvent(id: i, at: i, kind: "user", text: "q\(i)") : say(i)
+        default: return say(i)
+        }
+    }
+    let root = cacheFolder()
+    defer { try? FileManager.default.removeItem(at: root) }
+    let host = ScriptedHost()
+    host.dbId = "db1"
+    host.events = (1...148).map(event)
+    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in }, cacheRoot: root)
+    await model.poll()
+    #expect(model.hasOlder && model.rows.first?.id == "e55")
+}
+
+@MainActor @Test func olderEventsAreReadPastTheEndOfALongTurnUntilThereIsAMessageToStartAt() async throws {
+    // one turn of 298 events: a page of older events that ends inside it joins the feed at a place that is a cut already, and says nothing more than what is held
+    func event(_ i: Int) -> ChatEvent {
+        switch i {
+        case 1, 301: return ChatEvent(id: i, at: i, kind: "user", text: "q\(i)")
+        case 300, 303: return ChatEvent(id: i, at: i, kind: "turn_end", outcome: "ok")
+        default: return say(i)
+        }
+    }
+    let root = cacheFolder()
+    defer { try? FileManager.default.removeItem(at: root) }
+    let host = ScriptedHost()
+    host.dbId = "db1"
+    host.events = (1...303).map(event)
+    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in }, cacheRoot: root)
+    await model.poll()
+    #expect(model.rows.first?.id == "e301" && model.hasOlder)
+    await model.loadOlder()
+    #expect(model.rows.first?.id == "e1")
+}
+
+@MainActor @Test func olderMessagesAreReadForTheWalkBackThroughWhatWasSentWhileThereAreOlderEvents() async throws {
+    let root = cacheFolder()
+    defer { try? FileManager.default.removeItem(at: root) }
+    let host = ScriptedHost()
+    host.dbId = "db1"
+    host.events = turns(450)
+    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in }, cacheRoot: root)
+    await model.poll()
+    // the tail holds the messages from 351 on, a tenth of what the session has
+    #expect(model.sentMessages.count == 10 && model.sentMessages.first == "q351")
+    #expect(await model.loadOlderMessages())
+    #expect(model.sentMessages.first == "q251" && model.sentMessages.last == "q441")
+    while await model.loadOlderMessages() {}
+    #expect(model.sentMessages.count == 45 && model.sentMessages.first == "q1" && model.hasOlder == false)
+}
+
+@MainActor @Test func theWalkBackWaitsForTheReadThatIsInProgressAndSaysNothingWasReadWhenNothingWas() async throws {
+    let root = cacheFolder()
+    defer { try? FileManager.default.removeItem(at: root) }
+    let host = ScriptedHost()
+    host.dbId = "db1"
+    host.events = turns(450)
+    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in }, cacheRoot: root)
+    await model.poll()
+    // a scroll is reading from the host while the walk asks: the walk does not return at once with nothing read, it reads the page after
+    let (gate, open) = AsyncStream<Void>.makeStream()
+    host.hold = { for await _ in gate {} }
+    let scroll = Task { await model.loadOlder() }
+    while host.tails.count < 2 { await Task.yield() }
+    let walk = Task { await model.loadOlderMessages() }
+    for _ in 0..<20 { await Task.yield() }
+    open.finish()
+    await scroll.value
+    #expect(await walk.value && model.sentMessages.first == "q151")
+    // a host that does not answer reads nothing, and the walk is told so
+    host.failing = ControlError.closed
+    #expect(await model.loadOlderMessages() == false && model.hasOlder)
+}
+
+@MainActor @Test func anUndecodableFileIsDroppedWhenScrollingUpAndTheHostIsAskedForWhatIsOlder() async throws {
+    let root = cacheFolder()
+    defer { try? FileManager.default.removeItem(at: root) }
+    let store = try SessionCache(root: root, dbId: "db1")
+    try await store.append(Array(turns(300)[100...]), to: "s")
+    // the oldest line of the file is not an event: the newest are read, and the way up is not
+    let file = root.appendingPathComponent("v\(SessionCache.format)-db1/s.jsonl")
+    var lines = try String(contentsOf: file, encoding: .utf8).split(separator: "\n", omittingEmptySubsequences: false)
+    lines[0] = "{not json"
+    try lines.joined(separator: "\n").write(to: file, atomically: true, encoding: .utf8)
+    let host = ScriptedHost()
+    host.dbId = "db1"
+    host.events = turns(300)
+    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in }, cacheRoot: root)
+    await model.poll()
+    #expect(model.rows.first?.id == "e241")
+    await model.loadOlder()
+    #expect(host.tails.map(\.before) == [241] && model.rows.first?.id == "e141" && model.hasOlder)
+    #expect(try await store.ids(of: "s") == nil)
+}
+
+@MainActor @Test func anOptionChosenBeforeTheHostHasAnsweredIsNotTakenForOneOfAClosedSession() async throws {
+    let root = cacheFolder()
+    defer { try? FileManager.default.removeItem(at: root) }
+    try await SessionCache(root: root, dbId: "db1").append(turns(100), to: "s")
+    let effort = ChatOption(id: "effort", label: "Effort", values: [.init(id: "medium", label: "Medium"), .init(id: "high", label: "High")], current: "high")
+    let host = ScriptedHost()
+    host.dbId = "db1"
+    host.events = turns(100)
+    host.options = [effort]
+    let box = [SessionKey(thisMac: "s"): [effort]]
+    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in }, memory: OptionsMemory(load: { box[$0] ?? [] }, save: { _, _ in }), cacheRoot: root)
+    let (gate, open) = AsyncStream<Void>.makeStream()
+    host.hold = { for await _ in gate {} }
+    let round = Task { await model.poll() }
+    while host.asked.isEmpty { await Task.yield() }
+    // drawn from the cache, no options yet: the host is the one asked, and the choice does not wait for a wake
+    #expect(model.loaded && model.options.isEmpty)
+    open.finish()
+    await model.setOption("effort", "medium")
+    await round.value
+    #expect(host.changes == ["effort=medium"] && model.wakeOptions.isEmpty)
+}
+
+@Test func theViewReadsOlderEventsOnlyWhenItIsInPlaceAndAtTheTopSoOneAtTheEndIsNeverTakenToTheTop() {
+    #expect(readsOlder(positioned: true, atTop: true, hasOlder: true, reading: false))
+    #expect(readsOlder(positioned: true, atTop: false, hasOlder: true, reading: false) == false)
+    #expect(readsOlder(positioned: false, atTop: true, hasOlder: true, reading: false) == false)
+    #expect(readsOlder(positioned: true, atTop: true, hasOlder: false, reading: false) == false)
+    #expect(readsOlder(positioned: true, atTop: true, hasOlder: true, reading: true) == false)
+}
+
+@MainActor @Test func aReplyWithACursorBelowTheCachedOneDropsThatSessionsFileAndOpensItAsOneNeverSeen() async throws {
+    let root = cacheFolder()
+    defer { try? FileManager.default.removeItem(at: root) }
+    // the same database id, restored from a backup: it holds 50 events where the file holds 100
+    try await SessionCache(root: root, dbId: "db1").append(turns(100), to: "s")
+    let host = ScriptedHost()
+    host.dbId = "db1"
+    host.events = turns(50)
+    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in }, cacheRoot: root)
+    await model.poll()
+    #expect(host.asked.map(\.after) == [100] && host.tails.map(\.limit) == [100])
+    #expect(model.cursor == 50)
+    #expect(try await SessionCache(root: root, dbId: "db1").ids(of: "s") == 1...50)
+}
+
+@MainActor @Test func olderEventsThatCameFromADatabaseTheCacheDroppedMeanwhileAreDiscarded() async throws {
+    let root = cacheFolder()
+    defer { try? FileManager.default.removeItem(at: root) }
+    try await SessionCache(root: root, dbId: "old").append(Array(turns(300)[100...]), to: "s")
+    let host = ScriptedHost()
+    host.dbId = "old"
+    host.events = turns(300)
+    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in }, cacheRoot: root)
+    await model.poll()
+    while model.rows.first?.id != "e101" { await model.loadOlder() }
+    // the file has nothing older: this scroll asks the host, and while it answers a round finds another database
+    let (gate, open) = AsyncStream<Void>.makeStream()
+    host.hold = { for await _ in gate {} }
+    let scroll = Task { await model.loadOlder() }
+    while host.tails.isEmpty { await Task.yield() }
+    host.dbId = "new"
+    host.events = turns(150)
+    await model.poll()
+    #expect(model.rows.first?.id == "e51")
+    open.finish()
+    await scroll.value
+    // the page of the old database is not put in front of the events of the new one
+    #expect(model.rows.first?.id == "e51" && model.rows.count == 100)
 }

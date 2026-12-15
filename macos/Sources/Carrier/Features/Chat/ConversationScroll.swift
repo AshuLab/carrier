@@ -23,10 +23,27 @@ struct ScrollsWith: ViewModifier {
 struct TimelineOverlay: View {
     let markers: [TurnMarker]
     let scroll: ScrollState
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         ConversationTimeline(markers: markers, current: turns(showing: scroll.visible, in: markers)) { id in
-            withAnimation(.smooth(duration: 0.3)) { scroll.position.scrollTo(id: id, anchor: .top) }
+            withAnimation(reduceMotion ? nil : .smooth(duration: 0.3)) { scroll.position.scrollTo(id: id, anchor: .top) }
+        }
+    }
+}
+
+/// Takes the feed to its end each time the model counts a scroll (new output while it follows and the person is at the end). The count is read here and not in the
+/// conversation's body: it goes up at every update of the message being written, and that must not evaluate the conversation.
+struct ScrollsToEnd: ViewModifier {
+    let model: ConversationModel
+    let scroll: ScrollState
+    let positioned: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func body(content: Content) -> some View {
+        content.onChange(of: model.scrolls) {
+            // the first load is not eased: it is the end already, seen from the first moment; with Reduce Motion nothing is
+            withAnimation(positioned && reduceMotion == false ? .smooth(duration: 0.25) : nil) { scroll.position.scrollTo(edge: .bottom) }
         }
     }
 }

@@ -48,7 +48,7 @@ private final class WorkingEngine: @unchecked Sendable {
         let one = (snapshot["sessions"] as! [[String: Any]])[0]
         let server = TestServer(path: path) { [self] connection in
             let version = locked { self.version }
-            connection.send("{\"event\":\"hello\",\"protocol\":1,\"pid\":1,\"startedAt\":0,\"version\":\"\(version)\",\"capabilities\":[]}\n")
+            connection.send("{\"event\":\"hello\",\"protocol\":2,\"pid\":1,\"startedAt\":0,\"version\":\"\(version)\",\"capabilities\":[]}\n")
             while let line = connection.readLine() {
                 guard let request = try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any],
                       let id = request["id"] as? Int, let cmd = request["cmd"] as? String else { continue }

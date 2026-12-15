@@ -10,7 +10,7 @@ private func opened(_ transport: ScriptedTransport, hello: String = helloText) a
 @Test func readsTheHello() async throws {
     let connection = try await opened(ScriptedTransport())
     let hello = await connection.hello
-    #expect(hello == .init(protocolVersion: 1, version: "9.9.9"))
+    #expect(hello == .init(protocolVersion: 2, version: "9.9.9"))
 }
 
 @Test func aRequestCarriesItsIdItsCommandAndItsParametersAndDecodesTheReply() async throws {
@@ -110,7 +110,7 @@ private func opened(_ transport: ScriptedTransport, hello: String = helloText) a
 
 @Test func aProtocolTheAppDoesNotSpeakIsRefusedWithTheSideToUpdateAndTheTransportIsClosed() async throws {
     let transport = ScriptedTransport()
-    transport.say(#"{"event":"hello","protocol":2}"#)
+    transport.say(#"{"event":"hello","protocol":3}"#)
     await #expect(throws: ControlError.remote(.appOlder)) { try await ServiceConnection.open(transport) }
     #expect(transport.closes >= 1)
 }
@@ -163,7 +163,7 @@ private final class Heard: @unchecked Sendable {
     let id = try #require(await transport.nextSent()["id"] as? Int)
     for line in [
         #"{"event":"somethingNew","x":1}"#, #"{"event":"changed","topic":"future","rev":1}"#, #"{"event":"changed","topic":"sessions"}"#,
-        #"{"event":"changed","topic":"session","sessionId":"s1"}"#, #"{"event":"hello","protocol":1}"#,
+        #"{"event":"changed","topic":"session","sessionId":"s1"}"#, #"{"event":"hello","protocol":2}"#,
     ] { transport.say(line) }
     transport.say(ok(id, #"{"n":4}"#))
     let got = try await reply.value

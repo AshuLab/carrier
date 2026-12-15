@@ -31,7 +31,7 @@ final class LiveHost: @unchecked Sendable {
     private(set) var server: TestServer!
 
     init(path: String? = nil) {
-        let hello = "{\"event\":\"hello\",\"protocol\":1,\"pid\":42,\"startedAt\":1000,\"version\":\"x\"}\n"
+        let hello = "{\"event\":\"hello\",\"protocol\":2,\"pid\":42,\"startedAt\":1000,\"version\":\"x\"}\n"
         server = TestServer(path: path) { [self] connection in
             guard locked({ if stopped == false { connected += 1; open.append(connection) }; return stopped == false }) else { return }
             defer { locked { open.removeAll { $0.fd == connection.fd }; subscriptions[connection.fd] = nil; projectListeners.remove(connection.fd) } }
@@ -83,7 +83,7 @@ final class LiveHost: @unchecked Sendable {
                     let after = request?["after"] as? Int ?? 0
                     let cursor = locked { cursors[session] ?? 0 }
                     let events = (after < cursor ? Array((after + 1)...cursor) : []).map { "{\"id\":\($0),\"at\":1,\"kind\":\"user\",\"text\":\"e\($0)\"}" }.joined(separator: ",")
-                    say(connection, "{\"id\":\(id),\"ok\":true,\"data\":{\"events\":[\(events)],\"cursor\":\(cursor),\"streaming\":\"\",\"session\":{\"state\":\"idle\",\"live\":true,\"agent\":\"claude\",\"archived\":false}}}\n")
+                    say(connection, "{\"id\":\(id),\"ok\":true,\"data\":{\"events\":[\(events)],\"cursor\":\(cursor),\"streaming\":{\"id\":0,\"from\":0,\"text\":\"\"},\"session\":{\"state\":\"idle\",\"live\":true,\"agent\":\"claude\",\"archived\":false}}}\n")
                 case "hostInfo":
                     say(connection, "{\"id\":\(id),\"ok\":true,\"data\":{\"home\":\"/h\",\"projectsFolder\":\"/h/p\",\"carrierFolder\":\"/h/.carrier\",\"hostname\":\"x\"}}\n")
                 default:

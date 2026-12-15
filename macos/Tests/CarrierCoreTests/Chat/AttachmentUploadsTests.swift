@@ -238,13 +238,17 @@ private actor Gate {
         return HostAttachment(id: fixedId, path: "/host/\(url.lastPathComponent)")
     }
     rig.uploads.attach([try rig.file("slow.bin"), try rig.file("quick.bin")])
-    try await Task.sleep(for: .milliseconds(150))
+    // a machine under load takes longer than any fixed wait: the test waits for what it checks, up to ten seconds
+    func within(_ condition: () -> Bool) async throws {
+        for _ in 0..<1000 where condition() == false { try await Task.sleep(for: .milliseconds(10)) }
+    }
+    try await within { rig.box.files.first { $0.name == "slow.bin" }?.uploading != nil && rig.box.files.first { $0.name == "quick.bin" }?.copy != nil }
     let slow = try #require(rig.box.files.first { $0.name == "slow.bin" })
     let quick = try #require(rig.box.files.first { $0.name == "quick.bin" })
     #expect(slow.uploading != nil && quick.copy != nil)
     rig.uploads.remove(slow)
     rig.uploads.remove(quick)
-    try await Task.sleep(for: .milliseconds(150))
+    try await within { rig.box.files.isEmpty && rig.host.cancellations == 1 && rig.host.discarded == [fixedId] }
     #expect(rig.box.files.isEmpty && rig.host.cancellations == 1 && rig.host.discarded == [fixedId])
 }
 

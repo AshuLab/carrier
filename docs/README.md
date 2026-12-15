@@ -86,6 +86,7 @@ Images used by the README: [assets](assets/) (`carrier-logo.png`, `app-overview.
 - [switch-and-delegate-between-agents](specs/switch-and-delegate-between-agents.md): a session changes agent and hands work to other agents. Spec, epic #1024.
 - [delegate-from-any-mode](specs/delegate-from-any-mode.md): a session delegates in any mode, with no approval, and a child runs at its parent's permission level. Spec, epic #1129.
 - [session-titles-from-a-text-generator](specs/session-titles-from-a-text-generator.md): a local model writes the session titles, chosen in Providers. Spec, epic #1196.
+- [sessions-that-open-fast](specs/sessions-that-open-fast.md): a session opens from what the app kept and the service answers any stretch of a transcript. Spec, epic #1902.
 - [subagents-in-the-chat](specs/subagents-in-the-chat.md): the chat shows what the agent waits on and what its subagents do.
 - [worktrees-start-from-remote](specs/worktrees-start-from-remote.md): a new worktree starts from the remote branch.
 
@@ -277,6 +278,10 @@ Images used by the README: [assets](assets/) (`carrier-logo.png`, `app-overview.
 - [macos-app-swiftui](research/macos-app-swiftui.md): building the macOS app design in SwiftUI (2026-10-21).
 - [macos-app-structure-map](research/macos-app-structure-map.md): the macOS app today, and where each file goes.
 - [macos-performance-baseline](research/macos-performance-baseline.md): CPU, memory, launch and `usage` of the macOS app on 0.13.1, measured with the signposts of #1115 (2026-11-19).
+- [sessions-opening-and-use](research/sessions-opening-and-use.md): where the time goes when a session opens and is used, and whether the sessions list slows `events` (2026-12-14).
+- [where-the-feed-can-be-cut](research/where-the-feed-can-be-cut.md): where the feed of a conversation can be cut at the messages of the person, and what a cut carries (2026-12-14).
+- [textkit-2-one-message](research/textkit-2-one-message.md): one message drawn, selected and copied with TextKit 2 and layout fragments, and two ways of building it measured at 5,000 messages (2026-12-14).
+- [lazyvstack-or-nstableview](research/lazyvstack-or-nstableview.md): whether the conversation's list stays on `LazyVStack` or moves to an `NSTableView`, with a prototype and its figures (2026-12-15).
 - [sidebar-structure-spike](research/sidebar-structure-spike.md): whether the new sidebar fits the native `List(.sidebar)` (2026-10-27).
 
 ### Chat and sessions
@@ -310,6 +315,6 @@ Images used by the README: [assets](assets/) (`carrier-logo.png`, `app-overview.
 - [spike-switch-and-delegate results with Codex](research/spike-switch-and-delegate/results-codex.md).
 - [spike-switch-and-delegate results of the handoff](research/spike-switch-and-delegate/results-handoff.md).
 - [spike-switch-and-delegate results of the usage limits](research/spike-switch-and-delegate/results-limits.md).
-- Code and fixtures of the other spikes, linked from the research that uses them: [chat-spike](research/chat-spike/), [session-titles-spike](research/session-titles-spike/), [spike-agent-containers](research/spike-agent-containers/), [spike-logging-panel](research/spike-logging-panel/), [spike-sidebar](research/spike-sidebar/), [spike-theme-reach](research/spike-theme-reach/).
+- Code and fixtures of the other spikes, linked from the research that uses them: [chat-spike](research/chat-spike/), [session-titles-spike](research/session-titles-spike/), [spike-agent-containers](research/spike-agent-containers/), [spike-logging-panel](research/spike-logging-panel/), [spike-sidebar](research/spike-sidebar/), [spike-theme-reach](research/spike-theme-reach/), [textkit-2-one-message](research/textkit-2-one-message/), [lazyvstack-or-nstableview](research/lazyvstack-or-nstableview/).
 
 [research/README.md](research/README.md) is the dated list.

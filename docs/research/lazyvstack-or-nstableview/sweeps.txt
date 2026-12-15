@@ -1,0 +1,18 @@
+swiftui window=100 --anchor 1 --scrolls 0: end in place 13 of 14, failed seeds: 4, ms: 49.1 50.1 48.8 57.9 48.9 56.2 44.3 48.7 49.1 49.2 55.4 48.4 61.0
+swiftui window=100 --anchor 1 --scrolls 3: end in place 13 of 14, failed seeds: 4, ms: 48.4 51.4 49.6 54.2 50.0 52.1 43.9 50.2 44.9 50.6 55.5 48.7 59.4
+swiftui window=100 --anchor 0 --scrolls 1: end in place 13 of 14, failed seeds: 12, ms: 55.4 58.5 54.1 65.0 73.1 61.2 69.7 52.6 57.2 65.1 63.9 64.6 74.0
+swiftui window=100 --anchor 0 --scrolls 3: end in place 12 of 14, failed seeds: 12 13, ms: 66.1 56.9 64.4 59.4 72.4 59.8 61.0 60.6 62.9 72.2 67.6 71.5
+swiftui window=100 --comp id --start 1 --anchor 0: end in place 10 of 14, failed seeds: 4 10 12 13, ms: 55.5 63.4 55.3 71.4 60.7 66.9 52.9 59.3 54.7 67.7
+swiftui window=100 --comp id --start 1 --anchor 1: end in place 7 of 14, failed seeds: 5 6 7 10 12 13 42, ms: 49.2 48.9 48.3 51.6 41.9 47.9 47.3
+appkit window=100 : end in place 14 of 14, failed seeds: none, ms: 69.1 63.0 63.4 44.9 67.4 76.0 66.7 65.8 47.1 62.1 48.5 56.9 61.9 42.0
+swiftui window=0 --anchor 1 --scrolls 0: end in place 14 of 14, failed seeds: none, ms: 143.9 135.2 124.5 150.8 141.8 140.5 185.1 119.0 141.4 145.8 140.6 146.8 161.2 161.8
+swiftui window=0 --anchor 1 --scrolls 3: end in place 14 of 14, failed seeds: none, ms: 141.8 138.4 124.0 152.0 141.1 141.2 181.6 119.3 137.8 143.8 145.8 147.8 163.5 160.4
+swiftui window=0 --anchor 0 --scrolls 1: end in place 11 of 14, failed seeds: 2 4 10, ms: 158.0 145.4 142.8 183.3 192.2 147.4 184.5 133.5 205.4 150.2 178.1
+swiftui window=0 --anchor 0 --scrolls 3: end in place 11 of 14, failed seeds: 2 10 13, ms: 162.7 156.5 444.7 149.2 183.6 183.4 149.4 165.5 137.8 189.0 188.8
+swiftui window=0 --comp id --start 1 --anchor 0: end in place 12 of 14, failed seeds: 12 42, ms: 171.6 164.1 183.2 153.7 184.4 161.6 187.5 141.1 179.1 167.8 161.7 182.8
+swiftui window=0 --comp id --start 1 --anchor 1: end in place 7 of 14, failed seeds: 3 4 7 10 12 13 42, ms: 153.6 147.5 151.7 156.0 134.4 155.1 153.0
+appkit window=0 : end in place 14 of 14, failed seeds: none, ms: 47.0 43.7 64.2 52.1 50.3 73.9 54.3 67.3 73.4 67.8 63.1 56.2 59.3 46.1
+swiftui window=20 --lazy 0: end in place 14 of 14, failed seeds: none, ms: 69.0 68.4 67.2 64.6 69.9 51.9 56.9 55.7 61.3 63.9 70.5 69.6 69.8 63.6
+swiftui window=30 --lazy 0: end in place 14 of 14, failed seeds: none, ms: 85.4 80.1 77.2 76.8 76.8 66.9 70.3 64.0 71.0 76.5 80.7 77.9 80.4 78.9
+swiftui window=50 --lazy 0: end in place 14 of 14, failed seeds: none, ms: 108.7 99.7 106.9 105.6 102.6 83.4 89.2 93.5 88.3 104.7 111.4 105.1 104.3 107.9
+# done: Tue Dec 15 08:12:47 -03 2026, load average 8.93 8.55 7.69

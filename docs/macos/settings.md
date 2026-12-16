@@ -49,6 +49,32 @@ After every save the app sends the sender still reads back what the host now has
 A page opens with what the stores hold; before the first answer Roles shows a spinner, and a page with a draft of its own (Behavior, Watching) takes a new answer only while the person has changed nothing.
 `EngineConfigStore.configExists` is the one thing kept while the host does not answer, so that Start Carrier still knows the file was there.
 
+### How the stores stay up to date
+
+| What | Where it is read | What makes the app read it again |
+| --- | --- | --- |
+| `engine.json` | `EngineConfigStore` (`getEngineConfig`) | the host's `engineConfig` notice, when its revision is not the held one; a write the app sends (read-back); the safety read; the app coming forward |
+| The accounts | `ProvidersStore` (`providers`) | the host's `offers` notice; the safety read; the app coming forward; the Providers page when it opens |
+| The Agent Forge bots | `ForgeAgentsStore` (`listForgeAgents`) | the safety read and the app coming forward only: the registry is written by `agent-forge`, which the host does not watch |
+
+The host also tells the `engineConfig` subscribers when `providers.json` or `projects.json` is written, since what `engine.json` says is checked against them.
+A file edited by hand says nothing, so it shows at the next safety read (60 seconds) or when the app comes forward.
+
+```mermaid
+sequenceDiagram
+    participant App as ServerSettingsFollower
+    participant Host as Sessions service
+    App->>Host: getEngineConfig, listForgeAgents, providers (together)
+    App->>Host: subscribe { engineConfig, offers }
+    Host-->>App: engineConfigRev (nothing to read when it is the held one)
+    Note over App,Host: pages draw from the stores and ask nothing
+    Host-->>App: changed { engineConfig, rev }
+    App->>Host: getEngineConfig (only when rev is not the held one)
+    Host--xApp: connection closes
+    Note over App: the stores say the host is not answering; asks every 3 s
+    App->>Host: subscribe again once it answers
+```
+
 A host that does not answer is a state in words on the page, "The sessions service is not answering" with Start Server when This Mac's service is the one that is down (`ServerReadNotice`), and a file the engine would not load is the `config.problem` text with the key named.
 The page never shows a value of an earlier read in their place.
 With no `engine.json` on the host (`exists: false`) the pages say Fleet is not set up there (with a button that opens [Fleet's setup](fleet.md#the-setup-wizard), which makes the file), and show the engine's own defaults the host sent for the values.

@@ -60,6 +60,7 @@ struct ProjectTagChip: View {
                 Text(tag).lineLimit(1).truncationMode(.tail)
                 if let remove {
                     IconButton(icon: .close, name: Copy.projectsRemoveTag(tag: tag), size: .mini, action: remove).foregroundStyle(.secondary)
+                        .tagChipEnd()
                 }
             }
         }
@@ -85,9 +86,15 @@ struct ProjectAddTagChip: View {
                     }
                 IconButton(icon: .check, name: Copy.projectsAddTag(), size: .mini, action: submit)
                     .foregroundStyle(.primary)
+                    .tagChipEnd()
             }
         }
     }
+}
+
+private extension View {
+    /// The round button at the end of a tag chip keeps the same air to the right as above and below it: the capsule's own side padding is for words.
+    func tagChipEnd() -> some View { padding(.trailing, -Tokens.Space.s6) }
 }
 
 /// The Auto cell of an icon picker (the terminal list's): what Auto looks like for this row, and the choice that puts it back.

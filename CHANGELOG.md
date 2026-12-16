@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- On a project's page, the round button of a tag chip (remove or add) sits at the end of the chip, with the same space around it on the right as above and below.
 - The Copy button of a code block or a diagram is the same as the one that enlarges a diagram beside it: same size, colour and highlight under the pointer.
 
 ## [0.35.0] - 2026-12-16

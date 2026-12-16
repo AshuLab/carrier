@@ -281,17 +281,19 @@ public actor SessionsLink {
         var offers = false
         /// The host's projects list, left out of the request unless wanted.
         var projects = false
+        /// The host's `engine.json`, left out of the request unless wanted.
+        var engineConfig = false
         /// The sessions whose folders the host says changes of: no session is kept awake for it.
         var files: [String] = []
 
         var fields: String {
-            ",\"sessions\":\(sessions),\"sessionIds\":[" + ids.map(jsonString).joined(separator: ",") + "]" + (offers ? ",\"offers\":true" : "") + (projects ? ",\"projects\":true" : "")
+            ",\"sessions\":\(sessions),\"sessionIds\":[" + ids.map(jsonString).joined(separator: ",") + "]" + (offers ? ",\"offers\":true" : "") + (projects ? ",\"projects\":true" : "") + (engineConfig ? ",\"engineConfig\":true" : "")
                 + (files.isEmpty ? "" : ",\"fileSessionIds\":[" + files.map(jsonString).joined(separator: ",") + "]")
         }
     }
 
     private var wanted: Subscription {
-        Subscription(sessions: loop != nil, ids: board.ids, offers: board.watchesOffers, projects: board.watchesProjects, files: board.fileIds)
+        Subscription(sessions: loop != nil, ids: board.ids, offers: board.watchesOffers, projects: board.watchesProjects, engineConfig: board.watchesEngineConfig, files: board.fileIds)
     }
 
     /// Whether the host pushes on the connection in use (the one it was told what to push on, still open), and, with `sessions`, pushes the sessions list's changes.
@@ -310,11 +312,12 @@ public actor SessionsLink {
         let sent = live?.connection === connection ? live?.sent : nil
         guard sent != wanted, connection !== refused else { return }
         // a connection nobody asked anything of has nothing to push
-        if sent == nil, wanted.sessions == false, wanted.ids.isEmpty, wanted.offers == false, wanted.projects == false, wanted.files.isEmpty { return }
+        if sent == nil, wanted.sessions == false, wanted.ids.isEmpty, wanted.offers == false, wanted.projects == false, wanted.engineConfig == false, wanted.files.isEmpty { return }
         if sent == nil {
             await connection.observe(notice: { [board] in board.route($0) }, ended: { [board] in board.connectionEnded() })
         }
         let noticed = board.projectNotices
+        let engineNoticed = board.engineConfigNotices
         do {
             let reply: SubscribeReply = try await sessionsExchange(connection, "subscribe", fields: wanted.fields)
             live = (connection, wanted)
@@ -325,6 +328,8 @@ public actor SessionsLink {
             // the same for the projects: what the host holds now closes the gap since the watcher's last read, and is nothing to read when it is the revision the watcher holds
             // unless a notice came after the host answered (it is read before this runs, and its revision is newer than the answer's, which would take its place in the watcher's buffer)
             if wanted.projects, sent?.projects != true, let rev = reply.projectsRev, board.projectNotices == noticed { board.deliver(projects: rev) }
+            // and the engine config, with the same rule
+            if wanted.engineConfig, sent?.engineConfig != true, let rev = reply.engineConfigRev, board.engineConfigNotices == engineNoticed { board.deliver(engineConfig: rev) }
         } catch ControlError.remote(let reason) {
             log("the sessions service refused to push changes: \(reason)")
             refused = connection
@@ -361,37 +366,5 @@ public actor SessionsLink {
     private func unfollow(_ id: String, _ token: Int) async {
         board.remove(id, token)
         await resubscribe()
-    }
-
-    /// One element (the revision the host's offers now have) each time the host says its agents or accounts changed, for as long as the stream is iterated: the host is told on this connection, as for the sessions.
-    /// nil for a host that refuses or cannot be asked now; the caller then asks again later. The stream ends when the host stops pushing.
-    public func offerNotices() async -> AsyncStream<String>? {
-        await revisions(wanted: \.offers, watch: { board.watchOffers($0) }, unwatch: { [board] in board.unwatchOffers($0) })
-    }
-
-    /// One element (the revision the host's projects list has) each time the host says it changed, and when a connection is subscribed to it, for as long as the stream is iterated: the caller reads `listProjects` when it is not the
-    /// revision it holds. The host is told on this connection, as for the sessions and the offers. nil for a host that refuses or cannot be
-    /// asked now; the caller then asks again later. The stream ends when the host stops pushing.
-    public func projectNotices() async -> AsyncStream<String>? {
-        await revisions(wanted: \.projects, watch: { board.watchProjects($0) }, unwatch: { [board] in board.unwatchProjects($0) })
-    }
-
-    /// The stream of the revisions a topic says; `watch` registers it on the board and `unwatch` takes it off when it ends, and the host is told what to push before it is returned.
-    private func revisions(wanted: KeyPath<Subscription, Bool>, watch: (AsyncStream<String>.Continuation) -> Int, unwatch: @escaping @Sendable (Int) -> Void) async -> AsyncStream<String>? {
-        let (stream, continuation) = AsyncStream.makeStream(of: String.self, bufferingPolicy: .bufferingNewest(1))
-        let token = watch(continuation)
-        continuation.onTermination = { [weak self] _ in
-            unwatch(token)
-            Task { await self?.resubscribe() }
-        }
-        do { try await connection.perform(address) { try await self.prepare($0) } } catch {
-            continuation.finish()
-            return nil
-        }
-        guard await isLive(sessions: false), live?.sent[keyPath: wanted] == true else {
-            continuation.finish()
-            return nil
-        }
-        return stream
     }
 }

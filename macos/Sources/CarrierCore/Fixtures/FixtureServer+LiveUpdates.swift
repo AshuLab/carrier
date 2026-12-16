@@ -8,6 +8,7 @@ final class FixtureLive: @unchecked Sendable {
         var ids: Set<String> = []
         var offers = false
         var projects = false
+        var engineConfig = false
         /// The sessions whose folders the connection is told changes of (`fileSessionIds`).
         var files: Set<String> = []
     }
@@ -18,6 +19,8 @@ final class FixtureLive: @unchecked Sendable {
     private var sets: [Subscription] = []
     /// The revision of the projects list each connection subscribed to it was last told, in the reply of its `subscribe` or in a notice.
     private var projectsTold: [Int32: String] = [:]
+    /// The same for the engine config.
+    private var engineConfigTold: [Int32: String] = [:]
     /// Writes of replies and of notices to one socket never interleave inside a line.
     let writing = NSLock()
 
@@ -33,6 +36,19 @@ final class FixtureLive: @unchecked Sendable {
         lock.withLock {
             subscribers[fd] = nil
             projectsTold[fd] = nil
+            engineConfigTold[fd] = nil
+        }
+    }
+
+    /// Tells that `fd` now holds the engine config's revision `rev`.
+    func told(engineConfig rev: String, to fd: Int32) { lock.withLock { engineConfigTold[fd] = rev } }
+
+    /// The connections subscribed to the engine config that were not told `rev` yet, which are now told it.
+    func listeningToEngineConfig(notToldYet rev: String) -> [Int32] {
+        lock.withLock {
+            let behind = subscribers.filter { $0.value.engineConfig && engineConfigTold[$0.key] != rev }.map(\.key)
+            for fd in behind { engineConfigTold[fd] = rev }
+            return behind
         }
     }
 
@@ -77,11 +93,12 @@ extension FixtureServer {
     func subscribeReply(_ id: Int, _ request: [String: Any], on fd: Int32) -> Data {
         let wanted = request["sessionIds"] as? [String] ?? []
         let files = request["fileSessionIds"] as? [String] ?? []
-        guard request["sessions"] is Bool || request["sessionIds"] != nil || request["offers"] is Bool || request["projects"] is Bool || request["fileSessionIds"] != nil, wanted.count <= 50, files.count <= 50 else {
+        guard request["sessions"] is Bool || request["sessionIds"] != nil || request["offers"] is Bool || request["projects"] is Bool || request["engineConfig"] is Bool || request["fileSessionIds"] != nil, wanted.count <= 50, files.count <= 50 else {
             return Self.refused(id, "request.invalid", "invalid request")
         }
         let projects = request["projects"] as? Bool == true
-        let rev = live.subscribe(fd, FixtureLive.Subscription(sessions: request["sessions"] as? Bool ?? false, ids: Set(wanted), offers: request["offers"] as? Bool == true, projects: projects, files: Set(files)))
+        let engineConfig = request["engineConfig"] as? Bool == true
+        let rev = live.subscribe(fd, FixtureLive.Subscription(sessions: request["sessions"] as? Bool ?? false, ids: Set(wanted), offers: request["offers"] as? Bool == true, projects: projects, engineConfig: engineConfig, files: Set(files)))
         let cursors = locked { wanted.reduce(into: [String: Int]()) { cursors, session in
             if chatSessions.contains(where: { $0["id"] as? String == session }) { cursors[session] = chatConversations[session]?.events.last?["id"] as? Int ?? 0 }
         } }
@@ -91,6 +108,10 @@ extension FixtureServer {
             live.told(projects: projectsRev, to: fd)
             reply["projectsRev"] = projectsRev
         }
+        if engineConfig, let engineConfigRev = engineConfigRevision() {
+            live.told(engineConfig: engineConfigRev, to: fd)
+            reply["engineConfigRev"] = engineConfigRev
+        }
         return Self.answer(id, reply)
     }
 
@@ -98,6 +119,8 @@ extension FixtureServer {
     func announceAfter(_ request: Data) {
         // a request may have written `projects.json`: the connections subscribed to the projects that were not told this revision are told it
         announceProjectsChanged()
+        // and `engine.json`, which the same kind of request may have written
+        announceEngineConfigChanged()
         guard let object = (try? JSONSerialization.jsonObject(with: request)) as? [String: Any], let cmd = object["cmd"] as? String, Self.changing.contains(cmd) else { return }
         announceSessionsChanged()
         if let session = object["sessionId"] as? String { announceEvents(of: session) }
@@ -124,6 +147,12 @@ extension FixtureServer {
     func announceProjectsChanged() {
         guard let rev = projectsListing()?.rev else { return }
         notify(live.listeningToProjects(notToldYet: rev), #"{"event":"changed","topic":"projects","rev":"\#(rev)"}"#)
+    }
+
+    /// `getEngineConfig` shows something else now: an `engineConfig` notice with the revision now, to each connection subscribed to it that does not hold it.
+    func announceEngineConfigChanged() {
+        guard let rev = engineConfigRevision() else { return }
+        notify(live.listeningToEngineConfig(notToldYet: rev), #"{"event":"changed","topic":"engineConfig","rev":"\#(rev)"}"#)
     }
 
     /// Changes the listed sessions as the test says and announces it.

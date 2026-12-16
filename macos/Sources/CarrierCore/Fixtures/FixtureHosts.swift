@@ -142,8 +142,8 @@ private final class FixtureHostServer: @unchecked Sendable {
                     say(connection, #"{"id":\#(id),"ok":true,"data":\#(body)}"#)
                 case "subscribe":
                     // the host is static: it answers what the connection asked to be told about and never says anything changed
-                    let projects = request["projects"] as? Bool == true
-                    say(connection, #"{"id":\#(id),"ok":true,"data":{"rev":1,"cursors":{}\#(projects ? ",\"projectsRev\":\"fixture\"" : "")}}"#)
+                    let projects = request["projects"] as? Bool == true, engineConfig = request["engineConfig"] as? Bool == true
+                    say(connection, #"{"id":\#(id),"ok":true,"data":{"rev":1,"cursors":{}\#(projects ? ",\"projectsRev\":\"fixture\"" : "")\#(engineConfig ? ",\"engineConfigRev\":\"fixture\"" : "")}}"#)
                 case "offers":
                     let body = (try? JSONSerialization.data(withJSONObject: offers, options: .sortedKeys)).map { String(decoding: $0, as: UTF8.self) } ?? "{}"
                     say(connection, #"{"id":\#(id),"ok":true,"data":\#(body)}"#)

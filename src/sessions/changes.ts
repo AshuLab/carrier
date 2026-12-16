@@ -16,6 +16,7 @@ export const MAX_SUBSCRIBED_SESSIONS = 50;
  * the streaming text changed, which `events` also answers, so a client reads on every notice and does not compare cursors.
  * An `offers` notice (ADR 0079) says that the chat agents or the accounts of this host changed: `rev` is the revision `offers` answers now, so a client that holds that one has nothing to read.
  * A `projects` notice (ADR 0081) says that the projects list changed: `rev` is the revision `listProjects` answers now, so a client that holds that one has nothing to read.
+ * An `engineConfig` notice (ADR 0097) says that `engine.json` changed: `rev` is the revision `getEngineConfig` answers now, so a client that holds that one has nothing to read.
  * A `files` notice (file explorer spec) says that something under the folder of a session the connection subscribed to (`fileSessionIds`) changed, or that its turn ended, and carries nothing else.
  */
 export type ChangeNotice =
@@ -23,13 +24,17 @@ export type ChangeNotice =
   | { event: 'changed'; topic: 'session'; sessionId: string; cursor: number }
   | { event: 'changed'; topic: 'offers'; rev: string }
   | { event: 'changed'; topic: 'projects'; rev: string }
+  | { event: 'changed'; topic: 'engineConfig'; rev: string }
   | { event: 'changed'; topic: 'files'; sessionId: string };
 
 /** What a connection subscribes to; it replaces everything the connection had. */
 /** `fileSessionIds`: the sessions whose folder the connection is told changes of; unlike `sessionIds` it names no session to keep awake. */
-export type Subscribed = { sessions: boolean; sessionIds: string[]; offers?: boolean; projects?: boolean; fileSessionIds?: string[] };
-/** The reply of `subscribe`: the revision of the list now, the event cursor now of each subscribed session that exists and, to a connection subscribed to the projects, the revision `listProjects` answers now (`projectsRev`). */
-export type SubscribeReply = { rev: number; cursors: Record<string, number>; projectsRev?: string };
+export type Subscribed = { sessions: boolean; sessionIds: string[]; offers?: boolean; projects?: boolean; engineConfig?: boolean; fileSessionIds?: string[] };
+/**
+ * The reply of `subscribe`: the revision of the list now, the event cursor now of each subscribed session that exists and, to a connection subscribed to the projects, the revision `listProjects` answers now (`projectsRev`)
+ * and, to one subscribed to the engine config, the revision `getEngineConfig` answers now (`engineConfigRev`).
+ */
+export type SubscribeReply = { rev: number; cursors: Record<string, number>; projectsRev?: string; engineConfigRev?: string };
 
 /** One connection's subscriptions. */
 export type Subscription = {
@@ -83,6 +88,7 @@ type Gate = ReturnType<typeof gate>;
  * leaves, and the watcher calls `filesChanged`, which a turn that ends calls too. A files subscription is not a session watcher: it keeps nothing awake.
  * `projectsChanged` is the same for `projects.json` (ADR 0081): it is called after every write of the file, and each connection subscribed to the projects is told only when `projectsRev` is not the revision that connection
  * was last told (in the reply of `subscribe` or in a notice), so a write that changes nothing the client reads says nothing. `projectsRev` never throws.
+ * `engineConfigChanged` is the same for `engine.json` (ADR 0097), with `engineConfigRev`, which never throws.
  */
 export function createChangeHub({
   clock,
@@ -91,6 +97,7 @@ export function createChangeHub({
   watchFiles,
   offersRev,
   projectsRev,
+  engineConfigRev,
 }: {
   clock: Clock;
   cursorOf: (sessionId: string) => number | undefined;
@@ -98,6 +105,7 @@ export function createChangeHub({
   watchFiles: (sessionId: string, changed: () => void) => (() => void) | undefined;
   offersRev: () => string;
   projectsRev: () => string;
+  engineConfigRev: () => string;
 }) {
   let rev = 0;
   /** The revision of the offers the last time anyone was told or asked; undefined until the first subscriber. */
@@ -106,6 +114,8 @@ export function createChangeHub({
   const offerWatchers = new Set<{ gate: Gate }>();
   /** The connections that subscribed to the projects. */
   const projectWatchers = new Set<{ gate: Gate }>();
+  /** The connections that subscribed to the engine config. */
+  const engineConfigWatchers = new Set<{ gate: Gate }>();
   /** The connections that subscribed to the list. */
   const listWatchers = new Set<{ gate: Gate }>();
   /** For each watched session, the gate of each connection that subscribed to it. */
@@ -179,6 +189,11 @@ export function createChangeHub({
       for (const watcher of projectWatchers) watcher.gate.mark();
     },
 
+    /** `engine.json` may have changed: each connection that subscribed hears of it when the revision is not the one it was last told. */
+    engineConfigChanged() {
+      for (const watcher of engineConfigWatchers) watcher.gate.mark();
+    },
+
     /** `send` writes one notice to the connection, and says nothing once it is gone. */
     connect(send: (notice: ChangeNotice) => void): Subscription {
       const listing = { gate: gate(clock, guarded('sessions', () => send({ event: 'changed', topic: 'sessions', rev }))) };
@@ -196,12 +211,26 @@ export function createChangeHub({
           }),
         ),
       };
+      /** The revision of the engine config this connection was last told. */
+      let engineConfigTold: string | undefined;
+      const engineConfiguring = {
+        gate: gate(
+          clock,
+          guarded('engineConfig', () => {
+            const now = engineConfigRev();
+            if (now === engineConfigTold) return;
+            engineConfigTold = now;
+            send({ event: 'changed', topic: 'engineConfig', rev: now });
+          }),
+        ),
+      };
       const mine = new Map<string, Gate>();
       let onList = false;
       let onOffers = false;
       let onProjects = false;
+      let onEngineConfig = false;
       const files = new Map<string, Gate>();
-      const replace = ({ sessions, sessionIds, offers = false, projects = false, fileSessionIds = [] }: Subscribed): SubscribeReply => {
+      const replace = ({ sessions, sessionIds, offers = false, projects = false, engineConfig = false, fileSessionIds = [] }: Subscribed): SubscribeReply => {
         const nextFiles = new Set(fileSessionIds);
         for (const [sessionId, watching] of files) {
           if (nextFiles.has(sessionId)) continue;
@@ -221,6 +250,12 @@ export function createChangeHub({
           projecting.gate.stop();
         }
         onProjects = projects;
+        if (engineConfig && onEngineConfig === false) engineConfigWatchers.add(engineConfiguring);
+        if (engineConfig === false) {
+          engineConfigWatchers.delete(engineConfiguring);
+          engineConfiguring.gate.stop();
+        }
+        onEngineConfig = engineConfig;
         if (offers && onOffers === false) {
           offersSeen ??= offersRev();
           offerWatchers.add(offering);
@@ -269,7 +304,8 @@ export function createChangeHub({
           if (cursor !== undefined) cursors[sessionId] = cursor;
         }
         if (projects) projectsTold = projectsRev();
-        return { rev, cursors, ...(projects && { projectsRev: projectsTold }) };
+        if (engineConfig) engineConfigTold = engineConfigRev();
+        return { rev, cursors, ...(projects && { projectsRev: projectsTold }), ...(engineConfig && { engineConfigRev: engineConfigTold }) };
       };
       return { replace, close: () => void replace({ sessions: false, sessionIds: [] }) };
     },

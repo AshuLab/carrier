@@ -110,6 +110,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             // the Keybindings page writes user defaults: the menu carries the new keys at once
             self?.rebuildMainMenuIfShortcutsChanged()
         }
+        // back from Terminal or an editor, where `engine.json` or the registry of Agent Forge may have changed: nothing says it, so it is read
+        NotificationCenter.default.addObserver(forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in
+            Task { @MainActor in
+                guard ThisMacStores.follower.isFollowing else { return }
+                await ThisMacStores.follower.readAll()
+            }
+        }
         // the host starts when the app opens, once the settings are known; the self-test only checks what would run
         let underSelfTest = CommandLine.arguments.contains("--selftest")
         SetupController.shared.detectIfFirstLaunch {
@@ -119,8 +126,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 // what each provider offers is read and kept by each host's own connection when the host connects (HostConnection.offers), so the first draft lists it at once
                 Task { @MainActor in
                     await ThisMacStores.providers.createFileIfMissing()
-                    // with a file there it did not ask: ask now, so the Providers page opens with its tools already listed
-                    if case .unasked = ThisMacStores.providers.outcome { await ThisMacStores.providers.load() }
+                    // the Settings pages draw from the stores: everything is read now (the Providers page opens with its tools already listed), and the host says what changes after
+                    ThisMacStores.follower.start()
                 }
             }
         }

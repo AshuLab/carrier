@@ -14,6 +14,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - On a project's page, the words of the Add tag chip no longer move when the field takes the keyboard.
 - On a project's page, the round button of a tag chip (remove or add) sits at the end of the chip, with the same space around it on the right as above and below.
 - The Copy button of a code block or a diagram is the same as the one that enlarges a diagram beside it: same size, colour and highlight under the pointer.
+- Pasting multi-line or long text into an opened ` ``` ` code block in the message box no longer crashes when the block header scrolls out of view, keeps long pastes inside the block as plain text, and widens the block's fences when the pasted text contains backtick fences.
 
 ## [0.35.0] - 2026-12-16
 

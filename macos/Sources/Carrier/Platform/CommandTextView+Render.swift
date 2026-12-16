@@ -24,10 +24,28 @@ extension CommandTextView {
             }
             out.append(NSAttributedString(string: words.substring(from: from)))
         }
+        enum Block {
+            case pasted(PastedBlock)
+            case code(CodeBlock)
+
+            var range: NSRange {
+                switch self {
+                case .pasted(let block): block.range
+                case .code(let block): block.range
+                }
+            }
+        }
+        let blocks = (pastedBlocks(in: text).map(Block.pasted) + codeBlocks(in: text).map(Block.code))
+            .sorted { $0.range.location < $1.range.location }
         var from = 0
-        for block in pastedBlocks(in: text) {
+        for block in blocks where block.range.location >= from {
             typed(NSRange(location: from, length: block.range.location - from))
-            out.append(NSAttributedString(attachment: PasteAttachment(block: ns.substring(with: block.range), pasted: block.text)))
+            switch block {
+            case .pasted(let pasted):
+                out.append(NSAttributedString(attachment: PasteAttachment(block: ns.substring(with: pasted.range), pasted: pasted.text)))
+            case .code(let code):
+                out.append(NSAttributedString(string: ns.substring(with: code.range)))
+            }
             from = NSMaxRange(block.range)
         }
         typed(NSRange(location: from, length: ns.length - from))

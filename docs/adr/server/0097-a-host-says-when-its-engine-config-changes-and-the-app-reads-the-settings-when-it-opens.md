@@ -14,7 +14,7 @@ The host already says when its projects and its offers change ([0081](0081-a-hos
 The host says when `engine.json` changes, as it says its projects: the topic `engineConfig`.
 `subscribe` takes `engineConfig: true`; the reply of a subscribe that names it carries `engineConfigRev`, the revision `getEngineConfig` answers now; the notice `{ "event": "changed", "topic": "engineConfig", "rev": "..." }` carries the revision and no data.
 The change hub keeps, for each connection, the revision it last told that connection and sends a notice only when it is another one, so a write that changes nothing the app reads says nothing.
-Every request that writes `engine.json` (the watched repos, Behavior, the roles, the extra reviewers, the first setup) tells the hub once the file is written.
+Every request that writes `engine.json` (the watched repos, Behavior, the roles, their skills, the extra reviewers, the first setup) tells the hub once the file is written, and so does a write of `providers.json` or `projects.json`, because what `getEngineConfig` says is checked against the accounts and the projects (a role that names an account that was not there is a problem until the account is).
 A file the engine would not load has the revision of what is wrong with it (`engineConfigRev`, which never throws), so mending it moves it.
 
 The app reads everything the Settings pages draw when it opens, and keeps it up to date, in one place: `ServerSettingsFollower`, started once the sessions service has been checked.

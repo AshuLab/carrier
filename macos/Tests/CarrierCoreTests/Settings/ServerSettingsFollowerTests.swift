@@ -98,3 +98,17 @@ private func until(_ done: @escaping @MainActor () -> Bool) async -> Bool {
     let subscribed = try JSONDecoder().decode(SubscribeReply.self, from: Data(#"{"rev":3,"cursors":{},"engineConfigRev":"9f3c1a07be42d815"}"#.utf8))
     #expect(subscribed.engineConfigRev == "9f3c1a07be42d815")
 }
+
+@MainActor @Test func aNoticeThatJoinedAReadStartedBeforeTheWriteReadsOnceMore() async {
+    let host = ServerReadsHost()
+    host.engine = .success(engineRead("{}", rev: "r1"))
+    host.delay = 40
+    let (follower, config) = follower(host)
+    // the read under way answers with the file as it was; the notice is about a newer one, which is what the host holds when it is read again
+    async let first = config.refresh(host: hostID, client: host)
+    try? await Task.sleep(for: .milliseconds(10))
+    host.engine = .success(engineRead(#"{"logLevel": "debug"}"#, rev: "r2"))
+    async let noticed: Void = follower.read(rev: "r2")
+    _ = await (first, noticed)
+    #expect(config.rev(host: hostID) == "r2" && config.file(host: hostID)?.logLevel == "debug")
+}

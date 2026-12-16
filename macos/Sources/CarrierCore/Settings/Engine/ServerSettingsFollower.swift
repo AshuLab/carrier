@@ -28,10 +28,13 @@ import Foundation
 
     /// Reads `engine.json`, the accounts and the registry of Agent Forge, together: when the app opens, when it comes forward and on the safety read.
     public func readAll() async {
-        async let file = config.refresh(host: hostID, client: host)
-        async let bots = forge.refresh(host: hostID, client: host)
-        async let accounts: Void = providers.load()
-        _ = await (file, bots, accounts)
+        // unstructured: a follower cut short (its stream ended, or it was stopped) must not have the cancellation of a request stored in a store as the host's failure
+        await Task { @MainActor [self] in
+            async let file = config.refresh(host: hostID, client: host)
+            async let bots = forge.refresh(host: hostID, client: host)
+            async let accounts: Void = providers.load()
+            _ = await (file, bots, accounts)
+        }.value
     }
 
     /// Whether `start` was called and `stop` was not: before it the host may not be up yet, so a page or the app coming forward does not read for it.
@@ -87,9 +90,11 @@ import Foundation
         }
     }
 
-    /// The host said the file has the revision `rev`: it is read when the store does not hold that one.
+    /// The host said the file has the revision `rev`: it is read when the store does not hold that one. A read that was already under way (the store shares it) may have started before the write the notice is about,
+    /// so when the answer is not that revision it is read once more.
     func read(rev: String) async {
         guard config.rev(host: hostID) != rev else { return }
         await config.refresh(host: hostID, client: host)
+        if config.rev(host: hostID) != rev { await config.refresh(host: hostID, client: host) }
     }
 }

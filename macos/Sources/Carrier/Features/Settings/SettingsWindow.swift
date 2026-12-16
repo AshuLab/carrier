@@ -206,6 +206,8 @@ struct SettingsRoot: View {
         .scaledFont(13)
         // the search finds the providers and accounts of this Mac, which only the host knows
         .task { await ThisMacStores.providers.load() }
+        // the pages draw from what the follower keeps: it is started when the app opens, and here too (it does nothing the second time) so no page waits for a start that did not come
+        .onAppear { ThisMacStores.follower.start() }
         // a problem appears while the person looks elsewhere: say it to VoiceOver too
         .onChange(of: headerNote) { _, note in
             if let note, note.tone == .problem, note.announces { AccessibilityNotification.Announcement(note.text).post() }

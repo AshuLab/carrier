@@ -90,7 +90,7 @@ struct BehaviorTabView: View {
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.willTerminateNotification)) { _ in
             if let waiting { sender.sendBeforeQuit(.behavior(waiting)) }
         }
-        // what the server says now, when the person has not changed anything here (so no edit is lost)
+        // what the server says now, when the person has not changed anything here (so no edit is lost; a save the engine refused leaves the draft apart from the file until the page is opened again)
         .onChange(of: read) { if draft == saved { load() } }
         .onChange(of: draft) {
             failure = nil  // it spoke of an earlier edit

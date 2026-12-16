@@ -86,16 +86,22 @@ extension ForgeBots {
     public func rev(host: String) -> String? { read(host: host).value?.rev }
 
     /// Asks the host and keeps its answer, which stands in place of the last one even when it is a failure. Asks while one is under way share it.
+    /// The answer is kept, and the ask forgotten, by the task itself before anyone that waits for it goes on, so a caller that asks again once it has its answer starts a new read and never joins the one that ended.
     @discardableResult public func refresh(host: String, client: SessionsHost) async -> ServerRead<EngineConfigRead> {
         if let running = asking[host] { return await running.value }
         let task = Task { () -> ServerRead<EngineConfigRead> in
-            do { return .value(try await client.engineConfig()) } catch {
-                if case ControlError.remote(let refusal) = error, refusal.has("config.problem") { return .failed(refusal) }
-                return ServerRead.failure(error)
+            let answer: ServerRead<EngineConfigRead>
+            do { answer = .value(try await client.engineConfig()) } catch {
+                if case ControlError.remote(let refusal) = error, refusal.has("config.problem") { answer = .failed(refusal) } else { answer = ServerRead.failure(error) }
             }
+            keep(answer, host: host)
+            return answer
         }
         asking[host] = task
-        let answer = await task.value
+        return await task.value
+    }
+
+    private func keep(_ answer: ServerRead<EngineConfigRead>, host: String) {
         asking[host] = nil
         if byHost[host] != answer { byHost[host] = answer }
         switch answer {
@@ -103,7 +109,6 @@ extension ForgeBots {
         case .failed(let refusal): if refusal.has("config.problem") { existed[host] = true }
         case .unasked: break
         }
-        return answer
     }
 }
 

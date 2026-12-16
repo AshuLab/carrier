@@ -121,6 +121,8 @@ export async function startSessionsHost(overrides: Partial<SessionsHostDeps> = {
   // the last value read, not the file: a conversation names its session several times a second (`list` and the clock pass read the file)
   const idleCloseMs = () => (ages.idleCloseMinutes === undefined ? IDLE_CLOSE_MS : ages.idleCloseMinutes * 60_000);
   const sessions = createSessions({ db, agents: () => chatAgentsOf(settings.agents), idleCloseMs, clock: deps.clock, runners: deps.runners, env: deps.env, git: deps.git, shell: deps.shell, projects, binaryFound: deps.binaryFound, machine: deps.machine, ages: currentAges, pulls: deps.pulls, textGenerator: deps.textGenerator, onLiveChange: () => idle?.recheck(), mcp: { registry: mcpRegistry, url: () => mcpServer?.url, tools: mcpTools.map((tool) => tool.name) } });
+  // What `engine.json` says depends on `providers.json` and `projects.json` too (the accounts and the projects the engine checks it against), so a write of any of the three tells the connections that subscribed to the engine config (ADR 0097); the hub tells each one only when the revision moved.
+  const engineConfigWritten = () => sessions.changes.engineConfigChanged();
   // Each change of `projects.json` made through the host says so to the connections that subscribed to the projects once it is written (ADR 0081); a refused one wrote nothing, and one that changes nothing the app reads says nothing.
   const notifyingEdits = Object.fromEntries(
     Object.entries(projectEdits).map(([name, edit]) => [
@@ -128,6 +130,7 @@ export async function startSessionsHost(overrides: Partial<SessionsHostDeps> = {
       (request: never) => {
         const done = (edit as (request: never) => unknown)(request);
         sessions.changes.projectsChanged();
+        sessions.changes.engineConfigChanged();
         return done;
       },
     ]),
@@ -188,7 +191,10 @@ export async function startSessionsHost(overrides: Partial<SessionsHostDeps> = {
       joined: () => void idle?.joined(),
       left: () => void idle?.left(),
     };
-    closeServer = (await startSessionsServer({ stateDir, startedAt: deps.clock.now(), changes: sessions.changes, uploads: createAttachmentUploads(), controls: { ...sessions, ...usage, listProjectDisk: disk.listProjectDisk, hostInfo, listProjects: () => listProjects(deps.git), listDirectory, getProjectIconImage, cloneProject: projects.cloneProject, listProjectClones: projects.listProjectClones, dismissClone: projects.dismissClone, newProject: projects.newProject, githubRepos: projects.githubRepos, repoBranches: projects.repoBranches, getSessionsSettings: () => getSessionsSettings(), editSessionsSettings: ({ changes }) => editSessionsSettings(changes), ...providersRequests(carrierHome(), () => sessions.changes.offersChanged()), ...engineRequests(carrierHome(), undefined, () => sessions.changes.engineConfigChanged()), ...skillRequests(), ...notifyingEdits }, stop, clients })).close;
+    closeServer = (await startSessionsServer({ stateDir, startedAt: deps.clock.now(), changes: sessions.changes, uploads: createAttachmentUploads(), controls: { ...sessions, ...usage, listProjectDisk: disk.listProjectDisk, hostInfo, listProjects: () => listProjects(deps.git), listDirectory, getProjectIconImage, cloneProject: projects.cloneProject, listProjectClones: projects.listProjectClones, dismissClone: projects.dismissClone, newProject: projects.newProject, githubRepos: projects.githubRepos, repoBranches: projects.repoBranches, getSessionsSettings: () => getSessionsSettings(), editSessionsSettings: ({ changes }) => editSessionsSettings(changes), ...providersRequests(carrierHome(), () => {
+        sessions.changes.offersChanged();
+        engineConfigWritten();
+      }), ...engineRequests(carrierHome(), undefined, engineConfigWritten), ...skillRequests(carrierHome(), undefined, undefined, engineConfigWritten), ...notifyingEdits }, stop, clients })).close;
   } catch (error) {
     close();
     throw error;

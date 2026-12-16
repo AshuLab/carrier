@@ -242,7 +242,7 @@ The host says when `engine.json` changes, as it says its projects ([ADR 0097](..
 ```
 
 `rev` is a digest of what `getEngineConfig` says (`src/sessions/engine-config-rev.ts`); when the engine would not load the file, of what is wrong with it.
-Every request that writes `engine.json` tells the hub after the write; a hand edit says nothing and is found by the client's safety read.
+Every request that writes `engine.json` tells the hub after the write, and so does a write of `providers.json` or `projects.json` (the config is checked against them); a hand edit says nothing and is found by the client's safety read.
 The hub keeps, for each connection, the revision it last told it and sends a notice only when the revision is another one; notices coalesce like the others.
 
 ### The client and the config

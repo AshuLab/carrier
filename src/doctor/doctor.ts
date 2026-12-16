@@ -75,8 +75,10 @@ const AGY_LOGGED_OUT = 'Authentication required';
 // Antigravity has no status command, so ask for /usage: it costs nothing. The stderr is never kept past the first line (it holds the login URL).
 export function startAgy(command: string = 'agy'): AgyProcess {
   const cwd = mkdtempSync(join(tmpdir(), 'carrier-agy-'));
+  const cleanup = () => rmSync(cwd, { recursive: true, force: true });
   const child = spawn(command, ['-p', '/usage', '--output-format', 'json'], { cwd, env: { ...process.env, BROWSER: 'true' }, stdio: ['ignore', 'pipe', 'pipe'] });
-  child.once('close', () => rmSync(cwd, { recursive: true, force: true }));
+  child.once('close', cleanup);
+  child.once('error', cleanup);
   return child;
 }
 

@@ -2,9 +2,14 @@ import Foundation
 import Testing
 @testable import CarrierCore
 
+@Suite final class ServerRegistryTests {
+private let scratchRoot = URL(fileURLWithPath: NSTemporaryDirectory() + "carrier-servers-\(UUID().uuidString)")
+
+deinit { try? FileManager.default.removeItem(at: scratchRoot) }
+
 private func scratchFile() -> StateFile<ServersState> {
-    let folder = NSTemporaryDirectory() + "carrier-servers-\(UUID().uuidString)"
-    return StateFile(fileURL: URL(fileURLWithPath: folder + "/servers.json"), label: "servers")
+    let folder = scratchRoot.appendingPathComponent(UUID().uuidString)
+    return StateFile(fileURL: folder.appendingPathComponent("servers.json"), label: "servers")
 }
 
 private func registry(file: StateFile<ServersState>? = nil, tokens: MemoryTokenStore = MemoryTokenStore()) -> ServerRegistry {
@@ -130,4 +135,5 @@ func anAddressTheNetworkEncryptsOrWssIsAccepted(typed: String, expected: String)
     #expect(record.icon == .carrier && record.name == "Casa")
     let known = try JSONDecoder().decode(ServerRecord.self, from: Data(json.replacingOccurrences(of: "rocketship", with: "robot").utf8))
     #expect(known.icon == .robot)
+}
 }

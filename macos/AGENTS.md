@@ -33,6 +33,7 @@ The gated recognizer tests (`{Apple,FluidAudio,WhisperKit}RecognizerTests`) run 
 The live shell test (`CarrierTerminalStoreTests`) spawns a real shell in a `CarrierTerminal` session offscreen, only with `CARRIER_IT_TERMINAL=1`.
 A test finds `Tests/Fixtures`, `Sources` and the repository root with `testPaths()` (`TestPaths.swift` of each test target), never by climbing from `#filePath`, so a file can move to any depth.
 A test that scans the sources reads every subfolder and fails when it scans fewer files than a minimum (`swiftFiles(under:minimum:)`), and finds a source file by its name, not its path.
+Every test deletes its temporary files, even on failure; once a task is committed and pushed, delete your own worktree's `.build`.
 
 ## Dev build and release build
 

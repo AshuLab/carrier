@@ -59,6 +59,7 @@ import Testing
 @MainActor @Test func aHostThatCannotBeAskedIsReadAtAPaceUntilItCanAndThenOnItsNotices() async throws {
     // the first ask finds nobody: the model reads at its pace and asks again for the notices
     let path = NSTemporaryDirectory() + "pj-\(UUID().uuidString.prefix(6)).sock"
+    defer { try? FileManager.default.removeItem(atPath: path) }
     let link = SessionsLink(address: .unix(path: path), pace: { 0.02 }, looking: { true }, safety: { _ in 60 }, log: { _ in })
     let client = SessionsClient(address: { .unix(path: path) }, links: { _ in link })
     let model = ProjectsModel(host: client, bundle: english.bundle, locale: english.locale, isLocal: { true }, name: { "Host" })

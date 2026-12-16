@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll, beforeAll, describe, expect, test } from 'vitest';
+import { afterAll, beforeAll, describe, expect, onTestFinished, test } from 'vitest';
 import { claudeChatRunner, realClaudeDeps } from './claude.ts';
 import { buildHandoff } from './handoff.ts';
 import { realClock } from '../orchestration/clock.ts';
@@ -96,6 +96,7 @@ describe.skipIf(!enabled)('the Claude chat adapter against the real Claude', () 
     { choice: 'allow', created: true },
   ])('asked to create a file, the agent waits for the person: $choice leaves the file created: $created', { timeout: 180_000 }, async ({ choice, created }) => {
     const work = realpathSync(mkdtempSync(join(tmpdir(), 'carrier-claude-approval-')));
+    onTestFinished(() => rmSync(work, { recursive: true, force: true }));
     const own = await claudeChatRunner().open({ folder: work, command: process.env.CARRIER_IT_CLAUDE_COMMAND, options: { model: 'haiku', permissionMode: 'default' }, env: process.env });
     const events: ChatEvent[] = [];
     own.onEvent((event) => {
@@ -182,6 +183,7 @@ describe.skipIf(!enabled)('the Claude chat adapter against the real Claude', () 
 
   test('a handoff in the instructions is known to the agent and does not stop the first message from running as a command', { timeout: 180_000 }, async () => {
     const work = realpathSync(mkdtempSync(join(tmpdir(), 'carrier-claude-handoff-')));
+    onTestFinished(() => rmSync(work, { recursive: true, force: true }));
     mkdirSync(join(work, '.claude', 'skills', 'pong'), { recursive: true });
     writeFileSync(join(work, '.claude', 'skills', 'pong', 'SKILL.md'), '---\nname: pong\ndescription: Answers PONG with the argument. Use only when the user types /pong.\nargument-hint: <word>\n---\nReply with exactly PONG:$ARGUMENTS and nothing else.\n');
     const handoff = buildHandoff([
@@ -214,6 +216,7 @@ describe.skipIf(!enabled)('the Claude chat adapter against the real Claude', () 
 
   test('a fork at the first of two turns, opened in another folder, knows what that turn said and not the next', { timeout: 240_000 }, async () => {
     const other = realpathSync(mkdtempSync(join(tmpdir(), 'carrier-claude-fork-')));
+    onTestFinished(() => rmSync(other, { recursive: true, force: true }));
     const open = (where: string, fork?: { nativeId: string; turnId: string }) => claudeChatRunner().open({ folder: where, command: process.env.CARRIER_IT_CLAUDE_COMMAND, options: { model: 'haiku' }, env: process.env, fork });
     const turnOf = async (conversation: ChatConversation, events: ChatEvent[], text: string) => {
       const from = events.length;

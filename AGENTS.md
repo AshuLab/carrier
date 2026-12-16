@@ -25,6 +25,7 @@ A Carrier is usually working on this machine while you change this one: the inst
 - `chat` and `usage` leave a sessions service running in the background when the command ends, and `start` leaves an engine.
   Stop what you started, by its PID, before you finish.
 - Never run against `~/.carrier`: set `CARRIER_HOME` to a scratch folder first (the `dev-sandbox` skill, or [CONTRIBUTING.md](CONTRIBUTING.md#developing-against-a-throwaway-folder)).
+- Once your task is committed and pushed, delete your own worktree's `macos/.build` (and `macos/terminal/.build`), never another session's.
 
 ## Layout
 
@@ -48,11 +49,12 @@ Each folder has one job (the folder tree is in [CONTRIBUTING.md](CONTRIBUTING.md
 
 ## Conventions
 
-- The engine depends on ports (`GitHub`, `AgentRunner`, `Workspaces`) and an injected clock; tests use fakes of those, never the real thing. Real tools only in the gated integration tests.
+- The engine depends on ports (`GitHub`, `AgentRunner`, `Workspaces`) and a clock; tests use fakes, never real tools outside gated integration tests.
 - Node strips types, it does not compile them: no `enum`, no parameter properties, relative imports end in `.ts`.
 - SQLite is the authority and labels are its mirror ([ADR 0002](docs/adr/orchestration/0002-sqlite-authority-labels-mirror.md)). Importing a result and its transition is one idempotent transaction.
 - No secrets in config, state or logs. Never echo a child's output that could hold a token.
-- All repo content (code, docs, tests, strings) is in English, except the Spanish translations in `design/copy/es.json`, the one exception ([ui](docs/ui.md) has the look, the words and the preferences every front-end shares).
+- All repo content is in English except `design/copy/es.json` ([ui](docs/ui.md) has the shared look, copy and preferences).
+- Every test and script deletes the temporary files it creates, even when it fails.
 - Config schema lives in `src/config/schema.ts` (the engine's), `src/config/providers.ts` (the accounts' `providers.json`) and `src/sessions/config.ts` (the sessions service's `sessions.json`); changing any of them means updating `docs/configuration.md`.
 - A new table file under `src/storage` goes into the list in `drizzle.config.ts`, or drizzle-kit misses it (the sessions service's tables all live in `src/sessions/schema.ts`).
 - A prompt change updates the inline snapshots with `pnpm test -u`, and `src/prompts/result.ts` stays in step with `src/execution/caller-result.ts`.

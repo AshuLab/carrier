@@ -46,6 +46,7 @@ import SwiftUI
     @ObservationIgnored private let sleep: (Duration) async throws -> Void
     @ObservationIgnored private let now: () -> Date
     @ObservationIgnored private let launch: LaunchPhases
+    @ObservationIgnored private let ephemeralFolders: [URL]
     /// Whether a speech model may be in memory (asked to load, or used by a dictation), since when nobody has dictated, the timer that releases it and
     /// the loads and releases in the order they were asked.
     @ObservationIgnored private var loaded = false
@@ -58,12 +59,28 @@ import SwiftUI
         registry: RecognizerRegistry, capture: AudioCapture = ScriptedCapture(), microphone access: MicrophoneAccess = .allowed,
         log: DictationLog? = nil, preferences: AppPreferences = AppPreferences(),
         // a fixture build keeps its pretend downloads in a temporary folder, away from the person's own
-        modelsRoot: URL = FileManager.default.temporaryDirectory.appending(path: "carrier-fixture-models"),
+        modelsRoot: URL? = nil,
         downloader: any ModelDownloader = FixtureModelDownloader(), cleanupClient: any TextModelClient = LocalModelClient(),
         // a fixture build, like a test, keeps its history in a temporary folder, never in the person's Carrier folder
-        recordsFolder: String = NSTemporaryDirectory() + "carrier-fixture-dictations-\(UUID().uuidString)",
+        recordsFolder: String? = nil,
         sleep: ((Duration) async throws -> Void)? = nil, now: @escaping () -> Date = Date.init, launch: LaunchPhases? = nil
     ) {
+        var ephemeral: [URL] = []
+        let resolvedModelsRoot: URL
+        if let modelsRoot {
+            resolvedModelsRoot = modelsRoot
+        } else {
+            resolvedModelsRoot = FileManager.default.temporaryDirectory.appending(path: "carrier-fixture-models-\(UUID().uuidString)")
+            ephemeral.append(resolvedModelsRoot)
+        }
+        let resolvedRecordsFolder: String
+        if let recordsFolder {
+            resolvedRecordsFolder = recordsFolder
+        } else {
+            resolvedRecordsFolder = NSTemporaryDirectory() + "carrier-fixture-dictations-\(UUID().uuidString)"
+            ephemeral.append(URL(fileURLWithPath: resolvedRecordsFolder))
+        }
+        self.ephemeralFolders = ephemeral
         // chosen here and not as the default of the argument, as `DictationSession` does: see the note there
         let sleep = sleep ?? { try await Task.sleep(for: $0) }
         self.log = log
@@ -79,14 +96,14 @@ import SwiftUI
         // macOS is asked once the window is drawn (`refreshMicrophone`): the question took 11 to 21 ms cold, in the first frame's way
         microphone = .notAsked
         store = ModelStore(
-            root: modelsRoot, models: { registry.recognizers.flatMap(\.models) },
+            root: resolvedModelsRoot, models: { registry.recognizers.flatMap(\.models) },
             downloader: downloader, inUse: { preferences.dictationModel(among: registry.recognizers.flatMap(\.models))?.id },
             log: { log?.append($0) }, announce: { AccessibilityNotification.Announcement($0).post() }
         )
         session = DictationSession(capture: capture, sleep: sleep, announce: { AccessibilityNotification.Announcement($0).post() }, log: { log?.append($0) },
             timed: { log?.append($0) }, now: now, keepAudio: { preferences.dictationKeepAudio })
         records = DictationRecords(
-            carrierFolder: recordsFolder, keep: { preferences.dictationKeepText }, keepAudio: { preferences.dictationKeepAudio },
+            carrierFolder: resolvedRecordsFolder, keep: { preferences.dictationKeepText }, keepAudio: { preferences.dictationKeepAudio },
             audioDays: { preferences.dictationDeleteAudioAfter })
         // the widget writes its own entries, which know where the text went; a message box's went into the box
         session.onTake = { [records, weak self] take in
@@ -109,6 +126,12 @@ import SwiftUI
                 guard let self else { return }
                 self.launch.afterFirstFrame { self.microphone = self.access.status() }
             }
+        }
+    }
+
+    deinit {
+        for folder in ephemeralFolders {
+            try? FileManager.default.removeItem(at: folder)
         }
     }
 

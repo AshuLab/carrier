@@ -3,7 +3,7 @@ import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSy
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { eq } from 'drizzle-orm';
-import { afterEach, beforeEach, expect, test } from 'vitest';
+import { afterEach, beforeEach, expect, onTestFinished, test } from 'vitest';
 import { callerResults } from '../storage/caller-results.ts';
 import { openDatabase, type Db } from '../storage/db.ts';
 import { executions } from '../storage/executions.ts';
@@ -187,6 +187,7 @@ test('an unknown epic is null; a missing, unset or unlisted worktree gives no se
 
 test('a worktree git lists outside the engine folder is read, with its lanes and merged slices; a link is compared by its real path', async () => {
   const outside = realpathSync(mkdtempSync(join(tmpdir(), 'carrier-outside-')));
+  onTestFinished(() => rmSync(outside, { recursive: true, force: true }));
   const listed = join(outside, 'x');
   git(clone, 'worktree', 'add', '-q', '-b', 'feat/y/epic', listed, 'main');
   const id = epicRow(listed);

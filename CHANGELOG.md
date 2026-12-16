@@ -22,6 +22,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- Temporary folders created by tests, scripts, ephemeral terminal stores, and fixture dictation are cleaned up instead of accumulating in the system temporary folder.
 - Roles, Behavior, Watching and Identities open with their values at once instead of blank until the server answers; a server that stops answering is said at once, and found again when it is back.
 - A worktree on a branch other than its session's could not be removed.
 

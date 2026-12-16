@@ -56,11 +56,12 @@ export const markerFor = (executionId: string) => `carrier-exec-${executionId}`;
 // than 10 seconds (a watchdog kills it; `timeout` is not on a stock macOS, and CARRIER_FORGE_TIMEOUT is only for the tests), the starting token.
 // Only `get` answers: git's `store` and `erase` must not mint tokens for nothing.
 const gitUsesToken =
-  '!f() { [ "$1" = get ] || return 0; echo username=x-access-token; t=; ' +
+  '!f() { [ "$1" = get ] || return 0; echo username=x-access-token; t=; o=; ' +
+  'trap \'[ -n "$o" ] && rm -f -- "$o"\' EXIT; ' +
   'if [ -n "$CARRIER_FORGE_AGENT" ] && o=$(mktemp); then ' +
   'agent-forge token --agent "$CARRIER_FORGE_AGENT" >"$o" 2>/dev/null & p=$!; ' +
   '(sleep "${CARRIER_FORGE_TIMEOUT:-10}"; kill $p) >/dev/null 2>&1 & w=$!; ' +
-  '{ wait $p; kill $w; wait $w; } 2>/dev/null; t=$(cat "$o"); rm -f "$o"; fi; ' +
+  '{ wait $p; kill $w; wait $w; } 2>/dev/null; t=$(cat "$o"); rm -f -- "$o"; o=; fi; ' +
   'echo "password=${t:-$GH_TOKEN}"; }; f';
 
 export function childEnv({ githubToken, gitIdentity, forgeAgent, baseEnv }: CommandContext): Record<string, string> {

@@ -9,8 +9,13 @@ private func quota(_ account: String, five: Int) -> String {
     #"{"account":"\#(account)","provider":"claude","status":"ok","windows":[{"id":"five_hour","label":"5h","usedPercent":\#(five)}]}"#
 }
 
+@MainActor @Suite final class HostUsageTests {
+private let scratchRoot = NSTemporaryDirectory() + "carrier-usage-hosts-\(UUID().uuidString)"
+
+nonisolated deinit { try? FileManager.default.removeItem(atPath: scratchRoot) }
+
 private func registry() -> ServerRegistry {
-    let scratch = NSTemporaryDirectory() + "carrier-usage-hosts-\(UUID().uuidString)"
+    let scratch = scratchRoot + "/\(UUID().uuidString)"
     return ServerRegistry(
         file: StateFile(fileURL: URL(fileURLWithPath: scratch + "/servers.json"), label: "servers"), tokens: MemoryTokenStore(), places: { CarrierPlaces(folder: "/tmp/cc-host-usage") })
 }
@@ -81,4 +86,5 @@ private func registry() -> ServerRegistry {
     #expect(ring(host.usage, account: "claude", host: "Casa").five == 0.2)
     _ = try registry.update(record, name: "Casa", address: new.url, token: "t0ken", icon: .cloud)
     #expect(host.usage.snapshot == nil && host.usage.quotas.isEmpty && host.usage.loadedAt == nil)
+}
 }

@@ -11,6 +11,8 @@
 # The rule "a piece names no type of an area" is not here: CarrierUI is a target, and the compiler refuses it.
 set -uo pipefail
 cd "$(dirname "$0")/.."
+TMP="$(mktemp -d)"
+trap 'rm -rf "$TMP"' EXIT
 FAILED=0
 
 # Sanity: a rule that scans nothing passes for the wrong reason, so the script fails when its inputs are not there.
@@ -52,12 +54,11 @@ find "${LENGTH_TARGETS[@]}" -name '*.swift' "${find_args[@]}" | sort |
   while IFS= read -r file; do
     lines=$(wc -l < "$file" | tr -d " ")
     [ "$lines" -gt "$LENGTH_LIMIT" ] && echo "$file:$((LENGTH_LIMIT + 1)): file has $lines lines, the limit is $LENGTH_LIMIT: split it by what it holds"
-  done > /tmp/check-structure-length.$$
-if [ -s /tmp/check-structure-length.$$ ]; then
-  cat /tmp/check-structure-length.$$
+  done > "$TMP/length"
+if [ -s "$TMP/length" ]; then
+  cat "$TMP/length"
   FAILED=1
 fi
-rm -f /tmp/check-structure-length.$$
 
 # Rule: no two Swift files of one target share a name.
 # A target is a folder of Sources/; the same name in two targets is allowed.
@@ -66,12 +67,11 @@ for target in Sources/*/; do
   find "$target" -name '*.swift' | sort | awk -F/ '
     { name = $NF; files[name] = files[name] " " $0; count[name]++ }
     END { for (n in count) if (count[n] > 1) { split(files[n], list, " "); for (i in list) print list[i] ":1: file name " n " is shared by " count[n] " files of one target" } }' | sort
-done > /tmp/check-structure.$$
-if [ -s /tmp/check-structure.$$ ]; then
-  cat /tmp/check-structure.$$
+done > "$TMP/structure"
+if [ -s "$TMP/structure" ]; then
+  cat "$TMP/structure"
   FAILED=1
 fi
-rm -f /tmp/check-structure.$$
 
 # Rule: user defaults are read and written only under CarrierCore/Settings/.
 # Flags `UserDefaults.standard`, and a call of the defaults' own accessors (set, object, string, bool, integer, double, float, data, array,
@@ -83,12 +83,11 @@ rm -f /tmp/check-structure.$$
 grep -rnE 'UserDefaults\.standard|\b(set|object|string|bool|integer|double|float|data|array|dictionary|stringArray|url|removeObject)\(.*forKey: "' Sources --include='*.swift' |
   grep -v '^Sources/CarrierCore/Settings/' |
   grep -vE '^[^:]+:[0-9]+:\s*//' |
-  sed -E 's/^([^:]+:[0-9]+):.*/\1: user defaults are touched outside CarrierCore\/Settings\/: use Preference and AppPreferences/' > /tmp/check-structure-defaults.$$
-if [ -s /tmp/check-structure-defaults.$$ ]; then
-  cat /tmp/check-structure-defaults.$$
+  sed -E 's/^([^:]+:[0-9]+):.*/\1: user defaults are touched outside CarrierCore\/Settings\/: use Preference and AppPreferences/' > "$TMP/defaults"
+if [ -s "$TMP/defaults" ]; then
+  cat "$TMP/defaults"
   FAILED=1
 fi
-rm -f /tmp/check-structure-defaults.$$
 
 # Rule: no literal size or colour outside CarrierUI/Tokens/.
 # A literal number anywhere in the value of `cornerRadius:` or `spacing:` (the value may start on the next line), in the arguments of `.padding(` (with or without an edge)
@@ -118,12 +117,11 @@ find Sources -name '*.swift' -not -path 'Sources/CarrierUI/Tokens/*' | sort |
 ' "$file" | sed "s|^-:|$file:|"
     rc=${PIPESTATUS[0]}
     [ "$rc" -eq 0 ] || echo "$file:1: perl exited $rc: the file could not be checked for literal sizes or colours"
-  done > /tmp/check-structure-look.$$
-if [ -s /tmp/check-structure-look.$$ ]; then
-  cat /tmp/check-structure-look.$$
+  done > "$TMP/look"
+if [ -s "$TMP/look" ]; then
+  cat "$TMP/look"
   FAILED=1
 fi
-rm -f /tmp/check-structure-look.$$
 
 # Rule: a framework of the platform is touched only under Carrier/Platform/.
 # Flags an import of CarrierTerminal (the terminal package), MermaidRender, FluidAudio, WhisperKit, Speech, AVFoundation, IOKit, Carbon, ApplicationServices, UserNotifications,
@@ -138,12 +136,11 @@ find Sources -name '*.swift' -not -path 'Sources/Carrier/Platform/*' | sort |
     sed -E 's/"([^"\\]|\\.)*"//g; s|//.*$||' "$file" |
       grep -nE "^[[:space:]]*(@[A-Za-z_]+[[:space:]]+)*import[[:space:]]+($FRAMEWORKS)([^A-Za-z0-9_]|$)|(^|[^A-Za-z0-9_])($SYMBOLS)" |
       sed -E "s|^([0-9]+):.*|$file:\\1: a framework of the platform is used outside Carrier/Platform/: put it behind a protocol of CarrierCore/Platform/|"
-  done > /tmp/check-structure-frameworks.$$
-if [ -s /tmp/check-structure-frameworks.$$ ]; then
-  cat /tmp/check-structure-frameworks.$$
+  done > "$TMP/frameworks"
+if [ -s "$TMP/frameworks" ]; then
+  cat "$TMP/frameworks"
   FAILED=1
 fi
-rm -f /tmp/check-structure-frameworks.$$
 
 # Rule: no user-facing string literal in the areas whose texts are copy keys.
 # A literal passed to `Text`, `Label`, `Button`, `Toggle`, `TextField` or `SecureField`, to `.help`, `.accessibilityLabel`, `.accessibilityValue`, `.accessibilityHint`,
@@ -172,12 +169,11 @@ find "${COPY_AREAS[@]}" -name '*.swift' | sort |
 ' "$file" | sed "s|^-:|$file:|"
     rc=${PIPESTATUS[0]}
     [ "$rc" -eq 0 ] || echo "$file:1: perl exited $rc: the file could not be checked for literal texts"
-  done > /tmp/check-structure-copy.$$
-if [ -s /tmp/check-structure-copy.$$ ]; then
-  cat /tmp/check-structure-copy.$$
+  done > "$TMP/copy"
+if [ -s "$TMP/copy" ]; then
+  cat "$TMP/copy"
   FAILED=1
 fi
-rm -f /tmp/check-structure-copy.$$
 
 # Rule: no `.scaledFont` on a Text interpolated into another Text.
 # `scaledFont` returns a View, not a Text, so the interpolation prints its description ("ModifiedContent<Text, ScaledFont>") instead of the words.
@@ -210,11 +206,10 @@ for entry in "${GLASS_EXCEPTIONS[@]}"; do
 done
 grep -rnE 'glassEffect\(|\.buttonStyle\(\.glass|\.(ultraThin|thin|regular|thick|ultraThick)Material\b' Sources/Carrier Sources/CarrierUI --include='*.swift' "${glass_grep_args[@]}" |
   grep -vE '^[^:]+:[0-9]+:\s*//|glassSurface\(material:' |
-  sed -E 's/^([^:]+:[0-9]+):.*/\1: glass or a material is drawn outside GlassSurface.swift: wear .glassSurface so Settings > Appearance > Glass applies/' > /tmp/check-structure-glass.$$
-if [ -s /tmp/check-structure-glass.$$ ]; then
-  cat /tmp/check-structure-glass.$$
+  sed -E 's/^([^:]+:[0-9]+):.*/\1: glass or a material is drawn outside GlassSurface.swift: wear .glassSurface so Settings > Appearance > Glass applies/' > "$TMP/glass"
+if [ -s "$TMP/glass" ]; then
+  cat "$TMP/glass"
   FAILED=1
 fi
-rm -f /tmp/check-structure-glass.$$
 
 exit $FAILED

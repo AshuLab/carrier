@@ -795,8 +795,6 @@ private func offer(_ model: String) -> AgentOffer {
     AgentOffer(options: [ChatOption(id: "model", label: "Model", values: [.init(id: model, label: model)], current: model)], commands: [])
 }
 
-private func tempFile() -> URL { FileManager.default.temporaryDirectory.appendingPathComponent("offers-\(UUID().uuidString)/agent-offers.json") }
-
 // MARK: what Settings > Sessions says a new session opens with
 
 @MainActor private func draft(_ host: FakeChat, starting start: NewSessionStart) async -> NewSessionModel {
@@ -1021,6 +1019,7 @@ private let freshInfo = WorkspaceInfo(
     let host = given ?? FakeChat()
     let carrier = NSTemporaryDirectory() + "carrier-" + UUID().uuidString
     try FileManager.default.createDirectory(atPath: carrier, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(atPath: carrier) }
     let extra = defaults.map { #","defaults":\#($0)"# } ?? ""
     try Data(#"{"projects":[{"path":"/work/web","origin":"added"\#(extra)}]}"#.utf8).write(to: URL(fileURLWithPath: carrier + "/projects.json"))
     host.agents = [ChatAgent(name: "codex", harness: "codex", found: found), ChatAgent(name: "claude", harness: "claude", found: found)]

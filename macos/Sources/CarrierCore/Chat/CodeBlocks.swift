@@ -35,7 +35,7 @@ public func codeBlocks(in text: String) -> [CodeBlock] {
     while index < lines.count {
         let line = lines[index]
         guard inPasted(index) == false, line.hasPrefix("```"), let fence = MarkdownFence(line), fence.mark == "`", fence.indent == 0,
-              let close = lines[(index + 1)...].indices.first(where: { fence.isClosed(by: lines[$0]) && lines[$0].hasPrefix("```") })
+              let close = lines[(index + 1)...].indices.first(where: { inPasted($0) == false && fence.isClosed(by: lines[$0]) && lines[$0].hasPrefix("```") })
         else {
             index += 1
             continue

@@ -5,11 +5,14 @@ import CarrierCore
 extension PillTextView {
     /// The block of code whose opening line is under `point`, where its name is drawn and where its cross is.
     func codeHeaders() -> [(block: CodeBlock, line: NSRect, name: NSRect, cross: NSRect)] {
-        guard let layout = layoutManager, let storage = textStorage else { return [] }
+        guard let layout = layoutManager, let storage = textStorage, storage.length > 0 else { return [] }
         let inset = textContainerOrigin
-        return codeBlocks(in: storage.string).map { block in
+        return codeBlocks(in: storage.string).compactMap { block in
+            guard block.opening.location < storage.length else { return nil }
             let glyph = layout.glyphIndexForCharacter(at: block.opening.location)
+            guard glyph < layout.numberOfGlyphs else { return nil }
             let line = layout.lineFragmentRect(forGlyphAt: glyph, effectiveRange: nil).offsetBy(dx: inset.x, dy: inset.y)
+            guard line.isNull == false, line.isEmpty == false else { return nil }
             return (block, line, CodeBlockHeader.nameRect(of: CodeBlockStyle.label(of: block), in: line), CodeBlockHeader.crossRect(in: line))
         }
     }
@@ -76,9 +79,11 @@ extension PillTextView {
     /// The name of a block's language and its cross are buttons: the arrow over them, not the text's beam.
     override func resetCursorRects() {
         super.resetCursorRects()
+        guard visibleRect.isNull == false, visibleRect.isEmpty == false else { return }
         for header in codeHeaders() {
-            addCursorRect(header.name.intersection(visibleRect), cursor: .arrow)
-            addCursorRect(header.cross.intersection(visibleRect), cursor: .arrow)
+            for rect in [header.name.intersection(visibleRect), header.cross.intersection(visibleRect)] where rect.isNull == false && rect.isEmpty == false {
+                addCursorRect(rect, cursor: .arrow)
+            }
         }
     }
 

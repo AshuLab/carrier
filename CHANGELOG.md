@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- Pasting multi-line or long text into an opened ` ``` ` code block in the message box no longer crashes when the block header scrolls out of view, and keeps long pastes inside the code block as plain text.
+
 ## [0.35.0] - 2026-12-16
 
 A project's page shows everything its repository holds, worktrees and branches, local and on origin, and cleans it up.

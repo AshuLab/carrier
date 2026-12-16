@@ -82,7 +82,7 @@ public func messageParts(_ text: String) -> [MessagePart] {
     }
     let found = (pastedBlocks(in: text).map { (range: $0.range, part: MessagePart.pasted($0.text)) }
         + codeBlocks(in: text).map { (range: $0.range, part: MessagePart.code(language: $0.language, $0.code)) }).sorted { $0.range.location < $1.range.location }
-    for block in found {
+    for block in found where block.range.location >= from {
         typed(NSRange(location: from, length: block.range.location - from))
         parts.append(block.part)
         from = NSMaxRange(block.range)

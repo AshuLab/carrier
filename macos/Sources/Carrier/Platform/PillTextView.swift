@@ -30,9 +30,10 @@ final class PillTextView: NSTextView {
     /// A click on a pill: true when it did something with it, so the caret stays where it was.
     var onPillClick: ((ReferencePill, NSRect) -> Bool)?
 
-    /// A paste that is long goes into the text as a card, where the caret is; any other is typed in as plain text.
+    /// A paste that is long goes into the text as a card, where the caret is (outside a block of code, where the paste stays inside the block); any other is typed in as plain text.
     override func paste(_ sender: Any?) {
-        if let pasted = NSPasteboard.general.string(forType: .string), pasted.utf16.count > pastedTextThreshold {
+        if CommandTextView.Coordinator.insideCodeBlock(self) == false,
+           let pasted = NSPasteboard.general.string(forType: .string), pasted.utf16.count > pastedTextThreshold {
             insertCard(of: pasted)
             return
         }

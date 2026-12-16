@@ -273,4 +273,59 @@ final class CommandTextViewTests: XCTestCase {
         XCTAssertEqual(keys, [.tab])
         XCTAssertEqual(view.string, "uno")
     }
+
+    private func paste(_ text: String, into view: PillTextView) {
+        let previous = NSPasteboard.general.string(forType: .string)
+        defer {
+            NSPasteboard.general.clearContents()
+            if let previous { NSPasteboard.general.setString(previous, forType: .string) }
+        }
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(text, forType: .string)
+        view.paste(nil)
+    }
+
+    /// Opening ``` and pasting enough lines to scroll the block's opening header out of view does not crash when cursor rects reset.
+    func testOpeningCodeBlockAndPastingTallContentDoesNotCrashCursorRects() throws {
+        let probe = Probe()
+        let (host, view) = host(probe)
+        let window = try XCTUnwrap(host.window)
+        window.makeFirstResponder(view)
+        for index in 0..<3 {
+            view.insertText("`", replacementRange: NSRange(location: index, length: 0))
+        }
+        host.layoutSubtreeIfNeeded()
+        XCTAssertEqual(view.string, "```\n\n```\n")
+
+        let manyLines = (1...30).map { "let line\($0) = \($0)" }.joined(separator: "\n")
+        paste(manyLines, into: view)
+        host.layoutSubtreeIfNeeded()
+        window.displayIfNeeded()
+        view.resetCursorRects()
+        XCTAssertEqual(codeBlocks(in: view.plain).count, 1)
+    }
+
+    /// Pasting more than `pastedTextThreshold` characters inside an opened code block keeps the pasted text inside the block instead of turning it into a card.
+    func testPastingLongContentInsideCodeBlockKeepsItInTheBlock() throws {
+        let probe = Probe()
+        let (host, view) = host(probe)
+        let window = try XCTUnwrap(host.window)
+        window.makeFirstResponder(view)
+        for index in 0..<3 {
+            view.insertText("`", replacementRange: NSRange(location: index, length: 0))
+        }
+        host.layoutSubtreeIfNeeded()
+        XCTAssertEqual(view.string, "```\n\n```\n")
+
+        let longCode = (1...100).map { "let item\($0) = \"value_\($0)\"" }.joined(separator: "\n")
+        XCTAssertGreaterThan(longCode.utf16.count, pastedTextThreshold)
+        paste(longCode, into: view)
+        host.layoutSubtreeIfNeeded()
+        window.displayIfNeeded()
+        view.resetCursorRects()
+        let blocks = codeBlocks(in: view.plain)
+        XCTAssertEqual(blocks.count, 1)
+        XCTAssertEqual(blocks.first?.code, longCode)
+        XCTAssertTrue(pastedBlocks(in: view.plain).isEmpty)
+    }
 }

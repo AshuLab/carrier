@@ -35,6 +35,15 @@ private func slice(_ text: String, _ range: NSRange) -> String { (text as NSStri
     #expect(messageParts(text) == [.typed("run this:"), .code(language: "bash", "ls"), .typed("then"), .pasted("log")])
 }
 
+@Test func aPastedBlockInsideACodeBlockDoesNotStealItsClosingFenceOrCrashMessageParts() {
+    let nested = "```\n" + pastedBlock("line1\nline2") + "\n```"
+    let blocks = codeBlocks(in: nested)
+    #expect(blocks.count == 1)
+    #expect(blocks[0].closing.location == (nested as NSString).length - 3)
+    let parts = messageParts("```\n" + pastedBlock("has ``` inside") + "\n```")
+    #expect(parts.count == 1)
+}
+
 @Test func eachLanguageHasAFileNameWhoseIconIsItsOwn() {
     #expect(codeLanguageFile(nil) == "x.txt" && codeLanguageFile("bash") == "x.sh" && codeLanguageFile("ts") == "x.ts" && codeLanguageFile("py src/a.py") == "x.py")
     // a word that is no known language is tried as an extension

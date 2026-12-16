@@ -182,6 +182,7 @@ public struct SessionsClient: SessionsHost {
     }
 
     public func projectNotices() async -> AsyncStream<String>? { await link.projectNotices() }
+    public func engineConfigNotices() async -> AsyncStream<String>? { await link.engineConfigNotices() }
     public func fileNotices(_ id: String) async -> AsyncStream<Void>? { await link.fileNotices(id) }
 
     public func listDirectory(_ path: String) async throws -> DirectoryListing {

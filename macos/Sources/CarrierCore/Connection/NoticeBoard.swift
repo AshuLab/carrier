@@ -15,6 +15,10 @@ final class NoticeBoard: Sendable {
         var projectWatchers: [Int: AsyncStream<String>.Continuation] = [:]
         /// How many `projects` notices came: the answer to a `subscribe` is older than any notice that came after it was sent.
         var projectNotices = 0
+        /// Who is told the revision of the host's `engine.json` each time a notice says it changed, and when a new connection is subscribed to it.
+        var engineConfigWatchers: [Int: AsyncStream<String>.Continuation] = [:]
+        /// How many `engineConfig` notices came: the answer to a `subscribe` is older than any notice that came after it was sent.
+        var engineConfigNotices = 0
         /// The sessions loop sleeps in the long wait of a host that pushes notices: only then does the end of the connection cut it short (a read that fails by itself backs off).
         var idleLive = false
     }
@@ -36,6 +40,9 @@ final class NoticeBoard: Sendable {
         case .projects(let rev):
             state.withLock { $0.projectNotices += 1 }
             deliver(projects: rev)
+        case .engineConfig(let rev):
+            state.withLock { $0.engineConfigNotices += 1 }
+            deliver(engineConfig: rev)
         case .files(let id):
             deliver(files: [id])
         }
@@ -44,6 +51,8 @@ final class NoticeBoard: Sendable {
     /// The service closed the connection: the loop that waits for notices reads at once, so a host that went away is told and backed off from now and not at the end of the safety wait.
     func connectionEnded() {
         if state.withLock({ $0.idleLive }) { nap.wake() }
+        // who follows the engine config has nothing pushed to it now: its stream ends, as the notice streams say ("ends when the host stops pushing"), and it asks again at a pace until the host is back and subscribed again (`ServerSettingsFollower`)
+        for watcher in state.withLock({ Array($0.engineConfigWatchers.values) }) { watcher.finish() }
     }
 
     func setIdleLive(_ idle: Bool) { state.withLock { $0.idleLive = idle } }
@@ -123,6 +132,28 @@ final class NoticeBoard: Sendable {
     /// The revision the host's projects have, from a notice or from the answer to the subscribe that turned them on: the watchers read when it is not the one they hold.
     func deliver(projects rev: String) {
         for watcher in state.withLock({ Array($0.projectWatchers.values) }) { watcher.yield(rev) }
+    }
+
+    /// Registers `continuation` to be told the revision of the host's `engine.json`; the token takes it off again.
+    func watchEngineConfig(_ continuation: AsyncStream<String>.Continuation) -> Int {
+        state.withLock { state in
+            state.tokens += 1
+            state.engineConfigWatchers[state.tokens] = continuation
+            return state.tokens
+        }
+    }
+
+    func unwatchEngineConfig(_ token: Int) { state.withLock { $0.engineConfigWatchers[token] = nil } }
+
+    /// How many `engineConfig` notices this board was told.
+    var engineConfigNotices: Int { state.withLock { $0.engineConfigNotices } }
+
+    /// Whether anyone wants the host's engine config pushed.
+    var watchesEngineConfig: Bool { state.withLock { $0.engineConfigWatchers.isEmpty == false } }
+
+    /// The revision the host's engine config has, from a notice or from the answer to the subscribe that turned it on: the watchers read when it is not the one they hold.
+    func deliver(engineConfig rev: String) {
+        for watcher in state.withLock({ Array($0.engineConfigWatchers.values) }) { watcher.yield(rev) }
     }
 
     /// Whether anyone wants the host's offers pushed.

@@ -178,6 +178,9 @@ public protocol SessionsHost {
     /// One element (the revision the host's projects now have) each time the host says its projects changed, and when the connection is subscribed to them, for as long as the stream is iterated; the caller reads
     /// `listProjects` when it is not the revision it holds. nil for a host that cannot be asked now: the caller asks again later. The stream ends when the host stops pushing.
     func projectNotices() async -> AsyncStream<String>?
+    /// One element (the revision the host's `engine.json` now has) each time the host says it changed, and when the connection is subscribed to it, for as long as the stream is iterated; the caller reads `getEngineConfig` when it is
+    /// not the revision it holds. nil for a host that cannot be asked now: the caller asks again later. The stream ends when the host stops pushing.
+    func engineConfigNotices() async -> AsyncStream<String>?
     /// The folders inside `path` on the host (absolute or `~`), sorted, with the folder as the host resolved it and its parent; refused in words for a path that is relative,
     /// missing, not a folder or unreadable.
     func listDirectory(_ path: String) async throws -> DirectoryListing

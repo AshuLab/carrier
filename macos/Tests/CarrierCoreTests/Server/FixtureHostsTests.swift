@@ -28,30 +28,39 @@ private final class Readers: @unchecked Sendable {
     }
 }
 
-@MainActor private struct Rig {
+@MainActor private final class Rig {
     let local: FixtureServer
     let fixtureHosts: FixtureHosts
     let hosts: HostConnections
     let all: AllSessions
+    private let scratch = NSTemporaryDirectory() + "carrier-fixture-hosts-\(UUID().uuidString)"
 
     init(down: Bool = false, reading: Bool = false) throws {
         let plan = try FixtureHosts.Plan(fixtures: appFixture)
         local = try FixtureServer(fixtures: testPaths().fixtures.path, thisMacSessions: plan.thisMac)
-        let scratch = NSTemporaryDirectory() + "carrier-fixture-hosts-\(UUID().uuidString)"
-        let registry = ServerRegistry(
-            file: StateFile(fileURL: URL(fileURLWithPath: scratch + "/servers.json"), label: "servers"), tokens: MemoryTokenStore(), places: { [home = local.home] in CarrierPlaces(folder: home) })
-        fixtureHosts = try FixtureHosts(plan: plan, registry: registry, down: down, reading: reading)
-        let readers = Readers()
-        hosts = HostConnections(registry: registry, links: { readers.link(for: $0) })
-        all = AllSessions(connections: hosts)
-        hosts.start()
+        do {
+            let registry = ServerRegistry(
+                file: StateFile(fileURL: URL(fileURLWithPath: scratch + "/servers.json"), label: "servers"), tokens: MemoryTokenStore(), places: { [home = local.home] in CarrierPlaces(folder: home) })
+            fixtureHosts = try FixtureHosts(plan: plan, registry: registry, down: down, reading: reading)
+            let readers = Readers()
+            hosts = HostConnections(registry: registry, links: { readers.link(for: $0) })
+            all = AllSessions(connections: hosts)
+            hosts.start()
+        } catch {
+            local.stop()
+            try? FileManager.default.removeItem(atPath: scratch)
+            throw error
+        }
     }
 
     func stop() {
         hosts.stop()
         fixtureHosts.stop()
         local.stop()
+        try? FileManager.default.removeItem(atPath: scratch)
     }
+
+    nonisolated deinit { try? FileManager.default.removeItem(atPath: scratch) }
 }
 
 @MainActor @Test func theFixtureShowsThisMacMacStudioAndBuildBoxEachWithItsSessions() async throws {

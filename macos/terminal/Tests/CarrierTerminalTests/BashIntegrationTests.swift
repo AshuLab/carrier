@@ -5,15 +5,20 @@ import Testing
 /// Our bash hooks in a real bash (macOS's 3.2, or the one on the PATH), with a home of its own so the person's
 /// dotfiles stay out of it; what is in that home's startup files is what the person's would be.
 @MainActor
-struct BashIntegrationTests {
+final class BashIntegrationTests {
+    let root: URL
     let home: URL
     let integration: URL
 
     init() throws {
-        let root = FileManager.default.temporaryDirectory.appendingPathComponent("carrier-bash-\(UUID().uuidString)")
+        root = FileManager.default.temporaryDirectory.appendingPathComponent("carrier-bash-\(UUID().uuidString)")
         home = root.appendingPathComponent("home")
         integration = root.appendingPathComponent("integration")
         try FileManager.default.createDirectory(at: home, withIntermediateDirectories: true)
+    }
+
+    nonisolated deinit {
+        try? FileManager.default.removeItem(at: root)
     }
 
     private func session(profile: String = "", style: TerminalStyle = .carrier, edit: (inout TerminalConfiguration) -> Void = { _ in }) throws -> TerminalSession {

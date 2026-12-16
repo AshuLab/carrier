@@ -25,6 +25,7 @@ struct ProjectDetailView: View {
     /// The local engine's state, for the epics a Stop watching would stop (only a server that is this Mac's has them).
     let state: ConnectionState?
     let openActions: () -> Void
+    let openRefs: (RefCategory) -> Void
     let close: () -> Void
     /// Called with the project's new path after Locate… wrote it, which is the page's place now.
     let moved: (String) -> Void
@@ -38,15 +39,8 @@ struct ProjectDetailView: View {
     @State var pickingIcon = false
     @State var newTag = ""
     @State var pointerOnIcon = false
-    @State var worktrees: ProjectWorktrees?
-    @State var worktreesProblem: String?
-    /// What Clean up would take, asked when the page has a finished worktree (Merged or In main); nil while it is not known.
-    @State var cleanup: ProjectCleanup?
-    @State var confirmingCleanup = false
-    /// The worktrees whose Remove is running (or Clean up's), the reason the host refused each one, and what the last Clean up did.
-    @State var removing: Set<String> = []
-    @State var removeProblems: [String: String] = [:]
-    @State var cleanUpNote: String?
+    /// The question asked before a branch or a worktree goes.
+    @State var pendingRef: PendingRefQuestion?
     /// The branches the project's folder has, read when the page opens; empty for a folder that is not a git repository, and while the host has not answered.
     @State var branches: [WorkspaceInfo.Branch] = []
     /// The providers and models of the project's own host, for the picker of what a new session here starts with.
@@ -93,7 +87,7 @@ struct ProjectDetailView: View {
         } message: {
             Text(Copy.projectsRemoveDialogMessage(
                 words: projectRemovalWords(),
-                delete: deleteFromDiskWords(worktrees: worktrees?.worktrees.count ?? 0, bytes: model.disk[hostFolder(row.path, home: model.home)]?.bytes)))
+                delete: deleteFromDiskWords(worktrees: refs.reply(nil)?.refs.count ?? 0, bytes: model.disk[hostFolder(row.path, home: model.home)]?.bytes)))
         }
         .alert(deletionAsk?.title ?? "", isPresented: Binding(get: { deletionAsk != nil }, set: { if $0 == false { deletionAsk = nil } }), presenting: deletionAsk) { ask in
             Button(ask.canConfirm ? Copy.projectsCancel() : Copy.projectsOk(), role: .cancel) {}
@@ -101,12 +95,7 @@ struct ProjectDetailView: View {
         } message: { ask in
             Text(ask.message)
         }
-        .alert(cleanup.flatMap { cleanUpWords($0) }.map { Copy.projectsCleanUpQuestion(words: $0) } ?? Copy.projectsCleanUp(), isPresented: $confirmingCleanup) {
-            Button(Copy.projectsCancel(), role: .cancel) {}
-            Button(Copy.projectsCleanUp(), role: .destructive) { Task { await runCleanup() } }
-        } message: {
-            Text(cleanUpQuestionWords)
-        }
+        .refDialog($pendingRef, model: refs, scope: nil)
         .alert(Copy.projectsStopWatchingQuestion(repo: row.repo ?? ""), isPresented: $confirmingStop) {
             Button(Copy.projectsCancel(), role: .cancel) {}
             Button(Copy.projectsStopWatching(), role: .destructive) { setWatching(false) }
@@ -121,7 +110,8 @@ struct ProjectDetailView: View {
         }
         .task(id: row.path) {
             guard answered, ProjectPage(for: row).git else { return }
-            await loadWorktrees()
+            refs.enter()
+            await refs.load(nil)
         }
         .task(id: row.path) {
             guard answered else { return }

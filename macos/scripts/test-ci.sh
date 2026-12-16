@@ -23,7 +23,9 @@ done
 echo "test-ci: swift test is still running after ${LIMIT}s, sampling it"
 for P in $(pgrep -f "swiftpm-testing|xctest"); do
   echo "=== sample of $P ($(ps -o command= -p "$P" | cut -c1-120))"
-  sample "$P" 5 -file "/tmp/sample-$P.txt" >/dev/null 2>&1 && cat "/tmp/sample-$P.txt"
+  SAMPLE_FILE="$(mktemp)"
+  sample "$P" 5 -file "$SAMPLE_FILE" >/dev/null 2>&1 && cat "$SAMPLE_FILE"
+  rm -f "$SAMPLE_FILE"
 done
 pkill -P "$PID" 2>/dev/null; kill "$PID" 2>/dev/null
 exit 1

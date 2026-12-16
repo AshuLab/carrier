@@ -10,11 +10,13 @@ import Testing
 
     /// Outside the system's temporary folder, where the person's own files are.
     private let outside = "/tmp/prompt-drafts-\(UUID().uuidString)"
+    private let tempFiles = FileManager.default.temporaryDirectory.appendingPathComponent("prompt-drafts-tmp-\(UUID().uuidString)")
 
     private func clean() {
         UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite)
         try? FileManager.default.removeItem(atPath: folder)
         try? FileManager.default.removeItem(atPath: outside)
+        try? FileManager.default.removeItem(at: tempFiles)
     }
 
     /// A file of the person's, outside the system's temporary folder, so a draft leaves it where it is.
@@ -27,7 +29,8 @@ import Testing
 
     /// A file in a temporary place, as the one of a picture dragged in as data: a draft copies it.
     private func temporary(_ name: String) throws -> AttachedFile {
-        let path = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + name).path
+        try FileManager.default.createDirectory(at: tempFiles, withIntermediateDirectories: true)
+        let path = tempFiles.appendingPathComponent(UUID().uuidString + name).path
         try Data("x".utf8).write(to: URL(fileURLWithPath: path))
         var file = attachedFile(at: URL(fileURLWithPath: path), carrierFolder: folder)
         file.source = path

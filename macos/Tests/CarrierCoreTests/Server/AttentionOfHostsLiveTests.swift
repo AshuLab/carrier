@@ -37,14 +37,14 @@ private final class Readers: @unchecked Sendable {
     let chat = ChatRig()
     var centre: RecordingCentre { chat.centre }
     var badge: Int { chat.badge }
+    private let scratch = NSTemporaryDirectory() + "carrier-attention-\(UUID().uuidString)"
     private var running: Task<Void, Never>?
 
     init(_ sessions: [String: String]) throws {
         host = try RemoteHostServer(.serving(version: "0.27.0"))
         host.set(sessions: sessions)
-        let scratch = NSTemporaryDirectory() + "carrier-attention-\(UUID().uuidString)"
         registry = ServerRegistry(
-            file: StateFile(fileURL: URL(fileURLWithPath: scratch + "/servers.json"), label: "servers"), tokens: MemoryTokenStore(), places: { CarrierPlaces(folder: scratch) })
+            file: StateFile(fileURL: URL(fileURLWithPath: scratch + "/servers.json"), label: "servers"), tokens: MemoryTokenStore(), places: { [scratch] in CarrierPlaces(folder: scratch) })
         let readers = Readers()
         connections = HostConnections(registry: registry, links: { readers.link(for: $0) })
         record = try registry.add(name: "Studio", address: host.url, token: "")
@@ -64,7 +64,10 @@ private final class Readers: @unchecked Sendable {
         running?.cancel()
         connections.stop()
         host.stop()
+        try? FileManager.default.removeItem(atPath: scratch)
     }
+
+    nonisolated deinit { try? FileManager.default.removeItem(atPath: scratch) }
 }
 
 @MainActor @Test func aRemoteSessionGoingFromWorkingToWaitingPostsOneBannerAndTheBadgeBecomesOne() async throws {

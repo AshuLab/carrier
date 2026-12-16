@@ -8,11 +8,12 @@ import { CliError } from '../cli-error.ts';
 import { recoverCommand, refusals } from './recover.ts';
 
 let folder: string;
+let folders: string[] = [];
 let server: Server | undefined;
 afterEach(() => {
   server?.close();
   server = undefined;
-  if (folder !== undefined) rmSync(folder, { recursive: true, force: true });
+  for (const dir of folders.splice(0)) rmSync(dir, { recursive: true, force: true });
   vi.restoreAllMocks();
 });
 
@@ -23,6 +24,7 @@ const code = (error: Error) => (error as Error & { code?: string }).code;
 // A stand-in for a running Carrier: says hello with `capabilities`, records each request and answers `reply(request)`; an Error refuses it.
 async function fakeCarrier(capabilities: string[], reply: (request: any) => unknown = () => undefined, protocol = 2) {
   folder = mkdtempSync(join(tmpdir(), 'rc-')); // short: a socket path holds 103 bytes
+  folders.push(folder);
   mkdirSync(join(folder, 'engine', 'state'), { recursive: true });
   const requests: any[] = [];
   server = createServer((connection) => {
@@ -94,6 +96,7 @@ test('every code the table is keyed by is in the golden list of text codes', () 
 
 test('no Carrier running says so and exits 1', async () => {
   folder = mkdtempSync(join(tmpdir(), 'rc-'));
+  folders.push(folder);
   const error = await refused();
   expect([error.code, error.message]).toEqual([1, 'Carrier is not running']);
 });

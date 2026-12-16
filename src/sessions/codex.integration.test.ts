@@ -1,7 +1,7 @@
 import { mkdtempSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll, beforeAll, describe, expect, test } from 'vitest';
+import { afterAll, beforeAll, describe, expect, onTestFinished, test } from 'vitest';
 import { argsOf, codexChatRunner, realCodexDeps } from './codex.ts';
 import { endGroup } from './group.ts';
 import { McpSessionRegistry, startMcpServer } from './mcp.ts';
@@ -83,6 +83,7 @@ describe.skipIf(!enabled)('the Codex chat adapter against the real Codex', () =>
 
   test('forks a two-turn thread through the first turn: the new thread knows what the first message said, keeps the source\'s instructions, takes the MCP of the fork, and is there before its first message', { timeout: 300_000 }, async () => {
     const elsewhere = realpathSync(mkdtempSync(join(tmpdir(), 'carrier-codex-fork-')));
+    onTestFinished(() => rmSync(elsewhere, { recursive: true, force: true }));
     const registry = new McpSessionRegistry(realClock);
     const server = await startMcpServer({
       registry,

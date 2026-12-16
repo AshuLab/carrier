@@ -56,6 +56,8 @@ final class CarrierTerminalStore {
     @ObservationIgnored lazy var process = TerminalProcessModel(sampler: processSampler) { [weak self] in self?.ttyName(of: $0) }
     /// Where the shell hooks are written: `<Carrier folder>/app/cache/terminal-shell`.
     @ObservationIgnored let integrationDirectory: URL
+    /// Temporary folder created when this store uses an ephemeral integration directory, removed on teardown/deinit.
+    @ObservationIgnored let ephemeralIntegrationRoot: URL?
     @ObservationIgnored let processEnvironment: [String: String]
     @ObservationIgnored let persistDebounceNanoseconds: UInt64
 
@@ -114,16 +116,21 @@ final class CarrierTerminalStore {
         self.processSampler = processSampler
         self.processInspector = processInspector ?? SamplerProcessInspector(sampler: processSampler)
         self.processEnvironment = processEnvironment
-        let derivedCarrierFolder: URL = {
-            guard isEphemeralRun == false, let dir = resolvedStore.fileURL?.deletingLastPathComponent() else {
-                return FileManager.default.temporaryDirectory.appendingPathComponent(
-                    "carrier-ephemeral-terminal-\(ProcessInfo.processInfo.processIdentifier)",
-                    isDirectory: true
-                )
-            }
+        let ephemeralRoot: URL?
+        let derivedCarrierFolder: URL
+        if isEphemeralRun == false, let dir = resolvedStore.fileURL?.deletingLastPathComponent() {
             let app = dir.deletingLastPathComponent() // the store is <folder>/app/state/terminals.json
-            return dir.lastPathComponent == "state" && app.lastPathComponent == "app" ? app.deletingLastPathComponent() : dir
-        }()
+            derivedCarrierFolder = dir.lastPathComponent == "state" && app.lastPathComponent == "app" ? app.deletingLastPathComponent() : dir
+            ephemeralRoot = nil
+        } else {
+            let root = FileManager.default.temporaryDirectory.appendingPathComponent(
+                "carrier-ephemeral-terminal-\(UUID().uuidString)",
+                isDirectory: true
+            )
+            derivedCarrierFolder = root
+            ephemeralRoot = integrationDirectory == nil ? root : nil
+        }
+        self.ephemeralIntegrationRoot = ephemeralRoot
         self.integrationDirectory = integrationDirectory ?? URL(
             fileURLWithPath: CarrierPlaces(folder: derivedCarrierFolder.path).terminalShell, isDirectory: true
         )
@@ -181,6 +188,7 @@ final class CarrierTerminalStore {
     isolated deinit {
         removeAppearanceObservers()
         removeKeyMonitor()
+        cleanupEphemeralIntegrationDirectory()
     }
 
     // MARK: - Queries

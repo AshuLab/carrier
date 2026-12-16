@@ -44,6 +44,9 @@ class FakePulls implements PullRequests {
     this.sinces.push(since);
     return this.found[`${repo}:${branch}`] ?? null;
   }
+  async heads() {
+    return new Map();
+  }
   async states(refs: { repo: string; number: number }[]) {
     this.asked.push(refs.map((ref) => pullRequestKey(ref.repo, ref.number)));
     return new Map(refs.flatMap((ref) => (this.open[pullRequestKey(ref.repo, ref.number)] === undefined ? [] : [[pullRequestKey(ref.repo, ref.number), this.open[pullRequestKey(ref.repo, ref.number)]!] as const])));

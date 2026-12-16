@@ -69,6 +69,9 @@ expect "native addons of better-sqlite3 in the engine" "$(ls "$E/node_modules/be
 codesign --verify --deep --strict Carrier.app || fail "codesign --verify --deep --strict failed"
 # the entitlements the Developer ID signature gives the app (sign-app.sh, ADR 0087) must be ones codesign accepts, and only the microphone: no certificate is needed to prove it, an ad hoc one on a copy does
 # (an XML comment holding two hyphens in the file made AMFI refuse it once, and only a signed copy shows that)
+ENT_DIR=""
+ENGINE_CACHE=""
+trap 'rm -rf "$ENT_DIR" "$ENGINE_CACHE"' EXIT
 ENT_DIR="$(mktemp -d)"
 cp Carrier.app/Contents/MacOS/Carrier "$ENT_DIR/Carrier"
 codesign --force --sign - --options runtime --entitlements Carrier.entitlements "$ENT_DIR/Carrier" 2>/dev/null || fail "codesign does not accept Carrier.entitlements"
@@ -84,7 +87,6 @@ expect "dSYM UUID" "$(xcrun dwarfdump --uuid Carrier.dSYM | awk '{print $2}')" "
 
 # the engine the first build made is bundled by the ones below instead of being built again
 ENGINE_CACHE="$(mktemp -d)"
-trap 'rm -rf "$ENGINE_CACHE"' EXIT
 ditto Carrier.app/Contents/Resources/engine "$ENGINE_CACHE/engine"
 export CARRIER_ENGINE_DIR="$ENGINE_CACHE/engine"
 

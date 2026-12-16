@@ -9,11 +9,13 @@ import { CliError } from '../cli-error.ts';
 import { askRestartOptions, refusals, restartCommand } from './restart.ts';
 
 let folder: string | undefined;
+let folders: string[] = [];
 let server: Server | undefined;
 afterEach(() => {
   server?.close();
   server = undefined;
-  if (folder) rmSync(folder, { recursive: true, force: true });
+  for (const dir of folders.splice(0)) rmSync(dir, { recursive: true, force: true });
+  folder = undefined;
   vi.restoreAllMocks();
 });
 
@@ -24,6 +26,7 @@ const code = (error: Error) => (error as Error & { code?: string }).code;
 // A stand-in for a running Carrier: says hello with `capabilities`, records each request and answers `reply(request)`; an Error refuses it.
 async function fakeCarrier(capabilities: string[], reply: (request: any) => unknown = () => undefined) {
   folder = mkdtempSync(join(tmpdir(), 'rs-')); // short: a socket path holds 103 bytes
+  folders.push(folder);
   mkdirSync(join(folder, 'engine', 'state'), { recursive: true });
   const requests: any[] = [];
   server = createServer((connection) => {

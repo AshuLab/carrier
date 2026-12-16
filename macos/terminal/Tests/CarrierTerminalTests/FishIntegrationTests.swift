@@ -5,16 +5,21 @@ import Testing
 /// Our fish hooks in a real fish (skipped where none is installed), with a home of its own. fish 4 marks its own
 /// prompts and commands too: still one block per command.
 @MainActor
-struct FishIntegrationTests {
+final class FishIntegrationTests {
     nonisolated static let fish = ["/opt/homebrew/bin/fish", "/usr/local/bin/fish"].first { FileManager.default.isExecutableFile(atPath: $0) }
+    let root: URL
     let home: URL
     let integration: URL
 
     init() throws {
-        let root = FileManager.default.temporaryDirectory.appendingPathComponent("carrier-fish-\(UUID().uuidString)")
+        root = FileManager.default.temporaryDirectory.appendingPathComponent("carrier-fish-\(UUID().uuidString)")
         home = root.appendingPathComponent("home")
         integration = root.appendingPathComponent("integration")
         try FileManager.default.createDirectory(at: home.appendingPathComponent(".config/fish"), withIntermediateDirectories: true)
+    }
+
+    nonisolated deinit {
+        try? FileManager.default.removeItem(at: root)
     }
 
     private func session(config: String = "", style: TerminalStyle = .carrier) throws -> TerminalSession {

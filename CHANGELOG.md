@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- A project's page shows everything its repository holds, in Sessions, Epics and Other: worktrees, local branches and branches only on origin, each with what it holds and whether it is safe to remove. Each category has its own screen with a search, pages of 20, Check again and a button to show a folder in Finder.
+- Any of them can be removed, branches on origin included, one by one or several at once from a bar that stays at the foot of the window. The question says what is deleted, lost and kept, and what is removed cannot be restored. Nothing of a running epic can be removed.
+- While a removal runs, its row says what is happening and the total drops as each folder goes.
+
 ### Changed
 
 - A folded run of the agent's work shows one icon for each kind of step, stacked, and how many steps it took; under the pointer the icons spread and each says its count.
@@ -14,13 +20,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - The pictures of who or what a thing is (projects, bots, accounts, providers, servers, a session's profile) are one avatar, round or rounded square, plain, tinted or glass, with its corner mark; the providers a session worked with are a group that spreads under the pointer. Codex's mark is now centred.
 - The sessions service says when `engine.json` changes, and the app reads what Settings shows when it opens and keeps it up to date from those notices.
   An older service refuses the new request, so update the app and the sessions service together.
+- Clean up also deletes merged branches with no worktree, and takes only what the host has just checked as safe. Session branches are kept and nothing on origin is deleted.
+- The sessions list in the sidebar moves in a cleaner way: when a session changes state, you change the sort, or one is archived or comes in, every row travels to its place with a soft spring instead of the lines growing and closing in height, group titles fade in a moment later, and the row that changed travels over the others on a card that fades once it lands. The pointer lights no row while the list moves, the title keeps one weight in every state and the "Needs you" / "Done" label travels with its row.
 
 ### Fixed
 
-- The summary of a run of tools names skills, web lookups and images instead of counting them as "other tool", and the commands, reads and edits of Antigravity are counted as such.
+- The commands, reads and edits of Antigravity are counted as such in a run of tools, not as "other tools".
 - A Skill call and a web search of Claude show the skill's name and the query, not their raw JSON (calls made from now on).
 - An Antigravity chat no longer asks you to approve `update_steps`, the list of steps agy keeps for itself.
+- Temporary folders created by tests, scripts, ephemeral terminal stores, and fixture dictation are cleaned up instead of accumulating in the system temporary folder.
 - Roles, Behavior, Watching and Identities open with their values at once instead of blank until the server answers; a server that stops answering is said at once, and found again when it is back.
+- A worktree on a branch other than its session's could not be removed.
 
 ## [0.34.0] - 2026-12-15
 

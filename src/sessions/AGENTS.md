@@ -55,6 +55,7 @@ Adding a `sessions.json` field: [`src/config/AGENTS.md`](../config/AGENTS.md#add
 - `workspace.ts`: what a folder is as a repository, and its fetch, and `projectOfRepository`, the project whose `origin` is a repository (a fork is another).
 - `names.ts` and `words.ts`: the worktree name, where a worktree lives and `checkWorktreeClash` (shared table: `macos/Tests/Fixtures/worktree-clash.json`).
 - `worktree.ts`: the creation, the delete preview and the removal of a session's worktree under `<folder>/sessions/worktrees` ([ADR 0014](../../docs/adr/projects/0014-a-session-worktree-lives-in-carriers-home-and-dies-with-its-session.md)).
+- `project-refs.ts`: what a project's repository holds, whether each is safe to remove and its removal; a client names things only by the ids of a fresh listing, and each removal is checked again just before git is asked. `engine-epics.ts` asks the engine which epics run, whose things are never removed.
 - `transcript.ts`: the redact-then-cut limits.
 - `schema.ts`, `db.ts`, `migrations/`: its own database (`pnpm db:generate` generates both).
 

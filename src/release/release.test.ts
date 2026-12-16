@@ -1,9 +1,9 @@
 import { execFileSync } from 'node:child_process';
 import { createPrivateKey, createPublicKey, generateKeyPairSync, sign } from 'node:crypto';
-import { chmodSync, copyFileSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { chmodSync, copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, onTestFinished } from 'vitest';
 
 // The release has no unit seam of its own (docs/specs/carrier-updates-itself.md): its seam is the workflow's dry run. These tests cover what the dry run cannot,
 // the order of the publishing as the workflow states it and the two scripts that decide what is published and what the cask declares.
@@ -208,6 +208,7 @@ describe.skipIf(lipoArchs !== 'arm64' && lipoArchs !== 'x86_64')('appcast.mjs', 
   // a Carrier.app with the plist keys the script reads, and a disk image (any bytes) signed with the key
   function fixture() {
     const dir = mkdtempSync(join(tmpdir(), 'appcast-'));
+    onTestFinished(() => rmSync(dir, { recursive: true, force: true }));
     const app = join(dir, 'Carrier.app');
     mkdirSync(join(app, 'Contents/MacOS'), { recursive: true });
     copyFileSync(process.execPath, join(app, 'Contents/MacOS/Carrier'));
@@ -261,6 +262,7 @@ describe('github-release.sh', () => {
   // A gh that records its calls; `release view` answers from FAKE_RELEASE_EXISTS.
   function run(args: string[], exists: boolean) {
     const dir = mkdtempSync(join(tmpdir(), 'gh-'));
+    onTestFinished(() => rmSync(dir, { recursive: true, force: true }));
     const log = join(dir, 'calls.log');
     writeFileSync(join(dir, 'gh'), `#!/bin/sh\necho "$*" >> "$FAKE_LOG"\n[ "$1 $2" != "release view" ] || [ "$FAKE_RELEASE_EXISTS" = yes ]\n`);
     chmodSync(join(dir, 'gh'), 0o755);
@@ -290,7 +292,9 @@ describe('github-release.sh', () => {
 
 describe('cask.mjs', () => {
   function ensure(text: string) {
-    const file = join(mkdtempSync(join(tmpdir(), 'cask-')), 'carrier.rb');
+    const dir = mkdtempSync(join(tmpdir(), 'cask-'));
+    onTestFinished(() => rmSync(dir, { recursive: true, force: true }));
+    const file = join(dir, 'carrier.rb');
     writeFileSync(file, text);
     execFileSync(join(scripts, 'cask.mjs'), ['ensure', file]);
     return readFileSync(file, 'utf8');
@@ -341,7 +345,9 @@ end
     const arm = 'a'.repeat(64);
     const intel = 'b'.repeat(64);
     function release(text: string, version = '1.2.3', shas = [arm, intel]) {
-      const file = join(mkdtempSync(join(tmpdir(), 'cask-')), 'carrier.rb');
+      const dir = mkdtempSync(join(tmpdir(), 'cask-'));
+      onTestFinished(() => rmSync(dir, { recursive: true, force: true }));
+      const file = join(dir, 'carrier.rb');
       writeFileSync(file, text);
       execFileSync(join(scripts, 'cask.mjs'), ['release', file, version, ...shas]);
       return readFileSync(file, 'utf8');

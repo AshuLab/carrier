@@ -1198,10 +1198,19 @@
       "branch": "example"
     }
   },
+  "worktree.branchKept": {
+    "params": {}
+  },
   "worktree.branchMissing": {
     "params": {}
   },
+  "worktree.branchNotDeleted": {
+    "params": {}
+  },
   "worktree.branchesUnreadable": {
+    "params": {}
+  },
+  "worktree.changed": {
     "params": {}
   },
   "worktree.cleanedUp": {
@@ -1219,7 +1228,13 @@
   "worktree.createTimedOut": {
     "params": {}
   },
+  "worktree.defaultBranch": {
+    "params": {}
+  },
   "worktree.deleteBranchFailed": {
+    "params": {}
+  },
+  "worktree.epicRunning": {
     "params": {}
   },
   "worktree.folderNotRemoved": {
@@ -1279,6 +1294,9 @@
     "params": {}
   },
   "worktree.notMade": {
+    "params": {}
+  },
+  "worktree.originNotDeleted": {
     "params": {}
   },
   "worktree.outsideFolder": {

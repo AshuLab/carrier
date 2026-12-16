@@ -5747,16 +5747,8 @@ public enum Copy {
         String(localized: "projectsWorktreeStateOpen", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func projectsWorktreeStateUncommitted(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "projectsWorktreeStateUncommitted", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func projectsWorktreeStateMerged(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "projectsWorktreeStateMerged", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func projectsWorktreeStateNotPushed(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "projectsWorktreeStateNotPushed", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func projectsWorktreeStateInMain(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -5799,10 +5791,6 @@ public enum Copy {
         String(localized: "projectsWorktreeVerdictPushed", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func projectsWorktreeOpen(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "projectsWorktreeOpen", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func projectsWorktreeKindEpic(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "projectsWorktreeKindEpic", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -5813,26 +5801,6 @@ public enum Copy {
 
     public static func projectsWorktreeKindOwn(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "projectsWorktreeKindOwn", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func projectsWorktreeEngineRemoves(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "projectsWorktreeEngineRemoves", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func projectsCleanUpWords(count: Int, size: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "projectsCleanUpWords \(count) \(size)", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func projectsCleanUpRemoved(taken: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "projectsCleanUpRemoved \(taken)", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func projectsCleanUpSkipped(name: String, reason: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "projectsCleanUpSkipped \(name) \(reason)", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func projectsCleanUpNothing(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "projectsCleanUpNothing", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func projectsDeleteFromDisk(worktrees: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -6563,10 +6531,6 @@ public enum Copy {
         String(localized: "projectsTotal", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func projectsRemoveWorktreeHelp(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "projectsRemoveWorktreeHelp", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func projectsRemoveWorktreeLabel(branch: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "projectsRemoveWorktreeLabel \(branch)", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -6581,14 +6545,6 @@ public enum Copy {
 
     public static func projectsLastCleanUp(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "projectsLastCleanUp", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func projectsWorktrees(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "projectsWorktrees", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func projectsCleanUpQuestionWords(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "projectsCleanUpQuestionWords", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func projectsCannotDeleteYet(name: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -18134,5 +18090,457 @@ public enum Copy {
 
     public static func identitiesOneIdentityLine(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "identitiesOneIdentityLine", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsSessions(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsSessions", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsEpics(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsEpics", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsOther(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsOther", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsSessionsAbout(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsSessionsAbout", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsEpicsAbout(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsEpicsAbout", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsOtherAbout(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsOtherAbout", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsWorktreeCount(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsWorktreeCount \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsBranchCount(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsBranchCount \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsFolderCount(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsFolderCount \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsSafeCount(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsSafeCount \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsUnsavedCount(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsUnsavedCount \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsNothing(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsNothing", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsEmpty(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsEmpty", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsNoMatch(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsNoMatch", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsSearch(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsSearch", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsMatches(count: Int, category: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsMatches \(count) \(category)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsShow(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsShow", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsShowing(shown: Int, total: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsShowing \(shown) \(total)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsShowMore(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsShowMore \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsDisk(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsDisk", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsWorktrees(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsWorktrees", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsBranches(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsBranches", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsFinished(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsFinished", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsFinishedTitle(branch: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsFinishedTitle \(branch)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsFinishedBoth(worktrees: String, branches: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsFinishedBoth \(worktrees) \(branches)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsWithSize(words: String, size: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsWithSize \(words) \(size)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsFreed(size: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsFreed \(size)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsReport(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsReport \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsReportFreed(report: String, size: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsReportFreed \(report) \(size)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsReportFailed(report: String, count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsReportFailed \(report) \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsRemovingOf(done: Int, total: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsRemovingOf \(done) \(total)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsRemovingCount(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsRemovingCount \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsSelection(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsSelection", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsSelected(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsSelected \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsNotShown(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsNotShown \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsCheckingPicked(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsCheckingPicked", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsSelectAll(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsSelectAll \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsRemoveSelected(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsRemoveSelected", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsClearSelection(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsClearSelection", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsSelect(name: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsSelect \(name)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsEpicRunning(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsEpicRunning", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsOpenAlone(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsOpenAlone", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsDefaultAlone(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsDefaultAlone", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsOriginAlone(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsOriginAlone", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsCheckingOne(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsCheckingOne", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsDeleteBranchHelp(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsDeleteBranchHelp", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsRemoveWorktreeHelp(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsRemoveWorktreeHelp", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsDirty(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsDirty \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsOnlyHere(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsOnlyHere \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsBothPlaces(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsBothPlaces", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsOnlyOrigin(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsOnlyOrigin", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsDefaultBranch(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsDefaultBranch", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsRunning(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsRunning", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsUnreadable(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsUnreadable", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsNotChecked(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsNotChecked", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsWaiting(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsWaiting", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsJobChecking(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsJobChecking", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsRemovingFolder(size: String, seconds: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsRemovingFolder \(size) \(seconds)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsRemovingBoth(size: String, seconds: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsRemovingBoth \(size) \(seconds)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsDeletingBranch(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsDeletingBranch", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsDeletingOrigin(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsDeletingOrigin", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsSwitching(branch: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsSwitching \(branch)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsFolderKept(size: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsFolderKept \(size)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsFolderAndBranch(size: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsFolderAndBranch \(size)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsBranchDeleted(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsBranchDeleted", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsSwitched(branch: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsSwitched \(branch)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsOriginKept(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsOriginKept", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsRemoved(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsRemoved", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsRemoving(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsRemoving", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsAskDelete(name: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsAskDelete \(name)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsAskRemove(name: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsAskRemove \(name)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsAskDeleteLocal(name: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsAskDeleteLocal \(name)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsAskDeleteOrigin(name: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsAskDeleteOrigin \(name)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsSaysMain(branch: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsSaysMain \(branch)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsSaysStops(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsSaysStops", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsSaysLostFiles(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsSaysLostFiles \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsSaysHidden(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsSaysHidden", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsSaysEnv(files: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsSaysEnv \(files)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsSaysIgnored(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsSaysIgnored", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsSaysSessionStays(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsSaysSessionStays", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsSaysSessionIfBranch(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsSaysSessionIfBranch", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsSaysSessionGone(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsSaysSessionGone", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsSaysCommitsIfBranch(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsSaysCommitsIfBranch \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsSaysCommits(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsSaysCommits \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsSaysDefault(name: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsSaysDefault \(name)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsSaysMerged(branch: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsSaysMerged \(branch)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsSaysClosesPr(number: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsSaysClosesPr \(number)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsSaysOnOrigin(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsSaysOnOrigin", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsSaysForEveryone(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsSaysForEveryone", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsAnswerRemove(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsAnswerRemove", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsAnswerRemoveBoth(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsAnswerRemoveBoth", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsAnswerRemoveAnyway(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsAnswerRemoveAnyway", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsAnswerRemoveBothAnyway(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsAnswerRemoveBothAnyway", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsAnswerStop(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsAnswerStop", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsAnswerStopBoth(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsAnswerStopBoth", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsAnswerSwitch(branch: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsAnswerSwitch \(branch)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsAnswerDeleteLocal(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsAnswerDeleteLocal", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsAnswerDeleteBoth(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsAnswerDeleteBoth", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsAnswerDelete(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsAnswerDelete", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsAnswerDeleteAnyway(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsAnswerDeleteAnyway", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsAnswerDeleteOrigin(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsAnswerDeleteOrigin", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsBatchTitle(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsBatchTitle \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsBatchSafe(count: Int, branch: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsBatchSafe \(count) \(branch)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsBatchOrigin(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsBatchOrigin \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsBatchLost(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsBatchLost \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsBatchFolders(folders: String, size: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsBatchFolders \(folders) \(size)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsBatchEnv(files: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsBatchEnv \(files)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsBatchNothingOrigin(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsBatchNothingOrigin", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsBatchSound(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsBatchSound \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsBatchAll(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsBatchAll \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsBatchLosing(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsBatchLosing \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsCleanQuestion(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsCleanQuestion \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsCleanSays(branch: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsCleanSays \(branch)", bundle: bundle ?? carrierResources, locale: locale)
     }
 }

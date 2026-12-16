@@ -2,7 +2,7 @@ import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { createConnection } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, expect, onTestFinished, test, vi } from 'vitest';
 import { loadWithProviders } from '../../config/testing.ts';
 import type { Config } from '../../config/schema.ts';
 import { FakeAgentRunner, FakeWorkspaces } from '../../execution/fake.ts';
@@ -218,9 +218,10 @@ test('a panel that writes to something that is not a terminal, as the detached s
 
   intervals.mockClear();
   const other = mkdtempSync(join(tmpdir(), 'carrier-compose-tty-'));
+  onTestFinished(() => rmSync(other, { recursive: true, force: true }));
   const terminal = fakes();
   const shown = await startCarrier(config(), other, sameConfig, { ...terminal.deps, panelIntervalMs: undefined, panelOut: { write: () => {}, isTTY: true } });
-  closers.push(async () => (await shown.engine.shutdown(), shown.close(), rmSync(other, { recursive: true, force: true })));
+  closers.push(async () => (await shown.engine.shutdown(), shown.close()));
   expect(intervals.mock.calls.map((call) => call[1])).toContain(1000);
   intervals.mockRestore();
 });
@@ -249,7 +250,9 @@ test('with a terminal on both sides the panel takes keys: c polls now, p pauses 
 
   const plain = fakes();
   const stdin2 = Object.assign(new EventEmitter(), { isTTY: true, setRawMode: vi.fn(), resume: vi.fn(), pause: vi.fn() });
-  const app2 = await startCarrier(config(), mkdtempSync(join(tmpdir(), 'carrier-compose3-')), sameConfig, { ...plain.deps, stdin: stdin2 as never }); // its panel output is not a terminal
+  const third = mkdtempSync(join(tmpdir(), 'carrier-compose3-'));
+  onTestFinished(() => rmSync(third, { recursive: true, force: true }));
+  const app2 = await startCarrier(config(), third, sameConfig, { ...plain.deps, stdin: stdin2 as never }); // its panel output is not a terminal
   closers.push(async () => (await app2.engine.shutdown(), app2.close()));
   expect(stdin2.setRawMode).not.toHaveBeenCalled();
 });

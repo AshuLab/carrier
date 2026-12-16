@@ -35,10 +35,8 @@ private final class Readers: @unchecked Sendable {
     func waits(_ address: ServiceAddress) -> [TimeInterval] { lock.withLock { waited[address] ?? [] } }
 }
 
-private func registry(folder: String = "/tmp/cc-host-connections") -> ServerRegistry {
-    let scratch = NSTemporaryDirectory() + "carrier-hosts-\(UUID().uuidString)"
-    return ServerRegistry(
-        file: StateFile(fileURL: URL(fileURLWithPath: scratch + "/servers.json"), label: "servers"), tokens: MemoryTokenStore(), places: { CarrierPlaces(folder: folder) })
+private extension HostReach {
+    var version: String? { if case .connected(let said) = self { said } else { nil } }
 }
 
 @MainActor private func connections(_ registry: ServerRegistry, _ readers: Readers = Readers()) -> HostConnections {
@@ -57,6 +55,26 @@ private func until(_ done: @escaping @MainActor () -> Bool) async -> Bool {
 
 @MainActor private func add(_ registry: ServerRegistry, _ server: RemoteHostServer, name: String = "Casa") throws -> ServerRecord {
     try registry.add(name: name, address: server.url, token: "")
+}
+
+private func agentsJSON(account: String) -> String { #"[{"name":"claude","harness":"claude","account":"\#(account)","found":true}]"# }
+private func accountsJSON(_ name: String, label: String, icon: String, color: String) -> String {
+    #"[{"name":"\#(name)","harness":"claude","displayName":"\#(name) account","label":"\#(label)","icon":"\#(icon)","color":"\#(color)"}]"#
+}
+
+@MainActor private func offering(_ registry: ServerRegistry, _ store: AgentOfferStore, safety: TimeInterval = 20) -> HostConnections {
+    HostConnections(registry: registry, links: { Readers(safety: safety).link(for: $0) }, offerStore: store, offersSafety: { _ in safety })
+}
+
+@Suite final class HostConnectionsTests {
+private let scratchRoot = NSTemporaryDirectory() + "carrier-hosts-\(UUID().uuidString)"
+
+deinit { try? FileManager.default.removeItem(atPath: scratchRoot) }
+
+private func registry(folder: String = "/tmp/cc-host-connections") -> ServerRegistry {
+    let scratch = scratchRoot + "/\(UUID().uuidString)"
+    return ServerRegistry(
+        file: StateFile(fileURL: URL(fileURLWithPath: scratch + "/servers.json"), label: "servers"), tokens: MemoryTokenStore(), places: { CarrierPlaces(folder: folder) })
 }
 
 // What there is: This Mac first, then one per host the registry lists.
@@ -300,21 +318,7 @@ private func until(_ done: @escaping @MainActor () -> Bool) async -> Bool {
     #expect(one.connectionsAsking == 1 && two.connectionsAsking == 1)
 }
 
-private extension HostReach {
-    var version: String? { if case .connected(let said) = self { said } else { nil } }
-}
-
 // What each host offers (docs/adr/server/0079): kept by host, read from the host itself, and dropped host by host.
-
-private func agentsJSON(account: String) -> String { #"[{"name":"claude","harness":"claude","account":"\#(account)","found":true}]"# }
-private func accountsJSON(_ name: String, label: String, icon: String, color: String) -> String {
-    #"[{"name":"\#(name)","harness":"claude","displayName":"\#(name) account","label":"\#(label)","icon":"\#(icon)","color":"\#(color)"}]"#
-}
-
-/// Hosts with a store of their own in a scratch file, so what a host's connection keeps is seen and a launch after it can be played.
-@MainActor private func offering(_ registry: ServerRegistry, _ store: AgentOfferStore, safety: TimeInterval = 20) -> HostConnections {
-    HostConnections(registry: registry, links: { Readers(safety: safety).link(for: $0) }, offerStore: store, offersSafety: { _ in safety })
-}
 
 @MainActor @Test func everyHostSaysItsOwnAccountsAndASessionIsDrawnFromTheOffersOfItsHost() async throws {
     let local = try FixtureServer(fixtures: fixtures)
@@ -420,7 +424,9 @@ private func accountsWithAgy(label: String, agyFound: Bool = true) -> String {
     two.setModels(modelsJSON(["two-medium"]))
     defer { [one, two].forEach { $0.stop() }; local.stop() }
     let registry = registry(folder: local.home)
-    let file = URL(fileURLWithPath: NSTemporaryDirectory() + "carrier-models-\(UUID().uuidString)/agent-offers.json")
+    let modelsFolder = URL(fileURLWithPath: NSTemporaryDirectory() + "carrier-models-\(UUID().uuidString)")
+    defer { try? FileManager.default.removeItem(at: modelsFolder) }
+    let file = modelsFolder.appendingPathComponent("agent-offers.json")
     let store = AgentOfferStore(file: file)
     let hosts = offering(registry, store)
     let first = try add(registry, one, name: "One"), second = try add(registry, two, name: "Two")
@@ -485,4 +491,5 @@ private func accountsWithAgy(label: String, agyFound: Bool = true) -> String {
     failing.setOffers(agents: agentsJSON(account: "work"), accounts: accountsWithAgy(label: "F2"))
     failing.notifyOffers()
     #expect(await until { store.harnessModels("agy", host: f.id)?.map(\.id) == ["fixed"] })
+}
 }

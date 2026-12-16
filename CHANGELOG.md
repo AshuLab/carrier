@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.34.0] - 2026-12-15
+
+Sessions open and run faster: the app keeps a cache of the sessions you open, draws the newest events first and reads older ones as you scroll up.
+Settings is rewritten in plainer words, in both languages, page by page, and its rows, notices and buttons are drawn by shared pieces.
+The protocol number is now 2, so update the app and the sessions service together.
+
 ### Added
 
 - Dictation's statistics have a 24 hours range, with a chart by the hour.

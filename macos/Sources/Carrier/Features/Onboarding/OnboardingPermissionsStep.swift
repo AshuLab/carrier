@@ -112,7 +112,7 @@ private struct OnboardingPermissionRow: View {
 
     @ViewBuilder private var control: some View {
         switch offer {
-        case .allowed: StatusChip(text: Copy.dictationStateAllowed(), tint: .green).lineLimit(1).fixedSize()
+        case .allowed: Badge(Copy.dictationStateAllowed(), tone: .success).lineLimit(1).fixedSize()
         case .ask:
             if let ask { Button(action: ask) { Text(Copy.notificationsAllow()) }.accessibilityLabel("\(Copy.notificationsAllow()), \(title)") }
         case .openSettings:

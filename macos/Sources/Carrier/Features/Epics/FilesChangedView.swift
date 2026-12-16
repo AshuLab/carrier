@@ -42,26 +42,14 @@ private struct FilesSummary: View {
     var body: some View {
         HStack(spacing: Tokens.Space.s6) {
             Text(Copy.epicsFilesTotal()).font(.caption.weight(.semibold)).foregroundStyle(.secondary).padding(.trailing, Tokens.Space.s2)
-            Pill { Text("\(model.fileCount)").fontWeight(.semibold).foregroundStyle(.primary); Text(Copy.epicsFileWord(count: model.fileCount)) }
-            Pill { Text("+\(model.added)").fontWeight(.semibold).foregroundStyle(.green) }
-            Pill { Text("−\(model.removed)").fontWeight(.semibold).foregroundStyle(.red) }
+            Badge("\(model.fileCount) \(Copy.epicsFileWord(count: model.fileCount))", icon: .fileText)
+            Badge("+\(model.added)", tone: .success)
+            Badge("−\(model.removed)", tone: .danger)
             DiffSquares(added: model.added, removed: model.removed).padding(.leading, Tokens.Space.s4)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Copy.epicsFilesSpoken(files: model.fileCount, added: model.added, removed: model.removed))
         .help(Copy.epicsFilesTotalHelp())
-    }
-}
-
-/// A small capsule of the grey the session headers' count pills use.
-private struct Pill<Content: View>: View {
-    @ViewBuilder let content: Content
-
-    var body: some View {
-        HStack(spacing: Tokens.Space.s4) { content }
-            .font(.caption).foregroundStyle(.secondary).monospacedDigit()
-            .padding(.horizontal, Tokens.Space.s8).padding(.vertical, Tokens.Space.s2)
-            .background(Capsule().fill(Color.secondary.opacity(0.16)))
     }
 }
 
@@ -78,23 +66,13 @@ private struct FileSectionView: View {
                     VStack(alignment: .leading, spacing: Tokens.Space.s4) {
                         Text(section.title).fontWeight(.semibold).lineLimit(1)
                         HStack(spacing: Tokens.Space.s5) {
-                            Pill {
-                                Glyph(.fileText, size: 10)
-                                Text("\(section.files.count)").fontWeight(.semibold).foregroundStyle(.primary)
-                                Text(Copy.epicsFileWord(count: section.files.count))
-                            }
-                            Pill { Text("+\(section.added)").fontWeight(.semibold).foregroundStyle(.green) }
-                            Pill { Text("−\(section.removed)").fontWeight(.semibold).foregroundStyle(.red) }
+                            Badge("\(section.files.count) \(Copy.epicsFileWord(count: section.files.count))", icon: .fileText)
+                            Badge("+\(section.added)", tone: .success)
+                            Badge("−\(section.removed)", tone: .danger)
                         }
                     }
                     Spacer(minLength: 8)
-                    HStack(spacing: Tokens.Space.s4) {
-                        if section.working == false { Glyph(.gitMerge, size: 9) }
-                        Text(section.working ? Copy.epicsFilesNotMerged() : Copy.epicsFilesMerged())
-                    }
-                    .font(.caption.weight(.medium)).foregroundStyle(section.working ? Color.blue : .purple)
-                    .padding(.horizontal, Tokens.Space.s8).padding(.vertical, Tokens.Space.s2)
-                    .background(Capsule().fill((section.working ? Color.blue : .purple).opacity(0.18)))
+                    Badge(section.working ? Copy.epicsFilesNotMerged() : Copy.epicsFilesMerged(), tone: section.working ? .info : .merged, icon: section.working ? nil : .gitMerge)
                     // a round button, as in the session headers: it says the whole header folds
                     Glyph(.chevronRight, size: 11).foregroundStyle(.secondary)
                         .rotationEffect(.degrees(open ? 90 : 0))

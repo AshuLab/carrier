@@ -26,9 +26,8 @@ struct ServerProgramsView: View {
                 leading: AnyView(OnboardingTile { Image(nsImage: BrandLogo.mark).renderingMode(.template).resizable().scaledToFit().frame(width: 18).foregroundStyle(theme.accent) })
             ) {
                 HStack(spacing: Tokens.Space.s8) {
-                    StatusChip(
-                        text: carrierReady(carrierRow) ? Copy.onboardingToolState(which: .ready) : Copy.onboardingToolState(which: .missing),
-                        tint: carrierReady(carrierRow) ? .green : .orange
+                    Badge(carrierReady(carrierRow) ? Copy.onboardingToolState(which: .ready) : Copy.onboardingToolState(which: .missing),
+                        tone: carrierReady(carrierRow) ? .success : .warning
                     )
                     .lineLimit(1).fixedSize()
                     CarrierChoice(setup: setup, offersDefault: carrierRow.offersDefault)

@@ -76,11 +76,7 @@ struct PromptDraftButton: View {
         .accessibilityValue(count > 0 ? "\(count)" : "")
         .overlay(alignment: .topTrailing) {
             if count > 0 {
-                Text("\(count)").scaledFont(9, weight: .semibold).monospacedDigit()
-                    .padding(.horizontal, Tokens.Space.s3).frame(minWidth: 14, minHeight: 14)
-                    // faint accent over an opaque base, so the badge covers the icon instead of letting it show through
-                    .background(Capsule().fill(theme.accent.opacity(0.45)))
-                    .background(Capsule().fill(.background))
+                Badge("\(count)", tone: .accent, style: .solid, size: .small)
                     .allowsHitTesting(false).accessibilityHidden(true)
             }
         }

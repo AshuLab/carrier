@@ -90,44 +90,39 @@ struct RoleAvatar: View {
     private let store = ForgeAvatarStore.shared
 
     var body: some View {
-        face
-            .frame(width: size, height: size)
-            .overlay(alignment: .bottomTrailing) { if let account, off == false { corner(account).offset(x: size * 0.1, y: size * 0.1) } }
+        avatar
             .opacity(off ? 0.45 : 1)
             .task(id: appId) { store.fetch(appId) }
             .task(id: identity) { if identity == .gh { store.fetchUser() } }
             .accessibilityHidden(true)
     }
 
-    private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: size * 0.28, style: .continuous) }
+    private var avatarSize: AvatarSize { AvatarSize(size) }
 
-    @ViewBuilder private var face: some View {
+    /// The mark of the account the role runs on, in a disc at the corner.
+    private var badge: AvatarBadge? {
+        guard let account, off == false else { return nil }
+        // the roles are This Mac's server's (docs/adr/server/0080), and so are the accounts they run on
+        return .disc { AccountMark(account: account, host: HostConnections.shared.thisMac.id, icon: icon, size: $0).foregroundStyle(.primary) }
+    }
+
+    @ViewBuilder private var avatar: some View {
         switch identity {
         case .forge(let bot):
-            ZStack {
-                Text(roleInitials(bot)).scaledFont(size * 0.38, weight: .semibold).foregroundStyle(.white)
-                    .frame(width: size, height: size).background(ProjectIcon.palette[projectColorIndex(bot, count: ProjectIcon.palette.count)])
-                if let image = store.image(for: appId) { Image(nsImage: image).resizable().scaledToFill().frame(width: size, height: size) }
-            }
-            .clipShape(shape)
+            Avatar(
+                initials: roleInitials(bot), color: ProjectIcon.palette[projectColorIndex(bot, count: ProjectIcon.palette.count)], image: store.image(for: appId),
+                size: avatarSize, badge: badge)
         case .gh:
-            ZStack {
-                Glyph(.user, size: size * 0.5, bold: true).foregroundStyle(.white).frame(width: size, height: size).background(shape.fill(Color.gray))
-                if let image = store.userImage { Image(nsImage: image).resizable().scaledToFill().frame(width: size, height: size) }
+            Avatar(size: avatarSize, fill: .color(.gray), badge: badge) { _ in
+                ZStack {
+                    Glyph(.user, size: size * 0.5, bold: true)
+                    if let image = store.userImage { Image(nsImage: image).resizable().scaledToFill().frame(width: size, height: size) }
+                }
             }
-            .clipShape(shape)
         case .missing, .unset:
+            let shape = RoundedRectangle(cornerRadius: size * AvatarSize.tileCorner, style: .continuous)
             Text("?").scaledFont(size * 0.4, weight: .semibold).foregroundStyle(.secondary)
                 .frame(width: size, height: size).overlay(shape.strokeBorder(Color.secondary.opacity(0.6), style: StrokeStyle(lineWidth: 1.5, dash: [3, 3])))
         }
-    }
-
-    private func corner(_ account: String) -> some View {
-        let diameter = max(14, size * 0.42)
-        // the roles are This Mac's server's (docs/adr/server/0080), and so are the accounts they run on
-        return AccountMark(account: account, host: HostConnections.shared.thisMac.id, icon: icon, size: diameter * 0.58)
-            .foregroundStyle(.primary)
-            .frame(width: diameter, height: diameter)
-            .avatarCornerDisc()
     }
 }

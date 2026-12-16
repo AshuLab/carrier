@@ -79,7 +79,7 @@ struct OnboardingMainButton: View {
 }
 
 /// The side of the tile at the start of a row.
-let onboardingTileSide: CGFloat = 30
+let onboardingTileSide: CGFloat = AvatarSize.md.points
 
 /// The tile for the icon at the start of a row.
 struct OnboardingTile<Content: View>: View {
@@ -87,8 +87,7 @@ struct OnboardingTile<Content: View>: View {
     @ViewBuilder let content: Content
 
     var body: some View {
-        content.frame(width: onboardingTileSide, height: onboardingTileSide)
-            .background(RoundedRectangle(cornerRadius: Tokens.Radius.control).fill(Color.primary.opacity(filled ? 0.07 : 0)))
+        Avatar(size: .md, fill: filled ? .neutral : .clear) { _ in content }
             .accessibilityHidden(true)
     }
 }

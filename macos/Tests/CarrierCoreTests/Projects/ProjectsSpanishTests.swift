@@ -96,35 +96,9 @@ private func temporaryFolder() throws -> String {
     #expect(projectActionsSummary(3, bundle: b, locale: l) == "3 acciones")
 }
 
-@Test func theWorktreeRowsAreSaidInSpanish() {
-    let reply = ProjectWorktrees(main: .init(path: "/p/app", branch: nil), worktrees: [
-        .init(path: "/w/a", branch: "carrier/a", session: .init(id: "1", title: "Add retry"), lastActiveAt: ms(daysAgo: 3), activity: .sessionOpen, integration: .prOpen, pullRequest: .init(number: 7, url: "https://github.com/a/b/pull/7")),
-        .init(path: "/w/b", branch: "carrier/b", session: .init(id: "2"), lastActiveAt: ms(daysAgo: 1), integration: .merged, pullRequest: .init(number: 6, url: "https://github.com/a/b/pull/6")),
-        .init(path: "/w/c", branch: nil, session: nil, lastActiveAt: ms(daysAgo: 0), activity: .uncommitted, integration: .notPushed),
-        .init(path: "/w/d", branch: "carrier/d", session: nil, lastActiveAt: ms(daysAgo: 12), integration: .inMain),
-        .init(path: "/w/e", branch: "carrier/e", session: nil, lastActiveAt: ms(daysAgo: 2), integration: .prClosed),
-        .init(path: "/w/f", branch: "carrier/f", session: nil, lastActiveAt: ms(daysAgo: 2), integration: .pushed),
-    ])
-    let rows = worktreeRows(reply, now: now, format: utc, bundle: b, locale: l)
-    #expect(rows[0].branch == "HEAD desacoplado" && rows[0].detail(bundle: b, locale: l) == "Clon principal")
-    #expect(rows.dropFirst().map(\.facts) == ["Sesión abierta · PR abierto", "Fusionado", "Cambios sin confirmar · Sin subir", "En main", "PR cerrado", "Subido"])
-    #expect(rows.dropFirst().compactMap(\.verdict).map { $0.words(bundle: b, locale: l) } == ["En uso", "Se puede quitar", "Trabajo sin guardar", "Se puede quitar", "PR cerrado", "Subido"])
-    #expect(rows[2].session == "Sesión sin título" && rows[3].session == "Sin sesión" && rows[3].branch == "HEAD desacoplado")
-    #expect(rows[1].detail(bundle: b, locale: l) == "Add retry · \(rows[1].age ?? "")")
-    #expect(rows.map { $0.removeBlockedBy(bundle: b, locale: l) } == [nil, "Su sesión está abierta", nil, nil, nil, nil, nil])
-    #expect(worktreeOpenWords(bundle: b, locale: l) == "Su sesión está abierta")
-}
-
-@Test func theCleanUpAndTheDiskAreSaidInSpanish() {
-    let one = ProjectCleanup(removed: [.init(path: "/w/a", bytes: 1_000_000_000)], skipped: [])
-    #expect(cleanUpWords(one, bundle: b, locale: l) == "1 worktree, \(size(1_000_000_000))")
-    let two = ProjectCleanup(
-        removed: [.init(path: "/w/a", bytes: 1_000_000_000), .init(path: "/w/b", bytes: 500_000_000)],
-        skipped: [.init(path: "/h/worktrees/o/r/busy", reason: "Its session is open", code: "worktree.sessionOpen")]
-    )
-    #expect(cleanUpWords(two, bundle: b, locale: l) == "2 worktrees, \(size(1_500_000_000))")
-    #expect(cleanUpReport(two, bundle: b, locale: l) == "Se eliminaron 2 worktrees, \(size(1_500_000_000)). Sus ramas y sus sesiones se quedan.\nSe omitió busy: Su sesión está abierta.")
-    #expect(cleanUpReport(ProjectCleanup(removed: [], skipped: []), bundle: b, locale: l) == "No hay nada que limpiar.")
+@Test func theDiskAndWhatAPageHoldsAreSaidInSpanish() {
+    #expect(refHoldsWords(worktrees: 2, branches: 1, bundle: b, locale: l) == "2 worktrees · 1 rama")
+    #expect(refHoldsWords(worktrees: 0, branches: 0, bundle: b, locale: l) == "Nada")
     #expect(diskTotalWords(nil, measuring: true, now: now, format: utc, bundle: b, locale: l) == "Midiendo ahora")
     #expect(diskTotalWords(nil, measuring: false, now: now, format: utc, bundle: b, locale: l) == "Aún sin medir")
     let fresh = ProjectDiskFigure(folder: "/p", bytes: 1, measuredAt: now.timeIntervalSince1970 * 1000)

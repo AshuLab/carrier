@@ -88,14 +88,14 @@ struct PermissionChip: View {
     var checking = false
 
     var body: some View {
-        StatusChip(text: checking ? notificationsPage().checking : answer.text(), tint: checking ? .secondary : tint).lineLimit(1)
+        Badge(checking ? notificationsPage().checking : answer.text(), tone: checking ? .neutral : tint).lineLimit(1)
     }
 
-    private var tint: Color {
+    private var tint: BadgeTone {
         switch answer {
-        case .allowed: .green
-        case .notAllowed: .orange
-        case .notAsked, .unavailable: .secondary
+        case .allowed: .success
+        case .notAllowed: .warning
+        case .notAsked, .unavailable: .neutral
         }
     }
 }

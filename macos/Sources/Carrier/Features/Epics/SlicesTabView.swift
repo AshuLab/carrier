@@ -152,15 +152,9 @@ struct SliceRowView: View {
     }
 
     @ViewBuilder private func chip(_ text: String, url: String?, accent: Bool) -> some View {
-        let color: Color = accent ? theme.accent : .secondary
-        let label = HStack(spacing: Tokens.Space.s3) {
-            Text(text)
-            if url != nil { Glyph(.arrowUpRight, size: 8) }
-        }
-        .font(.caption.weight(.semibold).monospacedDigit()).foregroundStyle(color)
-        .padding(.horizontal, Tokens.Space.s8).padding(.vertical, Tokens.Space.s2)
-        .background(Capsule().fill(color.opacity(0.16)))
-        if let link = url.flatMap(browserURL) {
+        let link = url.flatMap(browserURL)
+        let label = Badge(text, tone: accent ? .accent : .neutral, trailingIcon: link == nil ? nil : .arrowUpRight)
+        if let link {
             Link(destination: link) { label }.buttonStyle(.plain).help(link.absoluteString)
         } else {
             label

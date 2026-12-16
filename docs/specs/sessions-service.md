@@ -345,9 +345,9 @@ Both refuse a taken name, a parent inside Carrier's folders and a mismatched `pr
 `listProjectClones` lists the clones running and failed (kept until `dismissClone`); a running clone holds the idle exit and a stop aborts it.
 `listProjectWorktrees { folders }` takes up to 100 folders at once and answers one `{ folder, worktrees }` or `{ folder, error }` each, joining `sessions.db`.
 It gives a project's main clone and worktrees with branch, session, age, `activity`, `integration` and `pullRequest` behind `worktreeIntegration` ([worktree state](worktree-state-in-projects.md)), and the main clone keeps a `state` for the Trash.
-It, `previewProjectCleanup` and `cleanProjectWorktrees` first refresh the open pull requests (`data.refresh`).
-`removeProjectWorktree` takes one folder (`clearWorktree`, the branch stays) and is refused while its session is open or the folder has uncommitted changes.
-`previewProjectCleanup { folder }` lists the worktrees that are Merged or In main, have a session and have nothing open, and `cleanProjectWorktrees { folder }` then removes them.
+It and `cleanProjectWorktrees` first refresh the open pull requests (`data.refresh`).
+`cleanProjectWorktrees { folder }` removes the worktrees that are Merged or In main, have a session and have nothing open (`carrier config`; the branch stays).
+The Projects page asks `listProjectRefs { folder, scope?, query?, limit? }` (what the repository holds, listed by a handful of git commands), `checkProjectRefs { folder, ids, refetch? }` (what removing each would lose, and its verdict), `findFinishedRefs { folder, scope? }` (what Clean up takes) and `removeProjectRefs { folder, items }`, where each item names what the person saw (its commit and the losses accepted), so anything that changed since is refused (`project-refs.ts`).
 
 ### What was cut
 

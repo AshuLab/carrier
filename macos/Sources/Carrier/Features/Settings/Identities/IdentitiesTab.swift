@@ -128,9 +128,9 @@ private struct IdentityListRow: View {
         ) {
             FlowLayout(spacing: Tokens.Space.s4) {
                 if row.signsAs.isEmpty {
-                    StatusChip(text: Copy.identitiesNoRole(), tint: .secondary)
+                    Badge(Copy.identitiesNoRole(), tone: .neutral)
                 } else {
-                    ForEach(row.signsAs) { StatusChip(text: $0.title(), tint: .blue) }
+                    ForEach(row.signsAs) { Badge($0.title(), tone: .info) }
                 }
             }
             .frame(maxWidth: 280, alignment: .trailing)

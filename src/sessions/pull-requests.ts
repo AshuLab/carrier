@@ -13,9 +13,14 @@ export type PullRequestInfo = { number: number; url: string; state: PullRequestS
 export interface PullRequests {
   /** The pull request whose head is `branch` of `repo` (`owner/name`): the newest open one, else the newest closed at or after `since` (ms). Null when there is none, or GitHub did not answer. */
   find(repo: string, branch: string, since: number): Promise<PullRequestInfo | null>;
+  /** For each branch of `repo`, the newest open pull request whose head it is, else the newest closed one, with the commit its head is at; a branch with none is left out. Null when GitHub did not answer. */
+  heads(repo: string, branches: string[]): Promise<Map<string, HeadPullRequest> | null>;
   /** The state of each pull request, by `repo#number`; the ones GitHub did not answer for are left out. One request for all of them. */
   states(refs: { repo: string; number: number }[]): Promise<Map<string, PullRequestInfo>>;
 }
+
+/** A pull request and the commit its head is at. */
+export type HeadPullRequest = { number: number; url: string; state: PullRequestState; head: string };
 
 export const pullRequestKey = (repo: string, number: number) => `${repo.toLowerCase()}#${number}`;
 
@@ -81,6 +86,26 @@ export function ghPullRequests(timeoutMs: number): PullRequests {
         timeoutMs,
       );
       return pickPullRequest(repo, data?.repository?.pullRequests?.nodes ?? [], since);
+    },
+
+    async heads(repo, branches) {
+      const found = OWNER_NAME.exec(repo);
+      const result = new Map<string, HeadPullRequest>();
+      if (found === null || branches.length === 0) return result;
+      // one alias per branch, so a batch is one request
+      const declared = branches.map((_, i) => `$b${i}: String!`).join(', ');
+      const body = branches.map((_, i) => `b${i}: pullRequests(headRefName: $b${i}, first: 10, orderBy: { field: CREATED_AT, direction: DESC }) { nodes { ${FIELDS} headRefOid closedAt headRepository { nameWithOwner } } }`).join(' ');
+      const variables: Record<string, string> = { owner: found[1]!, name: found[2]! };
+      branches.forEach((branch, i) => (variables[`b${i}`] = branch));
+      const data = await graphql(`query($owner: String!, $name: String!, ${declared}) { repository(owner: $owner, name: $name) { ${body} } }`, variables, timeoutMs);
+      if (data?.repository === null || data?.repository === undefined) return null;
+      branches.forEach((branch, i) => {
+        const nodes: (Node & { headRefOid?: unknown })[] = data.repository[`b${i}`]?.nodes ?? [];
+        const info = pickPullRequest(repo, nodes, 0);
+        const head = nodes.find((node) => node.number === info?.number)?.headRefOid;
+        if (info !== null && typeof head === 'string') result.set(branch, { number: info.number, url: info.url, state: info.state, head });
+      });
+      return result;
     },
 
     async states(refs) {

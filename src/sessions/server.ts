@@ -19,6 +19,7 @@ import { MAX_ICON_BASE64 } from './project-icons.ts';
 import { references } from './references.ts';
 import { projectNamePattern } from './projects.ts';
 import { ChatRefused } from './runner.ts';
+import { refCategories } from './project-refs.ts';
 
 const log = createScopedLogger('sessions');
 
@@ -96,6 +97,11 @@ export const projectRequests = [
   z.strictObject({ id, cmd: z.literal('updateProjectActions'), path: folderPath, actions: z.array(projectAction).max(100) }),
   z.strictObject({ id, cmd: z.literal('setProjectsFolder'), folder: folderPath }),
 ] as const;
+// The project page's worktrees and branches (`project-refs.ts`). A ref is named by an id the host resolves against what git lists, never by what the client says it is.
+const refScope = z.enum(refCategories);
+const refId = z.string().min(1).max(4200);
+const commit = z.string().regex(/^[0-9a-f]{40,64}$/);
+const refRemoval = z.strictObject({ id: refId, sha: commit, dirty: z.number().int().min(0).optional(), hidden: z.boolean().optional(), branch: z.boolean().optional(), origin: commit.optional(), stop: z.boolean().optional(), safeOnly: z.boolean().optional() });
 // What deletes things on the host's disk: the worktrees of a project that are merged, and a project's folder. Neither has a `force`.
 export const cleanProjectWorktreesRequest = z.strictObject({ id, cmd: z.literal('cleanProjectWorktrees'), folder: folderPath });
 export const deleteProjectFolderRequest = z.strictObject({ id, cmd: z.literal('deleteProjectFolder'), path: folderPath });
@@ -158,8 +164,10 @@ export const sessionsRequest = z.union([
   z.strictObject({ id, cmd: z.literal('listProjectClones') }),
   z.strictObject({ id, cmd: z.literal('listProjectWorktrees'), folders: z.array(z.string().min(1).max(4096)).min(1).max(100) }),
   z.strictObject({ id, cmd: z.literal('listProjectDisk'), folders: z.array(z.string().min(1).max(4096)).min(1).max(500), refresh: z.enum(['stale', 'now']).optional() }),
-  z.strictObject({ id, cmd: z.literal('removeProjectWorktree'), folder: z.string().min(1).max(4096), path: z.string().min(1).max(4096) }),
-  z.strictObject({ id, cmd: z.literal('previewProjectCleanup'), folder: folderPath }),
+  z.strictObject({ id, cmd: z.literal('listProjectRefs'), folder: folderPath, scope: refScope.optional(), query: z.string().max(200).optional(), limit: z.number().int().min(1).max(5000).optional() }),
+  z.strictObject({ id, cmd: z.literal('checkProjectRefs'), folder: folderPath, ids: z.array(refId).min(1).max(100), refetch: z.boolean().optional() }),
+  z.strictObject({ id, cmd: z.literal('findFinishedRefs'), folder: folderPath, scope: refScope.optional() }),
+  z.strictObject({ id, cmd: z.literal('removeProjectRefs'), folder: folderPath, items: z.array(refRemoval).min(1).max(100) }),
   cleanProjectWorktreesRequest,
   deleteProjectFolderRequest,
   z.strictObject({ id, cmd: z.literal('dismissClone'), repo: z.string().regex(repoNamePattern) }),
@@ -282,11 +290,15 @@ export type ChatControls = {
   listProjectWorktrees(args: Args<'listProjectWorktrees'>): Promise<unknown>;
   /** What each project takes on disk as last measured (none yet: nulls), and which are queued or running; `stale` queues those never measured or a day old, `now` all of them. */
   listProjectDisk(args: Args<'listProjectDisk'>): unknown;
-  /** Removes the folder of one worktree of a project, keeping its branch and session; refused while its session is open or it has uncommitted changes. */
-  removeProjectWorktree(args: Args<'removeProjectWorktree'>): Promise<unknown>;
-  /** The merged worktrees of a project that Clean up would remove (with their bytes) and the ones it skips (with the reason); removes nothing. */
-  previewProjectCleanup(args: Args<'previewProjectCleanup'>): Promise<unknown>;
-  /** Removes the worktrees `previewProjectCleanup` lists (each one checked again just before) and answers what it removed and what it skipped. */
+  /** A project's worktrees and branches by category: a few git commands whatever the repository holds, see `project-refs.ts`. */
+  listProjectRefs(args: Args<'listProjectRefs'>): Promise<unknown>;
+  /** What removing each one would lose, and whether it is safe to. */
+  checkProjectRefs(args: Args<'checkProjectRefs'>): Promise<unknown>;
+  /** The ones that are safe to remove together. */
+  findFinishedRefs(args: Args<'findFinishedRefs'>): Promise<unknown>;
+  /** Removes each one asked, checked again just before, and says why for each one it did not. */
+  removeProjectRefs(args: Args<'removeProjectRefs'>): Promise<unknown>;
+  /** Removes the folders of the merged session worktrees of a project, keeping their branches (`carrier config`). */
   cleanProjectWorktrees(args: Args<'cleanProjectWorktrees'>): Promise<unknown>;
   /** Deletes a project's folder from the host's disk and its entry from `projects.json`: only one Carrier cloned or created, really inside the projects folder, whose clone and worktrees hold no unsaved work and no open session. Refused with a code for what the path is; `{ deleted: false, blockers }` for work that would be lost. */
   deleteProjectFolder(args: Args<'deleteProjectFolder'>): Promise<unknown>;
@@ -444,10 +456,14 @@ async function run(request: Exclude<Request, { cmd: 'stop' | 'subscribe' }>, con
       return controls.listProjectWorktrees({ folders: request.folders });
     case 'listProjectDisk':
       return controls.listProjectDisk({ folders: request.folders, refresh: request.refresh });
-    case 'removeProjectWorktree':
-      return controls.removeProjectWorktree({ folder: request.folder, path: request.path });
-    case 'previewProjectCleanup':
-      return controls.previewProjectCleanup({ folder: request.folder });
+    case 'listProjectRefs':
+      return controls.listProjectRefs({ folder: request.folder, scope: request.scope, query: request.query, limit: request.limit });
+    case 'checkProjectRefs':
+      return controls.checkProjectRefs({ folder: request.folder, ids: request.ids, refetch: request.refetch });
+    case 'findFinishedRefs':
+      return controls.findFinishedRefs({ folder: request.folder, scope: request.scope });
+    case 'removeProjectRefs':
+      return controls.removeProjectRefs({ folder: request.folder, items: request.items });
     case 'cleanProjectWorktrees':
       return controls.cleanProjectWorktrees({ folder: request.folder });
     case 'deleteProjectFolder':

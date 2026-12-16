@@ -52,17 +52,17 @@ struct OnboardingToolRowView: View {
 
     @ViewBuilder private var state: some View {
         if let word = onboardingToolStateWord(row.status) {
-            StatusChip(text: word, tint: tint).lineLimit(1).fixedSize()
+            Badge(word, tone: tint).lineLimit(1).fixedSize()
         } else {
             ProgressView().controlSize(.small).accessibilityLabel(Copy.pieceChecking())
         }
     }
 
-    private var tint: Color {
+    private var tint: BadgeTone {
         switch row.status {
-        case .ready: .green
-        case .notSignedIn, .tooOld, .serverUnavailable: .orange
-        case .missing, .checking: .secondary
+        case .ready: .success
+        case .notSignedIn, .tooOld, .serverUnavailable: .warning
+        case .missing, .checking: .neutral
         }
     }
 }

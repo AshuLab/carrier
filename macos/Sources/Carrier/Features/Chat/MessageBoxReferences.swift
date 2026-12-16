@@ -69,13 +69,11 @@ extension MessageBox {
             HStack(spacing: Tokens.Space.s10) {
                 switch row {
                 case .session(let session):
-                    Glyph(.message, size: 13).foregroundStyle(.tint)
-                        .frame(width: 32, height: 32)
-                        .background(RoundedRectangle(cornerRadius: Tokens.Radius.tile).fill(.tint.opacity(marked ? 0.24 : 0.14)))
-                        // its state in the corner; nothing for one that is idle
-                        .overlay(alignment: .bottomTrailing) {
-                            if session.state != .idle { Circle().fill(session.state == .waitingApproval ? Color.orange : Color.green).frame(width: 8, height: 8) }
-                        }
+                    // its state in the corner; nothing for one that is idle
+                    Avatar(
+                        size: .md, fill: .tone(.accent),
+                        badge: session.state == .idle ? nil : .dot(session.state == .waitingApproval ? Color.orange : Color.green)
+                    ) { _ in Glyph(.message, size: 13) }
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: Tokens.Space.s3) {
                         Text(session.title).scaledFont(13, weight: .medium).lineLimit(1)
@@ -84,9 +82,7 @@ extension MessageBox {
                             .scaledFont(12).foregroundStyle(.secondary).lineLimit(1)
                     }
                 case .agent(let agent):
-                    AccountMark(account: agent.name, host: host, size: 16)
-                        .frame(width: 32, height: 32)
-                        .background(RoundedRectangle(cornerRadius: Tokens.Radius.tile).fill(Color.primary.opacity(marked ? 0.14 : 0.08)))
+                    Avatar(size: .md) { AccountMark(account: agent.name, host: host, size: $0) }
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: Tokens.Space.s3) {
                         Text("\(Text("@").foregroundStyle(.secondary))\(Text(agent.name))").scaledFont(13, weight: .medium).lineLimit(1)

@@ -75,32 +75,14 @@ struct DetailsRowView: View {
         switch row.style {
         case .badge:
             if let link {
-                Link(destination: link) { DetailsBadge(text: row.value, color: row.tone == .normal ? theme.accent : color, linked: true) }
+                Link(destination: link) { Badge(row.value, tone: row.tone == .normal ? .accent : row.tone.badge, trailingIcon: .arrowUpRight) }
                     .buttonStyle(.plain).help(link.absoluteString)
             } else {
-                DetailsBadge(text: row.value, color: color, linked: false)
+                Badge(row.value, tone: row.tone.badge)
             }
         case .text:
             Text(row.value).font(.callout.monospacedDigit()).foregroundStyle(color)
         }
-    }
-}
-
-/// A value as a capsule of its colour; a link has an arrow after the text. A neutral one is grey with the text at full strength.
-private struct DetailsBadge: View {
-    let text: String
-    let color: Color
-    let linked: Bool
-
-    var body: some View {
-        HStack(spacing: Tokens.Space.s4) {
-            Text(text).lineLimit(1).truncationMode(.middle)
-            if linked { Glyph(.arrowUpRight, size: 9) }
-        }
-        .font(.caption.weight(.semibold).monospacedDigit())
-        .foregroundStyle(color)
-        .padding(.horizontal, Tokens.Space.s10).padding(.vertical, Tokens.Space.s3)
-        .background(Capsule().fill(color == .primary ? Color.secondary.opacity(0.16) : color.opacity(0.18)))
     }
 }
 
@@ -122,6 +104,18 @@ private extension DetailsRow {
         case .lanes: .layoutGrid
         case .repository: .package
         case .other: .circleFilled
+        }
+    }
+}
+
+private extension DetailsRow.Tone {
+    /// A neutral value is grey; a link that is neutral takes the accent where it is drawn.
+    var badge: BadgeTone {
+        switch self {
+        case .normal, .dim: .neutral
+        case .good: .success
+        case .attention: .warning
+        case .bad: .danger
         }
     }
 }

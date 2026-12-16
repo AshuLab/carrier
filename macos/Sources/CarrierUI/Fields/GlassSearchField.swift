@@ -29,13 +29,10 @@ public struct GlassSearchField: View {
                     return .handled
                 }
             if text.isEmpty == false {
-                Button {
+                ClearButton(name: Copy.pieceClear()) {
                     text = ""
                     focused = true
-                } label: { Image(systemName: "xmark.circle.fill").scaledFont(13).foregroundStyle(.secondary) }
-                    .buttonStyle(.plain)
-                    .help(Copy.pieceClear())
-                    .accessibilityLabel(Copy.pieceClear())
+                }
             }
         }
         .padding(.horizontal, Tokens.Space.s8)

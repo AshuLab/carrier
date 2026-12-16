@@ -83,7 +83,6 @@ public struct CodeBlockView: View {
     @State private var showsCode = false
     @State private var width: CGFloat = 0
 
-    private static let numbersFrom = 5
     /// A taller drawing shrinks to this; the large view is where it is read.
     private static let drawingHeight: CGFloat = 360
     /// The air over the first line and under the last one, plain code and diff alike.
@@ -154,11 +153,11 @@ public struct CodeBlockView: View {
     }
 
     @ViewBuilder private var highlighted: some View {
-        if wrapped, lines.count >= Self.numbersFrom {
+        if wrapped, monospace.lineNumbers {
             wrappedNumbered
         } else {
             HStack(alignment: .top, spacing: Tokens.Space.s12) {
-                if lines.count >= Self.numbersFrom {
+                if monospace.lineNumbers {
                     Text((1...shownLines.count).map(String.init).joined(separator: "\n"))
                         .foregroundStyle(.tertiary).multilineTextAlignment(.trailing).textSelection(.disabled).accessibilityHidden(true)
                 }
@@ -326,7 +325,7 @@ private struct CodeCopyButton: View {
             Glyph(copied ? .check : .copy, size: 11).foregroundStyle(copied ? Color.green : Color.secondary)
                 .frame(width: 26, height: 22).contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.carrier(.bare))
         .help(Copy.pieceCopyCode()).accessibilityLabel(Copy.pieceCopyCode())
         .opacity(visible || copied ? 1 : 0)
     }

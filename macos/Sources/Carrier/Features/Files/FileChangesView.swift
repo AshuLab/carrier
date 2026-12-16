@@ -14,7 +14,7 @@ struct FileChangesView: View {
     var body: some View {
         switch model.diffContent {
         case .loading:
-            LoadingStateView(title: Copy.explorerDiffLoadingTitle(), line: Copy.explorerDiffLoadingLine())
+            EmptyStateView(loading: Copy.explorerDiffLoadingTitle(), line: Copy.explorerDiffLoadingLine())
         case .problem(let problem):
             // alone, never beside an empty state
             FilesProblemView(problem: problem, file: true, diff: true, alone: true)
@@ -30,7 +30,7 @@ struct FileChangesView: View {
             VStack(spacing: Tokens.Space.none) {
                 if let problem = model.diff.problem { FilesProblemView(problem: problem, file: true, diff: true) }
                 toolbar
-                if cut { SectionNotice(icon: .info, text: Copy.explorerDiffCut(), buttons: [], compact: true).padding(.horizontal, Tokens.Space.s10).padding(.bottom, Tokens.Space.s8) }
+                if cut { AlertView(line: Copy.explorerDiffCut()).plain().padding(.horizontal, Tokens.Space.s10).padding(.bottom, Tokens.Space.s8) }
                 FileDiffView(rows: model.diff.rows, style: diffStyle, monospace: MonospaceStyle.shared.settings).accessibilityLabel(name)
                     // another file starts at its top
                     .id(path)

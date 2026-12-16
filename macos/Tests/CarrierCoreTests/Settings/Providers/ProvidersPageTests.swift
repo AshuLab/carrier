@@ -99,7 +99,7 @@ private func reply(_ json: String? = nil) throws -> HostProviders {
 
 @Test func withoutAReplyThePageSaysWhyInWordsAndAProblemFileSaysWhichKey() throws {
     #expect(ProvidersOutcome.noHost.note(bundle: english.bundle, locale: english.locale)?.contains("not running") == true)
-    #expect(ProvidersOutcome.failed("The sessions service is not answering").note(bundle: english.bundle, locale: english.locale) == "The sessions service could not list the AI tools: The sessions service is not answering")
+    #expect(ProvidersOutcome.failed("The sessions service is not answering").note(bundle: english.bundle, locale: english.locale) == "Could not list the providers: The sessions service is not answering")
     #expect(ProvidersOutcome.unasked.note(bundle: english.bundle, locale: english.locale)?.isEmpty == false)
     let problem = try reply(#"{"accounts":[],"unadded":[],"servers":[],"problem":{"path":"/h/providers.json","message":"providers.claude.harness: Invalid option"}}"#)
     #expect(ProvidersOutcome.reply(problem).note(bundle: english.bundle, locale: english.locale)?.contains("providers.claude.harness: Invalid option") == true)

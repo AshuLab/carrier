@@ -26,7 +26,7 @@ struct PastedTextCard: View {
                 }
                 Spacer(minLength: 12)
                 Button { toggle() } label: { Text(open ? Copy.dictationCollapse() : Copy.dictationExpand()) }
-                    .buttonStyle(HoverTextButtonStyle(tint: nil))
+                    .buttonStyle(CarrierButtonStyle(.ghost))
             }
             .padding(.leading, Tokens.Space.s5).padding(.trailing, Tokens.Space.s8).padding(.vertical, Tokens.Space.s5)
             if open {

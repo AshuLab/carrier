@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- Dictation's statistics have a 24 hours range, with a chart by the hour.
 - The app keeps a cache of the sessions you open, on this Mac in its caches folder (one file of events per session, readable by you alone and left out of backups): a session you saw before opens from it without waiting for the service, and the service is asked only for what came after. Sessions that are working keep filling their cache while their view is closed (up to 49 per host), a session that is deleted or no longer listed loses its file, and a host removed in Settings takes its folder with it. Spec: `docs/specs/sessions-that-open-fast.md`; decisions in ADRs 0094 to 0096.
 - The sessions service answers any stretch of a transcript: from the end, before an id, between two times and by kinds, cut at a size as well as in events, saying whether there is more before and which database it is. The sessions MCP `session_read` reads from the end, before a position and between two times with the same filters.
 - With Reduce Motion on, the conversation opens without the fade and its scrolls (to the end, the timeline's, a new row) are not animated.
@@ -20,7 +21,50 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- Settings › Projects uses the same rows as the other pages: a project is a row with a chevron, its path and last activity under the name, and its chips beside it; a clone that runs or failed is a row with its chip and a Dismiss button; where new projects go is the last row of each host's card ("Projects folder") and no longer a loose line under it; a host that could not be read shows as an alert. The size is left out of a project's line until it is measured, instead of a dash, and a project with many tags no longer breaks its row. "Remove", "Offer this project", the drop of a folder for a session and "# needs you" (now "waits for you") say what they do in plainer words, and Spanish says "este Mac" everywhere. Add tag is one more chip, with a field and a round check where the others have their cross, the buttons in the toolbar of a Settings page (Add project, Check now, Create a bot…, Save) no longer touch the window's right edge, and Add action on the Actions screen has its plus icon and a button of its own instead of a bare word.
 - The floating dictation widget now shows the theme you chose (Black, Dark glass, Theme glow, Default): over another app it drew the same grey glass whatever the theme, and only the preview in Settings showed it right. Its shadow and the glow of the listening line are no longer cut in a straight line at the edge of the widget, which showed over a light window.
+- Settings › Remote Hosts says each thing in plain words, in both languages: a host that does not answer says "Not answering" and what to check, each field says where its value comes from, and the steps to get a host's address are one visible line under the list.
+- A host's row opens its sheet with a chevron, as the rows of Providers do, and the sheet shows what to do in an alert; its token field no longer says "Not set" when a token is saved.
+- The ⓘ button beside a row's title is no taller than the title, so the row no longer moves when the button appears.
+- Settings › Watching says each thing in plain words, in both languages: "Fleet has not picked it up yet" for a repository Fleet has not loaded, "Fleet’s clone" for its folder, "epics marked ready" where it said issues, and no mention of `engine.json` or Solve's worktree paths; the row that adds a reviewer says how many there are, as on Roles.
+- The skill screens of Roles (how a stage fits, writing a skill, creating it) say "Fleet" where they said "Carrier" and "the engine" in the same paragraph, and the link step names the folders it links in plain words.
+- Settings › Roles says what it means in plain words, in both languages: the persona rows say what they are for, a missing identity or account names the page where to fix it (Providers) instead of `providers.json` and `profiles`, the switch of failover says what it does, and the row that adds a reviewer says how many there are instead of repeating its button.
+- Settings › Identities says each thing in plain words, in both languages, and "Fleet reads GitHub as" is back on the page (it had no place in the window since the Engine page was split, so the identity Fleet reads GitHub as could not be chosen from the app). Create a bot… and Open on GitHub are buttons of the toolbar, as on Watching, instead of rows that repeated their own title.
+- Settings › Behavior says what each value does in plain words, in both languages: each row explains itself instead of repeating its unit, the epic "waits for you" instead of naming a label, and the GitHub call timeout says it applies the next time Fleet starts.
+- Settings › Server says each thing in plain words, in both languages: what each switch does, how another device connects and what is missing for Fleet to start.
+- A missing Node.js is no longer reported as a missing engine, a failure of "Keep the server running" is said at its own row, and with `carrier` missing the switch that lets other devices connect says why it is off limits.
+- A warning over a Settings page no longer pushes the whole window, sidebar included, off screen.
+- The home of Settings › Terminal is drawn as the rest of Settings: one card per family with a row per screen, and one notice for the screens that Classic hides.
+- Settings › Terminal says each setting in plainer words, on all its screens, and a setting that would change nothing as things are is dimmed, saying why.
+- In Terminal settings, a fallback font that is not installed says so, and the Text preview no longer names it as the one drawing the icons.
+- In Terminal › Blocks, the "follow the theme" colours include the ones you picked in Colors.
+- Settings › Appearance says each setting in plainer words. Surfaces (glass or flat) is under Layout, beside the drawing that shows it.
+- "Line numbers" now rules code blocks too: they were numbered from 5 lines whatever it said.
+- Turning Ligatures off now stops fonts such as Fira Code from joining != and >=.
+- In Appearance, Ligatures is off with the system font, which has none, and blur, veil and saturation say they need a picture.
+- In Dictation's statistics, the dates under the chart by day sit where their bars start, instead of a few days to the right.
+- Settings › Dictation says each setting in plainer words, on all its screens.
+- In Dictation, "Live text" with the Pill and "Keep the audio" with "Keep the text" off are disabled, saying why, since they changed nothing.
+- General, Notifications, Keybindings, Keep awake, Chat, Sidebar, Permissions and About in Settings say each setting in plainer words.
+- Keep awake's screen switch moved out of "By hand", since it holds for the agents too, and the page's top row has the menu's button instead of a switch that read off while agents kept the Mac awake.
+- Settings › Chat has the text size, spacing and width of the messages in a group of their own, Text and layout.
+- "Open the calls that failed" and "Animate the icon" are off, saying why, while they would change nothing.
+- Keybindings says how to change a shortcut, and a clash is shown on the row's own line. Quick open, Search and Check now are named for what they do: Open a file, Search the sidebar, Check GitHub for ready issues.
+- Settings › Sessions says each setting in plainer words. "Delete after" no longer reads as days spent archived: it counts from the last activity, like "Archive after".
+- Settings › Sessions shows what the ages do as the footer of Archive and delete, and a save that fails under the group that made it.
+- In an account's color picker (Settings › Providers), "no color" is drawn with the same clear symbol as a terminal tab's close, centered, instead of an off-center ring.
+- In a session's header, no line is drawn beside the Terminal, Files or counts button while what it opens is open.
+- The buttons across the app are drawn by one style, so they match in height, type and states, and Terminal's, Files' and ‹ ›'s capsules in the header are one kind of group.
+- Every "nothing here" and loading state is drawn the same way, on a page, a card, a popover and the sidebar: the title is larger than the line under it in the small ones too, both follow the app's text size, and Remote Hosts and the Settings search with no results match the rest.
+- Lists with no results, or still loading, say so with one line drawn the same way, and the new terminal button reads "New Terminal" everywhere.
+- Start Fleet, the arrows of an attachment's preview, a subagent's back and Stop, and the small × of a chip look like the rest of the app's buttons.
+- A conversation's dividers (You stopped, Context cleared, Forked, the change of agent) no longer cut their words off while there is room for them.
+- The options of the sort and grouping menus, the copy and fork buttons and the folder steps take the same fill under the pointer as the rest.
+- Notices, banners and warnings are drawn the same way everywhere: the colour says what it is (grey, blue, orange or red), the buttons move under the text when there is no room, and the notice of a sleeping session is grey instead of indigo.
+- An error under a setting lines up with its title, with its icon beside the words, and the field shows only the orange ring.
+- In Settings, the text under a group is smaller, and the button on that line (Remote Hosts, "Check again" in Server › Programs) is at the right.
+- Settings › Providers says what each thing is for in plainer words: "Text generators" is now "Session titles", "Binary path" is "Program path", "Label" is "Short name", and errors say what to type instead.
+- On that page, errors and saved notes are said under the group they belong to, "Add account" is under the accounts, and "Check this Mac again" closes each screen.
 
 ## [0.33.0] - 2026-12-12
 

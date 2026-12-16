@@ -152,10 +152,6 @@ public enum Copy {
         String(localized: "explorerFilterClear", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func explorerFilterNoMatch(query: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "explorerFilterNoMatch \(query)", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func explorerFilterPrompt(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "explorerFilterPrompt", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -537,12 +533,12 @@ public enum Copy {
         }
     }
 
-    public static func piecesTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "piecesTitle", bundle: bundle ?? carrierResources, locale: locale)
+    public static func componentsTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "componentsTitle", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func piecesHint(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "piecesHint", bundle: bundle ?? carrierResources, locale: locale)
+    public static func componentsSearchPrompt(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "componentsSearchPrompt", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public enum PiecesScheme: Sendable { case light; case dark }
@@ -553,109 +549,33 @@ public enum Copy {
         }
     }
 
-    public enum PiecesKind: Sendable { case buttons; case cards; case chips; case feedback; case fields; case icons; case layout; case meters; case rows; case selects }
-    public static func piecesKind(which: PiecesKind, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        switch which {
-        case .buttons: return String(localized: "piecesKind.buttons", bundle: bundle ?? carrierResources, locale: locale)
-        case .cards: return String(localized: "piecesKind.cards", bundle: bundle ?? carrierResources, locale: locale)
-        case .chips: return String(localized: "piecesKind.chips", bundle: bundle ?? carrierResources, locale: locale)
-        case .feedback: return String(localized: "piecesKind.feedback", bundle: bundle ?? carrierResources, locale: locale)
-        case .fields: return String(localized: "piecesKind.fields", bundle: bundle ?? carrierResources, locale: locale)
-        case .icons: return String(localized: "piecesKind.icons", bundle: bundle ?? carrierResources, locale: locale)
-        case .layout: return String(localized: "piecesKind.layout", bundle: bundle ?? carrierResources, locale: locale)
-        case .meters: return String(localized: "piecesKind.meters", bundle: bundle ?? carrierResources, locale: locale)
-        case .rows: return String(localized: "piecesKind.rows", bundle: bundle ?? carrierResources, locale: locale)
-        case .selects: return String(localized: "piecesKind.selects", bundle: bundle ?? carrierResources, locale: locale)
-        }
-    }
-
-    public enum PieceState: Sendable { case fix; case publish; case review; case ship; case approximate; case atEnd; case bold; case byShape; case changes; case checking; case closed; case danger; case disabled; case done; case empty; case error; case failed; case finished; case flat; case folded; case high; case idle; case image; case info; case initials; case inline; case large; case loading; case long; case noBorder; case noCards; case noResults; case normal; case open; case plain; case quiet; case record; case selected; case selection; case sets; case small; case split; case still; case symbol; case tinted; case tool; case waiting; case warning; case withActions; case withBadge; case withDetail; case withFooter; case withIcon; case withInfo; case withLeadingCell; case withLink; case withMatches; case withoutDetail; case working }
-    public static func pieceState(which: PieceState, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        switch which {
-        case .fix: return String(localized: "pieceState.fix", bundle: bundle ?? carrierResources, locale: locale)
-        case .publish: return String(localized: "pieceState.publish", bundle: bundle ?? carrierResources, locale: locale)
-        case .review: return String(localized: "pieceState.review", bundle: bundle ?? carrierResources, locale: locale)
-        case .ship: return String(localized: "pieceState.ship", bundle: bundle ?? carrierResources, locale: locale)
-        case .approximate: return String(localized: "pieceState.approximate", bundle: bundle ?? carrierResources, locale: locale)
-        case .atEnd: return String(localized: "pieceState.atEnd", bundle: bundle ?? carrierResources, locale: locale)
-        case .bold: return String(localized: "pieceState.bold", bundle: bundle ?? carrierResources, locale: locale)
-        case .byShape: return String(localized: "pieceState.byShape", bundle: bundle ?? carrierResources, locale: locale)
-        case .changes: return String(localized: "pieceState.changes", bundle: bundle ?? carrierResources, locale: locale)
-        case .checking: return String(localized: "pieceState.checking", bundle: bundle ?? carrierResources, locale: locale)
-        case .closed: return String(localized: "pieceState.closed", bundle: bundle ?? carrierResources, locale: locale)
-        case .danger: return String(localized: "pieceState.danger", bundle: bundle ?? carrierResources, locale: locale)
-        case .disabled: return String(localized: "pieceState.disabled", bundle: bundle ?? carrierResources, locale: locale)
-        case .done: return String(localized: "pieceState.done", bundle: bundle ?? carrierResources, locale: locale)
-        case .empty: return String(localized: "pieceState.empty", bundle: bundle ?? carrierResources, locale: locale)
-        case .error: return String(localized: "pieceState.error", bundle: bundle ?? carrierResources, locale: locale)
-        case .failed: return String(localized: "pieceState.failed", bundle: bundle ?? carrierResources, locale: locale)
-        case .finished: return String(localized: "pieceState.finished", bundle: bundle ?? carrierResources, locale: locale)
-        case .flat: return String(localized: "pieceState.flat", bundle: bundle ?? carrierResources, locale: locale)
-        case .folded: return String(localized: "pieceState.folded", bundle: bundle ?? carrierResources, locale: locale)
-        case .high: return String(localized: "pieceState.high", bundle: bundle ?? carrierResources, locale: locale)
-        case .idle: return String(localized: "pieceState.idle", bundle: bundle ?? carrierResources, locale: locale)
-        case .image: return String(localized: "pieceState.image", bundle: bundle ?? carrierResources, locale: locale)
-        case .info: return String(localized: "pieceState.info", bundle: bundle ?? carrierResources, locale: locale)
-        case .initials: return String(localized: "pieceState.initials", bundle: bundle ?? carrierResources, locale: locale)
-        case .inline: return String(localized: "pieceState.inline", bundle: bundle ?? carrierResources, locale: locale)
-        case .large: return String(localized: "pieceState.large", bundle: bundle ?? carrierResources, locale: locale)
-        case .loading: return String(localized: "pieceState.loading", bundle: bundle ?? carrierResources, locale: locale)
-        case .long: return String(localized: "pieceState.long", bundle: bundle ?? carrierResources, locale: locale)
-        case .noBorder: return String(localized: "pieceState.noBorder", bundle: bundle ?? carrierResources, locale: locale)
-        case .noCards: return String(localized: "pieceState.noCards", bundle: bundle ?? carrierResources, locale: locale)
-        case .noResults: return String(localized: "pieceState.noResults", bundle: bundle ?? carrierResources, locale: locale)
-        case .normal: return String(localized: "pieceState.normal", bundle: bundle ?? carrierResources, locale: locale)
-        case .open: return String(localized: "pieceState.open", bundle: bundle ?? carrierResources, locale: locale)
-        case .plain: return String(localized: "pieceState.plain", bundle: bundle ?? carrierResources, locale: locale)
-        case .quiet: return String(localized: "pieceState.quiet", bundle: bundle ?? carrierResources, locale: locale)
-        case .record: return String(localized: "pieceState.record", bundle: bundle ?? carrierResources, locale: locale)
-        case .selected: return String(localized: "pieceState.selected", bundle: bundle ?? carrierResources, locale: locale)
-        case .selection: return String(localized: "pieceState.selection", bundle: bundle ?? carrierResources, locale: locale)
-        case .sets: return String(localized: "pieceState.sets", bundle: bundle ?? carrierResources, locale: locale)
-        case .small: return String(localized: "pieceState.small", bundle: bundle ?? carrierResources, locale: locale)
-        case .split: return String(localized: "pieceState.split", bundle: bundle ?? carrierResources, locale: locale)
-        case .still: return String(localized: "pieceState.still", bundle: bundle ?? carrierResources, locale: locale)
-        case .symbol: return String(localized: "pieceState.symbol", bundle: bundle ?? carrierResources, locale: locale)
-        case .tinted: return String(localized: "pieceState.tinted", bundle: bundle ?? carrierResources, locale: locale)
-        case .tool: return String(localized: "pieceState.tool", bundle: bundle ?? carrierResources, locale: locale)
-        case .waiting: return String(localized: "pieceState.waiting", bundle: bundle ?? carrierResources, locale: locale)
-        case .warning: return String(localized: "pieceState.warning", bundle: bundle ?? carrierResources, locale: locale)
-        case .withActions: return String(localized: "pieceState.withActions", bundle: bundle ?? carrierResources, locale: locale)
-        case .withBadge: return String(localized: "pieceState.withBadge", bundle: bundle ?? carrierResources, locale: locale)
-        case .withDetail: return String(localized: "pieceState.withDetail", bundle: bundle ?? carrierResources, locale: locale)
-        case .withFooter: return String(localized: "pieceState.withFooter", bundle: bundle ?? carrierResources, locale: locale)
-        case .withIcon: return String(localized: "pieceState.withIcon", bundle: bundle ?? carrierResources, locale: locale)
-        case .withInfo: return String(localized: "pieceState.withInfo", bundle: bundle ?? carrierResources, locale: locale)
-        case .withLeadingCell: return String(localized: "pieceState.withLeadingCell", bundle: bundle ?? carrierResources, locale: locale)
-        case .withLink: return String(localized: "pieceState.withLink", bundle: bundle ?? carrierResources, locale: locale)
-        case .withMatches: return String(localized: "pieceState.withMatches", bundle: bundle ?? carrierResources, locale: locale)
-        case .withoutDetail: return String(localized: "pieceState.withoutDetail", bundle: bundle ?? carrierResources, locale: locale)
-        case .working: return String(localized: "pieceState.working", bundle: bundle ?? carrierResources, locale: locale)
-        }
-    }
-
-    public enum PieceSample: Sendable { case account; case action; case cancel; case choiceOne; case choiceTwo; case choiceThree; case detail; case field; case group; case groupFooter; case hint; case label; case placeholder; case problem; case query; case row; case rowDetail; case tag; case title }
+    public enum PieceSample: Sendable { case action; case cancel; case detail; case title; case hint; case tag; case group; case row; case rowDetail; case footer; case add; case accessory; case saveFailed; case fieldFailed; case limit; case value; case show; case empty; case emptyDetail; case longTitle; case longDetail; case longFooter; case longAdd; case longError }
     public static func pieceSample(which: PieceSample, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         switch which {
-        case .account: return String(localized: "pieceSample.account", bundle: bundle ?? carrierResources, locale: locale)
         case .action: return String(localized: "pieceSample.action", bundle: bundle ?? carrierResources, locale: locale)
         case .cancel: return String(localized: "pieceSample.cancel", bundle: bundle ?? carrierResources, locale: locale)
-        case .choiceOne: return String(localized: "pieceSample.choiceOne", bundle: bundle ?? carrierResources, locale: locale)
-        case .choiceTwo: return String(localized: "pieceSample.choiceTwo", bundle: bundle ?? carrierResources, locale: locale)
-        case .choiceThree: return String(localized: "pieceSample.choiceThree", bundle: bundle ?? carrierResources, locale: locale)
         case .detail: return String(localized: "pieceSample.detail", bundle: bundle ?? carrierResources, locale: locale)
-        case .field: return String(localized: "pieceSample.field", bundle: bundle ?? carrierResources, locale: locale)
-        case .group: return String(localized: "pieceSample.group", bundle: bundle ?? carrierResources, locale: locale)
-        case .groupFooter: return String(localized: "pieceSample.groupFooter", bundle: bundle ?? carrierResources, locale: locale)
+        case .title: return String(localized: "pieceSample.title", bundle: bundle ?? carrierResources, locale: locale)
         case .hint: return String(localized: "pieceSample.hint", bundle: bundle ?? carrierResources, locale: locale)
-        case .label: return String(localized: "pieceSample.label", bundle: bundle ?? carrierResources, locale: locale)
-        case .placeholder: return String(localized: "pieceSample.placeholder", bundle: bundle ?? carrierResources, locale: locale)
-        case .problem: return String(localized: "pieceSample.problem", bundle: bundle ?? carrierResources, locale: locale)
-        case .query: return String(localized: "pieceSample.query", bundle: bundle ?? carrierResources, locale: locale)
+        case .tag: return String(localized: "pieceSample.tag", bundle: bundle ?? carrierResources, locale: locale)
+        case .group: return String(localized: "pieceSample.group", bundle: bundle ?? carrierResources, locale: locale)
         case .row: return String(localized: "pieceSample.row", bundle: bundle ?? carrierResources, locale: locale)
         case .rowDetail: return String(localized: "pieceSample.rowDetail", bundle: bundle ?? carrierResources, locale: locale)
-        case .tag: return String(localized: "pieceSample.tag", bundle: bundle ?? carrierResources, locale: locale)
-        case .title: return String(localized: "pieceSample.title", bundle: bundle ?? carrierResources, locale: locale)
+        case .footer: return String(localized: "pieceSample.footer", bundle: bundle ?? carrierResources, locale: locale)
+        case .add: return String(localized: "pieceSample.add", bundle: bundle ?? carrierResources, locale: locale)
+        case .accessory: return String(localized: "pieceSample.accessory", bundle: bundle ?? carrierResources, locale: locale)
+        case .saveFailed: return String(localized: "pieceSample.saveFailed", bundle: bundle ?? carrierResources, locale: locale)
+        case .fieldFailed: return String(localized: "pieceSample.fieldFailed", bundle: bundle ?? carrierResources, locale: locale)
+        case .limit: return String(localized: "pieceSample.limit", bundle: bundle ?? carrierResources, locale: locale)
+        case .value: return String(localized: "pieceSample.value", bundle: bundle ?? carrierResources, locale: locale)
+        case .show: return String(localized: "pieceSample.show", bundle: bundle ?? carrierResources, locale: locale)
+        case .empty: return String(localized: "pieceSample.empty", bundle: bundle ?? carrierResources, locale: locale)
+        case .emptyDetail: return String(localized: "pieceSample.emptyDetail", bundle: bundle ?? carrierResources, locale: locale)
+        case .longTitle: return String(localized: "pieceSample.longTitle", bundle: bundle ?? carrierResources, locale: locale)
+        case .longDetail: return String(localized: "pieceSample.longDetail", bundle: bundle ?? carrierResources, locale: locale)
+        case .longFooter: return String(localized: "pieceSample.longFooter", bundle: bundle ?? carrierResources, locale: locale)
+        case .longAdd: return String(localized: "pieceSample.longAdd", bundle: bundle ?? carrierResources, locale: locale)
+        case .longError: return String(localized: "pieceSample.longError", bundle: bundle ?? carrierResources, locale: locale)
         }
     }
 
@@ -1265,6 +1185,10 @@ public enum Copy {
 
     public static func aboutStarButton(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "aboutStarButton", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func aboutWelcomeDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "aboutWelcomeDetail", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func aboutRowCarrier(version: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -2441,26 +2365,6 @@ public enum Copy {
         String(localized: "chatSettingsAskBeforeDeletingDetail", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func sessionsSettingsWithTheseAges(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "sessionsSettingsWithTheseAges", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func sessionsSettingsStopUsingToday(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "sessionsSettingsStopUsingToday", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func sessionsSettingsLeftAlone(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "sessionsSettingsLeftAlone", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func sessionsSettingsLeftAloneDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "sessionsSettingsLeftAloneDetail", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func sessionsSettingsDays(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "sessionsSettingsDays", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func sessionsSettingsDaysChoice(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "sessionsSettingsDaysChoice", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -3561,6 +3465,10 @@ public enum Copy {
         String(localized: "chatSettingsConversation", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func chatSettingsLayout(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatSettingsLayout", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func chatSettingsSessions(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "chatSettingsSessions", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -3595,6 +3503,10 @@ public enum Copy {
 
     public static func chatSettingsOpenFailedDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "chatSettingsOpenFailedDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatSettingsOpenFailedOff(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatSettingsOpenFailedOff", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func chatSettingsDiffStyle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -7107,10 +7019,6 @@ public enum Copy {
         String(localized: "cleanupGroupFooterOn", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func cleanupGroupFooterOff(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "cleanupGroupFooterOff", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func cleanupGroupToggle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "cleanupGroupToggle", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -7361,10 +7269,6 @@ public enum Copy {
 
     public static func terminalNewSessionHelp(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "terminalNewSessionHelp", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func terminalNewSession(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "terminalNewSession", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func terminalSearch(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -8880,6 +8784,18 @@ public enum Copy {
         String(localized: "settingsIndexTerminalSearchMatchTintKeywords", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func settingsIndexTerminalHoverKeywords(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "settingsIndexTerminalHoverKeywords", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func settingsIndexTerminalForegroundKeywords(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "settingsIndexTerminalForegroundKeywords", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func settingsIndexTerminalScrollbackKeywords(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "settingsIndexTerminalScrollbackKeywords", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func terminalSettingsColorsForeground(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "terminalSettingsColorsForeground", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -9270,6 +9186,70 @@ public enum Copy {
 
     public static func terminalSettingsFallbackRemove(font: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "terminalSettingsFallbackRemove \(font)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsFallbackNotInstalled(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsFallbackNotInstalled", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsBlinkOff(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsBlinkOff", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsBellNoFlash(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsBellNoFlash", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsBellSilent(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsBellSilent", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsSearchPicked(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsSearchPicked", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsNewOnly(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsNewOnly", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsBlocksColorOff(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsBlocksColorOff", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsBlocksBarsOff(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsBlocksBarsOff", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsBlocksDividersOff(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsBlocksDividersOff", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsBlocksTintOff(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsBlocksTintOff", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsBlocksBorderOff(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsBlocksBorderOff", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsBlocksMarginOff(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsBlocksMarginOff", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsBlocksPinOff(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsBlocksPinOff", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsSuggestionsOff(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsSuggestionsOff", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsHistoryIsOff(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsHistoryIsOff", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsCompletionsOff(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsCompletionsOff", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func terminalSettingsBellGroup(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -10045,6 +10025,10 @@ public enum Copy {
         String(localized: "dictationNoteNoAccessibility", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func dictationNoticeAccessibility(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "dictationNoticeAccessibility", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func dictationNoteAskedFirst(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "dictationNoteAskedFirst", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -10258,10 +10242,6 @@ public enum Copy {
         String(localized: "dictationGroupGlobal", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func dictationGlobalFooter(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "dictationGlobalFooter", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func dictationAnyApp(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "dictationAnyApp", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -10354,6 +10334,10 @@ public enum Copy {
         String(localized: "dictationLiveTextDetail", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func dictationLiveTextPill(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "dictationLiveTextPill", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func dictationPosition(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "dictationPosition", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -10422,6 +10406,10 @@ public enum Copy {
         String(localized: "dictationKeepAudioDetail", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func dictationKeepAudioNeedsText(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "dictationKeepAudioNeedsText", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func dictationDeleteAudio(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "dictationDeleteAudio", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -10474,6 +10462,10 @@ public enum Copy {
 
     public static func dictationEmptyLine(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "dictationEmptyLine", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func dictationEmptyKeepOff(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "dictationEmptyKeepOff", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func dictationNoMatchLine(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -10592,8 +10584,16 @@ public enum Copy {
         String(localized: "dictationRangeAll", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func dictationRangeHours(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "dictationRangeHours", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func dictationPerDay(metric: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "dictationPerDay \(metric)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func dictationPerHour(metric: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "dictationPerHour \(metric)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func dictationCardWords(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -10710,6 +10710,10 @@ public enum Copy {
 
     public static func dictationChartDay(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "dictationChartDay", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func dictationChartHour(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "dictationChartHour", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func dictationWordsCount(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -10852,10 +10856,6 @@ public enum Copy {
 
     public static func dictationGroupMemory(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "dictationGroupMemory", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func dictationMemoryFooter(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "dictationMemoryFooter", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func dictationKeepReady(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -11953,10 +11953,6 @@ public enum Copy {
         String(localized: "engineLookAgainDetail", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func engineDetect(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "engineDetect", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func engineDetecting(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "engineDetecting", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -12043,6 +12039,10 @@ public enum Copy {
 
     public static func engineReadinessMissingDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "engineReadinessMissingDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func engineReadinessNodeDetail(minimum: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "engineReadinessNodeDetail \(minimum)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public enum RolesRole: Sendable { case author; case reviewer; case leadReviewer }
@@ -12402,10 +12402,6 @@ public enum Copy {
         String(localized: "identitiesCreateBotTitle", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func identitiesCreateBotDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "identitiesCreateBotDetail", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func identitiesCreateBotHelp(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "identitiesCreateBotHelp", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -12448,10 +12444,6 @@ public enum Copy {
 
     public static func identitiesOpenOnGitHub(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "identitiesOpenOnGitHub", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func identitiesOpenOnGitHubDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "identitiesOpenOnGitHubDetail", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func identitiesAppId(id: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -13665,8 +13657,8 @@ public enum Copy {
         String(localized: "providersNotFoundHere", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func providersFoundHere(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "providersFoundHere", bundle: bundle ?? carrierResources, locale: locale)
+    public static func providersFoundHere(tool: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "providersFoundHere \(tool)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func providersNotAddedYet(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -13709,8 +13701,12 @@ public enum Copy {
         String(localized: "providersUpdateHelp \(tool)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func providersSignInsQuotas(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "providersSignInsQuotas", bundle: bundle ?? carrierResources, locale: locale)
+    public static func providersUsageRow(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "providersUsageRow", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func providersModelsFooter(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "providersModelsFooter", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func providersTokensOnUsage(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -13725,12 +13721,8 @@ public enum Copy {
         String(localized: "providersSignedOutDetail", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func providersUseInRole(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "providersUseInRole", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func providersUseInRoleDetail(account: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "providersUseInRoleDetail \(account)", bundle: bundle ?? carrierResources, locale: locale)
+    public static func providersUseInRoleDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "providersUseInRoleDetail", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func providersOpenRoles(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -13873,10 +13865,6 @@ public enum Copy {
         String(localized: "providersConfigFolderDetail \(variable)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func providersConfigFolderHint(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "providersConfigFolderHint", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func providersGroupAdvanced(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "providersGroupAdvanced", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -13917,8 +13905,8 @@ public enum Copy {
         String(localized: "providersLaunchArgs", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func providersLaunchArgsDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "providersLaunchArgsDetail", bundle: bundle ?? carrierResources, locale: locale)
+    public static func providersLaunchArgsDetail(harness: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "providersLaunchArgsDetail \(harness)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func providersCompactIdle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -13933,8 +13921,8 @@ public enum Copy {
         String(localized: "providersRemoveTitle", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func providersRemoveDetail(account: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "providersRemoveDetail \(account)", bundle: bundle ?? carrierResources, locale: locale)
+    public static func providersRemoveDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "providersRemoveDetail", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func providersRemoveButton(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -14390,6 +14378,10 @@ public enum Copy {
         String(localized: "serverShareTailscaleNotListening", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func serverShareTailscaleNotListeningStartup(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverShareTailscaleNotListeningStartup", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func serverShareGetTailscale(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "serverShareGetTailscale", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -14408,6 +14400,10 @@ public enum Copy {
 
     public static func serverGroupSSH(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "serverGroupSSH", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverGroupToken(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverGroupToken", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func serverShareRemoteLoginTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -14478,22 +14474,6 @@ public enum Copy {
         String(localized: "serverCancel", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func serverSessionsTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "serverSessionsTitle", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func serverSessionsDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "serverSessionsDetail", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func serverSessionsValue(working: String, total: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "serverSessionsValue \(working) \(total)", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func serverValueNone(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "serverValueNone", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func serverUptime(duration: String, time: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "serverUptime \(duration) \(time)", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -14506,20 +14486,20 @@ public enum Copy {
         String(localized: "serverDetails \(pid) \(version) \(address) \(id) \(log)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func serverDetailsName(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "serverDetailsName", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func serverGroupStartup(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "serverGroupStartup", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func serverVersionInline(version: String, compatibility: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "serverVersionInline \(version) \(compatibility)", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func serverVersionOnly(version: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "serverVersionOnly \(version)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverVersionOlder(version: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverVersionOlder \(version)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverVersionNewer(version: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverVersionNewer \(version)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func serverProgramsSummary(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -14554,42 +14534,6 @@ public enum Copy {
         String(localized: "serverStartupNotRunning", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func serverGroupVersion(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "serverGroupVersion", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func serverInstalledTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "serverInstalledTitle", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func serverInstalledDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "serverInstalledDetail", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func serverCompatibilityTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "serverCompatibilityTitle", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func serverCompatibilityDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "serverCompatibilityDetail", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func serverCompatible(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "serverCompatible", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func serverCompatibleOlder(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "serverCompatibleOlder", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func serverCompatibleNewer(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "serverCompatibleNewer", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func serverVersionFooter(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "serverVersionFooter", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func serverStopFailed(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "serverStopFailed", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -14604,6 +14548,10 @@ public enum Copy {
 
     public static func serversGroupHosts(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "serversGroupHosts", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serversFooter(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serversFooter", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func serversAddHost(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -14746,10 +14694,6 @@ public enum Copy {
         String(localized: "serversIconStack", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func serversAddressHelp(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "serversAddressHelp", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func serversChecking(host: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "serversChecking \(host)", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -14782,6 +14726,10 @@ public enum Copy {
         String(localized: "serversAddressTitle", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func serversAddressDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serversAddressDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func serversAddressPlaceholder(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "serversAddressPlaceholder", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -14790,8 +14738,8 @@ public enum Copy {
         String(localized: "serversTokenTitle", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func serversTokenPlaceholder(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "serversTokenPlaceholder", bundle: bundle ?? carrierResources, locale: locale)
+    public static func serversTokenDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serversTokenDetail", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func serversAdd(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -14896,6 +14844,10 @@ public enum Copy {
 
     public static func generalAnimateDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "generalAnimateDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func generalAnimateOff(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "generalAnimateOff", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func generalListEpics(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -15106,6 +15058,10 @@ public enum Copy {
         String(localized: "appearanceLigaturesDetail", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func appearanceLigaturesNone(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "appearanceLigaturesNone", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func appearanceWrap(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "appearanceWrap", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -15160,10 +15116,6 @@ public enum Copy {
 
     public static func appearanceCardBorderOffDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "appearanceCardBorderOffDetail", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func appearanceGlass(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "appearanceGlass", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func appearanceSurfaces(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -15282,6 +15234,10 @@ public enum Copy {
 
     public static func appearanceBackgroundHidden(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "appearanceBackgroundHidden", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func appearanceBackgroundNeeded(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "appearanceBackgroundNeeded", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func notificationsGroupCarrier(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -15444,6 +15400,10 @@ public enum Copy {
         String(localized: "notificationsSendTest", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func notificationsTest(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "notificationsTest", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func notificationsReminderNever(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "notificationsReminderNever", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -15485,6 +15445,10 @@ public enum Copy {
 
     public static func keybindingsNone(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "keybindingsNone", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func keybindingsFooter(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "keybindingsFooter", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func keybindingsDefault(combo: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -15937,10 +15901,6 @@ public enum Copy {
         String(localized: "settingsIndexSessionsSleepAfterDetail", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func settingsIndexSessionsWithTheseAgesDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "settingsIndexSessionsWithTheseAgesDetail", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func settingsIndexSidebarPullRequestDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "settingsIndexSidebarPullRequestDetail", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -15993,8 +15953,8 @@ public enum Copy {
         String(localized: "settingsIndexTerminalOpacityDetail", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func settingsIndexIdentitiesCreateABotDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "settingsIndexIdentitiesCreateABotDetail", bundle: bundle ?? carrierResources, locale: locale)
+    public static func settingsIndexIdentitiesKeywords(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "settingsIndexIdentitiesKeywords", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func settingsIndexIdentitiesSignsAsDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -16123,210 +16083,6 @@ public enum Copy {
 
     public static func settingsIndexRoleStage(detail: String, skill: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "settingsIndexRoleStage \(detail) \(skill)", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func noticesGalleryGroupBox(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "noticesGalleryGroupBox", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func noticesGalleryGroupNewSession(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "noticesGalleryGroupNewSession", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func noticesGalleryGroupConversation(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "noticesGalleryGroupConversation", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func noticesGalleryGroupEpic(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "noticesGalleryGroupEpic", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func noticesGalleryCaptionQueued(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "noticesGalleryCaptionQueued", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func noticesGalleryCaptionQueuedInterrupts(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "noticesGalleryCaptionQueuedInterrupts", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func noticesGalleryCaptionAsleep(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "noticesGalleryCaptionAsleep", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func noticesGalleryCaptionAsleepChosen(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "noticesGalleryCaptionAsleepChosen", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func noticesGalleryCaptionArchived(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "noticesGalleryCaptionArchived", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func noticesGalleryCaptionQuestion(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "noticesGalleryCaptionQuestion", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func noticesGalleryCaptionApproval(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "noticesGalleryCaptionApproval", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func noticesGalleryCaptionUncommitted(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "noticesGalleryCaptionUncommitted", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func noticesGalleryCaptionNoProvider(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "noticesGalleryCaptionNoProvider", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func noticesGalleryCaptionNotSignedIn(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "noticesGalleryCaptionNotSignedIn", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func noticesGalleryCaptionNameUnusable(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "noticesGalleryCaptionNameUnusable", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func noticesGalleryCaptionFolderUnusable(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "noticesGalleryCaptionFolderUnusable", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func noticesGalleryCaptionRestartHost(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "noticesGalleryCaptionRestartHost", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func noticesGalleryCaptionTurnFailedLast(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "noticesGalleryCaptionTurnFailedLast", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func noticesGalleryCaptionTurnFailedRecord(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "noticesGalleryCaptionTurnFailedRecord", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func noticesGalleryCaptionSendRefused(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "noticesGalleryCaptionSendRefused", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func noticesGalleryCaptionRefusalWords(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "noticesGalleryCaptionRefusalWords", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func noticesGalleryCaptionUnreadable(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "noticesGalleryCaptionUnreadable", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func noticesGalleryCaptionDictationFailed(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "noticesGalleryCaptionDictationFailed", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func noticesGalleryCaptionEpicStopped(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "noticesGalleryCaptionEpicStopped", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func noticesGalleryCaptionEpicFailed(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "noticesGalleryCaptionEpicFailed", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func noticesGallerySampleQueuedLong(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "noticesGallerySampleQueuedLong", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func noticesGallerySampleQueuedShort(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "noticesGallerySampleQueuedShort", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func noticesGallerySampleQuestion(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "noticesGallerySampleQuestion", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func noticesGallerySampleQuestionHeader(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "noticesGallerySampleQuestionHeader", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func noticesGallerySampleOptionNothing(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "noticesGallerySampleOptionNothing", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func noticesGallerySampleOptionNothingDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "noticesGallerySampleOptionNothingDetail", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func noticesGallerySampleOptionNode(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "noticesGallerySampleOptionNode", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func noticesGallerySampleOptionNodeDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "noticesGallerySampleOptionNodeDetail", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func noticesGallerySampleApprovalQuestion(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "noticesGallerySampleApprovalQuestion", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func noticesGallerySampleChoiceYes(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "noticesGallerySampleChoiceYes", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func noticesGallerySampleChoiceAlways(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "noticesGallerySampleChoiceAlways", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func noticesGallerySampleChoiceNo(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "noticesGallerySampleChoiceNo", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func noticesGallerySampleUncommittedTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "noticesGallerySampleUncommittedTitle", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func noticesGallerySampleUncommittedDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "noticesGallerySampleUncommittedDetail", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func noticesGallerySampleNoProvider(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "noticesGallerySampleNoProvider", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func noticesGallerySampleNameUnusableDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "noticesGallerySampleNameUnusableDetail", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func noticesGallerySampleFolderUnusableDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "noticesGallerySampleFolderUnusableDetail", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func noticesGallerySampleTurnFailed(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "noticesGallerySampleTurnFailed", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func noticesGallerySampleRefusalWords(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "noticesGallerySampleRefusalWords", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func noticesGallerySampleDictationDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "noticesGallerySampleDictationDetail", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func noticesGallerySampleEpicStoppedTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "noticesGallerySampleEpicStoppedTitle", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func noticesGallerySampleEpicStoppedWords(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "noticesGallerySampleEpicStoppedWords", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func noticesGallerySampleEpicStoppedSheet(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "noticesGallerySampleEpicStoppedSheet", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func noticesGallerySampleEpicFailedTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "noticesGallerySampleEpicFailedTitle", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func noticesGallerySampleEpicFailedWords(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "noticesGallerySampleEpicFailedWords", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func noticesGallerySampleEpicFailedSheet(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "noticesGallerySampleEpicFailedSheet", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func pieceCheckAgain(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -17529,22 +17285,6 @@ public enum Copy {
         String(localized: "serversSameServerAs \(server)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func serversConnection(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "serversConnection", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func serversStatusTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "serversStatusTitle", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func serversVersionTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "serversVersionTitle", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func serversServerIdTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "serversServerIdTitle", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func serversNameHelp(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "serversNameHelp", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -17557,12 +17297,12 @@ public enum Copy {
         String(localized: "serversTokenNeeded", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func serversTokenNotSet(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "serversTokenNotSet", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func serversTokenPaste(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "serversTokenPaste", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serversTokenReplace(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serversTokenReplace", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func serversRemoveButton(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -17577,10 +17317,6 @@ public enum Copy {
         String(localized: "serversKeep", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func serversCheckAgain(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "serversCheckAgain", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func serversSave(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "serversSave", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -17591,22 +17327,6 @@ public enum Copy {
 
     public static func serversEmptyDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "serversEmptyDetail", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func serversEmptyHowTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "serversEmptyHowTitle", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func serversEmptyHow1(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "serversEmptyHow1", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func serversEmptyHow2(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "serversEmptyHow2", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func serversEmptyHow3(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "serversEmptyHow3", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func projectsHostCount(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -17908,8 +17628,16 @@ public enum Copy {
         String(localized: "permissionsFullDiskAccess", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func permissionsFullDiskAccessDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "permissionsFullDiskAccessDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func permissionsScreenRecording(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "permissionsScreenRecording", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func permissionsScreenRecordingDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "permissionsScreenRecordingDetail", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func onboardingDoneTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {

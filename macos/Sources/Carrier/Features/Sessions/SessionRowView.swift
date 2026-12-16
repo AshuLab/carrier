@@ -212,10 +212,7 @@ struct SessionRowView: View {
 
     /// `why` is what keeps the button off: it is the tooltip then, and what VoiceOver reads after the name.
     private func hoverButton(_ symbol: AppIcon, _ title: String, why: String? = nil, _ action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Glyph(symbol, size: 14).foregroundStyle(.secondary).frame(width: 26, height: 24).contentShape(Rectangle())
-        }
-        .buttonStyle(HoverFillButtonStyle(radius: 6)).disabled(why != nil).help(why ?? title).accessibilityLabel(title).accessibilityHint(why ?? "")
+        IconButton(icon: symbol, name: title, enabled: why == nil, why: why, action: action).foregroundStyle(.secondary)
     }
 
     /// What the row says aloud: the title, the state in words (the icon draws it), where it works, the providers and "5 minutes ago",

@@ -86,7 +86,7 @@ struct OnboardingCommandLine: View {
                         .accessibilityLabel("\(Copy.onboardingNodeDownload()), \(name)")
                 }
                 Text(command).scaledFont(11.5, design: .monospaced).lineLimit(1).truncationMode(.middle).textSelection(.enabled)
-                    .padding(.horizontal, Tokens.Space.s8).frame(height: SecondaryCapsuleButtonStyle.height)
+                    .padding(.horizontal, Tokens.Space.s8).frame(height: CarrierButtonStyle.Size.small.height)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(RoundedRectangle(cornerRadius: Tokens.Radius.small).fill(Color.primary.opacity(0.07)))
                     .tooltip(command)

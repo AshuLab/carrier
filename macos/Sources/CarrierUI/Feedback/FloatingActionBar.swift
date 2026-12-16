@@ -28,9 +28,9 @@ public struct FloatingActionBar: View {
             Text(title).scaledFont(12).monospacedDigit().foregroundStyle(.secondary).lineLimit(1).padding(.trailing, Tokens.Space.s2)
             ForEach(actions) { action in
                 if action.id == actions.last?.id {
-                    Button(action.title, action: action.run).buttonStyle(PrimaryCapsuleButtonStyle())
+                    Button(action.title, action: action.run).buttonStyle(CarrierButtonStyle(.primary))
                 } else {
-                    Button(action.title, action: action.run).buttonStyle(SecondaryCapsuleButtonStyle())
+                    Button(action.title, action: action.run).buttonStyle(CarrierButtonStyle())
                 }
             }
             IconButton(icon: .close, name: closeName, action: close)

@@ -98,7 +98,7 @@ private func found(_ query: String, _ language: (bundle: Bundle, locale: Locale)
     let groups = englishIndex.filter { $0.page == .sessions && $0.isPage == false }.map(\.group)
     var inOrder: [String] = []
     for group in groups where inOrder.last != group { inOrder.append(group) }
-    #expect(inOrder == ["New sessions", "Idle sessions", "Archive and delete", "With these ages"])
+    #expect(inOrder == ["New sessions", "Idle sessions", "Archive and delete"])
 }
 
 // MARK: the index in both languages
@@ -168,13 +168,12 @@ private func found(_ query: String, _ language: (bundle: Bundle, locale: Locale)
     #expect(found("Identities", english).first.map { $0.isPage && $0.page == .identities } == true)
     #expect(found("Identidades", spanish).first.map { $0.isPage && $0.page == .identities } == true)
     #expect(englishIndex.filter { $0.page == .identities && $0.isPage == false }.map(\.anchor) == [
-        "identities.who-signs", "identities.who-signs.create-a-bot", "identities.github-identity.orchestratorProfile", "identities.signs-as", "identities.open-on-github",
+        "identities.who-signs", "identities.github-identity.orchestratorProfile", "identities.signs-as",
     ])
-    #expect(found("Create a bot", english).first { $0.rowID == "create-a-bot" }?.page == .identities)
-    #expect(found("Crear un bot", spanish).first { $0.rowID == "create-a-bot" }?.page == .identities)
+    // the toolbar's buttons are not rows, so their words are keywords of the list
+    #expect(found("Create a bot", english).first?.page == .identities)
+    #expect(found("Crear un bot", spanish).first?.page == .identities)
     #expect(englishIndex.contains { $0.page == .roles && $0.rowID == "create-a-bot" } == false)
-    // the words of the rows an identity's screen draws are found in both languages
-    #expect(found("Abrir en GitHub", spanish).contains { $0.page == .identities && $0.rowID == "open-on-github" })
 }
 
 @Test func theSearchFindsTheSkillsGroupOfARoleAndItsNewSkillRowInBothLanguages() {
@@ -231,7 +230,7 @@ private func found(_ query: String, _ language: (bundle: Bundle, locale: Locale)
     // each row is on the Blocks screen, in its subsection and with its anchor, in both languages; the folded tab's width is fine and the running delay is not
     for (query, language, row, group) in [
         ("folded tab width", english, "folded-tab-width", "pinned-and-folded-command"), ("ancho de la pestaña plegada", spanish, "folded-tab-width", "pinned-and-folded-command"),
-        ("hover fill color", english, "hover-fill-color", "pointer-over-block"), ("tinte del bloque fallido", spanish, "failure-tint-opacity", "failed-block"),
+        ("highlight color", english, "hover-fill-color", "pointer-over-block"), ("tinte del bloque fallido", spanish, "failure-tint-opacity", "failed-block"),
         ("running delay", english, "running-reveal-delay", "bar-and-actions"), ("divider thickness", english, "divider-thickness", "spacing-and-dividers"),
     ] {
         let hit = found(query, language).first { $0.rowID == row }
@@ -284,7 +283,7 @@ private func found(_ query: String, _ language: (bundle: Bundle, locale: Locale)
 
 @Test func theSearchFindsTheEightFindRowsAndTheLinkRowOnTheCommandLineScreenAndOpensTheDisclosureOfTheSeven() {
     for (query, language, row) in [
-        ("find bar material", english, "find-material"), ("colors of matches", english, "find-colors"), ("find bar padding", english, "find-padding"),
+        ("find bar background", english, "find-material"), ("colors of matches", english, "find-colors"), ("find bar padding", english, "find-padding"),
         ("find bar corners", english, "find-corner-radius"), ("find bar margin", english, "find-margin"), ("find bar spacing", english, "find-spacing"),
         ("search field least width", english, "find-field-min-width"), ("search field widest", english, "find-field-max-width"), ("match count width", english, "find-count-min-width"),
         ("colores de coincidencias", spanish, "find-colors"), ("margen interno de la barra", spanish, "find-padding"),

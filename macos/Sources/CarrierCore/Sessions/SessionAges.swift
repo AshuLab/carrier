@@ -45,7 +45,7 @@ public func deleteAgeOffReason(_ ages: SessionAges, bundle: Bundle? = nil, local
     ages.archive == .never ? Copy.sessionAgeDeleteOff(bundle: bundle, locale: locale) : nil
 }
 
-/// The line of the Sessions page about a session left alone from `today`, in dates: both ages count from the same last activity, so both
+/// The sentence of the Sessions page about a session left alone from `today`, in dates: both ages count from the same last activity, so both
 /// dates are `today` plus each age. The year is written only for a date that is not in `today`'s year. nil while an age is refused (or its
 /// field is `unparsable`), since the dates would be a guess.
 public func sessionAgesLine(

@@ -84,7 +84,6 @@ final class StartController: ObservableObject {
 /// The window's Start Carrier button, shown while Carrier is stopped; disabled while there is no config or the settings lack something
 /// (the stopped view says what).
 struct StartCarrierButton: View {
-    @Environment(\.pieceTheme) private var theme
     @ObservedObject private var start = StartController.shared
     @ObservedObject private var setup = SetupController.shared
 
@@ -93,15 +92,9 @@ struct StartCarrierButton: View {
             HStack {
                 // shown while stopped: Fleet can start when no program is missing and `engine.json` is complete (`FleetState.canStart`)
                 let blocked = FleetModel.shared.state(.stopped).canStart == false || start.starting
-                Button { start.start() } label: {
-                    Label(Copy.lifecycleStart(), icon: .playFilled).labelStyle(.titleAndIcon).scaledFont(14, weight: .semibold)
-                        .foregroundStyle(blocked ? Color.secondary : .white)
-                        .padding(.horizontal, Tokens.Space.s22).padding(.vertical, Tokens.Space.s10).contentShape(Capsule())
-                }
-                .buttonStyle(.plain)
-                // the accent is a light pastel on the dark themes: darkened for the tint so the white label reads over any window behind it
-                .glassSurface(blocked ? .regular : .regular.tint(theme.accent.mix(with: .black, by: 0.4)).interactive(), flat: blocked ? Color.primary.opacity(0.07) : theme.accent.mix(with: .black, by: 0.4), in: .capsule)
-                .disabled(blocked)
+                Button { start.start() } label: { Label(Copy.lifecycleStart(), icon: .playFilled, size: CarrierButtonStyle.Size.large.glyph) }
+                    .buttonStyle(.carrier(.primary, size: .large))
+                    .disabled(blocked)
                 if start.starting {
                     ProgressView().controlSize(.small)
                     Text(Copy.lifecycleStarting()).foregroundStyle(.secondary)

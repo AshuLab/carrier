@@ -27,15 +27,7 @@ struct SessionFilterPopover: View {
             if let sort {
                 heading(Copy.sessionsSortBy())
                 ForEach(sorts, id: \.self) { option in
-                    Button { sort.wrappedValue = option } label: {
-                        HStack {
-                            Text(option.title)
-                            Spacer(minLength: 0)
-                            if sort.wrappedValue == option { Glyph(.check) }
-                        }
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain).accessibilityAddTraits(sort.wrappedValue == option ? .isSelected : [])
+                    CheckRow(option.title, chosen: sort.wrappedValue == option) { sort.wrappedValue = option }
                 }
                 Divider().padding(.vertical, Tokens.Space.s4)
             }
@@ -62,7 +54,7 @@ struct SessionFilterPopover: View {
             }
             if filter.count > 0 {
                 Divider().padding(.vertical, Tokens.Space.s4)
-                Button(Copy.sessionsClearFilters()) { filter = SessionFilter() }.buttonStyle(.plain).foregroundStyle(.secondary)
+                Button(Copy.sessionsClearFilters()) { filter = SessionFilter() }.buttonStyle(.carrier(.link))
             }
         }
         .padding(Tokens.Space.s12)
@@ -94,7 +86,7 @@ struct SessionFilterChips: View {
                 }
                 .buttonStyle(.plain).accessibilityLabel(Copy.sessionsRemoveFilter(name: chip.title()))
             }
-            Button(Copy.sessionsClearFilters(), action: clear).buttonStyle(.plain).font(.caption).foregroundStyle(.secondary)
+            Button(Copy.sessionsClearFilters(), action: clear).buttonStyle(.carrier(.link))
         }
     }
 }

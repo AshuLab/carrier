@@ -120,19 +120,19 @@ private func signs(_ row: IdentityRow) -> [String] { row.signsAs.map { $0.title(
 @Test func theReadsAsGroupHasTheOneRowAndNoProblemWhenTheFileNamesADeclaredProfileOrNone() throws {
     let group = try page(#"{"profiles":{"zed":{"kind":"gh"},"bot":{"kind":"gh"}},"orchestratorProfile":"bot"}"#).readsAs
     #expect(group.id == "github-identity" && group.title == "Fleet reads GitHub as")
-    #expect(group.rows.map(\.id) == [.orchestratorProfile] && group.rows[0].title == "Epics and labels" && group.rows[0].detail == "Same as the Author")
+    #expect(group.rows.map(\.id) == [.orchestratorProfile] && group.rows[0].title == "Epics and labels" && group.rows[0].detail == "Reads epics and pull requests and changes their labels. Change it only if the Author’s account cannot see a repo")
     #expect(group.rows[0].problem == nil)
     #expect(try page("{}").readsAs.rows[0].problem == nil)
 }
 
 @Test func aProfileTheFileNamesButDoesNotDeclareIsAProblemOfTheRowAndARefusedSaveIsToo() throws {
     let json = #"{"profiles":{"bot":{"kind":"gh"}},"orchestratorProfile":"gone"}"#
-    #expect(try page(json).readsAs.rows[0].problem == "“gone” is not in profiles; it is kept until you pick another")
+    #expect(try page(json).readsAs.rows[0].problem == "“gone” is not one of your identities; it is kept until you pick another")
     #expect(try page(json, failure: "The config file could not be read.").readsAs.rows[0].problem == "The config file could not be read.")
 }
 
 @Test func theReadsAsGroupIsSaidInSpanish() throws {
     let group = try identitiesPage(config: settings(#"{"profiles":{"bot":{"kind":"gh"}},"orchestratorProfile":"gone"}"#), bots: fixtureBots, bundle: spanish.bundle, locale: spanish.locale).readsAs
-    #expect(group.title == "Fleet lee GitHub como" && group.rows[0].title == "Epics y etiquetas" && group.rows[0].detail == "Igual que el Autor")
-    #expect(group.rows[0].problem == "“gone” no está en profiles; se conserva hasta que elijas otra")
+    #expect(group.title == "Fleet lee GitHub como" && group.rows[0].title == "Epics y etiquetas" && group.rows[0].detail == "Lee epics y pull requests y cambia sus etiquetas. Cámbiala solo si la cuenta del Autor no ve un repositorio")
+    #expect(group.rows[0].problem == "“gone” no es una de tus identidades; se conserva hasta que elijas otra")
 }

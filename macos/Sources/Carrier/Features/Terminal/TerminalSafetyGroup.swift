@@ -17,8 +17,8 @@ struct TerminalSafetyGroup: View {
             SettingsTabRow(id: "bell", title: Copy.terminalSettingsBell(), detail: Copy.terminalSettingsBellDetail(), first: true, wrapsDetail: true) {
                 SegmentedChoice(options: TerminalBell.allCases.map { (value: $0, title: $0.title(), icon: nil) }, selection: $bell)
             }
-            TerminalLookRows(subsection: .bell)
-            FineTuning(isOpen: $fineOpen) { TerminalLookRows(subsection: .bell, fine: true) }
+            TerminalLookRows(subsection: .bell, off: { _ in bell == .visual || bell == .both ? nil : Copy.terminalSettingsBellNoFlash() })
+            FineTuning(isOpen: $fineOpen) { TerminalLookRows(subsection: .bell, fine: true, off: { _ in bell == .off ? Copy.terminalSettingsBellSilent() : nil }) }
         }
         SettingsGroup(id: "safety", title: Copy.terminalSettingsSafetyGroup()) {
             SettingsTabRow(id: "confirm-unsafe-paste", title: Copy.terminalSettingsUnsafePaste(), detail: Copy.terminalSettingsUnsafePasteDetail(), first: true) {

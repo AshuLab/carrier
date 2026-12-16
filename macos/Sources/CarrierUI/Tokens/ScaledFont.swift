@@ -56,8 +56,10 @@ extension MonospaceSettings {
         )
         let font = own ?? .monospacedSystemFont(ofSize: points, weight: weight)
         let ligature = ligatures ? kCommonLigaturesOnSelector : kCommonLigaturesOffSelector
-        let feature: [NSFontDescriptor.FeatureKey: Int] = [.typeIdentifier: kLigaturesType, .selectorIdentifier: ligature]
-        return NSFont(descriptor: font.fontDescriptor.addingAttributes([.featureSettings: [feature]]), size: points) ?? font
+        var features: [[NSFontDescriptor.FeatureKey: Int]] = [[.typeIdentifier: kLigaturesType, .selectorIdentifier: ligature]]
+        // coding fonts such as Fira Code join through contextual alternates, not common ligatures
+        if ligatures == false { features.append([.typeIdentifier: kContextualAlternatesType, .selectorIdentifier: kContextualAlternatesOffSelector]) }
+        return NSFont(descriptor: font.fontDescriptor.addingAttributes([.featureSettings: features]), size: points) ?? font
     }
 }
 

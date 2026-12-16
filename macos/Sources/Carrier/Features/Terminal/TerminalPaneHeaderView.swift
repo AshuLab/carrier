@@ -26,16 +26,17 @@ struct TerminalPaneHeaderView: View {
                 SettingsDivider(vertical: true)
                     .frame(height: 14)
             }
-            ToolbarGlassIconButton(icon: .layoutColumns, name: Copy.terminalSplitRightName(), action: splitRight)
-            ToolbarGlassIconButton(icon: .layoutRows, name: Copy.terminalSplitDownName(), action: splitDown)
+            IconButton(icon: .layoutColumns, name: Copy.terminalSplitRightName(), size: .bar, action: splitRight)
+            IconButton(icon: .layoutRows, name: Copy.terminalSplitDownName(), size: .bar, action: splitDown)
             if isSplit {
-                ToolbarGlassIconButton(
+                IconButton(
                     icon: isZoomed ? .arrowsMinimize : .arrowsMaximize,
                     name: isZoomed ? Copy.terminalRestoreSplitName() : Copy.terminalZoomPaneName(),
+                    size: .bar,
                     action: toggleZoom
                 )
             }
-            ToolbarGlassIconButton(icon: .close, name: isSplit ? Copy.terminalClosePaneName() : Copy.terminalCloseTerminalName(), action: close)
+            IconButton(icon: .close, name: isSplit ? Copy.terminalClosePaneName() : Copy.terminalCloseTerminalName(), size: .bar, action: close)
         }
         .glassSurface(in: .capsule)
         .nativeContextMenu {

@@ -40,7 +40,7 @@ struct OnboardingPermissionsStep: View {
             .padding(.top, Tokens.Space.s16).onboardingRise(2)
             OnboardingNav(back: back, next: next).padding(.top, Tokens.Space.s22).onboardingRise(3)
         }
-        .buttonStyle(SecondaryCapsuleButtonStyle())
+        .buttonStyle(CarrierButtonStyle())
         .task { status.refresh() }
         // back from System Settings, where the person may have changed the answer
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in status.refresh() }

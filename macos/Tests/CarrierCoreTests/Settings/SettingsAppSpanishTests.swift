@@ -15,8 +15,8 @@ private let l = spanish.locale
         "Servidor", "Servidores remotos", "Proveedores", "Sesiones", "Proyectos", "Vigilancia", "Roles", "Identidades", "Comportamiento",
         "General", "Apariencia", "Notificaciones", "Atajos de teclado", "Dictado", "Mantener despierto", "Chat", "Barra lateral", "Terminal", "Permisos", "Acerca de",
     ])
-    #expect(SettingsPage.general.detail(bundle: b, locale: l) == "La barra de menús y cómo se leen las horas")
-    #expect(SettingsPage.keybindings.detail(bundle: b, locale: l) == "Las teclas que ejecutan las acciones de la app")
+    #expect(SettingsPage.general.detail(bundle: b, locale: l) == "Icono de la barra de menús y formato de hora")
+    #expect(SettingsPage.keybindings.detail(bundle: b, locale: l) == "Atajos de teclado de las acciones de Carrier")
     #expect(SettingsPage.allCases.allSatisfy { $0.detail(bundle: b, locale: l).isEmpty == false })
 }
 
@@ -30,71 +30,71 @@ private let l = spanish.locale
 
 @Test func theGeneralPageIsInSpanish() {
     let page = generalPage(bundle: b, locale: l)
-    #expect(page.menuBar == "Barra de menús" && page.display == "Visualización")
-    #expect(page.iconStyle == PageRowText(title: "Estilo del icono", detail: "Lo que muestra el icono de la barra de menús"))
+    #expect(page.menuBar == "Barra de menús" && page.display == "Horas")
+    #expect(page.iconStyle == PageRowText(title: "Estilo del icono", detail: "Un contador de epics en marcha, una barra con su avance, o ambos"))
     #expect(page.animate.title == "Animar el icono" && page.listEpics.title == "Listar los epics en el menú")
-    #expect(page.timeFormat.detail == "Los tiempos transcurridos se leen como \"11m\" o como una hora, \"14:32\"")
-    #expect([page.relative, page.clockOption, page.system, page.hours12, page.hours24] == ["Relativo", "Reloj", "Sistema", "12 horas", "24 horas"])
+    #expect(page.timeFormat.detail == "Cuánto hace («11m») o la hora en que ocurrió («14:32»)")
+    #expect([page.relative, page.clockOption, page.system, page.hours12, page.hours24] == ["Relativo", "Hora exacta", "Sistema", "12 horas", "24 horas"])
 }
 
 @Test func theGeneralPageSaysTheSameEnglishAsBefore() {
     let page = generalPage(bundle: english.bundle, locale: english.locale)
-    #expect(page.menuBar == "Menu bar" && page.display == "Display")
-    #expect(page.iconStyle == PageRowText(title: "Icon style", detail: "What the icon in the menu bar shows"))
+    #expect(page.menuBar == "Menu bar" && page.display == "Times")
+    #expect(page.iconStyle == PageRowText(title: "Icon style", detail: "A count of running epics, a bar of their progress, or both"))
     #expect(page.animate.detail == "A segment moves over the bar while epics run, except in Low Power Mode")
-    #expect(page.timeFormat.detail == "Ages read \"11m\" or as a time, \"14:32\"")
-    #expect([page.relative, page.clockOption, page.system, page.hours12, page.hours24] == ["Relative", "Clock", "System", "12 hours", "24 hours"])
+    #expect(page.timeFormat.detail == "How long ago (“11m”) or the time it happened (“14:32”)")
+    #expect([page.relative, page.clockOption, page.system, page.hours12, page.hours24] == ["Relative", "Time of day", "System", "12-hour", "24-hour"])
 }
 
 @Test func theAppearancePageQuotesTheCurrentNumbersInSpanish() {
     let page = appearancePage(textSize: 110, iconWeight: 1.25, codeSize: 13, bundle: b, locale: l)
     #expect([page.theme, page.interface, page.icons, page.accessibility, page.code] == ["Tema", "Interfaz", "Iconos", "Accesibilidad", "Código y salida"])
-    #expect(page.textSize.detail == "El tamaño del texto de la interfaz; los mensajes tienen el suyo en Chat")
+    #expect(page.textSize.detail == "Para la interfaz; los mensajes y la terminal tienen su propio tamaño")
     #expect(page.textSizeValue == "110 por ciento")
     // the weight is written as the language writes numbers: a comma for Argentina
-    #expect(page.iconWeight.detail == "Qué tan gruesos son los trazos de los iconos" && page.iconWeightValue == "1,25")
+    #expect(page.iconWeight.detail == "Qué tan gruesas son las líneas de los iconos de la interfaz" && page.iconWeightValue == "1,25")
     #expect(page.codeSizeValue == "13 puntos" && appearancePage(textSize: 100, iconWeight: 1, codeSize: 1, bundle: b, locale: l).codeSizeValue == "1 punto")
     #expect([page.stateWorking, page.stateNeedsAttention, page.stateReady, page.stateProblem] == ["Trabajando", "Requiere atención", "Listo para probar", "Un problema"])
     #expect(page.colorScheme.title == "Esquema de color" && page.accent.title == "Color de énfasis" && page.translucent.title == "Ventanas translúcidas")
-    #expect(page.wrap.title == "Ajustar las líneas largas" && page.lineNumbers.detail == "En los bloques de código y en la salida de un comando")
+    #expect(page.wrap.title == "Ajustar las líneas largas" && page.lineNumbers.detail == "En los bloques de código y en la salida de comandos. Los archivos siempre los tienen")
     #expect(Copy.appearanceAccentName(theme: "Carrier", bundle: b, locale: l) == "Acento de Carrier")
-    #expect([page.layout, page.glass, page.cards.title, page.cardBorder.title, page.surfaces.title] == ["Disposición", "Vidrio", "Tarjetas", "Borde", "Superficies"])
-    #expect(page.surfaces.detail == "El vidrio desenfoca lo que hay debajo; plano es un relleno sólido discreto")
+    #expect([page.layout, page.cards.title, page.cardBorder.title, page.surfaces.title] == ["Disposición", "Tarjetas", "Borde", "Superficies"])
+    #expect(page.surfaces.detail == "El vidrio desenfoca lo que queda detrás de botones, tarjetas y la caja de mensajes. Plano es sólido")
 }
 
 @Test func theAppearancePageSaysTheSameEnglishAsBefore() {
     let page = appearancePage(textSize: 110, iconWeight: 1.25, codeSize: 13, bundle: english.bundle, locale: english.locale)
-    #expect(page.textSize.detail == "The size of the text of the interface; the messages have their own in Chat")
+    #expect(page.textSize.detail == "For the interface; messages and the terminal have their own size")
     #expect(page.textSizeValue == "110 percent" && page.codeSizeValue == "13 points" && page.codeSize == "Code size")
-    #expect(page.iconWeight.detail == "How thick the strokes of the icons are" && page.iconWeightValue == "1.25")
+    #expect(page.iconWeight.detail == "How thick the lines of the interface icons are" && page.iconWeightValue == "1.25")
     #expect(appearancePage(textSize: 100, iconWeight: 1, codeSize: 1, bundle: english.bundle, locale: english.locale).codeSizeValue == "1 point")
-    #expect(page.iconSet.detail == "The look of the icons of the app: SF Symbols are the Mac's own")
+    #expect(page.iconSet.detail == "The icons of the app. SF Symbols are the ones macOS uses")
     #expect([page.stateWorking, page.stateNeedsAttention, page.stateReady, page.stateProblem] == ["Working", "Needs attention", "Ready for test", "A problem"])
     #expect(Copy.appearanceAccentName(theme: "Carrier", bundle: english.bundle, locale: english.locale) == "Carrier accent")
-    #expect([page.layout, page.glass, page.cards.title, page.cardBorder.title, page.surfaces.title] == ["Layout", "Glass", "Cards", "Border", "Surfaces"])
-    #expect(page.surfaces.detail == "Glass blurs what is under; flat is a quiet solid fill" && page.cardBorderOff == "Needs Cards: turn them on to draw a border")
+    #expect([page.layout, page.cards.title, page.cardBorder.title, page.surfaces.title] == ["Layout", "Cards", "Border", "Surfaces"])
+    #expect(page.surfaces.detail == "Glass blurs what is under buttons, cards and the message box. Flat is solid" && page.cardBorderOff == "Needs Cards: turn them on to draw a border")
 }
 
 @Test func theNotificationsPageIsInSpanish() {
     let page = notificationsPage(bundle: b, locale: l)
-    #expect([page.groupCarrier, page.groupChat, page.groupDelivery] == ["Fleet", "Chat", "Entrega"])
-    #expect(page.needsAttention == PageRowText(title: "Requiere atención", detail: "Un epic se detuvo y espera a una persona"))
+    #expect([page.groupCarrier, page.groupChat, page.groupDelivery] == ["Fleet", "Chat", "Todas las notificaciones"])
+    #expect(page.needsAttention == PageRowText(title: "Requiere atención", detail: "Un epic se detuvo y te espera"))
     // the chat's switch has its own line and its own spoken label under the same title
     #expect(page.chatNeedsAttention == PageRowText(title: "Requiere atención", detail: "Una sesión, o una que inició, espera una aprobación o una respuesta") && page.chatNeedsAttentionLabel == "El chat requiere atención")
     #expect(page.chatDone.title == "Terminado" && page.chatDoneLabel == "Chat terminado")
     #expect(page.chatFailed == PageRowText(title: "Falló", detail: "Una sesión no pudo empezar, o su turno terminó con un error") && page.chatFailedLabel == "Chat falló")
-    #expect(page.remind.detail == "Mientras un epic o una sesión sigue necesitando atención. Listo para probar y Terminado nunca recuerdan")
+    #expect(page.remind.detail == "Repite «Requiere atención» mientras siga sin atender")
     #expect(page.quiet.title == "Horas de silencio" && page.from.title == "Desde" && page.until.title == "Hasta")
     #expect([page.checking, page.openSystemSettings, page.allow, page.sendTest] == ["Comprobando…", "Abrir Ajustes del Sistema", "Permitir", "Enviar una prueba"])
 }
 
 @Test func theNotificationsPageSaysTheSameEnglishAsBefore() {
     let page = notificationsPage(bundle: english.bundle, locale: english.locale)
-    #expect(page.needsAttention == PageRowText(title: "Needs attention", detail: "An epic stopped and waits for a person"))
+    #expect(page.needsAttention == PageRowText(title: "Needs attention", detail: "An epic stopped and waits for you"))
     #expect(page.chatNeedsAttention == PageRowText(title: "Needs attention", detail: "A session, or one it started, waits for an approval or an answer") && page.chatNeedsAttentionLabel == "Chat needs attention")
     #expect(page.chatFailed == PageRowText(title: "Failed", detail: "A session could not start, or its turn ended in an error") && page.chatFailedLabel == "Chat failed")
-    #expect(page.dock.detail == "The Dock icon counts what waits for you: epics that need a person or are ready for test, and sessions that wait for an approval")
-    #expect(page.quiet.detail == "No banner and no sound: notifications wait in the Notification Center")
+    #expect(page.dock.detail == "The number on the Dock icon: epics that need you or are ready for test, and sessions waiting for you")
+    #expect(page.quiet.detail == "No banners or sounds. Notifications still reach Notification Center")
     #expect(page.checking == "Checking…" && page.openSystemSettings == "Open System Settings")
 }
 
@@ -121,18 +121,18 @@ private let l = spanish.locale
     let waiting = shortcutRowText(command: .newSession, combo: nil, clash: nil, refused: nil, recording: true, bundle: b, locale: l)
     #expect(waiting.keys == "Presiona las teclas…" && waiting.value == "Ninguno")
     #expect(shortcutRowText(command: .newSession, combo: nil, clash: nil, refused: nil, recording: false, bundle: b, locale: l).keys == "Ninguno")
-    #expect(shortcutRowText(command: .sessions, combo: combo, clash: .search, refused: nil, recording: false, bundle: b, locale: l).warning == "También Buscar")
-    #expect(shortcutRowText(command: .sessions, combo: combo, clash: .search, refused: combo, recording: false, bundle: b, locale: l).warning == "⌘K es del sistema")
+    #expect(shortcutRowText(command: .sessions, combo: combo, clash: .search, refused: nil, recording: false, bundle: b, locale: l).warning == "También lo usa Buscar en la barra lateral")
+    #expect(shortcutRowText(command: .sessions, combo: combo, clash: .search, refused: combo, recording: false, bundle: b, locale: l).warning == "⌘K está reservado para editar o para macOS. Usa otras teclas")
 }
 
 @Test func aShortcutRowSaysTheSameEnglishAsBefore() {
     let combo = KeyCombo(key: "k", modifiers: .command)
     let row = shortcutRowText(command: .newSession, combo: combo, clash: .search, refused: nil, recording: false, bundle: english.bundle, locale: english.locale)
-    #expect(row.keys == "⌘K" && row.warning == "Also Search" && row.defaultButton == "Default")
+    #expect(row.keys == "⌘K" && row.warning == "Also used by Search the sidebar" && row.defaultButton == "Default")
     #expect(row.detail == "Default: \(ShortcutCommand.newSession.defaultCombo!.text)" && row.label == "Shortcut for New session" && row.backToDefault == "Back to the default for New session")
     #expect(shortcutRowText(command: .newSession, combo: nil, clash: nil, refused: nil, recording: true, bundle: english.bundle, locale: english.locale).keys == "Press the keys…")
     #expect(shortcutRowText(command: .newSession, combo: nil, clash: nil, refused: nil, recording: false, bundle: english.bundle, locale: english.locale).value == "None")
-    #expect(shortcutRowText(command: .sessions, combo: combo, clash: nil, refused: combo, recording: false, bundle: english.bundle, locale: english.locale).warning == "⌘K is the system's")
+    #expect(shortcutRowText(command: .sessions, combo: combo, clash: nil, refused: combo, recording: false, bundle: english.bundle, locale: english.locale).warning == "⌘K is reserved for editing or macOS. Use other keys")
 }
 
 @Test func theWordsTheChoicesOfThePreferencesGiveAreSpanish() {
@@ -188,7 +188,7 @@ private let l = spanish.locale
 
 @Test func theNoteOfAWatchedRepoIsSpanish() throws {
     let state = ConnectionState.running(try decodeSnapshot(Data(contentsOf: testPaths().fixtures.appendingPathComponent("snapshot.json"))))
-    #expect(settingsNote(state: state, canReload: true, outcome: nil, bundle: b, locale: l) == "Fleet aplica este repositorio al próximo epic")
+    #expect(settingsNote(state: state, canReload: true, outcome: nil, bundle: b, locale: l) == "Fleet toma este repositorio en su próxima comprobación")
     #expect(settingsNote(state: state, canReload: false, outcome: .nobody, repo: "a/b", bundle: b, locale: l) == "Fleet lee a/b cuando arranca")
     #expect(settingsNote(state: state, canReload: true, outcome: .refused(.words("x")), bundle: b, locale: l) == "Sin usar: Fleet conservó su configuración anterior")
     #expect(settingsNote(state: state, canReload: true, outcome: .noAnswer, repo: "a/b", bundle: b, locale: l) == "Fleet no respondió: puede que no haya aplicado a/b")

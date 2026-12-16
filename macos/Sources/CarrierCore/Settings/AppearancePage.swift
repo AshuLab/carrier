@@ -1,11 +1,10 @@
 import Foundation
 
-/// The words of the Appearance page: its eight groups, its rows with the line under each, what the sliders say to VoiceOver and the names of the states the preview shows.
+/// The words of the Appearance page: its seven groups, its rows with the line under each, what the sliders say to VoiceOver and the names of the states the preview shows.
 /// The two numbers a line quotes (the text size and the weight of the icons) are the person's current values.
 public struct AppearancePage: Equatable, Sendable {
     public let theme: String
     public let layout: String
-    public let glass: String
     public let background: String
     public let interface: String
     public let icons: String
@@ -90,8 +89,7 @@ public func appearancePage(textSize: Int, iconWeight: Double, codeSize: Int, bun
         row(Copy.appearanceWrap(bundle: bundle, locale: locale), Copy.appearanceWrapDetail(bundle: bundle, locale: locale)),
         row(Copy.appearanceLineNumbers(bundle: bundle, locale: locale), Copy.appearanceLineNumbersDetail(bundle: bundle, locale: locale)))
     return AppearancePage(
-        theme: groups.0, layout: Copy.appearanceLayout(bundle: bundle, locale: locale), glass: Copy.appearanceGlass(bundle: bundle, locale: locale),
-        background: Copy.appearanceBackground(bundle: bundle, locale: locale), interface: groups.1, icons: groups.2, accessibility: groups.3, code: groups.4,
+        theme: groups.0, layout: Copy.appearanceLayout(bundle: bundle, locale: locale), background: Copy.appearanceBackground(bundle: bundle, locale: locale), interface: groups.1, icons: groups.2, accessibility: groups.3, code: groups.4,
         colorScheme: look.0, textSize: look.1, textSizeValue: Copy.appearanceTextSizeValue(size: textSize, bundle: bundle, locale: locale),
         iconSet: look.2, iconWeight: look.3, iconWeightValue: weight, fileIconSet: fileIcons, density: look.4, byShape: look.5,
         stateWorking: Copy.appearanceStateWorking(bundle: bundle, locale: locale), stateNeedsAttention: Copy.appearanceStateNeedsAttention(bundle: bundle, locale: locale),

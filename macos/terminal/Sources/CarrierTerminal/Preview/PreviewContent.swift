@@ -71,7 +71,7 @@ struct PreviewContent {
         if scene != .lists {
             let clock = PreviewTranscript.Clock()
             let cols = UInt16(max(Int((paneWidth - 2 * look.horizontalPadding) / cell.width), 10))
-            let plain = PreviewTranscript.lines(scene, fallback: look.fallbackFonts.first)
+            let plain = PreviewTranscript.lines(scene, fallback: look.fallbackFonts.first(where: TerminalConfiguration.Appearance.isInstalled))
             let blocks = PreviewTranscript.commands(scene)
             // plain grids show every line from the top; a pane with blocks is as tall as the pane, so older rows scroll away
             let rows = UInt16(max(plain.map { $0.count + 1 } ?? Int(ceil(paneHeight / cell.height)), 4))

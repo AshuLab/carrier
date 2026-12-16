@@ -43,6 +43,7 @@ struct BackgroundSegment: View {
         .animation(.easeOut(duration: 0.12), value: hovered)
         .help(spoken)
         .accessibilityLabel(spoken)
+        .segmentSelected(open)
     }
 }
 

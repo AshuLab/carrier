@@ -13,22 +13,17 @@ struct StoppedView: View {
         // the content is at least as tall as the window, so it sits in the middle both ways and scrolls only when it does not fit
         GeometryReader { window in
             ScrollView {
-                VStack(spacing: Tokens.Space.s22) {
-                    VStack(spacing: Tokens.Space.s6) {
-                        Glyph(icon, size: 26).foregroundStyle(.secondary)
-                            .frame(width: 54, height: 54)
-                            .background(RoundedRectangle(cornerRadius: Tokens.Radius.panel).fill(Color.secondary.opacity(0.12)))
-                            .padding(.bottom, Tokens.Space.s8)
-                        Text(title).font(.title3.weight(.semibold))
-                        Text(line).textSelection(.enabled).foregroundStyle(.secondary).multilineTextAlignment(.center).frame(maxWidth: 340)
+                EmptyStateView(icon: icon, title: title, line: line)
+                    .footer {
+                        if state == .stopped {
+                            VStack(spacing: Tokens.Space.s14) {
+                                StartCarrierButton()
+                                missing
+                            }
+                        }
                     }
-                    if state == .stopped {
-                        StartCarrierButton()
-                        missing
-                    }
-                }
-                .padding(Tokens.Space.s28)
-                .frame(maxWidth: .infinity, minHeight: window.size.height)
+                    .textSelection(.enabled)
+                    .frame(maxWidth: .infinity, minHeight: window.size.height)
             }
         }
     }
@@ -53,11 +48,7 @@ struct StoppedView: View {
             if case .stoppedMissing(let reasons) = FleetModel.shared.state(.stopped), let reason = reasons.first(where: { fleetMissingSentence($0) != nil }), let page = fleetMissingPage(reason) {
                 VStack(spacing: Tokens.Space.s8) {
                     Label(fleetMissingSentence(reason) ?? "", icon: .warningFilled).font(.callout).foregroundStyle(.orange)
-                    Button { WindowController.shared.showSettings(page) } label: {
-                        Text(Copy.lifecycleOpenSettings()).scaledFont(12, weight: .medium)
-                            .padding(.horizontal, Tokens.Space.s12).padding(.vertical, Tokens.Space.s4).contentShape(Capsule())
-                    }
-                    .buttonStyle(.plain).glassSurface(.regular.interactive(), in: .capsule)
+                    Button(Copy.lifecycleOpenSettings()) { WindowController.shared.showSettings(page) }.buttonStyle(.carrier())
                 }
             }
         } else {
@@ -65,11 +56,7 @@ struct StoppedView: View {
                 Label(banner.title, icon: banner.state == .detecting ? .search : .warningFilled)
                     .font(.callout).foregroundStyle(.orange)
                 if banner.state == .missing {
-                    Button(action: openSettings) {
-                        Text(Copy.lifecycleOpenSettings()).scaledFont(12, weight: .medium)
-                            .padding(.horizontal, Tokens.Space.s12).padding(.vertical, Tokens.Space.s4).contentShape(Capsule())
-                    }
-                    .buttonStyle(.plain).glassSurface(.regular.interactive(), in: .capsule)
+                    Button(Copy.lifecycleOpenSettings(), action: openSettings).buttonStyle(.carrier())
                 }
             }
         }

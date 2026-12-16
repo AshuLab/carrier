@@ -102,14 +102,14 @@ public struct ProjectRow: Equatable, Identifiable, Sendable {
     }
 
     /// What the list's last line says of the row: when a session last worked in it ("Last active 2h", or "Never") unless `knowsActivity` is false (the sessions are the app's, so
-    /// they say nothing of a host that is not the one in use), then what it takes on disk ("Size 118 MB", a dash when the host has not measured it).
+    /// they say nothing of a host that is not the one in use), then what it takes on disk ("Size 118 MB"; nothing while the host has not measured it).
     public func meta(now: Date, knowsActivity: Bool = true, format: TimeFormat = .stored(), bundle: Bundle? = nil, locale: Locale = .current) -> String {
         var parts: [String] = []
         if knowsActivity {
             let when = lastActive.map { timeText($0, now: now, format: format, bundle: bundle) } ?? Copy.projectsNever(bundle: bundle, locale: locale)
             parts.append(Copy.projectsMetaLastActive(when: when, bundle: bundle, locale: locale))
         }
-        parts.append(Copy.projectsMetaSize(size: diskBytes.map(formatDiskSize) ?? "—", bundle: bundle, locale: locale))
+        if let diskBytes { parts.append(Copy.projectsMetaSize(size: formatDiskSize(diskBytes), bundle: bundle, locale: locale)) }
         return parts.joined(separator: " · ")
     }
     /// What its tile's colour is made from, so it matches the project's sessions.

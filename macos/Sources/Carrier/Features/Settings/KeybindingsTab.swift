@@ -18,7 +18,8 @@ struct KeybindingsTabView: View {
         let table = ShortcutTable()
         SettingsPageBody(reset: { AppPreferences().reset(.keybindings); revision += 1 }) {
             ForEach(ShortcutGroup.allCases, id: \.self) { group in
-                SettingsGroup(id: group.rawValue, title: group.title()) {
+                // how to change one is said once, under the first group
+                SettingsGroup(id: group.rawValue, title: group.title(), footer: group == ShortcutGroup.allCases.first ? Copy.keybindingsFooter() : nil) {
                     ForEach(ShortcutCommand.allCases.filter { $0.group == group }, id: \.self) { command in
                         row(command, table: table, first: command == ShortcutCommand.allCases.first { $0.group == group })
                     }
@@ -32,16 +33,13 @@ struct KeybindingsTabView: View {
         let combo = table.combo(for: command)
         let clash = combo.flatMap { table.clash(of: $0, for: command) }
         let text = shortcutRowText(command: command, combo: combo, clash: clash, refused: refused?.command == command ? refused?.combo : nil, recording: recording == command)
-        return SettingsTabRow(id: command.rawValue, title: command.title(), detail: text.detail, first: first) {
+        return SettingsTabRow(id: command.rawValue, title: command.title(), detail: text.detail, first: first, problem: text.warning) {
             HStack(spacing: Tokens.Space.s8) {
-                if let warning = text.warning {
-                    Label(warning, icon: .warningFilled).scaledFont(11).foregroundStyle(.orange)
-                }
                 if table.isDefault(command) == false {
                     Button { table.set(command.defaultCombo, for: command); revision += 1 } label: {
                         Text(text.defaultButton)
                     }
-                    .buttonStyle(HoverTextButtonStyle(tint: nil)).accessibilityLabel(text.backToDefault)
+                    .buttonStyle(CarrierButtonStyle(.ghost)).accessibilityLabel(text.backToDefault)
                 }
                 Button(text.keys) { startRecording(command) }
                     .buttonStyle(KeyCapButtonStyle(recording: recording == command, empty: combo == nil))

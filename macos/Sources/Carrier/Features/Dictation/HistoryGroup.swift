@@ -19,15 +19,17 @@ struct HistoryGroup: View {
             ) {
                 Toggle(Copy.dictationKeepText(), isOn: $keep).labelsHidden().toggleStyle(.switch)
             }
-            SettingsTabRow(id: "keep-the-audio", title: Copy.dictationKeepAudio(), detail: Copy.dictationKeepAudioDetail()) {
-                Toggle(Copy.dictationKeepAudio(), isOn: $keepAudio).labelsHidden().toggleStyle(.switch)
+            // an entry that is not saved saves no audio
+            SettingsTabRow(id: "keep-the-audio", title: Copy.dictationKeepAudio(), detail: keep ? Copy.dictationKeepAudioDetail() : Copy.dictationKeepAudioNeedsText()) {
+                Toggle(Copy.dictationKeepAudio(), isOn: $keepAudio).labelsHidden().toggleStyle(.switch).disabled(keep == false)
             }
+            .foregroundStyle(keep ? Color.primary : Color.secondary)
             SettingsTabRow(id: "delete-audio-older-than", title: Copy.dictationDeleteAudio(), detail: Copy.dictationTranscriptsStay()) {
                 ChoicePopUp(label: Copy.dictationDeleteAudio(), options: dictationAudioLimits.map { (value: $0.days, title: $0.title()) }, selection: $days)
             }
             SettingsTabRow(id: "audio-on-disk", title: Copy.dictationAudioOnDiskTitle(), detail: formatAudioOnDisk(bytes: dictation.records.audioBytes, files: dictation.records.audioIDs.count)) {
                 Button(role: .destructive) { confirmingDelete = true } label: { Text(Copy.dictationDeleteAllAudio()) }
-                    .buttonStyle(SecondaryCapsuleButtonStyle()).disabled(dictation.records.audioIDs.isEmpty)
+                    .buttonStyle(CarrierButtonStyle()).disabled(dictation.records.audioIDs.isEmpty)
             }
         }
         .onChange(of: days) { Task { await dictation.records.deleteOldAudio() } }
@@ -44,6 +46,7 @@ struct HistoryGroup: View {
 /// `dictationHistoryPage` and a "Show more" for the rest. A row opens to its detail, copies its text and deletes its entry.
 struct HistoryList: View {
     let records: DictationRecords
+    @AppStorage(Preference.dictationHistoryKeepText) private var keepsText
     @State private var query = ""
     @State private var outcome: DictationOutcome?
     @State private var open: UUID?
@@ -84,7 +87,7 @@ struct HistoryList: View {
                 EmptyStateView(
                     icon: records.entries.isEmpty ? .waveform : .search,
                     title: records.entries.isEmpty ? Copy.dictationNoDictationsYet() : Copy.dictationNothingMatches(),
-                    line: records.entries.isEmpty ? Copy.dictationEmptyLine() : Copy.dictationNoMatchLine()
+                    line: records.entries.isEmpty ? (keepsText ? Copy.dictationEmptyLine() : Copy.dictationEmptyKeepOff()) : Copy.dictationNoMatchLine()
                 )
                 .frame(minHeight: 220)
             }
@@ -96,11 +99,11 @@ struct HistoryList: View {
                     }
                 }
             }
-            SettingsGroup(title: "") {
+            SettingsGroup(title: "", card: false) {
                 Text(Copy.dictationShownOf(matched: shown.matched, total: records.entries.count)).scaledFont(11).foregroundStyle(.secondary).frame(maxWidth: .infinity)
                 if shown.matched > limit {
                     Button(Copy.dictationShowMore(count: min(dictationHistoryPage, shown.matched - limit))) { limit += dictationHistoryPage }
-                        .buttonStyle(SecondaryCapsuleButtonStyle()).frame(maxWidth: .infinity)
+                        .buttonStyle(CarrierButtonStyle()).frame(maxWidth: .infinity)
                 }
             }
         }

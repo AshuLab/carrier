@@ -38,8 +38,6 @@ private struct RestoreIcon: ViewModifier {
     let title: String
     @Environment(\.settingsRestore) private var rows
     @State private var modified = false
-    @Environment(\.colorScheme) private var scheme
-    @Environment(\.pieceTheme) private var theme
     @Environment(\.restoreRowHovered) private var rowHovered
 
     func body(content: Content) -> some View {
@@ -47,13 +45,7 @@ private struct RestoreIcon: ViewModifier {
             HStack(spacing: Tokens.Space.s8) {
                 content
                 if modified {
-                    Button { rows.restore(id) } label: {
-                        Glyph(.rotate, size: 12, bold: true).foregroundStyle(theme.accentInk(scheme)).frame(width: 18, height: 18)
-                            .background(Circle().fill(theme.accent.opacity(0.22)))
-                            .contentShape(Circle())
-                    }
-                    .buttonStyle(RestoreIconStyle())
-                    .accessibilityLabel(Copy.pieceRestoreRow(title: title))
+                    RestoreButton(title: title) { rows.restore(id) }
                     // laid out whether or not it shows, so the title does not move as the pointer comes in; hidden, it takes no click
                     .opacity(rowHovered ? 1 : 0).allowsHitTesting(rowHovered)
                     .animation(.easeOut(duration: 0.12), value: rowHovered)
@@ -66,6 +58,26 @@ private struct RestoreIcon: ViewModifier {
         } else {
             content
         }
+    }
+}
+
+/// The round ↺ of something that was changed and can go back to its default.
+public struct RestoreButton: View {
+    let title: String
+    let action: () -> Void
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.pieceTheme) private var theme
+
+    public init(title: String, action: @escaping () -> Void) { (self.title, self.action) = (title, action) }
+
+    public var body: some View {
+        Button(action: action) {
+            Glyph(.rotate, size: 12, bold: true).foregroundStyle(theme.accentInk(scheme)).frame(width: 18, height: 18)
+                .background(Circle().fill(theme.accent.opacity(0.22)))
+                .contentShape(Circle())
+        }
+        .buttonStyle(RestoreIconStyle())
+        .accessibilityLabel(Copy.pieceRestoreRow(title: title))
     }
 }
 

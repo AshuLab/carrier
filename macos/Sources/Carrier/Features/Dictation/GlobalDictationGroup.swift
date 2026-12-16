@@ -3,7 +3,7 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// The Global dictation group of the page: Dictate in any app (the switch of the shortcut that opens the widget in any app), a notice while Accessibility is off, the Shortcut
+/// The Global dictation group of the page: a notice while Accessibility is off and in the way, Dictate in any app (the switch of the shortcut that opens the widget in any app), the Shortcut
 /// and how it starts. With Dictation off the group is drawn at 40%. The widget's own settings are the next group (`WidgetGroup`).
 struct GlobalDictationGroup: View {
     var dictation = DictationController.shared
@@ -19,7 +19,11 @@ struct GlobalDictationGroup: View {
     @State private var accessibility = AccessibilityState(trust: SystemAccessibilityTrust())
 
     var body: some View {
-        SettingsGroup(id: "global-dictation", title: Copy.dictationGroupGlobal(), footer: Copy.dictationGlobalFooter()) {
+        // the permission itself is on the Permissions page; here only what its being off costs
+        if dictation.enabled && global && accessibility.trusted == false {
+            PermissionNotice(title: Copy.dictationNoticeAccessibility(), detail: Copy.dictationNoteNoAccessibility(), open: openPermissions)
+        }
+        SettingsGroup(id: "global-dictation", title: Copy.dictationGroupGlobal()) {
             SettingsTabRow(
                 id: "dictate-in-any-app", title: Copy.dictationAnyApp(),
                 detail: Copy.dictationAnyAppDetail(shortcut: AppPreferences().dictationShortcut.text),
@@ -29,12 +33,6 @@ struct GlobalDictationGroup: View {
             }
             .live(.globalSwitch, enabled: dictation.enabled)
             Group {
-                // the permission itself is on the Permissions page; here only what its being off costs
-                if accessibility.trusted == false {
-                    SettingsTabRow(title: Copy.dictationItemAccessibility(), detail: "", problem: Copy.dictationNoteNoAccessibility()) {
-                        Button(action: openPermissions) { Text(Copy.permissionsOpen()) }.buttonStyle(SecondaryCapsuleButtonStyle())
-                    }
-                }
                 ShortcutRecorderRow(
                     id: "shortcut", shortcutText: shortcutText, title: Copy.dictationShortcutTitle(), detail: Copy.dictationShortcutDetail(),
                     name: Copy.dictationShortcutName(),
@@ -98,9 +96,12 @@ struct WidgetGroup: View {
             SettingsStackedRow(id: "widget-theme", title: Copy.dictationWidgetTheme(), detail: Copy.dictationWidgetThemeDetail()) {
                 WidgetThemePicker(selection: $widgetTheme)
             }
-            SettingsTabRow(id: "live-text", title: Copy.dictationLiveText(), detail: Copy.dictationLiveTextDetail()) {
-                Toggle(Copy.dictationLiveText(), isOn: $livePreview).labelsHidden().toggleStyle(.switch)
+            // the pill has no box for words, so there is nothing for the switch to show or hide
+            let wordless = widgetStyle == .pill
+            SettingsTabRow(id: "live-text", title: Copy.dictationLiveText(), detail: wordless ? Copy.dictationLiveTextPill() : Copy.dictationLiveTextDetail()) {
+                Toggle(Copy.dictationLiveText(), isOn: $livePreview).labelsHidden().toggleStyle(.switch).disabled(wordless)
             }
+            .foregroundStyle(wordless ? Color.secondary : Color.primary)
             SettingsTabRow(id: "position", title: Copy.dictationPosition(), detail: Copy.dictationPositionDetail()) {
                 SegmentedChoice(options: places, selection: place).accessibilityLabel(Copy.dictationPositionName())
             }
@@ -243,14 +244,14 @@ struct ShortcutRecorderRow: View {
                     .overlay { if recording { RoundedRectangle(cornerRadius: Tokens.Radius.control, style: .continuous).strokeBorder(.tint, lineWidth: 1.5) } }
                     .accessibilityLabel(name).accessibilityValue(recording ? Copy.dictationShortcutListening() : shown)
                 Button { recording ? stop() : start() } label: { Text(recording ? Copy.dictationShortcutCancel() : Copy.dictationShortcutRecord()) }
-                    .buttonStyle(SecondaryCapsuleButtonStyle())
+                    .buttonStyle(CarrierButtonStyle())
                 if emptyText != nil, current() != nil, recording == false {
                     Button {
                         refusal = nil
                         save(nil)
                         AccessibilityNotification.Announcement(Copy.dictationShortcutCleared(name: name)).post()
                     } label: { Label(Copy.dictationShortcutClear(), icon: .close) }
-                        .buttonStyle(SecondaryCapsuleButtonStyle()).accessibilityLabel(Copy.dictationShortcutClearThe(name: name.lowercased(with: .current)))
+                        .buttonStyle(CarrierButtonStyle()).accessibilityLabel(Copy.dictationShortcutClearThe(name: name.lowercased(with: .current)))
                 }
             }
         }

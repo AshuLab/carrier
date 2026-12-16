@@ -19,7 +19,7 @@ struct BackgroundSectionLine: View {
             Spacer(minLength: Tokens.Space.s8)
             if let action {
                 Button(action.title, action: action.run)
-                    .buttonStyle(.plain).scaledFont(12, weight: .medium).foregroundStyle(theme.accent)
+                    .buttonStyle(.carrier(.link))
                     .help(action.help ?? "")
             }
         }

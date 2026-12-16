@@ -88,7 +88,7 @@ struct FolderBrowserView: View {
                     Button { model.go(to: shortcut.path) } label: {
                         Label(shortcut.title, icon: shortcut.kind == .home ? .home : .folder).labelStyle(.titleAndIcon)
                     }
-                    .buttonStyle(HoverTextButtonStyle(tint: nil))
+                    .buttonStyle(CarrierButtonStyle(.ghost))
                     .disabled(shortcut.isCurrent)
                 }
                 IconButton(icon: .arrowUp, name: Copy.projectsBrowseUp(), enabled: model.state?.parentPath != nil, shortcut: "⌘↑") { model.goUp() }
@@ -108,7 +108,7 @@ struct FolderBrowserView: View {
                 .accessibilityLabel(spokenTitle(of: crumb)).accessibilityAddTraits(.isSelected)
         } else {
             Button { model.go(to: crumb.path) } label: { label.padding(.horizontal, Tokens.Space.s4).padding(.vertical, Tokens.Space.s2).contentShape(Rectangle()) }
-                .buttonStyle(.plain).foregroundStyle(.secondary)
+                .buttonStyle(.carrier(.bare)).foregroundStyle(.secondary)
                 .accessibilityLabel(spokenTitle(of: crumb))
         }
     }
@@ -133,16 +133,11 @@ struct FolderBrowserView: View {
                         HStack(spacing: Tokens.Space.s10) {
                             ProblemLine(text: words)
                             Spacer(minLength: 8)
-                            Button(Copy.projectsBrowseTryAgain()) { model.retry() }.buttonStyle(SecondaryCapsuleButtonStyle())
+                            Button(Copy.projectsBrowseTryAgain()) { model.retry() }.buttonStyle(CarrierButtonStyle())
                         }
                         .padding(Tokens.Space.s12).frame(maxWidth: .infinity, alignment: .leading).settingsCard()
                     case .loading where model.state == nil:
-                        HStack(spacing: Tokens.Space.s8) {
-                            ProgressView().controlSize(.small)
-                            Text(Copy.projectsBrowseLoading()).scaledFont(12).foregroundStyle(.secondary)
-                        }
-                        .padding(Tokens.Space.s12).frame(maxWidth: .infinity, alignment: .leading).settingsCard()
-                        .accessibilityElement(children: .combine)
+                        EmptyLine(Copy.projectsBrowseLoading(), loading: true, alignment: .leading).settingsCard()
                     default:
                         if let state = model.state { folders(state) }
                     }
@@ -185,7 +180,7 @@ struct FolderBrowserView: View {
 
     private var footer: some View {
         HStack(spacing: Tokens.Space.s12) {
-            Button(Copy.projectsBack(), action: back).buttonStyle(SecondaryCapsuleButtonStyle())
+            Button(Copy.projectsBack(), action: back).buttonStyle(CarrierButtonStyle())
             Spacer(minLength: 8)
             if let chosen {
                 Text(abbreviatedSheetPath(chosen, home: home))
@@ -194,9 +189,9 @@ struct FolderBrowserView: View {
                     .tooltip(chosen)
                     .accessibilityLabel(Copy.projectsBrowseChosen() + ": " + chosen)
             }
-            Button(Copy.projectsCancel(), action: cancel).buttonStyle(SecondaryCapsuleButtonStyle()).keyboardShortcut(.cancelAction)
+            Button(Copy.projectsCancel(), action: cancel).buttonStyle(CarrierButtonStyle()).keyboardShortcut(.cancelAction)
             Button(purpose.primaryTitle()) { if let chosen { choose(chosen) } }
-                .buttonStyle(PrimaryCapsuleButtonStyle())
+                .buttonStyle(CarrierButtonStyle(.primary))
                 .keyboardShortcut(.return, modifiers: .command)
                 .disabled(chosen == nil || model.phase != .ready || refusal != nil)
         }

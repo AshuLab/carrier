@@ -28,20 +28,18 @@ struct TabRenamePopover: View {
                     Button(action: reset) {
                         Label(Copy.terminalReset(), icon: .rotate)
                     }
-                    .buttonStyle(SecondaryCapsuleButtonStyle())
-                    .controlSize(.small)
+                    .buttonStyle(CarrierButtonStyle())
                 }
                 Spacer(minLength: 0)
                 Button(action: cancel) {
                     Label(Copy.terminalCancel(), icon: .close)
                 }
-                .buttonStyle(SecondaryCapsuleButtonStyle())
-                .controlSize(.small)
+                .buttonStyle(CarrierButtonStyle())
                 .keyboardShortcut(.cancelAction)
                 Button(action: save) {
                     Label(Copy.terminalSave(), icon: .check)
                 }
-                .buttonStyle(PrimaryCapsuleButtonStyle())
+                .buttonStyle(CarrierButtonStyle(.primary))
                 .controlSize(.small)
             }
         }

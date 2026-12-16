@@ -9,9 +9,9 @@ import Testing
     #expect(SettingsPage.Group.fleet.heading(bundle: spanish.bundle, locale: spanish.locale) == "Fleet")
     #expect(SettingsPage.pages(in: .work) == [.providers, .sessions, .projects])
     #expect(SettingsPage.pages(in: .fleet) == [.watching, .roles, .identities, .behavior])
-    #expect(SettingsPage.sessions.detail(bundle: english.bundle, locale: english.locale) == "How sessions start and age out")
+    #expect(SettingsPage.sessions.detail(bundle: english.bundle, locale: english.locale) == "New sessions, sleep and cleanup")
     #expect(SettingsPage.identities.title(bundle: english.bundle, locale: english.locale) == "Identities" && SettingsPage.identities.rawValue == "identities" && SettingsPage.identities.icon == .user)
-    #expect(SettingsPage.identities.detail(bundle: english.bundle, locale: english.locale) == "The GitHub accounts roles sign as, and where each can sign")
+    #expect(SettingsPage.identities.detail(bundle: english.bundle, locale: english.locale) == "The GitHub accounts roles sign as, and which role uses each")
     #expect(SettingsPage.behavior.detail(bundle: english.bundle, locale: english.locale) == "How Fleet runs epics, and its logs")
     #expect(SettingsPage.roles.title(bundle: english.bundle, locale: english.locale) == "Roles" && SettingsPage.roles.rawValue == "roles")
     #expect(SettingsPage.roles.detail(bundle: english.bundle, locale: english.locale) == "Who works on an epic and where it goes when its tokens run out")
@@ -24,8 +24,8 @@ import Testing
     #expect(SettingsPage.servers.rawValue == "servers" && SettingsPage.servers.icon == .server)
     #expect(SettingsPage.servers.title(bundle: english.bundle, locale: english.locale) == "Remote Hosts")
     #expect(SettingsPage.servers.title(bundle: spanish.bundle, locale: spanish.locale) == "Servidores remotos")
-    #expect(SettingsPage.servers.detail(bundle: english.bundle, locale: english.locale) == "The servers of other machines this app can use")
-    #expect(SettingsPage.servers.detail(bundle: spanish.bundle, locale: spanish.locale) == "Los servidores de otras máquinas que la app puede usar")
+    #expect(SettingsPage.servers.detail(bundle: english.bundle, locale: english.locale) == "Other machines whose sessions you can use here")
+    #expect(SettingsPage.servers.detail(bundle: spanish.bundle, locale: spanish.locale) == "Otras máquinas cuyas sesiones puedes usar aquí")
 }
 
 @Test func theAppsSideHoldsWhatTheAppItselfChoosesAndEndsWithPermissionsAndAbout() {

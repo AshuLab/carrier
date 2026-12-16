@@ -46,7 +46,7 @@ private func readiness(_ json: String) throws -> RolesReadiness { rolesReadiness
     let own = try page(#"{"profiles": {"me": {"kind": "gh"}}, "agents": {"author": {"profile": "me", "provider": "claude", "model": "m"}}}"#, bots: forgeBots(agents: nil))
     #expect(try #require(own.rows.first { $0.role == .author }).identityDetail(bundle: b, locale: l) == "Tu sesión de gh")
     let gone = try page(config(), bots: ForgeBots(names: ["acme-author"], note: nil))
-    #expect(try #require(gone.rows.first { $0.role == .reviewer }).identityDetail(bundle: b, locale: l) == "“acme-reviewer” no está en la lista de Agent Forge ni en profiles; se conserva")
+    #expect(try #require(gone.rows.first { $0.role == .reviewer }).identityDetail(bundle: b, locale: l) == "“acme-reviewer” no es una de tus identidades; se conserva")
 }
 
 @Test func theRegistryMissingOrUnreadableSaysSoInSpanish() {
@@ -80,9 +80,9 @@ private func readiness(_ json: String) throws -> RolesReadiness { rolesReadiness
     #expect(nothing.problems.filter { $0.role == .author }.map(\.text) == ["todavía no tiene identidad.", "todavía no tiene cuenta.", "todavía no tiene modelo."])
     #expect(nothing.notes.first == "Autor: todavía no tiene identidad.")
     let gone = try readiness(config(reviewer: #"{"profile": "gone", "provider": "codex", "model": "gpt-5"}"#))
-    #expect(gone.notes.first == "Revisor: la identidad “gone” no está en Agent Forge ni en profiles. Elige otra.")
+    #expect(gone.notes.first == "Revisor: la identidad “gone” no es una de tus identidades. Elige otra.")
     let unknown = try rolesPage(config: settings(config()), accounts: declaredAccounts(hostProviders(fileJSON: #"{"providers": {"claude": {"harness": "claude"}}}"#)), bots: bots, bundle: b, locale: l)
-    #expect(rolesReadiness(unknown, bundle: b, locale: l).problems.map(\.text).contains("la cuenta “codex” no está en providers.json."))
+    #expect(rolesReadiness(unknown, bundle: b, locale: l).problems.map(\.text).contains("la cuenta “codex” no está en Proveedores."))
 }
 
 @Test func theStagesOfARoleAreSaidInSpanishWithTheSkillTheEngineRuns() {
@@ -99,8 +99,8 @@ private func readiness(_ json: String) throws -> RolesReadiness { rolesReadiness
     let fields = RoleFields(profile: "ghost", provider: "nope", effort: "huge", persona: RolePersona(name: String(repeating: "a", count: 41), prompt: String(repeating: "p", count: 4001)))
     let problems = fields.problems(profiles: ["me"], accounts: ["claude"], bundle: b, locale: l)
     #expect(problems == [
-        "La identidad “ghost” no está declarada en profiles. Elige otra.",
-        "El proveedor “nope” no es una cuenta de providers.json. Elige otro.",
+        "La identidad “ghost” no es una de tus identidades. Elige otra.",
+        "El proveedor “nope” no es una cuenta de Proveedores. Elige otro.",
         "El esfuerzo debe ser uno de \(roleEfforts.joined(separator: ", ")).",
         "El nombre de la persona es una línea de hasta 40 caracteres.",
         "El prompt de la persona tiene hasta 4000 caracteres.",

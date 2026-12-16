@@ -21,7 +21,7 @@ struct PastedTextEditor: View {
                 Text(Copy.dictationPastedText()).scaledFont(12.5, weight: .semibold)
                 Text(PasteSummary(edit.text).stats).scaledFont(11).foregroundStyle(.secondary).lineLimit(1)
                 Spacer(minLength: Tokens.Space.s8)
-                Button(Copy.dictationTakeItOut(), action: remove).buttonStyle(HoverTextButtonStyle(tint: nil)).accessibilityLabel(Copy.dictationRemovePasted())
+                Button(Copy.dictationTakeItOut(), action: remove).buttonStyle(CarrierButtonStyle(.ghost)).accessibilityLabel(Copy.dictationRemovePasted())
             }
             TextEditor(text: $edit.text)
                 .scaledFont(11.5, design: .monospaced).scrollContentBackground(.hidden)

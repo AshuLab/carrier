@@ -13,6 +13,7 @@ struct TerminalColorsGroup: View {
     @AppStorage(Preference.appearanceTint) private var tint
     @AppStorage(Preference.terminalTheme) private var themeOverride
     @AppStorage(Preference.terminalColorsBoldAsBright) private var boldAsBright
+    @AppStorage(Preference.terminalColorsSearchMatch) private var searchMatch
     @Environment(\.colorScheme) private var systemColorScheme
 
     /// What each row's disc shows, by the row's identifier, and the palette's: the theme's colours with nothing picked
@@ -47,7 +48,10 @@ struct TerminalColorsGroup: View {
         SettingsGroup(id: "selection", title: Copy.terminalSettingsColorsSelection()) { colorRows(.selection, theme.single) }
         SettingsGroup(id: "search", title: Copy.terminalSettingsColorsSearchGroup()) {
             colorRows(.search, theme.single)
-            FineTuning(isOpen: $searchFineOpen) { TerminalLookRows(subsection: .search, fine: true) }
+            FineTuning(isOpen: $searchFineOpen) {
+                // the tint is how the theme's own match colour is made, so a picked one leaves it nothing to do
+                TerminalLookRows(subsection: .search, fine: true, off: { $0 == "search-match-tint" && searchMatch != nil ? Copy.terminalSettingsSearchPicked() : nil })
+            }
         }
         SettingsGroup(id: "ansi-colors", title: Copy.terminalSettingsColorsAnsi()) { TerminalPaletteRow(theme: theme.palette) }
     }

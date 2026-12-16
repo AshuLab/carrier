@@ -77,15 +77,8 @@ struct DictationTabView: View {
     /// What a screen that Dictation's switch dims says first, with the way to turn it on: a person who comes by a search finds the screen locked.
     @ViewBuilder private var offNotice: some View {
         if dictation.enabled == false {
-            SettingsGroup(title: "") {
-                HStack(spacing: Tokens.Space.s12) {
-                    Glyph(.power, size: 14).foregroundStyle(.secondary).accessibilityHidden(true)
-                    Text(Copy.dictationOffNotice()).scaledFont(12).foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Spacer(minLength: 8)
-                    Button(Copy.dictationTurnOn()) { dictation.setEnabled(true) }.buttonStyle(SecondaryCapsuleButtonStyle()).fixedSize()
-                }
-                .accessibilityElement(children: .contain)
+            SettingsGroup(title: "", card: false) {
+                AlertView(.neutral, icon: .power, line: Copy.dictationOffNotice(), action: (Copy.dictationTurnOn(), { dictation.setEnabled(true) }))
             }
         }
     }

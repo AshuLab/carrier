@@ -38,7 +38,7 @@ private func project(_ name: String, repo: String?, clone: ProjectClone? = nil, 
     let choices = watchChoices(projects: [project("web-old", repo: "other/web"), project("lib", repo: "acme/lib")], watched: ["acme/web"], bundle: english.bundle, locale: english.locale)
     #expect(choices.map(\.project.name) == ["lib", "web-old"])
     #expect(choices.map(\.canWatch) == [true, false])
-    #expect(choices[1].reason == "other/web has the same folder name as acme/web; Solve's worktree paths have no owner")
+    #expect(choices[1].reason == "other/web has the same folder name as acme/web, and Fleet cannot tell them apart")
 }
 
 /// The banner reads the refusal's code and its `path` and `problem`; the words are only what "What Fleet said" shows, so they differ here from the engine's.
@@ -53,7 +53,7 @@ private func configProblem(_ path: String, _ problem: String, _ text: String = "
     #expect(banner.detail == "The Author's failover step 1 is the same provider and model as the Author itself, so it would move nowhere.")
     #expect(banner.raw == "failover.roles.author.0: the step is the role's own provider and model, so it would move nowhere" && banner.fix == .roles && banner.fixTitle == "Open Roles")
     #expect(bannerFor(configProblem("failover.roles.leadReviewer.1", "stepRepeated")).detail == "The Lead reviewer's failover step 2 repeats another step of its list.")
-    #expect(bannerFor(configProblem("failover.roles.reviewer.0", "providerNotDeclared")).detail == "The Reviewer's failover step 1 uses a provider that is not declared in providers.")
+    #expect(bannerFor(configProblem("failover.roles.reviewer.0", "providerNotDeclared")).detail == "The Reviewer's failover step 1 uses a provider that is not in Providers.")
     // a kind the page does not know still goes to Roles, with the engine's words only
     let unknown = bannerFor(configProblem("failover.roles.author.0", "somethingNew"))
     #expect(unknown.detail == nil && unknown.fix == .roles)

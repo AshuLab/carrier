@@ -120,7 +120,6 @@ struct IndexBuilder {
                 ("translucent-windows", "appearanceTranslucent", "appearanceTranslucentDetail"),
             ]) + page(.appearance, "layout", "appearanceLayout", [
                 ("cards", "appearanceCards", "appearanceCardsDetail"), ("border", "appearanceCardBorder", "appearanceCardBorderDetail"),
-            ]) + page(.appearance, "glass", "appearanceGlass", [
                 ("surfaces", "appearanceSurfaces", "appearanceSurfacesDetail"),
             ]) + page(.appearance, "background", "appearanceBackground", [
                 ("image", "appearanceBackgroundImage", "appearanceBackgroundImageDetail"),
@@ -205,14 +204,14 @@ struct IndexBuilder {
         case .keepAwake:
             return page(.keepAwake, "now", "awakeGroupNow", [("now", "awakeGroupNow", "settingsIndexKeepAwakeNowDetail")])
                 + page(.keepAwake, "by-hand", "awakeGroupByHand", [
-                    ("length", "awakeRowLength", "awakeRowLengthDetail"), ("keep-the-screen-on", "awakeRowScreen", "settingsIndexKeepAwakeKeepTheScreenOnDetail"),
+                    ("length", "awakeRowLength", "awakeRowLengthDetail"),
                     ("shortcut", "awakeRowShortcut", "settingsIndexKeepAwakeShortcutDetail"),
                 ])
                 + page(.keepAwake, "with-agents", "awakeGroupAgents", [
                     ("keep-awake-while-agents-work", "awakeRowAgents", "settingsIndexKeepAwakeKeepAwakeWhileAgentsWorkDetail"), ("stay-awake-after-they-finish", "awakeRowGrace", "awakeRowGraceDetail"),
                 ])
                 + page(.keepAwake, "battery-and-notices", "awakeGroupBattery", [
-                    ("on-battery", "awakeRowBattery", "settingsIndexKeepAwakeOnBatteryDetail"), ("tell-me-when-it-stops-by-itself", "awakeRowNotify", "settingsIndexKeepAwakeTellMeWhenItStopsByItselfDetail"),
+                    ("keep-the-screen-on", "awakeRowScreen", "settingsIndexKeepAwakeKeepTheScreenOnDetail"), ("on-battery", "awakeRowBattery", "settingsIndexKeepAwakeOnBatteryDetail"), ("tell-me-when-it-stops-by-itself", "awakeRowNotify", "settingsIndexKeepAwakeTellMeWhenItStopsByItselfDetail"),
                 ])
         case .chat:
             return page(.chat, "message-box", "chatSettingsMessageBox", [
@@ -224,8 +223,10 @@ struct IndexBuilder {
                 ("follow-new-output", "chatSettingsFollowOutput", "chatSettingsFollowOutputDetail"), ("message-times", "chatSettingsMessageTimes", "settingsIndexChatMessageTimesDetail"),
                 ("tool-output", "chatSettingsToolOutput", "chatSettingsToolOutputDetail"), ("open-the-calls-that-failed", "chatSettingsOpenFailed", "settingsIndexChatOpenTheCallsThatFailedDetail"),
                 ("diff-style", "chatSettingsDiffStyle", "chatSettingsDiffStyleDetail"), ("output-length", "chatSettingsOutputLength", "chatSettingsOutputLengthDetail"),
-                ("show-reasoning", "chatSettingsShowReasoning", "settingsIndexChatShowReasoningDetail"), ("message-width", "chatSettingsMessageWidth", "chatSettingsMessageWidthDetail"), ("message-text-size", "chatSettingsTextSize", "settingsIndexChatMessageTextSizeDetail"),
-                ("line-spacing", "chatSettingsLineSpacing", "settingsIndexChatLineSpacingDetail"), ("message-spacing", "chatSettingsMessageSpacing", "chatSettingsMessageSpacingDetail"),
+                ("show-reasoning", "chatSettingsShowReasoning", "settingsIndexChatShowReasoningDetail"),
+            ]) + page(.chat, "layout", "chatSettingsLayout", [
+                ("message-text-size", "chatSettingsTextSize", "settingsIndexChatMessageTextSizeDetail"),
+                ("line-spacing", "chatSettingsLineSpacing", "settingsIndexChatLineSpacingDetail"), ("message-spacing", "chatSettingsMessageSpacing", "chatSettingsMessageSpacingDetail"), ("message-width", "chatSettingsMessageWidth", "chatSettingsMessageWidthDetail"),
             ]) + page(.chat, "sessions", "chatSettingsSessions", [
                 ("ask-before-deleting-a-session", "chatSettingsAskBeforeDeleting", "chatSettingsAskBeforeDeletingDetail"),
             ])
@@ -236,7 +237,7 @@ struct IndexBuilder {
                     ("sleep-after", "sessionsSettingsSleepAfter", "settingsIndexSessionsSleepAfterDetail"),
                 ], keywords: ["sleep-after": "settingsIndexSessionsSleepAfterKeywords"]) + page(.sessions, "archive-and-delete", "sessionsSettingsArchiveAndDelete", [
                     ("archive-after", "sessionsSettingsArchiveAfter", "sessionsSettingsArchiveAfterDetail"), ("delete-after", "sessionsSettingsDeleteAfter", "sessionsSettingsDeleteAfterDetail"),
-                ]) + page(.sessions, "with-these-ages", "sessionsSettingsWithTheseAges", [("with-these-ages", "sessionsSettingsWithTheseAges", "settingsIndexSessionsWithTheseAgesDetail")])
+                ])
         case .projects:
             // the list and each project's screen are per-project, so their rows are not statically indexed: the page is found by its name and its line
             return []
@@ -271,10 +272,9 @@ struct IndexBuilder {
             entries += page(.roles, "when-it-runs-out-of-tokens", "rolesGroupTokens", [("switch-automatically", "rolesSwitch", "rolesSwitchDetail")], path: role)
             return entries
         case .identities:
-            return page(.identities, "who-signs", "identitiesGroupWho", [("who-signs", "identitiesGroupWho", "settingsPageIdentitiesDetail"), ("create-a-bot", "identitiesCreateBotTitle", "settingsIndexIdentitiesCreateABotDetail")])
+            return page(.identities, "who-signs", "identitiesGroupWho", [("who-signs", "identitiesGroupWho", "settingsPageIdentitiesDetail")], keywords: ["who-signs": "settingsIndexIdentitiesKeywords"])
                 + page(.identities, "github-identity", "identitiesReadsAsGroup", [("orchestratorProfile", "identitiesReadsAsTitle", "settingsIndexEngineOrchestratorProfileDetail")])
                 + page(.identities, "signs-as", "identitiesGroupSignsAs", [("signs-as", "identitiesGroupSignsAs", "settingsIndexIdentitiesSignsAsDetail")])
-                + page(.identities, "open-on-github", "", [("open-on-github", "identitiesOpenOnGitHub", "identitiesOpenOnGitHubDetail")])
         case .watching:
             return page(.watching, "repositories", "watchingGroupRepositories", [("repositories", "watchingGroupRepositories", "settingsPageWatchingDetail")])
                 + page(.watching, "status", "watchingGroupStatus", [("epics", "watchingEpics", "settingsIndexWatchingEpicsDetail"), ("last-check", "watchingLastCheck", "settingsIndexWatchingLastCheckDetail")])
@@ -298,7 +298,7 @@ struct IndexBuilder {
                 + page(.server, "share", "serverGroupShare", [("share-switch", "serverShareTitle", "serverShareFooter")])
                 + page(.server, "tailscale", "serverGroupTailscale", [("tailscale-state", "serverShareTailscaleTitle", "serverShareTailscaleFooter")])
                 + page(.server, "ssh", "serverGroupSSH", [("ssh-remote-login", "serverShareRemoteLoginTitle", "serverShareRemoteLoginInfo"), ("ssh-line", "serverShareSSHTitle", ""), ("ssh-address", "serverShareSSHAddressTitle", "serverShareSSHAddressDetail"), ("ssh-test", "serverShareTestTitle", "serverShareTestInfo")])
-                + page(.server, "token", "serverShareTokenTitle", [("token-value", "serverShareTokenTitle", "serverShareTokenDetail")])
+                + page(.server, "token", "serverGroupToken", [("token-value", "serverShareTokenTitle", "serverShareTokenDetail")])
                 + page(.server, "programs", "engineGroupPrograms", [("programs", "engineGroupPrograms", "settingsIndexProgramsDetail")])
                 + page(.server, "programs", "engineGroupPrograms", [
                     ("carrier", "settingsIndexEngineCarrierTitle", "settingsIndexEngineCarrierDetail"),

@@ -94,7 +94,7 @@ struct DictationWidgetView: View {
             keptRow(reason).labelStyle(.titleAndIcon)
             keptRow(reason).labelStyle(.iconOnly)
         }
-        .buttonStyle(SecondaryCapsuleButtonStyle())
+        .buttonStyle(CarrierButtonStyle())
     }
 
     private func keptRow(_ reason: PasteReason) -> some View {

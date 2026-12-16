@@ -25,7 +25,7 @@ private func project(_ name: String, repo: String? = nil, pinned: Bool = false, 
     ]
     let sections = projectHostSections(reads, bundle: english.bundle, locale: english.locale)
     #expect(sections.map(\.title) == ["This Mac", "Mac de casa", "Office"])
-    #expect(sections.map(\.status) == ["3 projects", "1 project", "Cannot reach it"])
+    #expect(sections.map(\.status) == ["3 projects", "1 project", "Not answering"])
     #expect(sections[0].rows.map(\.name) == ["Alpha", "Beta", "Zeta"])
     #expect(sections.map(\.isLocal) == [true, false, false] && sections.map(\.isRemote) == [false, true, true])
     #expect(sections.map(\.tone) == [.good, .good, .bad] && sections.map(\.icon) == [.carrier, .server, .carrier])
@@ -95,7 +95,7 @@ private func project(_ name: String, repo: String? = nil, pinned: Bool = false, 
         ProjectsHostRead(host: hostRow(2, reach: reach, spanish), rows: []),
     ]
     let sections = projectHostSections(reads, bundle: spanish.bundle, locale: spanish.locale)
-    #expect(sections.map(\.status) == ["2 proyectos", "Leyendo proyectos…", "No se puede llegar a él"])
+    #expect(sections.map(\.status) == ["2 proyectos", "Leyendo proyectos…", "No responde"])
     #expect(Copy.projectsHostEmpty(bundle: spanish.bundle, locale: spanish.locale) == "Aún no hay proyectos en este host")
     #expect(Copy.projectsHostDown(bundle: spanish.bundle, locale: spanish.locale) == "Sus proyectos no se muestran hasta que responda.")
     #expect(Copy.projectsHostUpdating(bundle: spanish.bundle, locale: spanish.locale) == "Actualizando")
@@ -103,16 +103,16 @@ private func project(_ name: String, repo: String? = nil, pinned: Bool = false, 
     #expect(Copy.projectsNothingMatchesLine(bundle: spanish.bundle, locale: spanish.locale) == "Nada de aquí lo tiene en su nombre, repositorio, ruta o etiquetas.")
 }
 
-@Test func aRowsLastLineSaysWhenItWasLastActiveAndItsSizeWithNeverAndDashesForWhatIsNotKnown() {
+@Test func aRowsLastLineSaysWhenItWasLastActiveAndItsSizeWithNeverAndNothingForWhatIsNotKnown() {
     let now = Date(timeIntervalSince1970: 10_000)
     let format = TimeFormat(style: .relative, hours: .system, locale: english.locale)
     let known = project("Local", bytes: 118_000_000, ago: 2 * 3600)
     #expect(known.meta(now: now, format: format, bundle: english.bundle, locale: english.locale) == "Last active 2h · Size \(formatDiskSize(118_000_000))")
-    // never worked in, never measured
-    #expect(project("New").meta(now: now, format: format, bundle: english.bundle, locale: english.locale) == "Last active Never · Size —")
+    // never worked in, never measured: no size is said
+    #expect(project("New").meta(now: now, format: format, bundle: english.bundle, locale: english.locale) == "Last active Never")
     // a host that is not the one in use does not know its activity, and says nothing of it
     #expect(known.meta(now: now, knowsActivity: false, format: format, bundle: english.bundle, locale: english.locale) == "Size \(formatDiskSize(118_000_000))")
-    #expect(project("New").meta(now: now, knowsActivity: false, format: format, bundle: english.bundle, locale: english.locale) == "Size —")
+    #expect(project("New").meta(now: now, knowsActivity: false, format: format, bundle: english.bundle, locale: english.locale) == "")
     let spanishFormat = TimeFormat(style: .relative, hours: .system, locale: spanish.locale)
-    #expect(project("New").meta(now: now, format: spanishFormat, bundle: spanish.bundle, locale: spanish.locale) == "Última actividad Nunca · Tamaño —")
+    #expect(project("New").meta(now: now, format: spanishFormat, bundle: spanish.bundle, locale: spanish.locale) == "Última actividad Nunca")
 }

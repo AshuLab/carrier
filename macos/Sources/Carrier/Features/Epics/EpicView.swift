@@ -104,7 +104,7 @@ struct EpicView: View {
             EmptyStateView(state: empty).frame(minHeight: 260)
             if let plan { QueuedPlanView(plan: plan) }
         } else if sessions.loaded == false {
-            LoadingStateView(title: Copy.epicsLoadingTitle(), line: Copy.epicsLoadingLine()).frame(minHeight: 260)
+            EmptyStateView(loading: Copy.epicsLoadingTitle(), line: Copy.epicsLoadingLine()).frame(minHeight: 260)
         } else if sessions.sections.isEmpty {
             if case .active(let epic) = subject, isStarting(epic) {
                 StartingView(epic: epic, reply: reply)

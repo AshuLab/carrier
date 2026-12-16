@@ -16,16 +16,13 @@ struct SpeechModelsGroup: View {
             SegmentedChoice(options: [(value: RecognizerID?.none, title: Copy.dictationFilterAll(), icon: nil)] + RecognizerID.allCases.map { (value: Optional($0), title: $0.title(), icon: nil) }, selection: $filter)
                 .accessibilityLabel(Copy.dictationRecognizerName())
         }, content: {
-            if let missing = speechModelChoice(models: dictation.models, chosen: dictation.chosenModel, state: dictation.store.state(of:)).missing {
-                // another model listens until this one is back: said where it can be downloaded
-                ProblemLine(text: Copy.dictationModelMissing(model: missing.name), size: 11, announces: false)
-                    .padding(.vertical, Tokens.Space.s8)
-            }
             SpeechModelsTable(
                 rows: dictation.rows(filter: filter), choose: { id in dictation.models.first { $0.id == id }.map(dictation.choose(model:)) },
                 download: dictation.store.download, cancel: dictation.store.cancel, delete: { deleting = $0 }
             )
         })
+        // another model listens until the chosen one is back: said under the table it can be downloaded from
+        .problem(speechModelChoice(models: dictation.models, chosen: dictation.chosenModel, state: dictation.store.state(of:)).missing.map { Copy.dictationModelMissing(model: $0.name) })
         .alert(
             deleting.flatMap(modelNamed).map { Copy.dictationDeleteModelTitle(model: $0) } ?? Copy.dictationDeleteModelTitleGeneric(), isPresented: Binding(get: { deleting != nil }, set: { if $0 == false { deleting = nil } })
         ) {

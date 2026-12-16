@@ -40,7 +40,7 @@ struct AccountRow: View {
 
     private var chevron: some View {
         Button(action: edit) { Glyph(.chevronRight, size: 13, bold: true).foregroundStyle(.tertiary) }
-            .buttonStyle(HoverTextButtonStyle(tint: nil)).accessibilityLabel(Copy.providersEdit(account: account.name)).help(Copy.providersEdit(account: account.name))
+            .buttonStyle(CarrierButtonStyle(.ghost)).accessibilityLabel(Copy.providersEdit(account: account.name)).help(Copy.providersEdit(account: account.name))
     }
 
     private var text: some View {
@@ -64,7 +64,7 @@ struct AccountRow: View {
         if account.state == .signedOut {
             HStack(spacing: Tokens.Space.s10) {
                 AccountStateLabel(state: account.state)
-                Button(Copy.providersSignIn(), action: signIn).buttonStyle(SecondaryCapsuleButtonStyle()).fixedSize().help(Copy.providersSignInHelp())
+                Button(Copy.providersSignIn(), action: signIn).buttonStyle(CarrierButtonStyle()).fixedSize().help(Copy.providersSignInHelp())
             }
         } else if let usage {
             AccountUsageMeters(usage: usage)

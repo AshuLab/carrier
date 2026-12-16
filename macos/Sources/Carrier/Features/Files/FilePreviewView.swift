@@ -63,10 +63,11 @@ struct FilePreviewView: View {
 
     /// The open file's content changed under the person; the notice names no one.
     private var fileChanged: some View {
-        NoticeCard(symbol: .info, tint: .blue, title: Copy.explorerFileChangedTitle()) {
-            Button(Copy.explorerFileChangedDismiss()) { model.dismissFileChanged() }.buttonStyle(NoticeActionStyle(quiet: true))
-            Button(Copy.explorerFileChangedView()) { Task { await model.viewFileChanges() } }.buttonStyle(NoticeActionStyle())
-        }
+        AlertView(
+            .info, title: Copy.explorerFileChangedTitle(),
+            action: (Copy.explorerFileChangedView(), { Task { await model.viewFileChanges() } }),
+            other: (Copy.explorerFileChangedDismiss(), { model.dismissFileChanged() })
+        )
         .padding(Tokens.Space.s10)
     }
 
@@ -110,7 +111,7 @@ struct FilePreviewView: View {
         } else if let file = model.file, file.state == .text {
             VStack(spacing: Tokens.Space.none) {
                 if let problem = model.fileProblem { FilesProblemView(problem: problem, file: true) }
-                if file.cut == true { SectionNotice(icon: .info, text: Copy.explorerFileCut(), buttons: [], compact: true).padding(Tokens.Space.s10) }
+                if file.cut == true { AlertView(line: Copy.explorerFileCut()).plain().padding(Tokens.Space.s10) }
                 if isMarkdownFile(path) { markdownTabs }
                 if isMarkdownFile(path), model.showsSource == false {
                     MarkdownFileView(text: file.text ?? "").id(path)
@@ -137,7 +138,7 @@ struct FilePreviewView: View {
         } else if let file = model.file {
             withheld(file)
         } else {
-            LoadingStateView(title: Copy.explorerFileLoadingTitle(), line: Copy.explorerFileLoadingLine())
+            EmptyStateView(loading: Copy.explorerFileLoadingTitle(), line: Copy.explorerFileLoadingLine())
         }
     }
 

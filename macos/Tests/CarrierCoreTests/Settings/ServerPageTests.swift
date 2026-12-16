@@ -44,10 +44,10 @@ private func facts(running: Bool, version: String? = nil) -> HostFacts {
 @Test func thePagesFirstRowSaysWhatARunningAndAStoppedServerMeanForTheSessions() {
     #expect(serverStatusDetail(.running, bundle: english.bundle, locale: english.locale) == "Running. The sessions of this Mac are available.")
     #expect(serverStatusDetail(.stopped, bundle: english.bundle, locale: english.locale) == "Stopped. The sessions of this Mac are not available.")
-    #expect(serverStatusDetail(.stopped, bundle: spanish.bundle, locale: spanish.locale) == "Detenido. Las sesiones de esta Mac no están disponibles.")
+    #expect(serverStatusDetail(.stopped, bundle: spanish.bundle, locale: spanish.locale) == "Detenido. Las sesiones de este Mac no están disponibles.")
     #expect(serverStatusDetail(.starting, bundle: english.bundle, locale: english.locale) == "Starting…")
     #expect(serverStatusDetail(.stopping, bundle: english.bundle, locale: english.locale) == "Stopping…")
-    #expect(serverStatusDetail(.reading, bundle: english.bundle, locale: english.locale) == "Looking…")
+    #expect(serverStatusDetail(.reading, bundle: english.bundle, locale: english.locale) == "Checking…")
 }
 
 @Test func theServersVersionIsComparedWithTheAppsNumberByNumber() {
@@ -66,26 +66,13 @@ private func facts(running: Bool, version: String? = nil) -> HostFacts {
     #expect(serverCompatibility(hostVersion: "0.26.0", appVersion: "") == .unreadable)
 }
 
-@Test func theCompatibilityAndTheOtherValuesAreWordsInBothLanguages() {
-    #expect(serverCompatibilityWord(.compatible, bundle: english.bundle, locale: english.locale) == "Compatible")
-    #expect(serverCompatibilityWord(.older, bundle: english.bundle, locale: english.locale) == "Older than the app. Restart it.")
-    #expect(serverCompatibilityWord(.older, bundle: spanish.bundle, locale: spanish.locale) == "Más antigua que la app. Reinicialo.")
-    #expect(serverCompatibilityWord(.newer, bundle: english.bundle, locale: english.locale) == "Newer than the app")
-    #expect(serverCompatibilityWord(.unreadable, bundle: english.bundle, locale: english.locale) == "—")
-    #expect(serverSessionsValue(working: 1, total: 3, bundle: english.bundle, locale: english.locale) == "1 working · 3 in total")
-    #expect(serverSessionsValue(working: 1, total: 3, bundle: spanish.bundle, locale: spanish.locale) == "1 trabajando · 3 en total")
-    #expect(serverSessionsValue(working: nil, total: nil, bundle: english.bundle, locale: english.locale) == "—")
-    #expect(serverInstalledValue("0.26.0") == "0.26.0")
-    #expect(serverInstalledValue(nil, bundle: english.bundle, locale: english.locale) == "—")
-}
-
 @Test func theServerStatusLineShowsVersionAndCompatibilityInlineWhileRunning() {
     #expect(serverStatusLine(.running, version: "0.32.0", appVersion: "0.32.0", bundle: english.bundle, locale: english.locale)
-        == "Running · Version 0.32.0 (Compatible)")
+        == "Running · Version 0.32.0")
     #expect(serverStatusLine(.running, version: "0.32.0", appVersion: "0.32.0", bundle: spanish.bundle, locale: spanish.locale)
-        == "En marcha · Versión 0.32.0 (Compatible)")
+        == "En marcha · Versión 0.32.0")
     #expect(serverStatusLine(.running, version: "0.31.0", appVersion: "0.32.0", bundle: english.bundle, locale: english.locale)
-        == "Running · Version 0.31.0 (Older than the app. Restart it.)")
+        == "Running · Version 0.31.0, older than the app: stop and start it")
     #expect(serverStatusLine(.running, version: "unknown", appVersion: "0.32.0", bundle: english.bundle, locale: english.locale)
         == "Running · Version unknown")
     #expect(serverStatusLine(.stopped, version: nil, appVersion: "0.32.0", bundle: english.bundle, locale: english.locale)

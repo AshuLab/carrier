@@ -222,7 +222,7 @@ struct ModelPickerButton: View {
             }
             if let noneTitle, shownProvider != nil {
                 Button { pick(.none); open = false } label: { Label(noneTitle, icon: .close).labelStyle(.titleAndIcon).frame(maxWidth: .infinity, alignment: .leading) }
-                    .buttonStyle(HoverTextButtonStyle(tint: nil)).padding(.horizontal, Tokens.Space.s12).padding(.vertical, Tokens.Space.s8)
+                    .buttonStyle(CarrierButtonStyle(.ghost)).padding(.horizontal, Tokens.Space.s12).padding(.vertical, Tokens.Space.s8)
                     .overlay(alignment: .top) { Divider() }
             }
         }

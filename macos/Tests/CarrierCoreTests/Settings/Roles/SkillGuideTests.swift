@@ -38,6 +38,6 @@ private func rows(_ language: (bundle: Bundle, locale: Locale)) throws -> [RoleR
 }
 
 @Test func theBoxesAreTitledInEachLanguage() {
-    #expect(SkillStage.fix.guideBoxes(bundle: english.bundle, locale: english.locale).map(\.title) == ["What Carrier gives the agent", "What your skill does", "What Carrier expects back"])
-    #expect(SkillStage.fix.guideBoxes(bundle: spanish.bundle, locale: spanish.locale).map(\.title) == ["Lo que Carrier da al agente", "Lo que hace tu skill", "Lo que Carrier espera de vuelta"])
+    #expect(SkillStage.fix.guideBoxes(bundle: english.bundle, locale: english.locale).map(\.title) == ["What Fleet gives the agent", "What your skill does", "What Fleet expects back"])
+    #expect(SkillStage.fix.guideBoxes(bundle: spanish.bundle, locale: spanish.locale).map(\.title) == ["Lo que Fleet da al agente", "Lo que hace tu skill", "Lo que Fleet espera de vuelta"])
 }

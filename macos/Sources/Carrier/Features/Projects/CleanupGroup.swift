@@ -16,7 +16,7 @@ struct CleanupGroup: View {
     var body: some View {
         SettingsGroup(
             id: "cleanup", title: Copy.cleanupGroupTitle(),
-            footer: cleanup.enabled ? Copy.cleanupGroupFooterOn() : Copy.cleanupGroupFooterOff()
+            footer: cleanup.enabled ? Copy.cleanupGroupFooterOn() : nil
         ) {
             SettingsTabRow(
                 id: "clean-the-text-with-a-model", title: Copy.cleanupGroupToggle(),
@@ -90,7 +90,7 @@ struct CleanupGroup: View {
                 HStack {
                     Spacer()
                     Button { Task { await cleanup.runTest() } } label: { Text(Copy.cleanupGroupCleanSample()) }
-                        .buttonStyle(SecondaryCapsuleButtonStyle()).disabled(cleanup.test == .running)
+                        .buttonStyle(CarrierButtonStyle()).disabled(cleanup.test == .running)
                     Spacer()
                 }
                 testOutput
@@ -120,7 +120,7 @@ struct CleanupGroup: View {
         case .running: testWorking
         case .done(let result):
             testPanel(Copy.cleanupGroupCleaned(), text: result.text, tint: .primary, seconds: result.seconds)
-        case .failed(let failure): testFailure(failure.message())
+        case .failed(let failure): AlertView(.warning, title: Copy.cleanupGroupCouldNot(), line: failure.message())
         }
     }
 
@@ -143,17 +143,6 @@ struct CleanupGroup: View {
         .padding(Tokens.Space.s12)
         .background(RoundedRectangle(cornerRadius: Tokens.Radius.control, style: .continuous).fill(Color.primary.opacity(0.05)))
         .accessibilityElement(children: .combine)
-    }
-
-    /// The box of the answer when the model gave none: the same box in orange, with the cause as a sentence.
-    private func testFailure(_ message: String) -> some View {
-        VStack(alignment: .leading, spacing: Tokens.Space.s6) {
-            Label(Copy.cleanupGroupCouldNot(), icon: .warningFilled).sectionLabel().foregroundStyle(.orange)
-            Text(message).scaledFont(13).foregroundStyle(.primary).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading).padding(Tokens.Space.s12)
-        .background(RoundedRectangle(cornerRadius: Tokens.Radius.control, style: .continuous).fill(Color.orange.opacity(0.12)))
-        .overlay(RoundedRectangle(cornerRadius: Tokens.Radius.control, style: .continuous).strokeBorder(Color.orange.opacity(0.4), lineWidth: 1))
     }
 
     private func testPlaceholder(_ label: String, _ text: String) -> some View {

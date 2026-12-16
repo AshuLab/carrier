@@ -2,7 +2,7 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// An `AskUserQuestion` waiting for the person, over the message box as a `NoticeCard`: the question as the title, what it is about and
+/// An `AskUserQuestion` waiting for the person, over the message box as an `AlertView`: the question as the title, what it is about and
 /// whether it takes one pick or several under it, the dots and Skip on the right, and the options as quiet rows below (what was
 /// answered before above them, a field for an answer of their own, Back and Send under). One pick answers and moves on (the last one
 /// waits for Send); a question that takes several picks has Next or Send. ⌥1, ⌥2… pick from the keyboard and show on the rows while ⌥ is
@@ -30,15 +30,17 @@ struct QuestionCardView: View {
     private var last: Bool { step >= card.questions.count - 1 }
 
     var body: some View {
-        NoticeCard(
-            symbol: .question, tint: .attention, title: question.question,
-            detail: [question.multiSelect ? Copy.chatQuestionChooseAny() : Copy.chatQuestionChooseOne(), behind > 0 ? Copy.chatApprovalMoreWaiting(count: behind) : nil].compactMap { $0 }.joined(separator: " · "),
-            tag: question.header
-        ) {
+        AlertView(
+            .warning, icon: .question, title: question.question,
+            line: [question.multiSelect ? Copy.chatQuestionChooseAny() : Copy.chatQuestionChooseOne(), behind > 0 ? Copy.chatApprovalMoreWaiting(count: behind) : nil].compactMap { $0 }.joined(separator: " · ")
+        )
+        .tagged(question.header)
+        .actions {
             if card.questions.count > 1 { progress.padding(.trailing, Tokens.Space.s4) }
-            Button(Copy.chatQuestionSkip()) { answer(card.approvalId, declineId, nil) }.buttonStyle(HoverTextButtonStyle(tint: nil, danger: true))
+            Button(Copy.chatQuestionSkip()) { answer(card.approvalId, declineId, nil) }.buttonStyle(CarrierButtonStyle(.ghost, danger: true))
                 .keyboardShortcut(.escape, modifiers: .option).help(Copy.chatQuestionSkipHelp())
-        } below: {
+        }
+        .footer {
             VStack(alignment: .leading, spacing: Tokens.Space.none) {
                 if step > 0 { earlier.padding(.top, Tokens.Space.s6) }
                 ScrollView {
@@ -66,16 +68,18 @@ struct QuestionCardView: View {
                 if step > 0 || needsButton {
                     HStack(spacing: Tokens.Space.s4) {
                         Spacer(minLength: 0)
-                        if step > 0 { Button { go(step - 1) } label: { Label(Copy.chatQuestionBack(), icon: .chevronLeft) }.buttonStyle(HoverTextButtonStyle(tint: nil)) }
+                        if step > 0 { Button { go(step - 1) } label: { Label(Copy.chatQuestionBack(), icon: .chevronLeft) }.buttonStyle(CarrierButtonStyle(.ghost)) }
                         if needsButton {
                             // ⌘↩ and not a plain Return: the message box under the card would lose its Return
-                            Button(last ? Copy.chatSend() : Copy.chatNext()) { next() }.buttonStyle(HoverTextButtonStyle(tint: theme.accent)).disabled(complete == false)
+                            Button(last ? Copy.chatSend() : Copy.chatNext()) { next() }.buttonStyle(CarrierButtonStyle(.ghost, tint: theme.accent)).disabled(complete == false)
                                 .keyboardShortcut(.return, modifiers: .command).help(last ? Copy.chatQuestionSendHelp() : Copy.chatQuestionNextHelp())
                         }
                     }
                     .padding(.top, Tokens.Space.s4)
                 }
             }
+            // the rows carry their own inset: their words line up with the title
+            .padding(.leading, -Tokens.Space.s10)
         }
         .onModifierKeysChanged(mask: .option) { _, now in optionDown = now.contains(.option) }
         .onAppear { setUp() }

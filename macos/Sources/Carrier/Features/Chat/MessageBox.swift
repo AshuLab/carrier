@@ -263,6 +263,7 @@ struct MessageBox<Selects: View>: View {
                 MicrophoneAccess.openSystemSettings()
                 microphoneBlocked = false
             }
+            .buttonStyle(.carrier())
         }
         .padding(Tokens.Space.s14).frame(width: 260, alignment: .leading)
     }

@@ -93,23 +93,13 @@ struct ChoiceMenu<Value: Hashable>: View {
             Text(title).font(.caption.weight(.semibold)).foregroundStyle(.secondary).padding(.horizontal, Tokens.Space.s8).padding(.bottom, Tokens.Space.s2)
             ForEach(options.indices, id: \.self) { index in
                 let option = options[index]
-                Button {
+                CheckRow(option.title, chosen: selection == option.value) {
                     selection = option.value
                     close()
-                } label: {
-                    HStack {
-                        Text(option.title)
-                        Spacer(minLength: 0)
-                        if selection == option.value { Glyph(.check) }
-                    }
-                    .padding(.horizontal, Tokens.Space.s8).padding(.vertical, Tokens.Space.s4)
-                    .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(selection == option.value ? .isSelected : [])
             }
         }
-        .padding(Tokens.Space.s8)
+        .padding(Tokens.Space.s12)
         .frame(width: 160)
     }
 }

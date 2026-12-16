@@ -14,18 +14,18 @@ private let el = english.locale
 @Test func theShortcutsAndTheirGroupsAreInSpanish() {
     #expect(ShortcutGroup.allCases.map { $0.title(bundle: b, locale: l) } == ["Ir a", "Sesiones", "Conversación", "Fleet"])
     #expect(ShortcutCommand.allCases.map { $0.title(bundle: b, locale: l) } == [
-        "Sesiones", "Terminal", "Fleet", "Archivadas", "Atrás", "Adelante", "Paleta de comandos", "Apertura rápida", "Nueva sesión", "Buscar", "Sesión siguiente", "Sesión anterior", "Archivar la sesión",
+        "Sesiones", "Terminal", "Fleet", "Archivadas", "Atrás", "Adelante", "Paleta de comandos", "Abrir un archivo", "Nueva sesión", "Buscar en la barra lateral", "Sesión siguiente", "Sesión anterior", "Archivar la sesión",
         "Enfocar la caja de mensajes", "Detener al agente", "Ir al último mensaje", "Plegar o desplegar las llamadas a herramientas", "Copiar la última respuesta",
-        "Iniciar o detener Fleet", "Pausar o reanudar la admisión", "Buscar issues marcados como listos ahora",
+        "Iniciar o detener Fleet", "Pausar o reanudar la admisión", "Buscar issues listos en GitHub",
     ])
 }
 
 @Test func theShortcutsAndTheirGroupsSayTheSameEnglishAsBefore() {
     #expect(ShortcutGroup.allCases.map { $0.title(bundle: en, locale: el) } == ["Go to", "Sessions", "Conversation", "Fleet"])
     #expect(ShortcutCommand.allCases.map { $0.title(bundle: en, locale: el) } == [
-        "Sessions", "Terminal", "Fleet", "Archive", "Back", "Forward", "Command palette", "Quick open", "New session", "Search", "Next session", "Previous session", "Archive the session",
+        "Sessions", "Terminal", "Fleet", "Archive", "Back", "Forward", "Command palette", "Open a file", "New session", "Search the sidebar", "Next session", "Previous session", "Archive the session",
         "Focus the message box", "Stop the agent", "Jump to the latest message", "Fold or unfold the tool calls", "Copy the last answer",
-        "Start or stop Fleet", "Pause or resume intake", "Look for issues marked ready now",
+        "Start or stop Fleet", "Pause or resume intake", "Check GitHub for ready issues",
     ])
     // what is stored and what the key monitor finds a shortcut by does not depend on the words
     #expect(ShortcutGroup.allCases.map(\.rawValue) == ["go-to", "sessions", "conversation", "carrier"])

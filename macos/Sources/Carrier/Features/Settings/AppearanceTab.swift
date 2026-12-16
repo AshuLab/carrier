@@ -2,8 +2,8 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// How the app looks: the theme with its color scheme, accent and tint, the layout of the window (cards and border, with a drawing
-/// of it), whether surfaces are glass and the picture behind the window, the text size and density of the interface, the icons, the states
+/// How the app looks: the theme with its color scheme, accent and tint, the layout of the window (cards, border and whether surfaces
+/// are glass, with a drawing of it), the picture behind the window, the text size and density of the interface, the icons, the states
 /// told apart by shape, and the font of code and output, each with a sample that follows the choice.
 struct AppearanceTabView: View {
     @AppStorage(Preference.appearanceColorScheme) private var colorScheme
@@ -87,16 +87,21 @@ struct AppearanceTabView: View {
         .frame(width: 120)
     }
 
-    /// The drawing of the window, then the switches it follows; the border can only be used while the panels are cards.
+    /// The drawing of the window, then what it follows; the border can only be used while the panels are cards.
     private func layoutGroup(_ page: AppearancePage) -> some View {
         let layout = LayoutMetrics(cards: cards, border: cardBorder)
-        return SettingsGroup(id: "layout", title: page.layout) {
+        return SettingsGroup(id: "layout", title: page.layout, footer: reduceTransparency ? page.glassReduced : nil) {
             SettingsPreview { LayoutPreview(layout: layout, glass: glass) }
             SettingsTabRow(id: "cards", title: page.cards.title, detail: page.cards.detail) {
                 Toggle(page.cards.title, isOn: $cards).labelsHidden().toggleStyle(.switch)
             }
             SettingsTabRow(id: "border", title: page.cardBorder.title, detail: cards ? page.cardBorder.detail : page.cardBorderOff) {
                 Toggle(page.cardBorder.title, isOn: $cardBorder).labelsHidden().toggleStyle(.switch).disabled(cards == false)
+            }
+            SettingsTabRow(id: "surfaces", title: page.surfaces.title, detail: page.surfaces.detail) {
+                SegmentedChoice(
+                    options: [(value: true, title: Copy.choiceSurfaceGlass(), icon: nil), (value: false, title: Copy.choiceSurfaceFlat(), icon: nil)],
+                    selection: $glass)
             }
         }
     }
@@ -133,13 +138,6 @@ struct AppearanceTabView: View {
                 }
             }
             layoutGroup(page)
-            SettingsGroup(id: "glass", title: page.glass, footer: reduceTransparency ? page.glassReduced : nil) {
-                SettingsTabRow(id: "surfaces", title: page.surfaces.title, detail: page.surfaces.detail, first: true) {
-                    SegmentedChoice(
-                        options: [(value: true, title: Copy.choiceSurfaceGlass(), icon: nil), (value: false, title: Copy.choiceSurfaceFlat(), icon: nil)],
-                        selection: $glass)
-                }
-            }
             AppearanceBackgroundGroup(page: page)
             SettingsGroup(id: "interface", title: page.interface) {
                 SettingsTabRow(id: "text-size", title: page.textSize.title, detail: page.textSize.detail, first: true) {
@@ -203,9 +201,12 @@ struct AppearanceTabView: View {
                 SettingsTabRow(id: "line-height", title: page.lineHeight.title, detail: page.lineHeight.detail) {
                     ChoicePopUp(label: page.lineHeight.title, options: LineHeight.allCases.map { (value: $0, title: $0.title()) }, selection: $lineHeight)
                 }
-                SettingsTabRow(id: "ligatures", title: page.ligatures.title, detail: page.ligatures.detail) {
-                    Toggle(page.ligatures.title, isOn: $ligatures).labelsHidden().toggleStyle(.switch)
+                // the system's monospaced font, which also stands in for a family that is gone, has nothing to join
+                let joins = MonospaceStyle.installedFamilies.contains(family)
+                SettingsTabRow(id: "ligatures", title: page.ligatures.title, detail: joins ? page.ligatures.detail : Copy.appearanceLigaturesNone()) {
+                    Toggle(page.ligatures.title, isOn: $ligatures).labelsHidden().toggleStyle(.switch).disabled(joins == false)
                 }
+                .foregroundStyle(joins ? Color.primary : Color.secondary)
                 SettingsTabRow(id: "wrap-long-lines", title: page.wrap.title, detail: page.wrap.detail) {
                     Toggle(page.wrap.title, isOn: $wrapLongLines).labelsHidden().toggleStyle(.switch)
                 }

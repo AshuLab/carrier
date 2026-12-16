@@ -55,8 +55,8 @@ struct RepoMoreReviewers: View {
                     if editor.own.isEmpty { SettingsTabRow(title: Copy.watchingOwnEmpty(), detail: "") { EmptyView() } }
                     if draft == nil {
                         let offer = ExtraReviewerOffer(count: editor.own.count)
-                        SettingsTabRow(title: Copy.rolesAddReviewer(), detail: offer.addDetail()) {
-                            Button { draft = .draft } label: { Text(Copy.rolesAddReviewer()) }
+                        SettingsTabRow(title: Copy.rolesParallelCount(used: 1 + editor.own.count, max: 1 + RoleSlot.maxExtra), detail: offer.addDetail()) {
+                            Button { draft = .draft } label: { Text(Copy.rolesParallelAdd()) }
                                 .disabled(offer.canAdd == false)
                         }
                     }

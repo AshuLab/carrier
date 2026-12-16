@@ -13,30 +13,27 @@ struct QueuedMessageCard: View {
     let cancel: () -> Void
 
     var body: some View {
-        NoticeCard(
-            symbol: .clock, tint: .gray, title: interrupts ? Copy.chatQueuedStops() : Copy.chatQueuedFinishes(),
-            detail: messagePreview(text), detailLines: 2, onTap: edit
-        ) {
-            if interrupts == false {
-                Button(Copy.chatQueuedSendNow(), action: sendNow).buttonStyle(NoticeActionStyle()).help(Copy.chatQueuedSendNowHelp())
+        AlertView(icon: .clock, title: interrupts ? Copy.chatQueuedStops() : Copy.chatQueuedFinishes(), line: messagePreview(text))
+            .detailLines(2)
+            .onTap(edit)
+            .actions {
+                if interrupts == false { Button(Copy.chatQueuedSendNow(), action: sendNow).help(Copy.chatQueuedSendNowHelp()) }
             }
-            Button(action: cancel) { Glyph(.close, size: 10) }
-                .buttonStyle(NoticeActionStyle(quiet: true)).help(Copy.chatQueuedCancel()).accessibilityLabel(Copy.chatQueuedCancel())
-        }
-        .help(Copy.chatQueuedEditHelp())
+            .dismiss(Copy.chatQueuedCancel(), cancel)
+            .help(Copy.chatQueuedEditHelp())
     }
 }
 
-/// A problem the person is told of, as a notice like the others and not a plain coloured line: orange for what is theirs to solve (wait, interrupt, choose
-/// again, a name that cannot be used), red for what failed. `init(text:)` is the host's own sentence under a title of ours, and `init(sentences:)` splits
+/// A problem the person is told of, as a notice like the others and not a plain coloured line: warning for what is theirs to solve (wait, interrupt, choose
+/// again, a name that cannot be used), error for what failed. `init(text:)` is the host's own sentence under a title of ours, and `init(sentences:)` splits
 /// one sentence into title and detail (`splitNotice`).
 struct ProblemNotice: View {
     let title: String
     let detail: String?
     var failed = false
-    var symbol = AppIcon.exclamation
+    var symbol: AppIcon?
 
-    init(title: String, detail: String?, failed: Bool = false, symbol: AppIcon = .exclamation) {
+    init(title: String, detail: String?, failed: Bool = false, symbol: AppIcon? = nil) {
         (self.title, self.detail, self.failed, self.symbol) = (title, detail, failed, symbol)
     }
 
@@ -50,7 +47,7 @@ struct ProblemNotice: View {
     }
 
     var body: some View {
-        NoticeCard(symbol: symbol, tint: failed ? .red : .orange, title: title, detail: detail) {}
+        AlertView(failed ? .error : .warning, icon: symbol, title: title, line: detail)
     }
 }
 
@@ -60,25 +57,24 @@ struct ArchivedSessionNotice: View {
 
     var body: some View {
         // two lines at most: with no limit this detail made the whole window lay out taller than it is, the notice below its edge
-        NoticeCard(symbol: .archive, tint: .gray, title: archivedSessionNotice().title, detail: archivedSessionNotice().detail, detailLines: 2) {
-            Button(Copy.sessionResume(), action: resume).buttonStyle(NoticeActionStyle())
-        }
+        AlertView(icon: .archive, title: archivedSessionNotice().title, line: archivedSessionNotice().detail, action: (Copy.sessionResume(), resume))
+            .detailLines(2)
     }
 }
 
 /// An idle session whose folder was deleted with its project: it stays as history and cannot go on.
 struct FolderGoneNotice: View {
     var body: some View {
-        NoticeCard(symbol: .trash, tint: .gray, title: folderGoneNotice().title, detail: folderGoneNotice().detail) {}
+        AlertView(icon: .trash, title: folderGoneNotice().title, line: folderGoneNotice().detail)
     }
 }
 
-/// A session whose agent is not running: what it means and what a message does, above the box, in the colour of night.
+/// A session whose agent is not running: what it means and what a message does, above the box.
 struct ClosedSessionNotice: View {
     /// Whether the person already chose something that will apply when the session wakes.
     let chosen: Bool
 
     var body: some View {
-        NoticeCard(symbol: .sleep, tint: .indigo, title: closedSessionNotice().title, detail: chosen ? closedSessionNotice().chosen : closedSessionNotice().detail) {}
+        AlertView(icon: .sleep, title: closedSessionNotice().title, line: chosen ? closedSessionNotice().chosen : closedSessionNotice().detail)
     }
 }

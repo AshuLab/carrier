@@ -41,7 +41,7 @@ struct PermissionsTabView: View {
                         PermissionChip(answer: status.notifications?.answer ?? .notAsked, checking: status.notifications == nil)
                         if status.notifications == .notAsked {
                             // the first notification is what asks macOS
-                            Button { SystemNotificationCentre.shared.sendTest() } label: { Text(page.allow) }.buttonStyle(PrimaryCapsuleButtonStyle())
+                            Button { SystemNotificationCentre.shared.sendTest() } label: { Text(page.allow) }.buttonStyle(CarrierButtonStyle(.primary))
                         }
                         if status.notifications != .noBundle { openButton { NSWorkspace.shared.open(Self.notificationsSettingsURL) } }
                     }
@@ -50,11 +50,11 @@ struct PermissionsTabView: View {
             }
             // for the agents Carrier starts, not for Carrier: nothing here is ever in the way of Carrier itself, so they are never an attention in the sidebar
             SettingsGroup(id: "agent-permissions", title: Copy.onboardingPermissionsGroupAgents()) {
-                row(id: "full-disk-access", title: Copy.permissionsFullDiskAccess(), detail: Copy.onboardingPermissionDetail(which: .fullDiskAccess), permission: status.fullDiskAccess, kind: .fullDiskAccess, first: true)
-                row(id: "screen-recording", title: Copy.permissionsScreenRecording(), detail: Copy.onboardingPermissionDetail(which: .screenRecording), permission: status.screenRecording, kind: .screenRecording)
+                row(id: "full-disk-access", title: Copy.permissionsFullDiskAccess(), detail: Copy.permissionsFullDiskAccessDetail(), permission: status.fullDiskAccess, kind: .fullDiskAccess, first: true)
+                row(id: "screen-recording", title: Copy.permissionsScreenRecording(), detail: Copy.permissionsScreenRecordingDetail(), permission: status.screenRecording, kind: .screenRecording)
             }
         }
-        .buttonStyle(SecondaryCapsuleButtonStyle())
+        .buttonStyle(CarrierButtonStyle())
         .task { status.refresh() }
         // back from System Settings, where the person may have changed the answer
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in status.refresh() }
@@ -107,10 +107,8 @@ struct PermissionNotice: View {
     let open: () -> Void
 
     var body: some View {
-        SettingsGroup(title: "") {
-            SettingsTabRow(title: title, detail: "", first: true, problem: detail) {
-                Button(action: open) { Text(Copy.permissionsOpen()) }.buttonStyle(SecondaryCapsuleButtonStyle())
-            }
+        SettingsGroup(title: "", card: false) {
+            AlertView(.warning, title: title, line: detail, action: (Copy.permissionsOpen(), open))
         }
     }
 }

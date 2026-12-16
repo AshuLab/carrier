@@ -31,7 +31,7 @@ private struct SliceReportView: View {
                     Link(destination: pull.url) {
                         Label(pull.label, icon: .gitPullRequest).scaledFont(10, weight: .semibold)
                     }
-                    .buttonStyle(.plain).foregroundStyle(.blue)
+                    .buttonStyle(.carrier(.link))
                 }
             }
             if let branch = report.branch {

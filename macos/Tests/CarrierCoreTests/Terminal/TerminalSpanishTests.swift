@@ -67,14 +67,14 @@ private func ask(
 
 @Test func theTitlesTheSettingsGiveAreSaidInSpanish() {
     #expect(TerminalStyleChoice.allCases.map { $0.title(bundle: b, locale: l) } == ["Carrier", "Clásico"])
-    #expect(Copy.terminalSettingsStyle(bundle: b, locale: l) == "Estilo" && Copy.terminalSettingsStyleRow(bundle: b, locale: l) == "Estilo del terminal")
-    #expect(Copy.terminalSettingsShellProgram(bundle: b, locale: l) == "Shell" && Copy.terminalSettingsShellDefault(bundle: b, locale: l) == "Predeterminado")
-    #expect(Copy.terminalSettingsShellProgramDetail(bundle: b, locale: l).hasSuffix("Se aplica solo a los paneles nuevos"))
-    #expect(Copy.terminalSettingsStyleDetail(bundle: b, locale: l).hasSuffix("Se aplica a los paneles abiertos al instante"))
+    #expect(Copy.terminalSettingsStyle(bundle: b, locale: l) == "Estilo" && Copy.terminalSettingsStyleRow(bundle: b, locale: l) == "Estilo de la terminal")
+    #expect(Copy.terminalSettingsShellProgram(bundle: b, locale: l) == "Shell" && Copy.terminalSettingsShellDefault(bundle: b, locale: l) == "Shell de inicio")
+    #expect(Copy.terminalSettingsNewOnly(bundle: b, locale: l) == "Esto se aplica solo a las terminales nuevas")
+    #expect(Copy.terminalSettingsStyleDetail(bundle: b, locale: l).hasSuffix("Cambia al instante los paneles abiertos"))
     #expect(TerminalCursorStyleChoice.allCases.map { $0.title(bundle: b, locale: l) } == ["Bloque", "Barra", "Subrayado"])
     #expect(TerminalOptionAsAlt.allCases.map { $0.title(bundle: b, locale: l) } == ["Desactivado", "Option izquierda", "Option derecha", "Ambas"])
     #expect(TerminalListSize.allCases.map { $0.title(bundle: b, locale: l) } == ["Grande", "Pequeño"])
-    #expect(Copy.terminalSettingsListSize(bundle: b, locale: l) == "Tamaño de la lista")
+    #expect(Copy.terminalSettingsListSize(bundle: b, locale: l) == "Tamaño de las filas")
     #expect(TerminalGroupStyle.allCases.map { $0.title(bundle: b, locale: l) } == ["Solo el título", "Todo el grupo"] && Copy.terminalSettingsGroupStyle(bundle: b, locale: l) == "Color de los grupos")
     #expect(Copy.terminalShowPanes(bundle: b, locale: l) == "Mostrar paneles" && Copy.terminalHidePanes(bundle: b, locale: l) == "Ocultar paneles")
     #expect(TerminalScrollbackLimit.allCases.map { $0.title(bundle: b, locale: l) } == ["1 MB", "10 MB", "50 MB", "100 MB"])
@@ -87,9 +87,9 @@ private func ask(
     #expect(Copy.terminalPoints(size: 13, bundle: b, locale: l) == "13 pt")
     #expect(Copy.terminalSameAsApp(theme: "Ocean", bundle: b, locale: l) == "Igual que la app (Ocean)")
     #expect(Copy.terminalSameAsAppearance(value: "Menlo", bundle: b, locale: l) == "Igual que Apariencia (Menlo)")
-    #expect(Copy.terminalSettingsContrastDetail(bundle: b, locale: l) == "Realza el texto ANSI de poco contraste")
-    #expect(Copy.terminalSettingsPaddingXDetail(bundle: b, locale: l) == "Margen izquierdo y derecho dentro de cada panel")
-    #expect(Copy.terminalSettingsPaddingYDetail(bundle: b, locale: l) == "Margen superior e inferior dentro de cada panel")
+    #expect(Copy.terminalSettingsContrastDetail(bundle: b, locale: l) == "Ajusta el texto que cuesta leer sobre el fondo. 1 : 1 lo desactiva")
+    #expect(Copy.terminalSettingsPaddingXDetail(bundle: b, locale: l) == "Espacio a izquierda y derecha del texto en cada panel")
+    #expect(Copy.terminalSettingsPaddingYDetail(bundle: b, locale: l) == "Espacio arriba y abajo del texto en cada panel")
     #expect(Copy.terminalPointsValue(count: 1, bundle: b, locale: l) == "1 punto")
     #expect(Copy.terminalPointsValue(count: 10, bundle: b, locale: l) == "10 puntos")
     #expect(Copy.terminalPercentValue(percent: 50, bundle: b, locale: l) == "50 por ciento")
@@ -97,12 +97,12 @@ private func ask(
 
 @Test func theRowsOfBlocksAreSaidInSpanish() {
     #expect(Copy.terminalSettingsBlocksSpacingDetail(bundle: b, locale: l) == "Espacio sobre el encabezado de cada bloque y bajo su salida")
-    #expect(Copy.terminalSettingsBlocksDividerOpacityDetail(bundle: b, locale: l) == "Qué tan marcada es la línea entre bloques")
-    #expect(Copy.terminalSettingsBlocksBarWidthDetail(bundle: b, locale: l) == "Grosor de la barra")
+    #expect(Copy.terminalSettingsBlocksDividerOpacityDetail(bundle: b, locale: l) == "Cuánto se ve esa línea")
+    #expect(Copy.terminalSettingsBlocksBarWidthDetail(bundle: b, locale: l) == "Ancho de las barras de estado")
     #expect(Copy.terminalSettingsBlocksHoverMarginDetail(bundle: b, locale: l).hasSuffix("0 va de borde a borde"))
-    #expect(Copy.terminalSettingsBlocksHoverRadiusDetail(bundle: b, locale: l) == "Esquinas del resaltado cuando tiene margen")
+    #expect(Copy.terminalSettingsBlocksHoverRadiusDetail(bundle: b, locale: l) == "Qué tan redondeadas son sus esquinas")
     #expect(Copy.terminalSettingsBlocksFollowTheme(bundle: b, locale: l) == "Seguir el tema" && Copy.terminalSettingsBlocksPickColor(bundle: b, locale: l) == "Elegir un color")
-    #expect(Copy.terminalSettingsBlocksColorSucceededDetail(bundle: b, locale: l).hasPrefix("El color de la barra de un comando que terminó bien"))
+    #expect(Copy.terminalSettingsBlocksColorSucceededDetail(bundle: b, locale: l).hasPrefix("La barra de un comando que terminó bien"))
     #expect(Copy.terminalSettingsBlocksPinCommand(bundle: b, locale: l) == "Comando fijado")
 }
 
@@ -124,7 +124,7 @@ private func ask(
     #expect(Copy.terminalSettingsFallbackMoveDown(font: "Menlo", bundle: b, locale: l) == "Bajar Menlo")
     #expect(Copy.terminalSettingsFallbackRemove(font: "Menlo", bundle: b, locale: l) == "Quitar Menlo")
     #expect(Copy.terminalSettingsFallbackFontsNone(bundle: b, locale: l).hasPrefix("Ninguna"))
-    #expect(Copy.terminalSettingsBlinkIntervalDetail(bundle: b, locale: l).hasSuffix("luego apagado"))
+    #expect(Copy.terminalSettingsBlinkIntervalDetail(bundle: b, locale: l).hasSuffix("cuánto se oculta"))
     #expect(Copy.terminalSecondsValue(seconds: "0,6", bundle: b, locale: l) == "0,6 segundos")
 }
 
@@ -133,8 +133,8 @@ private func ask(
     #expect(TerminalScreen.colors.subsections.map { Copy.word($0.titleKey, bundle: b) } == ["Texto y fondo", "Cursor", "Selección", "Búsqueda", "Paleta ANSI (16)"])
     #expect(TerminalScreen.colors.subsections.map { Copy.word($0.titleKey, bundle: english.bundle) } == ["Text and background", "Cursor", "Selection", "Search", "ANSI palette (16)"])
     #expect(Copy.terminalSettingsColorsPalette(bundle: b, locale: l) == "Colores ANSI" && Copy.terminalSettingsColorsPalette(bundle: english.bundle, locale: english.locale) == "ANSI colors")
-    #expect(Copy.terminalSettingsColorsPaletteDetail(bundle: b, locale: l).hasSuffix("Toca uno para cambiarlo."))
-    #expect(Copy.terminalSettingsColorsPaletteDetail(bundle: english.bundle, locale: english.locale).hasSuffix("Press one to change it."))
+    #expect(Copy.terminalSettingsColorsPaletteDetail(bundle: b, locale: l).hasSuffix("Haz clic en uno para cambiarlo"))
+    #expect(Copy.terminalSettingsColorsPaletteDetail(bundle: english.bundle, locale: english.locale).hasSuffix("Click one to change it"))
     let rows = TerminalColorsSettings.rows + TerminalColorsSettings.paletteRows
     #expect(rows.count == 25)
     for row in rows {
@@ -346,24 +346,24 @@ private func ask(
 }
 
 @Test func theRowsOfTheBlockBarTheActionsAndStopAreSaidInSpanish() {
-    #expect(Copy.terminalSettingsBlocksControls(bundle: b, locale: l) == "Barra en los bloques")
+    #expect(Copy.terminalSettingsBlocksControls(bundle: b, locale: l) == "Botones en los bloques")
     #expect(Copy.terminalSettingsBlocksControlsDetail(bundle: b, locale: l).hasPrefix("Copiar salida, Ejecutar de nuevo y Más"))
     #expect(Copy.terminalSettingsBlocksActionCopyCommand(bundle: b, locale: l) == "Copiar comando")
     #expect(Copy.terminalSettingsBlocksActionCopyOutput(bundle: b, locale: l) == "Copiar salida")
     #expect(Copy.terminalSettingsBlocksActionSelectOutput(bundle: b, locale: l) == "Seleccionar salida")
     #expect(Copy.terminalSettingsBlocksActionRunAgain(bundle: b, locale: l) == "Ejecutar de nuevo")
-    #expect(Copy.terminalSettingsBlocksActionRunAgainDetail(bundle: b, locale: l).hasPrefix("En el menú de un bloque y en su barra"))
+    #expect(Copy.terminalSettingsBlocksActionRunAgainDetail(bundle: b, locale: l).hasPrefix("En el menú y los botones del bloque"))
     #expect(Copy.terminalSettingsStop(bundle: b, locale: l) == "Botón Detener")
-    #expect(Copy.terminalSettingsStopDetail(bundle: b, locale: l).hasSuffix("envía Ctrl+C"))
+    #expect(Copy.terminalSettingsStopDetail(bundle: b, locale: l).hasSuffix("mientras corre un comando"))
 }
 
 @Test func theOpacityAndTheRowsOfShellAndNewTerminalsAreSaidInSpanish() {
     #expect(Copy.terminalSettingsOpacity(bundle: b, locale: l) == "Opacidad")
-    #expect(Copy.terminalSettingsOpacityDetail(bundle: b, locale: l).hasPrefix("Se ve como cristal"))
+    #expect(Copy.terminalSettingsOpacityDetail(bundle: b, locale: l).contains("dejan ver cristal"))
     #expect(Copy.terminalSettingsStartFolder(bundle: b, locale: l) == "Carpeta de inicio")
     #expect(Copy.terminalSettingsStartFolderPlaceholder(bundle: b, locale: l) == "Carpeta personal")
     #expect(Copy.terminalSettingsEnvironment(bundle: b, locale: l) == "Entorno")
-    #expect(Copy.terminalSettingsEnvironmentDetail(bundle: b, locale: l).contains("no es un lugar para secretos"))
+    #expect(Copy.terminalSettingsEnvironmentDetail(bundle: b, locale: l).contains("sin secretos"))
     #expect(Copy.terminalSettingsEnvironmentLabel(bundle: b, locale: l) == "Variables de entorno, una NOMBRE=valor por línea")
     #expect(Copy.terminalSettingsUnsetEnvironment(bundle: b, locale: l) == "Variables eliminadas")
     #expect(Copy.terminalSettingsUnsetEnvironmentDetail(bundle: b, locale: l).contains("CLAUDECODE y CLAUDE_*"))
@@ -371,8 +371,8 @@ private func ask(
     #expect(Copy.terminalSettingsIntegration(bundle: b, locale: l) == "Integración con el shell")
     #expect(Copy.terminalSettingsIntegrationDetail(bundle: b, locale: l).contains("clásicas"))
     #expect(Copy.terminalShellNotAFolder(bundle: b, locale: l) == "No hay ninguna carpeta en esa ruta")
-    #expect(Copy.terminalShellNotAssignment(line: 2, bundle: b, locale: l).hasPrefix("La línea 2 no es NOMBRE=valor"))
-    #expect(Copy.terminalShellNotAName(line: 2, bundle: b, locale: l).hasPrefix("La línea 2 no es un nombre de variable"))
+    #expect(Copy.terminalShellNotAssignment(line: 2, bundle: b, locale: l).hasPrefix("Escribe la línea 2 como NOMBRE=valor"))
+    #expect(Copy.terminalShellNotAName(line: 2, bundle: b, locale: l).hasPrefix("La línea 2 debe ser un solo nombre de variable"))
 }
 
 @Test func theTextSizeItemsOfTheTerminalMenuAreSaidInSpanish() {
@@ -439,7 +439,7 @@ private func ask(
     #expect(TerminalHiddenCause.noIntegration.notice(bundle: b, locale: l) == "Necesita la integración con el shell")
     #expect(TerminalHiddenCause.classic.button(bundle: b, locale: l) == "Cambiar al estilo Carrier")
     #expect(TerminalHiddenCause.noIntegration.button(bundle: b, locale: l) == "Activar la integración con el shell")
-    #expect(Copy.terminalFindStaysAvailable(bundle: b, locale: l) == "⌘F sigue disponible" && Copy.terminalResultsHidden(bundle: b, locale: l) == "Hay resultados ocultos")
+    #expect(Copy.terminalFindStaysAvailable(bundle: b, locale: l) == "La búsqueda con ⌘F sigue funcionando" && Copy.terminalResultsHidden(bundle: b, locale: l) == "Hay resultados ocultos")
     // the subsections of Style and theme
     #expect(TerminalScreen.styleAndTheme.subsections.compactMap { Copy.word($0.titleKey, bundle: b) } == ["Tema", "Estilo", "Ventana y márgenes", "Legibilidad"])
     // Text and Cursor: their subsections
@@ -447,7 +447,7 @@ private func ask(
     #expect(TerminalScreen.cursor.subsections.compactMap { Copy.word($0.titleKey, bundle: b) } == ["Forma", "Parpadeo"])
     // Blocks: its seven subsections
     #expect(TerminalScreen.blocks.subsections.compactMap { Copy.word($0.titleKey, bundle: b) } == [
-        "Separación y divisores", "Encabezado del bloque", "Barras de estado", "Bloque con error", "Al pasar el puntero", "Comando fijado y plegado", "Barra y acciones",
+        "Separación y divisores", "Encabezado del bloque", "Barras de estado", "Bloque con error", "Al pasar el puntero", "Comando fijado y plegado", "Botones y acciones",
     ])
     // Command line: its five subsections (the find bar's is below)
     #expect(TerminalScreen.commandLine.subsections.dropLast().compactMap { Copy.word($0.titleKey, bundle: b) } == [
@@ -456,7 +456,7 @@ private func ask(
     // the find bar's subsection
     #expect(Copy.word(TerminalSubsection.find.titleKey, bundle: b) == "Barra de búsqueda (⌘F)")
     #expect(Copy.terminalSettingsFindColors(bundle: b, locale: l) == "Colores de coincidencias" && Copy.terminalSettingsFindColorsOpen(bundle: b, locale: l) == "Abrir Colores")
-    #expect(Copy.terminalSettingsFindColorsDetail(bundle: b, locale: l) == "Las coincidencias de la búsqueda se colorean en Colores › Búsqueda")
+    #expect(Copy.terminalSettingsFindColorsDetail(bundle: b, locale: l) == "Se eligen en Colores › Búsqueda")
     // Input and panes, Alerts and safety, and Shell and new terminals: their subsections, one screen after the other
     #expect(TerminalFamily.behavior.screens.flatMap(\.subsections).compactMap { Copy.word($0.titleKey, bundle: b) } == [
         "Teclado y ratón", "Memoria", "Paneles", "Campana", "Seguridad", "Shell", "Al abrir una terminal", "Al cerrar",
@@ -470,19 +470,19 @@ private func ask(
         "Style and theme", "Colors", "Text", "Cursor", "Blocks", "Command line", "Input and panes", "Alerts and safety", "Shell and new terminals",
     ])
     #expect(TerminalScreen.allCases.allSatisfy { $0.detail(bundle: english.bundle, locale: english.locale).isEmpty == false })
-    #expect(Copy.terminalFindStaysAvailable(bundle: english.bundle, locale: english.locale) == "⌘F stays available")
+    #expect(Copy.terminalFindStaysAvailable(bundle: english.bundle, locale: english.locale) == "⌘F search still works")
     #expect(TerminalScreen.styleAndTheme.subsections.compactMap { Copy.word($0.titleKey, bundle: english.bundle) } == ["Theme", "Style", "Window and margins", "Legibility"])
     #expect(TerminalScreen.text.subsections.compactMap { Copy.word($0.titleKey, bundle: english.bundle) } == ["Font", "Line height and styles", "Fallback fonts"])
     #expect(TerminalScreen.cursor.subsections.compactMap { Copy.word($0.titleKey, bundle: english.bundle) } == ["Shape", "Blinking"])
     #expect(TerminalScreen.blocks.subsections.compactMap { Copy.word($0.titleKey, bundle: english.bundle) } == [
-        "Spacing and dividers", "Block header", "Status bars", "Failed block", "Pointer over a block", "Pinned and folded command", "Bar and actions",
+        "Spacing and dividers", "Block header", "Status bars", "Failed block", "Pointer over a block", "Pinned and folded command", "Buttons and actions",
     ])
     #expect(TerminalScreen.commandLine.subsections.dropLast().compactMap { Copy.word($0.titleKey, bundle: english.bundle) } == [
         "Content", "Size", "Chips", "Suggestions and busy line", "History and completion lists",
     ])
     #expect(Copy.word(TerminalSubsection.find.titleKey, bundle: english.bundle) == "Find bar (⌘F)")
     #expect(Copy.terminalSettingsFindColors(bundle: english.bundle, locale: english.locale) == "Colors of matches" && Copy.terminalSettingsFindColorsOpen(bundle: english.bundle, locale: english.locale) == "Open Colors")
-    #expect(Copy.terminalSettingsFindColorsDetail(bundle: english.bundle, locale: english.locale) == "The matches of a search are colored in Colors › Search")
+    #expect(Copy.terminalSettingsFindColorsDetail(bundle: english.bundle, locale: english.locale) == "Set in Colors › Search")
     #expect(TerminalFamily.behavior.screens.flatMap(\.subsections).compactMap { Copy.word($0.titleKey, bundle: english.bundle) } == [
         "Keyboard and mouse", "Memory", "Panes", "Bell", "Safety", "Shell", "When a terminal opens", "On closing",
     ])

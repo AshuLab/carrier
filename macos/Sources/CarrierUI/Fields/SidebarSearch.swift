@@ -20,7 +20,6 @@ public struct SidebarSearchField: View {
         self.focus = focus
         self.close = close
     }
-    @State private var clearHovered = false
 
     public var body: some View {
         TextField(placeholder, text: $text)
@@ -32,66 +31,30 @@ public struct SidebarSearchField: View {
             }
             .overlay(alignment: .trailing) {
                 if text.isEmpty == false {
-                    Button {
+                    ClearButton(name: Copy.pieceClear()) {
                         text = ""
                         focus.wrappedValue = true
-                    } label: {
-                        Glyph(.closeCircleFilled).foregroundStyle(clearHovered ? .primary : .secondary).padding(.trailing, Tokens.Space.s5)
                     }
-                    .buttonStyle(.plain)
-                    .onHover { clearHovered = $0 }
-                    .help(Copy.pieceClear())
-                    .accessibilityLabel(Copy.pieceClear())
+                    .padding(.trailing, Tokens.Space.s5)
                 }
             }
     }
 }
 
-/// What a section's list says when it has nothing to show: the state's icon and title, a line and, when there is one, a button under them.
-public struct SidebarEmptyBlock<Action: View>: View {
-    let icon: AppIcon
-    let title: String
-    let line: String
-    @ViewBuilder let action: Action
+/// The × that empties a field or closes a search: brighter under the pointer. `name` is what VoiceOver reads, `help` the tooltip when it says more.
+public struct ClearButton: View {
+    let name: String
+    var help: String?
+    let action: () -> Void
+    @State private var hovered = false
 
-    public init(
-        icon: AppIcon,
-        title: String,
-        line: String,
-        @ViewBuilder action: () -> Action
-    ) {
-        self.icon = icon
-        self.title = title
-        self.line = line
-        self.action = action()
-    }
+    public init(name: String, help: String? = nil, action: @escaping () -> Void) { (self.name, self.help, self.action) = (name, help, action) }
 
     public var body: some View {
-        VStack(spacing: Tokens.Space.s4) {
-            Glyph(icon, size: 26).foregroundStyle(.secondary).padding(.bottom, Tokens.Space.s4)
-            Text(title).font(.headline)
-            Text(line).font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center).lineLimit(3)
-            action.padding(.top, Tokens.Space.s4)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, Tokens.Space.s18)
-        .accessibilityElement(children: .contain)
-    }
-}
-
-/// What a section's list says when a search matches nothing: the struck magnifier, `No results`, what was typed and a button that
-/// empties the field. The area says the words (`SidebarNoResults(query:clear:)`).
-public struct SidebarNoResults: View {
-    let icon: AppIcon
-    let title: String
-    let line: String
-    let clear: () -> Void
-
-    public init(icon: AppIcon, title: String, line: String, clear: @escaping () -> Void) { self.icon = icon; self.title = title; self.line = line; self.clear = clear }
-
-    public var body: some View {
-        SidebarEmptyBlock(icon: icon, title: title, line: line) {
-            Button(Copy.pieceClearSearch(), action: clear)
-        }
+        Button(action: action) { Glyph(.closeCircleFilled).foregroundStyle(hovered ? .primary : .secondary) }
+            .buttonStyle(.plain)
+            .onHover { hovered = $0 }
+            .help(help ?? name)
+            .accessibilityLabel(name)
     }
 }

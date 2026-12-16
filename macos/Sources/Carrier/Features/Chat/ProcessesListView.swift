@@ -70,7 +70,7 @@ struct RunningProcessRow: View {
                 }
                 .fixedSize()
             }
-            Button(Copy.chatStop(), action: stop).buttonStyle(NoticeActionStyle(quiet: true))
+            Button(Copy.chatStop(), action: stop).buttonStyle(CarrierButtonStyle(.ghost, tint: .primary))
                 .help(Copy.chatStopTask(name: process.name)).accessibilityLabel(Copy.chatStopTask(name: process.name))
                 .opacity(hovered ? 1 : 0)
         }

@@ -194,7 +194,7 @@ private func replyJSON(accounts: [String], unadded: [String] = []) -> String {
 
     host.failure = CocoaError(.fileWriteNoPermission)
     await store.add(harness: "agy")
-    #expect(store.addProblem?.contains("could not be written") == true)
+    #expect(store.addProblem?.contains("Could not save") == true)
     #expect(try text(file) == #"{"providers":{"codex":{"harness":"claude"}}}"#)
 }
 
@@ -216,17 +216,17 @@ private let base = Data(#"{"future":1,"providers":{"claude":{"harness":"claude",
     #expect(problems("claude") { $0.autoCompact = "auto" }.isEmpty)
     #expect(problems("claude") { $0.autoCompact = "100000" }.isEmpty && problems("claude") { $0.autoCompact = "1000000" }.isEmpty)
     for bad in ["99999", "1000001", "1.5", "300k", "-1", "AUTO"] {
-        #expect(problems("claude") { $0.autoCompact = bad }["autoCompact"]?.hasPrefix("Auto-compact after") == true, "\(bad)")
+        #expect(problems("claude") { $0.autoCompact = bad }["autoCompact"]?.hasPrefix("Use \"auto\"") == true, "\(bad)")
     }
     #expect(problems("codex") { $0.autoCompact = "50000" }.isEmpty && problems("codex") { $0.autoCompact = "1" }.isEmpty)
     for bad in ["auto", "0", "-5", "1.5"] { #expect(problems("codex") { $0.autoCompact = bad }["autoCompact"] != nil, "\(bad)") }
     #expect(problems("agy") { $0.autoCompact = "auto" }["autoCompact"] != nil && problems("agy") { $0.configDir = "/x" }["configDir"] != nil)
     #expect(problems("codex") { $0.idle = .never }["idleCompaction"] != nil && problems("agy") { $0.idle = .never }["idleCompaction"] != nil)
     #expect(problems("claude") { $0.idle = .never }.isEmpty)
-    #expect(problems("claude") { $0.command = "claude" }["command"]?.hasPrefix("Binary path") == true && problems("claude") { $0.command = "~/bin/claude" }.isEmpty)
+    #expect(problems("claude") { $0.command = "claude" }["command"]?.hasPrefix("Use a full path") == true && problems("claude") { $0.command = "~/bin/claude" }.isEmpty)
     // any path is taken for the config folder; only a character a path cannot have is refused
     #expect(problems("claude") { $0.configDir = "rel" }.isEmpty && problems("claude") { $0.configDir = "a/b c/../d" }.isEmpty)
-    #expect(problems("claude") { $0.configDir = "a\u{7}b" }["configDir"]?.hasPrefix("Config folder") == true)
+    #expect(problems("claude") { $0.configDir = "a\u{7}b" }["configDir"]?.hasPrefix("Remove the character") == true)
     #expect(problems("claude") { $0.displayName = String(repeating: "x", count: 61) }["displayName"] != nil)
     // launch arguments that repeat what Carrier sets
     #expect(problems("claude") { $0.launchArgs = "--chrome\n--model=opus" }["launchArgs"]?.contains("--model") == true)
@@ -252,7 +252,7 @@ private let base = Data(#"{"future":1,"providers":{"claude":{"harness":"claude",
 
 @Test func aNewAccountNameIsALowercaseWordOfAtMostFortyCharacters() {
     for name in ["a", "claude-work", "a1-b2", String(repeating: "a", count: 40)] { #expect(nameProblem(name) == nil, "\(name)") }
-    for name in ["", "Work", "1work", "a_b", "a b", "-a", String(repeating: "a", count: 41), "é"] { #expect(nameProblem(name, bundle: english.bundle, locale: english.locale)?.hasPrefix("Name must be") == true, "\(name)") }
+    for name in ["", "Work", "1work", "a_b", "a b", "-a", String(repeating: "a", count: 41), "é"] { #expect(nameProblem(name, bundle: english.bundle, locale: english.locale)?.hasPrefix("Start with a letter") == true, "\(name)") }
 }
 
 @Test func aConfigFolderThatIsNotAbsoluteIsTakenFromTheHomeFolderAndTheOthersStayAsTheyAre() {
@@ -394,7 +394,7 @@ private var work: AccountDraft {
     let store = makeStore(host, file, engine: kept)
 
     await store.add(harness: "agy")
-    // the row leaves "Found, not added" once the host is asked again, so the words are the editProblem the accounts show, not the Add button's
+    // the row leaves "Not added yet" once the host is asked again, so the words are the editProblem the accounts show, not the Add button's
     #expect(store.editProblem == "Saved, but Fleet kept its settings: agents.author.provider: bad" && store.addProblem == nil)
     #expect(try providers(file).keys.sorted() == ["agy", "claude"])
     // the editor closes on a save that was written; its words are left for the page
@@ -457,11 +457,11 @@ private var work: AccountDraft {
     host.failure = CocoaError(.fileWriteNoPermission)
     let store = makeStore(host, file, log: { logged.append($0) })
     #expect(await store.save(name: "claude", draft: work) == false)
-    #expect(store.editProblem == "providers.json could not be written; the file stays as it was." && logged.count == 1 && logged[0].contains("save claude"))
+    #expect(store.editProblem == "Could not save providers.json. Nothing changed." && logged.count == 1 && logged[0].contains("save claude"))
     // no host running and no carrier to run: nothing can write the file
     let none = ProvidersStore(host: SessionsClient(socketPath: { "/tmp/cc-none-\(UUID().uuidString.prefix(8)).sock" }), log: { logged.append($0) }, status: ReloadStatus(), bundle: english.bundle, locale: english.locale)
     #expect(await none.remove(name: "claude") == false)
-    #expect(none.editProblem == "providers.json could not be written; the file stays as it was.")
+    #expect(none.editProblem == "Could not save providers.json. Nothing changed.")
 }
 
 @MainActor @Test func aStoppedEngineIsAFactNotAProblemAndARefusalIsAProblem() async throws {
@@ -542,12 +542,12 @@ private func object(_ data: Data) throws -> [String: Any] { try #require(JSONSer
     host.regenerateTitlesResult = .success(3)
     await store.regenerateTitles()
     #expect(host.regenerateTitlesCalls == 1 && store.retitleOutcome == .started(3))
-    #expect(store.retitleOutcome?.words(bundle: english.bundle, locale: english.locale) == "Started 3 sessions in the background")
+    #expect(store.retitleOutcome?.words(bundle: english.bundle, locale: english.locale) == "Writing 3 titles in the background")
 
     host.regenerateTitlesResult = .success(0)
     await store.regenerateTitles()
     #expect(store.retitleOutcome == .started(0))
-    #expect(store.retitleOutcome?.words(bundle: english.bundle, locale: english.locale) == "Nothing to title: every session already has a title")
+    #expect(store.retitleOutcome?.words(bundle: english.bundle, locale: english.locale) == "Every session already has a title")
 
     host.regenerateTitlesResult = .failure(ControlError.remote(.words("Could not write titles: no text generator is chosen; choose one in Providers")))
     await store.regenerateTitles()

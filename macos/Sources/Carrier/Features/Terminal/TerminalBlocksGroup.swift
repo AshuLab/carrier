@@ -43,9 +43,14 @@ struct TerminalBlocksGroup: View {
         TerminalAppearanceProfile(
             theme: appTheme,
             scheme: TerminalAppearanceMapper.resolveScheme(colorScheme, system: systemColorScheme),
-            terminalSettings: TerminalSettings(themeOverride: themeOverride)
+            // with the colours picked in Colors: following the theme, a bar takes the palette's, yours included
+            terminalSettings: TerminalSettings(themeOverride: themeOverride, colors: AppPreferences().terminal.colors)
         )
     }
+
+    private var dividersOff: String? { showDividers ? nil : Copy.terminalSettingsBlocksDividersOff() }
+    private var barsOff: String? { barSucceeded || barFailed || barRunning ? nil : Copy.terminalSettingsBlocksBarsOff() }
+    private var tintOff: String? { tintFailures ? nil : Copy.terminalSettingsBlocksTintOff() }
 
     var body: some View {
         let palette = profile.palette
@@ -60,9 +65,9 @@ struct TerminalBlocksGroup: View {
                     id: "divider-opacity", Copy.terminalSettingsBlocksDividerOpacity(), Copy.terminalSettingsBlocksDividerOpacityDetail(),
                     $dividerOpacity, TerminalBlocksSettings.opacityRange, TerminalBlocksSettings.clampDividerOpacity,
                     spoken: Copy.terminalPercentValue(percent: Int((dividerOpacity * 100).rounded())),
-                    shown: Copy.terminalLookPercent(percent: String(Int((dividerOpacity * 100).rounded()))), step: 0.01
+                    shown: Copy.terminalLookPercent(percent: String(Int((dividerOpacity * 100).rounded()))), step: 0.01, off: dividersOff
                 )
-                TerminalLookRows(subsection: .spacingAndDividers, fine: true, touched: touched)
+                TerminalLookRows(subsection: .spacingAndDividers, fine: true, off: { _ in dividersOff }, touched: touched)
             }
         }
         SettingsGroup(id: "block-header", title: Copy.terminalSettingsBlocksBlockHeader()) {
@@ -73,18 +78,18 @@ struct TerminalBlocksGroup: View {
             toggleRow(id: "status-bar-succeeded", Copy.terminalSettingsBlocksBarSucceeded(), Copy.terminalSettingsBlocksBarSucceededDetail(), $barSucceeded, first: true)
             toggleRow(id: "status-bar-failed", Copy.terminalSettingsBlocksBarFailed(), Copy.terminalSettingsBlocksBarFailedDetail(), $barFailed)
             toggleRow(id: "status-bar-running", Copy.terminalSettingsBlocksBarRunning(), Copy.terminalSettingsBlocksBarRunningDetail(), $barRunning)
-            colorRow(id: "succeeded-bar-color", Copy.terminalSettingsBlocksColorSucceeded(), Copy.terminalSettingsBlocksColorSucceededDetail(), $succeededColor, palette[2])
-            colorRow(id: "failed-bar-color", Copy.terminalSettingsBlocksColorFailed(), Copy.terminalSettingsBlocksColorFailedDetail(), $failedColor, palette[1])
-            colorRow(id: "running-bar-color", Copy.terminalSettingsBlocksColorRunning(), Copy.terminalSettingsBlocksColorRunningDetail(), $runningColor, palette[3])
+            colorRow(id: "succeeded-bar-color", Copy.terminalSettingsBlocksColorSucceeded(), Copy.terminalSettingsBlocksColorSucceededDetail(), $succeededColor, palette[2], off: barSucceeded ? nil : Copy.terminalSettingsBlocksColorOff())
+            colorRow(id: "failed-bar-color", Copy.terminalSettingsBlocksColorFailed(), Copy.terminalSettingsBlocksColorFailedDetail(), $failedColor, palette[1], off: barFailed || tintFailures ? nil : Copy.terminalSettingsBlocksColorOff())
+            colorRow(id: "running-bar-color", Copy.terminalSettingsBlocksColorRunning(), Copy.terminalSettingsBlocksColorRunningDetail(), $runningColor, palette[3], off: barRunning ? nil : Copy.terminalSettingsBlocksColorOff())
             sliderRow(
                 id: "status-bar-width", Copy.terminalSettingsBlocksBarWidth(), Copy.terminalSettingsBlocksBarWidthDetail(),
-                $barWidth, TerminalBlocksSettings.statusBarWidthRange, TerminalBlocksSettings.clampStatusBarWidth, spoken: Copy.terminalPointsValue(count: Int(barWidth.rounded())), shown: Copy.terminalLookPoints(points: String(Int(barWidth.rounded())))
+                $barWidth, TerminalBlocksSettings.statusBarWidthRange, TerminalBlocksSettings.clampStatusBarWidth, spoken: Copy.terminalPointsValue(count: Int(barWidth.rounded())), shown: Copy.terminalLookPoints(points: String(Int(barWidth.rounded()))), off: barsOff
             )
-            FineTuning(isOpen: fine(.statusBars)) { TerminalLookRows(subsection: .statusBars, fine: true, touched: touched) }
+            FineTuning(isOpen: fine(.statusBars)) { TerminalLookRows(subsection: .statusBars, fine: true, off: { _ in barsOff }, touched: touched) }
         }
         SettingsGroup(id: "failed-block", title: Copy.terminalSettingsBlocksFailedBlock()) {
             toggleRow(id: "tint-failures", Copy.terminalSettingsBlocksTintFailures(), Copy.terminalSettingsBlocksTintFailuresDetail(), $tintFailures, first: true)
-            FineTuning(isOpen: fine(.failedBlock)) { TerminalLookRows(subsection: .failedBlock, fine: true, touched: touched) }
+            FineTuning(isOpen: fine(.failedBlock)) { TerminalLookRows(subsection: .failedBlock, fine: true, off: { _ in tintOff }, touched: touched) }
         }
         SettingsGroup(id: "pointer-over-block", title: Copy.terminalSettingsBlocksPointerOver()) {
             colorRow(
@@ -94,7 +99,7 @@ struct TerminalBlocksGroup: View {
             TerminalLookRows(subsection: .pointerOverBlock, touched: touched)
             toggleRow(id: "hover-border", Copy.terminalSettingsBlocksHoverBorder(), Copy.terminalSettingsBlocksHoverBorderDetail(), $hoverBorder)
             FineTuning(isOpen: fine(.pointerOverBlock)) {
-                TerminalLookRows(subsection: .pointerOverBlock, fine: true, touched: touched)
+                TerminalLookRows(subsection: .pointerOverBlock, fine: true, off: { _ in hoverBorder ? nil : Copy.terminalSettingsBlocksBorderOff() }, touched: touched)
                 sliderRow(
                     id: "hover-margin", Copy.terminalSettingsBlocksHoverMargin(), Copy.terminalSettingsBlocksHoverMarginDetail(),
                     $hoverMargin, TerminalBlocksSettings.hoverMarginRange, TerminalBlocksSettings.clampHoverMargin, spoken: Copy.terminalPointsValue(count: Int(hoverMargin.rounded())), shown: Copy.terminalLookPoints(points: String(Int(hoverMargin.rounded())))
@@ -102,13 +107,14 @@ struct TerminalBlocksGroup: View {
                 sliderRow(
                     id: "hover-corner-radius", Copy.terminalSettingsBlocksHoverRadius(), Copy.terminalSettingsBlocksHoverRadiusDetail(),
                     $hoverCornerRadius, TerminalBlocksSettings.hoverCornerRadiusRange, TerminalBlocksSettings.clampHoverCornerRadius,
-                    spoken: Copy.terminalPointsValue(count: Int(hoverCornerRadius.rounded())), shown: Copy.terminalLookPoints(points: String(Int(hoverCornerRadius.rounded())))
+                    spoken: Copy.terminalPointsValue(count: Int(hoverCornerRadius.rounded())), shown: Copy.terminalLookPoints(points: String(Int(hoverCornerRadius.rounded()))),
+                    off: hoverMargin > 0 ? nil : Copy.terminalSettingsBlocksMarginOff()
                 )
             }
         }
         SettingsGroup(id: "pinned-and-folded-command", title: Copy.terminalSettingsBlocksPinnedAndFolded()) {
             toggleRow(id: "pinned-command", Copy.terminalSettingsBlocksPinCommand(), Copy.terminalSettingsBlocksPinCommandDetail(), $pinCommand, first: true)
-            FineTuning(isOpen: fine(.pinnedAndFolded)) { TerminalLookRows(subsection: .pinnedAndFolded, fine: true, touched: touched) }
+            FineTuning(isOpen: fine(.pinnedAndFolded)) { TerminalLookRows(subsection: .pinnedAndFolded, fine: true, off: { _ in pinCommand ? nil : Copy.terminalSettingsBlocksPinOff() }, touched: touched) }
         }
         SettingsGroup(id: "bar-and-actions", title: Copy.terminalSettingsBlocksBarAndActions()) {
             toggleRow(id: "block-controls", Copy.terminalSettingsBlocksControls(), Copy.terminalSettingsBlocksControlsDetail(), $showBar, first: true)
@@ -120,8 +126,8 @@ struct TerminalBlocksGroup: View {
         }
     }
 
-    private func colorRow(id: String, _ title: String, _ detail: String, _ stored: Binding<String?>, _ theme: RGBA, first: Bool = false) -> some View {
-        TerminalColorPickRow(id: id, title: title, detail: detail, stored: stored, theme: theme, first: first, touched: { touched(id) })
+    private func colorRow(id: String, _ title: String, _ detail: String, _ stored: Binding<String?>, _ theme: RGBA, first: Bool = false, off: String? = nil) -> some View {
+        TerminalColorPickRow(id: id, title: title, detail: detail, stored: stored, theme: theme, first: first, off: off, touched: { touched(id) })
     }
 
     private func toggleRow(id: String, _ title: String, _ detail: String, _ isOn: Binding<Bool>, first: Bool = false) -> some View {
@@ -130,8 +136,10 @@ struct TerminalBlocksGroup: View {
 
     private func sliderRow(
         id: String, _ title: String, _ detail: String, _ value: Binding<Double>, _ range: ClosedRange<Double>, _ clamp: @escaping (Double) -> Double,
-        spoken: String, shown: String, step: Double = 1, first: Bool = false
+        spoken: String, shown: String, step: Double = 1, first: Bool = false, off: String? = nil
     ) -> some View {
-        TerminalSliderRow(id: id, title: title, detail: detail, value: value, range: range, clamp: clamp, spoken: spoken, shown: shown, step: step, first: first, touched: { touched(id) })
+        TerminalSliderRow(
+            id: id, title: title, detail: detail, value: value, range: range, clamp: clamp, spoken: spoken, shown: shown, step: step, first: first, off: off,
+            touched: { touched(id) })
     }
 }

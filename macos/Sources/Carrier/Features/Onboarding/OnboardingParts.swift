@@ -47,7 +47,7 @@ struct OnboardingNav: View {
 
     var body: some View {
         HStack(spacing: Tokens.Space.s10) {
-            IconButton(icon: .arrowLeft, name: Copy.onboardingBack(), large: true, action: back)
+            IconButton(icon: .arrowLeft, name: Copy.onboardingBack(), size: .large, action: back)
                 .background(Circle().fill(Color.primary.opacity(0.07)))
             OnboardingMainButton(title: Copy.onboardingContinue(), icon: .arrowRight, action: next)
         }
@@ -73,7 +73,7 @@ struct OnboardingMainButton: View {
             .frame(width: width.map { $0 - Tokens.Space.s14 * 2 })
             .padding(.horizontal, width == nil ? Tokens.Space.none : -Tokens.Space.s10)
         }
-        .buttonStyle(PrimaryCapsuleButtonStyle(large: true))
+        .buttonStyle(CarrierButtonStyle(.primary, size: .large))
         .keyboardShortcut(active ? .defaultAction : nil)
     }
 }

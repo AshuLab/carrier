@@ -137,7 +137,7 @@ struct HostHeaderLine: View {
     private var actions: some View {
         HStack(spacing: Tokens.Space.none) {
             NativeMenuButton { menu } label: { Glyph(.dots, size: 14).frame(width: IconButton.side, height: IconButton.side).contentShape(Rectangle()) }
-                .buttonStyle(HoverFillButtonStyle()).fixedSize().help(Copy.hostMore()).accessibilityLabel(Copy.hostMore())
+                .buttonStyle(CarrierButtonStyle(.bare)).fixedSize().help(Copy.hostMore()).accessibilityLabel(Copy.hostMore())
             IconButton(icon: .chevronRight, name: folded ? Copy.hostUnfold(name: host.name) : Copy.hostFold(name: host.name), action: toggle)
                 .rotationEffect(.degrees(folded ? 0 : 90))
         }

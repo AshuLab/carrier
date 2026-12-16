@@ -28,7 +28,7 @@ extension TerminalConfiguration.Appearance {
         }
         var attributes: [CFString: Any] = [:]
         let cascade = fallbackFonts.compactMap { name -> CTFontDescriptor? in
-            guard NSFont(name: name, size: size) != nil || NSFontManager.shared.availableMembers(ofFontFamily: name) != nil else { return nil }
+            guard Self.isInstalled(name) else { return nil }
             return CTFontDescriptorCreateWithAttributes([kCTFontFamilyNameAttribute: name] as CFDictionary)
         }
         if cascade.isEmpty == false { attributes[kCTFontCascadeListAttribute] = cascade }
@@ -40,6 +40,11 @@ extension TerminalConfiguration.Appearance {
         guard attributes.isEmpty == false else { return base as NSFont }
         let descriptor = CTFontDescriptorCreateWithAttributes(attributes as CFDictionary)
         return CTFontCreateCopyWithAttributes(base, size, nil, descriptor) as NSFont
+    }
+
+    /// Whether a fallback font of this name is on this Mac; one that is not takes no part in the cascade.
+    public static func isInstalled(_ name: String) -> Bool {
+        NSFont(name: name, size: 12) != nil || NSFontManager.shared.availableMembers(ofFontFamily: name) != nil
     }
 
     /// Installed families with a fixed-pitch face, for a font picker.

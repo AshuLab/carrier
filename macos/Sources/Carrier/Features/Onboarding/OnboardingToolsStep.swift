@@ -22,7 +22,7 @@ struct OnboardingToolsStep: View {
             .padding(.top, Tokens.Space.s16).onboardingRise(2)
             OnboardingNav(back: back, next: next).padding(.top, Tokens.Space.s22).onboardingRise(3)
         }
-        .buttonStyle(SecondaryCapsuleButtonStyle())
+        .buttonStyle(CarrierButtonStyle())
     }
 
     private func group(_ title: String, _ rows: [OnboardingToolRow]) -> SettingsGroup<some View, EmptyView> {

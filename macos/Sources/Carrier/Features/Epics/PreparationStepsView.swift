@@ -52,15 +52,11 @@ struct PreparationStepsView: View {
                 Spacer(minLength: 0)
                 switch preparation {
                 case .failed:
-                    Button(action: retry) {
-                        Text(Copy.epicsTryAgain()).scaledFont(12, weight: .medium).foregroundStyle(.white)
-                            .padding(.horizontal, Tokens.Space.s12).padding(.vertical, Tokens.Space.s4).contentShape(Capsule())
-                    }
-                    .buttonStyle(.plain).glassSurface(.regular.tint(theme.accentGlass).interactive(), flat: theme.accentGlass, in: .capsule)
+                    Button(Copy.epicsTryAgain(), action: retry).buttonStyle(.carrier(.glass))
                 case .running:
                     // its shape shows on hover; the shape reaches a little into the card's margin so the word keeps its place near the edge
                     Button(action: cancel) { Text(Copy.epicsCancel()).padding(.horizontal, Tokens.Space.s10).padding(.vertical, Tokens.Space.s5).contentShape(Rectangle()) }
-                        .buttonStyle(HoverFillButtonStyle()).foregroundStyle(.secondary).padding(.trailing, -Tokens.Space.s4)
+                        .buttonStyle(CarrierButtonStyle(.bare)).foregroundStyle(.secondary).padding(.trailing, -Tokens.Space.s4)
                 case nil: EmptyView()
                 }
             }

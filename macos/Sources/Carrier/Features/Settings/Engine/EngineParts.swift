@@ -11,36 +11,9 @@ struct ReadinessBannerView: View {
     let detectAgain: () -> Void
 
     var body: some View {
-        let tint: Color = banner.state == .ready ? .green : .orange
-        HStack(spacing: Tokens.Space.s12) {
-            if banner.state == .detecting {
-                ProgressView().controlSize(.small)
-            } else {
-                StatusDot(found: banner.state == .ready)
-            }
-            VStack(alignment: .leading, spacing: Tokens.Space.s1) {
-                Text(banner.title).fontWeight(.semibold)
-                Text(banner.detail).scaledFont(11).foregroundStyle(.secondary)
-            }
-            Spacer(minLength: 8)
-            Button(action: detectAgain) { Text(Copy.engineDetect()) }
-                .buttonStyle(SecondaryCapsuleButtonStyle()).disabled(detecting)
-        }
-        .padding(.horizontal, Tokens.Space.s14).padding(.vertical, Tokens.Space.s12)
-        .background(RoundedRectangle(cornerRadius: Tokens.Radius.panel).fill(tint.opacity(0.13)))
-        .accessibilityElement(children: .combine)
-    }
-}
-
-/// The round check or exclamation mark in front of a banner or a row.
-struct StatusDot: View {
-    let found: Bool
-
-    var body: some View {
-        Glyph(found ? .check : .exclamation, size: 11, bold: true).foregroundStyle(.white)
-            .frame(width: 18, height: 18)
-            .background(Circle().fill(found ? Color.green : Color.orange))
-            .accessibilityElement(children: .ignore).accessibilityLabel(found ? Copy.engineFound() : Copy.engineNotFound())
+        AlertView(.warning, title: banner.title, line: banner.detail)
+            .media { if banner.state == .detecting { ProgressView().controlSize(.small) } }
+            .actions { Button(Copy.checkAgain(), action: detectAgain).disabled(detecting) }
     }
 }
 
@@ -53,10 +26,10 @@ struct CarrierChoice: View {
         HStack(spacing: Tokens.Space.s8) {
             if let offersDefault {
                 Button { setup.carrierOverride = "" } label: { Text(offersDefault == .embedded ? Copy.engineUseEmbedded() : Copy.engineUseHomebrew()) }
-                    .buttonStyle(SecondaryCapsuleButtonStyle())
+                    .buttonStyle(CarrierButtonStyle())
             }
             Button { choose() } label: { Text(Copy.engineUseAnother()) }
-                .buttonStyle(SecondaryCapsuleButtonStyle())
+                .buttonStyle(CarrierButtonStyle())
         }
     }
 

@@ -4,10 +4,10 @@ import Testing
 
 @Test func startingHoldsTheServerStartupAndFleetStartingSwitchesApart() {
     #expect(serverStartOnOpenRow(bundle: english.bundle, locale: english.locale) == EngineRow(
-        id: .serverStartOnOpen, title: "Start this Mac's server when the app opens",
-        detail: "The app starts the sessions service of this Mac as it opens. Turn it off and it starts when you start a session or press Start on this page"))
+        id: .serverStartOnOpen, title: "Start the server when the app opens",
+        detail: "If off, it starts when you start a session or press Start Server."))
     #expect(fleetStartingRows(configured: true, bundle: english.bundle, locale: english.locale) == [
-        EngineRow(id: .startOnOpen, title: "Start Fleet when the app opens", detail: "Fleet starts working on issues marked ready as soon as the app opens"),
+        EngineRow(id: .startOnOpen, title: "Start Fleet when the app opens", detail: "Fleet starts working on epics marked ready as soon as the app opens"),
         EngineRow(id: .confirmStop, title: "Ask before stopping Fleet", detail: "Only when stopping would interrupt epics that are running"),
     ])
 }
@@ -36,7 +36,7 @@ private func rows(_ programs: EnginePrograms) -> [EngineRow] { programRows(progr
     #expect(items.map(\.id) == [.carrier, .node, .path])
     #expect(items[0].note == "/opt/homebrew/bin/carrier" && items[0].detail == "From Homebrew · Version 1.4.2" && items[0].offersDefault == nil)
     #expect(items[1].note == "/opt/homebrew/bin/node" && items[1].detail == "Version 22.1.0")
-    #expect(items[2].note == "/opt/homebrew/bin:/usr/bin" && items[2].detail == "What Fleet and the sessions service run with")
+    #expect(items[2].note == "/opt/homebrew/bin:/usr/bin" && items[2].detail == "What Fleet and the server run with")
 }
 
 @Test func programsSummaryShowsToolsAndFlagsMissingOrTooOldRequirements() {
@@ -88,7 +88,7 @@ private func rows(_ programs: EnginePrograms) -> [EngineRow] { programRows(progr
 
 @Test func withNoPathYetTheRowSaysSoAndShowsTheSystemOneTheEngineStartsFrom() {
     let row = rows(programs(node: "", path: "", nodeVersion: nil))[2]
-    #expect(row.detail == "Not found yet, so Fleet and the sessions service start from the system’s")
+    #expect(row.detail == "Not found yet, so Fleet and the server use the system’s PATH")
     #expect(row.note == "/usr/bin:/bin:/usr/sbin:/sbin:" + homebrewBin)
 }
 
@@ -117,11 +117,11 @@ private func rows(_ programs: EnginePrograms) -> [EngineRow] { programRows(progr
 
 @Test func theIdentityChoiceListsTheDefaultFirstThenTheProfiles() throws {
     let identity = EngineIdentity(config: settings(#"{"profiles":{"zed":{"kind":"gh"},"bot":{"kind":"gh"}},"orchestratorProfile":"gone"}"#))
-    #expect(EngineIdentity.options(identity, bundle: english.bundle, locale: english.locale).map(\.title) == ["Default", "bot", "zed", "gone"])
+    #expect(EngineIdentity.options(identity, bundle: english.bundle, locale: english.locale).map(\.title) == ["Same as the Author", "bot", "zed", "gone"])
     #expect(EngineIdentity.options(identity, bundle: english.bundle, locale: english.locale).map(\.value) == [nil, "bot", "zed", "gone"])
-    #expect(EngineIdentity.options(nil, bundle: english.bundle, locale: english.locale).map(\.title) == ["Default"])
+    #expect(EngineIdentity.options(nil, bundle: english.bundle, locale: english.locale).map(\.title) == ["Same as the Author"])
 }
 
 @Test func theDefaultIdentityReadsInSpanish() {
-    #expect(EngineIdentity.options(nil, bundle: spanish.bundle, locale: spanish.locale).map(\.title) == ["Predeterminada"])
+    #expect(EngineIdentity.options(nil, bundle: spanish.bundle, locale: spanish.locale).map(\.title) == ["Igual que el Autor"])
 }

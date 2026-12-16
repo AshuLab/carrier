@@ -32,13 +32,13 @@ private func readiness(_ json: String, providers: String? = nil) throws -> Roles
 @Test func anIdentityNotInTheRegistryNeedsAttentionAndPointsToItsRole() throws {
     let found = try readiness(config(reviewer: #"{"profile": "gone", "provider": "codex", "model": "gpt-5"}"#).replacingOccurrences(of: #""me""#, with: #""gone": {"kind": "forge", "agent": "gone"}, "me""#))
     #expect(found.tone == .attention && found.title == "One role needs attention" && found.problems.first?.role == .reviewer)
-    #expect(found.notes.first == "Reviewer: the identity “gone” is not in Agent Forge or in profiles. Choose another.")
+    #expect(found.notes.first == "Reviewer: the identity “gone” is not one of your identities. Choose another.")
 }
 
 @Test func anAccountThatIsNotInProvidersJsonNeedsAttention() throws {
     let found = try readiness(config(), providers: #"{"providers": {"claude": {"harness": "claude"}}}"#)
     #expect(found.problems.map(\.role) == [.reviewer] && found.problems.first?.role == .reviewer)
-    #expect(found.problems.contains { $0.text == "the account “codex” is not in providers.json." })
+    #expect(found.problems.contains { $0.text == "the account “codex” is not in Providers." })
 }
 
 @Test func aRoleWithNothingChosenSaysWhatIsMissing() throws {

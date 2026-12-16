@@ -54,7 +54,7 @@ public struct Breadcrumb: View {
                 (fixed ? AnyView(title.fixedSize(horizontal: true, vertical: false)) : AnyView(title))
                     .foregroundStyle(.secondary).padding(.horizontal, Tokens.Space.s4).padding(.vertical, Tokens.Space.s2).contentShape(Rectangle())
             }
-            .buttonStyle(HoverFillButtonStyle(radius: Tokens.Radius.small))
+            .buttonStyle(CarrierButtonStyle(.bare))
             .tooltip(crumb.path.isEmpty ? crumb.title : crumb.path)
         }
     }
@@ -65,7 +65,7 @@ public struct Breadcrumb: View {
         } label: {
             Glyph(.dots, size: 12).foregroundStyle(.secondary).padding(.horizontal, Tokens.Space.s4).contentShape(Rectangle())
         }
-        .menuStyle(.button).buttonStyle(HoverFillButtonStyle(radius: Tokens.Radius.small)).menuIndicator(.hidden).fixedSize()
+        .menuStyle(.button).buttonStyle(CarrierButtonStyle(.bare)).menuIndicator(.hidden).fixedSize()
         .tooltip(hidden.map(\.title).joined(separator: " / "))
         .accessibilityLabel(Copy.explorerPathHidden())
     }

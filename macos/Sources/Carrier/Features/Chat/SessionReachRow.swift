@@ -37,7 +37,7 @@ struct SessionReachRow: View {
                 if let state = childState { Text(state).scaledFont(12).foregroundStyle(.secondary) }
             } else if let id = reach.sessionId {
                 Button { actions.open(id) } label: { Text(catalog.title(of: id) ?? Copy.chatReachGone()).scaledFont(12, weight: .semibold).lineLimit(1) }
-                    .buttonStyle(.plain).foregroundStyle(.tint).help(Copy.chatReferenceOpen())
+                    .buttonStyle(.carrier(.link)).help(Copy.chatReferenceOpen())
             }
             if let messages = reach.messages { Text(Copy.chatReachMessages(count: messages)).scaledFont(12).foregroundStyle(.secondary) }
             if reach.status == .running { ProgressView().controlSize(.mini) }

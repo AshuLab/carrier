@@ -54,7 +54,7 @@ private func projectRows(_ language: Language = english) -> [PaletteRow] {
         guard case .list(let rows)? = row.step?.content, case .message(let message)? = rows.first(where: { $0.title == "docs-site" })?.step?.content else { return nil }
         return message.plan.first { $0.label == Copy.paletteLineAgent(bundle: language.bundle, locale: language.locale) }?.value
     }
-    #expect(agent(english) == "First that can work")
+    #expect(agent(english) == "First installed")
     #expect(agent(spanish) == Copy.sessionsSettingsFirstProviderShort(bundle: spanish.bundle, locale: spanish.locale))
 }
 
@@ -81,7 +81,7 @@ private func projectRows(_ language: Language = english) -> [PaletteRow] {
     }
     #expect(plan("api") == ["Agent: codex", "Works in: A new worktree"])
     // a host the palette has not read yet has the built-in defaults, not another host's
-    #expect(plan("web") == ["Agent: First that can work", "Works in: The base folder"])
+    #expect(plan("web") == ["Agent: First installed", "Works in: The base folder"])
 }
 
 @Test func theFirstMessageStepOpensTheDraftWithTheProjectChosen() {

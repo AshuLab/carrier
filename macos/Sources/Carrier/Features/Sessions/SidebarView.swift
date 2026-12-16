@@ -118,8 +118,8 @@ struct SidebarView: View {
                     let queried = query.trimmingCharacters(in: .whitespaces).isEmpty == false
                     let groups = sidebarGroups(snapshot, by: groupBy, query: query)
                     switch SidebarListState(shown: groups.reduce(0) { $0 + $1.count }, of: epicCount, query: query) {
-                    case .empty: SidebarEmptyBlock(state: .noEpics)
-                    case .noMatch(let typed): SidebarNoResults(query: typed, clear: { query = "" })
+                    case .empty: EmptyStateView(state: .noEpics, size: .compact)
+                    case .noMatch(let typed): EmptyStateView.noResults(query: typed, clear: { query = "" })
                     case .rows: EmptyView()
                     }
                     ForEach(groups.indices, id: \.self) { index in
@@ -140,7 +140,7 @@ struct SidebarView: View {
                             .frame(height: 22).padding(.horizontal, SidebarMetrics.inset)
                             .contentShape(Rectangle())
                         }
-                        .buttonStyle(HoverFillButtonStyle())
+                        .buttonStyle(CarrierButtonStyle(.bare))
                         .padding(.top, SidebarMetrics.groupTop)
                         .accessibilityElement(children: .combine)
                         .accessibilityHint(expanded ? Copy.sidebarFoldGroup() : Copy.sidebarUnfoldGroup())

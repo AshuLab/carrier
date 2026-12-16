@@ -205,21 +205,21 @@ private func section(
         sessionAgeProblems(SessionAges(archive: archive, delete: delete), unparsable: unparsable, bundle: es.bundle, locale: es.locale)
     }
     #expect(problems(.days(0), .days(30))[.archive] == "Usa un número entero de días, 1 o más")
-    #expect(problems(.days(30), .days(30))[.delete] == "Debe ser mayor que la edad de archivo (30 días)")
-    #expect(problems(.days(1), .days(1))[.delete] == "Debe ser mayor que la edad de archivo (1 día)")
-    #expect(problems(.days(15), .days(30), unparsable: [.archive])[.archive] == "Debe ser un número")
-    #expect(deleteAgeOffReason(SessionAges(archive: .never, delete: .days(30)), bundle: es.bundle, locale: es.locale) == "Desactivado mientras archivar sea Nunca: el reloj no elimina nada")
+    #expect(problems(.days(30), .days(30))[.delete] == "Usa más de 30 días, el valor de «Archivar tras»")
+    #expect(problems(.days(1), .days(1))[.delete] == "Usa más de 1 día, el valor de «Archivar tras»")
+    #expect(problems(.days(15), .days(30), unparsable: [.archive])[.archive] == "Escribe un número entero de días")
+    #expect(deleteAgeOffReason(SessionAges(archive: .never, delete: .days(30)), bundle: es.bundle, locale: es.locale) == "Desactivado mientras «Archivar tras» sea Nunca")
     var utc = Calendar(identifier: .gregorian)
     utc.timeZone = TimeZone(identifier: "UTC")!
     let today = utc.date(from: DateComponents(year: 2026, month: 11, day: 13, hour: 12))!
     func line(_ ages: SessionAges) -> String? { sessionAgesLine(ages, today: today, calendar: utc, bundle: es.bundle, locale: es.locale) }
-    #expect(line(SessionAges(archive: .never, delete: .never)) == "Nunca se archiva ni se elimina")
-    #expect(line(SessionAges(archive: .days(15), delete: .never)) == "Se archiva el 28 nov y nunca se elimina. La edad cuenta desde su última actividad")
-    #expect(line(SessionAges()) == "Se archiva el 28 nov y se elimina el 13 dic. Ambas edades cuentan desde su última actividad")
+    #expect(line(SessionAges(archive: .never, delete: .never)) == "Las sesiones nunca se archivan ni se eliminan.")
+    #expect(line(SessionAges(archive: .days(15), delete: .never)) == "Una sesión que dejas de usar hoy se archiva el 28 nov y nunca se elimina.")
+    #expect(line(SessionAges()) == "Una sesión que dejas de usar hoy se archiva el 28 nov y se elimina el 13 dic.")
     let lateInYear = utc.date(from: DateComponents(year: 2026, month: 12, day: 20, hour: 12))!
     #expect(
         sessionAgesLine(SessionAges(), today: lateInYear, calendar: utc, bundle: es.bundle, locale: es.locale)
-            == "Se archiva el 4 de ene de 2027 y se elimina el 19 de ene de 2027. Ambas edades cuentan desde su última actividad")
+            == "Una sesión que dejas de usar hoy se archiva el 4 de ene de 2027 y se elimina el 19 de ene de 2027.")
 }
 
 // MARK: the sidebar

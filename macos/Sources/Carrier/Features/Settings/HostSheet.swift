@@ -2,8 +2,8 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// The View sheet of a server added (docs/macos/settings-servers.md): what it said (status, version, server id, read only), its details to edit (address, name, token,
-/// icon) and what can be done with it: Remove, with its confirmation in the footer, Check again, Cancel and Save. What is wrong is the line under the header, in
+/// The View sheet of a server added (docs/macos/settings-servers.md): its details to edit (address, name, token,
+/// icon) and what can be done with it: Remove, with its confirmation in the footer, Check again, Cancel and Save. What is wrong is the alert under the header, in
 /// the words of `remoteHostRows`, and what is wrong with what was typed is the line under the card (`serverAddProblem`). A token is never shown: its field is empty
 /// and a token typed replaces the one kept.
 struct HostSheet: View {
@@ -42,11 +42,7 @@ struct HostSheet: View {
             header(row)
             SettingsDivider()
             VStack(alignment: .leading, spacing: Tokens.Space.s14) {
-                if let words = row.problem {
-                    Label(words, icon: .warningFilled).scaledFont(12).foregroundStyle(row.tone.color).fixedSize(horizontal: false, vertical: true)
-                        .padding(.horizontal, Tokens.Space.s4)
-                }
-                connection(row)
+                if let words = row.problem { AlertView(.warning, line: words) }
                 details(row)
                 if let problem { ProblemLine(text: problem, size: 11).padding(.horizontal, Tokens.Space.s4) }
             }
@@ -74,48 +70,26 @@ struct HostSheet: View {
         .padding(.horizontal, Tokens.Space.s18).padding(.top, Tokens.Space.s16).padding(.bottom, Tokens.Space.s14)
     }
 
-    /// What the server said, read only.
-    private func connection(_ row: RemoteHostRow) -> some View {
-        VStack(alignment: .leading, spacing: Tokens.Space.s6) {
-            Text(Copy.serversConnection()).sectionLabel().padding(.horizontal, Tokens.Space.s4)
-            SettingsTabCard {
-                SettingsTabRow(title: Copy.serversStatusTitle(), detail: "", first: true) {
-                    HStack(spacing: Tokens.Space.s6) {
-                        if row.state == .checking { ProgressView().controlSize(.small) }
-                        Text(row.status).foregroundStyle(.secondary)
-                    }
-                }
-                SettingsTabRow(title: Copy.serversVersionTitle(), detail: "") { Text(row.version ?? "—").foregroundStyle(.secondary) }
-                SettingsTabRow(title: Copy.serversServerIdTitle(), detail: "") {
-                    Text(hosts.serverIds[record.id].map { String($0.prefix(8)) + "…" } ?? "—").foregroundStyle(.secondary).textSelection(.enabled)
-                }
-            }
-        }
-    }
-
     private func details(_ row: RemoteHostRow) -> some View {
         let refused = row.state == .refused
-        return VStack(alignment: .leading, spacing: Tokens.Space.s6) {
-            Text(Copy.serversHostDetails()).sectionLabel().padding(.horizontal, Tokens.Space.s4)
-            SettingsTabCard {
-                SettingsTabRow(title: Copy.serversAddressTitle(), detail: "", first: true) {
-                    TextField("", text: $address, prompt: Text(Copy.serversAddressPlaceholder())).accessibilityLabel(Copy.serversAddressTitle()).settingsField(width: 300)
-                }
-                SettingsTabRow(title: Copy.serversNameTitle(), detail: Copy.serversNameHelp()) {
-                    TextField("", text: $name, prompt: Text(Copy.serversNamePlaceholder())).accessibilityLabel(Copy.serversNameTitle()).settingsField(width: 300)
-                }
-                SettingsTabRow(title: Copy.serversTokenTitle(), detail: hasToken ? Copy.serversTokenSaved() : "", problem: refused ? Copy.serversTokenNeeded() : nil) {
-                    SecureField("", text: $token, prompt: Text(refused ? Copy.serversTokenPaste() : Copy.serversTokenNotSet()))
-                        .accessibilityLabel(Copy.serversTokenTitle()).settingsField(width: 300)
-                }
-                SettingsTabRow(title: Copy.serversIconTitle(), detail: "") {
-                    ChoicePopUp(
-                        label: Copy.serversIconTitle(), options: HostIcon.allCases.map { (value: $0, title: $0.title()) },
-                        icons: HostIcon.allCases.map { hostMenuIconImage($0, side: 14, theme: theme) }, selection: $icon)
-                }
-                SettingsTabRow(title: Copy.serversNotifyTitle(), detail: Copy.serversNotifyDetail(), wrapsDetail: true) {
-                    Toggle(Copy.serversNotifyTitle(), isOn: $notifies).labelsHidden().toggleStyle(.switch)
-                }
+        return SettingsGroup(title: Copy.serversHostDetails()) {
+            SettingsTabRow(title: Copy.serversAddressTitle(), detail: "", first: true) {
+                TextField("", text: $address, prompt: Text(Copy.serversAddressPlaceholder())).accessibilityLabel(Copy.serversAddressTitle()).settingsField(width: 300)
+            }
+            SettingsTabRow(title: Copy.serversNameTitle(), detail: Copy.serversNameHelp()) {
+                TextField("", text: $name, prompt: Text(Copy.serversNamePlaceholder())).accessibilityLabel(Copy.serversNameTitle()).settingsField(width: 300)
+            }
+            SettingsTabRow(title: Copy.serversTokenTitle(), detail: hasToken ? Copy.serversTokenSaved() : Copy.serversTokenDetail(), problem: refused ? Copy.serversTokenNeeded() : nil) {
+                SecureField("", text: $token, prompt: Text(hasToken && refused == false ? Copy.serversTokenReplace() : Copy.serversTokenPaste()))
+                    .accessibilityLabel(Copy.serversTokenTitle()).settingsField(width: 300)
+            }
+            SettingsTabRow(title: Copy.serversIconTitle(), detail: "") {
+                ChoicePopUp(
+                    label: Copy.serversIconTitle(), options: HostIcon.allCases.map { (value: $0, title: $0.title()) },
+                    icons: HostIcon.allCases.map { hostMenuIconImage($0, side: 14, theme: theme) }, selection: $icon)
+            }
+            SettingsTabRow(title: Copy.serversNotifyTitle(), detail: Copy.serversNotifyDetail(), wrapsDetail: true) {
+                Toggle(Copy.serversNotifyTitle(), isOn: $notifies).labelsHidden().toggleStyle(.switch)
             }
         }
     }
@@ -125,16 +99,15 @@ struct HostSheet: View {
             if confirming {
                 Text(Copy.serversRemoveConfirm(server: record.name)).scaledFont(12).fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: Tokens.Space.s8)
-                Button { confirming = false } label: { Text(Copy.serversKeep()) }.buttonStyle(SecondaryCapsuleButtonStyle()).keyboardShortcut(.cancelAction)
-                Button(role: .destructive) { remove() } label: { Text(Copy.serversRemove()) }.buttonStyle(PrimaryCapsuleButtonStyle())
+                Button { confirming = false } label: { Text(Copy.serversKeep()) }.buttonStyle(CarrierButtonStyle()).keyboardShortcut(.cancelAction)
+                Button(role: .destructive) { remove() } label: { Text(Copy.serversRemove()) }.buttonStyle(CarrierButtonStyle(.primary))
             } else {
-                Button(role: .destructive) { confirming = true } label: { Text(Copy.serversRemoveButton()) }.buttonStyle(SecondaryCapsuleButtonStyle())
+                Button(role: .destructive) { confirming = true } label: { Text(Copy.serversRemoveButton()) }.buttonStyle(CarrierButtonStyle())
                 Spacer(minLength: Tokens.Space.none)
-                Button { Task { await hosts.check(record) } } label: { Text(Copy.serversCheckAgain()) }
-                    .buttonStyle(SecondaryCapsuleButtonStyle()).disabled(row.state == .checking)
-                Button { dismiss() } label: { Text(Copy.serversCancel()) }.buttonStyle(SecondaryCapsuleButtonStyle()).keyboardShortcut(.cancelAction)
+                CheckAgainButton(checking: row.state == .checking) { Task { await hosts.check(record) } }
+                Button { dismiss() } label: { Text(Copy.serversCancel()) }.buttonStyle(CarrierButtonStyle()).keyboardShortcut(.cancelAction)
                 Button { save() } label: { Text(Copy.serversSave()) }
-                    .buttonStyle(PrimaryCapsuleButtonStyle()).keyboardShortcut(.defaultAction).disabled(address.trimmingCharacters(in: .whitespaces).isEmpty)
+                    .buttonStyle(CarrierButtonStyle(.primary)).keyboardShortcut(.defaultAction).disabled(address.trimmingCharacters(in: .whitespaces).isEmpty)
             }
         }
         .padding(.horizontal, Tokens.Space.s18).padding(.vertical, Tokens.Space.s12)

@@ -63,7 +63,7 @@ The panel uses the pieces and rules [ui](../ui.md) already sets, and draws no st
 | State | Piece |
 |---|---|
 | Nothing to show (an empty folder, no file open, no changes, a file that is not drawn, a missing file or folder, a diff with nothing to draw) | `EmptyStateView`, with its action when there is a way out |
-| On its way (the tree, a file, the changes, a diff, a search) | `LoadingStateView`; `SkeletonBar` for the rows of a folder being expanded; what is read again keeps what it showed |
+| On its way (the tree, a file, the changes, a diff, a search) | `EmptyStateView`'s loading; `SkeletonBar` for the rows of a folder being expanded; what is read again keeps what it showed |
 | Hidden by a filter (no match, everything generated) | `SectionNotice` with the button that brings it back |
 | Changes not tracked | `SectionNotice` with no button |
 | A problem (host down, a refusal, an older host, a read that failed) | `ProblemNotice`, orange for what the person can solve and red for what failed, alone and never beside an empty state |

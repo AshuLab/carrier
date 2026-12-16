@@ -215,7 +215,7 @@ private func temporaryFolder() throws -> String {
 @Test func theSheetSaysItsModesInSpanish() {
     let settings = ProjectSheetMode.settings, newSession = ProjectSheetMode.newSession
     #expect(settings.title(bundle: b, locale: l) == "Añadir proyecto" && newSession.title(bundle: b, locale: l) == "Elige dónde trabajar")
-    #expect(settings.subtitle(bundle: b, locale: l) == "Elige un proyecto, un repositorio de GitHub o una carpeta. Se añade a los proyectos de esta Mac.")
+    #expect(settings.subtitle(bundle: b, locale: l) == "Elige un proyecto, un repositorio de GitHub o una carpeta. Se añade a los proyectos de este Mac.")
     #expect(newSession.subtitle(bundle: b, locale: l).hasPrefix("Elige un proyecto, un repositorio de GitHub o una carpeta."))
     #expect(settings.fieldPlaceholder(bundle: b, locale: l) == "Pega una dirección de GitHub, busca o escribe una ruta…")
     #expect([settings, newSession].map { $0.folderActionTitle(bundle: b, locale: l) } == ["Añadir", "Usar"])
@@ -298,7 +298,7 @@ private func temporaryFolder() throws -> String {
     let off = projectWatchRow(repo: "acme/web", repos: [], engineRunning: true, outcome: nil, failure: nil, bundle: b, locale: l)
     #expect(off.detail.isEmpty == false)
     let stopped = projectWatchRow(repo: "acme/web", repos: [], engineRunning: false, outcome: nil, failure: nil, bundle: b, locale: l)
-    #expect(stopped.detail == "Fleet no busca issues marcados como listos en acme/web. Fleet lee la lista cuando arranca.")
+    #expect(stopped.detail == "Fleet no busca epics marcados como listos en acme/web. Fleet lee la lista cuando arranca.")
 }
 
 @Test func theStartAndTheTabsAreSaidInSpanish() {
@@ -315,8 +315,8 @@ private func temporaryFolder() throws -> String {
     }
     #expect(status(queued: 0, running: 0, needsYou: 0) == "Ninguno listo · ninguno en marcha")
     #expect(status(queued: 3, running: 1, needsYou: 0) == "3 listos · 1 en marcha")
-    #expect(status(queued: 3, running: 1, needsYou: 1) == "3 listos · 1 en marcha · 1 te necesita")
-    #expect(status(queued: 3, running: 1, needsYou: 2) == "3 listos · 1 en marcha · 2 te necesitan")
+    #expect(status(queued: 3, running: 1, needsYou: 1) == "3 listos · 1 en marcha · 1 te espera")
+    #expect(status(queued: 3, running: 1, needsYou: 2) == "3 listos · 1 en marcha · 2 te esperan")
 }
 
 // MARK: the words the views call straight from Copy
@@ -335,10 +335,10 @@ private func temporaryFolder() throws -> String {
     #expect(Copy.projectsDismissClone(repo: "acme/web", bundle: b, locale: l) == "Descartar la clonación fallida de acme/web")
     #expect(Copy.projectsDetailFolderGone(host: "Esta Mac", bundle: b, locale: l) == "La carpeta ya no está en Esta Mac.")
     #expect(Copy.projectsDetailHostDown(host: "Build box", bundle: b, locale: l) == "Build box no responde. Esto es lo último que dijo; los cambios esperan hasta que responda.")
-    #expect(Copy.attachFolderOnlyThisMac(host: "Build box", bundle: b, locale: l) == "Una carpeta no se puede adjuntar a una sesión en Build box: es solo una ruta de esta Mac, que Build box no puede leer. Adjunta los archivos que contiene, o inicia la sesión en esta Mac.")
-    #expect(Copy.projectsOfferDetail(name: "Web", bundle: b, locale: l) == "Cuando eliges dónde trabajar, Web está en la lista")
+    #expect(Copy.attachFolderOnlyThisMac(host: "Build box", bundle: b, locale: l) == "Una carpeta no se puede adjuntar a una sesión en Build box: es solo una ruta de este Mac, que Build box no puede leer. Adjunta los archivos que contiene, o inicia la sesión en este Mac.")
+    #expect(Copy.projectsOfferDetail(name: "Web", bundle: b, locale: l) == "Web sale en la lista cuando eliges dónde trabajar.")
     #expect(Copy.projectsReadOnlyOnHost(host: "Build box", bundle: b, locale: l) == "Este proyecto está en Build box. Cámbialo en ese host.")
-    #expect(Copy.projectsRemoveDetailDisk(name: "Web", bundle: b, locale: l) == "Saca Web de Carrier, y también sus archivos si lo eliges")
+    #expect(Copy.projectsRemoveDetailDisk(name: "Web", bundle: b, locale: l) == "Saca Web de Carrier. También puedes eliminar sus archivos.")
     #expect(Copy.projectsRemoveQuestion(name: "Web", bundle: b, locale: l) == "¿Quitar Web de Carrier?")
     #expect(Copy.projectsRemoveDialog(name: "Web", bundle: b, locale: l) == "¿Quitar Web?")
     #expect(Copy.projectsRemoveDialogMessage(words: "A", delete: "B", bundle: b, locale: l) == "A\n\nEliminar también del disco: B")

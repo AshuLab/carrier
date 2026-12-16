@@ -2,7 +2,7 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// The Sessions tab: what a new session starts with and where it opens, the two ages of the session clock (each a number of days or Never) and, in dates, what the ages do to a session left alone from today. All of it is `sessions.json` of This Mac's server (ADR 0080):
+/// The Sessions tab: what a new session starts with and where it opens, when an idle one sleeps, and the two ages of the session clock (each a number of days or Never), whose footer says in dates what they do to a session left alone from today. All of it is `sessions.json` of This Mac's server (ADR 0080):
 /// read through the host (`getSessionsSettings`) and changed as it is made through `editSessionsSettings` (over the sessions service's socket, or `carrier config` when the host does not answer), which writes the file; the host reads it each pass, so nothing is restarted.
 /// Reset writes the defaults.
 struct SessionsTabView: View {
@@ -16,7 +16,8 @@ struct SessionsTabView: View {
     @State private var idle = defaultIdleClose
     /// fields whose text is not a number yet
     @State private var unparsable: Set<String> = []
-    @State private var failure: String?
+    /// why the last request failed, and the group that made it (nil when the file could not be read)
+    @State private var failure: (group: Group?, words: String)?
     /// what the last request was sent with, so a field that was changed is sent and one that is back to it is not
     @State private var sentStart = defaultWorktreeStart
     @State private var sentIdle = defaultIdleClose
@@ -27,6 +28,8 @@ struct SessionsTabView: View {
     /// sessions.json could not be read: the ages cannot be changed until it can
     @State private var unreadable = false
     private let catalog = ModelCatalog.thisMac
+
+    private enum Group { case newSessions, idle, ages }
 
     /// What a new session opens with and where it works: the two changes the person makes in this group, written together.
     private struct NewSessionChoice: Equatable {
@@ -44,6 +47,9 @@ struct SessionsTabView: View {
 
     var body: some View {
         SettingsPageBody(reset: reset) {
+            if unreadable, let failure {
+                SettingsGroup(title: "", card: false) { AlertView(.warning, line: failure.words) }
+            }
             SettingsGroup(
                 id: "new-sessions", title: Copy.sessionsSettingsNewSessions(),
                 footer: Copy.sessionsSettingsNewSessionsFooter()
@@ -77,6 +83,7 @@ struct SessionsTabView: View {
                 }
                 .foregroundStyle(startOff == nil ? Color.primary : Color.secondary)
             }
+            .problem(failed(.newSessions))
             SettingsGroup(
                 id: "idle-sessions", title: Copy.sessionsSettingsIdleSessions(),
                 footer: Copy.sessionsSettingsIdleFooter()
@@ -86,20 +93,15 @@ struct SessionsTabView: View {
                         .disabled(unreadable)
                 }
             }
+            .problem(failed(.idle))
             SettingsGroup(
                 id: "archive-and-delete", title: Copy.sessionsSettingsArchiveAndDelete(),
-                footer: Copy.sessionsSettingsArchiveFooter()
+                footer: agesFooter
             ) {
                 row(id: "archive-after", Copy.sessionsSettingsArchiveAfter(), Copy.sessionsSettingsArchiveAfterDetail(), .archive, off: nil, first: true, age: $draft.archive, fallback: defaultArchiveAfterDays)
                 row(id: "delete-after", Copy.sessionsSettingsDeleteAfter(), Copy.sessionsSettingsDeleteAfterDetail(), .delete, off: deleteAgeOffReason(draft), age: $draft.delete, fallback: defaultDeleteAfterDays)
             }
-            SettingsGroup(id: "with-these-ages", title: Copy.sessionsSettingsWithTheseAges()) {
-                // with sessions.json unreadable the draft is only the defaults, not what the host will use
-                let line = unreadable ? nil : sessionAgesLine(draft, today: Date(), unparsable: unparsableFields)
-                if let line { SettingsTabRow(title: Copy.sessionsSettingsStopUsingToday(), detail: line, first: true) { EmptyView() } }
-                SettingsTabRow(title: Copy.sessionsSettingsLeftAlone(), detail: Copy.sessionsSettingsLeftAloneDetail(), first: line == nil) { EmptyView() }
-            }
-            if let failure { Label(failure, icon: .warningFilled).scaledFont(12).foregroundStyle(.orange) }
+            .problem(failed(.ages))
         }
         .task { await load() }
         .onChange(of: draft) { save() }
@@ -108,6 +110,16 @@ struct SessionsTabView: View {
         .onChange(of: newSession) { saveNewSession() }
     }
 
+    /// What the ages do from today, in dates, then what the clock leaves alone; only the first while nothing is archived.
+    private var agesFooter: String {
+        // with sessions.json unreadable the draft is only the defaults, not what the host will use
+        let line = unreadable ? nil : sessionAgesLine(draft, today: Date(), unparsable: unparsableFields)
+        let kept = draft.archive == .never ? nil : Copy.sessionsSettingsArchiveFooter()
+        return [line, kept].compactMap { $0 }.joined(separator: " ")
+    }
+
+    private func failed(_ group: Group) -> String? { failure?.group == group ? failure?.words : nil }
+
     private func row(id: String, _ title: String, _ detail: String, _ field: SessionAgeField, off: String?, first: Bool = false, age: Binding<SessionAge>, fallback: Int) -> some View {
         let key = field == .archive ? "archive" : "delete"
         let days = Binding(get: { if case .days(let days) = age.wrappedValue { days } else { fallback } }, set: { age.wrappedValue = .days($0) })
@@ -115,7 +127,6 @@ struct SessionsTabView: View {
             HStack(spacing: Tokens.Space.s10) {
                 if age.wrappedValue != .never {
                     NumberField(key: key, value: days, unparsable: $unparsable, parse: { Int($0) }, format: { String($0) }, step: { $0 + $1 >= 1 ? $0 + $1 : nil })
-                    Text(Copy.sessionsSettingsDays()).scaledFont(11).foregroundStyle(.secondary)
                 }
                 ChoicePopUp(
                     label: title, options: [(value: false, title: Copy.sessionsSettingsDaysChoice()), (value: true, title: Copy.sessionsSettingsNever())],
@@ -127,7 +138,7 @@ struct SessionsTabView: View {
             }
             .disabled(off != nil || unreadable)
         }
-        .foregroundStyle(off == nil && problems[field] == nil ? Color.primary : off == nil ? Color.orange : Color.secondary)
+        .foregroundStyle(off == nil ? Color.primary : Color.secondary)
     }
 
     /// Every setting of the page goes back to its default when the host's settings can be read (each change is written by its own `save`).
@@ -156,7 +167,7 @@ struct SessionsTabView: View {
             unreadable = false
         } catch {
             unreadable = true
-            failure = Self.words(error, unreadable: true)
+            failure = (nil, Self.words(error, unreadable: true))
         }
     }
 
@@ -164,29 +175,29 @@ struct SessionsTabView: View {
     private func save() {
         guard draft != saved, problems.isEmpty else { return }
         saved = draft
-        send(.ages(draft))
+        send(.ages(draft), from: .ages)
     }
 
     private func saveStart() {
         guard start != sentStart else { return }
         sentStart = start
-        send(.worktreeStart(start))
+        send(.worktreeStart(start), from: .newSessions)
     }
 
     private func saveNewSession() {
         guard newSession != sentNewSession else { return }
         sentNewSession = newSession
-        send(.newSession(newSession.start, workIn: newSession.workIn))
+        send(.newSession(newSession.start, workIn: newSession.workIn), from: .newSessions)
     }
 
     private func saveIdle() {
         guard idle != sentIdle else { return }
         sentIdle = idle
-        send(.idleClose(idle))
+        send(.idleClose(idle), from: .idle)
     }
 
-    /// Sends the change after the one before it; when it is refused or fails, the rows go back to what the file says and the line says why.
-    private func send(_ changes: SessionsSettingChanges) {
+    /// Sends the change after the one before it; when it is refused or fails, the rows go back to what the file says and its group says why.
+    private func send(_ changes: SessionsSettingChanges, from group: Group) {
         let before = saving
         saving = Task {
             await before?.value
@@ -199,7 +210,7 @@ struct SessionsTabView: View {
                 FileHandle.standardError.write(Data("carrier: saving sessions.json failed: \(error)\n".utf8))
                 let words = Self.words(error)
                 await load()
-                failure = words
+                failure = (group, words)
             }
         }
     }

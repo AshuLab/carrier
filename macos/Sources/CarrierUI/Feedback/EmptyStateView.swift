@@ -1,27 +1,56 @@
 import CarrierCore
 import SwiftUI
 
-public enum EmptyStateActionStyle {
-    case secondary
-    case accentGlass
+/// The empty or loading state of a list inside something else (a popover, a card, a picker), where a tile and a title would be too much:
+/// one quiet line, with a spinner before it while it loads.
+public struct EmptyLine: View {
+    let text: String
+    var loading: Bool
+    var alignment: Alignment
+
+    public init(_ text: String, loading: Bool = false, alignment: Alignment = .center) { (self.text, self.loading, self.alignment) = (text, loading, alignment) }
+
+    public var body: some View {
+        HStack(spacing: Tokens.Space.s8) {
+            if loading { ProgressView().controlSize(.small) }
+            Text(text).scaledFont(12).foregroundStyle(.secondary).multilineTextAlignment(.center)
+        }
+        .padding(Tokens.Space.s14)
+        .frame(maxWidth: .infinity, alignment: alignment)
+        .accessibilityElement(children: .combine)
+    }
 }
 
-/// Icon, title and one line, centred in the space it is given; neutral colours.
+/// How much room an empty state takes: a page or a panel of its own, or a corner of something else (a card, a popover, a sidebar).
+public enum EmptyStateSize {
+    case regular
+    case compact
+}
+
+/// The one empty state: a symbol on a tile, a title, a line and up to two ways out, centred, in that order of weight.
+/// Without an icon it is loading: the spinner takes the symbol's place.
 public struct EmptyStateView: View {
-    let icon: AppIcon
+    let icon: AppIcon?
     let title: String
     let line: String
     /// An optional button under the line, for a state the person can get out of by themselves.
     let action: (title: String, run: () -> Void)?
     /// A second way out, beside the first or under it when the two do not fit.
     let other: (title: String, run: () -> Void)?
-    /// The icon before the button's words.
+    /// The icon before the button's words, and what its tooltip says.
     let actionIcon: AppIcon?
-    let actionStyle: EmptyStateActionStyle
-    /// For a state inside a card (a host with no projects): a smaller tile and less room, sized by its content and not by its container.
-    let compact: Bool
-    /// The colour of the tile's symbol: the quiet grey, or red for a state that is a problem.
+    let actionHelp: String?
+    let actionStyle: CarrierButtonStyle.Variant
+    /// `compact` is sized by its content; `regular` is centred in the space it is given.
+    let size: EmptyStateSize
+    /// The colour of the tile's symbol: the quiet grey, or orange or red for a state that is a problem.
     let tint: Color
+    @State private var shown = false
+    // what the modifiers below set
+    private var mediaView: AnyView?
+    private var footerView: AnyView?
+    private var tiled = true
+    private var dashed = false
 
     public init(
         icon: AppIcon,
@@ -30,8 +59,9 @@ public struct EmptyStateView: View {
         action: (title: String, run: () -> Void)? = nil,
         other: (title: String, run: () -> Void)? = nil,
         actionIcon: AppIcon? = nil,
-        actionStyle: EmptyStateActionStyle = .secondary,
-        compact: Bool = false,
+        actionHelp: String? = nil,
+        actionStyle: CarrierButtonStyle.Variant = .secondary,
+        size: EmptyStateSize = .regular,
         tint: Color = .secondary
     ) {
         self.icon = icon
@@ -40,75 +70,114 @@ public struct EmptyStateView: View {
         self.action = action
         self.other = other
         self.actionIcon = actionIcon
+        self.actionHelp = actionHelp
         self.actionStyle = actionStyle
-        self.compact = compact
+        self.size = size
         self.tint = tint
     }
 
+    /// What will be shown is still on its way. It appears after a quarter of a second, so a load that is quick never flashes it.
+    public init(loading title: String, line: String, size: EmptyStateSize = .regular) {
+        icon = nil
+        self.title = title
+        self.line = line
+        action = nil
+        other = nil
+        actionIcon = nil
+        actionHelp = nil
+        actionStyle = .secondary
+        self.size = size
+        tint = .secondary
+    }
+
+    /// Something of the caller's in the symbol's place: a tool's mark, an avatar.
+    public func media(@ViewBuilder _ content: () -> some View) -> Self {
+        var copy = self
+        copy.mediaView = AnyView(content())
+        return copy
+    }
+
+    /// Anything under the ways out: a field, a link, an info button.
+    public func footer(@ViewBuilder _ content: () -> some View) -> Self {
+        var copy = self
+        copy.footerView = AnyView(content())
+        return copy
+    }
+
+    /// The symbol alone, with no tile behind it.
+    public func untiled() -> Self {
+        var copy = self
+        copy.tiled = false
+        return copy
+    }
+
+    /// A dashed edge around it: a place something can be dropped into.
+    public func outlined() -> Self {
+        var copy = self
+        copy.dashed = true
+        return copy
+    }
+
+    private var compact: Bool { size == .compact }
+
     public var body: some View {
-        VStack(spacing: Tokens.Space.s5) {
-            Glyph(icon, size: compact ? 20 : 26)
-                .foregroundStyle(tint)
-                .frame(width: compact ? 40 : 54, height: compact ? 40 : 54)
-                .background(RoundedRectangle(cornerRadius: compact ? Tokens.Radius.tile : Tokens.Radius.panel).fill(tint.opacity(0.12)))
-                .padding(.bottom, compact ? Tokens.Space.s4 : Tokens.Space.s10)
-            Text(title).font(compact ? .subheadline.weight(.semibold) : .headline)
-            // wraps to as many lines as it needs, whatever height it is given; never narrower than 200, or the window's smallest size
+        if icon == nil {
+            content
+                .opacity(shown ? 1 : 0)
+                .task {
+                    try? await Task.sleep(for: .milliseconds(250))
+                    withAnimation(.easeIn(duration: 0.2)) { shown = true }
+                }
+                .accessibilityElement(children: .combine)
+        } else {
+            content.accessibilityElement(children: .contain)
+        }
+    }
+
+    private var content: some View {
+        VStack(spacing: Tokens.Space.none) {
+            Group { if let mediaView { mediaView } else { tile } }.padding(.bottom, compact ? Tokens.Space.s10 : Tokens.Space.s16)
+            Text(title).scaledFont(compact ? 13 : 15, weight: .semibold).multilineTextAlignment(.center)
+            // wraps to as many lines as it needs, whatever height it is given; never narrower than the minimum, or the window's smallest size
             // (asked with no width) would be one word a line
-            Text(line).font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true).frame(minWidth: 200, maxWidth: 280)
+            Text(line).scaledFont(compact ? 12 : 13).foregroundStyle(.secondary).multilineTextAlignment(.center).lineSpacing(compact ? Tokens.Space.s2 : Tokens.Space.s4)
+                .fixedSize(horizontal: false, vertical: true).frame(minWidth: compact ? 160 : 200, maxWidth: compact ? 300 : 360)
+                .padding(.top, compact ? Tokens.Space.s4 : Tokens.Space.s8)
             if let action {
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: Tokens.Space.s8) { buttons(action) }
                     VStack(spacing: Tokens.Space.s8) { buttons(action) }
                 }
-                .padding(.top, Tokens.Space.s8)
+                .padding(.top, compact ? Tokens.Space.s14 : Tokens.Space.s16)
+            }
+            if let footerView { footerView.padding(.top, compact ? Tokens.Space.s10 : Tokens.Space.s14) }
+        }
+        .padding(compact ? Tokens.Space.s16 : Tokens.Space.s24)
+        .frame(maxWidth: .infinity, maxHeight: compact ? nil : .infinity)
+        .overlay {
+            if dashed { RoundedRectangle(cornerRadius: Tokens.Radius.panel).strokeBorder(Color.secondary.opacity(0.35), style: StrokeStyle(lineWidth: 1, dash: [4])) }
+        }
+    }
+
+    private var tile: some View {
+        Group {
+            if let icon {
+                Glyph(icon, size: compact ? 16 : 24).foregroundStyle(tint)
+            } else {
+                ProgressView().controlSize(compact ? .small : .regular)
             }
         }
-        .padding(compact ? Tokens.Space.s16 : Tokens.Space.s22)
-        .frame(maxWidth: .infinity, maxHeight: compact ? nil : .infinity)
+        .frame(width: compact ? 32 : 48, height: compact ? 32 : 48)
+        .background(RoundedRectangle(cornerRadius: compact ? Tokens.Radius.tile : Tokens.Radius.panel).fill(tint.opacity(tiled ? 0.12 : 0)))
     }
 
     @ViewBuilder private func buttons(_ action: (title: String, run: () -> Void)) -> some View {
-        switch actionStyle {
-        case .secondary:
-            Button(action: action.run) {
-                if let actionIcon { Label(action.title, icon: actionIcon).labelStyle(.titleAndIcon) } else { Text(action.title) }
-            }
-            .buttonStyle(SecondaryCapsuleButtonStyle())
-        case .accentGlass:
-            AccentGlassPillButton(title: action.title, icon: actionIcon, action: action.run)
+        let height: CarrierButtonStyle.Size = compact ? .small : .regular
+        Button(action: action.run) {
+            if let actionIcon { Label(action.title, icon: actionIcon, size: height.glyph) } else { Text(action.title) }
         }
-        if let other { Button(other.title, action: other.run).buttonStyle(SecondaryCapsuleButtonStyle()) }
-    }
-}
-
-/// An empty state's shape (the tile, a title, a line) while what it will show is still on its way: the spinner takes the symbol's
-/// place. It appears after a quarter of a second, so a load that is quick never flashes it.
-public struct LoadingStateView: View {
-    let title: String
-    let line: String
-
-    public init(title: String, line: String) { self.title = title; self.line = line }
-    @State private var shown = false
-
-    public var body: some View {
-        VStack(spacing: Tokens.Space.s5) {
-            ProgressView().controlSize(.regular)
-                .frame(width: 54, height: 54)
-                .background(RoundedRectangle(cornerRadius: Tokens.Radius.panel).fill(Color.secondary.opacity(0.12)))
-                .padding(.bottom, Tokens.Space.s10)
-            Text(title).font(.headline)
-            Text(line).font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true).frame(maxWidth: 280)
-        }
-        .padding(Tokens.Space.s22)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .opacity(shown ? 1 : 0)
-        .task {
-            try? await Task.sleep(for: .milliseconds(250))
-            withAnimation(.easeIn(duration: 0.2)) { shown = true }
-        }
-        .accessibilityElement(children: .combine)
+        .buttonStyle(.carrier(actionStyle, size: height))
+        .help(actionHelp ?? "")
+        if let other { Button(other.title, action: other.run).buttonStyle(.carrier(.secondary, size: height)) }
     }
 }

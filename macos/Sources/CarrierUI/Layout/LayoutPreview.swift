@@ -7,7 +7,7 @@ import SwiftUI
 /// The panel is a rounded card or rests flat on the window, whose own corner it then follows; the card has its edge or not and its radius is
 /// `layout.radius` (the window's own corner), with the corner of the message inside kept concentric (`LayoutMetrics.innerRadius`). The window's and the card's corners, and the
 /// gap between the card and the window, are drawn at the same scale, so the radius reads against the window's own corner. It takes the values and reads no
-/// preference, so a page can show a choice before it is saved and the gallery can show every state; the message box is glass or flat as `glass` says.
+/// preference, so a page can show a choice before it is saved; the message box is glass or flat as `glass` says.
 public struct LayoutPreview: View {
     let layout: LayoutMetrics
     let glass: Bool

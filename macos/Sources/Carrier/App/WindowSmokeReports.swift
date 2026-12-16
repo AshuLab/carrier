@@ -18,9 +18,9 @@ extension WindowController {
         if let first = model.sessions.rows.first(where: { $0.archived == false }) { model.shell.selection = .session(first.key) }
     }
 
-    /// For `--fixture-open-session`: selects the first session the sessions service lists that is a conversation and not one of the fixture's galleries.
+    /// For `--fixture-open-session`: selects the first session the sessions service lists (the fixture has no gallery pages in its list: the pieces are in the Components window).
     func selectFirstConversation() {
-        if let first = model.sessions.rows.first(where: { $0.archived == false && NoticesGalleryView.shows($0.key.id) == false && PiecesGalleryView.shows($0.key.id) == false }) {
+        if let first = model.sessions.rows.first(where: { $0.archived == false }) {
             model.shell.selection = .session(first.key)
         }
     }

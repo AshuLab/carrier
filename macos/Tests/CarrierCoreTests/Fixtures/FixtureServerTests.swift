@@ -543,7 +543,7 @@ private struct ScratchEngine {
     let before = try Data(contentsOf: URL(fileURLWithPath: engine.file))
     for (change, words) in [
         (EngineConfigChange.role(.author, [.bot("ghost")]), "“ghost” is not in Agent Forge’s list. Pick another one."),
-        (.role(.author, [.provider("nope")]), "Provider “nope” is not an account of providers.json. Pick another one."),
+        (.role(.author, [.provider("nope")]), "Provider “nope” is not an account in Providers. Pick another."),
         (.role(.author, [.model("  ")]), "The model cannot be empty."),
         (.persona(role: .author, name: String(repeating: "x", count: 41), prompt: nil), "The persona’s name is one line of up to 40 characters."),
         (.failover(role: .author, first: nil, second: FailoverStep(provider: "codex")), "Then needs a First step."),
@@ -567,7 +567,7 @@ private struct ScratchEngine {
         (draft("Docs", model: "  "), "An extra reviewer needs model."),
         (draft("Docs", type: "Not a slug"), "The type is a slug of up to 40 characters: it starts with a letter and holds lowercase letters, digits and hyphens."),
         (ExtraReviewerDraft(name: "Docs", type: "ux", identity: .bot("ghost"), provider: "codex", model: "m"), "“ghost” is not in Agent Forge’s list. Pick another one."),
-        (ExtraReviewerDraft(name: "Docs", type: "ux", identity: .gh, provider: "nope", model: "m"), "Provider “nope” is not an account of providers.json. Pick another one."),
+        (ExtraReviewerDraft(name: "Docs", type: "ux", identity: .gh, provider: "nope", model: "m"), "Provider “nope” is not an account in Providers. Pick another."),
         (draft(" seguridad API "), "“seguridad API” is already another reviewer’s name. Pick another one."),
     ] {
         let refusal = try await engine.refusal(.addExtraReviewer(request))
@@ -608,7 +608,7 @@ private struct ScratchEngine {
         (.extraReviewerRole(key: key, name: String(repeating: "x", count: 41), type: nil, []), "The name is one line of up to 40 characters."),
         (.extraReviewerRole(key: key, name: nil, type: "Security", []), "The type is a slug of up to 40 characters: it starts with a letter and holds lowercase letters, digits and hyphens."),
         (.extraReviewerRole(key: key, name: nil, type: nil, [.model("  ")]), "The model cannot be empty."),
-        (.extraReviewerRole(key: key, name: nil, type: nil, [.provider("nope")]), "Provider “nope” is not an account of providers.json. Pick another one."),
+        (.extraReviewerRole(key: key, name: nil, type: nil, [.provider("nope")]), "Provider “nope” is not an account in Providers. Pick another."),
         (.extraReviewerRole(key: "ghost", name: nil, type: nil, []), "There is no extra reviewer “ghost” in engine.json."),
         (.extraReviewerPersona(key: key, name: String(repeating: "x", count: 41), prompt: nil), "The persona’s name is one line of up to 40 characters."),
         (.extraReviewerPersona(key: "ghost", name: "Ada", prompt: nil), "There is no extra reviewer “ghost” in engine.json."),
@@ -671,7 +671,7 @@ private struct ScratchEngine {
     #expect(try await engine.sender.send(.repoRole(repo: "acme/web", role: .reviewer, fields: nil)).outcome == .applied)
     #expect(try repoAgents()?["reviewer"] == nil && repoAgents()?["extraReviewers"] != nil)
     #expect(try await engine.refusal(.repoRole(repo: "x/y", role: .author, fields: nil)).text == "x/y is no longer in the config file.")
-    #expect(try await engine.refusal(.repoRole(repo: "acme/web", role: .author, fields: RoleFields(profile: "ghost"))).text == "Identity “ghost” is not declared in profiles. Pick another one.")
+    #expect(try await engine.refusal(.repoRole(repo: "acme/web", role: .author, fields: RoleFields(profile: "ghost"))).text == "Identity “ghost” is not one of your identities. Pick another.")
 }
 
 @Test func theFixtureEngineSetsARepoOwnListOfExtraReviewersWholeAndSwitchesItBetweenTheThreeChoices() async throws {
@@ -717,8 +717,8 @@ private struct ScratchEngine {
         (.repoExtraReviewers(repo: "acme/web", [entry("a", String(repeating: "x", count: 41))]), "The name is one line of up to 40 characters."),
         (.repoExtraReviewers(repo: "acme/web", [entry("a", "Same"), entry("b", " sAME ")]), "“sAME” is already another reviewer’s name. Pick another one."),
         (.repoExtraReviewers(repo: "acme/web", [RepoExtraReviewer(key: "a", type: "Not a slug", name: "A", profile: "gh", provider: "codex", model: "m")]), "The type is a slug of up to 40 characters: it starts with a letter and holds lowercase letters, digits and hyphens."),
-        (.repoExtraReviewers(repo: "acme/web", [entry("a", "A", profile: "ghost")]), "Identity “ghost” is not declared in profiles. Pick another one."),
-        (.repoExtraReviewers(repo: "acme/web", [entry("a", "A", provider: "nope")]), "Provider “nope” is not an account of providers.json. Pick another one."),
+        (.repoExtraReviewers(repo: "acme/web", [entry("a", "A", profile: "ghost")]), "Identity “ghost” is not one of your identities. Pick another."),
+        (.repoExtraReviewers(repo: "acme/web", [entry("a", "A", provider: "nope")]), "Provider “nope” is not an account in Providers. Pick another."),
         (.repoExtraReviewers(repo: "acme/web", [entry("a", "A", effort: "extreme")]), "Effort must be one of low, medium, high, xhigh, max."),
     ] {
         let refusal = try await engine.refusal(change)

@@ -32,7 +32,7 @@ struct ProjectsTabView: View {
                         if let failure = chosen.model.failure { ProblemLine(text: failure) }
                         // the actions of another host's project are shown and never written (docs/adr/server/0080)
                         let writes = ProjectPageWrites(hostIsHere: chosen.model.hostIsHere, hostName: chosen.host.server.title)
-                        if let reason = writes.reason() { NoticeCard(symbol: .lock, tint: .gray, title: reason) {} }
+                        if let reason = writes.reason() { AlertView(icon: .lock, title: reason) }
                         ProjectActionsView(
                             savedActions: chosen.row.actions,
                             save: { await chosen.model.saveActions(path: chosen.row.path, actions: $0) }
@@ -99,7 +99,7 @@ struct ProjectsTabView: View {
                 SettingsGroup(title: "") {
                     EmptyStateView(
                         icon: .folder, title: Copy.projectsNoneYet(), line: Copy.projectsNoneYetLine(),
-                        action: (title: Copy.projectsAddProject(), run: { adding = true }), actionIcon: .folderPlus, actionStyle: .accentGlass
+                        action: (title: Copy.projectsAddProject(), run: { adding = true }), actionIcon: .folderPlus, actionStyle: .glass
                     )
                     .frame(minHeight: 260)
                 }
@@ -115,15 +115,15 @@ struct ProjectsTabView: View {
         .onDisappear { headerAction?.clear(owner) }
     }
 
-    /// One host's projects as a card, and under it where its clones go. With several hosts the group has the host's icon and name over it, and at its right a spinner while it is read the
+    /// One host's projects as a card, and its last row says where its clones go. With several hosts the group has the host's icon and name over it, and at its right a spinner while it is read the
     /// first time, its count or its state after; with one it has no title, as the page was before there were hosts. A host read for the first time is skeleton rows, and the rows come in
     /// when it answers, each host as it does; a host read again keeps its rows and says Updating.
     private func hostGroup(_ section: ProjectHostSection, several: Bool, now: Date) -> some View {
         SettingsGroup(id: section.id, title: several ? section.title : "", accessory: { if several { hostStatus(section) } }) {
             sectionBody(section, now: now)
+            cloneFooter(section)
         }
         .icon(several ? hostIconImage(section.icon, side: 13, theme: theme) : nil)
-        .below { cloneFooter(section) }
         .animation(reduceMotion ? nil : .easeOut(duration: 0.3), value: section.state)
     }
 
@@ -141,29 +141,28 @@ struct ProjectsTabView: View {
         case .unreachable:
             EmptyStateView(
                 icon: .cloudOff, title: Copy.serversReachUnreachable(), line: Copy.projectsHostDown(),
-                action: section.isRemote ? (title: Copy.projectsHostView(), run: { go(SettingsPlace(.servers)) }) : nil, compact: true, tint: .red)
+                action: section.isRemote ? (title: Copy.projectsHostView(), run: { go(SettingsPlace(.servers)) }) : nil, size: .compact, tint: .red)
         case .problem:
             EmptyStateView(
                 icon: .cloudWarning, title: Copy.projectsHostProblemTitle(), line: section.line ?? "",
-                action: section.isRemote ? (title: Copy.projectsHostView(), run: { go(SettingsPlace(.servers)) }) : nil, compact: true, tint: .orange)
+                action: section.isRemote ? (title: Copy.projectsHostView(), run: { go(SettingsPlace(.servers)) }) : nil, size: .compact, tint: .orange)
         case .empty:
             EmptyStateView(
                 icon: .folder, title: Copy.projectsHostEmpty(), line: Copy.projectsHostEmptyLine(),
-                action: (title: Copy.projectsAddProject(), run: { adding = true }), actionIcon: .folderPlus, compact: true)
+                action: (title: Copy.projectsAddProject(), run: { adding = true }), actionIcon: .folderPlus, size: .compact)
         case .noMatch:
             EmptyStateView(
                 icon: .search, title: Copy.projectsNothingMatches(), line: Copy.projectsNothingMatchesLine(),
-                action: (title: Copy.projectsClearSearch(), run: { query = "" }), compact: true)
+                action: (title: Copy.projectsClearSearch(), run: { query = "" }), size: .compact)
         }
     }
 
-    /// Where a host's clones go: a bar while it has not said, nothing when it cannot be asked.
+    /// Where a host's clones go, as the last row of its card: only once the host has answered with projects or none.
     @ViewBuilder private func cloneFooter(_ section: ProjectHostSection) -> some View {
         switch section.state {
-        case .unreachable, .problem: EmptyView()
-        case .loading: SkeletonBar(width: 260, height: 10).padding(.horizontal, Tokens.Space.s4)
-        default:
-            if let model = model(of: section), model.projectsPath.isEmpty == false { cloneDestinationLine(section, model) }
+        case .rows, .empty:
+            if let model = model(of: section), model.projectsPath.isEmpty == false { cloneDestinationRow(section, model) }
+        default: EmptyView()
         }
     }
 
@@ -213,30 +212,22 @@ struct ProjectsTabView: View {
     /// A clone that is running or failed: it is not a project yet, so the row has no chevron and cannot be opened. It shows git's progress line, or the
     /// reason the clone failed in orange with a way to dismiss it.
     private func cloneRow(_ row: ProjectRow, _ clone: ProjectClone, in section: ProjectHostSection, divider: Bool) -> some View {
-        HStack(spacing: Tokens.Space.s12) {
-            ProjectIcon(tile: row.tile)
-            VStack(alignment: .leading, spacing: Tokens.Space.s1) {
-                HStack(spacing: Tokens.Space.s6) {
-                    Text(row.name).fontWeight(.medium).lineLimit(1).truncationMode(.tail)
-                    switch clone.state {
-                    case .cloning: StatusChip(text: Copy.projectsCloningChip(), tint: theme.accent)
-                    case .failed: StatusChip(text: Copy.projectsFailedChip(), tint: .orange)
-                    case .alreadyProject: EmptyView() // only an answer of `cloneProject`, never listed
-                    }
-                }
-                Text(row.line())
-                    .scaledFont(11).foregroundStyle(clone.state == .failed ? Color.orange : .secondary)
-                    .lineLimit(clone.state == .failed ? 3 : 1).truncationMode(.tail)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            if clone.state == .failed {
+        let failed = clone.state == .failed
+        let chip: AnyView? = switch clone.state {
+        case .cloning: AnyView(StatusChip(text: Copy.projectsCloningChip(), tint: theme.accent))
+        case .failed: AnyView(StatusChip(text: Copy.projectsFailedChip(), tint: .orange))
+        case .alreadyProject: nil // only an answer of `cloneProject`, never listed
+        }
+        return SettingsTabRow(
+            title: row.name, detail: failed ? "" : row.line(), first: divider == false, problem: failed ? row.line() : nil, wrapsDetail: failed,
+            leading: AnyView(ProjectIcon(tile: row.tile)), titleAccessory: chip
+        ) {
+            if failed {
                 Button(Copy.projectsDismiss()) { Task { await model(of: section)?.dismissClone(clone.repo) } }
-                    .buttonStyle(SecondaryCapsuleButtonStyle())
+                    .buttonStyle(CarrierButtonStyle())
                     .accessibilityLabel(Copy.projectsDismissClone(repo: clone.repo))
             }
         }
-        .padding(.vertical, Tokens.Space.s10).frame(minHeight: 46)
-        .overlay(alignment: .top) { if divider { SettingsDivider() } }
     }
 
     @ViewBuilder private func projectRow(_ row: ProjectRow, in section: ProjectHostSection, now: Date, divider: Bool) -> some View {
@@ -247,65 +238,35 @@ struct ProjectsTabView: View {
         }
     }
 
-    /// A project: its tile; its name with its tags and what is wrong with its folder as chips; its repository and path; and when a session last worked in it and what it takes on disk.
+    /// A project: its tile; its name with its tags and what is wrong with its folder as chips; when a session last worked in it and what it takes on disk; and its repository and path.
     private func openableRow(_ row: ProjectRow, in section: ProjectHostSection, now: Date, divider: Bool) -> some View {
         let host = model(of: section)
-        let home = host?.home ?? ""
-        let place = [row.repo, abbreviatedSheetPath(row.path, home: home)].compactMap { $0 }.joined(separator: " · ")
-        return Button { open(row, in: section) } label: {
-            HStack(spacing: Tokens.Space.s12) {
-                ProjectIcon(tile: row.tile, images: host?.iconImages)
-                VStack(alignment: .leading, spacing: Tokens.Space.s2) {
-                    FlowLayout(spacing: Tokens.Space.s6) {
-                        Text(row.name).fontWeight(.medium).lineLimit(1).truncationMode(.tail)
-                        ForEach(row.tags, id: \.self) { tag in StatusChip(text: tag, tint: .secondary) }
-                        if let status = row.status.text() { StatusChip(text: status, tint: .orange) }
-                        if row.hidden { StatusChip(text: Copy.projectsHidden(), tint: .secondary) }
-                    }
-                    Text(place).scaledFont(11, design: .monospaced).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
-                    Text(row.meta(now: now, knowsActivity: section.knowsActivity)).scaledFont(11.5).foregroundStyle(.secondary).lineLimit(1)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .opacity(row.hidden ? 0.55 : 1)
-                HStack(spacing: Tokens.Space.s10) {
-                    if row.pinned { Glyph(.pinFilled, size: 11, label: Copy.projectsPinned()).foregroundStyle(.secondary) }
-                    Glyph(.chevronRight, size: 13, bold: true).foregroundStyle(.tertiary).accessibilityHidden(true)
-                }
-            }
-            .padding(.vertical, Tokens.Space.s10).frame(minHeight: 64)
-            .contentShape(Rectangle())
-            .overlay(alignment: .top) { if divider { SettingsDivider() } }
+        let place = [row.repo, abbreviatedSheetPath(row.path, home: host?.home ?? "")].compactMap { $0 }.joined(separator: " · ")
+        let chips = HStack(spacing: Tokens.Space.s6) {
+            ForEach(row.tags, id: \.self) { tag in StatusChip(text: tag, tint: .secondary) }
+            if let status = row.status.text() { StatusChip(text: status, tint: .orange) }
+            if row.hidden { StatusChip(text: Copy.projectsHidden(), tint: .secondary) }
         }
-        .buttonStyle(.plain)
+        return NavigationRow(
+            title: row.name, detail: row.meta(now: now, knowsActivity: section.knowsActivity), leading: ProjectIcon(tile: row.tile, images: host?.iconImages),
+            first: divider == false, note: place, titleAccessory: AnyView(chips), action: { open(row, in: section) }
+        ) {
+            if row.pinned { Glyph(.pinFilled, size: 11, label: Copy.projectsPinned()).foregroundStyle(.secondary) }
+        }
+        .opacity(row.hidden ? 0.55 : 1)
     }
 
-    /// Where the clones of a host go, under its card. Change… is a folder panel of this Mac, so only This Mac's has it; a server's path is the one it says.
-    private func cloneDestinationLine(_ section: ProjectHostSection, _ host: ProjectsModel) -> some View {
-        VStack(alignment: .leading, spacing: Tokens.Space.s6) {
-            HStack(spacing: Tokens.Space.s6) {
-                Text(Copy.projectsClonesGoTo())
-                    .scaledFont(12)
-                    .foregroundStyle(.secondary)
-                    .fixedSize()
-                Text(abbreviatedSheetPath(host.projectsPath, home: host.home))
-                    .scaledFont(11.5, design: .monospaced)
-                    .foregroundStyle(.primary)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-                    .textSelection(.enabled)
-                    .help(host.projectsPath)
-                if section.isLocal {
-                    Button(Copy.projectsChange()) { changeProjectsFolder(of: host) }
-                        .buttonStyle(SecondaryCapsuleButtonStyle())
-                        .help(Copy.projectsChangeHelp())
-                }
-                Spacer(minLength: 0)
-            }
-            if let problem = host.projectsFolderProblem {
-                ProblemLine(text: problem)
+    /// Where the clones and the new projects of a host go: the last row of its card. Change… is a folder panel of this Mac, so only This Mac's has it; a server's path is the one it says.
+    private func cloneDestinationRow(_ section: ProjectHostSection, _ host: ProjectsModel) -> some View {
+        SettingsTabRow(
+            title: Copy.projectsClonesGoTo(), detail: Copy.projectsChangeHelp(), note: abbreviatedSheetPath(host.projectsPath, home: host.home),
+            problem: host.projectsFolderProblem
+        ) {
+            if section.isLocal {
+                Button(Copy.projectsChange()) { changeProjectsFolder(of: host) }
+                    .buttonStyle(CarrierButtonStyle())
             }
         }
-        .padding(.horizontal, Tokens.Space.s4)
     }
 
     /// The system's folder panel for changing where new clones and new projects of `host` go (`projectsFolder` in `sessions.json`).

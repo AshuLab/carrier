@@ -24,7 +24,7 @@ struct UsageView: View {
                 if store.quotas.isEmpty, store.error == nil {
                     SettingsTabCard {
                         if store.isLoading {
-                            LoadingStateView(title: Copy.usageLoadingTitle(), line: Copy.usageLoadingLine()).frame(minHeight: 240)
+                            EmptyStateView(loading: Copy.usageLoadingTitle(), line: Copy.usageLoadingLine()).frame(minHeight: 240)
                         } else {
                             EmptyStateView(icon: .chartBar, title: Copy.usageNoAccountsTitle(), line: Copy.usageNoAccountsLine()).frame(minHeight: 240)
                         }
@@ -154,8 +154,8 @@ private struct AccountBlock: View {
                     Text(account.status).scaledFont(11).foregroundStyle(.secondary)
                     if account.stale { StatusChip(text: Copy.usageStale(), tint: .orange) }
                     Spacer()
-                    if account.canSignIn { Button(Copy.usageSignIn(), action: signIn).buttonStyle(SecondaryCapsuleButtonStyle()).controlSize(.small).help(Copy.usageSignInHelp()) }
-                    if account.mark != .ok { Button(Copy.usageCheckAgain(), action: checkAgain).buttonStyle(SecondaryCapsuleButtonStyle()).controlSize(.small) }
+                    if account.canSignIn { Button(Copy.usageSignIn(), action: signIn).buttonStyle(CarrierButtonStyle()).help(Copy.usageSignInHelp()) }
+                    if account.mark != .ok { Button(Copy.usageCheckAgain(), action: checkAgain).buttonStyle(CarrierButtonStyle()) }
                 }
             }
             if let note = account.note { Text(note).scaledFont(11).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }

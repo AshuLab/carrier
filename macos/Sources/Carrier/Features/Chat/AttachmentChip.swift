@@ -31,11 +31,7 @@ struct AttachmentChip: View {
                 Text(file.problemText() ?? file.detail()).scaledFont(11).foregroundStyle(tint ?? .secondary).lineLimit(1)
             }
             if let remove {
-                Button(action: remove) {
-                    Glyph(.close, size: 9).foregroundStyle(.secondary)
-                        .frame(width: 18, height: 18).background(Circle().fill(Color.primary.opacity(0.14))).contentShape(Circle())
-                }
-                .buttonStyle(.plain).help(Copy.chatAttachmentTakeOut()).accessibilityLabel(Copy.chatAttachmentRemove(name: file.name))
+            IconButton(icon: .close, name: Copy.chatAttachmentTakeOut(), size: .mini, action: remove).foregroundStyle(.secondary)
                 .opacity(hovering || tint != nil ? 1 : 0)
                 .animation(.easeOut(duration: 0.12), value: hovering)
             }

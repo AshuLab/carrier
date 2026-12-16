@@ -9,9 +9,7 @@ struct FleetInvalidView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Tokens.Space.s14) {
-            NoticeCard(symbol: .warningFilled, tint: .orange, title: Copy.fleetInvalidTitle(), detail: detail) {
-                Button(action: openSettings) { Text(Copy.lifecycleOpenSettings()) }.buttonStyle(NoticeActionStyle())
-            }
+            AlertView(.warning, title: Copy.fleetInvalidTitle(), line: detail, action: (Copy.lifecycleOpenSettings(), openSettings))
             .frame(maxWidth: 560)
             Spacer(minLength: Tokens.Space.none)
         }
@@ -24,6 +22,6 @@ struct FleetNotSetUpView: View {
     var body: some View {
         EmptyStateView(
             icon: .send, title: Copy.fleetNotSetUpTitle(), line: Copy.fleetNotSetUpDetail(), action: (Copy.fleetNotSetUpAction(), { WindowController.shared.show(.carrier) }),
-            actionStyle: .accentGlass)
+            actionStyle: .glass)
     }
 }

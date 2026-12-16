@@ -3,7 +3,7 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// A `FailureBanner` as a banner: red when the turn failed, orange when the provider is not signed in (chat-ui-conv.html, section 3).
+/// A `FailureBanner` as an alert: an error when the turn failed, a warning when the provider is not signed in (chat-ui-conv.html, section 3).
 struct FailureBannerView: View {
     let banner: FailureBanner
     /// The agent that failed or was refused: when its account has an icon, a color or a label, its mark stands before the title.
@@ -21,10 +21,13 @@ struct FailureBannerView: View {
     }
 
     var body: some View {
-        BannerView(
-            title: banner.title, detail: banner.detail, hint: banner.hint, tint: banner.warns ? .orange : .red, account: markedAccount.map { AccountMark(account: $0, host: host, size: 13) },
-            copyDetails: copyDetails ? copy : nil, retry: retry
+        AlertView(
+            banner.warns ? .warning : .error, title: banner.title, line: banner.detail,
+            action: retry.map { (Copy.pieceTryAgain(), $0) }, actionIcon: .refresh
         )
+        .hint(banner.hint)
+        .copyDetails(copyDetails ? copy : nil)
+        .media { if let markedAccount { AccountMark(account: markedAccount, host: host, size: 13) } }
     }
 
     private func copy() {

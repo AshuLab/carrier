@@ -78,7 +78,7 @@ struct WatchingTabView: View {
             if let words = [unreadable ? nil : problem, failure].compactMap({ $0 }).first { SettingsGroup(title: "") { ProblemLine(text: words) } }
             if case .refused? = reloaded.outcome {} else { ReloadNote(reloaded) }
         }
-        .buttonStyle(SecondaryCapsuleButtonStyle())
+        .buttonStyle(CarrierButtonStyle())
         // nothing to edit until the server gives the file; it is asked again when the page opens, when the app comes forward and when the server says it has one
         .disabled(unreadable)
         .overlay(alignment: .topTrailing) {
@@ -159,7 +159,7 @@ struct WatchingTabView: View {
             }
         }
         if case .refused(let reason)? = reloaded.outcome {
-            SettingsGroup(title: "") { RefusalBannerView(banner: refusalBanner(reason)) { go(SettingsPlace($0)) } }
+            SettingsGroup(title: "", card: false) { RefusalBannerView(banner: refusalBanner(reason)) { go(SettingsPlace($0)) } }
         }
     }
 

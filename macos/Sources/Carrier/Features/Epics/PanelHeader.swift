@@ -40,7 +40,7 @@ extension PanelView {
             } else {
                 EpicLinks(prURL: epic.header.prURL, issueURL: epic.header.issueURL)
             }
-            IconButton(icon: .sidebarRight, name: Copy.epicsToolbarInspectorHelp(), pressed: shell.inspectorShown, large: true) { withAnimation(.smooth(duration: 0.25)) { shell.toggleInspector() } }
+            IconButton(icon: .sidebarRight, name: Copy.epicsToolbarInspectorHelp(), pressed: shell.inspectorShown, size: .large) { withAnimation(.smooth(duration: 0.25)) { shell.toggleInspector() } }
         }
         if let session = openSession {
             let drawerOpen = shell.isTerminalDrawerOpen(for: .session(session.key))
@@ -55,17 +55,16 @@ extension PanelView {
             }
             .animation(reduceMotion ? nil : .smooth(duration: 0.25), value: SessionHeaderCluster.shows(shell, subagent: shell.subagentHeader))
             let terminal = sessionTerminalAvailable(host: session.host)
-            SeparatedButtons {
-                ToolbarGlassIconButton(icon: .squareTerminal, active: drawerOpen, tall: true, name: terminalButtonName(terminal, drawerOpen: drawerOpen, folder: session.folder)) {
+            CarrierButtonGroup {
+                IconButton(icon: .squareTerminal, name: terminalButtonName(terminal, drawerOpen: drawerOpen, folder: session.folder), pressed: drawerOpen, size: .toolbar) {
                     toggleSessionTerminal(for: session)
                 }
                 .disabled(terminal != .available)
                 if session.unprepared == false {
                     let files = model.files.model(for: session.key)
-                    ToolbarGlassIconButton(icon: .folder, active: files.isOpen, tall: true, name: files.isOpen ? Copy.explorerHide() : Copy.explorerShow()) { showFiles(files, files.isOpen == false) }
+                    IconButton(icon: .folder, name: files.isOpen ? Copy.explorerHide() : Copy.explorerShow(), pressed: files.isOpen, size: .toolbar) { showFiles(files, files.isOpen == false) }
                 }
             }
-            .glassSurface(in: .capsule)
         }
         if shell.selection == .usage {
             CheckAgainButton(skin: .toolbar, checking: HostConnections.shared.thisMac.usage.isRefreshing, failed: HostConnections.shared.thisMac.usage.error != nil) { AppUsage.refresher.checkAgain() }
@@ -96,7 +95,7 @@ extension PanelView {
     /// The sidebar's button: over the sidebar's top row or the detail's header, right after the window's buttons, in the same place with the sidebar shown or hidden
     /// (`HeaderMetrics.sidebarToggleLeft`). It is not part of the header, so it does not move when the sidebar is shown or hidden.
     var sidebarToggle: some View {
-        IconButton(icon: .sidebar, name: Copy.epicsToolbarSidebarHelp(), large: true) { model.shell.toggleSidebar() }
+        IconButton(icon: .sidebar, name: Copy.epicsToolbarSidebarHelp(), size: .large) { model.shell.toggleSidebar() }
             .padding(.leading, HeaderMetrics.sidebarToggleLeft(fullScreen: chrome.isFullScreen))
             .frame(height: HeaderMetrics.height)
             .padding(.top, HeaderMetrics.top)
@@ -104,18 +103,16 @@ extension PanelView {
             .ignoresSafeArea(.container, edges: .top)
     }
 
-    /// What the header's leading end holds, in a glass capsule (`HeaderNavigation`): ‹ › over the window's history, or while a subagent view is
+    /// What the header's leading end holds, in a glass capsule (`CarrierButtonGroup`): ‹ › over the window's history, or while a subagent view is
     /// open its own ‹ Back, one level up (two with the same name would be one too many).
     @ViewBuilder var navigationButtons: some View {
         let shell = model.shell
-        HeaderNavigation {
+        CarrierButtonGroup {
             if shell.subagentHeader != nil {
-                IconButton(icon: .chevronLeft, name: epic == nil ? Copy.epicsToolbarBackToConversation() : Copy.epicsToolbarBackToOutput(), large: true) { shell.leaveSubagent() }
+                IconButton(icon: .chevronLeft, name: epic == nil ? Copy.epicsToolbarBackToConversation() : Copy.epicsToolbarBackToOutput(), size: .large) { shell.leaveSubagent() }
             } else {
-                SeparatedButtons {
-                    IconButton(icon: .chevronLeft, name: Copy.epicsToolbarBack(), enabled: shell.history.canGoBack, large: true) { shell.goBack() }
-                    IconButton(icon: .chevronRight, name: Copy.epicsToolbarForward(), enabled: shell.history.canGoForward, large: true) { shell.goForward() }
-                }
+                IconButton(icon: .chevronLeft, name: Copy.epicsToolbarBack(), enabled: shell.history.canGoBack, size: .large) { shell.goBack() }
+                IconButton(icon: .chevronRight, name: Copy.epicsToolbarForward(), enabled: shell.history.canGoForward, size: .large) { shell.goForward() }
             }
         }
     }

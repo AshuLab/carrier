@@ -70,7 +70,7 @@ struct PromptDraftButton: View {
         let opens = holdsMessage == false && count > 0
         IconButton(
             icon: .inbox, name: opens ? Copy.chatDraftsTitle() : Copy.chatDraftSave(), enabled: holdsMessage || count > 0,
-            shortcut: "⌘S", pressed: open, large: true, action: { if opens { open.toggle() } else { save() } }
+            shortcut: "⌘S", pressed: open, size: .large, action: { if opens { open.toggle() } else { save() } }
         )
         .keyboardShortcut("s", modifiers: .command)
         .accessibilityValue(count > 0 ? "\(count)" : "")

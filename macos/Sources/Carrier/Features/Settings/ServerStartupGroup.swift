@@ -17,7 +17,7 @@ struct ServerStartupGroup: View {
             if let status = model.status {
                 let state = ServerStartupState(status)
                 SettingsTabRow(
-                    id: "startup-switch", title: Copy.serverStartupTitle(), detail: detail(state), wrapsDetail: true, titleAccessory: AnyView(InfoTip(text: Copy.serverStartupInfo()))
+                    id: "startup-switch", title: Copy.serverStartupTitle(), detail: detail(state), problem: model.startupFailure, wrapsDetail: true, titleAccessory: AnyView(InfoTip(text: Copy.serverStartupInfo()))
                 ) {
                     if model.busy {
                         ProgressView().controlSize(.small).accessibilityLabel(Copy.serverShareWorking())

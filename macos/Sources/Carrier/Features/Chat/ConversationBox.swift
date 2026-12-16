@@ -77,6 +77,7 @@ struct ConversationBox: View {
                 }
             }
         }
+        .environment(\.alertSurface, .glass)
         .animation(.smooth(duration: 0.25), value: model.queued)
         .animation(.smooth(duration: 0.25), value: model.asleep)
         .animation(.smooth(duration: 0.25), value: pendingApprovals(model.rows).first?.approvalId)

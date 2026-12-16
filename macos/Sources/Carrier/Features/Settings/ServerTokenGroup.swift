@@ -8,7 +8,7 @@ struct ServerTokenGroup: View {
 
     var body: some View {
         if model.running {
-            SettingsGroup(id: "token", title: Copy.serverShareTokenTitle()) {
+            SettingsGroup(id: "token", title: Copy.serverGroupToken()) {
                 SettingsTabRow(id: "token-value", title: Copy.serverShareTokenTitle(), detail: "", first: true, titleAccessory: AnyView(InfoTip(text: Copy.serverShareTokenDetail()))) {
                     HStack(spacing: Tokens.Space.s8) {
                         Text(model.token ?? String(repeating: "•", count: 24)).scaledFont(12, design: .monospaced).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle).frame(maxWidth: 220, alignment: .trailing)

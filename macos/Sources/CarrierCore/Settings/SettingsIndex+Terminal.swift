@@ -55,7 +55,10 @@ extension IndexBuilder {
                 + looks(["hover-tint"]) + [("hover-border", "terminalSettingsBlocksHoverBorder", "terminalSettingsBlocksHoverBorderDetail")] + looks(["hover-border-darkening"]) + [
                     ("hover-margin", "terminalSettingsBlocksHoverMargin", "settingsIndexTerminalBlocksHoverMarginDetail"),
                     ("hover-corner-radius", "terminalSettingsBlocksHoverRadius", "settingsIndexTerminalBlocksHoverRadiusDetail"),
-                ])
+                ], keywords: Dictionary(
+                    uniqueKeysWithValues: ["hover-fill-color", "hover-tint", "hover-border", "hover-border-darkening", "hover-margin", "hover-corner-radius"].map {
+                        ($0, "settingsIndexTerminalHoverKeywords")
+                    }))
             + page(.terminal, "pinned-and-folded-command", "terminalSettingsBlocksPinnedAndFolded", [
                 ("pinned-command", "terminalSettingsBlocksPinCommand", "terminalSettingsBlocksPinCommandDetail"),
             ] + looks(["pinned-inset", "folded-tab-width", "folded-tab-height", "folded-tab-corner-radius", "folded-tab-border", "folded-tab-arrow"]))
@@ -102,7 +105,8 @@ extension IndexBuilder {
                 ("vertical-padding", "terminalSettingsPaddingY", "settingsIndexTerminalVerticalPaddingDetail"),
             ]) + page(.terminal, "legibility", "terminalSettingsLegibility", [("minimum-contrast", "terminalSettingsContrast", "settingsIndexTerminalMinimumContrastDetail")])
             + page(.terminal, "text-and-background", "terminalSettingsColorsTextAndBackground", colorEntries(.textAndBackground)
-            + [("bold-as-bright", "terminalSettingsBoldAsBright", "terminalSettingsBoldAsBrightDetail")])
+            + [("bold-as-bright", "terminalSettingsBoldAsBright", "terminalSettingsBoldAsBrightDetail")],
+                keywords: ["foreground-color": "settingsIndexTerminalForegroundKeywords"])
             + page(.terminal, "cursor-colors", "terminalSettingsCursor", colorEntries(.cursorColors))
             + page(.terminal, "selection", "terminalSettingsColorsSelection", colorEntries(.selection))
             + page(.terminal, "search", "terminalSettingsColorsSearchGroup", colorEntries(.search) + TerminalLookSettings.entries(in: .colors),
@@ -134,7 +138,8 @@ extension IndexBuilder {
             ("programs-use-mouse", "terminalSettingsProgramsUseMouse", "terminalSettingsProgramsUseMouseDetail"),
             ("word-separators", "terminalSettingsWordSeparators", "terminalSettingsWordSeparatorsDetail"),
         ] + looks(.input, ["scroll-speed"]))
-            + page(.terminal, "memory", "terminalSettingsMemory", [("scrollback-limit", "terminalSettingsScrollback", "terminalSettingsScrollbackDetail")])
+            + page(.terminal, "memory", "terminalSettingsMemory", [("scrollback-limit", "terminalSettingsScrollback", "terminalSettingsScrollbackDetail")],
+                keywords: ["scrollback-limit": "settingsIndexTerminalScrollbackKeywords"])
             + page(.terminal, "panes", "terminalSettingsPanes", [
                 ("dim-inactive-panes", "terminalSettingsDim", "terminalSettingsDimDetail"),
                 ("focus-follows-mouse", "terminalSettingsFocusFollows", "terminalSettingsFocusFollowsDetail"),

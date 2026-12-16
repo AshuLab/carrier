@@ -80,18 +80,10 @@ struct ArchiveView: View {
         VStack(alignment: .leading, spacing: Tokens.Space.s4) {
             Text(Copy.sessionsSortBy()).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
             ForEach(ArchiveSort.allCases, id: \.self) { option in
-                Button {
+                CheckRow(option.title, chosen: sort == option) {
                     sort = option
                     sortOpen = false
-                } label: {
-                    HStack {
-                        Text(option.title)
-                        Spacer(minLength: 0)
-                        if sort == option { Glyph(.check) }
-                    }
-                    .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain).accessibilityAddTraits(sort == option ? .isSelected : [])
             }
         }
         .padding(Tokens.Space.s12).frame(width: 200)
@@ -153,9 +145,9 @@ private struct ArchiveRow: View {
         // faded out, not removed or made untouchable, so they stay in the keyboard's and VoiceOver's reach
         .overlay(alignment: .trailing) {
             HStack(spacing: Tokens.Space.s4) {
-                RowIconButton(symbol: .fileText, title: Copy.sessionOpen(), action: open)
-                RowIconButton(symbol: .undo, title: Copy.sessionResume(), action: resume)
-                RowIconButton(symbol: .trash, title: Copy.sessionDelete(), action: delete)
+                IconButton(icon: .fileText, name: Copy.sessionOpen(), filled: true, action: open)
+                IconButton(icon: .undo, name: Copy.sessionResume(), filled: true, action: resume)
+                IconButton(icon: .trash, name: Copy.sessionDelete(), filled: true, action: delete)
             }
             .focused($actionsFocused)
             .opacity(active ? 1 : 0)

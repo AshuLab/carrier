@@ -12,9 +12,6 @@ import Observation
 
     /// What each remote host last answered; one the connection has not heard from yet is `reading`.
     var reach: [UUID: HostReach] { remote.reduce(into: [:]) { $0[$1.0] = $1.1.reach } }
-    /// The id each server that answered says in its `/info`, for the View sheet.
-    var serverIds: [UUID: String] { remote.reduce(into: [:]) { if let said = $1.1.serverId { $0[$1.0] = said } } }
-
     /// Which earlier host each remote host that is the same server is (`HostConnections.sameServerNames`); the app shows those hosts once, and Remote Hosts says so on their row.
     var sameAs: [UUID: String] { hosts.sameServerNames() }
 

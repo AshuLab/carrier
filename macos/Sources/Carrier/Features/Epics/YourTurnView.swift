@@ -47,7 +47,7 @@ private struct OpenLink: View {
 
     var body: some View {
         if let url {
-            Button(title) { NSWorkspace.shared.open(url) }.buttonStyle(.bordered).controlSize(.small)
+            Button(title) { NSWorkspace.shared.open(url) }.buttonStyle(.carrier())
         }
     }
 }

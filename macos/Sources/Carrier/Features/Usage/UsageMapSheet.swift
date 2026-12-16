@@ -41,8 +41,8 @@ struct MapSheet: View {
             HStack {
                 Spacer()
                 if saving { ProgressView().controlSize(.small) }
-                Button(Copy.usageMapCancel()) { dismiss() }.buttonStyle(SecondaryCapsuleButtonStyle()).keyboardShortcut(.cancelAction).disabled(saving)
-                Button(Copy.usageMapSave()) { Task { await save() } }.buttonStyle(PrimaryCapsuleButtonStyle()).keyboardShortcut(.defaultAction).disabled(saving)
+                Button(Copy.usageMapCancel()) { dismiss() }.buttonStyle(CarrierButtonStyle()).keyboardShortcut(.cancelAction).disabled(saving)
+                Button(Copy.usageMapSave()) { Task { await save() } }.buttonStyle(CarrierButtonStyle(.primary)).keyboardShortcut(.defaultAction).disabled(saving)
             }
         }
         .padding(Tokens.Space.s20).frame(width: 480)

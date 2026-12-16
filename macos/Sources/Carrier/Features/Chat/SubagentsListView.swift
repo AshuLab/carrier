@@ -86,7 +86,7 @@ struct SubagentsListRow: View {
             }
             .accessibilityHint(Copy.chatSubagentOpensHint())
             if subagent.status == .running, let stop {
-                Button(Copy.chatStop(), action: stop).buttonStyle(NoticeActionStyle(quiet: true))
+                Button(Copy.chatStop(), action: stop).buttonStyle(CarrierButtonStyle(.ghost, tint: .primary))
                     .help(Copy.chatStopTask(name: subagent.name)).accessibilityLabel(Copy.chatStopTask(name: subagent.name))
                     .opacity(hovered ? 1 : 0)
             }

@@ -39,7 +39,7 @@ struct FleetReposStep: View {
             GlassSearchField(text: $query, prompt: Copy.fleetSetupReposSearch())
             SettingsGroup(title: "") {
                 if shown.isEmpty {
-                    Text(Copy.emptyNoResultsFor(query: query)).scaledFont(12).foregroundStyle(.secondary).frame(maxWidth: .infinity).padding(Tokens.Space.s16)
+                    EmptyLine(Copy.emptyNoResultsFor(query: query))
                 } else {
                     // as tall as the rows, and a scroll of 230 pt when they are more
                     ScrollView {

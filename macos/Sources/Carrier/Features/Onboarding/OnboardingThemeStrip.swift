@@ -84,7 +84,7 @@ struct OnboardingThemeStrip: View {
 
     @ViewBuilder private func arrow(_ icon: AppIcon, name: String, visible: Bool, by direction: CGFloat) -> some View {
         if visible {
-            IconButton(icon: icon, name: name, large: true) {
+            IconButton(icon: icon, name: name, size: .large) {
                 focused = true
                 if reduceMotion { page(direction) } else { withAnimation(.smooth(duration: 0.3)) { page(direction) } }
             }

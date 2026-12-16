@@ -21,9 +21,9 @@ public func readinessBanner(missing: [String], detecting: Bool, bundle: Bundle? 
         return ReadinessBanner(
             state: .ready, title: Copy.engineReadinessReady(bundle: bundle, locale: locale), detail: Copy.engineReadinessReadyDetail(bundle: bundle, locale: locale))
     }
-    let names = missing.count == 2 ? Copy.engineNamesAnd(first: missing[0], second: missing[1], bundle: bundle, locale: locale) : missing.joined(separator: ", ")
-    return ReadinessBanner(
-        state: .missing, title: Copy.engineReadinessNeeds(names: names, bundle: bundle, locale: locale),
-        detail: Copy.engineReadinessMissingDetail(bundle: bundle, locale: locale)
-    )
+    // `startMissing` names one thing: `carrier`, or the `node` it runs on
+    let detail = missing.contains("node")
+        ? Copy.engineReadinessNodeDetail(minimum: nodeMinimumMajor, bundle: bundle, locale: locale)
+        : Copy.engineReadinessMissingDetail(bundle: bundle, locale: locale)
+    return ReadinessBanner(state: .missing, title: Copy.engineReadinessNeeds(names: missing.joined(separator: ", "), bundle: bundle, locale: locale), detail: detail)
 }

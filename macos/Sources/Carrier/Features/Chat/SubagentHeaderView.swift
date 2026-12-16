@@ -67,25 +67,19 @@ struct SubagentStateSegment: View {
     }
 }
 
-/// The last segment of a running subagent's capsule: Stop, its square in red, the way the other segments are buttons (a round fill under the pointer).
+/// The last segment of a running subagent's capsule: Stop, its square in red, the way the other segments are buttons.
 struct SubagentStopSegment: View {
     let action: () -> Void
-    @State private var hovered = false
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: Tokens.Space.s6) {
+            Label {
+                Text(Copy.epicsToolbarStop())
+            } icon: {
                 Glyph(.stopFilled, size: 13).foregroundStyle(.red)
-                Text(Copy.epicsToolbarStop()).scaledFont(14, weight: .medium)
             }
-            .padding(.horizontal, Tokens.Space.s14)
-            .frame(height: ToolbarPillButton.toolbarHeight)
-            .background(Capsule().fill(Color.primary.opacity(hovered ? 0.1 : 0)))
-            .contentShape(Capsule())
         }
-        .buttonStyle(.plain)
-        .onHover { hovered = $0 }
-        .animation(.easeOut(duration: 0.12), value: hovered)
+        .buttonStyle(.carrier(.ghost, size: .toolbar, tint: .primary))
         .help(Copy.epicsToolbarStopSubagentHelp())
     }
 }

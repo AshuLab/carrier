@@ -88,8 +88,7 @@ struct ConversationView: View {
     }
 
     var body: some View {
-        // the fixture's two sessions that are not conversations: all the notices together and all the pieces, to look at them
-        (NoticesGalleryView.shows(model.sessionId) ? AnyView(NoticesGalleryView()) : PiecesGalleryView.shows(model.sessionId) ? AnyView(PiecesGalleryView()) : AnyView(conversation))
+        conversation
             // the conversation stays mounted under the subagent view, so Back finds its feed and its place as they were, but it is not drawn: the
             // subagent view replaces it, and nothing of it shows through the window's translucent surfaces; nothing under it takes keys or taps
             .opacity(subagents.isEmpty ? 1 : 0)
@@ -326,6 +325,7 @@ struct ConversationView: View {
             // an archived session can still be forked, and has no box under which to say why it was not
             if let refusal = model.refusal { ProblemNotice(text: refusal.shown()) }
         }
+        .environment(\.alertSurface, .glass)
         .padding(.horizontal, Tokens.Space.s40).padding(.vertical, Tokens.Space.s12)
         .frame(maxWidth: messageWidth.points).frame(maxWidth: .infinity)
     }

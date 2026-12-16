@@ -25,7 +25,7 @@ struct FileExplorerPanel: View {
             header
             SettingsDivider()
             if model.root?.tracked == false {
-                SectionNotice(icon: .info, text: Copy.explorerNotTracked(), buttons: [], compact: true)
+                AlertView(line: Copy.explorerNotTracked()).plain()
                     .padding(.horizontal, Tokens.Space.s14).padding(.top, Tokens.Space.s10).frame(maxWidth: .infinity, alignment: .leading)
             }
             content.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
@@ -72,7 +72,7 @@ struct FileExplorerPanel: View {
             } label: {
                 Glyph(.dots, size: 14).frame(width: IconButton.side, height: IconButton.side).contentShape(Rectangle())
             }
-            .menuStyle(.button).buttonStyle(HoverFillButtonStyle(radius: Tokens.Radius.small)).menuIndicator(.hidden).fixedSize()
+            .menuStyle(.button).buttonStyle(CarrierButtonStyle(.bare)).menuIndicator(.hidden).fixedSize()
             .tooltip(Copy.explorerMore())
             .accessibilityLabel(Copy.explorerMore())
             IconButton(icon: model.isFilled ? .arrowsMinimize : .arrowsMaximize, name: model.isFilled ? Copy.explorerUnfill() : Copy.explorerFill()) {
@@ -112,18 +112,18 @@ struct FileExplorerPanel: View {
         } else {
             switch model.content {
             case .loading:
-                LoadingStateView(title: Copy.explorerLoadingTitle(), line: Copy.explorerLoadingLine())
+                EmptyStateView(loading: Copy.explorerLoadingTitle(), line: Copy.explorerLoadingLine())
             case .problem(let problem):
                 FilesProblemView(problem: problem, alone: true)
             case .empty:
                 EmptyStateView(icon: .folder, title: Copy.explorerEmptyTitle(), line: Copy.explorerEmptyLine())
             case .allGenerated:
                 underControls {
-                    SectionNotice(icon: .eyeOff, text: Copy.explorerAllGenerated(), buttons: [.init(Copy.explorerShowGenerated()) { Task { await model.setShowGenerated(true) } }], compact: true)
+                    AlertView(icon: .eyeOff, line: Copy.explorerAllGenerated(), action: (Copy.explorerShowGenerated(), { Task { await model.setShowGenerated(true) } })).plain()
                         .padding(Tokens.Space.s14).frame(maxWidth: .infinity, alignment: .leading)
                 }
             case .loadingChanges:
-                underControls { LoadingStateView(title: Copy.explorerChangesLoadingTitle(), line: Copy.explorerChangesLoadingLine()) }
+                underControls { EmptyStateView(loading: Copy.explorerChangesLoadingTitle(), line: Copy.explorerChangesLoadingLine()) }
             case .noChanges:
                 underControls { EmptyStateView(icon: .check, title: Copy.explorerNoChangesTitle(), line: Copy.explorerNoChangesLine()) }
             case .tree:
@@ -157,13 +157,12 @@ struct FileExplorerPanel: View {
     @ViewBuilder private var found: some View {
         switch model.filter.content {
         case .idle, .loading:
-            LoadingStateView(title: Copy.explorerSearchLoadingTitle(), line: Copy.explorerSearchLoadingLine())
+            EmptyStateView(loading: Copy.explorerSearchLoadingTitle(), line: Copy.explorerSearchLoadingLine())
         case .noMatch:
-            SectionNotice(
-                icon: .search, text: Copy.explorerFilterNoMatch(query: model.filter.query.trimmingCharacters(in: .whitespacesAndNewlines)),
-                buttons: [.init(Copy.explorerFilterClear()) { model.filter.clear() }], compact: true
-            )
-            .padding(Tokens.Space.s14).frame(maxWidth: .infinity, alignment: .leading)
+            EmptyStateView(
+                icon: .search, title: Copy.quickOpenNoMatchTitle(),
+                line: Copy.quickOpenNoMatchLine(query: model.filter.query.trimmingCharacters(in: .whitespacesAndNewlines)),
+                action: (Copy.explorerFilterClear(), { model.filter.clear() }), size: .compact)
         case .problem(let problem):
             FilesProblemView(problem: problem, search: true)
         case .results:

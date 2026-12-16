@@ -16,8 +16,16 @@ extension GlyphTint {
 }
 
 extension Attention {
-    /// Red when something failed, orange when a person's input is needed (and for an epic whose kind is not known).
-    var color: Color { tint.color }
+    /// An error when something failed, a warning when a person's input is needed (and for an epic whose kind is not known).
+    var alert: AlertVariant {
+        switch tint {
+        case .red: .error
+        case .orange: .warning
+        case .blue: .info
+        case .green: .success
+        case .gray: .neutral
+        }
+    }
 }
 
 extension StateGlyph {

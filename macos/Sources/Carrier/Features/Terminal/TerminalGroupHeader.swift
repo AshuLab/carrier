@@ -151,7 +151,7 @@ struct TerminalRowButtons: View {
             } label: {
                 Glyph(.dots, size: 14).frame(width: 24, height: 24).contentShape(Rectangle())
             }
-            .buttonStyle(HoverFillButtonStyle())
+            .buttonStyle(CarrierButtonStyle(.bare))
             .fixedSize()
             .help(Copy.terminalMoreActions())
             .accessibilityLabel(Copy.terminalMoreActions())

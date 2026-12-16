@@ -19,6 +19,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - The sessions service says when `engine.json` changes, and the app reads what Settings shows when it opens and keeps it up to date from those notices.
   An older service refuses the new request, so update the app and the sessions service together.
 - Clean up also deletes merged branches with no worktree, and takes only what the host has just checked as safe. Session branches are kept and nothing on origin is deleted.
+- The sessions list in the sidebar moves in a cleaner way: when a session changes state, you change the sort, or one is archived or comes in, every row travels to its place with a soft spring instead of the lines growing and closing in height, group titles fade in a moment later, and the row that changed travels over the others on a card that fades once it lands. The pointer lights no row while the list moves, the title keeps one weight in every state and the "Needs you" / "Done" label travels with its row.
 
 ### Fixed
 

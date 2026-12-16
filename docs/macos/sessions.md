@@ -97,8 +97,11 @@ Nothing sits over the message box for them: a message is sent at once while suba
 Archiving is felt at once: the row is drawn archived as soon as it is asked (`SessionActions.archiving`, put on the list by `refreshUnread`), the host answers without waiting for the agent to end, and the lists are read again right away (`SessionsLink.refresh`) and not at the next tick.
 A session that works or waits for an answer cannot be archived (the host refuses it), and a session with running subagents counts as working after its turn ended, so it is drawn working and cannot be archived or deleted until the last subagent ends (a session with only background processes is not blocked, see above); so the Archive button of the hover, the one of the Sessions home and the item of the context menu are off, with the reason as their tooltip ("Stop the session to archive it"; `archiveBlock`), and the shortcut says it in an alert.
 If the host refuses anyway, the row comes back and an alert says why.
-A row that leaves the sidebar's list (archived, filtered out) and a group title that goes with its last row use `.reveal`: they give their height back while they fade (the row also slides 14 pt to the right), so the rows under them close the gap without passing over them; a row that comes in grows the same way.
-With Reduce Motion it is a plain fade.
+The sidebar's list is drawn at its final layout at once and every row travels to its place (`SessionListMotion`; the look is in [ui](../ui.md#lists-and-menus)).
+A row that leaves (archived, filtered out) fades and a row that comes in fades, and the ones under them move to the places they will have; a group title comes in a moment after.
+A session that changes (it finishes, it needs you, you open it) and moves travels over the others on a card that fades once it lands; changing the sort does the same for the rows that go up.
+The pointer lights no row while the list moves.
+With Reduce Motion the list does not move and the lines fade.
 Put to sleep, a snooze or any other way a row leaves takes this same transition, since it is on the row and not on the action.
 
 A row of the Sessions home says what the sidebar's row does (`SessionHomeRow`): the icon with its violet ring while the session writes and its cyan one while it waits for something it started, what takes the time's place at the right (`SessionTimeLabel`, shared with the sidebar: "Needs you", the stopwatch, "Done" or the age), and, on the line of where it works, the branch in monospace, its turns and model, its pull request's chip and the lines it changed.

@@ -44,9 +44,8 @@ struct ServerTabView: View {
                         leading: OnboardingTile { Glyph(.terminal, size: 15) }, first: true,
                         action: { go(SettingsPlace(.server, path: ["programs"])) }
                     ) {
-                        StatusChip(
-                            text: summary.needsAttention ? Copy.serverProgramsNeedsAttention() : Copy.onboardingToolState(which: .ready),
-                            tint: summary.needsAttention ? .orange : .green
+                        Badge(summary.needsAttention ? Copy.serverProgramsNeedsAttention() : Copy.onboardingToolState(which: .ready),
+                            tone: summary.needsAttention ? .warning : .success
                         )
                     }
                 }

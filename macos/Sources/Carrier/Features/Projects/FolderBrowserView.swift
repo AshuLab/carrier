@@ -229,7 +229,7 @@ private struct DirectoryRow: View {
             HStack(spacing: Tokens.Space.s10) {
                 Glyph(.folder, size: 15).foregroundStyle(entry.hidden ? AnyShapeStyle(.secondary) : AnyShapeStyle(.tint))
                 Text(entry.name).scaledFont(13, weight: .medium).foregroundStyle(entry.hidden ? .secondary : .primary).lineLimit(1).truncationMode(.middle)
-                if entry.git { StatusChip(text: Copy.projectsBrowseGit(), tint: .secondary) }
+                if entry.git { Badge(Copy.projectsBrowseGit(), tone: .neutral) }
                 Spacer(minLength: 8)
             }
             .padding(.leading, Tokens.Space.s10).padding(.trailing, Tokens.Space.s40).padding(.vertical, Tokens.Space.s8)

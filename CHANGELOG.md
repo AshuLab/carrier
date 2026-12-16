@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- Every badge of the app is one piece now, with one set of tones and a word that keeps its contrast in light and dark and over any accent (before, a blue or green word on its own tinted fill was hard to read). Counts, tags, host and process marks, filters and the tool-call chips are the same piece. The Components window has its page.
+- The pictures of who or what a thing is (projects, bots, accounts, providers, servers, a session's profile) are one avatar, round or rounded square, plain, tinted or glass, with its corner mark; the providers a session worked with are a group that spreads under the pointer. Codex's mark is now centred.
 - The sessions service says when `engine.json` changes, and the app reads what Settings shows when it opens and keeps it up to date from those notices.
   An older service refuses the new request, so update the app and the sessions service together.
 

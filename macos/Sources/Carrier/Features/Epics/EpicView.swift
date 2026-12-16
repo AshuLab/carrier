@@ -144,8 +144,7 @@ private struct EpicHeaderView: View {
                             .buttonStyle(.plain).help(Copy.epicsOpenIssueHelp())
                     }
                     ForEach(header.labels, id: \.self) { label in
-                        Text(label).scaledFont(12, weight: .medium).padding(.horizontal, Tokens.Space.s8).padding(.vertical, Tokens.Space.s2)
-                            .background(Capsule().fill(Color.secondary.opacity(0.15)))
+                        Badge(label)
                     }
                 }
             }
@@ -183,25 +182,14 @@ private struct StatePill: View {
     @AppStorage(Preference.appearanceStatesByShape) private var byShape
 
     var body: some View {
-        let color: Color = switch state {
-        case .running: .green
-        case .needsYou: .orange
-        case .ready: .blue
-        case .waiting, .cancelled: .gray
-        case .done: .green
+        let tone: BadgeTone = switch state {
+        case .running, .done: .success
+        case .needsYou: .warning
+        case .ready: .info
+        case .waiting, .cancelled: .neutral
         }
-        HStack(spacing: Tokens.Space.s6) {
-            if byShape, let shape = state.shape() {
-                Glyph(stateSymbol(shape), size: 11)
-            } else {
-                Circle().fill(color).frame(width: 6, height: 6)
-            }
-            Text(text).lineLimit(1).truncationMode(.tail)
-        }
-        .scaledFont(12, weight: .semibold).foregroundStyle(color)
-        .help(text)
-        .padding(.horizontal, Tokens.Space.s12).padding(.vertical, Tokens.Space.s4)
-        .background(Capsule().fill(color.opacity(0.2)))
+        let shape = byShape ? state.shape() : nil
+        Badge(text, tone: tone, icon: shape.map(stateSymbol), dot: shape == nil).help(text)
     }
 }
 
@@ -212,14 +200,13 @@ private struct Chip: View {
     let opens: Bool
 
     var body: some View {
-        HStack(spacing: Tokens.Space.s5) {
-            if let mark { mark.renderingMode(.template).resizable().scaledToFit().frame(width: 13, height: 13) }
-            Text(text).lineLimit(1)
-            if opens { Glyph(.arrowUpRight, size: 9).foregroundStyle(.tertiary) }
+        Badge {
+            HStack(spacing: Tokens.Space.s5) {
+                if let mark { mark.renderingMode(.template).resizable().scaledToFit().frame(width: 13, height: 13) }
+                Text(text).lineLimit(1)
+                if opens { Glyph(.arrowUpRight, size: 9).opacity(0.8) }
+            }
         }
-        .scaledFont(12, weight: .medium).foregroundStyle(.secondary)
-        .padding(.horizontal, Tokens.Space.s10).padding(.vertical, Tokens.Space.s4)
-        .background(Capsule().fill(Color.secondary.opacity(0.15)))
     }
 }
 

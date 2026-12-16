@@ -66,12 +66,7 @@ struct TerminalRows: View {
             action: select,
             actions: {
                 if terminalCount > 0 {
-                    Text("\(terminalCount)")
-                        .sidebarFont(.detail, weight: .semibold).monospacedDigit()
-                        .foregroundStyle(.secondary)
-                        .padding(.horizontal, Tokens.Space.s6)
-                        .padding(.vertical, Tokens.Space.s1)
-                        .background(Capsule().fill(Color.secondary.opacity(0.15)))
+                    Badge("\(terminalCount)", style: .subtle, size: .small)
                         .accessibilityLabel(Copy.terminalCount(count: terminalCount))
                 }
             },

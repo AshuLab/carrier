@@ -1,4 +1,5 @@
 import CarrierCore
+import CarrierUI
 import SwiftUI
 
 /// The small outlined capsule beside a session's title (its workspace, "Archived").
@@ -6,7 +7,6 @@ struct RowTag: View {
     let text: String
 
     var body: some View {
-        Text(text).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
-            .padding(.horizontal, Tokens.Space.s6).padding(.vertical, Tokens.Space.s1).background(Capsule().strokeBorder(Color.secondary.opacity(0.5)))
+        Badge(text, style: .outline, size: .small)
     }
 }

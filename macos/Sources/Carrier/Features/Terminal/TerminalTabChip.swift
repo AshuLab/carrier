@@ -48,12 +48,7 @@ struct TerminalTabChip: View {
                         .lineLimit(1)
                         .truncationMode(.middle)
                     if tab.paneCount > 1 {
-                        Text("\(tab.paneCount)")
-                            .scaledFont(10, weight: .semibold).monospacedDigit()
-                            .foregroundStyle(.secondary)
-                            .padding(.horizontal, Tokens.Space.s5)
-                            .padding(.vertical, Tokens.Space.s1)
-                            .background(Capsule().fill(Color.primary.opacity(0.08)))
+                        Badge("\(tab.paneCount)", style: .subtle, size: .small)
                             .accessibilityHidden(true)
                     }
                 }

@@ -31,7 +31,7 @@ extension ProjectDetailView {
                         HStack(spacing: Tokens.Space.s10) {
                             // the verdict and the pull request keep their width, so the row's words are what gives way at the narrowest window
                             HStack(spacing: Tokens.Space.s6) {
-                                if let verdict = item.verdict { StatusChip(text: verdict.words(), tint: verdictTint(verdict)).fixedSize() }
+                                if let verdict = item.verdict { Badge(verdict.words(), tone: verdict.tone.badge).fixedSize() }
                                 if let pullRequest = item.pullRequest { PullRequestChip(number: pullRequest.number, dot: nil, url: pullRequest.url) }
                             }
                             if item.hasRemove {
@@ -77,16 +77,6 @@ extension ProjectDetailView {
 
     /// What the alert of Clean up says it takes and leaves.
     var cleanUpQuestionWords: String { Copy.projectsCleanUpQuestionWords() }
-
-    /// Blue (the accent) for what is going on, orange for work held nowhere else, green for what can go, grey for the rest.
-    private func verdictTint(_ verdict: WorktreeVerdict) -> Color {
-        switch verdict.tone {
-        case .accent: theme.accent
-        case .warning: .orange
-        case .success: .green
-        case .neutral: .secondary
-        }
-    }
 
     /// The question or refusal that stops deleting a project from disk: `canConfirm` when it is unsaved work the person may accept, and not when it is a session that is open or a failure.
     struct DeletionAsk {
@@ -166,5 +156,17 @@ extension ProjectDetailView {
         // what is left of the project is measured again, so the total and the bar follow the folders that went
         await model.refreshDisk(.now, of: [row.path])
         await loadWorktrees()
+    }
+}
+
+private extension WorktreeVerdict.Tone {
+    /// The accent for what is going on, warning for work held nowhere else, success for what can go, neutral for the rest.
+    var badge: BadgeTone {
+        switch self {
+        case .accent: .accent
+        case .warning: .warning
+        case .success: .success
+        case .neutral: .neutral
+        }
     }
 }

@@ -69,7 +69,7 @@ struct SkillScreen: View {
                 NavigationRow(
                     title: Copy.rolesNewStartTitle(which: .template), detail: Copy.rolesNewStartDetail(which: .template), leading: startMark(.sparkles, accent: true), first: true,
                     action: { model.start(from: true) }
-                ) { StatusChip(text: Copy.rolesNewStartRecommended(), tint: theme.accent) }
+                ) { Badge(Copy.rolesNewStartRecommended(), tone: .accent) }
                 NavigationRow(title: Copy.rolesNewStartTitle(which: .nothing), detail: Copy.rolesNewStartDetail(which: .nothing), leading: startMark(.file), action: { model.start(from: false) }) { EmptyView() }
                 NavigationRow(title: Copy.rolesNewStartTitle(which: .existing), detail: Copy.rolesNewStartDetail(which: .existing), leading: startMark(.list), action: leave) { EmptyView() }
             }

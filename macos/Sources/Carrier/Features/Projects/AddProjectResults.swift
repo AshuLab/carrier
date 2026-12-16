@@ -118,7 +118,7 @@ extension AddProjectSheet {
                 VStack(alignment: .leading, spacing: Tokens.Space.s2) {
                     HStack(spacing: Tokens.Space.s6) {
                         Text(item.title).scaledFont(14, weight: .semibold).lineLimit(1).truncationMode(.tail)
-                        if let chip = item.chip { StatusChip(text: chip, tint: .secondary) }
+                        if let chip = item.chip { Badge(chip, tone: .neutral) }
                     }
                     if item.detail.isEmpty == false {
                         Text(item.detail)
@@ -156,9 +156,9 @@ extension AddProjectSheet {
                             .scaledFont(13, weight: .medium)
                             .lineLimit(1)
                             .truncationMode(.tail)
-                        if let chip = item.chip { StatusChip(text: chip, tint: .secondary) }
+                        if let chip = item.chip { Badge(chip, tone: .neutral) }
                         // what asks for the person is orange, never red
-                        if let attention = item.attention { StatusChip(text: attention, tint: .orange) }
+                        if let attention = item.attention { Badge(attention, tone: .warning) }
                     }
                     Text(item.detail)
                         .scaledFont(11, design: item.kind.isRepository ? .default : .monospaced)
@@ -207,12 +207,7 @@ extension AddProjectSheet {
 
     /// The quiet word of a row's action: a project's shows on hover or when the row is chosen, a repository's always; it keeps its place when it is not shown.
     private func actionBadge(_ title: String, shown: Bool) -> some View {
-        Text(title)
-            .scaledFont(11, weight: .semibold)
-            .foregroundStyle(.secondary)
-            .padding(.horizontal, Tokens.Space.s10)
-            .padding(.vertical, Tokens.Space.s3)
-            .background(Capsule().fill(Color.primary.opacity(0.08)))
+        Badge(title)
             .opacity(shown ? 1 : 0)
             .accessibilityHidden(true)
     }

@@ -53,9 +53,7 @@ extension MessageBox {
     func row(_ command: ChatCommand, marked: Bool) -> some View {
         HoverRow(action: { take(command) }, fill: marked ? Color.primary.opacity(0.1) : nil) { _ in
             HStack(spacing: Tokens.Space.s10) {
-                Glyph(command.kind.symbol, size: 13).foregroundStyle(command.kind.color)
-                    .frame(width: 32, height: 32)
-                    .background(RoundedRectangle(cornerRadius: Tokens.Radius.tile).fill(command.kind.color.opacity(marked ? 0.24 : 0.14)))
+                Avatar(size: .md, fill: .soft(command.kind.color, opacity: marked ? 0.24 : 0.14)) { _ in Glyph(command.kind.symbol, size: 13).foregroundStyle(command.kind.color) }
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: Tokens.Space.s3) {
                     HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s6) {

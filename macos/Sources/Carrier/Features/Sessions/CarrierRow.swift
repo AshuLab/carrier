@@ -26,11 +26,7 @@ struct CarrierRow: View {
         // the hover: running says when the next check is, uptime and rate limit; an incompatible engine says why
         let detail: String? = if let snapshot { Self.hover(snapshot) } else if case .incompatible(let update)? = state { update ?? state?.menuLine() } else { nil }
         SidebarSectionRow(title: Copy.fleetName(), icon: .send, selected: selected, keepActions: groupMenu || searching, action: select, actions: {
-            Text(card.title())
-                .sidebarFont(.detail, weight: .semibold)
-                .foregroundStyle(Self.tint(card.kind))
-                .padding(.horizontal, Tokens.Space.s8).padding(.vertical, Tokens.Space.s2)
-                .background(Capsule().fill(Self.tint(card.kind).opacity(0.28)))
+            Badge(card.title(), tone: Self.tone(card.kind))
         }, hoverActions: {
             // the epics exist only while Carrier answers, so there is nothing to search or group before
             if snapshot != nil && unfolded {
@@ -68,6 +64,14 @@ struct CarrierRow: View {
         case .running: .green
         case .paused, .problem: .orange
         case .idle, .stopped, .connecting: .gray
+        }
+    }
+
+    private static func tone(_ kind: CarrierCardState.Kind) -> BadgeTone {
+        switch kind {
+        case .running: .success
+        case .paused, .problem: .warning
+        case .idle, .stopped, .connecting: .neutral
         }
     }
 

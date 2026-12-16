@@ -77,12 +77,7 @@ struct SessionFilterChips: View {
         FlowLayout(spacing: Tokens.Space.s6) {
             ForEach(filter.chips(hosts: hosts), id: \.self) { chip in
                 Button { remove(chip) } label: {
-                    HStack(spacing: Tokens.Space.s4) {
-                        Text(chip.title())
-                        Glyph(.close, size: 8)
-                    }
-                    .font(.caption.weight(.medium)).foregroundStyle(.white)
-                    .padding(.horizontal, Tokens.Space.s10).padding(.vertical, Tokens.Space.s3).background(Capsule().fill(.tint))
+                    Badge(chip.title(), tone: .accent, trailingIcon: .close, style: .solid)
                 }
                 .buttonStyle(.plain).accessibilityLabel(Copy.sessionsRemoveFilter(name: chip.title()))
             }

@@ -57,10 +57,8 @@ struct FootSection: View {
                 action: toggle, actions: {
                     let landed = held - (flights?.arriving(kind) ?? 0)
                     if landed > 0 {
-                        Text("\(landed)").sidebarFont(.detail, weight: .semibold).monospacedDigit().foregroundStyle(.secondary)
+                        Badge("\(landed)", style: .subtle, size: .small)
                             .contentTransition(.numericText())
-                            .padding(.horizontal, Tokens.Space.s6).padding(.vertical, Tokens.Space.s1)
-                            .background(Capsule().fill(Color.secondary.opacity(0.15)))
                             .animation(.snappy(duration: 0.2), value: landed)
                             .accessibilityLabel(archive ? Copy.archiveCount(count: held) : Copy.snoozedCount(count: held))
                     }

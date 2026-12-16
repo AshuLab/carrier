@@ -150,15 +150,13 @@ private struct FindingRowView: View {
     }
 
     private func markChip(_ mark: FindingMark) -> some View {
-        let tint: Color = switch mark {
-        case .new: .orange
-        case .carried: .red
-        case .fixed: .green
+        let tone: BadgeTone = switch mark {
+        case .new: .warning
+        case .carried: .danger
+        case .fixed: .success
         }
         // an approximate mark was found by matching titles; the words say so
-        return Text(mark.text() + (row.approximate ? " ≈" : "")).scaledFont(10.5, weight: .semibold).foregroundStyle(tint)
-            .padding(.horizontal, Tokens.Space.s8).padding(.vertical, Tokens.Space.s1)
-            .background(Capsule().fill(tint.opacity(0.16)))
+        return Badge(mark.text() + (row.approximate ? " ≈" : ""), tone: tone, size: .small)
             .help(row.approximate ? Copy.epicsFindingApproximateHelp() : "")
     }
 }

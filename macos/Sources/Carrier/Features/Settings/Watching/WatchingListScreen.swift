@@ -72,12 +72,12 @@ private struct WatchingRowView: View {
         let epics = row.epics.flatMap { $0.isNone ? nil : $0 }
         if epics != nil || row.extras != .sameAsEverywhere {
             HStack(spacing: Tokens.Space.s4) {
-                if row.extras == .ownList { StatusChip(text: Copy.watchingChipOwnReviewers(), tint: .secondary) }
-                if row.extras == .noExtras { StatusChip(text: Copy.watchingChipNoReviewers(), tint: .secondary) }
+                if row.extras == .ownList { Badge(Copy.watchingChipOwnReviewers(), tone: .neutral) }
+                if row.extras == .noExtras { Badge(Copy.watchingChipNoReviewers(), tone: .neutral) }
                 if let epics {
-                    if epics.needsYou > 0 { StatusChip(text: Copy.watchingNeedsYou(count: epics.needsYou), tint: .orange) }
-                    if epics.running > 0 { StatusChip(text: Copy.watchingRunning(count: epics.running), tint: .green) }
-                    if epics.queued > 0 { StatusChip(text: Copy.watchingQueued(count: epics.queued), tint: .blue) }
+                    if epics.needsYou > 0 { Badge(Copy.watchingNeedsYou(count: epics.needsYou), tone: .warning) }
+                    if epics.running > 0 { Badge(Copy.watchingRunning(count: epics.running), tone: .success) }
+                    if epics.queued > 0 { Badge(Copy.watchingQueued(count: epics.queued), tone: .info) }
                 }
             }
             .fixedSize()

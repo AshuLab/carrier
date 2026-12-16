@@ -28,9 +28,7 @@ struct ProjectRefsView: View {
             .problem(model.problem)
             if let reply {
                 if rows.isEmpty {
-                    SettingsGroup(title: "") {
-                        SettingsTabRow(title: model.query.isEmpty ? Copy.projectsRefsEmpty() : Copy.projectsRefsNoMatch(), detail: "", first: true) { EmptyView() }
-                    }
+                    SettingsGroup(title: "") { EmptyLine(model.query.isEmpty ? Copy.projectsRefsEmpty() : Copy.projectsRefsNoMatch()) }
                 } else {
                     groups(rows, total: reply.total)
                 }

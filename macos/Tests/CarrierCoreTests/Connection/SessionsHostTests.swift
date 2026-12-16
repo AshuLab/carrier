@@ -613,35 +613,49 @@ private func streamedReply(_ id: Int, stream: String, session: String) -> String
     #expect(wire.all.count == 1)
 }
 
-@Test func theRemoveAndCleanUpRequestsGoOnTheWireAndTheGoldenReplyDecodes() async throws {
+@Test func theRefRequestsGoOnTheWireAndTheirRepliesDecode() async throws {
     let wire = Asked()
-    let golden = try String(contentsOfFile: fixtures + "/chat-project-cleanup.json", encoding: .utf8)
-    let carrier = try #require(try JSONSerialization.jsonObject(with: Data(golden.utf8)) as? [String: Any])["carrier"] as Any
-    let reply = String(decoding: try JSONSerialization.data(withJSONObject: carrier), as: UTF8.self)
+    let golden = try String(contentsOfFile: fixtures + "/chat-project-refs.json", encoding: .utf8)
+    let carrier = try #require((try JSONSerialization.jsonObject(with: Data(golden.utf8)) as? [String: Any])?["carrier"] as? [String: Any])
+    let listed: [String: Any] = [
+        "defaultBranch": "main", "main": try #require(carrier["main"]), "counts": ["sessions": ["worktrees": ["/w/a"], "branches": 1]], "matches": ["sessions": 2],
+        "refs": try #require(carrier["refs"]), "total": 62, "pickable": ["b:x"],
+    ]
+    func text(_ value: Any) throws -> String { String(decoding: try JSONSerialization.data(withJSONObject: value), as: UTF8.self) }
+    let replies = [
+        "listProjectRefs": try text(listed), "checkProjectRefs": try text(["refs": carrier["refs"] as Any]), "findFinishedRefs": #"{"refs":[]}"#,
+        "removeProjectRefs": #"{"results":[{"id":"b:x","error":null},{"id":"b:y","error":{"code":"worktree.changed","text":"It changed","params":{}}}]}"#,
+    ]
     let server = TestServer { connection in
         connection.send(hello())
-        while let line = connection.readLine(), let id = (try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any])?["id"] as? Int {
+        while let line = connection.readLine(), let request = try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any], let id = request["id"] as? Int {
             wire.add(line)
-            let cmd = (try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any])?["cmd"] as? String
-            connection.send(cmd == "removeProjectWorktree" ? "{\"id\":\(id),\"ok\":false,\"error\":\"It has uncommitted changes\"}\n" : "{\"id\":\(id),\"ok\":true,\"data\":\(reply)}\n")
+            connection.send("{\"id\":\(id),\"ok\":true,\"data\":\(replies[request["cmd"] as? String ?? ""] ?? "{}")}\n")
         }
     }
     defer { server.stop() }
     let host = SessionsClient(socketPath: { server.path })
-    let preview = try await host.previewProjectCleanup("/p/app")
-    #expect(cleanUpWords(preview) == "1 worktree, \(ByteCountFormatter.string(fromByteCount: 1_288_490_189, countStyle: .file))" && preview.skipped.map(\.reason) == ["It has uncommitted changes"])
-    _ = try await host.cleanProjectWorktrees("/p/app")
-    await #expect(throws: ControlError.remote(.words("It has uncommitted changes"))) { try await host.removeProjectWorktree("/p/app", path: "/w/a \"x\"") }
+
+    let reply = try await host.listProjectRefs("/p/app", scope: .sessions, query: "fix \"x\"", limit: 40)
+    #expect(reply.defaultBranch == "main" && reply.total == 62 && reply.pickable == ["b:x"] && reply.count(.sessions) == .init(worktrees: ["/w/a"], branches: 1))
+    #expect(reply.count(.epics) == .init() && reply.matching(.sessions) == 2 && reply.matching(.other) == 0)
+    let checked = try await host.checkProjectRefs("/p/app", ids: ["b:x"], refetch: true)
+    #expect(Set(checked.compactMap { $0.check?.verdict }) == Set(WorktreeVerdict.allCases))
+    #expect(try await host.findFinishedRefs("/p/app", scope: nil).isEmpty)
+    let removed = try await host.removeProjectRefs("/p/app", items: [RefRemoval(id: "b:x", sha: "abc"), RefRemoval(id: "b:y", sha: "def", branch: true)])
+    #expect(removed.map(\.id) == ["b:x", "b:y"] && removed[0].error == nil && removed[1].error?.shown(bundle: english.bundle, locale: english.locale).isEmpty == false)
     // what the host would refuse never goes out
-    await #expect(throws: ControlError.remote(.folderUnusable)) { try await host.removeProjectWorktree("/p/app", path: "") }
-    await #expect(throws: ControlError.remote(.folderUnusable)) { _ = try await host.cleanProjectWorktrees("") }
-    await #expect(throws: ControlError.remote(.folderUnusable)) { _ = try await host.previewProjectCleanup("") }
+    await #expect(throws: ControlError.remote(.folderUnusable)) { _ = try await host.listProjectRefs("", scope: nil, query: "", limit: 20) }
+    #expect(try await host.checkProjectRefs("/p/app", ids: [], refetch: false).isEmpty)
+    #expect(try await host.removeProjectRefs("/p/app", items: []).isEmpty)
 
     let sent = try wire.all.map { try #require(try JSONSerialization.jsonObject(with: Data($0.utf8)) as? [String: Any]) }
-    #expect(sent.count == 3)
-    #expect(sent[0].keys.sorted() == ["cmd", "folder", "id"] && sent[0]["cmd"] as? String == "previewProjectCleanup")
-    #expect(sent[1].keys.sorted() == ["cmd", "folder", "id"] && sent[1]["cmd"] as? String == "cleanProjectWorktrees")
-    #expect(sent[2].keys.sorted() == ["cmd", "folder", "id", "path"] && sent[2]["path"] as? String == "/w/a \"x\"" && sent[2]["cmd"] as? String == "removeProjectWorktree")
+    #expect(sent.count == 4)
+    #expect(sent[0].keys.sorted() == ["cmd", "folder", "id", "limit", "query", "scope"] && sent[0]["query"] as? String == "fix \"x\"" && sent[0]["limit"] as? Int == 40)
+    #expect(sent[1].keys.sorted() == ["cmd", "folder", "id", "ids", "refetch"] && sent[2].keys.sorted() == ["cmd", "folder", "id"])
+    // an answer the person did not give is not sent at all, so the host's strict schema takes the item
+    let items = try #require(sent[3]["items"] as? [[String: Any]])
+    #expect(items[0].keys.sorted() == ["id", "sha"] && items[1].keys.sorted() == ["branch", "id", "sha"])
 }
 
 @Test func forkSendsTheSessionAndTheEventAndAnswersTheNewSessionsId() async throws {

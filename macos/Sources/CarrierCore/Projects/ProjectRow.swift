@@ -171,17 +171,19 @@ public enum ProjectPageWrites: Equatable, Sendable {
 }
 
 extension SettingsPlace {
-    /// What follows a project's folder in the path of its place: the id of the host it is on (none: This Mac), and `actions` for its Actions screen.
+    /// What follows a project's folder in the path of its place: the id of the host it is on (none: This Mac), then `actions` for its Actions screen or `refs:<category>` for the screen of its worktrees and branches.
     private static let actionsStep = "actions"
+    private static let refsStep = "refs:"
 
-    /// A project's screen, or its Actions screen: its folder, then the host it is on when it is not This Mac.
-    public static func project(_ folder: String, host: String? = nil, actions: Bool = false) -> SettingsPlace {
-        SettingsPlace(.projects, path: [folder] + (host.map { [$0] } ?? []) + (actions ? [actionsStep] : []))
+    /// A project's screen, or one of its screens: its folder, then the host it is on when it is not This Mac.
+    public static func project(_ folder: String, host: String? = nil, actions: Bool = false, refs: RefCategory? = nil) -> SettingsPlace {
+        SettingsPlace(.projects, path: [folder] + (host.map { [$0] } ?? []) + (actions ? [actionsStep] : []) + (refs.map { [refsStep + $0.rawValue] } ?? []))
     }
 
     /// The folder of the project this place shows, nil on the list.
     public var projectFolder: String? { page == .projects ? path.first : nil }
     /// The id of the host the project is on; nil for This Mac.
-    public var projectHost: String? { path.dropFirst().first { $0 != Self.actionsStep } }
+    public var projectHost: String? { path.dropFirst().first { $0 != Self.actionsStep && $0.hasPrefix(Self.refsStep) == false } }
     public var showsProjectActions: Bool { path.dropFirst().contains(Self.actionsStep) }
+    public var projectRefs: RefCategory? { path.dropFirst().compactMap { $0.hasPrefix(Self.refsStep) ? RefCategory(rawValue: String($0.dropFirst(Self.refsStep.count))) : nil }.first }
 }

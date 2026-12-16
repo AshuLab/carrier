@@ -6,6 +6,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- A project's page shows everything its repository holds, in Sessions, Epics and Other: worktrees, local branches and branches only on origin, each with what it holds and whether it is safe to remove. Each category has its own screen with a search, pages of 20, Check again and a button to show a folder in Finder.
+- Any of them can be removed, branches on origin included, one by one or several at once. The question says what is deleted, lost and kept, and what is removed cannot be restored. Nothing of a running epic can be removed.
+
+### Changed
+
+- Clean up also deletes merged branches with no worktree, and takes only what the host has just checked as safe. Session branches are kept and nothing on origin is deleted.
+
+### Fixed
+
+- A worktree on a branch other than its session's could not be removed.
+
 ## [0.34.0] - 2026-12-15
 
 Sessions open and run faster: the app keeps a cache of the sessions you open, draws the newest events first and reads older ones as you scroll up.

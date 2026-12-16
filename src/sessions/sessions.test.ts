@@ -3598,7 +3598,7 @@ test.each([
   expect(stepCodesOf(s, session.id).filter((step) => step.step === 'action')).toEqual([{ step: 'action', ...expected }]);
 });
 
-// The requests that read a project's worktrees and delete its folder, over the fake git: `listProjectWorktrees`, `previewProjectCleanup`, `cleanProjectWorktrees` and `deleteProjectFolder`.
+// The requests that read a project's worktrees and delete its folder, over the fake git: `listProjectWorktrees`, `cleanProjectWorktrees` and `deleteProjectFolder`.
 describe('a project, its worktrees and its folder', () => {
   /** A host whose projects folder is `dir` and whose only project, `work`, is of origin `origin`: the fake git knows its repository and every worktree it makes. */
   function projectSetup(origin: 'cloned' | 'created' | 'added' = 'cloned') {
@@ -3639,14 +3639,11 @@ describe('a project, its worktrees and its folder', () => {
     expect(projects[1]).toMatchObject({ folder: other, main: { branch: 'main' } });
   });
 
-  test('previewProjectCleanup removes nothing and says what cleanProjectWorktrees then removes; neither has a run option', async () => {
+  test('cleanProjectWorktrees removes the folder of a merged session worktree and says its size', async () => {
     const s = projectSetup();
     const merged = await s.inWorktree('merged');
     s.db.update(schemaSessions).set({ prState: 'merged', prNumber: 4, prUrl: 'https://github.com/acme/app/pull/4', prRepo: 'acme/app' }).where(eq(schemaSessions.id, merged.id)).run();
-    const preview = await s.sessions.previewProjectCleanup({ folder: s.repo });
-    expect(preview).toEqual({ removed: [{ path: merged.path, bytes: expect.any(Number) }], skipped: [] });
-    expect(existsSync(merged.path)).toBe(true);
-    expect(await s.sessions.cleanProjectWorktrees({ folder: s.repo })).toEqual(preview);
+    expect(await s.sessions.cleanProjectWorktrees({ folder: s.repo })).toEqual({ removed: [{ path: merged.path, bytes: expect.any(Number) }], skipped: [] });
     expect(existsSync(merged.path)).toBe(false);
   });
 

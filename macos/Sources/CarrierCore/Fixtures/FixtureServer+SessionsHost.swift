@@ -172,7 +172,7 @@ extension FixtureServer {
             return listDirectory(id, path)
         case "sessionRoot", "sessionFolder", "sessionFile", "sessionChanges", "sessionDiff", "sessionLinks", "sessionSearch":
             return explorerReply(id, request ?? [:])
-        case "listProjectWorktrees", "listProjectDisk", "removeProjectWorktree", "previewProjectCleanup", "cleanProjectWorktrees", "setProjectIconImage", "getProjectIconImage", "listWatchedRepos", "watchProject", "unwatchProject":
+        case "listProjectWorktrees", "listProjectDisk", "listProjectRefs", "checkProjectRefs", "findFinishedRefs", "removeProjectRefs", "setProjectIconImage", "getProjectIconImage", "listWatchedRepos", "watchProject", "unwatchProject":
             if let answer = projectsHostReply(id, request ?? [:]) { return answer }
         case "beginAttachment", "putAttachmentChunk", "finishAttachment", "discardAttachment":
             if let answer = attachmentReply(id, request ?? [:]) { return answer }

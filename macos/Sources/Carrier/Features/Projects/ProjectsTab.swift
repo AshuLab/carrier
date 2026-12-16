@@ -39,6 +39,13 @@ struct ProjectsTabView: View {
                         )
                         .id(chosen.row.path)
                         .disabled(writes.canChange == false)
+                    } else if let category = place.projectRefs {
+                        if let reason = readOnly(chosen) { AlertView(icon: .lock, title: reason) }
+                        ProjectRefsView(
+                            model: chosen.model.refs(of: chosen.row.path), category: category, readOnly: readOnly(chosen), local: chosen.model.hostIsHere,
+                            open: { go(.project(chosen.row.path, host: place.projectHost, refs: $0)) }
+                        )
+                        .id(chosen.row.path + category.rawValue)
                     } else {
                         projectScreen(chosen)
                     }
@@ -50,9 +57,12 @@ struct ProjectsTabView: View {
                 problems
             }
         }
-        .preference(key: SettingsTitleKey.self, value: chosen.map {
-            place.showsProjectActions ? SettingsTitle(text: Copy.projectsActionsTitle(), subtitle: $0.row.name) : SettingsTitle(text: $0.row.name, subtitle: $0.row.line())
-        })
+        .overlay(alignment: .bottom) {
+            if let chosen, chosen.answered, place.showsProjectActions == false, ProjectPage(for: chosen.row).git {
+                ProjectRefsOverlay(model: chosen.model.refs(of: chosen.row.path), scope: place.projectRefs)
+            }
+        }
+        .preference(key: SettingsTitleKey.self, value: chosen.map { title(of: $0.row) })
         .sheet(isPresented: $adding, onDismiss: { model.clearFailure() }) {
             AddProjectSheet(mode: .settings, openProject: open)
             .themed()
@@ -309,8 +319,20 @@ struct ProjectsTabView: View {
         if let failure = chosen.model.failure { ProblemLine(text: failure) }
         ProjectDetailView(
             row: chosen.row, model: chosen.model, host: chosen.host, answered: chosen.answered, state: state,
-            openActions: { go(.project(chosen.row.path, host: place.projectHost, actions: true)) }, close: { go(SettingsPlace(.projects)) }, moved: open
+            openActions: { go(.project(chosen.row.path, host: place.projectHost, actions: true)) },
+            openRefs: { go(.project(chosen.row.path, host: place.projectHost, refs: $0)) }, close: { go(SettingsPlace(.projects)) }, moved: open
         ).id(chosen.row.path)
+    }
+
+    /// Why nothing of another host's project can be changed; nil for this Mac's.
+    private func readOnly(_ chosen: (row: ProjectRow, model: ProjectsModel, host: ProjectDetailHost, answered: Bool)) -> String? {
+        ProjectPageWrites(hostIsHere: chosen.model.hostIsHere, hostName: chosen.host.server.title).reason()
+    }
+
+    private func title(of row: ProjectRow) -> SettingsTitle {
+        if place.showsProjectActions { return SettingsTitle(text: Copy.projectsActionsTitle(), subtitle: row.name) }
+        if let category = place.projectRefs { return SettingsTitle(text: category.title(), subtitle: row.name) }
+        return SettingsTitle(text: row.name, subtitle: row.line())
     }
 
     // MARK: a file that does not match

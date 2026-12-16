@@ -99,7 +99,7 @@ export async function removeWorktree(git: Git, { path, branch, base }: MadeWorkt
 }
 
 /** A worktree as `git worktree list --porcelain` reports it: its folder and its branch, null when HEAD is detached or the repository is bare. */
-export type ListedWorktree = { path: string; branch: string | null };
+export type ListedWorktree = { path: string; branch: string | null; head: string | null };
 
 /** The paragraphs of `git worktree list --porcelain`: the main working tree first, then each linked one. */
 export function parseWorktreeList(out: string): ListedWorktree[] {
@@ -109,7 +109,8 @@ export function parseWorktreeList(out: string): ListedWorktree[] {
     .flatMap((lines) => {
       const path = lines.find((line) => line.startsWith('worktree '))?.slice('worktree '.length);
       const branch = lines.find((line) => line.startsWith('branch refs/heads/'))?.slice('branch refs/heads/'.length) ?? null;
-      return path === undefined ? [] : [{ path, branch }];
+      const head = lines.find((line) => line.startsWith('HEAD '))?.slice('HEAD '.length) ?? null;
+      return path === undefined ? [] : [{ path, branch, head }];
     });
 }
 
@@ -241,7 +242,11 @@ const readText = (file: string) => {
  * The last one is a guard, not a guarantee: with `core.logAllRefUpdates=false` the HEAD reflog is empty and sees nothing, and reflogs expire (90 and 30 days by default).
  */
 export async function hiddenWork(git: Git, made: MadeWorktree): Promise<string | null> {
-  const path = recorded(made);
+  return hiddenIn(git, recorded(made), made.branch);
+}
+
+/** `hiddenWork` of any worktree git lists, whoever made it: `branch` is the one checked out in it, null when detached. */
+export async function hiddenIn(git: Git, path: string, checkedOut: string | null): Promise<string | null> {
   const unread = (what: string, result: Extract<GitResult, { ok: false }>) => {
     log.error(`git could not read a worktree to look for ${what}`, { code: result.code, timedOut: result.timedOut === true });
     return new ChatRefused('worktree.unreadable', 'Git could not read the worktree of a session');
@@ -261,7 +266,7 @@ export async function hiddenWork(git: Git, made: MadeWorktree): Promise<string |
   }
   const fresh = new Set(reflog.out.split('\n').flatMap((line) => (/^[0-9a-f]{40,64}\t(commit|cherry-pick|revert)/.test(line) ? [line.slice(0, line.indexOf('\t'))] : [])));
   if (fresh.size === 0) return null;
-  const branch = await git.run(path, ['reflog', 'show', '--format=%H', `refs/heads/${made.branch}`]); // a branch that is gone has no reflog, and nothing was made on it
+  const branch = await git.run(path, ['reflog', 'show', '--format=%H', `refs/heads/${checkedOut ?? ''}`]); // a branch that is gone has no reflog, and nothing was made on it
   const ofBranch = new Set(branch.ok ? branch.out.split('\n') : []);
   const candidates = [...fresh].filter((sha) => ofBranch.has(sha) === false);
   if (candidates.length === 0) return null;

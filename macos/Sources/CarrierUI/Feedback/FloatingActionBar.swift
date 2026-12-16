@@ -17,9 +17,9 @@ public struct FloatingActionBar: View {
     let name: String
     let actions: [Action]
     let closeName: String
-    let close: () -> Void
+    let close: (() -> Void)?
 
-    public init(title: String, name: String, actions: [Action], closeName: String, close: @escaping () -> Void) {
+    public init(title: String, name: String, actions: [Action], closeName: String = "", close: (() -> Void)? = nil) {
         (self.title, self.name, self.actions, self.closeName, self.close) = (title, name, actions, closeName, close)
     }
 
@@ -33,9 +33,9 @@ public struct FloatingActionBar: View {
                     Button(action.title, action: action.run).buttonStyle(CarrierButtonStyle())
                 }
             }
-            IconButton(icon: .close, name: closeName, action: close)
+            if let close { IconButton(icon: .close, name: closeName, action: close) }
         }
-        .padding(.leading, Tokens.Space.s14).padding(.trailing, Tokens.Space.s6).padding(.vertical, Tokens.Space.s5)
+        .padding(.leading, Tokens.Space.s14).padding(.trailing, close == nil && actions.isEmpty ? Tokens.Space.s14 : Tokens.Space.s6).padding(.vertical, Tokens.Space.s5).frame(minHeight: 36)
         .glassSurface(in: Capsule())
         .accessibilityElement(children: .contain)
         .accessibilityLabel(name)

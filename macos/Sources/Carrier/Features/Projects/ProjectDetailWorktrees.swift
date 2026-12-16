@@ -3,88 +3,76 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-// The Worktrees and disk group of a project's screen, and what its buttons do: remove a worktree, clean up, delete the project from disk.
+// The Worktrees and disk group of a project's screen (a summary: each category opens its own screen, `ProjectRefsView`) and what deleting the project from disk asks.
 
 extension ProjectDetailView {
-    /// The Worktrees and disk group: the total and a bar, then the main clone and each worktree git lists with its verdict and size, and Finished worktrees last. The worktrees are asked of the host when
-    /// the page opens, and so is a fresh measure; the last known figure stays on show meanwhile.
+    /// The worktrees and branches of this project, kept by its host's model so a removal goes on after the page closes.
+    var refs: ProjectRefsModel { model.refs(of: row.path) }
+
+    /// Another host's project is shown and never changed.
+    var refsReadOnly: String? { writes.reason() }
+
+    /// The total and its bar, the main clone, one row for each category that opens its screen, and Finished work.
     @ViewBuilder var worktreesGroup: some View {
+        let refs = refs
         let figure = model.disk[hostFolder(row.path, home: model.home)]
         let measuring = model.measuring.contains(hostFolder(row.path, home: model.home))
-        SettingsGroup(title: Copy.projectsWorktreesTitle()) {
-            if let worktrees {
-                let items = worktreeRows(worktrees, sizes: figure?.parts ?? [:], now: Date())
-                let shares = diskShares(items)
-                SettingsTabRow(title: Copy.projectsTotal(), detail: diskTotalWords(figure, measuring: measuring, now: Date()), first: true) {
-                    HStack(spacing: Tokens.Space.s8) {
-                        if measuring { ProgressView().controlSize(.small) }
-                        Text(figure?.bytes.map(formatDiskSize) ?? "—").fontWeight(.medium).monospacedDigit()
-                    }
+        SettingsGroup(title: Copy.projectsWorktreesTitle(), accessory: {
+            CheckAgainButton(skin: .text, checking: refs.checkingAgain, failed: refs.checkFailed) { Task { await refs.checkAgain(nil) } }
+        }) {
+            ProjectTotalRow(bytes: refs.total() ?? figure?.bytes, detail: diskTotalWords(figure, measuring: measuring, now: Date()), freed: refs.freedTotal)
+            let parts = diskParts(refs)
+            if diskShares(parts).isEmpty == false {
+                DiskBar(shares: diskShares(parts), color: diskColor)
+                    .padding(.vertical, Tokens.Space.s10).frame(maxWidth: .infinity)
+                    .overlay(alignment: .top) { SettingsDivider() }
+            }
+            if let reply = refs.reply(nil), let main = refs.main {
+                ProjectRefRow(ref: main, model: refs, readOnly: refsReadOnly, local: model.hostIsHere, dot: diskColor("main")) { asked in
+                    pendingRef = PendingRefQuestion(question: refQuestion(asked, defaultBranch: refs.defaultBranch), refs: [asked])
                 }
-                if shares.isEmpty == false {
-                    DiskBar(shares: shares, color: { diskColor($0, in: items) })
-                        .padding(.vertical, Tokens.Space.s10).frame(maxWidth: .infinity)
-                        .overlay(alignment: .top) { SettingsDivider() }
+                ForEach(RefCategory.allCases, id: \.self) { category in
+                    categoryRow(category, reply: reply, refs: refs)
                 }
-                ForEach(items) { item in
-                    SettingsTabRow(title: item.branch, detail: [item.detail(), item.facts].compactMap { $0 }.joined(separator: "\n"), mono: true, problem: removeProblems[item.id], wrapsDetail: item.isEngines || item.facts != nil) {
-                        HStack(spacing: Tokens.Space.s10) {
-                            // the verdict and the pull request keep their width, so the row's words are what gives way at the narrowest window
-                            HStack(spacing: Tokens.Space.s6) {
-                                if let verdict = item.verdict { StatusChip(text: verdict.words(), tint: verdictTint(verdict)).fixedSize() }
-                                if let pullRequest = item.pullRequest { PullRequestChip(number: pullRequest.number, dot: nil, url: pullRequest.url) }
-                            }
-                            if item.hasRemove {
-                                // the trash alone: the tooltip and the label say what the icon does, so no word sits in the row
-                                Button { Task { await removeWorktree(item.id) } } label: { Glyph(.trash, size: 14).frame(width: 24, height: 24).contentShape(Rectangle()) }
-                                    .buttonStyle(CarrierButtonStyle(.bare)).foregroundStyle(.secondary)
-                                    .disabled(writes.canChange == false || item.removeBlockedBy() != nil || removing.contains(item.id))
-                                    .help(writes.reason() ?? item.removeBlockedBy() ?? Copy.projectsRemoveWorktreeHelp())
-                                    .accessibilityLabel(Copy.projectsRemoveWorktreeLabel(branch: item.branch))
-                                    .accessibilityHint(item.removeBlockedBy() ?? "")
-                            }
-                            HStack(spacing: Tokens.Space.s6) {
-                                Circle().fill(diskColor(item.id, in: items)).frame(width: 7, height: 7).accessibilityHidden(true)
-                                Text(item.size).scaledFont(12).monospacedDigit().foregroundStyle(.secondary)
-                            }
-                            .frame(width: 76, alignment: .trailing)
-                        }
-                    }
-                }
-                if let cleanup, let words = cleanUpWords(cleanup) {
-                    SettingsTabRow(title: Copy.projectsCleanUpTitle(), detail: Copy.projectsCleanUpDetail(words: words)) {
-                        Button { confirmingCleanup = true } label: { Text(Copy.projectsCleanUp()) }
-                            .buttonStyle(CarrierButtonStyle())
-                            .disabled(writes.canChange == false || removing.isEmpty == false).help(writes.reason() ?? "")
-                    }
-                }
-                if let cleanUpNote {
-                    SettingsTabRow(title: Copy.projectsLastCleanUp(), detail: cleanUpNote, wrapsDetail: true) { EmptyView() }
-                }
-            } else if let worktreesProblem {
-                SettingsTabRow(title: Copy.projectsWorktrees(), detail: "", first: true, problem: worktreesProblem) { EmptyView() }
-            } else {
-                SettingsTabRow(title: Copy.projectsWorktrees(), detail: "", first: true) { ProgressView().controlSize(.small) }
+            } else if refs.problem == nil {
+                SettingsTabRow(title: Copy.projectsWorktrees(), detail: "") { ProgressView().controlSize(.small) }
+            }
+        }
+        .problem(refs.problem)
+        ProjectFinishedGroup(model: refs, scope: nil, readOnly: refsReadOnly) { pendingRef = $0 }
+    }
+
+    private func categoryRow(_ category: RefCategory, reply: ProjectRefsReply, refs: ProjectRefsModel) -> some View {
+        let count = reply.count(category)
+        let checked = refs.rows(nil).filter { $0.category == category }
+        let safe = (refs.finished(nil) ?? []).filter { $0.category == category }.count
+        let unsaved = checked.filter { $0.check?.verdict == .unsaved }.count
+        let going = refs.jobs.values.filter { $0.busy && $0.ref.category == category }.count
+        var words = [refHoldsWords(worktrees: count.worktrees.count, branches: count.branches)]
+        if safe > 0 { words.append(Copy.projectsRefsSafeCount(count: safe)) }
+        if unsaved > 0 { words.append(Copy.projectsRefsUnsavedCount(count: unsaved)) }
+        if going > 0 { words.append(Copy.projectsRefsRemovingCount(count: going)) }
+        return NavigationRow(title: category.title(), detail: words.joined(separator: " · "), action: { openRefs(category) }) {
+            HStack(spacing: Tokens.Space.s6) {
+                Circle().fill(diskColor(category.rawValue)).frame(width: 7, height: 7).accessibilityHidden(true)
+                Text(refs.total(count.worktrees).flatMap { $0 > 0 ? formatDiskSize($0) : nil } ?? "—").scaledFont(12).monospacedDigit().foregroundStyle(.secondary)
             }
         }
     }
 
-    /// The colour of a folder in the bar and before its size: the main clone the theme's accent, then one for each worktree, round again after six.
-    private func diskColor(_ id: String, in items: [WorktreeRow]) -> Color {
-        let palette: [Color] = [theme.accent, .teal, .indigo, .purple, .pink, .mint]
-        return palette[(items.firstIndex { $0.id == id } ?? 0) % palette.count]
+    /// The bar's parts: the main clone, then each category.
+    private func diskParts(_ refs: ProjectRefsModel) -> [(id: String, bytes: Int)] {
+        guard let reply = refs.reply(nil), let main = refs.main?.path else { return [] }
+        return [("main", refs.total([main]) ?? 0)] + RefCategory.allCases.map { ($0.rawValue, refs.total(reply.count($0).worktrees) ?? 0) }
     }
 
-    /// What the alert of Clean up says it takes and leaves.
-    var cleanUpQuestionWords: String { Copy.projectsCleanUpQuestionWords() }
-
-    /// Blue (the accent) for what is going on, orange for work held nowhere else, green for what can go, grey for the rest.
-    private func verdictTint(_ verdict: WorktreeVerdict) -> Color {
-        switch verdict.tone {
-        case .accent: theme.accent
-        case .warning: .orange
-        case .success: .green
-        case .neutral: .secondary
+    /// The main clone the theme's accent, then one colour for each category.
+    private func diskColor(_ id: String) -> Color {
+        switch RefCategory(rawValue: id) {
+        case .sessions: .teal
+        case .epics: .orange
+        case .other: .pink
+        case nil: theme.accent
         }
     }
 
@@ -116,55 +104,5 @@ extension ProjectDetailView {
         } catch {
             deletionAsk = DeletionAsk(title: Copy.projectsNotDeleted(name: row.name), message: Copy.projectsHostNoAnswerNothingDeleted())
         }
-    }
-
-    func loadWorktrees() async {
-        guard row.status == .ready else { return }
-        do {
-            let listed = try await model.worktrees(of: row.path)
-            worktrees = listed
-            worktreesProblem = nil
-            // measuring what Clean up takes walks the folders, so only a project with a finished worktree asks
-            cleanup = listed.worktrees.hasFinished ? try? await model.previewCleanUp(of: row.path) : nil
-        } catch ControlError.remote(let refusal) {
-            worktreesProblem = refusal.shown()
-        } catch {
-            worktreesProblem = Copy.projectsHostNoAnswer()
-        }
-    }
-
-    /// Removes one worktree's folder; the host's reason for refusing it stays in that row until the next try.
-    private func removeWorktree(_ path: String) async {
-        removing.insert(path)
-        defer { removing.remove(path) }
-        do {
-            try await model.removeWorktree(path, of: row.path)
-            removeProblems[path] = nil
-            cleanUpNote = nil
-        } catch ControlError.remote(let refusal) {
-            removeProblems[path] = refusal.shown()
-        } catch {
-            removeProblems[path] = Copy.projectsHostNoAnswer()
-        }
-        // what is left of the project is measured again, so the total and the bar follow the folders that went
-        await model.refreshDisk(.now, of: [row.path])
-        await loadWorktrees()
-    }
-
-    func runCleanup() async {
-        guard let cleanup else { return }
-        removing = Set(cleanup.removed.map(\.path))
-        defer { removing = [] }
-        do {
-            cleanUpNote = cleanUpReport(try await model.cleanUp(of: row.path))
-            removeProblems = [:]
-        } catch ControlError.remote(let refusal) {
-            cleanUpNote = refusal.shown()
-        } catch {
-            cleanUpNote = Copy.projectsHostNoAnswer()
-        }
-        // what is left of the project is measured again, so the total and the bar follow the folders that went
-        await model.refreshDisk(.now, of: [row.path])
-        await loadWorktrees()
     }
 }

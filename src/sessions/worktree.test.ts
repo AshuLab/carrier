@@ -17,7 +17,7 @@ test('parseCount reads the number rev-list --count printed, and 0 for anything e
 
 test('parseWorktreeList reads the main tree first, then each linked one, with its branch or none when detached', () => {
   const out = 'worktree /a/app\nHEAD 111\nbranch refs/heads/main\n\nworktree /h/worktrees/acme/app/kerrigan\nHEAD 222\nbranch refs/heads/carrier/kerrigan\n\nworktree /h/worktrees/acme/app/zerg\nHEAD 333\ndetached\n\nworktree /h/gone\nHEAD 444\nbranch refs/heads/x\nprunable gitdir file points to non-existent location\n';
-  expect(parseWorktreeList(out)).toEqual([{ path: '/a/app', branch: 'main' }, { path: '/h/worktrees/acme/app/kerrigan', branch: 'carrier/kerrigan' }, { path: '/h/worktrees/acme/app/zerg', branch: null }, { path: '/h/gone', branch: 'x' }]);
+  expect(parseWorktreeList(out)).toEqual([{ path: '/a/app', branch: 'main', head: '111' }, { path: '/h/worktrees/acme/app/kerrigan', branch: 'carrier/kerrigan', head: '222' }, { path: '/h/worktrees/acme/app/zerg', branch: null, head: '333' }, { path: '/h/gone', branch: 'x', head: '444' }]);
   expect(parseWorktreeList('')).toEqual([]);
 });
 

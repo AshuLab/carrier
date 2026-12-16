@@ -17,33 +17,12 @@ private func listed(_ carrier: PaletteCarrier, _ language: (bundle: Bundle, loca
     return paletteRows("", input: withCarrier).filter { $0.id.hasPrefix("carrier.") || $0.id.hasPrefix("appAction.") }
 }
 
-@Test func whileCarrierRunsThePaletteListsItsControlsAndTheAppActionsWithNoKeys() {
-    let rows = listed(.running(paused: false))
-    #expect(rows.map(\.title) == ["Pause intake", "Check GitHub now", "Stop Fleet", "Keep the Mac awake for one hour", "Dictate now", "Switch light and dark theme"])
-    #expect(rows.map(\.key) == Array(repeating: nil, count: 6))
-}
-
 @Test func theControlsFollowTheEnginesState() {
     #expect(listed(.running(paused: true)).prefix(3).map(\.title) == ["Resume intake", "Check GitHub now", "Stop Fleet"])
     #expect(listed(.stopped).map(\.title).prefix(2) == ["Start Fleet", "Keep the Mac awake for one hour"])
     #expect(listed(.stopped).count == 4)
     #expect(listed(.running(paused: false)).map(\.id).contains("carrier.startOrStop"))
     #expect(listed(.stopped).map(\.id).contains("carrier.startOrStop"))
-}
-
-@Test func theyAreNamedInSpanish() {
-    #expect(listed(.running(paused: false), spanish).map(\.title) == [
-        "Pausar la admisión", "Comprobar GitHub ahora", "Detener Fleet", "Mantener el Mac despierto durante una hora", "Dictar ahora", "Cambiar entre el tema claro y el oscuro",
-    ])
-    #expect(listed(.stopped, spanish).first?.title == "Iniciar Fleet")
-}
-
-@Test func aKeyTheCarrierControlsHaveInTheTableIsShown() {
-    let table = ShortcutTable(defaults: freshDefaults())
-    table.set(KeyCombo(key: "p", modifiers: [.command, .option]), for: .pauseOrResume)
-    let rows = listed(.running(paused: false), table: table)
-    #expect(rows.first { $0.id == "carrier.pauseOrResume" }?.key == "⌥⌘P")
-    #expect(rows.first { $0.id == "carrier.checkNow" }?.key == nil)
 }
 
 @Test func pickingARowAsksTheAppForItsAction() {

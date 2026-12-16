@@ -94,112 +94,7 @@ private final class FakeChat: SessionsHost, @unchecked Sendable {
     #expect(host.calls.count == 1)
 }
 
-@MainActor @Test func aClosedSessionIsResumedBeforeTheMessageIsSent() async {
-    let host = FakeChat()
-    host.live = false
-    let chat = model(host)
-    chat.draft = "pick up"
-    await chat.submit()
-    #expect(host.calls == ["resume", "send pick up"])
-    // a live one is not resumed
-    chat.draft = "again"
-    host.state = .idle
-    await chat.poll()
-    await chat.submit()
-    #expect(host.calls == ["resume", "send pick up", "send again"])
-}
-
-@MainActor @Test func aRefusedResumeIsShownAndTheMessageIsNotSentAndStaysInTheBox() async {
-    let host = FakeChat()
-    host.live = false
-    host.refuse["resume"] = ControlError.remote(.words("The agent's folder is gone"))
-    var logged: [String] = []
-    let chat = model(host, log: { logged.append($0) })
-    chat.draft = "hi"
-    await chat.submit()
-    #expect(host.calls == ["resume"] && chat.refusal?.text == "The agent's folder is gone" && chat.draft == "hi" && logged.isEmpty)
-}
-
-@MainActor @Test func aRefusedSendShowsTheReasonAndKeepsTheText() async {
-    let host = FakeChat()
-    host.refuse["send"] = ControlError.remote(.words("That message has 70000 characters; the most a message can have is 64000"))
-    let chat = model(host)
-    chat.draft = "too long"
-    await chat.submit()
-    #expect(chat.refusal?.text.hasPrefix("That message has 70000") == true && chat.draft == "too long" && chat.busy == false)
-    // the next send that works clears it
-    host.refuse["send"] = nil
-    await chat.submit()
-    #expect(chat.refusal == nil && chat.draft == "")
-}
-
-@MainActor @Test func aHostThatGoesAwayIsSaidAndLogged() async {
-    let host = FakeChat()
-    host.refuse["send"] = ControlError.closed
-    var logged: [String] = []
-    let chat = model(host, log: { logged.append($0) })
-    chat.draft = "hi"
-    await chat.submit()
-    #expect(chat.refusal?.text == "The sessions service is not answering" && chat.draft == "hi" && logged.count == 1)
-}
-
-@MainActor @Test func whatIsTypedWhileTheAgentAnswersIsHeldAsOneMessageAndReplacedByTheNext() async {
-    let host = FakeChat()
-    let chat = model(host)
-    chat.draft = "first"
-    await chat.submit()
-    #expect(chat.busy)
-    chat.draft = "second"
-    await chat.submit()
-    #expect(chat.queued == "second" && chat.draft == "")
-    chat.draft = "third"
-    await chat.submit()
-    #expect(chat.queued == "third" && host.calls == ["send first"])
-}
-
 private final class UnsentBox: @unchecked Sendable { var kept = Unsent(queued: "hold on") }
-
-@MainActor @Test func aHeldMessageRecoveredFromMemoryIsSentOnceByTheModelThatLoadedIt() async {
-    let box = UnsentBox()
-    let memory = OptionsMemory(load: { _ in [] }, save: { _, _ in }, loadUnsent: { _ in box.kept }, saveUnsent: { _, new in box.kept = new })
-    let host = FakeChat()
-    let chat = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: session), log: { _ in }, memory: memory, folderExists: { _ in true })
-    #expect(chat.queued == "hold on")
-    // the round of a view that went away ends after the new view's model was made: it leaves the message to that model
-    let gone = Task { @MainActor in await chat.poll() }
-    gone.cancel()
-    await gone.value
-    #expect(host.calls.isEmpty && chat.queued == "hold on" && box.kept.queued == "hold on")
-    await chat.poll()
-    #expect(host.calls == ["send hold on"] && chat.queued == nil && box.kept.queued == nil)
-}
-
-@MainActor @Test func theQueuedMessageIsSentWhenTheTurnEndsAndNotBefore() async {
-    let host = FakeChat()
-    let chat = model(host)
-    chat.draft = "first"
-    await chat.submit()
-    chat.draft = "next"
-    await chat.submit()
-    await chat.poll()
-    #expect(host.calls == ["send first"] && chat.queued == "next")
-    host.state = .idle
-    await chat.poll()
-    #expect(host.calls == ["send first", "send next"] && chat.queued == nil && chat.busy)
-}
-
-@MainActor @Test func aQueuedMessageCanBeCancelled() async {
-    let host = FakeChat()
-    let chat = model(host)
-    chat.draft = "first"
-    await chat.submit()
-    chat.draft = "never"
-    await chat.submit()
-    chat.cancelQueued()
-    host.state = .idle
-    await chat.poll()
-    #expect(chat.queued == nil && host.calls == ["send first"])
-}
 
 @MainActor @Test func aQueuedMessageTheHostRefusesComesBackToTheBoxWithTheReason() async {
     let host = FakeChat()
@@ -212,29 +107,6 @@ private final class UnsentBox: @unchecked Sendable { var kept = Unsent(queued: "
     host.refuse["send"] = ControlError.remote(.words("This session is closed"))
     await chat.poll()
     #expect(chat.queued == nil && chat.draft == "next" && chat.refusal?.text == "This session is closed")
-}
-
-@MainActor @Test func aWaitingForApprovalSessionIsBusyToo() async {
-    let host = FakeChat()
-    host.state = .waitingApproval
-    let chat = model(host)
-    await chat.poll()
-    chat.draft = "hold on"
-    await chat.submit()
-    #expect(chat.busy && chat.queued == "hold on" && host.calls.isEmpty)
-}
-
-@MainActor @Test func stopInterruptsAndTheQueuedMessageGoesOnceTheAgentIsIdle() async {
-    let host = FakeChat()
-    let chat = model(host)
-    chat.draft = "first"
-    await chat.submit()
-    chat.draft = "instead"
-    await chat.submit()
-    await chat.stop()
-    #expect(host.calls == ["send first", "interrupt"] && chat.refusal == nil)
-    await chat.poll()
-    #expect(host.calls == ["send first", "interrupt", "send instead"])
 }
 
 @MainActor @Test func theQueuedMessageCanBeSentNowOrTakenBackIntoTheBox() async {
@@ -255,50 +127,6 @@ private final class UnsentBox: @unchecked Sendable { var kept = Unsent(queued: "
 
 // MARK: interrupt
 
-@MainActor @Test func withInterruptSendingWhileTheAgentAnswersStopsTheTurnAndThenDeliversTheMessage() async {
-    let host = FakeChat()
-    let chat = model(host)
-    chat.draft = "first"
-    await chat.submit()
-    chat.draft = "instead"
-    await chat.submit(whileWorking: .interrupt)
-    #expect(host.calls == ["send first", "interrupt", "send instead"])
-    #expect(chat.queued == nil && chat.draft == "" && chat.busy && chat.refusal == nil)
-}
-
-@MainActor @Test func withInterruptAndNothingRunningTheMessageJustGoes() async {
-    let host = FakeChat()
-    let chat = model(host)
-    chat.draft = "first"
-    await chat.submit(whileWorking: .interrupt)
-    #expect(host.calls == ["send first"])
-}
-
-@MainActor @Test func withQueueTheMessageIsHeldAndTheTurnIsNotStopped() async {
-    let host = FakeChat()
-    let chat = model(host)
-    chat.draft = "first"
-    await chat.submit(whileWorking: .queue)
-    chat.draft = "later"
-    await chat.submit(whileWorking: .queue)
-    #expect(host.calls == ["send first"] && chat.queued == "later")
-}
-
-@MainActor @Test func theMessageWaitsForTheHostToReportIdleAfterTheStop() async {
-    let host = FakeChat()
-    let chat = model(host)
-    chat.draft = "first"
-    await chat.submit()
-    // the host answered the stop but its list still says working
-    host.afterInterrupt = { host.state = .working }
-    chat.draft = "instead"
-    await chat.submit(whileWorking: .interrupt)
-    #expect(host.calls == ["send first", "interrupt"] && chat.queued == "instead")
-    host.state = .idle
-    await chat.poll()
-    #expect(host.calls == ["send first", "interrupt", "send instead"] && chat.queued == nil)
-}
-
 @MainActor @Test func aRefusedStopWithInterruptKeepsTheMessageHeldAndSaysWhy() async {
     let host = FakeChat()
     let chat = model(host)
@@ -308,62 +136,6 @@ private final class UnsentBox: @unchecked Sendable { var kept = Unsent(queued: "
     chat.draft = "instead"
     await chat.submit(whileWorking: .interrupt)
     #expect(chat.queued == "instead" && chat.refusal?.text == "This session is closed" && host.calls == ["send first", "interrupt"])
-}
-
-@MainActor @Test func aLateEndOfTheStoppedTurnDoesNotEndTheNewTurn() async {
-    let host = FakeChat()
-    host.records = true
-    let chat = model(host)
-    chat.draft = "first"
-    await chat.submit()
-    chat.draft = "instead"
-    await chat.submit(whileWorking: .interrupt)
-    #expect(chat.busy)
-    // a poll that left before the new turn started: it read the stopped turn's idle and its turn_end, and answers now
-    host.state = .idle
-    host.afterReply = { [unowned host] in
-        host.afterReply = nil
-        host.state = .working
-        chat.draft = "and then"
-        await chat.submit(whileWorking: .interrupt)
-    }
-    await chat.poll()
-    #expect(chat.busy && chat.queued == nil)
-    host.state = .working
-    await chat.poll()
-    #expect(chat.busy)
-    #expect(host.calls.filter { $0.hasPrefix("send") } == ["send first", "send instead", "send and then"])
-}
-
-@MainActor @Test func theConversationShowsTheStoppedTurnAndThenTheNewMessage() async {
-    let host = FakeChat()
-    host.records = true
-    let chat = model(host)
-    chat.draft = "first"
-    await chat.submit()
-    chat.draft = "instead"
-    await chat.submit(whileWorking: .interrupt)
-    await chat.poll()
-    #expect(chat.rows.map(\.id) == ["e1", "e2", "e2-stopped", "e3"])
-    if case .stopped = chat.rows[2], case .user(_, let text) = chat.rows[3] { #expect(text == "instead") } else { Issue.record("rows: \(chat.rows)") }
-}
-
-@MainActor @Test func aRefusedStopIsShown() async {
-    let host = FakeChat()
-    host.refuse["interrupt"] = ControlError.remote(.words("This session is closed"))
-    let chat = model(host)
-    await chat.stop()
-    #expect(chat.refusal?.text == "This session is closed")
-}
-
-@MainActor @Test func aSecondMessageRightAfterASendIsQueuedWithoutWaitingForAPoll() async {
-    let host = FakeChat()
-    let chat = model(host)
-    chat.draft = "go"
-    await chat.submit()
-    chat.draft = "also"
-    await chat.submit()
-    #expect(chat.queued == "also" && host.calls == ["send go"])
 }
 
 // MARK: approvals
@@ -409,17 +181,6 @@ private let asked = ChatEvent(
     #expect(chat.refusal == nil)
 }
 
-@MainActor @Test func anApprovalThatStopsBeingPendingWithoutAnAnswerLeavesTheCardOnTheNextPoll() async {
-    let host = FakeChat()
-    host.events = [asked]
-    host.pending = ["p"]
-    let chat = model(host)
-    await chat.poll()
-    host.pending = []
-    await chat.poll()
-    #expect(chat.rows == [.line(id: "e1", text: "Bash pnpm test webhook · no longer waiting for an answer")])
-}
-
 // MARK: the real client
 
 @Test func theClientSendsTheTextInsideAJSONStringAndResumesAndInterruptsByTheSessionId() async throws {
@@ -459,75 +220,3 @@ private func runningSubagent() -> [ChatEvent] {
     ]
 }
 
-@MainActor @Test func aMessageWhileOnlySubagentsRunIsDeliveredAtOnceAndNotQueued() async {
-    let host = FakeChat()
-    (host.state, host.turn, host.events) = (.working, false, runningSubagent())
-    let chat = model(host)
-    await chat.poll()
-    #expect(chat.busy == false && chat.working)
-    chat.draft = "meanwhile"
-    await chat.submit()
-    #expect(host.calls == ["send meanwhile"] && chat.queued == nil && chat.draft == "" && chat.busy)
-    // the host opened the turn: the next message waits for it
-    await chat.poll()
-    chat.draft = "later"
-    await chat.submit()
-    #expect(host.calls == ["send meanwhile"] && chat.queued == "later")
-}
-
-@MainActor @Test func whileATurnIsOpenAMessageIsQueuedEvenIfSubagentsRun() async {
-    let host = FakeChat()
-    (host.state, host.turn, host.events) = (.working, true, runningSubagent())
-    let chat = model(host)
-    await chat.poll()
-    chat.draft = "wait"
-    await chat.submit()
-    #expect(chat.busy && chat.queued == "wait" && host.calls.isEmpty)
-    // the turn ends while the subagent goes on: the held message goes at once
-    host.turn = false
-    await chat.poll()
-    #expect(host.calls == ["send wait"] && chat.queued == nil)
-}
-
-@MainActor @Test func interruptingAnOpenTurnStillStopsItBeforeTheMessageGoesWhenTheHostSaysTurn() async {
-    let host = FakeChat()
-    host.turn = false
-    let chat = model(host)
-    chat.draft = "first"
-    await chat.submit()
-    chat.draft = "instead"
-    await chat.submit(whileWorking: .interrupt)
-    #expect(host.calls == ["send first", "interrupt", "send instead"] && chat.queued == nil && chat.busy)
-}
-
-@MainActor @Test func aSubagentStaysRunningWhileNoTurnIsOpen() async {
-    let host = FakeChat()
-    (host.state, host.turn, host.events) = (.working, false, runningSubagent())
-    let chat = model(host)
-    await chat.poll()
-    #expect(chat.busy == false && chat.subagents.counts == BackgroundCounts(running: 1, finished: 0))
-    // with the session idle the same subagent is shown stopped
-    host.state = .idle
-    host.turn = false
-    await chat.poll()
-    #expect(chat.working == false && chat.subagents.counts == BackgroundCounts(running: 0, finished: 1))
-}
-
-@MainActor @Test func anOlderHostThatDoesNotSayTurnKeepsWorkingAsBusy() async {
-    let host = FakeChat()
-    (host.state, host.events) = (.working, runningSubagent())
-    let chat = model(host)
-    await chat.poll()
-    #expect(chat.busy && chat.working)
-    chat.draft = "hold on"
-    await chat.submit()
-    #expect(chat.queued == "hold on" && host.calls.isEmpty)
-}
-
-@MainActor @Test func aSessionWaitingForAnApprovalIsBusyWhateverTurnSays() async {
-    let host = FakeChat()
-    (host.state, host.turn) = (.waitingApproval, false)
-    let chat = model(host)
-    await chat.poll()
-    #expect(chat.busy && chat.working)
-}

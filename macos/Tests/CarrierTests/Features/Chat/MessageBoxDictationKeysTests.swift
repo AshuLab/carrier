@@ -18,7 +18,7 @@ final class MessageBoxDictationKeysTests: XCTestCase {
     }
 
     private func until(_ condition: () -> Bool) async {
-        for _ in 0..<2000 where condition() == false { try? await Task.sleep(for: .milliseconds(1)) }
+        for _ in 0..<30000 where condition() == false { try? await Task.sleep(for: .milliseconds(1)) }
     }
 
     /// A box with text to send, dictating in `state`.

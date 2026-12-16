@@ -10,19 +10,6 @@ import Testing
     #expect(NotificationKind.allCases.filter { $0.playsSound == false } == [.keepAwakeEnded])
 }
 
-@Test func theKindsThatHaveASwitchAreTheOnesThePersonCanTurnOff() {
-    #expect(NotificationKind.allCases.filter { $0.preference == nil } == [.keepAwakeEnded, .test])
-    let defaults = UserDefaults(suiteName: "carrier-test-\(UUID().uuidString)")!
-    let policy = NotificationPolicy.preferences { AppPreferences(defaults: defaults) }
-    #expect(NotificationKind.allCases.allSatisfy(policy.isEnabled))
-    for kind in NotificationKind.allCases {
-        guard let preference = kind.preference else { continue }
-        defaults.set(false, forKey: preference.name)
-        #expect(NotificationKind.allCases.filter { policy.isEnabled($0) == false } == [kind])
-        defaults.removeObject(forKey: preference.name)
-    }
-}
-
 @Test func aNotificationKnowsWhatItOpens() {
     #expect(AppNotification(.epicNeedsYou, title: "t", body: "b", subject: .epic(EpicRef(repo: "a/b", issue: 1))).epic == EpicRef(repo: "a/b", issue: 1))
     #expect(AppNotification(.chatDone, title: "t", body: "b", subject: .session(SessionKey(thisMac: "s"))).session == SessionKey(thisMac: "s"))

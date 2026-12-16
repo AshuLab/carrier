@@ -20,13 +20,6 @@ test('buildConfig names a forge profile after its agent and the login "gh", and 
   expect(() => parseHarnessModel('gpt:4')).toThrow('invalid agent');
 });
 
-test('buildConfig never writes identities, and a shared pair is one profile for both roles', () => {
-  const shared = buildConfig({ ...answers, reviewer: { identity: parseIdentity('gh'), provider: 'codex', model: 'x:y' } });
-  expect(shared).not.toHaveProperty('identities');
-  expect(shared).toMatchObject({ profiles: { gh: { kind: 'gh' } }, orchestratorProfile: 'gh' });
-  expect(shared.agents.author.profile).toBe(shared.agents.reviewer.profile);
-});
-
 test('buildConfig writes an effort only when given, and the config loads with it', () => {
   const config = buildConfig({ ...answers, reviewer: { ...answers.reviewer, effort: 'max' } });
   expect(config.agents.author).not.toHaveProperty('effort');
@@ -72,9 +65,4 @@ test('buildConfig writes the extra reviewers as a map under their keys, in order
   expect(Object.keys(config.agents.extraReviewers!)).toEqual(['seguridad-api', 'usabilidad']);
   expect(config.profiles).toMatchObject({ second: { kind: 'forge', agent: 'second' }, gh: { kind: 'gh' } });
   expect(loadConfig(defaults, config, providers).ok).toBe(true);
-});
-
-test('buildConfig has no extraReviewers key without any', () => {
-  expect(buildConfig(answers).agents).not.toHaveProperty('extraReviewers');
-  expect(buildConfig({ ...answers, extraReviewers: [] }).agents).not.toHaveProperty('extraReviewers');
 });

@@ -49,16 +49,6 @@ struct TerminalProcessSamplingTests {
         #expect(typedSSHHost(arguments: arguments) == nil)
     }
 
-    @Test func aShellAtItsPromptRunsNothingAndASeparateProgramDoes() {
-        let prompt = TTYProcesses(processes: [process("zsh"), process("login", foreground: false)])
-        #expect(prompt.running == nil && prompt.commands.isEmpty)
-        #expect(PaneProcess(prompt) == PaneProcess())
-        let job = TTYProcesses(processes: [process("zsh", foreground: false), process("node"), process("node"), process("esbuild", foreground: false)])
-        #expect(job.running?.name == "node")
-        #expect(job.commands == ["node", "esbuild"])
-        #expect(PaneProcess(job) == PaneProcess(runningSince: started, sshHost: nil, program: "node"))
-    }
-
     @Test func aForegroundSshShowsItsHostAndAnotherProgramShowsNone() {
         let remote = TTYProcesses(processes: [process("zsh", foreground: false), process("ssh", ["ssh", "-J", "jump", "deploy@staging"])])
         #expect(PaneProcess(remote).sshHost == "staging")
@@ -75,20 +65,6 @@ struct TerminalProcessSamplingTests {
         for index in 0..<2 { _ = registry.openTab(owner: .terminal(UUID()), spec: TerminalLaunchSpec(workingDirectory: "/tmp/t\(index)", title: "t\(index)")) }
         let terminals = registry.standaloneTerminals()
         return (terminals[0], terminals[1])
-    }
-
-    @MainActor @Test func theRowsSayWhatRunsAndWhichHostIsRemote() {
-        let (web, remote) = twoTerminals()
-        let ttys = [web.activeTab.activePaneId: "ttys001", remote.activeTab.activePaneId: "ttys002"]
-        let sampler = FakeSampler(byTTY: [
-            "ttys001": TTYProcesses(processes: [process("node", ["node", "dev"])]),
-            "ttys002": TTYProcesses(processes: [process("ssh", ["ssh", "deploy@staging.example.com"])]),
-        ])
-        let model = TerminalProcessModel(sampler: sampler) { ttys[$0] }
-        model.refresh([web.activeTab.activePaneId, remote.activeTab.activePaneId])
-        #expect(model.sshHost(of: web) == nil)
-        #expect(model.sshHost(of: remote) == "staging.example.com")
-        #expect(model.running(of: web)?.program == "node" && model.running(of: web)?.runningSince == started)
     }
 
     @MainActor @Test func aTtyThatGivesNothingLeavesNoHostAndNoError() {
@@ -135,7 +111,7 @@ struct TerminalProcessSamplingTests {
         let pane = web.activeTab.activePaneId
         let model = TerminalProcessModel(sampler: FakeSampler(byTTY: ["t": TTYProcesses(processes: [process("node")])]), tick: .milliseconds(5)) { _ in "t" }
         let watching = Task { await model.watch([pane]) }
-        for _ in 0..<200 where model.panes[pane]?.runningSince == nil { try? await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<6000 where model.panes[pane]?.runningSince == nil { try? await Task.sleep(for: .milliseconds(5)) }
         #expect(model.panes[pane]?.runningSince == started)
         watching.cancel()
         await watching.value

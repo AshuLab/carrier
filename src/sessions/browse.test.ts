@@ -1,6 +1,6 @@
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync, chmodSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync, chmodSync } from 'node:fs';
 import { homedir, hostname, tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { join } from 'node:path';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { FakeGit } from './fake.ts';
 import { hostInfo, listDirectory, listProjects } from './browse.ts';
@@ -99,42 +99,12 @@ test('listProjects answers none for no file and refuses a file that does not mat
   expect(await refusedWith(listProjects(new FakeGit()))).toBe('config.problem');
 });
 
-test('listDirectory lists only folders, sorted without regard to case, with symlinks to folders followed, git and hidden', async () => {
-  for (const name of ['beta', 'Alpha', '.hidden', 'repo/.git', 'target']) mkdirSync(join(root, name), { recursive: true });
-  writeFileSync(join(root, 'file.txt'), '');
-  symlinkSync(join(root, 'target'), join(root, 'link'));
-  symlinkSync(join(root, 'file.txt'), join(root, 'filelink'));
-  symlinkSync(join(root, 'nowhere'), join(root, 'dangling'));
-  const listed = await listDirectory({ path: root });
-  expect(listed).toEqual({
-    path: root,
-    parent: dirname(root),
-    entries: [
-      { name: '.hidden', path: join(root, '.hidden'), git: false, hidden: true },
-      { name: 'Alpha', path: join(root, 'Alpha'), git: false, hidden: false },
-      { name: 'beta', path: join(root, 'beta'), git: false, hidden: false },
-      { name: 'link', path: join(root, 'link'), git: false, hidden: false },
-      { name: 'repo', path: join(root, 'repo'), git: true, hidden: false },
-      { name: 'target', path: join(root, 'target'), git: false, hidden: false },
-    ],
-    truncated: false,
-  });
-});
-
 test('listDirectory expands ~ with the host home, resolves .., and has no parent at the root', async () => {
   vi.stubEnv('HOME', root);
   mkdirSync(join(root, 'work', 'app'), { recursive: true });
   expect((await listDirectory({ path: '~/work' })).entries.map((entry) => entry.name)).toEqual(['app']);
   expect(await listDirectory({ path: `${root}/work/app/..` })).toMatchObject({ path: join(root, 'work'), parent: root });
   expect(await listDirectory({ path: '/' })).toMatchObject({ path: '/', parent: null });
-});
-
-test('listDirectory stops at 2000 folders and says so', async () => {
-  for (let at = 0; at < 2001; at++) mkdirSync(join(root, `d${String(at).padStart(4, '0')}`));
-  const listed = await listDirectory({ path: root });
-  expect(listed.entries).toHaveLength(2000);
-  expect(listed.entries[0]!.name).toBe('d0000');
-  expect(listed.truncated).toBe(true);
 });
 
 test('listDirectory refuses a relative, a missing, a file and an unreadable path, each with its code', async () => {

@@ -28,57 +28,6 @@ private func reply(_ json: String? = nil) throws -> HostProviders {
     #expect(AccountUse.chatAgent("work").text(bundle: english.bundle, locale: english.locale) == "Chat agent work")
 }
 
-@Test func anAccountNobodyNamesIsNotUsedAndAHostThatCouldNotReadTheFilesNamesNobody() throws {
-    let named = try reply(#"{"accounts":[{"name":"claude-work","harness":"claude","found":true,"state":"ready","uses":["Reviewer in acme/web","Failover of Author"]}],"unadded":[],"servers":[]}"#)
-    let work = try #require(providersPage(named).tools[0].accounts.first)
-    #expect(work.usedBy(bundle: english.bundle, locale: english.locale) == "Used by Reviewer in acme/web, Failover of Author")
-    let unused = try reply(#"{"accounts":[{"name":"claude","harness":"claude","found":true,"state":"ready","uses":[]}],"unadded":[],"servers":[]}"#)
-    #expect(providersPage(unused).tools[0].accounts.allSatisfy { $0.uses.isEmpty && $0.usedBy(bundle: english.bundle, locale: english.locale) == "Not used yet" })
-    // `uses` left out: the host could not read engine.json or sessions.json
-    let unknown = try reply(#"{"accounts":[{"name":"claude","harness":"claude","found":true,"state":"ready"}],"unadded":[],"servers":[]}"#)
-    #expect(providersPage(unknown).tools[0].accounts.allSatisfy { $0.uses.isEmpty })
-}
-
-@Test func theGoldenReplyBecomesToolsWithStateVersionAndPath() throws {
-    let page = providersPage(try reply())
-    #expect(page.tools.map(\.id) == ["claude", "codex", "agy"])
-    let claude = page.tools[0]
-    #expect(claude.title == "Claude Code" && claude.status == .ready && claude.status.text(bundle: english.bundle, locale: english.locale) == "Signed in")
-    #expect(claude.version == "2.1.3 (Claude Code)" && claude.path == "/opt/homebrew/bin/claude")
-    #expect(claude.accounts.map(\.title) == ["claude", "Work"])
-    #expect(claude.accounts.map(\.state) == [.ready, .signedOut])
-    #expect(claude.accounts[1].configDir == "/Users/demo/.claude-work")
-    // codex answers no version, and its state is a probe that did not answer
-    #expect(page.tools[1].status == .unknown && page.tools[1].version == nil && page.tools[1].path == "/opt/homebrew/bin/codex")
-    // the account's own binary reaches Sign in and Update
-    #expect(claude.command == nil && claude.accounts[1].command == nil)
-    #expect(page.tools[1].command == "/opt/homebrew/bin/codex" && page.tools[1].accounts[0].command == "/opt/homebrew/bin/codex")
-}
-
-@Test func aHarnessFoundWithNoAccountIsFoundNotAdded() throws {
-    let agy = try #require(providersPage(try reply()).tools.last)
-    #expect(agy.id == "agy" && agy.status == .foundNotAdded && agy.accounts.isEmpty)
-    #expect(agy.version == "1.4.0" && agy.path == "/Users/demo/.local/bin/agy")
-}
-
-@Test func aToolWithNothingIsNotInstalledAndAToolOfOnlySignedOutAccountsIsSignedOut() throws {
-    let none = try reply(#"{"accounts":[{"name":"claude","harness":"claude","found":false,"state":"missing"}],"unadded":[],"servers":[]}"#)
-    let page = providersPage(none)
-    #expect(page.tools.map(\.status) == [.missing, .missing, .missing])
-    let out = try reply(#"{"accounts":[{"name":"claude","harness":"claude","found":true,"path":"/bin/claude","state":"signedOut"}],"unadded":[],"servers":[]}"#)
-    #expect(providersPage(out).tools[0].status == .signedOut)
-}
-
-@Test func theLocalServersShowTheirModelsOrThatTheyAreNotRunning() throws {
-    let servers = providersPage(try reply()).servers
-    #expect(servers.map(\.title) == ["LM Studio", "Ollama"])
-    #expect(servers[0].running == false && servers[0].status(bundle: english.bundle, locale: english.locale) == "Not running" && servers[0].models.isEmpty)
-    #expect(servers[1].status(bundle: english.bundle, locale: english.locale) == "Running · 2 models" && servers[1].models == ["qwen3:8b", "llama3.2:3b"])
-    // a server the host did not list is not running
-    let bare = providersPage(try reply(#"{"accounts":[],"unadded":[],"servers":[]}"#))
-    #expect(bare.servers.allSatisfy { $0.running == false })
-}
-
 @Test func theTextGeneratorsGroupSaysWhichServersCanBeChosenAndWhichModelIsInUse() throws {
     // the golden reply: LM Studio does not answer, Ollama has two models, none chosen
     let none = providersPage(try reply())

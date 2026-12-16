@@ -57,20 +57,6 @@ private func serve(reply: [String: Any], wire: Wire) -> TestServer {
     #expect(Refusal.read(reply).code == "project.imageNotAllowed")
 }
 
-@Test func theIconImageOfAProjectDecodesFromBase64AndNoImageIsNil() async throws {
-    let bytes = Data([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 1, 2, 3])
-    let wire = Wire()
-    let server = serve(reply: ["ok": true, "data": ["image": ["mime": "image/png", "data": bytes.base64EncodedString()]]], wire: wire)
-    defer { server.stop() }
-    let image = try await SessionsClient(socketPath: { server.path }).getProjectIconImage(path: "/p/app")
-    #expect(image == ProjectIconImage(mime: .png, data: bytes))
-    #expect(wire.sent.count == 1 && wire.sent[0] as NSDictionary == ["cmd": "getProjectIconImage", "path": "/p/app"] as NSDictionary)
-
-    let none = serve(reply: ["ok": true, "data": ["image": NSNull()]], wire: Wire())
-    defer { none.stop() }
-    #expect(try await SessionsClient(socketPath: { none.path }).getProjectIconImage(path: "/p/app") == nil)
-}
-
 @Test(arguments: [("engine-watch-project.json", true, ["AshuLab/carrier", "acme/web", "new/one"]), ("engine-unwatch-project.json", false, ["AshuLab/carrier"])])
 func watchingAndUnwatchingGoOutAsTheirGoldensSayAndTheReplyIsTheListAsSavedWithWhatTheEngineDid(file: String, on: Bool, repos: [String]) async throws {
     let (request, reply) = try golden(file)

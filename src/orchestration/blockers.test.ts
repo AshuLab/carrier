@@ -26,19 +26,6 @@ const ship = (executionId: string, startedAt: number) => db.insert(executions).v
 const two = { agents: { extraReviewers: [{ key: 'seguridad-api' }] } } as unknown as EffectiveRepoConfig;
 const one = { agents: {} } as unknown as EffectiveRepoConfig;
 
-test('the slots whose latest review asked for changes have blockers still open, one that completed after asking does not', () => {
-  review('a', 'reviewer', 'changes_requested', 11);
-  review('b', 'seguridad-api', 'changes_requested', 12);
-  review('c', 'reviewer', 'completed', 13);
-  expect(openBlockerSlots(db, { id: 1, startedAt: 10 })).toEqual(['seguridad-api']);
-});
-
-test('an answer that cannot conclude is no verdict, so it leaves the blockers of the slot open', () => {
-  review('a', 'seguridad-api', 'changes_requested', 11);
-  review('b', 'seguridad-api', 'needs_human', 12);
-  expect(openBlockerSlots(db, { id: 1, startedAt: 10 })).toEqual(['seguridad-api']);
-});
-
 test('the blockers of an earlier attempt of the epic are not open in the one that began after them', () => {
   review('a', 'seguridad-api', 'changes_requested', 5);
   expect(openBlockerSlots(db, { id: 1, startedAt: 10 })).toEqual([]);

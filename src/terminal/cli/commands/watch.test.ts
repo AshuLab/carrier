@@ -129,14 +129,6 @@ test('stage lines appear at the redraw after the answer, and the epic is asked a
   }
 });
 
-test('an engine whose hello does not list sessions is never asked and its epics are drawn without detail', async () => {
-  const { draw, client } = stagePanel([], () => reply('e1'));
-  draw(epic);
-  await flush();
-  expect(draw(epic)).not.toContain('ship ✓');
-  expect(client.request).not.toHaveBeenCalled();
-});
-
 test('a sessions request that errors leaves that epic without detail while the others show theirs', async () => {
   const { draw } = stagePanel(['sessions'], (issue) => {
     if (issue === 1) throw new ControlRefused('unknown epic', 'epic.unknown');

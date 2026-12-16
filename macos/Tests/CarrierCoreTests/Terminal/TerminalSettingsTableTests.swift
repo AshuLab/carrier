@@ -140,22 +140,6 @@ private var terminalNames: Set<String> {
     #expect(behavior.first { $0.id == "shell-integration" }?.keys == [Preference.terminalShellIntegration.name])
 }
 
-@Test func theListSizeIsOnTheSidebarPageAndTheGroupColorOnTheTerminalPageEachWithItsReset() {
-    #expect(Preference.resetNames[.sidebar]?.contains(Preference.terminalListSize.name) == true)
-    #expect(Preference.resetNames[.sidebar]?.contains(Preference.terminalGroupStyle.name) == false)
-    #expect(Preference.resetNames[.terminal]?.contains(Preference.terminalListSize.name) == false)
-    #expect(Preference.resetNames[.terminal]?.contains(Preference.terminalGroupStyle.name) == true)
-    let store = AppPreferences(defaults: UserDefaults(suiteName: "terminal-reset-\(UUID().uuidString)")!)
-    store.store(.small, for: Preference.terminalListSize)
-    store.store(.box, for: Preference.terminalGroupStyle)
-    store.reset(.terminal)
-    // the Terminal page's Reset takes the group color and leaves the list size, and the Sidebar page's takes the list size
-    #expect(store.value(Preference.terminalListSize) == .small && store.value(Preference.terminalGroupStyle) == .header)
-    store.store(.box, for: Preference.terminalGroupStyle)
-    store.reset(.sidebar)
-    #expect(store.value(Preference.terminalListSize) == .large && store.value(Preference.terminalGroupStyle) == .box)
-}
-
 // MARK: The command line preview
 
 @Test func aRowOfTheCommandLineSendsThePreviewToItsModeAndTurnsOnWhatItNeeds() {

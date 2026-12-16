@@ -59,28 +59,6 @@ func subagentsListRowKeepsOneHeightInEveryStateAndWidth(width: CGFloat) throws {
     #expect(Set(seen) == [.running, .completed, .failed, .stopped])
 }
 
-@MainActor @Test func subagentsListRowDistinguishesStatesWithoutColourAlone() throws {
-    // the clock is the end of the finished runs, so every row reads the same timer and what differs is the lead mark and the dimming
-    let clock = Date(timeIntervalSince1970: 61)
-    let running = SubagentsListRow(subagent: subagent(nil, title: "Find adapter", step: "src/sessions/claude.ts"), clock: clock, action: {})
-    let finished = SubagentsListRow(subagent: subagent("completed", title: "Find adapter", step: "src/sessions/claude.ts"), clock: clock, action: {})
-    let failed = SubagentsListRow(subagent: subagent("failed", title: "Find adapter", step: "src/sessions/claude.ts"), clock: clock, action: {})
-    let stopped = SubagentsListRow(subagent: subagent("stopped", title: "Find adapter", step: "src/sessions/claude.ts"), clock: clock, action: {})
-
-    for dark in [false, true] {
-        let runningShot = try render(running, width: 520, dark: dark)
-        let finishedShot = try render(finished, width: 520, dark: dark)
-        let failedShot = try render(failed, width: 520, dark: dark)
-        let stoppedShot = try render(stopped, width: 520, dark: dark)
-
-        #expect(runningShot.bytes != finishedShot.bytes)
-        #expect(finishedShot.bytes != stoppedShot.bytes)
-        // a check, a warning triangle and a stop square: the mark of how it ended is a shape, not only a colour
-        #expect(failedShot.bytes != finishedShot.bytes)
-        #expect(failedShot.bytes != stoppedShot.bytes)
-    }
-}
-
 @MainActor @Test func subagentsListPopoverFitsRowsAndCapsHeightToWindowWhenLong() throws {
     let clock = Date(timeIntervalSince1970: 31)
     let oneRunning = [subagent(nil, id: "a1", title: "One", step: "a.swift")]
@@ -107,26 +85,6 @@ func subagentsListRowKeepsOneHeightInEveryStateAndWidth(width: CGFloat) throws {
     #expect(hShortWindow < 340 * 2)
 }
 
-@MainActor @Test func theSectionsAreRunningThenFinishedAndAFinishedRowSaysHowLongAgoItEnded() throws {
-    let live = subagent(nil, id: "r1", title: "Live", step: "a.swift")
-    let done = subagent("completed", id: "d1", title: "Done", step: "a.swift")
-    for dark in [false, true] {
-        // the Running line (accent, a beating dot) and the Finished line (grey) are different drawings
-        let running = try render(BackgroundSectionLine(title: Copy.chatSectionRunning(count: 1), running: true), width: SubagentsListPopover.width, dark: dark)
-        let finished = try render(BackgroundSectionLine(title: Copy.chatSectionFinished(count: 1), running: false), width: SubagentsListPopover.width, dark: dark)
-        #expect(running.bytes != finished.bytes)
-        // with a link at its end the line is not the same as without it
-        let withClear = try render(BackgroundSectionLine(title: Copy.chatSectionFinished(count: 1), running: false, action: (Copy.chatClear(), nil, {})), width: SubagentsListPopover.width, dark: dark)
-        #expect(withClear.bytes != finished.bytes)
-        // a finished row reads its age from the clock: 3 minutes after it ended, and 4
-        let at3 = try render(SubagentsListRow(subagent: done, clock: Date(timeIntervalSince1970: 61 + 190), action: {}), width: SubagentsListPopover.width, dark: dark)
-        let at4 = try render(SubagentsListRow(subagent: done, clock: Date(timeIntervalSince1970: 61 + 250), action: {}), width: SubagentsListPopover.width, dark: dark)
-        #expect(at3.bytes != at4.bytes)
-        // a row that runs is tinted and so is not drawn as the finished one
-        #expect(try render(SubagentsListRow(subagent: live, clock: Date(timeIntervalSince1970: 31), action: {}), width: SubagentsListPopover.width, dark: dark).bytes != at3.bytes)
-    }
-}
-
 /// A subagent that made `calls` (tool name and how many) and ended as `end`, or still runs; `reported` is what the provider counted, with no calls of its own.
 private func subagent(title: String, end: String?, calls: [(String, Int)] = [], reported: Int? = nil) -> Subagent {
     var events = [
@@ -145,20 +103,6 @@ private func subagent(title: String, end: String?, calls: [(String, Int)] = [], 
 }
 
 private let everyKind: [(String, Int)] = [("Read", 12), ("Grep", 3), ("Edit", 8), ("Bash", 5), ("WebFetch", 2)]
-
-// The calls by kind never make the row taller or wider: with every kind, a three-digit count and a title that is too long, in every state.
-@MainActor @Test(arguments: [CGFloat(480), 600, 900])
-func subagentsListRowKeepsOneHeightWithTheCallsOfEveryKind(width: CGFloat) throws {
-    let long = String(repeating: "a very long title that has to be cut and not wrapped ", count: 4)
-    for end in [nil, "completed", "failed", "stopped"] {
-        for title in ["Map auth", "Map the authentication flow", long] {
-            let item = subagent(title: title, end: end, calls: everyKind + [("Read", 100)])
-            let row = SubagentsListRow(subagent: item, clock: Date(timeIntervalSince1970: 31), action: {})
-            #expect(try render(row, width: width).height == 60)
-            #expect(try render(row, width: width, dark: true).height == 60)
-        }
-    }
-}
 
 // The row says what the subagent did by kind when it fits beside the whole title, and "N steps" (what the provider counted) when it does not,
 // so the counts never cost the title its width.

@@ -13,7 +13,7 @@ Read [README.md](README.md) first, then [docs/status.md](docs/status.md) for whe
 - **Trust**: only token-signed reports from our hooks decide anything (a block's command, the folder git runs in). Never act on what a program's output says without it.
 - **Each change** comes with a test and updates its doc in `docs/` in the same step; [docs/status.md](docs/status.md) and [docs/decisions.md](docs/decisions.md) stay current.
 - All content (code, docs, tests, strings) is in English; new or edited prose has one sentence per line.
-- The package lives in this repository at `macos/terminal`: `Vendor/`, `.build/`, `.run/` and `.swiftpm/` are generated and never committed; CI runs `./fetch-vt.sh`, `swift test` and the self-test (the `macos-26` job in `.github/workflows/_macos.yml`).
+- The package lives in this repository at `macos/terminal`: `Vendor/`, `.build/`, `.run/` and `.swiftpm/` are generated and never committed; CI runs `./fetch-vt.sh`, `swift test --no-parallel` and the self-test (the `macos-26` job in `.github/workflows/_macos.yml`).
 
 ## Commands
 
@@ -21,7 +21,7 @@ Read [README.md](README.md) first, then [docs/status.md](docs/status.md) for whe
 cd macos/terminal                                              # every command below runs from here
 ./fetch-vt.sh                                                  # once: libghostty-vt into Vendor/ (fetches again when its headers are missing)
 scripts/check-fetch-vt.sh                                      # proves fetch-vt.sh over a throwaway copy
-swift test --scratch-path .build/out                           # every test
+swift test --no-parallel --scratch-path .build/out             # every test, one at a time (parallel, the font service can stall them all)
 swift build -c release --scratch-path .build/out               # the lab: .build/out/release/TerminalLab
 .build/out/release/TerminalLab --selftest                      # a real zsh, no window
 LAB_SHELL=/bin/bash .build/out/release/TerminalLab --selftest  # the same in bash or fish

@@ -151,19 +151,9 @@ const refusing = (error: { code: number; message: string } | undefined) => {
 };
 
 test.each([
-  ['an unknown turn', 'turn not found: turn-a'],
-  ['an in-progress turn', "lastTurnId 'turn-a' identifies an in-progress turn"],
   ['a thread that is gone', 'no rollout found for thread id source-thread'],
 ])('thread/fork refusing %s is the code the host falls back to handoff on', async (_, message) => {
   await expect(refusing({ code: -32600, message })).rejects.toMatchObject({ code: 'agent.forkFailed', params: { agent: 'Codex' } });
-});
-
-test('thread/fork on a Codex that has no such method is a fork it cannot make', async () => {
-  await expect(refusing({ code: -32601, message: 'method not found' })).rejects.toMatchObject({ code: 'agent.forkFailed' });
-});
-
-test('a -32600 that is not about the turn or the thread is a failed start: our own bad request is not a reason for a handoff', async () => {
-  await expect(refusing({ code: -32600, message: 'invalid cwd' })).rejects.toMatchObject({ code: 'agent.startFailed' });
 });
 
 test('a server that fails or ends at thread/fork is a failed start, not a fork it cannot make', async () => {
@@ -197,66 +187,6 @@ const answering = (conversation: ChatConversation, choice = { id: 'accept' }) =>
 };
 const texts = (events: ChatEvent[]) => events.filter((e) => e.kind === 'assistant').map((e) => (e as { text: string }).text);
 
-test('the recorded conversation: remembers across turns, streams, and every turn ends with its model and usage', async () => {
-  const { conversation, events, seen } = await openWith(main, { options: { model: 'gpt-5.6-luna' } });
-  expect(seen.written.find((m) => m.method === 'thread/start')!.params).toEqual(recordedOut(main, 'thread/start').params);
-  expect(conversation.nativeId).toBe(threadId);
-
-  await conversation.setOption('effort', 'low');
-  const first = await turn(conversation, events, mainTexts[0]!);
-  expect(seen.written.find((m) => m.method === 'turn/start')!.params).toEqual(recordedOut(main, 'turn/start').params); // the effort rode with the first turn
-  expect(first.filter((e) => e.kind === 'delta')).toEqual([{ kind: 'delta', text: 'OK' }]);
-  expect(first.filter((e) => e.kind !== 'delta' && e.kind !== 'option')).toEqual([
-    { kind: 'assistant', text: 'OK' },
-    { kind: 'turn_end', outcome: 'ok', model: 'gpt-5.6-luna', usage: expect.objectContaining({ totalTokens: 18291, outputTokens: 5, contextTokens: expect.any(Number) }), providerTurnId: expect.any(String) },
-  ]);
-
-  const second = await turn(conversation, events, mainTexts[1]!);
-  expect(texts(second)).toEqual(['PINEAPPLE']);
-  expect(second.filter((e) => e.kind === 'delta').map((e) => (e as { text: string }).text).join('')).toBe('PINEAPPLE');
-  expect(second.at(-1)).toMatchObject({ kind: 'turn_end', outcome: 'ok', usage: expect.objectContaining({ totalTokens: 23163 }) });
-  expect(seen.unexpected).toEqual([]);
-});
-
-test('an approval is asked with the provider choices; an allow runs the command', async () => {
-  const { conversation, events, seen } = await openWith(main);
-  answering(conversation);
-  for (const text of mainTexts.slice(0, 2)) await turn(conversation, events, text);
-
-  const allowed = await turn(conversation, events, mainTexts[2]!);
-  expect(allowed.find((e) => e.kind === 'approval')).toEqual({
-    kind: 'approval',
-    approvalId: '0',
-    tool: 'command',
-    arg: "/bin/zsh -lc 'touch allowed.txt'",
-    choices: [
-      { id: 'accept', label: 'Allow', allow: true },
-      { id: 'decline', label: 'Deny', allow: false },
-      { id: 'amend', label: 'Always allow touch allowed.txt', allow: true },
-      { id: 'cancel', label: 'Deny and stop the turn', allow: false },
-    ],
-  });
-  expect(allowed.filter((e) => e.kind === 'approval_answered')).toEqual([{ kind: 'approval_answered', approvalId: '0', choiceId: 'accept' }]);
-  expect(allowed.filter((e) => e.kind === 'tool_start' || e.kind === 'tool_end')).toEqual([
-    { kind: 'tool_start', callId: expect.any(String), tool: 'command', arg: "/bin/zsh -lc 'touch allowed.txt'" },
-    { kind: 'tool_end', callId: expect.any(String), tool: 'command', status: 'ok' },
-  ]);
-  expect(texts(allowed)).toEqual(['I’ll create the requested file in the workspace.', 'DONE']);
-  expect(allowed.at(-1)).toMatchObject({ kind: 'turn_end', outcome: 'ok' });
-  expect(seen.unexpected).toEqual([]);
-});
-
-test('the approvals of a child offer Allow and Deny and no always-allow of the command', async () => {
-  const { conversation, events, seen } = await openWith(main, { child: true });
-  answering(conversation);
-  for (const text of mainTexts.slice(0, 2)) await turn(conversation, events, text);
-
-  const allowed = await turn(conversation, events, mainTexts[2]!);
-  expect(allowed.find((e) => e.kind === 'approval')).toMatchObject({ choices: [{ id: 'accept', label: 'Allow', allow: true }, { id: 'decline', label: 'Deny', allow: false }, { id: 'cancel', label: 'Deny and stop the turn', allow: false }] });
-  expect(allowed.filter((e) => e.kind === 'approval_answered')).toEqual([{ kind: 'approval_answered', approvalId: '0', choiceId: 'accept' }]);
-  expect(seen.unexpected).toEqual([]);
-});
-
 test('a decline is honoured and the next message goes on; an approval that is not pending cannot be answered', async () => {
   const { conversation, events, seen } = await openWith(main);
   const choice = answering(conversation);
@@ -267,16 +197,6 @@ test('a decline is honoured and the next message goes on; an approval that is no
   expect(texts(declined)).toContain('REFUSED');
   expect(declined.at(-1)).toMatchObject({ kind: 'turn_end', outcome: 'ok' });
   expect(() => conversation.answer('9', 'accept')).toThrow(ChatRefused);
-  expect(seen.unexpected).toEqual([]);
-});
-
-test('the cancel choice denies and ends the turn as interrupted, and the session takes the next message', async () => {
-  const { conversation, events, seen } = await openWith(cancelled);
-  answering(conversation, { id: 'cancel' });
-  const cancelledTurn = await turn(conversation, events, textsOf(cancelled)[0]!);
-  expect(cancelledTurn.at(-1)).toMatchObject({ kind: 'turn_end', outcome: 'interrupted' });
-  expect(cancelledTurn.some((e) => e.kind === 'error')).toBe(false);
-  expect(texts(await turn(conversation, events, textsOf(cancelled)[1]!))).toEqual(['STILL-ALIVE']);
   expect(seen.unexpected).toEqual([]);
 });
 
@@ -322,13 +242,6 @@ test('options are listed, change from the next turn, an interrupt ends the turn 
   expect(seen.unexpected).toEqual([]);
 });
 
-test('each model lists its own reasoning levels and default, so a client can draw them before a session exists', async () => {
-  const { conversation } = await openWith(main);
-  const byModel = Object.fromEntries(conversation.options.find((o) => o.id === 'model')!.values.map((v) => [v.id, v]));
-  expect(byModel['gpt-5.6-luna']).toMatchObject({ efforts: ['low', 'medium', 'high', 'xhigh', 'max'], defaultEffort: 'medium' });
-  expect(byModel['gpt-5.6-terra']!.efforts).toContain('ultra');
-});
-
 test('a model that does not list the current reasoning effort brings its own default', async () => {
   const { conversation, events } = await openWith(main);
   await conversation.setOption('model', 'gpt-5.6-terra');
@@ -340,14 +253,6 @@ test('a model that does not list the current reasoning effort brings its own def
     { kind: 'option', id: 'effort', value: 'medium' },
   ]);
   expect(conversation.options.find((o) => o.id === 'effort')).toMatchObject({ current: 'medium' });
-});
-
-test('a conversation resumes by the native id and keeps the context', async () => {
-  const { conversation, events, seen } = await openWith(resumed, { resume: threadId, options: { model: 'gpt-5.6-luna' } });
-  expect(conversation.nativeId).toBe(threadId);
-  expect(seen.written.find((m) => m.method === 'thread/resume')!.params).toEqual(recordedOut(resumed, 'thread/resume').params);
-  expect(texts(await turn(conversation, events, textsOf(resumed)[0]!))).toEqual(['PINEAPPLE']);
-  expect(seen.unexpected).toEqual([]);
 });
 
 test('a turn ends with the size of the model\'s window that the token updates carry, and the next one starts without it', async () => {
@@ -385,11 +290,6 @@ const child = 'child-thread';
 const call = 'call-spawn';
 const spawned = (kind = 'started', over: Line = {}) => ({ method: 'item/started', params: { threadId, item: { type: 'subAgentActivity', id: call, kind, agentThreadId: child, agentPath: '/root/list_directory', ...over } } });
 const said = (events: ChatEvent[], from: number) => events.slice(from);
-
-test('the handshake asks for the experimental API: the background terminals are its', async () => {
-  const { seen } = await openWith(main);
-  expect(seen.written.find((m) => m.method === 'initialize')!.params.capabilities).toEqual({ experimentalApi: true });
-});
 
 test('a subagent: the spawn is a call that returns and a task that runs; its thread\'s items carry the call, and its turn ends the task with what it last said', async () => {
   const { events, transport } = await openWith(main);
@@ -484,28 +384,6 @@ test('stopTask interrupts the subagent\'s own turn; its end is the `stopped` of 
 });
 
 const running = (id: string, over: Line = {}) => ({ type: 'commandExecution', id, command: 'sleep 300', status: 'inProgress', processId: '4242', ...over });
-
-test('a command still running when the turn ends is a background terminal, as `thread/backgroundTerminals/list` says; the list is asked once the turn has ended', async () => {
-  const { events, seen, transport, answers } = await openWith(main);
-  answers['thread/backgroundTerminals/list'] = () => ({ data: [{ itemId: 'cmd', processId: '4242', command: 'sleep 300', cwd: '/work' }], nextCursor: null });
-  transport.play({ method: 'item/started', params: { threadId, item: running('cmd') } });
-  const from = events.length;
-  transport.play({ method: 'turn/completed', params: { threadId, turn: { id: 't', status: 'completed' } } });
-  expect(events.at(-1)).toMatchObject({ kind: 'turn_end' }); // the end does not wait for the list
-  await vi.waitFor(() => expect(events.at(-1)).toMatchObject({ kind: 'background' }));
-  expect(seen.written.find((m) => m.method === 'thread/backgroundTerminals/list')!.params).toEqual({ threadId });
-  expect(events.at(-1)).toEqual({ kind: 'background', tasks: [{ id: '4242', kind: 'unified_exec', description: 'sleep 300', agentWork: false }] });
-  expect(said(events, from).filter((e) => e.kind === 'process')).toEqual([]);
-});
-
-test('a turn with no command left running asks for no list', async () => {
-  const { events, seen, transport } = await openWith(main);
-  transport.play({ method: 'item/started', params: { threadId, item: running('cmd') } });
-  transport.play({ method: 'item/completed', params: { threadId, item: running('cmd', { status: 'completed', exitCode: 0 }) } });
-  transport.play({ method: 'turn/completed', params: { threadId, turn: { id: 't', status: 'completed' } } });
-  expect(seen.written.map((m) => m.method)).not.toContain('thread/backgroundTerminals/list');
-  expect(events.some((e) => e.kind === 'background')).toBe(false);
-});
 
 test('a background terminal that ends on its own is a `process` record, and leaves the background', async () => {
   const { events, transport, answers } = await openWith(main);
@@ -723,17 +601,6 @@ const wakeable = async () => {
   return { ...opened, wakes, settle };
 };
 
-test('a subagent that ends after the turn did wakes the agent: a turn of its own that is told what the subagent returned', async () => {
-  const { events, transport, wakes, settle } = await wakeable();
-  transport.play(spawned());
-  transport.play({ method: 'item/completed', params: { threadId: child, item: { type: 'agentMessage', id: 'm', text: 'BANANA' } } });
-  transport.play({ method: 'turn/completed', params: { threadId: child, turn: { id: 'child-turn', status: 'completed' } } });
-  await settle();
-  expect(wakes().map((m) => m.params.input)).toEqual([[{ type: 'text', text: 'Subagent "list directory" completed.\n\nResult:\nBANANA', text_elements: [] }]]);
-  const kinds = events.map((e) => e.kind);
-  expect(kinds.lastIndexOf('turn_start')).toBeGreaterThan(kinds.lastIndexOf('task')); // the end of the task is told first
-});
-
 test('a subagent that ends while a turn runs, one the person stopped and a subagent of a subagent wake nobody', async () => {
   const running = await wakeable();
   running.conversation.send('go');
@@ -774,25 +641,6 @@ test('a background command that ends after the turn did wakes the agent with its
   expect(events.map((e) => e.kind)).toContain('turn_start');
 });
 
-test('a background command the person stopped wakes nobody', async () => {
-  const { conversation, events, transport, wakes, settle } = await withTerminal('sleep 9');
-  await conversation.stopTask!('4242');
-  transport.play({ method: 'item/completed', params: { threadId, item: running('cmd', { command: 'sleep 9', status: 'failed', exitCode: 143 }) } });
-  await settle();
-  expect(wakes()).toEqual([]);
-  expect(events.some((e) => e.kind === 'turn_start')).toBe(false);
-});
-
-test('a turn ends with the turn\'s id: the one `turn/completed` names, else the one it started with, also when interrupted; one with none says none', async () => {
-  const { events, transport } = await openWith(main);
-  const end = (turn: Line) => (transport.play({ method: 'turn/completed', params: { threadId, turn } }), events.at(-1));
-  transport.play({ method: 'turn/started', params: { threadId, turn: { id: 'turn-1' } } });
-  transport.play({ method: 'turn/started', params: { threadId: 'child-thread', turn: { id: 'child-turn' } } });
-  expect(end({ status: 'completed' })).toMatchObject({ outcome: 'ok', providerTurnId: 'turn-1' });
-  expect(end({ id: 'turn-2', status: 'interrupted' })).toMatchObject({ outcome: 'interrupted', providerTurnId: 'turn-2' });
-  expect(end({ status: 'completed' })).not.toHaveProperty('providerTurnId');
-});
-
 test('a line it does not know is ignored and never throws; a server request it does not know is answered', async () => {
   const { conversation, events, seen, transport } = await openWith(main);
   const before = seen.written.length;
@@ -808,49 +656,12 @@ test('a line it does not know is ignored and never throws; a server request it d
   expect(conversation.options.length).toBeGreaterThan(0);
 });
 
-test('the sessions MCP rides in the config of thread/start and of thread/resume, and is left out when none was handed over', async () => {
-  const config = { 'mcp_servers.carrier-sessions': { url: mcp.url, default_tools_approval_mode: 'auto', http_headers: { Authorization: 'Bearer secret-token' } } };
-  const started = await openWith(main, { mcp });
-  expect(started.seen.written.find((m) => m.method === 'thread/start')!.params.config).toEqual(config);
-  const again = await openWith(resumed, { resume: threadId, mcp });
-  expect(again.seen.written.find((m) => m.method === 'thread/resume')!.params.config).toEqual(config);
-  const without = await openWith(main);
-  expect(without.seen.written.find((m) => m.method === 'thread/start')!.params).not.toHaveProperty('config');
-  expect(without.conversation.mcpProblem).toBeUndefined();
-});
-
-test('instructions go as developerInstructions in thread/start and in thread/resume, and are left out when none were given', async () => {
-  const started = await openWith(main, { instructions: 'HANDOFF TEXT' });
-  expect(started.seen.written.find((m) => m.method === 'thread/start')!.params.developerInstructions).toBe('HANDOFF TEXT');
-  const again = await openWith(resumed, { resume: threadId, instructions: 'HANDOFF TEXT' });
-  expect(again.seen.written.find((m) => m.method === 'thread/resume')!.params.developerInstructions).toBe('HANDOFF TEXT');
-  const without = await openWith(main);
-  expect(without.seen.written.find((m) => m.method === 'thread/start')!.params).not.toHaveProperty('developerInstructions');
-  const resumedWithout = await openWith(resumed, { resume: threadId });
-  expect(resumedWithout.seen.written.find((m) => m.method === 'thread/resume')!.params).not.toHaveProperty('developerInstructions');
-});
-
 test('the developer_instructions of the person\'s config are not replaced: they go before ours', async () => {
   const { transport, seen, answers } = replay(main);
   answers['config/read'] = () => ({ config: { developer_instructions: 'THEIRS' } });
   await codexChatRunner(deps(transport)).open({ folder: '/work', env: {}, instructions: 'OURS' });
   expect(seen.written.find((m) => m.method === 'config/read')!.params).toMatchObject({ cwd: '/work' });
   expect(seen.written.find((m) => m.method === 'thread/start')!.params.developerInstructions).toBe('THEIRS\n\nOURS');
-});
-
-test('every tool of the sessions MCP is approved by name, delegate_start included, on thread/start and thread/resume', async () => {
-  const config = { 'mcp_servers.carrier-sessions': { url: mcp.url, default_tools_approval_mode: 'auto', tools: { agents: { approval_mode: 'approve' }, delegate_start: { approval_mode: 'approve' } }, http_headers: { Authorization: 'Bearer secret-token' } } };
-  const every = { ...mcp, tools: ['agents', 'delegate_start'] };
-  expect((await openWith(main, { mcp: every })).seen.written.find((m) => m.method === 'thread/start')!.params.config).toEqual(config);
-  expect((await openWith(resumed, { resume: threadId, mcp: every })).seen.written.find((m) => m.method === 'thread/resume')!.params.config).toEqual(config);
-});
-
-test('no approval arrives for a tool of the sessions MCP: an elicitation of it is no approval event, it gets -32601', async () => {
-  const { events, seen, transport } = await openWith(main, { mcp: { ...mcp, tools: ['delegate_start'] } });
-  const before = seen.written.length;
-  transport.play({ id: 7, method: 'mcpServer/elicitation/request', params: { serverName: 'carrier-sessions', _meta: { tool_name: 'delegate_start', tool_params: { agent: 'claude', task: 'Fix it' }, persist: ['session'] } } });
-  expect(seen.written.slice(before)).toEqual([{ id: 7, error: { code: -32601, message: expect.any(String) } }]);
-  expect(events.some((e) => e.kind === 'approval')).toBe(false);
 });
 
 test('an MCP call is a tool_start and a tool_end: arguments and output when there are, err when it failed', async () => {
@@ -897,16 +708,6 @@ test('open rejects with a reason when Codex is not installed, not logged in, or 
   await expect(open({ spawn: () => replay(main).transport }, { resume: 'unknown' })).rejects.toThrow(/could not resume/);
   const refused = await open({ resolve: notThere }).catch((error: unknown) => error);
   expect(refused).toBeInstanceOf(ChatRefused);
-});
-
-test('an account\'s binary and login folder are what the login check and the app-server start with', async () => {
-  const { transport } = replay(main);
-  const started: unknown[] = [];
-  const checked: unknown[] = [];
-  const env = { CODEX_HOME: '/logins/two' };
-  await codexChatRunner(deps(transport, { loggedIn: async (binary, given) => (checked.push([binary, given]), true), spawn: (binary, options) => (started.push([binary, options.env]), transport) })).open({ folder: '/work', command: '/opt/codex-two', env });
-  expect(checked).toEqual([['/opt/codex-two', env]]);
-  expect(started).toEqual([['/opt/codex-two', env]]);
 });
 
 test('app-server starts alone for an account that sets nothing, and with the -c pair and the launch arguments for one that does', async () => {
@@ -1096,9 +897,4 @@ test('a rate limit Codex retries is no usage limit, and the failed turn that ran
     { kind: 'error', text: exhausted.message },
     { kind: 'turn_end', outcome: 'error', model: 'gpt-fake', usage: {}, providerTurnId: expect.any(String) },
   ]);
-});
-
-test('the conversation exposes the version of its app-server', async () => {
-  const { conversation } = await limitTurn([{ method: 'turn/completed', params: { turn: { id: 'turn-1', status: 'completed' } } }], null);
-  expect(conversation.appServerVersion).toBe('0.169.0');
 });

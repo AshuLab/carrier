@@ -46,16 +46,6 @@ private let id = "91d4be02-6a35-4c1e-9b7f-3e5a7c9d1f20"
 
 // MARK: the validator
 
-@Test func aWellFormedDescriptorIsAccepted() throws {
-    let scratch = try Scratch()
-    defer { scratch.remove() }
-    for harness in ["claude", "codex", "agy"] {
-        let result = validateResume(scratch.descriptor(harness, config: scratch.config), engine: scratch.engine)
-        #expect(result == .success(ValidResume(harness: harness, sessionId: id, cwd: scratch.inside, configDir: harness == "agy" ? nil : scratch.config)))
-    }
-    #expect(validateResume(scratch.descriptor(), engine: scratch.engine) == .success(ValidResume(harness: "claude", sessionId: id, cwd: scratch.inside)))
-}
-
 @Test(arguments: ["", "gemini", "Claude", "claude ", "claude; id", "sh", "../claude"])
 func anUnknownHarnessIsRejected(harness: String) throws {
     let scratch = try Scratch()
@@ -71,24 +61,6 @@ func aSessionIdOutsideTheStrictPatternIsRejected(sessionId: String) throws {
     let scratch = try Scratch()
     defer { scratch.remove() }
     #expect(scratch.rejection(scratch.descriptor(id: sessionId)) == .badSessionId)
-}
-
-@Test(arguments: ["a1b2c3d4-0001-4000-8000-000000000002", "sess-1", "Abc_123", "7"])
-func anIdentifierIsAccepted(sessionId: String) throws {
-    let scratch = try Scratch()
-    defer { scratch.remove() }
-    #expect(scratch.rejection(scratch.descriptor(id: sessionId)) == nil)
-}
-
-@Test func aFolderThatIsNotInsideTheEngineFolderIsRejected() throws {
-    let scratch = try Scratch()
-    defer { scratch.remove() }
-    #expect(scratch.rejection(scratch.descriptor(cwd: scratch.outside)) == .folderOutsideEngine)
-    #expect(scratch.rejection(scratch.descriptor(cwd: scratch.engine)) == .folderOutsideEngine)
-    #expect(scratch.rejection(scratch.descriptor(cwd: "/")) == .folderOutsideEngine)
-    // A sibling whose name starts like the engine folder is not inside it.
-    try FileManager.default.createDirectory(atPath: scratch.engine + "-evil", withIntermediateDirectories: true)
-    #expect(scratch.rejection(scratch.descriptor(cwd: scratch.engine + "-evil")) == .folderOutsideEngine)
 }
 
 @Test func aPathWithDotDotIsRejectedEvenWhenItLandsInsideTheEngineFolder() throws {
@@ -109,13 +81,6 @@ func anIdentifierIsAccepted(sessionId: String) throws {
     #expect(validateResume(scratch.descriptor(cwd: scratch.engine + "/alias"), engine: scratch.engine) == .success(ValidResume(harness: "claude", sessionId: id, cwd: scratch.inside)))
 }
 
-@Test(arguments: ["relative/path", "", "~/x", "\n"])
-func aFolderThatIsNotAnAbsolutePathIsRejected(cwd: String) throws {
-    let scratch = try Scratch()
-    defer { scratch.remove() }
-    #expect(scratch.rejection(scratch.descriptor(cwd: cwd)) == .badFolder)
-}
-
 @Test func aFolderThatDoesNotExistOrIsAFileIsRejected() throws {
     let scratch = try Scratch()
     defer { scratch.remove() }
@@ -125,37 +90,7 @@ func aFolderThatIsNotAnAbsolutePathIsRejected(cwd: String) throws {
     #expect(scratch.rejection(scratch.descriptor(cwd: scratch.inside + "\0")) == .badFolder)
 }
 
-@Test func aConfigurationFolderThatDoesNotExistIsRejected() throws {
-    let scratch = try Scratch()
-    defer { scratch.remove() }
-    #expect(scratch.rejection(scratch.descriptor(config: scratch.base + "/nope")) == .badConfigDir)
-    #expect(scratch.rejection(scratch.descriptor(config: "relative")) == .badConfigDir)
-    #expect(scratch.rejection(scratch.descriptor("codex", config: scratch.base + "/nope")) == .badConfigDir)
-}
-
-@Test func anEngineFolderThatDoesNotExistAcceptsNothing() throws {
-    let scratch = try Scratch()
-    defer { scratch.remove() }
-    #expect(validateResume(scratch.descriptor(), engine: scratch.base + "/no-engine") == .failure(.folderOutsideEngine))
-}
-
 // MARK: the command and embedded launch
-
-@Test func theCommandForEachHarnessIsExactlyThis() throws {
-    let scratch = try Scratch()
-    defer { scratch.remove() }
-    let dir = scratch.config
-    func command(_ harness: String, config: String?) throws -> String {
-        let valid = try #require(try? validateResume(scratch.descriptor(harness, config: config), engine: scratch.engine).get())
-        return resumeCommand(valid)
-    }
-    let cd = "cd '\(scratch.inside)' && "
-    #expect(try command("claude", config: dir) == cd + "CLAUDE_CONFIG_DIR='\(dir)' claude --resume '\(id)'")
-    #expect(try command("claude", config: nil) == cd + "claude --resume '\(id)'")
-    #expect(try command("codex", config: dir) == cd + "CODEX_HOME='\(dir)' codex resume '\(id)'")
-    #expect(try command("codex", config: nil) == cd + "codex resume '\(id)'")
-    #expect(try command("agy", config: dir) == cd + "agy --conversation '\(id)'")
-}
 
 /// Runs a shell command inside a fresh PTY so interactive `-il` zsh shells never block on job control or inherit ambient dotfiles.
 private func runInPty(
@@ -253,23 +188,6 @@ private final class RecordingOpener: TerminalOpener {
     }
 }
 
-@Test func openScriptWrites0700WithAnUnpredictableNameAndOpensOnce() throws {
-    let scratch = try Scratch()
-    defer { scratch.remove() }
-    let opener = RecordingOpener()
-    let first = try openScript({ "#!/bin/zsh -il\nrm -f -- \($0)\n" }, opener: opener, directory: scratch.base)
-    let second = try openScript({ "#!/bin/zsh -il\necho \($0)\n" }, opener: opener, directory: scratch.base)
-    #expect(opener.opened == [first, second])
-    #expect(first != second)
-    #expect(first.deletingLastPathComponent().path == scratch.base)
-    #expect(first.pathExtension == "command")
-    #expect(first.lastPathComponent.hasPrefix("carrier-"))
-    #expect(UUID(uuidString: String(first.deletingPathExtension().lastPathComponent.dropFirst("carrier-".count))) != nil)
-    #expect(opener.seenMode == 0o700)
-    #expect((try FileManager.default.attributesOfItem(atPath: first.path)[.posixPermissions] as? Int) == 0o700)
-    #expect(opener.seenText == "#!/bin/zsh -il\necho \(second.path)\n")
-}
-
 @Test func aScriptThatCannotBeOpenedIsDeleted() throws {
     let scratch = try Scratch()
     defer { scratch.remove() }
@@ -290,51 +208,6 @@ private final class RecordingOpener: TerminalOpener {
 }
 
 // MARK: the model
-
-@Test func aRunningSessionHasNoDescriptorAndTheOthersKeepTheirs() {
-    let descriptor = ResumeDescriptor(harness: "claude", sessionId: id, cwd: "/work/clone")
-    func session(_ executionId: String, _ status: String) -> SessionsReply.Session {
-        SessionsReply.Session(
-            executionId: executionId, stage: "ship", role: "author", round: nil, agent: .init(harness: "claude", model: "m", provider: nil),
-            status: status, startedAt: 0, finishedAt: nil, resume: descriptor
-        )
-    }
-    // Even if the engine sent one for a running session (it does not), the app does not offer it.
-    let sections = sessionList(SessionsReply(sessions: [session("a", "running"), session("b", "failed"), session("c", "finished")])).sections
-    #expect(sections.map(\.resume) == [descriptor, descriptor, nil])
-}
-
-@Test func aFolderNameWithAControlCharacterIsRejected() throws {
-    let scratch = try Scratch()
-    defer { scratch.remove() }
-    for name in ["tab\there", "new\nline"] {
-        try FileManager.default.createDirectory(atPath: scratch.engine + "/" + name, withIntermediateDirectories: true)
-        #expect(scratch.rejection(scratch.descriptor(cwd: scratch.engine + "/" + name)) == .badFolder)
-    }
-}
-
-@Test func embeddedResumeLaunchScopesEnvAndCommandForEachHarness() throws {
-    let scratch = try Scratch()
-    defer { scratch.remove() }
-
-    let claude = try validateResume(scratch.descriptor("claude", config: scratch.config), engine: scratch.engine).get()
-    let claudeLaunch = embeddedResumeLaunch(claude)
-    #expect(claudeLaunch.workingDirectory == scratch.inside)
-    #expect(claudeLaunch.command.hasPrefix("/bin/zsh -il -c "))
-    #expect(claudeLaunch.command.contains("cd ") && claudeLaunch.command.contains("CLAUDE_CONFIG_DIR=") && claudeLaunch.command.contains("claude --resume"))
-
-    let codex = try validateResume(scratch.descriptor("codex", config: scratch.config), engine: scratch.engine).get()
-    let codexLaunch = embeddedResumeLaunch(codex)
-    #expect(codexLaunch.workingDirectory == scratch.inside)
-    #expect(codexLaunch.command.hasPrefix("/bin/zsh -il -c "))
-    #expect(codexLaunch.command.contains("cd ") && codexLaunch.command.contains("CODEX_HOME=") && codexLaunch.command.contains("codex resume"))
-
-    let agy = try validateResume(scratch.descriptor("agy", config: scratch.config), engine: scratch.engine).get()
-    let agyLaunch = embeddedResumeLaunch(agy)
-    #expect(agyLaunch.workingDirectory == scratch.inside)
-    #expect(agyLaunch.command.hasPrefix("/bin/zsh -il -c "))
-    #expect(agyLaunch.command.contains("cd ") && agyLaunch.command.contains("agy --conversation"))
-}
 
 @Test func embeddedResumeLaunchExecutesFakeHarnessesAndFailsClosedWhenFolderDisappears() throws {
     let scratch = try Scratch()

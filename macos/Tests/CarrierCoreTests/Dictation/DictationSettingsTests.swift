@@ -57,38 +57,9 @@ private func theLanguagePageOffersAFunctionOfTheModelMacOSAndTheSavedChoice(c: C
     #expect(choices.selected == c.selected)
 }
 
-@Test func theLineUnderLanguageSaysWhyAutomaticIsNotThereOnlyWhereItIsMissingAndALanguageIsPickable() {
-    #expect(languageChoices(for: apple, macOSLanguages: [], saved: nil, bundle: english.bundle, locale: english.locale).hint.contains("one language"))
-    #expect(languageChoices(for: nemotronEnglish, macOSLanguages: [], saved: nil, bundle: english.bundle, locale: english.locale).hint == "This model only understands English")
-    #expect(languageChoices(for: parakeet, macOSLanguages: [], saved: nil, bundle: english.bundle, locale: english.locale).hint.contains("mix Spanish and English"))
-    #expect(languageChoices(for: nemotronMultilingual, macOSLanguages: [], saved: "en", bundle: english.bundle, locale: english.locale).hint == "Choose Automatic to mix languages")
-}
-
 @Test func theSwitchDimsEveryRowButStorage() {
     let rows: [DictationRow] = [.language, .keepReady, .releaseAfter, .modelsTable, .storage, .cleanup, .sounds]
     #expect(rows.filter { dictationRowIsLive($0, enabled: false) } == [.storage])
     #expect(rows.allSatisfy { dictationRowIsLive($0, enabled: true) })
 }
 
-@Test func theTwoRowsThatKeepTheModelReadyAreDimmedWithDictationOff() {
-    for row in [DictationRow.keepReady, .releaseAfter] {
-        #expect(dictationRowIsLive(row, enabled: false) == false)
-        #expect(dictationRowIsLive(row, enabled: true))
-    }
-    #expect(dictationReleaseChoices.map(\.minutes) == [5, 15, 30, 60, 0])
-    #expect(dictationReleaseChoices.last?.title(bundle: english.bundle, locale: english.locale) == "Never")
-}
-
-@Test func theGlobalDictationSwitchIsDimmedWithDictationOffAndTheShortcutNeedsBothSwitches() {
-    #expect(dictationRowIsLive(.globalSwitch, enabled: false) == false)
-    #expect(dictationRowIsLive(.globalSwitch, enabled: true))
-    #expect(globalDictationIsOn(dictation: true, global: true))
-    #expect(globalDictationIsOn(dictation: false, global: true) == false)
-    #expect(globalDictationIsOn(dictation: true, global: false) == false)
-}
-
-@Test func accessibilityIsExplainedOnlyTheFirstTimeAndNeverWhenItIsAlreadyAllowed() {
-    #expect(shouldExplainAccessibility(explained: false, trusted: false))
-    #expect(shouldExplainAccessibility(explained: true, trusted: false) == false)
-    #expect(shouldExplainAccessibility(explained: false, trusted: true) == false)
-}

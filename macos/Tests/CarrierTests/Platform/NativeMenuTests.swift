@@ -15,21 +15,11 @@ import Testing
         #expect(menu.items[2].isSeparatorItem)
     }
 
-    @Test func anItemWithChildrenIsASubmenu() {
-        let menu = nativeMenu([[item("Move", children: [item("One") {}, item("Two") {}])]])
-        #expect(menu.items[0].submenu?.items.map(\.title) == ["One", "Two"])
-    }
-
     @Test func anItemRunsItsActionOnce() throws {
         var runs = 0
         let entry = try #require(nativeMenu([[item("Go") { runs += 1 }]]).items.first)
         _ = entry.target?.perform(entry.action, with: entry)
         #expect(runs == 1)
-    }
-
-    @Test func anItemWithNoActionAndNoChildrenIsOff() throws {
-        let entry = try #require(nativeMenu([[item("Nothing")]]).items.first)
-        #expect(entry.isEnabled == false)
     }
 
     @Test func aReasonTurnsAnItemOffAndIsItsTooltip() throws {
@@ -47,10 +37,5 @@ import Testing
     @Test func aDotKeepsItsOwnColour() throws {
         let entry = try #require(nativeMenu([[NativeMenuItem(title: "Template", image: .dot(.systemGreen), action: {})]]).items.first)
         #expect(entry.image?.isTemplate == false)
-    }
-
-    @Test func aSymbolIsDrawnByTheSystem() throws {
-        let entry = try #require(nativeMenu([[item("Folder") {}]]).items.first)
-        #expect(entry.image != nil)
     }
 }

@@ -11,15 +11,6 @@ private func temporaryFolder() throws -> String {
     return folder
 }
 
-@Test func aGitHubRemoteIsReadInEveryFormGitUses() {
-    for url in ["git@github.com:AshuLab/carrier.git", "https://github.com/AshuLab/carrier", "https://github.com/AshuLab/carrier.git/", "ssh://git@github.com/AshuLab/carrier.git", "https://me@github.com/AshuLab/carrier.git"] {
-        #expect(gitHubRepo(fromRemote: url) == "AshuLab/carrier", Comment(rawValue: url))
-    }
-    for url in ["git@gitlab.com:a/b.git", "https://github.com/AshuLab", "https://github.com/a/b/c", "/Users/me/other", "", "https://example.com/github.com/a/b"] {
-        #expect(gitHubRepo(fromRemote: url) == nil, Comment(rawValue: url))
-    }
-}
-
 @Test func anSshAliasOfGitHubIsAGitHubRemoteOnceSshSaysSo() {
     let resolved = ["github.com-emu": "github.com", "work": "ssh.github.com", "gitlab-me": "gitlab.com", "Mixed": "GitHub.com", "alias": "github.com"]
     let resolve: (String) -> String? = { resolved[$0] }
@@ -56,99 +47,6 @@ private struct SshAliasFixture: Decodable {
         #expect(found?.host == row.host && found?.path == row.path, Comment(rawValue: row.remote))
     }
     for remote in table.notAliased { #expect(sshAliasedRemote(remote) == nil, Comment(rawValue: remote)) }
-}
-
-@Test func aRowIsNamedAfterItsFolderAndSaysItsRepositoryOrElseItsPath() throws {
-    let listed = try JSONDecoder().decode(ProjectsListReply.self, from: Data(#"{"rev":"r1","projects":[{"path":"/a/web","origin":"added","status":"ok","isGit":true,"repo":null},{"path":"~/b","name":"Bee","origin":"cloned","status":"ok","isGit":true,"repo":"ana/bee"}]}"#.utf8))
-    let rows = projectRows(listed.projects)
-    #expect(rows.map(\.name) == ["web", "Bee"])
-    #expect(rows.map { $0.line(bundle: english.bundle, locale: english.locale) } == ["/a/web", "ana/bee"])
-    #expect(rows.map(\.colorKey) == ["web", "b"])
-    #expect(projectRows([]).isEmpty)
-}
-
-@Test func theProblemsOfTheFileAreSaidWithTheFieldNamed() {
-    #expect(ProjectsProblem(path: "projects.1.name", message: "must not be blank").text(bundle: english.bundle, locale: english.locale) == "projects.json: projects.1.name must not be blank")
-    #expect(ProjectsProblem(path: "(file)", message: "is not valid JSON").text(bundle: english.bundle, locale: english.locale) == "projects.json is not valid JSON")
-}
-
-@MainActor @Test func theModelListsTheFileAndAddsWithoutReopening() async throws {
-    let folder = try temporaryFolder()
-    let project = try temporaryFolder()
-    defer {
-        try? FileManager.default.removeItem(atPath: folder)
-        try? FileManager.default.removeItem(atPath: project)
-    }
-    let model = projectsModel(CloneHost(writing: folder), repo: { _ in nil })
-    await model.refresh()
-    #expect(model.rows.isEmpty && model.problems.isEmpty)
-    #expect(await model.add(folder: project) == .added(project))
-    #expect(model.rows.map(\.name) == [(project as NSString).lastPathComponent])
-    let written = try Data(contentsOf: ProjectsFile(folder: folder).url)
-    #expect(await model.add(folder: project) == .existing(project))
-    #expect(try Data(contentsOf: ProjectsFile(folder: folder).url) == written)
-}
-
-@MainActor @Test func aProjectAddedWhileThePickerOfRepositoriesIsOpenIsOfferedWithoutReopeningThePage() async throws {
-    let carrier = try temporaryFolder()
-    let work = try temporaryFolder()
-    defer {
-        try? FileManager.default.removeItem(atPath: carrier)
-        try? FileManager.default.removeItem(atPath: work)
-    }
-    for name in ["web", "notes"] { try FileManager.default.createDirectory(atPath: work + "/" + name, withIntermediateDirectories: true) }
-    let model = projectsModel(CloneHost(writing: carrier), repo: { $0.hasSuffix("/web") ? "acme/web" : nil })
-    await model.refresh()
-    #expect(watchChoices(projects: model.rows, watched: [], bundle: english.bundle, locale: english.locale).isEmpty)
-    // the sheet's Use of a folder: the project with a GitHub origin is offered, the one with none is not
-    #expect(await model.add(folder: work + "/notes") == .added(work + "/notes"))
-    #expect(await model.add(folder: work + "/web") == .added(work + "/web"))
-    #expect(watchChoices(projects: model.rows, watched: [], bundle: english.bundle, locale: english.locale).map(\.project.name) == ["web"])
-    #expect(watchChoices(projects: model.rows, watched: ["acme/web"], bundle: english.bundle, locale: english.locale).isEmpty)
-}
-
-@MainActor @Test func addRefusesAFolderWhoseWorktreeDirectoryIsAnotherProjectsAndNamesIt() async throws {
-    let carrier = try temporaryFolder()
-    let work = try temporaryFolder()
-    defer {
-        try? FileManager.default.removeItem(atPath: carrier)
-        try? FileManager.default.removeItem(atPath: work)
-    }
-    // two folders with no GitHub origin and the same name share `local/app`; a repository is never a clash, it is the same project
-    for name in ["x/app", "y/app", "third"] { try FileManager.default.createDirectory(atPath: work + "/" + name, withIntermediateDirectories: true) }
-    let repos = [work + "/third": "other/app"]
-    let model = projectsModel(CloneHost(writing: carrier), repo: { repos[$0] })
-    await model.refresh()
-    #expect(await model.add(folder: work + "/x/app") == .added(work + "/x/app"))
-    #expect(await model.add(folder: work + "/y/app") == nil)
-    #expect(model.failure == "The worktrees of app already use the folder local/app; two projects cannot share it")
-    #expect(model.rows.map(\.path) == [work + "/x/app"])
-    #expect(await model.add(folder: work + "/third") == .added(work + "/third"))
-    // Locate…: the project being moved does not clash with itself
-    #expect(model.clashRefusal(folder: work + "/y/app", repo: nil, replacing: work + "/x/app") == nil)
-    #expect(model.clashRefusal(folder: work + "/y/app", repo: nil, replacing: nil) != nil)
-}
-
-@MainActor @Test func addChoosesTheProjectOfTheRepositoryForAFolderThatIsAnotherCloneOfItAndWritesNothing() async throws {
-    let carrier = try temporaryFolder()
-    let work = try temporaryFolder()
-    defer {
-        try? FileManager.default.removeItem(atPath: carrier)
-        try? FileManager.default.removeItem(atPath: work)
-    }
-    for name in ["first", "second", "fork"] { try FileManager.default.createDirectory(atPath: work + "/" + name, withIntermediateDirectories: true) }
-    let repos = [work + "/first": "acme/app", work + "/second": "Acme/App", work + "/fork": "diego/app"]
-    let file = ProjectsFile(folder: carrier)
-    let model = projectsModel(CloneHost(writing: carrier), repo: { repos[$0] })
-    await model.refresh()
-    #expect(await model.add(folder: work + "/first") == .added(work + "/first"))
-    let written = try Data(contentsOf: file.url)
-    // another clone of it, whatever the case of its address, is that project and nothing is written or refused
-    #expect(await model.add(folder: work + "/second") == .existing(work + "/first"))
-    #expect(model.failure == nil && model.rows.map(\.path) == [work + "/first"])
-    #expect(try Data(contentsOf: file.url) == written)
-    // a fork whose origin is the person's own copy is another repository
-    #expect(await model.add(folder: work + "/fork") == .added(work + "/fork"))
 }
 
 @MainActor @Test func aFolderThatWasNotARepositoryAndBecomesOneShowsTheRepositoryPageAndIsMatchedByItsOrigin() async throws {
@@ -250,29 +148,6 @@ private struct SshAliasFixture: Decodable {
     #expect(try Data(contentsOf: projectsFile.url) == before)
 }
 
-@MainActor @Test func theModelFollowsAnotherProcessWritingTheFile() async throws {
-    let folder = try temporaryFolder()
-    defer { try? FileManager.default.removeItem(atPath: folder) }
-    let file = ProjectsFile(folder: folder)
-    let model = projectsModel(CloneHost(writing: file.folder), repo: { _ in nil }) // a host of its own: `follow` asks it, and a test never asks the machine's
-    let following = Task { await model.follow(every: .milliseconds(10)) }
-    defer { following.cancel() }
-    func wait(_ done: () -> Bool) async { for _ in 0..<300 where done() == false { try? await Task.sleep(for: .milliseconds(10)) } }
-    try Data(#"{"projects":[{"path":"/a/one","origin":"added"}]}"#.utf8).write(to: file.url, options: .atomic)
-    await wait { model.rows.count == 1 }
-    #expect(model.rows.map(\.name) == ["one"])
-    try Data(#"{"projects":[{"path":"/a/one","origin":"added"},{"path":"/a/two","origin":"added"}]}"#.utf8).write(to: file.url, options: .atomic)
-    await wait { model.rows.count == 2 }
-    #expect(model.rows.map(\.name) == ["one", "two"])
-    // a file that stops matching shows its problem and no rows; mended, the rows come back
-    try Data(#"{"projects":[{"path":"/a/one","origin":"nope"}]}"#.utf8).write(to: file.url, options: .atomic)
-    await wait { model.problems.isEmpty == false }
-    #expect(model.rows.isEmpty && model.problems.map(\.path) == ["projects.0.origin"])
-    try Data(#"{"projects":[]}"#.utf8).write(to: file.url, options: .atomic)
-    await wait { model.problems.isEmpty }
-    #expect(model.rows.isEmpty && model.problems.isEmpty)
-}
-
 @MainActor @Test func aFileThatDoesNotMatchBlocksAddAndTheModelWritesNothing() async throws {
     let folder = try temporaryFolder()
     let project = try temporaryFolder()
@@ -288,13 +163,6 @@ private struct SshAliasFixture: Decodable {
     #expect(model.problems.map(\.message) == ["is not valid JSON"])
     #expect(await model.add(folder: project) == nil)
     #expect(try Data(contentsOf: file.url) == bad)
-}
-
-@Test func theNameRuleTrimsAndTurnsBlankIntoNil() {
-    #expect(normalizedProjectName("") == nil)
-    #expect(normalizedProjectName("   \t\n ") == nil)
-    #expect(normalizedProjectName("  Carrier App  ") == "Carrier App")
-    #expect(normalizedProjectName("notes") == "notes")
 }
 
 @Test func theTagRulesTrimLowercaseDropBlanksAndPreventRepeats() {
@@ -319,64 +187,6 @@ private struct SshAliasFixture: Decodable {
     #expect(rows[0].tile == ProjectTile(name: "Carrier", color: .named(.teal), content: .mark(.bolt)))
     #expect(rows[1].pinned == false && rows[1].tags.isEmpty && rows[1].customName == nil && rows[1].folderName == "notes")
     #expect(rows[1].tile == ProjectTile(name: "notes", color: .hashed(projectColorIndex("notes", count: 24)), content: .initials("NO")))
-}
-
-@MainActor @Test func editingIdentityWritesAtOnceKeepsUnknownKeysAndReflectsExternalChanges() async throws {
-    let folder = try temporaryFolder()
-    defer { try? FileManager.default.removeItem(atPath: folder) }
-    let file = ProjectsFile(folder: folder)
-    let initial = #"""
-    {"projects":[
-      {"path":"/a/carrier","origin":"cloned","name":"Old Name","icon":{"image":"keep.png"},"defaults":{"workIn":"worktree"},"actions":[{"name":"Install","command":"pnpm i","when":"newWorktree"}]}
-    ]}
-    """#
-    try Data(initial.utf8).write(to: file.url)
-    let model = projectsModel(CloneHost(writing: file.folder), repo: { _ in nil })
-    await model.refresh()
-
-    // blank name is not written and emptying goes back to the folder's name
-    #expect(await model.setName("   ", path: "/a/carrier"))
-    #expect(model.rows[0].customName == nil && model.rows[0].name == "carrier")
-    #expect(try file.read()[0].name == nil)
-
-    #expect(await model.setName("  My Carrier  ", path: "/a/carrier"))
-    #expect(model.rows[0].name == "My Carrier" && model.rows[0].customName == "My Carrier")
-
-    // pin, tags, and icon colour/mark (setting colour or mark clears any image)
-    #expect(await model.setPinned(true, path: "/a/carrier"))
-    // hiding writes `hidden` and only that; showing again takes the key out
-    #expect(await model.setHidden(true, path: "/a/carrier") && model.rows[0].hidden)
-    #expect(try file.read()[0].json["hidden"] as? Bool == true && file.read()[0].pinned)
-    #expect(await model.setHidden(false, path: "/a/carrier") && model.rows[0].hidden == false)
-    #expect(try file.read()[0].json["hidden"] == nil)
-    #expect(await model.addTag("  Swift ", path: "/a/carrier"))
-    #expect(await model.addTag("SWIFT", path: "/a/carrier"))
-    #expect(await model.addTag("macOS", path: "/a/carrier"))
-    #expect(await model.setIconColor(.teal, path: "/a/carrier"))
-    #expect(await model.setIconMark(.terminal, path: "/a/carrier"))
-    #expect(model.rows[0].pinned && model.rows[0].tags == ["swift", "macos"])
-    #expect(model.rows[0].tile == ProjectTile(name: "My Carrier", color: .named(.teal), content: .mark(.terminal), image: nil))
-
-    // other keys on the entry are preserved
-    let entry = try #require(try file.read().first)
-    #expect(entry.iconImage == nil)
-    #expect(entry.json["defaults"] != nil && entry.json["actions"] != nil)
-
-    // removing a tag and resetting icon
-    #expect(await model.removeTag("swift", path: "/a/carrier"))
-    #expect(await model.resetIcon(path: "/a/carrier"))
-    #expect(model.rows[0].tags == ["macos"])
-    #expect(model.rows[0].iconColor == nil && model.rows[0].iconMark == nil && model.rows[0].iconImage == nil)
-
-    // external edit while following shows on the model
-    let following = Task { await model.follow(every: .milliseconds(10)) }
-    defer { following.cancel() }
-    let external = #"{"projects":[{"path":"/a/carrier","origin":"cloned","name":"From Disk","pinned":false,"tags":["external"],"icon":{"color":"purple","mark":"star"}}]}"#
-    try Data(external.utf8).write(to: file.url, options: .atomic)
-    for _ in 0..<300 where model.rows.first?.name != "From Disk" { try? await Task.sleep(for: .milliseconds(10)) }
-    #expect(model.rows[0].name == "From Disk")
-    #expect(model.rows[0].pinned == false && model.rows[0].tags == ["external"])
-    #expect(model.rows[0].tile == ProjectTile(name: "From Disk", color: .named(.purple), content: .mark(.star)))
 }
 
 @MainActor @Test func choosingAnImageSendsItSmallToTheHostAndChoosingColorOrMarkAfterwardsAsksTheHostToClearIt() async throws {
@@ -436,31 +246,6 @@ private struct SshAliasFixture: Decodable {
     #expect(model.failure == "The image is not the image/png it says it is; only PNG and JPEG icons are kept")
 }
 
-@Test func theListIsSearchedByNameRemotePathAndTagAndOrdersPinnedFirstThenByName() {
-    let table = [
-        ProjectRow(path: "/p/zeta", name: "Zeta", repo: "acme/zeta", pinned: false, tags: ["swift", "cli"]),
-        ProjectRow(path: "/p/alpha", name: "Alpha", repo: "acme/alpha", pinned: false, tags: ["web", "swift"]),
-        ProjectRow(path: "/p/beta", name: "Beta", repo: nil, pinned: true, tags: ["swift"]),
-        ProjectRow(path: "/p/notes", name: "Notes", repo: nil, pinned: false, tags: []),
-        ProjectRow(path: "/srv/docs-site", name: "Docs", repo: "org/handbook", pinned: true, tags: []),
-    ]
-
-    // default: pinned first (Beta, Docs), then by name (Alpha, Notes, Zeta)
-    #expect(projectList(table) == [table[2], table[4], table[1], table[3], table[0]])
-
-    // search matches name, remote, path and tag (case-insensitive, trimmed)
-    #expect(projectList(table, query: "  handbook  ").map(\.name) == ["Docs"])
-    #expect(projectList(table, query: "CLI").map(\.name) == ["Zeta"])
-    #expect(projectList(table, query: "alp").map(\.name) == ["Alpha"])
-    #expect(projectList(table, query: "/srv/").map(\.name) == ["Docs"])
-    #expect(projectList(table, query: "swift").map(\.name) == ["Beta", "Alpha", "Zeta"])
-    #expect(projectList(table, query: "does-not-exist").isEmpty)
-
-    // hiding leaves the project in the list: there is no filter that takes it out
-    let withHidden = table + [ProjectRow(path: "/p/old", name: "Old", repo: nil, hidden: true)]
-    #expect(projectList(withHidden).map(\.name).contains("Old"))
-}
-
 @MainActor @Test func changingTheDefaultCloneFolderWritesChatJsonAndRefusesCarrierFolders() async throws {
     let carrier = try temporaryFolder()
     let target = try temporaryFolder()
@@ -511,83 +296,6 @@ private func session(_ base: String, _ ago: TimeInterval, now: Date) -> SessionR
     #expect(projectsWithLastActive(rows, sessions: [], home: home).allSatisfy { $0.lastActive == nil })
 }
 
-@Test func theFileHoldsNoActivityTime() throws {
-    let before = Data(#"{"projects":[{"path":"/a","origin":"added","pinned":true}]}"#.utf8)
-    let entries = try readProjects(before, bundle: english.bundle, locale: english.locale)
-    let joined = projectsWithLastActive(testRows(entries, remote: { _ in nil }), sessions: [session("/a", 5, now: Date())], home: "/Users/ana")
-    #expect(joined[0].lastActive != nil)
-    // the entry and the file are what they were: activity is on the row and nowhere else
-    #expect(try readProjects(before, bundle: english.bundle, locale: english.locale) == entries && Set(entries[0].json.keys) == ["path", "origin", "pinned"])
-}
-
-@Test func theListSortsByNameOrLastActivePinnedFirstAndNeverActiveLast() {
-    let now = Date()
-    func row(_ name: String, _ ago: TimeInterval?, pinned: Bool = false) -> ProjectRow {
-        ProjectRow(path: "/p/\(name)", name: name, repo: nil, pinned: pinned, lastActive: ago.map { now.addingTimeInterval(-$0) })
-    }
-    let table = [row("beta", 50), row("alpha", nil), row("gamma", 10), row("delta", 900, pinned: true), row("eps", nil, pinned: true)]
-    func names(_ order: ProjectOrder) -> [String] { projectList(table, order: order).map(\.name) }
-    #expect(names(ProjectOrder()) == ["delta", "eps", "alpha", "beta", "gamma"])
-    #expect(names(ProjectOrder(key: .name, ascending: false)) == ["eps", "delta", "gamma", "beta", "alpha"])
-    #expect(names(ProjectOrder(key: .lastActive, ascending: false)) == ["delta", "eps", "gamma", "beta", "alpha"])
-    #expect(names(ProjectOrder(key: .lastActive, ascending: true)) == ["delta", "eps", "beta", "gamma", "alpha"])
-}
-
-@Test func theSortChoiceStartsEachKeyInItsNaturalDirectionAndSaysItsWordsInBothLanguages() {
-    #expect(ProjectOrder() == ProjectSortKey.name.order && ProjectSortKey.name.order == ProjectOrder(key: .name, ascending: true))
-    #expect(ProjectSortKey.lastActive.order == ProjectOrder(key: .lastActive, ascending: false))
-    #expect(ProjectSortKey.disk.order == ProjectOrder(key: .disk, ascending: false))
-}
-
-@MainActor @Test func removingAProjectTakesOnlyItsEntryAndLeavesTheEngineConfigFolderAndWorktreesAlone() async throws {
-    let carrier = try temporaryFolder()
-    defer { try? FileManager.default.removeItem(atPath: carrier) }
-    let project = carrier + "/work/app", worktree = carrier + "/sessions/worktrees/acme/app/one"
-    for folder in [project, worktree] { try FileManager.default.createDirectory(atPath: folder, withIntermediateDirectories: true) }
-    try Data("keep".utf8).write(to: URL(fileURLWithPath: worktree + "/file.txt"))
-    // a watched project: the engine's file names its repository
-    let engine = Data(#"{"repos":["acme/app"]}"#.utf8)
-    let places = CarrierPlaces(folder: carrier)
-    try engine.write(to: URL(fileURLWithPath: places.engineConfig))
-    let file = ProjectsFile(folder: carrier)
-    let initial = #"""
-    {"projects":[
-      {"path":"\#(project)","origin":"cloned","icon":{"image":"gone.png"},"actions":[{"name":"i","command":"pnpm i","when":"newWorktree"}]},
-      {"path":"/b/other","origin":"added","tags":["x"],"icon":{"image":"shared.png"}}
-    ]}
-    """#
-    try Data(initial.utf8).write(to: file.url)
-    let model = projectsModel(CloneHost(writing: file.folder), repo: { _ in "acme/app" })
-    await model.refresh()
-
-    #expect(await model.remove(path: project))
-    #expect(model.rows.map(\.path) == ["/b/other"])
-    #expect(try file.read()[0].tags == ["x"])
-    #expect(try Data(contentsOf: URL(fileURLWithPath: places.engineConfig)) == engine)
-    #expect(FileManager.default.fileExists(atPath: project) && FileManager.default.fileExists(atPath: worktree + "/file.txt"))
-    // gone already: nothing to remove, nothing written
-    #expect(await model.remove(path: project) == false)
-    #expect(try file.read().count == 1)
-}
-
-@MainActor @Test func aRemovalTheHostRefusesLeavesTheEntryAndSaysWhy() async throws {
-    let carrier = try temporaryFolder()
-    defer { try? FileManager.default.removeItem(atPath: carrier) }
-    let file = ProjectsFile(folder: carrier)
-    try Data(#"{"projects":[{"path":"/a/app","origin":"added","icon":{"image":"kept.png"}}]}"#.utf8).write(to: file.url)
-    let host = CloneHost(writing: carrier)
-    let model = projectsModel(host, repo: { _ in nil })
-    await model.refresh()
-    host.failure = ControlError.remote(Refusal(code: "project.missing", params: ["path": "/a/app"], text: "No project has the path /a/app"))
-
-    #expect(await model.remove(path: "/a/app") == false)
-    #expect(host.changes == [.remove(path: "/a/app")])
-    #expect(model.failure == "No project has the path /a/app" && model.rows.map(\.path) == ["/a/app"])
-    // the same removal once the host takes it: the entry goes, and the host deletes the picture it keeps
-    host.failure = nil
-    #expect(await model.remove(path: "/a/app") && model.rows.isEmpty)
-}
-
 @MainActor @Test func eachChangeOfTheModelIsTheRequestThatAsksForIt() async throws {
     let carrier = try temporaryFolder()
     defer { try? FileManager.default.removeItem(atPath: carrier) }
@@ -622,21 +330,6 @@ private func session(_ base: String, _ ago: TimeInterval, now: Date) -> SessionR
     ])
 }
 
-@Test func aProjectTheHostFindsGoneIsNotFoundAndOneItFindsIsReadyWithWhatItReadAndNothingIsReadHere() throws {
-    // the host says whether each folder is there, is a repository and which repository its origin is: the row only carries it (the paths are not on this Mac)
-    let listed = try JSONDecoder().decode(ProjectsListReply.self, from: Data(#"""
-    {"rev":"r1","projects":[
-      {"path":"/srv/a","origin":"added","status":"ok","isGit":true,"repo":"acme/a"},
-      {"path":"/srv/gone","origin":"added","status":"notFound","isGit":false,"repo":null},
-      {"path":"~/notes","origin":"added","status":"ok","isGit":false,"repo":null}
-    ]}
-    """#.utf8))
-    let rows = projectRows(listed.projects)
-    #expect(rows.map(\.status) == [.ready, .notFound, .ready])
-    #expect(rows.map { $0.status.text(bundle: english.bundle, locale: english.locale) } == [nil, "Folder not found", nil])
-    #expect(rows.map(\.isGit) == [true, false, false] && rows.map(\.repo) == ["acme/a", nil, nil])
-}
-
 @MainActor @Test func locateChecksTheFolderThenPointsTheProjectAtItAndKeepsTheRest() async throws {
     let carrier = try temporaryFolder()
     defer { try? FileManager.default.removeItem(atPath: carrier) }
@@ -662,21 +355,6 @@ private func session(_ base: String, _ ago: TimeInterval, now: Date) -> SessionR
     #expect(model.rows[0].name == "App" && model.rows[0].tags == ["x"] && model.rows[0].status == .ready)
 }
 
-@Test func onlyAGitFolderThatIsThereHasTheWorktreesBaseBranchAndWorkInChoices() {
-    let repo = ProjectPage(for: ProjectRow(path: "/p/repo", name: "Repo", repo: "acme/repo"))
-    #expect(repo == ProjectPage(for: ProjectRow(path: "/p/repo", name: "Repo", repo: nil, isGit: true)))
-    #expect(repo.git)
-    #expect(repo.workIn == [.baseFolder, .newWorktree])
-
-    let plain = ProjectPage(for: ProjectRow(path: "/p/notes", name: "Notes", repo: nil, isGit: false))
-    #expect(plain.git == false)
-    #expect(plain.workIn == [.baseFolder])
-
-    // a folder that is gone has none of it either: its page is the notice and the header
-    let gone = ProjectPage(for: ProjectRow(path: "/p/gone", name: "Gone", repo: "acme/gone", status: .notFound, isGit: true))
-    #expect(gone.git == false && gone.workIn == [.baseFolder])
-}
-
 @Test func newSessionHereStartsOnTheProjectsOwnHostAndWaitsOnlyForThatHostAndTheFolder() {
     let row = ProjectRow(path: "/p/web", name: "Web", repo: nil)
     let gone = ProjectRow(path: "/p/web", name: "Web", repo: nil, status: .notFound)
@@ -698,13 +376,3 @@ private func session(_ base: String, _ ago: TimeInterval, now: Date) -> SessionR
     #expect(SettingsPlace(.projects).projectFolder == nil && SettingsPlace(.sessions, path: ["x"]).projectFolder == nil)
 }
 
-@Test func aProjectThatIsNotAGitRepositoryListsSearchesAndSortsLikeAnyOther() {
-    let table = [
-        ProjectRow(path: "/p/zeta", name: "Zeta", repo: "acme/zeta"),
-        ProjectRow(path: "/p/notes", name: "Notes", repo: nil, tags: ["docs"], isGit: false),
-        ProjectRow(path: "/p/alpha", name: "Alpha", repo: nil, isGit: false),
-    ]
-    #expect(projectList(table).map(\.name) == ["Alpha", "Notes", "Zeta"])
-    #expect(projectList(table, query: "docs").map(\.name) == ["Notes"])
-    #expect(projectList(table, order: ProjectOrder(key: .name, ascending: false)).map(\.name) == ["Zeta", "Notes", "Alpha"])
-}

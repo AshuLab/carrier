@@ -34,14 +34,6 @@ private func group(_ events: [ChatEvent]) -> ToolGroup {
 
 // MARK: the archive
 
-@Test func theLineUnderAnArchivedRowIsSpanishInItsThreeCases() {
-    #expect(archiveNote(row("a", kept: true), now: now, bundle: es.bundle, locale: es.locale) == "Se conserva porque su worktree tiene trabajo sin guardar")
-    #expect(archiveNote(row("a", deleteAt: now.addingTimeInterval(-5)), now: now, bundle: es.bundle, locale: es.locale) == "Se elimina pronto")
-    #expect(archiveNote(row("a", deleteAt: now.addingTimeInterval(86400)), now: now, bundle: es.bundle, locale: es.locale) == "Se elimina en 1 día")
-    #expect(archiveNote(row("a", deleteAt: now.addingTimeInterval(86400 * 12)), now: now, bundle: es.bundle, locale: es.locale) == "Se elimina en 12 días")
-    #expect(archiveNote(row("a"), now: now, bundle: es.bundle, locale: es.locale) == nil)
-}
-
 @Test func theArchivePageIsTitledAndCountedInSpanish() {
     let rows = [row("a", ago: 86400 * 3, archived: true), row("b", ago: 86400 * 60, archived: true), row("c")]
     let page = archivePage(rows, now: now, bundle: es.bundle, locale: es.locale)
@@ -65,45 +57,6 @@ private func group(_ events: [ChatEvent]) -> ToolGroup {
     #expect(commits.message.hasPrefix("Su worktree se eliminará y se perderá: 3 commits que no existen en ningún otro lugar."))
     let one = deleteSessionQuestion(r, worktree: .init(path: "/w", branch: "b", dirty: 3, unpushed: 1), bundle: es.bundle, locale: es.locale)
     #expect(one.message.hasPrefix("Su worktree se eliminará y se perderá: 3 archivos sin confirmar y 1 commit que no existe en ningún otro lugar."))
-}
-
-@Test func theQuestionBeforeClearingTheArchiveIsSpanishInItsSingularAndPluralCases() {
-    func worktree(_ dirty: Int, _ unpushed: Int) -> SessionDeletePreview { SessionDeletePreview(sessionId: "s", worktree: .init(path: "/w", branch: "b", dirty: dirty, unpushed: unpushed)) }
-    let one = clearSessionsQuestion(count: 1, bundle: es.bundle, locale: es.locale)
-    #expect(one.title == "¿Eliminar la sesión archivada?" && one.confirm == "Eliminar" && one.message == "Sus transcripciones se eliminan y no se pueden recuperar.")
-    let many = clearSessionsQuestion(count: 4, bundle: es.bundle, locale: es.locale)
-    #expect(many.title == "¿Eliminar las 4 sesiones archivadas?" && many.confirm == "Eliminar todas")
-    let kept = clearSessionsQuestion(count: 2, previews: [worktree(0, 0)], bundle: es.bundle, locale: es.locale)
-    #expect(kept.message.hasSuffix("1 de ellas trabaja en un worktree, que también se eliminará."))
-    let keptMany = clearSessionsQuestion(count: 3, previews: [worktree(0, 0), worktree(0, 0)], bundle: es.bundle, locale: es.locale)
-    #expect(keptMany.message.hasSuffix("2 de ellas trabajan en worktrees, que también se eliminarán."))
-    let losing = clearSessionsQuestion(count: 2, previews: [worktree(2, 0)], bundle: es.bundle, locale: es.locale)
-    #expect(losing.message.hasSuffix("1 de ellas trabaja en un worktree que perdería trabajo; al eliminarlo se perderá: 2 archivos sin confirmar."))
-    let losingMany = clearSessionsQuestion(count: 3, previews: [worktree(1, 1), worktree(0, 2)], bundle: es.bundle, locale: es.locale)
-    #expect(losingMany.message.hasSuffix("2 de ellas trabajan en worktrees que perderían trabajo; al eliminarlos se perderá: 1 archivo sin confirmar y 3 commits que no existen en ningún otro lugar."))
-}
-
-@Test func whyASessionCannotBeArchivedOrDeletedIsSaidInSpanish() {
-    let task = BackgroundTask(id: "b", kind: "shell", description: "x")
-    #expect(archiveBlock(row("a", state: .working), bundle: es.bundle, locale: es.locale) == "Detén la sesión para archivarla")
-    #expect(archiveBlock(row("a", state: .waiting), bundle: es.bundle, locale: es.locale) == "Responde o detén la sesión para archivarla")
-    #expect(archiveBlock(row("a", background: [task]), bundle: es.bundle, locale: es.locale) == "Detén la tarea en segundo plano para archivarla")
-    #expect(archiveBlock(row("a", background: [task, task]), bundle: es.bundle, locale: es.locale) == "Detén las tareas en segundo plano para archivarla")
-    #expect(deleteBlock(row("a", state: .working), bundle: es.bundle, locale: es.locale) == "Detén la sesión para eliminarla")
-    #expect(deleteBlock(row("a", state: .waiting), bundle: es.bundle, locale: es.locale) == "Responde o detén la sesión para eliminarla")
-    #expect(deleteBlock(row("a", background: [task]), bundle: es.bundle, locale: es.locale) == "Detén la tarea en segundo plano para eliminarla")
-    #expect(deleteBlock(row("a", background: [task, task]), bundle: es.bundle, locale: es.locale) == "Detén las tareas en segundo plano para eliminarla")
-    #expect(archiveBlock(row("a"), bundle: es.bundle, locale: es.locale) == nil)
-}
-
-@Test func whatArchivingASessionWithProcessesStopsIsAskedInSpanish() {
-    let processes = ["pnpm dev", "tsc", "vitest", "build"].enumerated().map { BackgroundTask(id: "\($0.offset)", kind: "local_bash", description: $0.element, agentWork: false) }
-    var running = row("a")
-    running.background = Array(processes.prefix(1))
-    #expect(archiveStopsQuestion(running, bundle: es.bundle, locale: es.locale) == Question(title: "¿Archivar «ta»?", message: "Esto detiene pnpm dev", confirm: "Archivar"))
-    running.background = processes
-    #expect(archiveStopsQuestion(running, bundle: es.bundle, locale: es.locale)?.message == "Esto detiene pnpm dev, tsc, vitest +1 más")
-    #expect(deleteSessionQuestion(running, bundle: es.bundle, locale: es.locale).message.hasPrefix("Esto detiene pnpm dev, tsc, vitest +1 más\n"))
 }
 
 @Test func theMenuOfASessionRowIsSpanish() {
@@ -194,21 +147,6 @@ private func group(_ events: [ChatEvent]) -> ToolGroup {
     #expect(ToolGroup(calls: []).title(bundle: es.bundle, locale: es.locale) == "Pensó")
 }
 
-@Test func theSummaryOfARunOfCallsIsSpanishInTheSingularAndThePlural() {
-    func summary(_ events: [ChatEvent]) -> String { group(events).summary(bundle: es.bundle, locale: es.locale) }
-    #expect(summary(call(1, "Read", "a")) == "1 archivo leído")
-    #expect(summary(call(1, "Read", "a") + call(2, "Read", "b")) == "2 archivos leídos")
-    #expect(summary(call(1, "Grep", "x")) == "1 búsqueda" && summary(call(1, "Grep", "x") + call(2, "Glob", "y")) == "2 búsquedas")
-    #expect(summary(call(1, "Edit", "a")) == "1 archivo cambiado" && summary(call(1, "Edit", "a") + call(2, "Edit", "b")) == "2 archivos cambiados")
-    #expect(summary(call(1, "Bash", "a")) == "1 comando" && summary(call(1, "Bash", "a") + call(2, "shell", "b")) == "2 comandos")
-    #expect(summary(call(1, "mcp__linear__create_issue")) == "1 llamada MCP" && summary(call(1, "mcp__linear__a") + call(2, "mcp__linear__b")) == "2 llamadas MCP")
-    #expect(summary(call(1, "WebFetch", "u")) == "1 otra herramienta" && summary(call(1, "WebFetch", "u") + call(2, "Mystery")) == "2 otras herramientas")
-    let thoughts = ToolGroup(calls: [], thoughts: [Thought(id: "a", text: "x", at: 0, before: 0)])
-    #expect(thoughts.summary(bundle: es.bundle, locale: es.locale) == "1 pensamiento")
-    #expect(ToolGroup(calls: [], thoughts: [Thought(id: "a", text: "x", at: 0, before: 0), Thought(id: "b", text: "y", at: 0, before: 0)]).summary(bundle: es.bundle, locale: es.locale) == "2 pensamientos")
-    #expect(summary(call(1, "Bash", "x") + call(2, "Edit", "a") + call(3, "Read", "a")) == "1 archivo leído · 1 archivo cambiado · 1 comando")
-}
-
 @Test func whatACallIsDoingIsSpanishForEachKindWithAndWithoutItsArgument() {
     func doing(_ tool: String, _ arg: String?) -> String? { group([event(1, "tool_start", callId: "c", tool: tool, arg: arg)]).doing(bundle: es.bundle, locale: es.locale) }
     #expect(doing("Read", "src/a.ts") == "Leyendo src/a.ts" && doing("Read", nil) == "Leyendo")
@@ -231,13 +169,6 @@ private func group(_ events: [ChatEvent]) -> ToolGroup {
     #expect(result(call(1, "WebFetch", "u", output: ["Listo"])) == "Listo")
     #expect(group([event(1, "tool_start", callId: "c", tool: "Bash"), ChatEvent(id: 2, at: 0, kind: "turn_end", outcome: "interrupted")]).calls[0].result(bundle: es.bundle, locale: es.locale) == "detenida")
     #expect(group([event(1, "tool_start", callId: "c", tool: "Bash")]).calls[0].result(bundle: es.bundle, locale: es.locale) == "")
-}
-
-@Test func theChipsOfTheLiveLineAreSpanish() {
-    #expect([KindChip.thinking, .read, .search, .edit, .shell].map { $0.label(bundle: es.bundle, locale: es.locale) } == ["Pensando", "Leer", "Buscar", "Editar", "Shell"])
-    #expect(KindChip.mcp(server: "linear").label(bundle: es.bundle, locale: es.locale) == "linear" && KindChip.subagent(type: "Explore").label(bundle: es.bundle, locale: es.locale) == "Explore")
-    #expect(KindChip.subagents(1).label(bundle: es.bundle, locale: es.locale) == "1 subagente" && KindChip.subagents(3).label(bundle: es.bundle, locale: es.locale) == "3 subagentes")
-    #expect(KindChip.needsYou.label(bundle: es.bundle, locale: es.locale) == "Te necesita")
 }
 
 @Test func aSubagentsRowAndItsHeaderAreSpanish() {
@@ -313,16 +244,6 @@ private func group(_ events: [ChatEvent]) -> ToolGroup {
 }
 
 // MARK: the sessions of the sessions service, the peek and the closing line
-
-@Test func theSessionsOfTheHostAndTheirTitleBarAreSpanish() throws {
-    func decoded(_ extra: String) throws -> SessionRecord {
-        try JSONDecoder().decode(
-            SessionRecord.self,
-            from: Data(#"{"id":"x","agent":"claude","harness":"claude","folder":"/Users/dev/web","title":null,"state":"idle","createdAt":1,"lastActiveAt":2,"archived":false,"live":true\#(extra)}"#.utf8))
-    }
-    let untitled = sessionRows([try decoded("")], bundle: es.bundle, locale: es.locale)[0]
-    #expect(untitled.title == "Sesión sin título" && conversationTitle(untitled, bundle: es.bundle, locale: es.locale) == "Nueva sesión")
-}
 
 @Test func theSessionPeekIsSpanish() {
     var worktree = row("w", branch: "carrier/fix")

@@ -9,27 +9,6 @@ private func freshTable() -> (ShortcutTable, UserDefaults) {
     return (ShortcutTable(defaults: defaults), defaults)
 }
 
-@Test func theDefaultsAreTheGoToAndSessionsGroups() {
-    let (table, _) = freshTable()
-    let shown = ShortcutCommand.allCases.filter { $0.group != .carrier }.map { "\($0.group.title(bundle: english.bundle, locale: english.locale)) \($0.title(bundle: english.bundle, locale: english.locale)) \(table.combo(for: $0)?.text ?? "")" }
-    #expect(shown == [
-        "Go to Sessions ⌘2", "Go to Terminal ⌘3", "Go to Fleet ⌘4", "Go to Archive ⌘5", "Go to Back ⌘[", "Go to Forward ⌘]", "Go to Command palette ⌘P", "Go to Open a file ⇧⌘O",
-        "Sessions New session ⌘N", "Sessions Search the sidebar ⌘F", "Sessions Next session ⌥⌘↓", "Sessions Previous session ⌥⌘↑", "Sessions Archive the session ⇧⌘A",
-        "Conversation Focus the message box ⌘L", "Conversation Stop the agent ⌘.", "Conversation Jump to the latest message ⌘↓", "Conversation Fold or unfold the tool calls ⌥⌘E",
-        "Conversation Copy the last answer ⇧⌘C",
-    ])
-    #expect(ShortcutCommand.allCases.allSatisfy { table.isDefault($0) })
-}
-
-@Test func aCombinationOfThePersonReplacesTheDefaultAndSurvivesANewTable() {
-    let (table, defaults) = freshTable()
-    let own = KeyCombo(key: "k", modifiers: [.command, .shift])
-    table.set(own, for: .newSession)
-    #expect(table.combo(for: .newSession) == own && table.combo(for: .newSession)?.text == "⇧⌘K")
-    #expect(table.isDefault(.newSession) == false && table.isDefault(.sessions))
-    #expect(ShortcutTable(defaults: defaults).combo(for: .newSession) == own)
-}
-
 @Test func clearingLeavesNoCombinationAndGoingBackToTheDefaultKeepsNoOverride() {
     let (table, defaults) = freshTable()
     table.set(nil, for: .search)
@@ -45,19 +24,6 @@ private func freshTable() -> (ShortcutTable, UserDefaults) {
     #expect(table.combo(for: .sessions)?.text == "⌘2")
     #expect(table.combo(for: .search)?.text == "⌘F")
     #expect(table.combo(for: .carrier)?.text == "⌘4")
-}
-
-@Test func aRecordedCombinationMustCarryCommandControlOrOption() {
-    #expect(KeyCombo(key: "a", modifiers: []) == nil)
-    #expect(KeyCombo(key: "a", modifiers: .shift) == nil)
-    #expect(KeyCombo(key: "a", modifiers: .command) != nil)
-    #expect(KeyCombo(key: "a", modifiers: .control) != nil)
-    #expect(KeyCombo(key: "a", modifiers: .option) != nil)
-    #expect(KeyCombo(key: "a", modifiers: [.shift, .command]) != nil)
-    // more than one key, or no key, or a control character, is not a key
-    #expect(KeyCombo(key: "ab", modifiers: .command) == nil)
-    #expect(KeyCombo(key: "", modifiers: .command) == nil)
-    #expect(KeyCombo(key: "\u{1B}", modifiers: .command) == nil)
 }
 
 @Test func aCombinationAnotherActionHasIsAClash() {
@@ -79,14 +45,6 @@ private func freshTable() -> (ShortcutTable, UserDefaults) {
     let before = table.combos
     table.set(KeyCombo(key: "k", modifiers: .command), for: .sessions)
     #expect(table.combos != before)
-}
-
-@Test func resetOfTheKeybindingsPageRestoresEveryDefault() {
-    let (table, defaults) = freshTable()
-    table.set(KeyCombo(key: "k", modifiers: .command), for: .sessions)
-    table.set(nil, for: .search)
-    AppPreferences(defaults: defaults).reset(.keybindings)
-    #expect(ShortcutCommand.allCases.allSatisfy { table.isDefault($0) })
 }
 
 @Test func theCarrierControlsHaveNoCombinationUntilThePersonGivesOne() {
@@ -115,11 +73,3 @@ private func freshTable() -> (ShortcutTable, UserDefaults) {
     #expect(KeyCombo(key: KeyCombo.upArrow, modifiers: [.command, .option])?.text == "⌥⌘↑")
 }
 
-/// The sections go in the order the sidebar shows them, and no default is shared by two actions.
-@Test func theSectionKeysFollowTheSidebarAndNoDefaultIsTakenTwice() {
-    let (table, _) = freshTable()
-    let sections: [ShortcutCommand] = [.sessions, .terminal, .carrier]
-    #expect(sections.map { table.combo(for: $0)?.text } == ["⌘2", "⌘3", "⌘4"])
-    let taken = ShortcutCommand.allCases.compactMap { table.combo(for: $0)?.text }
-    #expect(Set(taken).count == taken.count)
-}

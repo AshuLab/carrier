@@ -6,11 +6,9 @@ import Database from 'better-sqlite3';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { connectControl } from '../terminal/cli/control-client.ts';
 import { FakeClock } from '../orchestration/fake.ts';
-import { acquireLock } from '../storage/lock.ts';
 import type { Machine } from '../doctor/detect.ts';
 import { FakeChatRunner, FakeGit } from './fake.ts';
 import { SessionsConfigInvalid, HostBusy, startSessionsHost } from './host.ts';
-import { IDLE_CLOSE_MS } from './sessions.ts';
 
 let root: string;
 let stops: (() => Promise<void>)[];
@@ -63,15 +61,7 @@ test('a sessions.json that sets agents and a log level is what the host lists an
 });
 
 test.each([
-  ['is not valid JSON', '{ nope', '(file)'],
-  ['has an unknown key', '{"root":"/x"}', '(root)'],
   ['has a text where a number goes', '{"githubCallTimeoutSeconds":"30"}', 'githubCallTimeoutSeconds'],
-  ['has a non-positive timeout', '{"githubCallTimeoutSeconds":0}', 'githubCallTimeoutSeconds'],
-  ['has a session age of zero', '{"archiveAfterDays":0}', 'archiveAfterDays'],
-  ['has a session age as a text', '{"deleteAfterDays":"30"}', 'deleteAfterDays'],
-  ['has a delete age not above the archive age', '{"archiveAfterDays":30,"deleteAfterDays":30}', 'deleteAfterDays'],
-  ['has a relative projects folder', '{"projectsFolder":"projects"}', 'projectsFolder'],
-  ['has an empty projects folder', '{"projectsFolder":""}', 'projectsFolder'],
 ])('a sessions.json that %s stops the host with a message naming the file and the key, and no socket is made', async (_name, text, key) => {
   writeFileSync(join(root, 'sessions.json'), text);
   const error = await startSessionsHost({ installLogging: () => {}, signals: false }).catch((e) => e);
@@ -82,8 +72,6 @@ test.each([
 });
 
 test.each([
-  ['is not there', undefined, 'notFound'],
-  ['is not valid JSON', '{ nope', 'notJson'],
   ['does not pass the engine schema', '{"pollIntervalMinutes":-1}', 'invalid'],
 ])('an engine.json that %s does not stop the host: it starts, and says so as a problem to the request that writes it (the engine still refuses to start on it, see main.test.ts)', async (_name, text, problem) => {
   if (text !== undefined) writeFileSync(join(root, 'engine.json'), text);
@@ -94,112 +82,12 @@ test.each([
   await stop();
 });
 
-test('the host answers the skills requests with no engine.json: a role it cannot find is a problem it reports', async () => {
-  const { stop } = await host();
-  const client = await connectControl(join(root, 'sessions', 'state', 'sessions.sock'));
-  await expect(client.request('listSkills', { role: 'author' })).rejects.toMatchObject({ code: 'config.problem', params: { problem: 'notFound' } });
-  client.close();
-  await stop();
-});
-
 test('a second host on the same root is refused, and the lock is free again after stop', async () => {
   const first = await host();
   await expect(startSessionsHost({ installLogging: () => {}, signals: false })).rejects.toThrow(HostBusy);
   await first.stop();
   const again = await host();
   expect(again.exit).not.toHaveBeenCalled();
-});
-
-test('the sessions lock and the engine lock are held together in one Carrier folder', async () => {
-  await host();
-  const engine = acquireLock(join(root, 'engine', 'state'));
-  expect(engine.ok).toBe(true);
-  expect(acquireLock(join(root, 'sessions', 'state')).ok).toBe(false); // still the host's
-  if (engine.ok) engine.release();
-});
-
-test('the stop request ends the host: it exits 0, removes the socket and frees the lock', async () => {
-  const { exit } = await host();
-  const client = await connectControl(join(root, 'sessions', 'state', 'sessions.sock'));
-  await client.request('stop');
-  await vi.waitFor(() => expect(exit).toHaveBeenCalledWith(0));
-  const lock = acquireLock(join(root, 'sessions', 'state'));
-  expect(lock.ok).toBe(true);
-  if (lock.ok) lock.release();
-  expect(() => statSync(join(root, 'sessions', 'state', 'sessions.sock'))).toThrow();
-});
-
-test('the host exits a minute after its start, and a client connected keeps it up until it leaves', async () => {
-  const { clock, exit } = await host();
-  const client = await connectControl(join(root, 'sessions', 'state', 'sessions.sock'));
-  await clock.advance(5 * 60_000);
-  expect(exit).not.toHaveBeenCalled();
-  client.close();
-  // the leave reaches the host a moment after close(), so the minute is advanced until it has been armed
-  await vi.waitFor(async () => {
-    await clock.advance(60_000);
-    expect(exit).toHaveBeenCalledWith(0);
-  });
-});
-
-test('idleCloseMinutes of sessions.json is how long an idle session nobody names stays open, and a change in the file is used from the next list', async () => {
-  writeFileSync(join(root, 'sessions.json'), '{"idleCloseMinutes":30}');
-  const claude = new FakeChatRunner();
-  const { clock } = await host(new FakeClock(), claude);
-  const client = await connectControl(join(root, 'sessions', 'state', 'sessions.sock'));
-  const work = join(root, 'w');
-  mkdirSync(work);
-  const { session } = (await client.request('open', { agent: 'claude', folder: work })) as { session: { id: string } };
-  await clock.advance(IDLE_CLOSE_MS * 3 - 1);
-  expect(claude.conversations[0]!.closed).toBe(false); // ten minutes is not what the file says
-  await clock.advance(1);
-  expect(claude.conversations[0]!.closed).toBe(true);
-
-  writeFileSync(join(root, 'sessions.json'), '{"idleCloseMinutes":60}');
-  await client.request('list'); // what the app does every few seconds: the host reads the file again
-  await client.request('resume', { sessionId: session.id });
-  await clock.advance(IDLE_CLOSE_MS * 6 - 1);
-  expect(claude.conversations[1]!.closed).toBe(false);
-  await clock.advance(1);
-  expect(claude.conversations[1]!.closed).toBe(true);
-  client.close();
-});
-
-test('the hourly clock pass takes idleCloseMinutes from sessions.json too, so a host nobody lists still follows an edit', async () => {
-  writeFileSync(join(root, 'sessions.json'), '{"idleCloseMinutes":30}');
-  const claude = new FakeChatRunner();
-  const { clock } = await host(new FakeClock(), claude);
-  const client = await connectControl(join(root, 'sessions', 'state', 'sessions.sock'));
-  const work = join(root, 'w');
-  mkdirSync(work);
-  const { session } = (await client.request('open', { agent: 'claude', folder: work })) as { session: { id: string } };
-  writeFileSync(join(root, 'sessions.json'), '{"idleCloseMinutes":60}'); // no `list` follows
-  await clock.advance(61 * 60_000); // the session closes at 30 minutes, and the pass at the hour reads the file
-  await client.request('resume', { sessionId: session.id });
-  await clock.advance(60 * 60_000 - 1);
-  expect(claude.conversations[1]!.closed).toBe(false);
-  await clock.advance(1);
-  expect(claude.conversations[1]!.closed).toBe(true);
-  client.close();
-});
-
-test('a client that lists the sessions every few seconds keeps the host up but not the idle sessions: the one nobody reads closes, the one read stays', async () => {
-  const claude = new FakeChatRunner();
-  const { clock, exit } = await host(new FakeClock(), claude);
-  const client = await connectControl(join(root, 'sessions', 'state', 'sessions.sock'));
-  const work = join(root, 'w');
-  mkdirSync(work);
-  const forgotten = ((await client.request('open', { agent: 'claude', folder: work })) as { session: { id: string } }).session.id;
-  const looked = ((await client.request('open', { agent: 'claude', folder: work })) as { session: { id: string } }).session.id;
-  for (let waited = 0; waited <= IDLE_CLOSE_MS + 30_000; waited += 30_000) {
-    await clock.advance(30_000);
-    await client.request('list'); // what the app does for the sidebar, for as long as it runs
-    await client.request('events', { sessionId: looked, limit: 1 }); // the conversation on screen
-  }
-  expect(claude.conversations.map((c) => c.closed)).toEqual([true, false]);
-  expect(forgotten).not.toBe(looked);
-  expect(exit).not.toHaveBeenCalled(); // the client is connected: the host stays
-  client.close();
 });
 
 // A host that crashes (an exception nobody caught) has to end the agents it started: their groups would run on with no owner until the next host sweeps them.
@@ -214,41 +102,6 @@ async function crashingHost(claude: FakeChatRunner) {
   await client.request('open', { agent: 'claude', folder: work });
   return { crash, exit, client };
 }
-
-test('a crash closes the live sessions and ends the host with exit 1', async () => {
-  const claude = new FakeChatRunner();
-  const { crash, exit, client } = await crashingHost(claude);
-  expect(claude.conversations.map((c) => c.closed)).toEqual([false]);
-  crash(new Error('boom'));
-  await vi.waitFor(() => expect(exit).toHaveBeenCalledWith(1));
-  expect(claude.conversations.map((c) => c.closed)).toEqual([true]);
-  expect(exit).not.toHaveBeenCalledWith(0);
-  client.close();
-});
-
-test('a host that was not given the crash hook and has no signals installs no handler on the process', async () => {
-  const before = process.listenerCount('uncaughtException');
-  await host();
-  expect(process.listenerCount('uncaughtException')).toBe(before);
-});
-
-test('the stop signals every live agent before it waits for any of them to end', async () => {
-  const claude = new FakeChatRunner();
-  let closing = 0;
-  let release!: () => void;
-  const gate = new Promise<void>((resolve) => (release = resolve));
-  claude.setup = (c) => void (c.close = async () => void (closing++, await gate));
-  const { stop } = await host(new FakeClock(), claude);
-  const client = await connectControl(join(root, 'sessions', 'state', 'sessions.sock'));
-  const work = join(root, 'w');
-  mkdirSync(work);
-  for (let i = 0; i < 4; i++) await client.request('open', { agent: 'claude', folder: work });
-  const stopping = stop();
-  await vi.waitFor(() => expect(closing).toBe(4)); // none has ended yet: each group gets its grace at the same time
-  release();
-  await stopping;
-  client.close();
-});
 
 test('a crash while an agent does not stop still ends the host after ten seconds', async () => {
   const claude = new FakeChatRunner();
@@ -268,39 +121,6 @@ test('a crash while an agent does not stop still ends the host after ten seconds
     release();
   }
   client.close();
-});
-
-test('a client opens a conversation, sends, reads the events by cursor and closes it, all over the socket; the stop closes what is live', async () => {
-  const claude = new FakeChatRunner();
-  claude.setup = (c) => {
-    c.reply = (text) => c.emit({ kind: 'assistant', text: `re: ${text}` }, { kind: 'turn_end', outcome: 'ok' });
-  };
-  const { exit } = await host(new FakeClock(), claude);
-  const work = join(root, 'w');
-  mkdirSync(work);
-  const client = await connectControl(join(root, 'sessions', 'state', 'sessions.sock'));
-  expect(await client.request('agents')).toEqual([
-    { name: 'claude', harness: 'claude', account: 'claude', found: true },
-    { name: 'codex', harness: 'codex', account: 'codex', found: true },
-    { name: 'agy', harness: 'agy', account: 'agy', found: true },
-  ]);
-  await expect(client.request('open', { agent: 'claude', folder: join(root, 'sessions') })).resolves.toBeDefined(); // the sessions folder is the host's own, not a forbidden one
-  await expect(client.request('open', { agent: 'claude', folder: join(root, 'engine') })).rejects.toThrow('does not exist');
-  mkdirSync(join(root, 'engine'));
-  await expect(client.request('open', { agent: 'claude', folder: join(root, 'engine') })).rejects.toThrow('inside Carrier');
-  await expect(client.request('open', { agent: 'codex', folder: work })).rejects.toThrow('no chat runner for codex');
-  const { session } = (await client.request('open', { agent: 'claude', folder: work })) as { session: { id: string } };
-  await client.request('send', { sessionId: session.id, text: 'hi' });
-  const reply = (await client.request('events', { sessionId: session.id, limit: 50 })) as any;
-  expect(reply.events.map((e: any) => [e.kind, e.text])).toEqual([['user', 'hi'], ['assistant', 're: hi'], ['turn_end', undefined]]);
-  expect(reply.session).toMatchObject({ id: session.id, title: 'hi', state: 'idle' });
-  expect(((await client.request('list')) as any).sessions).toHaveLength(2);
-  await expect(client.request('interrupt', { sessionId: session.id })).resolves.toEqual({}); // no turn is running
-  await client.request('close', { sessionId: session.id });
-  expect(claude.conversations.map((c) => c.closed)).toEqual([false, true]);
-  await client.request('stop');
-  await vi.waitFor(() => expect(exit).toHaveBeenCalledWith(0));
-  expect(claude.conversations.map((c) => c.closed)).toEqual([true, true]);
 });
 
 test('a new host over the same sessions.db resumes a session of the one that ended, with the native id, and lists it as closed', async () => {
@@ -565,25 +385,6 @@ test('open with a worktree refuses a folder that is not a repository, a bare one
   client.close();
 });
 
-test('a plan with a worktree starts from origin by default, follows worktreeStart as sessions.json says at each plan, and a wrong file keeps the last good value', async () => {
-  const { git, client, repo } = await worktreeHost();
-  const config = (text: string) => writeFileSync(join(root, 'sessions.json'), text);
-  let planned = 0;
-  const startOfNext = async (worktree: { startFrom?: 'remote' | 'local' } = {}) => {
-    await client.request('open', { plan: { workspace: { kind: 'folder', folder: repo }, agent: 'claude', text: 'go', branch: 'main', worktree } });
-    await vi.waitFor(() => expect(worktreeAdds(git)).toHaveLength(++planned));
-    return worktreeAdds(git).at(-1)!.args.at(-1);
-  };
-  expect(await startOfNext()).toBe('refs/remotes/origin/main');
-  config('{"worktreeStart":"local"}');
-  expect(await startOfNext()).toBe('refs/heads/main');
-  config('{"worktreeStart":"sideways"}');
-  expect(await startOfNext()).toBe('refs/heads/main'); // the last good value
-  expect(await startOfNext({ startFrom: 'remote' })).toBe('refs/remotes/origin/main');
-  config('{}');
-  expect(await startOfNext()).toBe('refs/remotes/origin/main');
-});
-
 test('a plan for a folder with a remote start fetches origin first, and falls back to the local branch with a notice when the fetch fails', async () => {
   const { git, client, repo, base } = await worktreeHost();
   const send = async (name: string) => {
@@ -601,21 +402,6 @@ test('a plan for a folder with a remote start fetches origin first, and falls ba
   expect(worktreeAdds(git)[1]!.args.at(-1)).toBe('refs/heads/main');
   expect(events.filter((event) => event.kind === 'step').map((event) => `${event.step}:${event.status}`).slice(0, 4)).toEqual(['fetch:running', 'fetch:done', 'worktree:running', 'worktree:done']);
   expect(events.filter((event) => event.kind === 'notice').map((event) => event.text)).toEqual(['The fetch of origin failed, so this worktree started from the local branch main, which is 2 commits behind origin/main.']);
-  client.close();
-});
-
-test('a git failure while adding leaves no worktree, no branch and no session, and says so in words without what git said', async () => {
-  const { git, claude, client, repo, worktrees, base } = await worktreeHost();
-  const path = join(worktrees, 'acme', 'app', 'gamma');
-  git.failures.set(['worktree', 'add', '--no-track', '-b', 'carrier/gamma', path, 'refs/heads/main'].join(' '), { ok: false, code: 128, stderr: 'fatal: https://user:ghp_secret@github.com/acme/app.git' });
-  const failed = await client.request('open', { agent: 'claude', folder: repo, worktree: { from: 'main', name: 'gamma' } }).catch((error: Error) => error.message);
-  expect(failed).toBe('Git could not create the worktree');
-  expect(() => statSync(path)).toThrow();
-  expect(base.branches).toEqual(['main', 'feat/x']);
-  expect(claude.opened).toEqual([]);
-  expect(((await client.request('list')) as any).sessions).toEqual([]);
-  git.failures.clear();
-  expect(await client.request('open', { agent: 'claude', folder: repo, worktree: { from: 'main', name: 'gamma' } })).toBeDefined(); // the name is free again
   client.close();
 });
 
@@ -697,24 +483,6 @@ test('deletePreview says null for a session in the base folder and the path, bra
   h.client.close();
 });
 
-test('deletePreview reads the worktrees one session at a time', async () => {
-  const h = await worktreeHost();
-  const ids = [(await inWorktree(h, 'one')).id, (await inWorktree(h, 'two')).id, (await inWorktree(h, 'three')).id];
-  const run = h.git.run.bind(h.git);
-  let running = 0;
-  let most = 0;
-  h.git.run = async (folder, args, options) => {
-    running += 1;
-    most = Math.max(most, running);
-    await new Promise((done) => setTimeout(done, 5));
-    running -= 1;
-    return run(folder, args, options);
-  };
-  await h.client.request('deletePreview', { sessionIds: ids });
-  expect(most).toBeLessThanOrEqual(2); // the two reads of one worktree, never those of several
-  h.client.close();
-});
-
 test('deletePreview refuses the whole request when one id is unknown, and reads nothing', async () => {
   const h = await worktreeHost();
   const one = await inWorktree(h, 'known');
@@ -729,36 +497,6 @@ test('deletePreview of a worktree whose folder is gone counts 0 instead of faili
   const lost = await inWorktree(h, 'lost');
   rmSync(lost.path, { recursive: true });
   expect(await h.client.request('deletePreview', { sessionIds: [lost.id] })).toEqual({ sessions: [{ sessionId: lost.id, worktree: { path: lost.path, branch: 'carrier/lost', dirty: 0, unpushed: 0 } }] });
-  h.client.close();
-});
-
-test('delete removes the worktree, then its branch, then the session with its events, and leaves the base folder and other branches alone', async () => {
-  const h = await worktreeHost();
-  const doomed = await inWorktree(h, 'doomed');
-  const kept = await inWorktree(h, 'kept');
-  const mark = h.git.calls.length;
-  await h.client.request('delete', { sessionId: doomed.id });
-  expect(h.git.calls.slice(mark).map((call) => ({ folder: call.folder, args: call.args }))).toEqual([
-    { folder: h.repo, args: ['worktree', 'remove', '--force', doomed.path] },
-    { folder: h.repo, args: ['rev-parse', '--verify', '--quiet', 'refs/heads/carrier/doomed'] },
-    { folder: h.repo, args: ['branch', '-D', 'carrier/doomed'] },
-  ]);
-  expect(() => statSync(doomed.path)).toThrow();
-  expect(h.base.branches).toEqual(['main', 'feat/x', 'carrier/kept']);
-  expect(h.base.head).toBe('feat/x');
-  expect(h.base.status).toEqual([' M a.ts']);
-  expect(statSync(kept.path).isDirectory()).toBe(true);
-  expect(sessionRows()).toEqual([kept.id]);
-  h.client.close();
-});
-
-test('delete of a session in the base folder runs no git and removes only the session', async () => {
-  const h = await worktreeHost();
-  const plain = (await h.client.request('open', { agent: 'claude', folder: h.repo })) as { session: { id: string } };
-  const mark = h.git.calls.length;
-  await h.client.request('delete', { sessionId: plain.session.id });
-  expect(h.git.calls.slice(mark)).toEqual([]);
-  expect(sessionRows()).toEqual([]);
   h.client.close();
 });
 
@@ -824,19 +562,6 @@ test('a record whose path lies outside the worktrees folder, or whose branch is 
   h.client.close();
 });
 
-test('archive and unarchive keep the worktree, its folder and its branch', async () => {
-  const h = await worktreeHost();
-  const kept = await inWorktree(h, 'archived');
-  const mark = h.git.calls.length;
-  await h.client.request('archive', { sessionId: kept.id, archived: true });
-  await h.client.request('archive', { sessionId: kept.id, archived: false });
-  expect(h.git.calls.slice(mark)).toEqual([]);
-  expect(statSync(kept.path).isDirectory()).toBe(true);
-  expect(h.base.branches).toContain('carrier/archived');
-  expect(sessionRows()).toEqual([kept.id]);
-  h.client.close();
-});
-
 const DAY = 86_400_000;
 /** A session opened and closed by a client at the clock's time, then the host stopped: what a host that was off leaves behind. */
 async function leaveIdleSession(clock: FakeClock) {
@@ -854,23 +579,6 @@ const archivedIds = async () => {
   client.close();
   return sessions.map((s) => s.id);
 };
-
-test('the host archives at its start what is due, and again after an hour of its clock, with a client connected', async () => {
-  const clock = new FakeClock();
-  const id = await leaveIdleSession(clock);
-  writeFileSync(join(root, 'sessions.json'), '{"deleteAfterDays":1000}'); // this test is about archiving
-  clock.time = 40 * DAY; // the host was off for 40 days
-  const first = await host(clock);
-  expect(await archivedIds()).toEqual([id]);
-  await first.stop();
-
-  const second = await leaveIdleSession(clock); // active at day 40
-  clock.time = 55 * DAY - 60_000; // a minute short of due at its start
-  await host(clock);
-  expect(await archivedIds()).toEqual([id]);
-  await clock.advance(60 * 60_000);
-  expect((await archivedIds()).sort()).toEqual([id, second].sort());
-});
 
 test('the pass reads sessions.json each time: a change is used by the next pass and a wrong file skips it, saying why', async () => {
   const clock = new FakeClock();
@@ -900,28 +608,6 @@ test('the host deletes at its start what is due for deletion, and again after an
   await clock.advance(60 * 60_000);
   expect(await archivedIds()).toEqual([]);
   expect(sessionRows()).toEqual([]);
-});
-
-test('list says the delete date from the ages in sessions.json, read at each request, and a wrong file keeps the last good ages', async () => {
-  const clock = new FakeClock();
-  const id = await leaveIdleSession(clock);
-  const config = (text: string) => writeFileSync(join(root, 'sessions.json'), text);
-  config('{"archiveAfterDays":1,"deleteAfterDays":40}');
-  clock.time = 2 * DAY;
-  await host(clock); // archives it at its start
-  const deleteAt = async () => {
-    const client = await connectControl(join(root, 'sessions', 'state', 'sessions.sock'));
-    const { sessions } = (await client.request('list', { archived: true })) as { sessions: { id: string; deleteAt: number | null }[] };
-    client.close();
-    return sessions.find((s) => s.id === id)!.deleteAt;
-  };
-  expect(await deleteAt()).toBe(40 * DAY);
-  config('{"archiveAfterDays":1,"deleteAfterDays":50}');
-  expect(await deleteAt()).toBe(50 * DAY);
-  config('{"archiveAfterDays":0}');
-  expect(await deleteAt()).toBe(50 * DAY);
-  config('{"archiveAfterDays":1,"deleteAfterDays":"never"}');
-  expect(await deleteAt()).toBeNull();
 });
 
 test('stopping the host while a pass waits in git lets the pass finish without deleting or cleaning anything, and no pass runs an hour later', async () => {

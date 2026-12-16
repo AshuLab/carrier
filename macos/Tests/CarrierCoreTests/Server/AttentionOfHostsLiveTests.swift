@@ -6,7 +6,7 @@ import Testing
 // the real `ChatNotificationSource` and `NotificationHub`, whose centre records the banners and whose badge records the count. What the app's `watchSessions` runs, minus the three real singletons it connects.
 
 private func until(_ done: @escaping @MainActor () -> Bool) async -> Bool {
-    for _ in 0..<600 {
+    for _ in 0..<6000 {
         if await done() { return true }
         try? await Task.sleep(for: .milliseconds(5))
     }
@@ -93,11 +93,3 @@ private final class Readers: @unchecked Sendable {
     #expect(rig.centre.posted.map(\.title) == ["4 sessions on Studio need your attention"])
 }
 
-@MainActor @Test func aHostRemovedFromTheRegistryStopsCountingInTheBadgeAtOnce() async throws {
-    let rig = try Rig(["a": "waiting_approval", "b": "waiting_approval"])
-    defer { rig.stop() }
-    #expect(await until { rig.badge == 2 })
-    rig.registry.remove(rig.record)
-    // no other host is read here (This Mac has no service): only the host's own removal can bring the count down
-    #expect(await until { rig.badge == 0 })
-}

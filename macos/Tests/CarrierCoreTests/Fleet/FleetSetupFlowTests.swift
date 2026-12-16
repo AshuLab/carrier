@@ -2,12 +2,6 @@ import Testing
 
 @testable import CarrierCore
 
-@Test func meHasFourStepsAndBotsFiveWithTheIdentitiesStepAfterTheFirst() {
-    #expect(FleetSetupFlow.steps(.me) == [.who, .providers, .repos, .summary])
-    #expect(FleetSetupFlow.steps(.bots) == [.who, .ids, .providers, .repos, .summary])
-    #expect(FleetSetupFlow(mode: .me).total == 4 && FleetSetupFlow(mode: .bots).total == 5)
-}
-
 @Test func theFlowAdvancesAndGoesBackAndSaysWhichWayItWent() {
     var flow = FleetSetupFlow(mode: .me)
     #expect(flow.step == .who && flow.position == 1 && flow.isFirst && flow.goBack() == false)

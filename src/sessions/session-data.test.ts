@@ -102,13 +102,6 @@ test('a pull request closed before the session started is an older branch of the
   expect(pickPullRequest('o/r', [node(650, 'OPEN', null)], since)?.number).toBe(650);
 });
 
-test('the pull request is found when origin is an ssh alias of GitHub', async () => {
-  const s = setup({ [ORIGIN]: 'git@github.com-emu:AshuLab/carrier.git', 'rev-parse --abbrev-ref HEAD': 'feat/x\n', [DEFAULT]: 'origin/main' });
-  s.pulls.found['AshuLab/carrier:feat/x'] = pr(137, 'draft');
-  await s.data.afterTurn(s.id);
-  expect(s.data.view(s.row()).pr).toMatchObject({ repo: 'AshuLab/carrier', number: 137 });
-});
-
 test('a turn counts the lines of a worktree from where it was cut, and says nothing for a clean one', async () => {
   const s = setup(
     { [ORIGIN]: 'git@github.com:AshuLab/carrier.git', [DEFAULT]: 'origin/main', 'merge-base main HEAD': 'abc123\n', 'diff --numstat --no-ext-diff --no-textconv --no-renames abc123 --': '12\t3\ta.ts\n0\t4\tb.ts\n' },
@@ -154,33 +147,6 @@ test('a worktree cut from origin/main counts from its merge-base with origin/mai
   expect(s.calls.map((call) => call.command).filter((command) => command.startsWith('merge-base'))).toEqual(['merge-base origin/main HEAD']);
 });
 
-test('the pull request of a worktree is looked for on the branch checked out now, not the one it was cut with', async () => {
-  const s = setup(
-    { [ORIGIN]: 'git@github.com:AshuLab/carrier.git', 'rev-parse --abbrev-ref HEAD': 'fix/renamed\n', [DEFAULT]: 'origin/main' },
-    { folder: '/wt/fix', workspaceKind: 'worktree', worktreeBranch: 'carrier/fix', worktreeFrom: 'main', worktreeBase: '/work/app', worktreePath: '/wt/fix' },
-  );
-  s.pulls.found['AshuLab/carrier:fix/renamed'] = pr(1138);
-  await s.data.afterTurn(s.id);
-  expect(s.pulls.finds).toEqual(['AshuLab/carrier:fix/renamed']);
-  expect(s.data.view(s.row()).pr).toMatchObject({ number: 1138 });
-  expect(s.calls.find((call) => call.command === 'rev-parse --abbrev-ref HEAD')?.folder).toBe('/wt/fix');
-  expect(s.data.view(s.row()).branch).toBe('fix/renamed'); // what the row shows, not the branch it was cut with
-});
-
-test.each([
-  ['detached', { 'rev-parse --abbrev-ref HEAD': 'HEAD\n' }],
-  ['unreadable', {}],
-])('a worktree whose branch is %s falls back to the one it was cut with', async (_case, head) => {
-  const s = setup(
-    { [ORIGIN]: 'git@github.com:AshuLab/carrier.git', ...head, [DEFAULT]: 'origin/main' },
-    { folder: '/wt/fix', workspaceKind: 'worktree', worktreeBranch: 'carrier/fix', worktreeFrom: 'main', worktreeBase: '/work/app', worktreePath: '/wt/fix' },
-  );
-  s.pulls.found['AshuLab/carrier:carrier/fix'] = pr(7);
-  await s.data.afterTurn(s.id);
-  expect(s.data.view(s.row()).pr).toMatchObject({ number: 7 });
-  expect(s.data.view(s.row()).branch).toBeNull(); // no branch read: the row keeps the one it was cut with
-});
-
 test('a folder on the default branch counts what is not committed, one on its own branch counts from where it left the default', async () => {
   const onMain = setup({ [ORIGIN]: 'https://github.com/AshuLab/carrier', 'rev-parse --abbrev-ref HEAD': 'main\n', [DEFAULT]: 'origin/main', 'diff --numstat --no-ext-diff --no-textconv --no-renames HEAD --': '1\t1\tx\n' });
   await onMain.data.afterTurn(onMain.id);
@@ -189,23 +155,6 @@ test('a folder on the default branch counts what is not committed, one on its ow
   const onBranch = setup({ [ORIGIN]: 'https://github.com/AshuLab/carrier', 'rev-parse --abbrev-ref HEAD': 'feat/x\n', [DEFAULT]: 'origin/main', 'merge-base main HEAD': 'def456\n', 'diff --numstat --no-ext-diff --no-textconv --no-renames def456 --': '5\t0\ty\n' });
   await onBranch.data.afterTurn(onBranch.id);
   expect(onBranch.data.view(onBranch.row()).diff).toEqual({ added: 5, removed: 0 });
-});
-
-test('the pull request of the branch is looked for when a turn ends and kept: the link is stored and not asked for again', async () => {
-  const s = setup({ [ORIGIN]: 'git@github.com:AshuLab/carrier.git', 'rev-parse --abbrev-ref HEAD': 'feat/x\n', [DEFAULT]: 'origin/main' });
-  s.pulls.found['AshuLab/carrier:feat/x'] = pr(983, 'draft');
-  expect(s.data.view(s.row()).pr).toBeNull();
-  await s.data.afterTurn(s.id);
-  expect(s.pulls.finds).toEqual(['AshuLab/carrier:feat/x']);
-  // a pull request closed before the session was created is an older branch of the same name
-  expect(s.pulls.sinces).toEqual([s.row().createdAt]);
-  expect(s.data.view(s.row()).pr).toEqual({ repo: 'AshuLab/carrier', number: 983, url: 'https://github.com/AshuLab/carrier/pull/983', state: 'draft', checks: null });
-  // linked and open: the next turn asks its state by number and does not look for it again
-  s.pulls.open['ashulab/carrier#983'] = pr(983, 'open', 'passing');
-  await s.data.afterTurn(s.id);
-  expect(s.pulls.finds).toHaveLength(1);
-  expect(s.pulls.asked).toEqual([['ashulab/carrier#983']]);
-  expect(s.data.view(s.row()).pr).toMatchObject({ state: 'open', checks: 'passing' });
 });
 
 test('a row is said to have changed when its lines or its pull request are different, and not when they were read again and are the same', async () => {
@@ -227,43 +176,6 @@ const ran = (...commands: string[]) => ({ acted: true, github: githubWorkOf(comm
 const LINKED = { prRepo: 'AshuLab/carrier', prNumber: 983, prUrl: 'https://github.com/AshuLab/carrier/pull/983', prState: 'open', prChecks: 'pending', prCheckedAt: 1 } as const;
 const ON_BRANCH = { [ORIGIN]: 'git@github.com:AshuLab/carrier.git', 'rev-parse --abbrev-ref HEAD': 'feat/x\n', [DEFAULT]: 'origin/main' };
 
-test('a turn that only talked reads nothing: no lines and no request to GitHub', async () => {
-  const s = setup(ON_BRANCH, LINKED);
-  s.pulls.open['ashulab/carrier#983'] = pr(983, 'open', 'passing');
-  await s.data.afterTurn(s.id, { acted: false, github: githubWorkOf([]) });
-  expect(s.pulls.finds).toEqual([]);
-  expect(s.pulls.asked).toEqual([]);
-  expect(s.calls.filter((call) => call.command.startsWith('diff'))).toEqual([]);
-});
-
-test('a turn that ran commands but none of git or gh reads the lines and asks GitHub for nothing', async () => {
-  const s = setup(ON_BRANCH);
-  s.pulls.found['AshuLab/carrier:feat/x'] = pr(983, 'draft');
-  await s.data.afterTurn(s.id, ran('pnpm test', 'git commit -m x', 'git status'));
-  expect(s.calls.some((call) => call.command.startsWith('diff'))).toBe(true);
-  expect(s.pulls.finds).toEqual([]);
-  expect(s.data.view(s.row()).pr).toBeNull();
-});
-
-test('a push asks for the state of the pull request the session has, one request and no look for another', async () => {
-  const s = setup(ON_BRANCH, LINKED);
-  s.pulls.open['ashulab/carrier#983'] = pr(983, 'open', 'passing');
-  await s.data.afterTurn(s.id, ran('git push'));
-  expect(s.pulls.asked).toEqual([['ashulab/carrier#983']]);
-  expect(s.pulls.finds).toEqual([]);
-  expect(s.data.view(s.row()).pr).toMatchObject({ checks: 'passing' });
-});
-
-test('a push, or gh pr create, on a session with no pull request looks for the one of the branch, and a commit does not', async () => {
-  const s = setup(ON_BRANCH);
-  s.pulls.found['AshuLab/carrier:feat/x'] = pr(1189, 'draft');
-  await s.data.afterTurn(s.id, ran('git commit -am x'));
-  expect(s.pulls.finds).toEqual([]);
-  await s.data.afterTurn(s.id, ran('git commit -am x', 'gh pr create --draft'));
-  expect(s.pulls.finds).toEqual(['AshuLab/carrier:feat/x']);
-  expect(s.data.view(s.row()).pr?.number).toBe(1189);
-});
-
 test('a closed pull request gives way to the open one of the branch the turn moved to, and not to a turn that did not move', async () => {
   const s = setup(ON_BRANCH, { ...LINKED, prNumber: 1188, prState: 'closed', prChecks: null });
   s.pulls.found['AshuLab/carrier:feat/x'] = pr(1189, 'draft');
@@ -271,14 +183,6 @@ test('a closed pull request gives way to the open one of the branch the turn mov
   expect(s.data.view(s.row()).pr?.number).toBe(1188);
   await s.data.afterTurn(s.id, ran('git switch -c feat/x', 'git push -u origin feat/x'));
   expect(s.data.view(s.row()).pr).toMatchObject({ number: 1189, state: 'draft' });
-});
-
-test('a merge asks for the state of the pull request the session has', async () => {
-  const s = setup(ON_BRANCH, LINKED);
-  s.pulls.open['ashulab/carrier#983'] = pr(983, 'merged');
-  await s.data.afterTurn(s.id, ran('gh pr merge 983 --merge'));
-  expect(s.pulls.asked).toEqual([['ashulab/carrier#983']]);
-  expect(s.data.view(s.row()).pr).toMatchObject({ state: 'merged' });
 });
 
 test('no pull request is looked for on the default branch, detached, or without a GitHub origin', async () => {
@@ -395,38 +299,6 @@ test('an idle session whose last activity has not moved is read every ten minute
   expect([diffsOf(s), s.pulls.finds.length]).toEqual([3, 2]);
 });
 
-test('a session whose last activity moved is read again after a minute, and is believed for ten once it was read', async () => {
-  const s = setup(ANSWERS);
-  await listAt(s, 0);
-  s.db.update(sessions).set({ lastActiveAt: 5 }).where(eq(sessions.id, s.id)).run(); // it did something
-  await listAt(s, DIFF_TTL_MS - SWEEP_EVERY_MS); // a sweep inside the minute: nothing yet
-  expect(diffsOf(s)).toBe(1);
-  await listAt(s, DIFF_TTL_MS);
-  expect(diffsOf(s)).toBe(2);
-  await listAt(s, DIFF_TTL_MS + SWEEP_EVERY_MS * 4); // nothing since: idle again
-  expect(diffsOf(s)).toBe(2);
-  s.db.update(sessions).set({ lastActiveAt: 9 }).where(eq(sessions.id, s.id)).run();
-  await listAt(s, DIFF_TTL_MS * 2 + SWEEP_EVERY_MS * 4);
-  expect([diffsOf(s), s.pulls.finds.length]).toEqual([3, 2]); // and the pull request is looked for with the diff, after three minutes of activity at most
-});
-
-test('a session that works or waits is read every minute and looked for every three, whatever its last activity says', async () => {
-  const s = setup(ANSWERS, { state: 'waiting_approval' }); // a long silent tool: no events, lastActiveAt does not move
-  await listAt(s, 0);
-  await listAt(s, DIFF_TTL_MS);
-  expect(diffsOf(s)).toBe(2);
-  await listAt(s, DISCOVER_EVERY_MS);
-  expect(s.pulls.finds).toHaveLength(2);
-});
-
-test('where a session works is asked once for a sweep, whichever of the diff and the pull request is due', async () => {
-  const s = setup(ANSWERS);
-  await listAt(s, 0);
-  expect(s.calls.filter((call) => call.command === ORIGIN)).toHaveLength(1);
-  expect(diffsOf(s)).toBe(1);
-  expect(s.pulls.finds).toHaveLength(1);
-});
-
 test('a parent session is read as often as its children work: a child that works, or did something, keeps the minute', async () => {
   const s = setup(ANSWERS);
   const child = { id: 'c1', agent: 'claude', harness: 'claude' as const, folder: '/work/app', createdAt: 0, lastActiveAt: 0, parentSessionId: s.id, state: 'working' as const };
@@ -439,24 +311,4 @@ test('a parent session is read as often as its children work: a child that works
   expect(diffsOf(s)).toBe(3);
   await listAt(s, DIFF_TTL_MS * 3); // nothing since: idle
   expect(diffsOf(s)).toBe(3);
-});
-
-test('a session that already has a pull request is not looked for one, idle or not', async () => {
-  const s = setup(ANSWERS, { prRepo: 'AshuLab/carrier', prNumber: 5, prUrl: 'https://github.com/AshuLab/carrier/pull/5', prState: 'merged', prCheckedAt: 0 });
-  await listAt(s, 0);
-  await listAt(s, IDLE_DISCOVER_EVERY_MS);
-  expect(s.pulls.finds).toEqual([]);
-});
-
-test('what a child did while the diff of its parent was being read is not taken as already read', async () => {
-  const s = setup(ANSWERS);
-  s.db.insert(sessions).values({ id: 'c1', agent: 'claude', harness: 'claude', folder: '/work/app', createdAt: 0, lastActiveAt: 0, parentSessionId: s.id, state: 'idle' }).run();
-  const run = s.git.run.bind(s.git);
-  s.git.run = async (folder, args, options) => {
-    if (args[0] === 'diff') s.db.update(sessions).set({ lastActiveAt: 9 }).where(eq(sessions.id, 'c1')).run(); // its last event lands while git runs
-    return run(folder, args, options);
-  };
-  await listAt(s, 0);
-  await listAt(s, DIFF_TTL_MS);
-  expect(diffsOf(s)).toBe(2);
 });

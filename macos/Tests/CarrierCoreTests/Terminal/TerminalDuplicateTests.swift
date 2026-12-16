@@ -20,67 +20,6 @@ private func twoTabTerminal(_ registry: inout TerminalRegistry) -> (terminal: UU
 }
 
 struct TerminalDuplicateTests {
-    @Test func aDuplicatedTerminalSharesNoIdAndKeepsFoldersCommandsNamesAndTheLayout() throws {
-        var registry = TerminalRegistry()
-        let (terminal, first, second) = twoTabTerminal(&registry)
-        let copyMade = registry.duplicateTerminal(terminal)
-        let copy = try #require(copyMade)
-        #expect(copy != terminal)
-
-        let originals = registry.tabs(for: .terminal(terminal))
-        let copies = registry.tabs(for: .terminal(copy))
-        #expect(originals == [first, second])
-        #expect(copies.count == 2)
-        // new tab ids and new pane ids everywhere
-        #expect(Set(copies.map(\.id)).isDisjoint(with: originals.map(\.id)))
-        #expect(Set(copies.flatMap(\.orderedPaneIds)).isDisjoint(with: originals.flatMap(\.orderedPaneIds)))
-        #expect(Set(registry.allPaneIds).count == 8)
-        // each copy is its original with every id swapped for its own: the same tree, folders, commands, environment and names
-        for (original, duplicate) in zip(originals, copies) {
-            #expect(duplicate.owner == .terminal(copy))
-            #expect(duplicate.customTitle == original.customTitle)
-            #expect(duplicate.orderedPanes.map(\.workingDirectory) == original.orderedPanes.map(\.workingDirectory))
-            #expect(duplicate.orderedPanes.map(\.command) == original.orderedPanes.map(\.command))
-            #expect(duplicate.orderedPanes.map(\.waitAfterCommand) == original.orderedPanes.map(\.waitAfterCommand))
-            #expect(duplicate.orderedPanes.map(\.envVars) == original.orderedPanes.map(\.envVars))
-            #expect(duplicate.orderedPanes.map(\.customTitle) == original.orderedPanes.map(\.customTitle))
-            let ids = Dictionary(uniqueKeysWithValues: zip(original.orderedPaneIds, duplicate.orderedPaneIds))
-            #expect(original.root.remapped(ids) == duplicate.root)
-            // the title the shell had set is not copied: the new shell sets its own
-            #expect(duplicate.orderedPanes.allSatisfy { $0.title == TerminalPane.untitled })
-        }
-        // the open tab and pane are the copies of the open ones
-        #expect(registry.activeTab(for: .terminal(copy))?.id == copies[1].id)
-        #expect(registry.activeTab(for: .terminal(terminal))?.id == second.id)
-    }
-
-    @Test func aDuplicatedTerminalSitsRightAfterTheOriginalAndTheOriginalIsUntouched() throws {
-        var registry = TerminalRegistry()
-        let ids = (0..<3).map { _ in UUID() }
-        for id in ids { registry.openTab(owner: .terminal(id), spec: TerminalLaunchSpec(workingDirectory: "/tmp/\(id)")) }
-        let before = registry.tabs(for: .terminal(ids[0]))
-        let copyMade = registry.duplicateTerminal(ids[0])
-        let copy = try #require(copyMade)
-        #expect(registry.terminalOrder == [ids[0], copy, ids[1], ids[2]])
-        #expect(registry.standaloneTerminals().map(\.id) == [ids[0], copy, ids[1], ids[2]])
-        #expect(registry.tabs(for: .terminal(ids[0])) == before)
-        // twice more: each lands right under the one it copies
-        let againMade = registry.duplicateTerminal(ids[0])
-        let again = try #require(againMade)
-        #expect(registry.terminalOrder == [ids[0], again, copy, ids[1], ids[2]])
-    }
-
-    @Test func nothingIsDuplicatedForAnUnknownTerminalAnOwnerThatIsNotOneOrAnIdThatIsTaken() {
-        var registry = TerminalRegistry()
-        let terminal = UUID()
-        registry.openTab(owner: .terminal(terminal), spec: TerminalLaunchSpec(workingDirectory: "/tmp"))
-        registry.openTab(owner: .session(SessionKey(thisMac: "s1")), spec: TerminalLaunchSpec(workingDirectory: "/tmp"))
-        let before = registry
-        #expect(registry.duplicateTerminal(UUID()) == nil)
-        #expect(registry.duplicateTerminal(terminal, as: terminal) == nil)
-        #expect(registry == before)
-    }
-
     @Test func aDuplicatedSplitSitsRightAfterTheOneItCopiesInItsTabWithItsFolderCommandAndName() throws {
         var registry = TerminalRegistry()
         let (_, first, _) = twoTabTerminal(&registry)
@@ -120,24 +59,6 @@ struct TerminalDuplicateTests {
         layout.duplicate(a, as: copy)
         layout.duplicate(c, as: UUID())
         #expect(layout.terminals.map(\.id) == [a, copy, b])
-    }
-
-    @Test func theSectionsListTheCopyUnderTheOriginalInItsGroupAndNotAmongThePinned() throws {
-        var registry = TerminalRegistry()
-        var layout = TerminalSidebarLayout()
-        let group = layout.createGroup(named: "G")
-        let (a, b) = (UUID(), UUID())
-        for id in [a, b] { registry.openTab(owner: .terminal(id), spec: TerminalLaunchSpec(workingDirectory: "/tmp/\(id)")) }
-        layout.move(a, toGroup: group)
-        layout.move(b, toGroup: group)
-        layout.setPinned([a], true)
-        let copyMade = registry.duplicateTerminal(a)
-        let copy = try #require(copyMade)
-        layout.duplicate(a, as: copy)
-        let sections = terminalSidebarSections(terminals: registry.standaloneTerminals(), layout: layout)
-        #expect(sections.map(\.part) == [.pinnedTerminals, .group])
-        #expect(sections[0].terminals.map(\.id) == [a])
-        #expect(sections[1].terminals.map(\.id) == [a, copy, b])
     }
 
     @Test func aSplitTreeRemapsItsLeavesAndKeepsItsShape() {

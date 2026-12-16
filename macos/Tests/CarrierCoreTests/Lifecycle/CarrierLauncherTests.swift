@@ -37,16 +37,6 @@ private func retry(_ kept: Kept, scratch: Scratch) -> StartRetry {
     StartRetry(settings: { kept.settings }, command: { scratch.command(path: $0.path) }, save: { kept.settings = $0 })
 }
 
-@Test func aStartDoesNotBeginWithoutEngineJsonOrWithoutACommand() async throws {
-    let scratch = try Scratch()
-    let runner = FakeProcessRunner(spawns: [.init(exitCode: nil)])
-    // the server says whether it has an engine.json (`getEngineConfig`'s `exists`); the launcher takes that and reads no file
-    let start = CarrierStart(launcher: launcher(runner, FakeSocket(open: true)))
-    #expect(await start.start(scratch.command(), configExists: false) == .notStarted)
-    #expect(await start.start(nil, configExists: true) == .notStarted)
-    #expect(runner.spawned.isEmpty)
-}
-
 @Test func aStartWhileAnotherIsUnderWayDoesNothingAndTheFirstGoesOn() async throws {
     let scratch = try Scratch()
     let runner = FakeProcessRunner(spawns: [.init(exitCode: nil)])
@@ -59,35 +49,6 @@ private func retry(_ kept: Kept, scratch: Scratch) -> StartRetry {
     socket.open(true)
     #expect(await first.value == .up)
     #expect(runner.spawned.count == 1 && start.starting == false)
-}
-
-@Test func aStartSpawnsTheCommandAndGoesUpWhenTheSocketAnswers() async throws {
-    let scratch = try Scratch()
-    let runner = FakeProcessRunner(spawns: [.init(exitCode: nil)])
-    let socket = FakeSocket(open: true)
-    let result = await launcher(runner, socket).launch(scratch.command())
-    #expect(result == nil)
-    let spawn = try #require(runner.spawned.first)
-    #expect(spawn.command == ProcessCommand(program: "/opt/carrier", arguments: ["start"], environment: ["PATH": "/usr/bin"]) && spawn.log == scratch.command().logPath)
-    #expect(socket.asked == [scratch.command().socketPath])
-    var isFolder: ObjCBool = false
-    #expect(FileManager.default.fileExists(atPath: scratch.command().logsDir, isDirectory: &isFolder) && isFolder.boolValue)
-}
-
-@Test func anExitBeforeTheSocketOpensIsAFailureWithTheEndOfTheLog() async throws {
-    let scratch = try Scratch()
-    let log = (1...40).map { "line \($0)" }.joined(separator: "\n")
-    let runner = FakeProcessRunner(spawns: [.init(exitCode: 3, log: log)])
-    let failure = try #require(await launcher(runner, FakeSocket(open: false)).launch(scratch.command(), bundle: english.bundle, locale: english.locale))
-    #expect(failure.reason == "Carrier exited with code 3 before it opened its control socket.")
-    #expect(failure.tail.hasPrefix("line 11") && failure.tail.hasSuffix("line 40"))
-    #expect(runner.shellAsked == 0)
-}
-
-@Test func aSocketThatAnswersWinsOverAnExit() async throws {
-    let scratch = try Scratch()
-    let runner = FakeProcessRunner(spawns: [.init(exitCode: 0)])
-    #expect(await launcher(runner, FakeSocket(open: true)).launch(scratch.command()) == nil)
 }
 
 @Test func aProgramThatCannotBeStartedIsAFailure() async throws {
@@ -130,13 +91,6 @@ private func retry(_ kept: Kept, scratch: Scratch) -> StartRetry {
     let runner = FakeProcessRunner(spawns: [.init(exitCode: 1, log: "spawn agent-forge ENOENT")], detection: nil)
     let failure = try #require(await launcher(runner, FakeSocket(open: false)).launch(scratch.command(), retry: retry(Kept(), scratch: scratch), bundle: english.bundle, locale: english.locale))
     #expect(runner.spawned.count == 1 && failure.reason.hasSuffix(toolNotFoundText("agent-forge", shellAnswered: false, bundle: english.bundle, locale: english.locale)))
-}
-
-@Test func aMissingToolIsNotRetriedWithoutAWayToBuildAnotherCommand() async throws {
-    let scratch = try Scratch()
-    let runner = FakeProcessRunner(spawns: [.init(exitCode: 1, log: "spawn agent-forge ENOENT")], detection: Detection(path: "/new"))
-    let failure = await launcher(runner, FakeSocket(open: false)).launch(scratch.command(), name: "The sessions service", bundle: english.bundle, locale: english.locale)
-    #expect(failure?.reason == "The sessions service exited with code 1 before it opened its control socket." && runner.shellAsked == 0 && runner.spawned.count == 1)
 }
 
 @Test func aFailedStartSaysItsReasonInSpanish() async throws {

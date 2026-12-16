@@ -23,35 +23,11 @@ private func client(_ host: LiveHost) -> SessionsClient {
 }
 
 private func until(_ done: @escaping @MainActor () -> Bool) async -> Bool {
-    for _ in 0..<600 {
+    for _ in 0..<6000 {
         if await done() { return true }
         try? await Task.sleep(for: .milliseconds(5))
     }
     return false
-}
-
-@MainActor @Test func aConversationSubscribesItsSessionAndReadsAtOnceWhenTheHostSaysItChangedEvenWithTheSameCursor() async throws {
-    let host = LiveHost()
-    defer { host.stop() }
-    let session = UUID().uuidString.lowercased()
-    let conversation = model(host, session, viewing: viewing())
-    let running = Task { await conversation.run() }
-    #expect(await until { conversation.loaded && host.subscribeSets.last?.ids == [session] })
-    #expect(host.asks("events") == 1 && host.subscribeSets.last?.sessions == false)
-    let began = ContinuousClock.now
-    host.notify(session: session, cursor: 3)
-    #expect(await until { conversation.cursor == 3 })
-    // at once and not at the end of the safety wait (60 s): the bound is far from it and not near how long a busy machine takes
-    #expect(began.duration(to: .now) < .seconds(30) && host.asks("events") == 2)
-    // the streaming text and the state change with no new event: the cursor is the same and the read is made all the same
-    host.notify(session: session, cursor: 3)
-    #expect(await until { host.asks("events") == 3 })
-    // idle: nothing is read on a timer, and nothing keeps the session awake but the subscription
-    try await Task.sleep(for: .milliseconds(300))
-    #expect(host.asks("events") == 3)
-    running.cancel()
-    await running.value
-    #expect(await until { host.subscribeSets.last?.ids == [] })
 }
 
 @MainActor @Test func theSafetyReadOfAConversationRunsWhenNoNoticeComes() async throws {

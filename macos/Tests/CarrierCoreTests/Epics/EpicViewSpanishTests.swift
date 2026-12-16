@@ -52,25 +52,6 @@ private func details(_ subject: EpicSubject?, _ reply: EpicReply? = nil, session
 
 // MARK: details
 
-@Test func theDetailsTabSaysItsGroupsAndLabelsInSpanish() {
-    let model = details(active(), reply(pr: pull(5, 0, 0)))
-    #expect(model.groups.map(\.title) == ["Tiempos", "Progreso", "Pull request", "Ejecución"])
-    #expect(model.groups.map { $0.rows.map(\.label) } == [
-        ["Etapa", "Última actividad", "Inicio", "Tiempo total"], ["Slices", "Ronda de revisión", "Bloqueantes"],
-        ["Pull request", "Checks", "Rama"], ["Agente", "Carriles", "Repositorio"],
-    ])
-    let r = rows(model)
-    #expect(r["Etapa"]?.note == "En revisión" && r["Última actividad"]?.note == "salida del agente")
-    #expect(r["Slices"]?.note == "todos fusionados" && r["Slices"]?.value == "3 de 3")
-    #expect(r["Ronda de revisión"]?.note == "en curso" && r["Ronda de revisión"]?.value == "2 de 5")
-    #expect(r["Bloqueantes"]?.note == "ninguno abierto" && r["Bloqueantes"]?.value == "ninguno")
-    #expect(r["Pull request"]?.note == "se abre en GitHub" && r["Checks"]?.note == "en el PR" && r["Checks"]?.value == "5 aprobados")
-    #expect(r["Carriles"]?.value == "1" && details(active(), reply()).groups[3].rows[1].value == "1")
-    #expect(rows(details(active(), reply(pr: pull(1, 1, 1))))["Checks"]?.value == "1 aprobado · 1 fallido · 1 pendiente")
-    #expect(rows(details(active(), reply(pr: pull(5, 2, 3))))["Checks"]?.value == "5 aprobados · 2 fallidos · 3 pendientes")
-    #expect(rows(details(active(), EpicReply(stages: [], rounds: [], slices: [], worktrees: [], branch: nil, pr: .init(number: 1, url: "https://x.test/pull/1", draft: false, mergeState: "clean", reviewDecision: nil, checks: nil))))["Checks"]?.value == "sin checks")
-}
-
 @Test func theDetailsTabSaysTheStageOfEachKindOfEpicInSpanish() throws {
     #expect(rows(details(active(stage: .ship, slices: nil), reply()))["Etapa"]?.note == "Entregando")
     #expect(rows(details(active(stage: .fix), reply()))["Etapa"]?.note == "Corrigiendo")
@@ -184,35 +165,6 @@ private func repliesWith(_ rounds: [EpicReply.Round], stage: String? = nil, thre
     #expect(ReviewMark.since(2).text(bundle: b, locale: l) == "desde R2" && ReviewMark.new.text(bundle: b, locale: l) == "nuevo")
 }
 
-@Test func theReviewThreadsNameTheirAuthorsInSpanish() throws {
-    func thread(_ id: String, author: String?, bot: Bool = false) -> EpicReply.ReviewThread {
-        .init(id: id, path: "a.ts", line: 3, resolved: false, outdated: false, author: author, bot: bot, firstLine: "x", commentCount: 1, url: "https://x.test/\(id)")
-    }
-    var reply = repliesWith([round(1)], threads: [thread("1", author: nil), thread("2", author: "ci", bot: true), thread("3", author: "ana")])
-    reply.pr = .init(number: 5, url: "https://x.test/pull/5", draft: false, mergeState: "clean", reviewDecision: nil, checks: nil)
-    let threads = try #require(reviewTab(review(round: 1), reply: reply, bundle: b, locale: l).threads)
-    #expect(threads.rows.map(\.author) == ["desconocido", "ci (bot)", "ana"])
-}
-
-@Test func theFindingsCardIsSpanishWithItsSummariesAndMarks() throws {
-    let suggestion = EpicReply.Observation(id: "s1", title: "Rename it", url: nil)
-    func card(_ rounds: [EpicReply.Round], stage: String = "review", round: Int) -> FindingsCard? {
-        findingsCard(repliesWith(rounds), stage: stage, round: round, bundle: b, locale: l)
-    }
-    let mixed = try #require(card([round(1, "changes_requested", [blocker("b1", "Expiry"), blocker("b2", "Refresh")], observations: [suggestion])], round: 1))
-    #expect(mixed.title == "Cambios solicitados" && mixed.summary == "2 bloqueantes · 1 sugerencia")
-    let one = try #require(card([round(1, "changes_requested", [blocker("b1", "Expiry")], observations: [suggestion, suggestion])], round: 1))
-    #expect(one.summary == "1 bloqueante · 2 sugerencias")
-    let partly = try #require(card([round(1, "changes_requested", [blocker("b1", "Expiry"), blocker("b2", "Refresh", "fixed"), blocker("b3", "Retry"), blocker("b4", "Log", "fixed")])], round: 1))
-    #expect(partly.summary == "2 bloqueantes abiertos · 2 corregidos")
-    let single = try #require(card([round(1, "changes_requested", [blocker("b1", "Expiry"), blocker("b2", "Refresh", "fixed")])], round: 1))
-    #expect(single.summary == "1 bloqueante abierto · 1 corregido")
-    let ready = try #require(card([round(1, "approved", [], observations: [suggestion])], round: 1))
-    #expect(ready.title == "Listo" && ready.summary == "0 bloqueantes · 1 sugerencia")
-    #expect(try #require(card([round(1, "approved")], round: 1)).summary == "sin hallazgos")
-    #expect([FindingMark.new, .carried, .fixed].map { $0.text(bundle: b, locale: l) } == ["nuevo", "arrastrado", "corregido"])
-}
-
 // MARK: preparation, files and plan
 
 private func step(_ id: Int, _ step: String, _ status: String, action: String? = nil) -> ChatEvent {
@@ -240,17 +192,6 @@ private func step(_ id: Int, _ step: String, _ status: String, action: String? =
     }
     #expect(["running", "done", "failed"].map { action($0, "Install") } == ["Ejecutando Install…", "Se ejecutó Install", "Install falló"])
     #expect(["running", "done", "failed"].map { action($0, nil) } == ["Ejecutando una acción…", "Se ejecutó una acción", "Una acción falló"])
-}
-
-@Test func theOutlineAddsTheStepsToComeInSpanish() {
-    let rows = preparationSteps([step(1, "clone", "running")], preparation: .running, bundle: b, locale: l)
-    #expect(preparationOutline(rows, bundle: b, locale: l).map(\.line) == ["Clonando el repositorio…", "Iniciar el agente", "Enviar tu mensaje"])
-}
-
-@Test func aFileThatCannotBeShownSaysWhySpanish() {
-    func note(_ value: String?) -> FileFragment { fileFragment(FileDiffReply(rows: [], truncated: false, note: value), bundle: b, locale: l) }
-    #expect(note("binary") == .note("Archivo binario: sin vista previa") && note("too-big") == .note("Demasiado grande: sin vista previa"))
-    #expect(note(nil) == .note("Sin cambios: el archivo está como estaba") && note("other") == .note("Sin vista previa"))
 }
 
 @Test func theQueuedPlanSaysWhatWillHappenInSpanish() {

@@ -17,7 +17,7 @@ Written for whoever changes the package or the way Carrier uses it.
 | Previews | `TerminalPreview`: nine scenes and the simulations drawn from a configuration with no session, the layout as a value, one test per look setting | `TerminalPreviewLayoutTests`, `TerminalPreviewSettingsTests`; the lab's Previews button for the drawing |
 | For Carrier | Sidebar signals, settings mapped, command panes, every callback a host needs | [carrier-integration](carrier-integration.md) |
 
-Automated: `swift test` (288 tests) and `TerminalLab --selftest` in zsh, bash and fish (48 checks each) all pass.
+Automated: `swift test --no-parallel` (290 tests) and `TerminalLab --selftest` in zsh, bash and fish (48 checks each) all pass.
 Two reviews by a separate agent were run over the code; what they found is fixed, except what is listed under Open below.
 
 ## Try by hand

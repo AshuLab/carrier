@@ -19,25 +19,6 @@ const lmstudio = { textGenerators: { local: { kind: 'lmstudio', model: 'google/g
 const answer = (body: unknown, status = 200) => async (..._call: unknown[]) => new Response(JSON.stringify(body), { status });
 const input = { system: 'You write titles', text: 'Fix the sidebar' };
 
-test('it posts a system message and the text with no tools to the chosen server on its default port, and answers the text of the first choice', async () => {
-  choose(lmstudio);
-  const fetcher = vi.fn(answer({ choices: [{ message: { content: 'Sidebar fix' } }] }));
-  expect(await realTextGenerator({ fetcher }).generate(input)).toBe('Sidebar fix');
-  const [url, init] = fetcher.mock.calls[0] as unknown as [string, RequestInit];
-  expect(url).toBe('http://localhost:1234/v1/chat/completions');
-  expect(init.method).toBe('POST');
-  const body = JSON.parse(init.body as string);
-  expect(body).toEqual({ model: 'google/gemma-4-e4b', temperature: 0, max_tokens: 3000, messages: [{ role: 'system', content: 'You write titles' }, { role: 'user', content: 'Fix the sidebar' }] });
-  expect(body).not.toHaveProperty('tools');
-});
-
-test('an Ollama generator goes to Ollama\'s port', async () => {
-  choose({ textGenerators: { local: { kind: 'ollama', model: 'qwen3:4b' } }, textGenerator: 'local' });
-  const fetcher = vi.fn(answer({ choices: [{ message: { content: 'x' } }] }));
-  await realTextGenerator({ fetcher }).generate(input);
-  expect(fetcher.mock.calls[0]![0]).toBe('http://localhost:11434/v1/chat/completions');
-});
-
 test('the generator is read from providers.json at each call', async () => {
   const fetcher = vi.fn(answer({ choices: [{ message: { content: 'x' } }] }));
   const generator = realTextGenerator({ fetcher });

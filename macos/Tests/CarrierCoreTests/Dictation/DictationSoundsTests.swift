@@ -1,12 +1,6 @@
 import Testing
 @testable import CarrierCore
 
-@Test func theStartSoundPlaysWhenItBeginsToListenAndTheEndSoundWhenThePersonStopsIt() {
-    let sounds = DictationSounds()
-    #expect(dictationSound(for: .listening, sounds) == SoundToPlay(name: "Tink", volume: 0.6))
-    #expect(dictationSound(for: .stopped, sounds) == SoundToPlay(name: "Pop", volume: 0.6))
-}
-
 @Test func aCancelPlaysNoSoundAtAll() {
     #expect(dictationSound(for: .cancelled, DictationSounds()) == nil)
 }

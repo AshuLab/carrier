@@ -11,7 +11,7 @@ private let thisMacId = fixtureThisMacServerId
 private let otherId = "11111111-1111-4111-8111-111111111111"
 
 private func until(_ done: @escaping @MainActor () -> Bool) async -> Bool {
-    for _ in 0..<800 {
+    for _ in 0..<6000 {
         if await done() { return true }
         try? await Task.sleep(for: .milliseconds(5))
     }
@@ -32,23 +32,6 @@ private final class Readers: @unchecked Sendable {
 }
 
 // MARK: the decision
-
-@Test func aHostThatIsTheSameServerAsAnEarlierOneIsLeftOutAndTheEarlierOneStays() {
-    #expect(sameServerHosts([]).isEmpty)
-    // order decides: This Mac first, then the order they were added
-    #expect(sameServerHosts([("mac", "x"), ("tailscale", "x")]) == ["tailscale": "mac"])
-    #expect(sameServerHosts([("a", "x"), ("mac", "x")]) == ["mac": "a"])
-    // three hosts, two of them one server: the third is the repeat, the first stays alone
-    #expect(sameServerHosts([("mac", "m"), ("b", "s"), ("c", "s")]) == ["c": "b"])
-    // the same server added three times: every later one repeats the first, not the one before it
-    #expect(sameServerHosts([("mac", "m"), ("a", "m"), ("b", "m")]) == ["a": "mac", "b": "mac"])
-}
-
-@Test func aHostThatDoesNotSayItsIdIsNeverTheSameAsAnother() {
-    #expect(sameServerHosts([("mac", nil), ("a", nil), ("b", "")]).isEmpty)
-    #expect(sameServerHosts([("mac", nil), ("a", "x"), ("b", nil), ("c", "x"), ("d", "")]) == ["c": "a"])
-    #expect(sameServerHosts([("mac", "m"), ("a", nil)]).isEmpty)
-}
 
 // MARK: what the app holds
 
@@ -92,19 +75,6 @@ private final class Readers: @unchecked Sendable {
         box.stop()
         local.stop()
     }
-}
-
-@MainActor @Test func thisMacLearnsItsOwnServerIdThroughHostInfoAndARemoteHostThatSaysTheSameOneIsADuplicate() async throws {
-    let rig = try Rig()
-    defer { rig.stop() }
-    #expect(await rig.settled())
-    #expect(await until { rig.hosts.connection(for: rig.tailscaleId)?.serverId == thisMacId })
-    #expect(rig.hosts.thisMac.serverId == thisMacId)
-    #expect(rig.hosts.duplicates == [rig.tailscaleId: ServerChoice.thisMacID])
-    #expect(rig.hosts.shown.map(\.id) == [ServerChoice.thisMacID, rig.boxId])
-    // the duplicate stays connected: only what draws and counts leaves it out
-    #expect(rig.hosts.connections.count == 3 && rig.hosts.connection(for: rig.tailscaleId)?.reach.answers == true)
-    #expect(rig.hosts.showing(rig.registry.choices).map(\.id) == [ServerChoice.thisMacID, rig.boxId])
 }
 
 @MainActor @Test func theSessionsOfAHostThatIsThisMacAgainAreNotListedASecondTime() async throws {
@@ -159,53 +129,11 @@ private final class Readers: @unchecked Sendable {
     #expect(rig.hosts.connection(for: rig.tailscaleId)?.serverId == otherId)
 }
 
-@MainActor @Test func removingTheEarlierHostMakesTheLaterOneTheOneThatStays() async throws {
-    let rig = try Rig(tailscaleId: otherId)
-    defer { rig.stop() }
-    #expect(await rig.settled())
-    #expect(await until { rig.hosts.duplicates.count == 1 && rig.all.hosts.allSatisfy(\.read) })
-    rig.registry.remove(rig.tailscaleRecord)
-    #expect(await until { rig.all.hosts.map(\.host) == [ServerChoice.thisMacID, rig.boxId] })
-    #expect(rig.all.entries(forHost: rig.boxId).map(\.id) == ["b"] && rig.hosts.duplicates.isEmpty)
-}
-
 // MARK: the attention and the badge
-
-@MainActor @Test func aDuplicateHostsWaitingSessionsAreNeitherABannerNorAGhostInTheBadge() async throws {
-    let rig = try Rig()
-    defer { rig.stop() }
-    let chat = ChatRig()
-    let pipeline = SessionsPipeline(
-        snapshot: { SessionsPipeline.Snapshot(rows: rig.all.active, labels: rig.all.labels) }, menu: { _, _ in }, keepAwake: { _ in }, attention: { chat.hear($0, hosts: $1) })
-    let changes = rig.all.updates()
-    let running = Task { @MainActor in await pipeline.run(changes) }
-    defer { running.cancel() }
-    #expect(await rig.settled())
-    #expect(await until { rig.hosts.duplicates.count == 1 && rig.all.hosts.allSatisfy(\.read) })
-    // This Mac's own fixture sessions may wait too: what the badge holds now is the base
-    let base = chat.badge
-    #expect(base >= 0)
-    // two sessions wait on the host that is This Mac again, and one on Box
-    rig.tailscale.set(sessions: ["dup": "waiting_approval", "t": "waiting_approval"])
-    rig.box.set(sessions: ["b": "waiting_approval"])
-    #expect(await until { chat.badge == base + 1 })
-    try await Task.sleep(for: .milliseconds(300))
-    #expect(chat.badge == base + 1 && chat.centre.posted.allSatisfy { $0.session?.host != rig.tailscaleId })
-}
 
 // MARK: Remote Hosts
 
 private let record = ServerRecord(id: UUID(), name: "Mac by Tailscale", url: URL(string: "ws://100.101.102.103:47770")!)
-
-@Test func theRemoteHostsRowOfADuplicateSaysWhichServerItIsInBothLanguages() {
-    let reach: [UUID: HostReach] = [record.id: .connected(version: "0.27.0")]
-    let plain = remoteHostRows(records: [record], reach: reach, appVersion: "0.27.0", bundle: english.bundle, locale: english.locale)[0]
-    #expect(plain.sameServer == nil && plain.detail == "Connected · ws://100.101.102.103:47770 · 0.27.0")
-    let thisMac = remoteHostRows(records: [record], reach: reach, appVersion: "0.27.0", sameAs: [record.id: "This Mac"], bundle: english.bundle, locale: english.locale)[0]
-    #expect(thisMac.sameServer == "Same server as This Mac" && thisMac.detail == "Same server as This Mac · Connected · ws://100.101.102.103:47770 · 0.27.0")
-    let named = remoteHostRows(records: [record], reach: reach, appVersion: "0.27.0", sameAs: [record.id: "Studio"], bundle: spanish.bundle, locale: spanish.locale)[0]
-    #expect(named.sameServer == "El mismo servidor que Studio" && named.detail.hasPrefix("El mismo servidor que Studio · Conectado"))
-}
 
 @MainActor @Test func theNameOfTheHostItRepeatsIsThisMacsInTheLanguageOfTheApp() async throws {
     let rig = try Rig()

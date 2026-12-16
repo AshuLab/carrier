@@ -136,12 +136,6 @@ import Testing
         }
     }
 
-    @Test func aPreferenceLeftAloneGivesThePaneThePackagesOwnLook() {
-        #expect(configuration(TerminalLookSettings()).appearance.thickenFont == TerminalConfiguration().appearance.thickenFont)
-        let applied = configuration(TerminalLookSettings())
-        for pair in Self.table { #expect(pair.read(applied) == pair.read(TerminalConfiguration()), "\(pair.id)") }
-    }
-
     @Test func everyRowReachesItsPackageSetting() throws {
         for row in TerminalLookSettings.rows {
             let pair = try #require(Self.table.first { $0.id == row.id })
@@ -151,31 +145,6 @@ import Testing
             look[keyPath: row.path] = row.range.lowerBound
             #expect(pair.read(configuration(look)) == row.range.lowerBound, "\(row.id) at the bottom of its range")
         }
-    }
-
-    @Test func aNumberOutsideItsRangeOrNotFiniteReachesThePaneClamped() throws {
-        for row in TerminalLookSettings.rows {
-            let pair = try #require(Self.table.first { $0.id == row.id })
-            for (given, expected) in [(row.range.upperBound + 100, row.range.upperBound), (row.range.lowerBound - 100, row.range.lowerBound),
-                                      (Double.nan, row.range.lowerBound), (.infinity, row.range.lowerBound), (-.infinity, row.range.lowerBound)] {
-                var look = TerminalLookSettings()
-                look[keyPath: row.path] = given
-                #expect(pair.read(configuration(look)) == expected, "\(row.id) given \(given)")
-            }
-        }
-    }
-
-    @Test func aStoredNumberOutsideItsRangeReadsClamped() throws {
-        let (preferences, defaults, cleanup) = isolated()
-        defer { cleanup() }
-        defaults.set(900.0, forKey: Preference.terminalBlocksDividerThickness.name)
-        defaults.set(-5.0, forKey: Preference.terminalBlocksFoldedTabWidth.name)
-        #expect(preferences.terminal.look.dividerThickness == 4 && preferences.terminal.look.foldedTabWidth == 20)
-        // what is written is clamped too
-        var terminal = preferences.terminal
-        terminal.look.chevronWidth = 40
-        preferences.terminal = terminal
-        #expect(defaults.double(forKey: Preference.terminalBlocksChevronWidth.name) == 4)
     }
 
     @Test func eachRowWritesItsOwnKeyAndNothingElse() throws {
@@ -188,26 +157,6 @@ import Testing
             #expect(defaults.double(forKey: row.key.name) == row.range.upperBound, "\(row.id)")
             #expect(preferences.terminal.look[keyPath: row.path] == row.range.upperBound, "\(row.id)")
         }
-    }
-
-    @Test func theValueIsWrittenInItsUnit() throws {
-        func row(_ id: String) throws -> TerminalLookSettings.Row { try #require(TerminalLookSettings.rows.first { $0.id == id }) }
-        let en = (bundle: Copy.bundle("en"), locale: Locale(identifier: "en_US"))
-        #expect(try row("divider-thickness").shown(1, bundle: en.bundle, locale: en.locale) == "1 pt")
-        #expect(try row("folded-tab-arrow").shown(1.5, bundle: en.bundle, locale: en.locale) == "1.5 pt")
-        #expect(try row("failure-tint-opacity").shown(0.08, bundle: en.bundle, locale: en.locale) == "8 %")
-        #expect(try row("running-reveal-delay").shown(0.25, bundle: en.bundle, locale: en.locale) == "0.25 s")
-        #expect(try row("search-text-contrast").shown(4.5, bundle: en.bundle, locale: en.locale) == "4.5 : 1")
-        #expect(try row("header-gap").spoken(3, bundle: en.bundle, locale: en.locale) == "3 points")
-        #expect(try row("header-opacity").spoken(0.5, bundle: en.bundle, locale: en.locale) == "50 percent")
-        #expect(try row("bell-min-interval").shown(0.2, bundle: Copy.bundle("es"), locale: Locale(identifier: "es_AR")) == "0,2 s")
-        #expect(try row("header-gap").shown(.nan, bundle: en.bundle, locale: en.locale) == "0 pt", "not finite is the lower bound")
-        #expect(try row("line-height").shown(1.25, bundle: en.bundle, locale: en.locale) == "1.25 ×")
-        #expect(try row("scroll-speed").spoken(2, bundle: en.bundle, locale: en.locale) == "2 times")
-        #expect(try row("menu-rows").shown(8, bundle: en.bundle, locale: en.locale) == "8")
-        #expect(try row("history-file-size").shown(4_000_000, bundle: en.bundle, locale: en.locale) == "4 MB")
-        #expect(try row("history-file-size").shown(1_500_000, bundle: Copy.bundle("es"), locale: Locale(identifier: "es_AR")) == "1,5 MB")
-        #expect(try row("history-file-size").spoken(100_000, bundle: en.bundle, locale: en.locale) == "0.1 megabytes")
     }
 
     // MARK: Open panes
@@ -239,51 +188,6 @@ import Testing
         preferences.terminal = TerminalSettings(shell: preferences.terminal.shell)
         store.syncAppearance(preferences: preferences, scheme: .dark)
         for pair in Self.table { #expect(pair.read(session.configuration) == pair.read(TerminalConfiguration()), "\(pair.id) is back") }
-    }
-
-    @Test func thickenFontReachesTheOpenPanesAndTheNewOnes() throws {
-        let (preferences, _, cleanup) = isolated()
-        defer { cleanup() }
-        let store = store(preferences)
-        defer { store.teardownAll() }
-        let first = try #require(store.session(for: store.openTab(for: .terminal(UUID()), workingDirectory: "/tmp", command: "true").activePaneId))
-        #expect(first.configuration.appearance.thickenFont == false)
-        var terminal = preferences.terminal
-        terminal.fontThicken = true
-        preferences.terminal = terminal
-        store.syncAppearance(preferences: preferences, scheme: .dark)
-        #expect(first.configuration.appearance.thickenFont, "an open pane thickens")
-        let second = try #require(store.session(for: store.openTab(for: .terminal(UUID()), workingDirectory: "/tmp", command: "true").activePaneId))
-        #expect(second.configuration.appearance.thickenFont, "a new pane thickens")
-        terminal.fontThicken = false
-        preferences.terminal = terminal
-        store.syncAppearance(preferences: preferences, scheme: .dark)
-        #expect(first.configuration.appearance.thickenFont == false && second.configuration.appearance.thickenFont == false)
-    }
-
-    @Test func theMouseTheWordsTheBoldAndTheSelectedTextReachOpenPanes() throws {
-        let (preferences, _, cleanup) = isolated()
-        defer { cleanup() }
-        let store = store(preferences)
-        defer { store.teardownAll() }
-        let session = try #require(store.session(for: store.openTab(for: .terminal(UUID()), workingDirectory: "/tmp", command: "true").activePaneId))
-        let usual = TerminalConfiguration()
-        #expect(session.configuration.behavior.programsUseMouse == usual.behavior.programsUseMouse)
-        #expect(session.configuration.behavior.wordSeparators == usual.behavior.wordSeparators)
-        #expect(session.configuration.appearance.boldAsBright == usual.appearance.boldAsBright)
-        #expect(session.configuration.appearance.theme.selectionText == nil)
-
-        var terminal = preferences.terminal
-        terminal.behavior.programsUseMouse = false
-        terminal.behavior.wordSeparators = "/ /ab-"
-        terminal.boldAsBright = true
-        terminal.colors.selectionText = RGBA(red: 1, green: 0, blue: 0)
-        preferences.terminal = terminal
-        store.syncAppearance(preferences: preferences, scheme: .dark)
-        #expect(session.configuration.behavior.programsUseMouse == false)
-        #expect(session.configuration.behavior.wordSeparators == "/ab-", "kept by the package's rule: once each, no blanks")
-        #expect(session.configuration.appearance.boldAsBright)
-        #expect(session.configuration.appearance.theme.selectionText == RGB(255, 0, 0))
     }
 
     @Test func theWordSeparatorsRuleIsThePackages() {

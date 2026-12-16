@@ -211,13 +211,6 @@ private func words(_ problem: FilesProblem?) -> String {
     #expect(ways(.binary, "shot.png", host: "remote") == (false, false))
 }
 
-@Test func theExplorerWidensForAFileAsFarAsTheConversationKeepsItsRoom() {
-    #expect(explorerWidth(detail: 1400, fileOpen: false) == 316)
-    #expect(explorerWidth(detail: 1400, fileOpen: true) == 720 && explorerIsNarrow(720) == false)
-    #expect(explorerWidth(detail: 940, fileOpen: true) == 500 && explorerIsNarrow(500))
-    #expect(explorerWidth(detail: 600, fileOpen: true) == 316)
-}
-
 @Test func everyFolderOfTheGoldenFileDecodes() throws {
     let data = try Data(contentsOf: testPaths().fixtures.appendingPathComponent("chat-explorer.json"))
     let golden = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])

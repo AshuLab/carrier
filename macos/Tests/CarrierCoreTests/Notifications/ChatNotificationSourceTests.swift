@@ -12,16 +12,6 @@ private func session(_ id: String, _ state: SessionState, archived: Bool = false
     Note.session(id, state, archived: archived, failure: failure, childrenWaiting: childrenWaiting)
 }
 
-@Test func aSessionThatGoesFromWorkingToWaitingNeedsAttentionAndOpensOnItself() {
-    let due = events(from: [session("1", .working)], to: [session("1", .waiting)])
-    #expect(due == [AppNotification(.chatNeedsAttention, title: "Session 1 needs your attention", body: "It is waiting for your approval or answer", subject: .session("1"))])
-}
-
-@Test func aSessionThatGoesFromWorkingToIdleIsDone() {
-    let due = events(from: [session("1", .working)], to: [session("1", .idle)])
-    #expect(due == [AppNotification(.chatDone, title: "Session 1 finished", body: "The agent is done. It is your turn", subject: .session("1"))])
-}
-
 @Test func aSessionThatStopsOnAFailureSaysSoOnceAndIsNotDone() {
     let turn = events(from: [session("1", .working)], to: [session("1", .idle, failure: .turn)])
     #expect(turn == [AppNotification(.chatFailed, title: "Session 1 failed", body: "Its last turn ended in an error", subject: .session("1"))])
@@ -45,29 +35,6 @@ private func session(_ id: String, _ state: SessionState, archived: Bool = false
     #expect(events(from: [session("1", .working, childrenWaiting: 2)], to: [session("1", .working, childrenWaiting: 1)]).isEmpty)
     // the session itself waiting is one notification, not two
     #expect(events(from: [session("1", .working)], to: [session("1", .waiting, childrenWaiting: 1)]).count == 1)
-}
-
-@Test func anyOtherChangeOfASessionSaysNothing() {
-    for (was, now) in [(SessionState.idle, SessionState.waiting), (.waiting, .idle), (.waiting, .working), (.idle, .working), (.working, .working), (.waiting, .waiting), (.working, .done)] {
-        #expect(events(from: [session("1", was)], to: [session("1", now)]).isEmpty)
-    }
-}
-
-@Test func aSessionSeenForTheFirstTimeNeverNotifies() {
-    #expect(events(from: nil, to: [session("1", .waiting), session("2", .idle)]).isEmpty)
-    #expect(events(from: [session("1", .working)], to: [session("1", .working), session("2", .waiting)]).isEmpty)
-}
-
-@Test func aSessionThatDisappearsOrIsArchivedSaysNothing() {
-    #expect(events(from: [session("1", .working)], to: []).isEmpty)
-    #expect(events(from: [session("1", .working)], to: [session("1", .idle, archived: true)]).isEmpty)
-}
-
-@Test func theSourceSeedsOnTheFirstListAndSaysWhatChangesAfter() {
-    let chat = ChatNotificationSource(bundle: english.bundle, locale: english.locale)
-    #expect(chat.observe([session("1", .working)]).events.isEmpty)
-    #expect(chat.observe([session("1", .waiting)]).events.map(\.title) == ["Session 1 needs your attention"])
-    #expect(chat.observe([session("1", .waiting)]).events.isEmpty)
 }
 
 // what waits

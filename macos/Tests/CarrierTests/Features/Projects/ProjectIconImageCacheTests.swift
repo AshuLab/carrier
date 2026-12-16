@@ -40,8 +40,8 @@ private func makeCGImage(width: Int = 64, height: Int = 64) throws -> CGImage {
 }
 
 /// Waits for the picture `images` is asked for, which comes with the host's answer.
-@MainActor private func picture(_ ref: ProjectIconImageRef, in images: ProjectIconImages) async -> Data? {
-    for _ in 0..<200 {
+@MainActor private func picture(_ ref: ProjectIconImageRef, in images: ProjectIconImages, tries: Int = 1200) async -> Data? {
+    for _ in 0..<tries {
         if let data = images.data(for: ref) { return data }
         try? await Task.sleep(for: .milliseconds(25))
     }
@@ -63,6 +63,6 @@ private func makeCGImage(width: Int = 64, height: Int = 64) throws -> CGImage {
     #expect(drawn.size.width > 0)
     // a project whose entry names no picture the host has is never drawn, and the host is not trusted to name another one's
     let none = ProjectIconImageRef(path: rows[3].path, name: "missing.png")
-    #expect(await picture(none, in: images) == nil)
+    #expect(await picture(none, in: images, tries: 40) == nil, "nothing arrives for a project with no picture")
     #expect(ProjectIconImageCache.image(for: none, in: images) == nil)
 }

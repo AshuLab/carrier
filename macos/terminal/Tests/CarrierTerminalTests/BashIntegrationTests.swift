@@ -31,8 +31,9 @@ struct BashIntegrationTests {
         return session
     }
 
+    /// The bound only says how long a failure waits: a pass costs what the work took, so a loaded machine can be slow without failing the test.
     private func wait(_ ok: () -> Bool) async throws {
-        let deadline = Date().addingTimeInterval(10)
+        let deadline = Date().addingTimeInterval(60)
         while ok() == false, Date() < deadline { try await Task.sleep(for: .milliseconds(20)) }
     }
 
@@ -115,12 +116,10 @@ struct BashIntegrationTests {
         defer { session.hangUp() }
         try await wait { session.isNativeInputActive }
         session.send("\r")
-        try await Task.sleep(for: .milliseconds(300))
         session.send("\r")
-        try await Task.sleep(for: .milliseconds(300))
-        #expect(session.blocks.isEmpty, "set -u in the profile: the hooks read nothing unset")
+        // the shell reads its input in order: once the command after the two empty lines has finished, they were handled and made no block
         try await run(session, "true")
-        #expect(session.blocks.map(\.command) == ["true"])
+        #expect(session.blocks.map(\.command) == ["true"], "set -u in the profile: the hooks read nothing unset, and an empty enter is no block")
         #expect(session.exitStatus == nil)
     }
 
@@ -158,7 +157,6 @@ struct BashIntegrationTests {
         try await wait { session.isNativeInputActive }
         try await run(session, "PROMPT_COMMAND=\"late_hook; $PROMPT_COMMAND\"; late_hook() { :; }")
         session.send("\r")
-        try await Task.sleep(for: .milliseconds(400))
         try await run(session, "echo after")
         #expect(session.blocks.map(\.command) == ["PROMPT_COMMAND=\"late_hook; $PROMPT_COMMAND\"; late_hook() { :; }", "echo after"])
         #expect(session.blocks.allSatisfy { $0.isReportedByShell })
@@ -192,6 +190,8 @@ struct BashIntegrationTests {
         configuration.shell.path = "/bin/zsh"
         configuration.shell.arguments = ["-lc", "env | grep -c CARRIER_TERM; sleep 5"]
         configuration.shell.integrationDirectory = integration.path
+        // a login shell reads the startup files of its home: the person's own would make the test as slow or as chatty as they are
+        configuration.shell.environment = ["HOME": home.path, "ZDOTDIR": home.path]
         let session = try TerminalSession(configuration: configuration)
         try session.start()
         defer { session.hangUp() }

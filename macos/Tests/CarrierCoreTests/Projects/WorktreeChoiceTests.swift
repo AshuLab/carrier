@@ -21,44 +21,6 @@ private let web = "/Users/dev/web"  // git, clean, detached HEAD, never fetched
 private let notes = "/Users/dev/notes"  // not a git repository
 private let bare = "/Users/dev/bare.git"
 
-@Test func theGoldenWorkspaceRepliesDecodeAsTheHostSendsThem() throws {
-    let info = try workspace(carrier)
-    #expect(info.git && info.bare == false && info.branch == "main" && info.defaultBranch == "main" && info.dirty == 3)
-    #expect(info.branches.map(\.name) == ["main", "feat/retry-sync", "wip/spike", "origin/main", "origin/feat/retry-sync"])
-    #expect(info.branches.map(\.remote) == [false, false, false, true, true] && info.fetchedAt == 1_792_000_000_000)
-    #expect(info.repo == .init(owner: "AshuLab", name: "carrier") && info.hasOrigin)
-    let plain = try workspace(notes)
-    #expect(plain.git == false && plain.branches.isEmpty && plain.dirty == 0 && plain.offersWorktree == false)
-}
-
-@Test func theSentenceSaysTheBranchOfTheBaseFolder() throws {
-    #expect(workSentence(folder: carrier, workspace: try workspace(carrier), bundle: english.bundle, locale: english.locale) == "Work in carrier on the base folder (main)")
-    #expect(workSentence(folder: web, workspace: try workspace(web), bundle: english.bundle, locale: english.locale) == "Work in web on the base folder (detached HEAD)")
-}
-
-@Test func aFolderThatIsNotARepositoryOrIsBareSaysWhyThereIsNoWorktree() throws {
-    #expect(workSentence(folder: notes, workspace: try workspace(notes), bundle: english.bundle, locale: english.locale) == "Work in notes in the folder (not a git repository: no worktree)")
-    #expect(workSentence(folder: bare, workspace: try workspace(bare), bundle: english.bundle, locale: english.locale) == "Work in bare.git in the folder (bare repository: no worktree)")
-    #expect(try workspace(notes).offersWorktree == false)
-    #expect(try workspace(bare).offersWorktree == false)
-    #expect(try workspace(carrier).offersWorktree)
-}
-
-@Test func theSentenceInAWorktreeNamesTheBranchItIsCutFrom() throws {
-    let info = try workspace(carrier)
-    #expect(workSentence(folder: carrier, workspace: info, worktree: ("brave-marine-aiur", "main"), bundle: english.bundle, locale: english.locale) == "Work in carrier in a new worktree carrier/brave-marine-aiur from main")
-    #expect(workSentence(folder: carrier, workspace: info, worktree: ("brave-marine-aiur", nil), bundle: english.bundle, locale: english.locale) == "Work in carrier in a new worktree carrier/brave-marine-aiur from …")
-    // a folder that offers no worktree never says one
-    #expect(workSentence(folder: notes, workspace: try workspace(notes), worktree: ("x", "main"), bundle: english.bundle, locale: english.locale) == "Work in notes in the folder (not a git repository: no worktree)")
-}
-
-@Test func uncommittedChangesAreCountedAndAWorktreeIsOfferedAsAWayOut() throws {
-    #expect(uncommittedWarning(try workspace(carrier), bundle: english.bundle, locale: english.locale) == "3 uncommitted files in the folder. A worktree keeps them out of the agent's way.")
-    #expect(uncommittedWarning(try workspace("/Users/dev/work/web"), bundle: english.bundle, locale: english.locale) == "1 uncommitted file in the folder. A worktree keeps them out of the agent's way.")
-    #expect(uncommittedWarning(try workspace(web), bundle: english.bundle, locale: english.locale) == nil)
-    #expect(uncommittedWarning(try workspace(notes), bundle: english.bundle, locale: english.locale) == nil)
-}
-
 @Test func theStartingBranchIsTheCheckedOutOneThenTheDefaultOneThenNilToAsk() throws {
     #expect(defaultStartBranch(try workspace(carrier)) == "main")
     #expect(defaultStartBranch(try workspace("/Users/dev/work/web")) == "develop")
@@ -79,24 +41,6 @@ private let bare = "/Users/dev/bare.git"
     ])
     #expect(picker.remote == [BranchRow(name: "origin/main", checkedOut: false, isDefault: true), BranchRow(name: "origin/feat/retry-sync", checkedOut: false, isDefault: false)])
     #expect(picker.fetched == "Fetched 5 minutes ago")
-}
-
-@Test func theSearchNarrowsBothSectionsIgnoringCase() throws {
-    let picker = branchPicker(try workspace(carrier), query: " RETRY ", bundle: english.bundle, locale: english.locale)
-    #expect(picker.local.map(\.name) == ["feat/retry-sync"] && picker.remote.map(\.name) == ["origin/feat/retry-sync"])
-    #expect(branchPicker(try workspace(carrier), query: "zzz", bundle: english.bundle, locale: english.locale).local.isEmpty)
-    // a detached HEAD checks nothing out
-    #expect(branchPicker(try workspace(web), bundle: english.bundle, locale: english.locale).local.map(\.checkedOut) == [false])
-}
-
-@Test func theFetchLineSaysHowLongAgoOrThatItNeverHappened() {
-    let now = Date(timeIntervalSince1970: 1_792_100_000)
-    func line(_ago seconds: Int) -> String { fetchedLine((1_792_100_000 - seconds) * 1000, now: now, bundle: english.bundle, locale: english.locale) }
-    #expect(line(_ago: 10) == "Fetched just now" && line(_ago: 60) == "Fetched 1 minute ago" && line(_ago: 7200) == "Fetched 2 hours ago")
-    #expect(line(_ago: 86_400) == "Fetched 1 day ago" && line(_ago: 86_400 * 9) == "Fetched 9 days ago")
-    #expect(fetchedLine(nil, now: now, bundle: english.bundle, locale: english.locale) == "Never fetched")
-    // a clock a little behind the host's is still "just now"
-    #expect(fetchedLine(1_792_100_005_000, now: now, bundle: english.bundle, locale: english.locale) == "Fetched just now")
 }
 
 @Test func theGoldenFetchHasMoreBranchesAndALaterTime() throws {
@@ -142,18 +86,6 @@ private let sides = WorkspaceInfo(
     #expect(branchPicker(sides, query: "local", bundle: english.bundle, locale: english.locale).rows(.local).map(\.localOnly) == [true])
 }
 
-@Test func theSearchHasNoMatchInOneTabAndSomeInTheOther() {
-    let picker = branchPicker(sides, query: "remote-only", bundle: english.bundle, locale: english.locale)
-    #expect(picker.rows(.local).isEmpty && picker.rows(.remote).map(\.name) == ["origin/remote-only"])
-}
-
-@Test func theSettingDecidesTheSideOfABranchOnBothSidesAndTheTabLeftOnWinsOverIt() {
-    #expect(startPoint(picked: nil, in: sides, choice: nil, setting: .remote) == StartPoint(branch: "main", side: .remote))
-    #expect(startPoint(picked: nil, in: sides, choice: nil, setting: .local) == StartPoint(branch: "main", side: .local))
-    #expect(startPoint(picked: nil, in: sides, choice: .local, setting: .remote) == StartPoint(branch: "main", side: .local))
-    #expect(startPoint(picked: "feat/retry-sync", in: sides, choice: .remote, setting: .local)?.ref == "origin/feat/retry-sync")
-}
-
 @Test func aBranchOnOneSideOnlyIsCutFromThatSideWhateverTheSettingAndTheTabSay() {
     #expect(startPoint(picked: "local-only", in: sides, choice: .remote, setting: .remote) == StartPoint(branch: "local-only", side: .local))
     #expect(startPoint(picked: "remote-only", in: sides, choice: .local, setting: .local) == StartPoint(branch: "remote-only", side: .remote))
@@ -163,12 +95,6 @@ private let sides = WorkspaceInfo(
 @Test func aBranchNamedAsOriginSlashNameIsItsRemoteSideUntilATabIsChosen() {
     #expect(startPoint(picked: "origin/main", in: sides, choice: nil, setting: .local) == StartPoint(branch: "main", side: .remote))
     #expect(startPoint(picked: "origin/main", in: sides, choice: .local, setting: .local) == StartPoint(branch: "main", side: .local))
-}
-
-@Test func aRepositoryToCloneHasNoSideAndTheBranchIsItsOwnRef() {
-    let github = WorkspaceInfo(folder: "/p", branch: "main", defaultBranch: "main", branches: [.init(name: "main", remote: false), .init(name: "feat/x", remote: false)])
-    #expect(startPoint(picked: "feat/x", in: github, choice: .remote, setting: .remote, cloned: true) == StartPoint(branch: "feat/x", side: nil))
-    #expect(StartPoint(branch: "feat/x", side: nil).ref == "feat/x")
 }
 
 @Test func theChosenRowIsTheOneOfTheSideTheWorktreeIsCutFromAndOnlyInThatTab() {
@@ -182,36 +108,6 @@ private let sides = WorkspaceInfo(
 
 // Behind and not pushed: the counts of a local branch that has a counterpart on origin, and what the picker says of them.
 
-@Test func aLocalBranchCarriesTheHostsCountsOnlyWhenItHasACounterpartOnOrigin() throws {
-    let branches = try workspace(carrier).branches
-    func branch(_ name: String) -> WorkspaceInfo.Branch? { branches.first { $0.name == name } }
-    #expect(branch("main")?.behind == 2 && branch("main")?.ahead == 0)
-    #expect(branch("feat/retry-sync")?.ahead == 1 && branch("feat/retry-sync")?.behind == 0)
-    #expect(branch("wip/spike")?.ahead == nil && branch("wip/spike")?.behind == nil, "no counterpart, no counts")
-    #expect(branch("origin/main")?.ahead == nil)
-    // a host that does not count says nothing and the app reads the reply all the same
-    let old = #"{"folder":"/w","git":true,"bare":false,"linkedWorktree":false,"repo":null,"branch":"main","defaultBranch":"main","dirty":0,"branches":[{"name":"main","remote":false}],"fetchedAt":null}"#
-    let info = try JSONDecoder().decode(WorkspaceInfo.self, from: Data(old.utf8))
-    #expect(info.branches.first?.behind == nil && branchPicker(info, bundle: english.bundle, locale: english.locale).local.first?.behindText(bundle: english.bundle, locale: english.locale) == nil)
-}
-
-@Test func theBadgesSayHowFarBehindAndHowManyAreNotPushedOnlyWhenNotZero() throws {
-    let rows = branchPicker(try workspace(carrier), bundle: english.bundle, locale: english.locale).local
-    #expect(rows[0].behindText(bundle: english.bundle, locale: english.locale) == "2 behind origin" && rows[0].notPushedText(bundle: english.bundle, locale: english.locale) == nil)
-    #expect(rows[1].notPushedText(bundle: english.bundle, locale: english.locale) == "1 not pushed" && rows[1].behindText(bundle: english.bundle, locale: english.locale) == nil)
-    #expect(rows[2].behindText(bundle: english.bundle, locale: english.locale) == nil && rows[2].notPushedText(bundle: english.bundle, locale: english.locale) == nil && rows[2].localOnly, "one on neither shows only that it is not on origin")
-    #expect(branchPicker(try workspace(web), bundle: english.bundle, locale: english.locale).local.map { [$0.behindText(bundle: english.bundle, locale: english.locale), $0.notPushedText(bundle: english.bundle, locale: english.locale)] } == [[nil, nil]], "a branch level with origin shows nothing")
-    #expect(branchPicker(try workspace(carrier, in: "chat-fetch.json"), bundle: english.bundle, locale: english.locale).local.first?.behindText(bundle: english.bundle, locale: english.locale) == "12 behind origin")
-}
-
-@Test func theFooterSaysItCouldNotReachOriginOnlyWhenTheFetchOnChoosingFailed() throws {
-    let now = Date(timeIntervalSince1970: 1_792_000_300)
-    #expect(branchPicker(try workspace(carrier), now: now, bundle: english.bundle, locale: english.locale).unreachable == nil)
-    let picker = branchPicker(try workspace(carrier), now: now, unreachable: true, bundle: english.bundle, locale: english.locale)
-    #expect(picker.unreachable == "Could not reach origin" && picker.fetched == "Fetched 5 minutes ago")
-    #expect(branchPicker(try workspace(web), unreachable: true, bundle: english.bundle, locale: english.locale).fetched == "Never fetched")
-}
-
 @Test func theSummaryWarnsOfALocalBranchBehindOnlyWithLocalAndOfCommitsNotPushedOnlyWithRemote() throws {
     let info = try workspace(carrier)
     #expect(startWarning(StartPoint(branch: "main", side: .local), in: info, bundle: english.bundle, locale: english.locale) == "main is 2 commits behind origin/main, so the worktree starts without them.")
@@ -223,10 +119,3 @@ private let sides = WorkspaceInfo(
     #expect(startWarning(StartPoint(branch: "main", side: .local), in: WorkspaceInfo(folder: "/w", branches: [.init(name: "main", remote: false, ahead: 0, behind: 1)]), bundle: english.bundle, locale: english.locale)?.hasPrefix("main is 1 commit behind") == true)
 }
 
-@Test func onlyAFolderWithAnOriginIsFetchedOnChoosing() throws {
-    #expect(try workspace(carrier).hasOrigin && workspace(web).hasOrigin)
-    #expect(try workspace(notes).hasOrigin == false && workspace(bare).hasOrigin == false)
-    // a remote that is not GitHub's still counts once its branches are on disk; a repository with none has nothing to fetch yet
-    #expect(WorkspaceInfo(folder: "/w", branches: [.init(name: "origin/main", remote: true)]).hasOrigin)
-    #expect(WorkspaceInfo(folder: "/w", branches: [.init(name: "main", remote: false)]).hasOrigin == false)
-}

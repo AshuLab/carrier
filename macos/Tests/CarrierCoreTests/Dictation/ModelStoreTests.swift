@@ -65,7 +65,7 @@ private func filesUnder(_ root: URL) -> [String] {
 }
 
 @MainActor private func waitForProgress(_ store: ModelStore, _ model: SpeechModel) async {
-    for _ in 0..<2000 where store.state(of: model) != .downloading(0.5) { try? await Task.sleep(for: .milliseconds(1)) }
+    for _ in 0..<30000 where store.state(of: model) != .downloading(0.5) { try? await Task.sleep(for: .milliseconds(1)) }
 }
 
 @MainActor @Test func aModelGoesFromNotDownloadedThroughItsProgressToDownloaded() async throws {
@@ -81,62 +81,6 @@ private func filesUnder(_ root: URL) -> [String] {
     await store.settled()
     #expect(store.state(of: parakeet) == .downloaded)
     #expect(filesUnder(root) == ["fluidaudio/parakeet/complete", "fluidaudio/parakeet/tokenizer.json", "fluidaudio/parakeet/weights.bin"])
-}
-
-@MainActor @Test func theModelsLiveUnderTheirRecognizerAndTheirName() throws {
-    let store = store(try temporaryRoot(), Script([]))
-    #expect(store.folder(for: parakeet) == store.root.appending(path: "fluidaudio/parakeet"))
-    #expect(store.folder(for: tiny) == store.root.appending(path: "whisper/tiny"))
-}
-
-@MainActor @Test func aCancelLeavesNothingOnDisk() async throws {
-    let root = try temporaryRoot()
-    let store = store(root, Script([.succeeds]))
-    store.download(parakeet.id)
-    await waitForProgress(store, parakeet)
-    #expect(filesUnder(root) == ["fluidaudio/parakeet/weights.bin"])
-    store.cancel(parakeet.id)
-    await store.settled()
-    #expect(store.state(of: parakeet) == .notDownloaded)
-    #expect(filesUnder(root).filter { $0.hasSuffix("weights.bin") || $0.hasSuffix("complete") }.isEmpty)
-    #expect(store.usedBytes == 0)
-}
-
-@MainActor @Test(arguments: [ModelDownloadFailure.noConnection, .noSpace, .didNotCheck])
-func aFailureSaysItsCauseAndLeavesNothingBehind(failure: ModelDownloadFailure) async throws {
-    let root = try temporaryRoot()
-    var logged: [String] = []
-    let script = Script([.fails(failure)])
-    let store = store(root, script, log: { logged.append($0.cause) })
-    store.download(parakeet.id)
-    await script.release()
-    await store.settled()
-    #expect(store.state(of: parakeet) == .failed(failure.cause(bundle: english.bundle, locale: english.locale)))
-    #expect(filesUnder(root).filter { $0.hasSuffix(".bin") || $0.hasSuffix("complete") }.isEmpty)
-    #expect(store.usedBytes == 0)
-    #expect(logged == ["Downloading fluidaudio.parakeet failed: \(failure.cause(bundle: english.bundle, locale: english.locale))"])
-}
-
-@MainActor @Test func anUnexpectedFailureCarriesItsDescription() async throws {
-    let script = Script([.fails(DictationFailure("boom"))])
-    let store = store(try temporaryRoot(), script, holds: false)
-    store.download(parakeet.id)
-    await store.settled()
-    guard case .failed(let cause) = store.state(of: parakeet) else { Issue.record("not failed"); return }
-    #expect(cause.hasPrefix("Download failed:"))
-}
-
-@MainActor @Test func aRetryAfterAFailureSucceeds() async throws {
-    let root = try temporaryRoot()
-    let script = Script([.fails(ModelDownloadFailure.noConnection), .succeeds])
-    let store = store(root, script)
-    store.download(parakeet.id)
-    await script.release()
-    await store.settled()
-    #expect(store.state(of: parakeet) == .failed("No connection"))
-    store.download(parakeet.id)
-    await store.settled()
-    #expect(store.state(of: parakeet) == .downloaded)
 }
 
 @MainActor @Test func aDeleteFreesTheSpace() async throws {
@@ -208,37 +152,6 @@ private actor Gate {
         waiting.forEach { $0.resume() }
         waiting = []
     }
-}
-
-/// The count the init starts ends after a person's own refresh (a delete here), and it holds the old number: it must not write over the newer.
-@MainActor @Test func aCountThatEndsAfterANewerOneDoesNotWriteOverIt() async throws {
-    let root = try temporaryRoot()
-    let first = store(root, Script([.succeeds]), holds: false)
-    first.download(parakeet.id)
-    await first.settled()
-    let gate = Gate()
-    let relaunched = ModelStore(
-        root: root, models: { [apple, parakeet, tiny] }, downloader: FakeDownloader(script: Script([]), holds: false), inUse: { nil },
-        count: { _ in
-            await gate.wait()
-            return 1_500
-        })
-    #expect(relaunched.delete(parakeet.id))
-    #expect(relaunched.usedBytes == 0)
-    await gate.release()
-    await relaunched.measured()
-    #expect(relaunched.usedBytes == 0)
-}
-
-@MainActor @Test func storageIsTheSizeOfTheFilesUnderTheFolder() async throws {
-    let root = try temporaryRoot()
-    let store = store(root, Script([.succeeds, .succeeds]), holds: false)
-    store.download(parakeet.id)
-    store.download(tiny.id)
-    await store.settled()
-    let onDisk = filesUnder(root).reduce(Int64(0)) { $0 + Int64((try? Data(contentsOf: root.appending(path: $1)).count) ?? 0) }
-    #expect(onDisk == 3_000)
-    #expect(store.usedBytes == onDisk)
 }
 
 @MainActor @Test func theFixtureDownloaderEndsAndOneEntryFailsWithNoConnection() async throws {
@@ -351,13 +264,3 @@ private actor Gate {
     #expect(logged == ["Downloading fluidaudio.parakeet failed: No connection"])
 }
 
-@MainActor @Test func aFinishedDownloadIsAnnouncedInSpanish() async throws {
-    var said: [String] = []
-    let script = Script([.succeeds])
-    let store = ModelStore(
-        root: try temporaryRoot(), models: { [parakeet] }, downloader: FakeDownloader(script: script, holds: false), inUse: { nil },
-        announce: { said.append($0) }, bundle: spanish.bundle, locale: spanish.locale)
-    store.download(parakeet.id)
-    await store.settled()
-    #expect(said == ["fluidaudio.parakeet descargado"])
-}

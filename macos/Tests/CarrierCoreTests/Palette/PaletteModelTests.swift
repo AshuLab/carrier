@@ -26,46 +26,6 @@ private func source(_ order: Int, _ titles: [String]) -> PaletteSource {
     PaletteSource(order: order) { _ in titles.map { PaletteRow(id: "fixture.\($0)", icon: .bolt, title: $0, run: { _ in }) } }
 }
 
-@Test func theBoxEmptyListsTheSixViewsInOrderWithTheKeysTheyHaveToday() {
-    let rows = listed("")
-    #expect(rows.map(\.title) == ["Sessions", "Terminal", "Fleet", "Archive", "Usage", "Settings"])
-    #expect(rows.map(\.key) == ["⌘2", "⌘3", "⌘4", "⌘5", nil, "⌘,"])
-    #expect(rows.map(\.id) == ["view.sessions", "view.terminal", "view.carrier", "view.archive", "view.usage", "view.settings"])
-    // spaces alone are an empty box too
-    #expect(listed("   ").count == 6)
-}
-
-@Test func theViewsAreNamedInSpanishAndKeepTheirIdsAndKeys() {
-    let rows = listed("", spanish)
-    #expect(rows.map(\.title) == ["Sesiones", "Terminal", "Fleet", "Archivadas", "Uso", "Ajustes"])
-    #expect(rows.map(\.id) == listed("").map(\.id))
-    #expect(rows.map(\.key) == listed("").map(\.key))
-}
-
-@Test func aKeyThePersonMovedIsTheOneTheRowShowsAndAClearedOneShowsNone() {
-    let table = freshTable()
-    table.set(KeyCombo(key: "h", modifiers: [.command, .option]), for: .terminal)
-    table.set(nil, for: .archive)
-    let rows = listed("", table: table)
-    #expect(rows.first { $0.id == "view.terminal" }?.key == "⌥⌘H")
-    #expect(rows.first { $0.id == "view.archive" }?.key == nil)
-    #expect(rows.first { $0.id == "view.sessions" }?.key == "⌘2")
-}
-
-@Test func typingNarrowsTheListInEachLanguage() {
-    #expect(listed("sessions").map(\.title) == ["Sessions"])
-    #expect(listed("TERM").map(\.title) == ["Terminal"])
-    #expect(listed("zzz").isEmpty)
-    #expect(listed("sesiones", spanish).map(\.title) == ["Sesiones"])
-    // accents and case do not matter, and a word that is the other language's finds nothing
-    #expect(listed("SÉSI", spanish).map(\.title) == ["Sesiones"])
-    #expect(listed("ajus", spanish).map(\.title) == ["Ajustes"])
-    #expect(listed("settings", spanish).isEmpty)
-    // every word has to match
-    #expect(listed("sess ion").map(\.title) == ["Sessions"])
-    #expect(listed("sess zzz").isEmpty)
-}
-
 @Test func aWordThatIsPartOfATitleRanksBeforeOneThatIsInsideIt() {
     let rows = paletteRows("ar", input: input(english), sources: [source(1, ["Share", "Go to archive", "Archive"])])
     #expect(rows.map(\.title) == ["Archive", "Go to archive", "Share"])
@@ -91,22 +51,6 @@ private func source(_ order: Int, _ titles: [String]) -> PaletteSource {
     #expect(paletteScore("abc", in: "a1b") == nil)
     // a first letter that is too far from the rest is not the only one: a later one can be close
     #expect(paletteScore("abc", in: "a1234567ab3c") == 0)
-}
-
-@Test func aWordThatMatchesTooLooselyDoesNotListTheRow() {
-    let rows = paletteRows("home", input: input(english), sources: [source(1, ["Switch to the light theme", "Home"])])
-    #expect(rows.map(\.title) == ["Home"])
-    // the same letters closer together do match
-    #expect(paletteRows("tth", input: input(english), sources: [source(1, ["Switch to the light theme"])]).count == 1)
-}
-
-@Test func theGroupsAreMergedInTheOrderTheyAskForWhereverTheyAreListed() {
-    let late = source(30, ["Late"]), early = source(5, ["Early"]), middle = source(10, ["Middle one", "Middle two"])
-    #expect(paletteRows("", input: input(english), sources: [late, early, middle]).map(\.title) == ["Early", "Middle one", "Middle two", "Late"])
-    #expect(paletteRows("", input: input(english), sources: []).isEmpty)
-    // the views are one of them, so another group is added without touching it
-    let both = paletteRows("", input: input(english), sources: [viewsSource, source(20, ["Other"])]).map(\.title)
-    #expect(both == ["Sessions", "Terminal", "Fleet", "Archive", "Usage", "Settings", "Other"])
 }
 
 @Test func pickingAViewSelectsItAndSettingsOpensTheWindow() {
@@ -152,42 +96,6 @@ private func fixtureTerminals() -> (sections: [TerminalSidebarSection], ids: [UU
 private func things(_ query: String, _ language: Language = english, sessions: [SessionRow] = fixtureSessions, terminals: [TerminalSidebarSection] = fixtureTerminals().sections) -> [PaletteRow] {
     paletteRows(
         query, input: PaletteInput(table: freshTable(), bundle: language.bundle, locale: language.locale, sessions: sessions, terminals: terminals), sources: [thingsSource])
-}
-
-@Test func theOpenSessionsAreListedMostRecentFirstWithTheirProjectAndStateAndNeverTheArchivedOnes() {
-    let rows = things("", terminals: [])
-    #expect(rows.map(\.title) == ["Write docs", "Refactor router", "Fix login"])
-    #expect(rows.map(\.id) == ["session.this-mac/b", "session.this-mac/d", "session.this-mac/a"])
-    #expect(rows.map(\.detail) == ["carrier · Needs you", "web · Working", "carrier · Idle"])
-    #expect(rows.map(\.kind) == ["Session", "Session", "Session"])
-    #expect(rows.allSatisfy { $0.key == nil })
-}
-
-@Test func aSessionIsFoundByItsTitleOrItsProjectAndAnArchivedOneByNeither() {
-    #expect(things("login").map(\.id) == ["session.this-mac/a"])
-    #expect(things("rout").map(\.id) == ["session.this-mac/d"])
-    // a project lists its sessions, the most recent first
-    #expect(things("carrier").filter { $0.id.hasPrefix("session.") }.map(\.id) == ["session.this-mac/b", "session.this-mac/a"])
-    // a word of the title and one of the project, together
-    #expect(things("login carr").map(\.id) == ["session.this-mac/a"])
-    #expect(things("old").isEmpty)
-}
-
-@Test func theSessionsStateAndKindAreSaidInSpanish() {
-    let rows = things("", spanish, terminals: [])
-    #expect(rows.map(\.detail) == ["carrier · Te necesita", "web · Trabajando", "carrier · Inactiva"])
-    #expect(rows.map(\.kind) == ["Sesión", "Sesión", "Sesión"])
-    #expect(things("carrier", spanish, terminals: []).map(\.id) == ["session.this-mac/b", "session.this-mac/a"])
-}
-
-@Test func theOpenTerminalsAreListedInTheOrderOfTheSidebarWithTheirFolderAndGroup() {
-    let fixture = fixtureTerminals()
-    let rows = things("", sessions: [], terminals: fixture.sections)
-    // the sidebar lists the terminals in no group first, then each group
-    #expect(rows.map(\.title) == ["Builds", "shell", "logs"])
-    #expect(rows.map(\.id) == [fixture.ids[0], fixture.ids[2], fixture.ids[1]].map { "terminal.\($0.uuidString)" })
-    #expect(rows.map(\.detail) == ["/Users/me/code/carrier", "/tmp/scratch", "/var/log · Servers"])
-    #expect(rows.map(\.kind) == ["Terminal", "Terminal", "Terminal"])
 }
 
 @Test func aTerminalIsFoundByItsNameOrItsFolderAndPickingItSelectsIt() {

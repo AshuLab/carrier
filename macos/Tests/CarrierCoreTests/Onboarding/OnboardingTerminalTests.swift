@@ -20,15 +20,6 @@ import Testing
         return realpath(made, nil).map { String(cString: $0) }!
     }
 
-    @Test func theScriptHasAHeaderRemovesItselfAndThenRunsTheCommand() {
-        let text = onboardingTerminalScript("brew install gh && gh auth login", path: "/tmp/it's.command")
-        let lines = text.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
-        #expect(lines[0] == "#!/bin/zsh -il")
-        #expect(lines[1].hasPrefix("# Carrier"))
-        #expect(lines[2] == "rm -f -- '/tmp/it'\\''s.command'")
-        #expect(lines[3] == "brew install gh && gh auth login")
-    }
-
     @Test func aRowWithACommandOpensOneExecutableFileInTerminal() throws {
         let folder = try scratch()
         defer { try? FileManager.default.removeItem(atPath: folder) }

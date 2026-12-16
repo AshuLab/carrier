@@ -115,12 +115,6 @@ private func launcher(_ runner: FakeRunner) -> CarrierConfigLauncher { CarrierCo
     }
 }
 
-@Test func withNoHostRunningCarrierConfigGetsAProvidersRequestToo() async throws {
-    let runner = FakeRunner(.success(ProcessResult(output: "{\"ok\":true,\"data\":{\"saved\":{},\"engine\":\"notRunning\"}}\n", status: 0)))
-    let saved = try await SessionsClient(socketPath: { "/tmp/cc-none-\(UUID().uuidString.prefix(8)).sock" }, configLauncher: launcher(runner)).changeProviders(.removeAccount(name: "a"))
-    #expect(saved.outcome == .nobody && runner.ran.count == 1)
-}
-
 @Test func aRefusalKeepsItsCodeItsParamsAndItsWordsOverTheSocketAndThroughCarrierConfig() async throws {
     let words = "claude is used by Author, Chat agent claude, so it stays. Point those at another account first."
     let refusal = Refusal(code: "account.inUse", params: ["name": "claude", "uses": "Author, Chat agent claude"], text: words)

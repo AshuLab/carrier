@@ -13,7 +13,8 @@ import Testing
 }
 
 @Test func theSystemRunnerEndsAProgramThatTakesLongerThanItsLimit() async throws {
-    let result = try await SystemProcessRunner().run(ProcessCommand(program: "/bin/sleep", arguments: ["30"], limit: 0.2))
+    // the program outlives the test by minutes, so only the limit ends it, however late a loaded machine runs the timer that enforces it
+    let result = try await SystemProcessRunner().run(ProcessCommand(program: "/bin/sleep", arguments: ["600"], limit: 0.2))
     #expect(result.timedOut)
 }
 
@@ -29,7 +30,7 @@ import Testing
     let log = NSTemporaryDirectory() + "detached-\(UUID().uuidString).log"
     defer { try? FileManager.default.removeItem(atPath: log) }
     let process = try SystemProcessRunner().spawnDetached(ProcessCommand(program: "/bin/sh", arguments: ["-c", "echo out; echo err >&2; exit 4"]), log: log)
-    for _ in 0..<500 where process.exitCode == nil { try await Task.sleep(for: .milliseconds(10)) }
+    for _ in 0..<3000 where process.exitCode == nil { try await Task.sleep(for: .milliseconds(10)) }
     #expect(process.exitCode == 4)
     #expect(try String(contentsOfFile: log, encoding: .utf8) == "out\nerr\n")
     #expect(throws: (any Error).self) { _ = try SystemProcessRunner().spawnDetached(ProcessCommand(program: "/nonexistent/carrier"), log: log) }

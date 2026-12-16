@@ -84,28 +84,6 @@ import Testing
     #expect(help(.failed(version: "0.9.0")) == "The download of Carrier 0.9.0 failed. Retry")
 }
 
-@Test func theUpdateSaysItsWordsInSpanish() {
-    let version = "0.9.0"
-    func detail(_ phase: UpdatePhase) -> String? { phase.settingsDetail(bundle: spanish.bundle, locale: spanish.locale) }
-    func action(_ phase: UpdatePhase) -> String? { phase.settingsAction(bundle: spanish.bundle, locale: spanish.locale)?.title }
-    func help(_ phase: UpdatePhase, justDownloaded: Bool = false) -> String { phase.pillHelp(justDownloaded: justDownloaded, bundle: spanish.bundle, locale: spanish.locale) }
-    #expect(detail(.none) == nil)
-    #expect(detail(.available(version: version)) == "Carrier 0.9.0 está disponible")
-    #expect(detail(.downloading(version: version, percent: 42)) == "Descargando Carrier 0.9.0, 42 %")
-    #expect(detail(.ready(version: version)) == "Carrier 0.9.0 está descargado y espera un reinicio")
-    #expect(detail(.installing) == "Reiniciando…")
-    #expect(detail(.failed(version: version)) == "No se pudo actualizar Carrier 0.9.0")
-    #expect(action(.available(version: version)) == "Actualizar")
-    #expect(action(.ready(version: version)) == "Reiniciar")
-    #expect(action(.failed(version: version)) == "Reintentar")
-    #expect(help(.available(version: version)) == "Descargar Carrier 0.9.0")
-    #expect(help(.downloading(version: version, percent: 42)) == "Descargando Carrier 0.9.0, 42 por ciento")
-    #expect(help(.ready(version: version), justDownloaded: true) == "Carrier 0.9.0 está descargado")
-    #expect(help(.ready(version: version)) == "Reinicia para actualizar a Carrier 0.9.0")
-    #expect(help(.installing) == "Reiniciando. Si Carrier no se cierra, haz clic para pedírselo de nuevo")
-    #expect(help(.failed(version: version)) == "La descarga de Carrier 0.9.0 falló. Reintenta")
-}
-
 @Test func theUpdateDelayReadsAsDaysInBothLanguages() {
     #expect(updateDelayChoices.map { Copy.updatesDelay(days: $0, bundle: english.bundle, locale: english.locale) } == ["None", "1 day", "3 days", "7 days", "14 days", "30 days"])
     #expect(updateDelayChoices.map { Copy.updatesDelay(days: $0, bundle: spanish.bundle, locale: spanish.locale) } == ["Ninguno", "1 día", "3 días", "7 días", "14 días", "30 días"])

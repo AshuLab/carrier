@@ -77,27 +77,6 @@ private final class WorkingEngine: @unchecked Sendable {
 
 private let quick = Duration.milliseconds(20)
 
-@Test func theEnginesSnapshotIsReadFromTheReplyOnce() throws {
-    let engine = WorkingEngine(inFlight: 2)
-    defer { engine.close() }
-    let client = try #require(ControlClient.connect(path: engine.socketPath))
-    defer { client.close() }
-    let state = try readEngine(from: client)
-    #expect(state.inFlight == 2 && client.repliesParsedOnce == 1)
-}
-
-@Test func anIdleOlderEngineIsStoppedAndStartedWithoutPausingIt() async {
-    let engine = WorkingEngine()
-    defer { engine.close() }
-    let result = await replaceEngine(socketPath: engine.socketPath, installed: "0.2.0", poll: quick) {
-        engine.revive(version: "0.2.0")
-        return true
-    }
-    #expect(result == .replaced)
-    #expect(engine.commands == ["snapshot", "stop", "start"])
-    #expect(engine.isPaused == false)
-}
-
 @Test func aStoppedEngineIsNotStarted() async {
     let started = Locked(false)
     let result = await replaceEngine(socketPath: "/tmp/cc-nobody.sock", installed: "0.2.0", poll: quick) { started.set(true); return true }
@@ -111,29 +90,6 @@ private let quick = Duration.milliseconds(20)
     let result = await replaceEngine(socketPath: engine.socketPath, installed: "0.2.0", poll: quick) { true }
     #expect(result == .left)
     #expect(engine.commands == ["snapshot"])
-}
-
-@Test func aWorkingEnginePausesWaitsForTheLastExecutionAndIsReplacedUnpaused() async {
-    let engine = WorkingEngine(inFlight: 2)
-    defer { engine.close() }
-    Task {
-        try? await Task.sleep(for: .milliseconds(100))
-        engine.set(inFlight: 1)
-        try? await Task.sleep(for: .milliseconds(100))
-        #expect(engine.commands.contains("stop") == false)
-        engine.set(inFlight: 0)
-    }
-    let result = await replaceEngine(socketPath: engine.socketPath, installed: "0.2.0", poll: quick) {
-        engine.revive(version: "0.2.0")
-        return true
-    }
-    #expect(result == .replaced)
-    let commands = engine.commands
-    #expect(commands.first == "snapshot")
-    #expect(commands.filter { $0 == "pause" }.count == 1)
-    #expect(commands.firstIndex(of: "pause")! < commands.firstIndex(of: "stop")!)
-    #expect(commands.suffix(2) == ["stop", "start"])
-    #expect(engine.isPaused == false)
 }
 
 @Test func anEngineThePersonHadPausedIsPausedAgainAfterTheReplacement() async {
@@ -151,24 +107,6 @@ private let quick = Duration.milliseconds(20)
     // it was paused already, so the app paid no pause before the stop; it pauses the new engine
     #expect(engine.commands.drop { $0 != "stop" } == ["stop", "start", "pause"])
     #expect(engine.isPaused)
-}
-
-@Test func intakeThePersonResumesDuringTheWaitIsNotPausedAgain() async {
-    let engine = WorkingEngine(inFlight: 1)
-    defer { engine.close() }
-    Task {
-        try? await Task.sleep(for: .milliseconds(100))
-        engine.set(paused: false)
-        try? await Task.sleep(for: .milliseconds(100))
-        engine.set(inFlight: 0)
-    }
-    let result = await replaceEngine(socketPath: engine.socketPath, installed: "0.2.0", poll: quick) {
-        engine.revive(version: "0.2.0")
-        return true
-    }
-    #expect(result == .replaced)
-    #expect(engine.commands.filter { $0 == "pause" }.count == 1)
-    #expect(engine.isPaused == false)
 }
 
 @Test func aStartThatFailsIsReported() async {

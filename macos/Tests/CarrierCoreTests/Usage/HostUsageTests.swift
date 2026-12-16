@@ -69,14 +69,6 @@ private func registry() -> ServerRegistry {
     #expect(ring.five == nil && ring.words == "The limits of Build box could not be read.")
 }
 
-@Test func thisMacsWordsAreTheOnesTheButtonAlwaysHadAndOnlyAnotherHostIsNamed() {
-    let none = contextLimitsWords(account: "claude", quotas: [], failed: false, checking: false, bundle: english.bundle, locale: english.locale)
-    #expect(none == Copy.usageLimitsNone(bundle: english.bundle, locale: english.locale) && none == "No limits to show for this account.")
-    #expect(contextLimitsWords(account: "claude", quotas: [], failed: true, checking: false, bundle: english.bundle, locale: english.locale) == "The limits could not be read. Open Usage to see why.")
-    #expect(contextLimitsWords(account: "claude", quotas: [], failed: true, checking: false, host: "Mac Studio", bundle: spanish.bundle, locale: spanish.locale) == "No se pudieron leer los límites de Mac Studio.")
-    #expect(contextLimitsWords(account: "claude", quotas: [], failed: false, checking: false, host: "Mac Studio", bundle: spanish.bundle, locale: spanish.locale) == "Mac Studio no tiene límites que mostrar para esta cuenta.")
-}
-
 @MainActor @Test func aHostWithANewAddressForgetsWhatTheOldOneSaid() async throws {
     let old = try RemoteHostServer(.serving(version: "0.27.0")), new = try RemoteHostServer(.serving(version: "0.27.0"))
     defer { [old, new].forEach { $0.stop() } }

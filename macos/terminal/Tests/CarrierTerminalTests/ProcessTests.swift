@@ -24,15 +24,15 @@ struct ProcessTests {
 
     @Test func theExitCodeArrives() async throws {
         let shell = try session("exit 3")
-        #expect(await wait(5) { shell.exitStatus != nil })
+        #expect(await wait(60) { shell.exitStatus != nil })
         #expect(shell.exitStatus == 3)
         #expect(shell.fd == -1)
     }
 
     @Test func aBackgroundJobHoldingTheTtyDoesNotHideTheExit() async throws {
         // The sleep keeps the tty open, so the pty never reaches EOF; the shell's exit must still be seen.
-        let shell = try session("sleep 3 & exit 0")
-        #expect(await wait(2) { shell.exitStatus != nil })
+        let shell = try session("sleep 30 & exit 0")
+        #expect(await wait(25) { shell.exitStatus != nil })
         #expect(shell.exitStatus == 0)
     }
 
@@ -41,7 +41,7 @@ struct ProcessTests {
         let open = Darwin.open("/dev/null", O_RDONLY)
         defer { close(open) }
         let shell = try session("stty size; ps -o tty=,stat=,tpgid= -p $$; [ -e /dev/fd/\(open) ] && echo leaked || echo clean; sleep 0.3")
-        #expect(await wait(5) { shell.exitStatus != nil })
+        #expect(await wait(60) { shell.exitStatus != nil })
         let text = shell.engine.snapshot().lines.joined(separator: "\n")
         #expect(text.contains("24 80"), "the size is set before the shell starts (\(text))")
         #expect(text.contains("ttys"), "the terminal is the shell's controlling one (\(text))")
@@ -62,7 +62,7 @@ struct ProcessTests {
         #expect(kill(child, 0) == 0)
         shell = nil
         // A zombie still answers kill(0); only a reaped child is gone (ESRCH).
-        #expect(await wait(5) { kill(child, 0) == -1 && errno == ESRCH })
+        #expect(await wait(60) { kill(child, 0) == -1 && errno == ESRCH })
         #expect(ChildReaper.shared.isWaiting(for: child) == false)
     }
 
@@ -78,7 +78,7 @@ extension ProcessTests {
         let shell = try session("sleep 30")
         let child = shell.pid
         shell.hangUp()
-        #expect(await wait(5) { kill(child, 0) == -1 && errno == ESRCH })
+        #expect(await wait(60) { kill(child, 0) == -1 && errno == ESRCH })
     }
 }
 
@@ -96,7 +96,7 @@ struct EnvironmentTests {
         configuration.shell.environment = ["KEEP_ME": "yes"]
         let session = try TerminalSession(configuration: configuration)
         try session.start()
-        let deadline = Date().addingTimeInterval(5)
+        let deadline = Date().addingTimeInterval(60)
         while session.exitStatus == nil, Date() < deadline { try? await Task.sleep(for: .milliseconds(10)) }
         let text = session.engine.snapshot().lines.joined()
         #expect(text.contains("home= term= kept=yes"), "\(text.trimmingCharacters(in: .whitespaces))")

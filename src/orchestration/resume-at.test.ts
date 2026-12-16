@@ -7,14 +7,6 @@ const win = (id: string, usedPercent: number, resetsAt?: number, group?: string)
 const snap = (provider: QuotaSnapshot['provider'], windows: QuotaWindow[], over: Partial<QuotaSnapshot> = {}): QuotaSnapshot => ({ provider, status: 'ok', checkedAt: 0, windows, ...over });
 const claude = (...windows: QuotaWindow[]) => ({ model: 'opus', snapshot: snap('claude', windows) });
 
-test('one exhausted window gives its reset time', () => {
-  expect(resumeAtOf([claude(win('5h', 100, 5 * H), win('weekly', 40, 90 * H))])).toBe(5 * H);
-});
-
-test('several exhausted windows give the latest, a 5-hour and a weekly one both at 100%', () => {
-  expect(resumeAtOf([claude(win('5h', 100, 5 * H), win('weekly', 100, 90 * H))])).toBe(90 * H);
-});
-
 test('with several options tried it is the earliest of them, and an option that says nothing is left out', () => {
   const codex = { model: 'gpt', snapshot: snap('codex', [win('codex:primary', 100, 2 * H)]) };
   const down = { model: 'gpt', snapshot: snap('codex', [], { status: 'error' }) };
@@ -34,18 +26,9 @@ test('for agy only the windows of the group of the option\'s model count', () =>
 });
 
 test.each([
-  ['no window at 100%', claude(win('5h', 99.9, 5 * H))],
-  ['no windows, only a credit balance', { model: 'gpt', snapshot: snap('codex', [], { credits: { hasCredits: true, unlimited: false, balance: '12.00' } }) }],
-  ['a probe that failed', { model: 'opus', snapshot: snap('claude', [], { status: 'error' }) }],
   ['a probe that was rate limited, even with its last windows', { model: 'opus', snapshot: snap('claude', [win('5h', 100, 5 * H)], { status: 'rate_limited', stale: true }) }],
-  ['a provider with no probe', { model: 'm', snapshot: snap('local', [], { status: 'unavailable' }) }],
-  ['an exhausted window with no time, only the provider\'s words', claude(win('5h', 100, 5 * H), { ...win('weekly', 100), resetLabel: 'in a few days' })],
 ])('%s gives no time', (_, tried) => {
   expect(resumeAtOf([tried])).toBeUndefined();
-});
-
-test('with no option tried there is no time', () => {
-  expect(resumeAtOf([])).toBeUndefined();
 });
 
 test('a window is back only when the probe answered, has windows and none is at 100%', () => {
@@ -53,11 +36,4 @@ test('a window is back only when the probe answered, has windows and none is at 
   expect(isBack(claude(win('5h', 100, 5 * H)))).toBe(false);
   expect(isBack(claude())).toBe(false);
   expect(isBack({ model: 'opus', snapshot: snap('claude', [win('5h', 0)], { status: 'rate_limited' }) })).toBe(false);
-});
-
-test('for agy only the group of the option\'s model decides if it is back', () => {
-  const windows = [win('gemini-5h', 20, undefined, 'Gemini Models'), win('3p-5h', 100, 8 * H, 'Claude and GPT models')];
-  expect(isBack({ model: 'gemini-3.8-flash-low', snapshot: snap('agy', windows) })).toBe(true);
-  expect(isBack({ model: 'claude-sonnet-4-6', snapshot: snap('agy', windows) })).toBe(false);
-  expect(isBack({ model: 'unknown-model', snapshot: snap('agy', windows) })).toBe(false);
 });

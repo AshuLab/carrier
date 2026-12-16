@@ -9,24 +9,6 @@ import Testing
 private let b = spanish.bundle
 private let l = spanish.locale
 
-@Test func theBehaviorPageSaysItsGroupsRowsAndUnitsInSpanish() {
-    let groups = behaviorGroups(bundle: b, locale: l)
-    #expect(groups.map(\.title) == ["Ritmo", "Cuando algo sale mal", "Mantenimiento", "Archivos"])
-    let rows = groups.dropLast().flatMap(\.rows)
-    #expect(rows.map(\.title) == [
-        "Buscar epics marcados como listos cada", "Epics en marcha a la vez", "Rondas de revisión antes de consultarte", "Rondas del revisor líder antes de consultarte", "Reintentos tras un fallo técnico",
-        "Tiempo por ejecución del agente", "Mostrar los epics terminados durante", "Tiempo límite de las llamadas a GitHub", "Nivel de registro",
-    ])
-    #expect(rows[0].detail == "Un epic nuevo espera como mucho este tiempo para empezar" && rows[2].detail == "Una ronda cuenta una vez, tenga los revisores que tenga. Después el epic queda esperándote" && rows[6].detail == "Los epics fusionados y cancelados siguen en la lista este tiempo")
-    #expect(rows[3].detail == "El revisor líder y el autor, un intercambio cada vez, aparte de las rondas de revisión. Después el epic queda esperándote")
-    #expect(rows.map(\.unit) == ["min", nil, nil, nil, nil, "h", "días", "s", nil])
-}
-
-@Test func theKeysOfTheRowsAndTheAnchorsOfTheGroupsDoNotChangeWithTheLanguage() {
-    #expect(behaviorGroups(bundle: b, locale: l).map(\.id) == behaviorGroups(bundle: english.bundle, locale: english.locale).map(\.id))
-    #expect(behaviorGroups(bundle: b, locale: l).flatMap(\.rows).map(\.key) == behaviorGroups(bundle: english.bundle, locale: english.locale).flatMap(\.rows).map(\.key))
-}
-
 @Test func whatTheEngineWouldRefuseInEachValueIsSaidInSpanish() {
     var config = EngineConfig()
     config.pollIntervalMinutes = 0

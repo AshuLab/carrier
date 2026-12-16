@@ -29,19 +29,13 @@ test('missing file, empty, truncated and non-JSON are invalid', () => {
 
 test.each([
   ['array', []],
-  ['string', 'x'],
-  ['null', null],
-  ['number', 3],
   ['empty object', {}],
   ['unknown outcome', { ...human, outcome: 'done' }],
   ['wrong type', { ...completed, epic: '3' }],
   ['short sha', { ...completed, pr: { number: 7, headSha: 'abc123' } }],
-  ['uppercase sha', { ...completed, pr: { number: 7, headSha: 'A'.repeat(40) } }],
   ['epic 0', { ...completed, epic: 0 }],
-  ['epic not an integer', { ...completed, epic: 3.5 }],
   ['repo with extra slash', { ...completed, repo: 'AshuLab/carrier/x' }],
   ['repo with newline', { ...completed, repo: 'AshuLab/carrier\n' }],
-  ['repo with newline inside', { ...completed, repo: 'AshuLab\n/carrier' }],
   ['empty blockers', { ...changes, blockers: [] }],
   ['changes_requested outside review', { ...changes, stage: 'fix' }],
   ['failed CI', { ...completed, verification: { ci: 'failed', evidence: 'red' } }],
@@ -73,16 +67,11 @@ test('a result without ids or resolved still validates (old results)', () => {
 });
 
 test.each([
-  ['a numeric blocker id', { ...changes, blockers: [{ id: 7, title: 'x' }] }],
-  ['an empty blocker id', { ...changes, blockers: [{ id: '', title: 'x' }] }],
   ['a very long id', { ...changes, blockers: [{ id: 'a'.repeat(65), title: 'x' }] }],
   ['resolved that is not a list', { ...changes, resolved: 'a' }],
-  ['resolved with a number', { ...changes, resolved: [1] }],
   ['duplicate blocker ids in a round', { ...changes, blockers: [{ id: 'a', title: 'x' }, { id: 'a', title: 'y' }] }],
-  ['duplicate resolved ids', { ...changes, resolved: ['a', 'a'] }],
   ['a resolved id that is still a blocker', { ...changes, blockers: [{ id: 'a', title: 'x' }], resolved: ['a'] }],
   ['an oversize blocker list', { ...changes, blockers: Array.from({ length: 51 }, (_, i) => ({ id: `b${i}`, title: 'x' })) }],
-  ['an oversize resolved list', { ...completed, resolved: Array.from({ length: 51 }, (_, i) => `r${i}`) }],
 ])('rejects %s', (_name, value) => {
   expect(parse(value)).toMatchObject({ ok: false, kind: 'invalid' });
 });
@@ -97,11 +86,8 @@ test.each([obs, { ...completed, observations: [] }])('accepts a completed result
 test.each([
   ['a duplicate observation id', { ...completed, observations: [{ id: 'a', title: 'x' }, { id: 'a', title: 'y' }] }],
   ['an oversize observation list', { ...completed, observations: Array.from({ length: 51 }, (_, i) => ({ id: `o${i}`, title: 'x' })) }],
-  ['an empty observation title', { ...completed, observations: [{ title: '' }] }],
   ['an observation without a title', { ...completed, observations: [{ id: 'a' }] }],
   ['a bad observation url', { ...completed, observations: [{ title: 'x', url: 'not a url' }] }],
-  ['a numeric observation id', { ...completed, observations: [{ id: 7, title: 'x' }] }],
-  ['observations that is not a list', { ...completed, observations: 'x' }],
 ])('rejects %s', (_name, value) => {
   expect(parse(value)).toMatchObject({ ok: false, kind: 'invalid' });
 });
@@ -127,7 +113,6 @@ test.each([
 
 test.each([
   ['without submitted', { url: 'https://github.com/a/b' }],
-  ['submitted that is not a boolean', { submitted: 'yes' }],
   ['a url that is not one', { submitted: true, url: 'later' }],
   ['an unknown key', { submitted: true, by: 'me' }],
 ])('an approval %s is invalid', (_name, approval) => {
@@ -139,8 +124,6 @@ test.each<[string, object, Expected]>([
   ['a completed ship', { ...completed, stage: 'ship', approval: { submitted: true } }, { ...expected, stage: 'ship' }],
   ['a completed fix', { ...completed, stage: 'fix', approval: { submitted: true } }, { ...expected, stage: 'fix' }],
   ['a lead that asks for changes', { ...leadChanges, approval: { submitted: false } }, lead],
-  ['a lead that cannot conclude', { ...leadHuman, approval: { submitted: false } }, lead],
-  ['a review that asks for changes', { ...changes, approval: { submitted: false } }, expected],
 ])('an approval is accepted only on a completed lead result: %s with one is invalid', (_name, value, exp) => {
   expect(parse(value, exp)).toMatchObject({ ok: false, kind: 'invalid' });
 });

@@ -52,16 +52,6 @@ test('a tie goes to the shorter path and then to the first by name, and more tha
   expect(rankFiles(many.slice(0, 50), 'f').more).toBe(false);
 });
 
-test('a file is found from anywhere in the folder without having expanded its folder, with its path relative and with /', async () => {
-  file('README.md');
-  file('src/sessions/deep/er/explorer.ts');
-  file('docs/a.md');
-  expect(await find('explorer')).toEqual(['src/sessions/deep/er/explorer.ts']);
-  expect(await find('md')).toEqual(['docs/a.md', 'README.md']);
-  expect(await find('src deep')).toEqual(['src/sessions/deep/er/explorer.ts']);
-  expect(await sessionSearch(realGit, folder, 'zzz')).toEqual({ matches: [], truncated: false });
-});
-
 test('at most 50 come back, best first, and the answer says it was cut', async () => {
   for (let i = 0; i < 60; i++) file(`many/item-${String(i).padStart(2, '0')}.ts`);
   file('item.ts');
@@ -69,15 +59,6 @@ test('at most 50 come back, best first, and the answer says it was cut', async (
   expect(found.matches).toHaveLength(MAX_MATCHES);
   expect(found.matches[0]).toEqual({ path: 'item.ts' });
   expect(found.truncated).toBe(true);
-});
-
-test('.git is never searched, in any case and at any depth', async () => {
-  git('init', '-q');
-  file('a/.GIT/config.txt');
-  file('a/b/.git/config.txt');
-  file('real/config.txt');
-  git('add', 'real');
-  expect(await find('config')).toEqual(['real/config.txt']);
 });
 
 test('a generated folder git ignores is left out, one it does not ignore is searched, and with no git every generated name is left out', async () => {

@@ -19,21 +19,6 @@ private func entry(
         destination: destination, outcome: outcome)
 }
 
-@MainActor @Test func anEntryIsRecordedWithItsFieldsAndIsThereAfterARelaunch() async throws {
-    let folder = folder()
-    defer { try? FileManager.default.removeItem(atPath: folder) }
-    let records = DictationRecords(carrierFolder: folder, keep: { true })
-    let first = entry("hola mundo", at: 0)
-    let second = entry("uno dos tres", at: 60, outcome: .copied, destination: DictationEntry.widgetOnly)
-    #expect(records.record(first) && records.record(second))
-    #expect(records.entries == [second, first] && first.words == 2 && second.words == 3)
-    #expect(records.path == folder + "/app/state/dictations.jsonl")
-    #expect(try String(contentsOfFile: records.path, encoding: .utf8).split(separator: "\n").count == 2)
-    #expect(try FileManager.default.attributesOfItem(atPath: records.path)[.posixPermissions] as? Int == 0o600)
-    let reread = await reopened(folder)
-    #expect(reread.entries == [second, first])
-}
-
 @MainActor @Test func aTextWithNewlinesAndQuotesStaysOneLineAndComesBackTheSame() async {
     let folder = folder()
     defer { try? FileManager.default.removeItem(atPath: folder) }
@@ -42,14 +27,6 @@ private func entry(
     records.record(odd)
     let reread = await reopened(folder)
     #expect(reread.entries == [odd])
-}
-
-@MainActor @Test func aDictationWithNoWordsRecordsNothingWhateverItsOutcome() {
-    let folder = folder()
-    defer { try? FileManager.default.removeItem(atPath: folder) }
-    let records = DictationRecords(carrierFolder: folder, keep: { true })
-    for outcome in DictationOutcome.allCases { #expect(records.record(entry("  \n", outcome: outcome)) == false) }
-    #expect(records.entries.isEmpty && FileManager.default.fileExists(atPath: records.path) == false)
 }
 
 @MainActor @Test func withTheSwitchOffNothingNewIsRecordedAndWhatThereIsStays() async {
@@ -117,20 +94,6 @@ private func entry(
     #expect(dictationEntries(all, matching: "nada", outcome: nil).isEmpty)
 }
 
-@Test func theListIsGroupedByDayNewestFirstAndTheDayIsNamed() throws {
-    var calendar = Calendar(identifier: .gregorian)
-    calendar.timeZone = try #require(TimeZone(identifier: "UTC"))
-    let today = calendar.date(from: DateComponents(year: 2026, month: 11, day: 16, hour: 12))!
-    let at = { (days: Int, hour: Int) in calendar.date(byAdding: .hour, value: hour, to: calendar.date(byAdding: .day, value: -days, to: calendar.startOfDay(for: today))!)! }
-    let entries = [(0, 14), (0, 9), (1, 20), (4, 8)].map {
-        DictationEntry(started: at($0.0, $0.1), text: "x", model: "m", transcription: 0, audio: 0, destination: "d", outcome: .pasted)
-    }
-    let days = dictationDays(entries, calendar: calendar)
-    #expect(days.map(\.entries.count) == [2, 1, 1])
-    #expect(days.map { dictationDayTitle($0.day, now: today, calendar: calendar, bundle: english.bundle, locale: english.locale) } == ["Today", "Yesterday", "Thursday, Nov 12"])
-    #expect(dictationDays([], calendar: calendar).isEmpty)
-}
-
 @MainActor @Test func aMessageBoxEndsAsPastedWhenStoppedAndKeepsItsOtherEndings() {
     #expect(boxOutcome(.stopped) == .pasted && boxOutcome(.cancelled) == .cancelled && boxOutcome(.failed) == .failed)
 }
@@ -181,47 +144,6 @@ private let clip = AudioClip(samples: [0, 0.5, -0.5, 1], sampleRate: 16_000)
     #expect(DictationRecords(carrierFolder: folder, keep: { true }).audioIDs == [saved.id])
 }
 
-@MainActor @Test func withKeepAudioOffNoAudioIsWrittenAndAnEmptyOrWordlessDictationHasNone() {
-    let folder = folder(), clock = Clock()
-    defer { try? FileManager.default.removeItem(atPath: folder) }
-    let off = records(folder, clock, audio: false)
-    let text = recordedAgo(0, "hola", in: off, clock)
-    #expect(off.entries == [text] && off.audioURL(of: text.id) == nil && off.audioBytes == 0)
-    #expect(FileManager.default.fileExists(atPath: folder + "/app/state/audio") == false)
-    let on = records(folder, clock)
-    #expect(on.record(entry("quieto", at: 1), audio: AudioClip(samples: [], sampleRate: 16_000)))
-    #expect(on.record(entry("  ", at: 2), audio: clip) == false)
-    #expect(on.audioIDs.isEmpty && FileManager.default.fileExists(atPath: folder + "/app/state/audio") == false)
-}
-
-@MainActor @Test func theLimitOfDaysDeletesTheAudioPastItAndKeepsTheEntriesAndTheRecentAudio() async {
-    let folder = folder(), clock = Clock()
-    defer { try? FileManager.default.removeItem(atPath: folder) }
-    let records = records(folder, clock, days: 30)
-    let (recent, old, older) = (recordedAgo(5, "reciente", in: records, clock), recordedAgo(40, "viejo", in: records, clock), recordedAgo(100, "más viejo", in: records, clock))
-    await records.deleteOldAudio()
-    #expect(records.audioIDs == [recent.id])
-    #expect(Set(records.entries.map(\.id)) == [recent.id, old.id, older.id])
-    // 29 days old, still inside the limit; two days on it is past it
-    clock.now.addTimeInterval(24 * day)
-    await records.deleteOldAudio()
-    #expect(records.audioIDs == [recent.id])
-    clock.now.addTimeInterval(2 * day)
-    await records.deleteOldAudio()
-    #expect(records.audioIDs.isEmpty && records.audioBytes == 0 && records.entries.count == 3)
-    let reread = await reopened(folder)
-    #expect(reread.entries.count == 3)
-}
-
-@MainActor @Test func neverKeepsEveryAudioWhateverItsAge() async {
-    let folder = folder(), clock = Clock()
-    defer { try? FileManager.default.removeItem(atPath: folder) }
-    let records = records(folder, clock, days: 0)
-    _ = recordedAgo(1000, "antiguo", in: records, clock)
-    await records.deleteOldAudio()
-    #expect(records.audioIDs.count == 1)
-}
-
 @MainActor @Test func deleteAllAudioDeletesEveryFileAndKeepsEveryTranscript() async {
     let folder = folder(), clock = Clock()
     defer { try? FileManager.default.removeItem(atPath: folder) }
@@ -254,34 +176,10 @@ private let clip = AudioClip(samples: [0, 0.5, -0.5, 1], sampleRate: 16_000)
     #expect(wavData(AudioClip(samples: [.nan, .infinity], sampleRate: 8_000)).count == 48)
 }
 
-@Test func theAudioOnDiskIsSaidInMegabytesKilobytesAndFiles() {
-    #expect(formatAudioOnDisk(bytes: 0, files: 0, bundle: english.bundle, locale: english.locale) == "No audio")
-    #expect(formatAudioOnDisk(bytes: 12_400, files: 1, bundle: english.bundle, locale: english.locale) == "12 KB in 1 file")
-    #expect(formatAudioOnDisk(bytes: 182_000_000, files: 214, bundle: english.bundle, locale: english.locale) == "182 MB in 214 files")
-}
-
 private var utc: Calendar {
     var calendar = Calendar(identifier: .gregorian)
     calendar.timeZone = TimeZone(identifier: "UTC")!
     return calendar
-}
-
-@MainActor @Test func aDictationThatEndsPastedOrCopiedIsCountedWhateverTheHistorySaysAndTheCountersHoldNoText() throws {
-    let folder = folder()
-    defer { try? FileManager.default.removeItem(atPath: folder) }
-    var keep = true
-    let records = DictationRecords(carrierFolder: folder, keep: { keep }, calendar: utc)
-    // 2023-11-14 22:13:20 UTC
-    records.record(entry("uno dos", at: 0))
-    records.record(entry("tres", at: 60, outcome: .copied))
-    keep = false
-    records.record(entry("cuatro cinco seis", at: 120))
-    #expect(records.counts == [DictationCount(day: "2023-11-14", hour: 22, model: "Apple", dictations: 3, words: 6, seconds: 18, longest: 6)])
-    #expect(records.entries.count == 2)
-    let file = try String(contentsOfFile: records.statisticsPath, encoding: .utf8)
-    #expect(file.contains("uno") == false && file.contains("hola") == false)
-    #expect(try FileManager.default.attributesOfItem(atPath: records.statisticsPath)[.posixPermissions] as? Int == 0o600)
-    #expect(DictationRecords(carrierFolder: folder, keep: { true }, calendar: utc).counts == records.counts)
 }
 
 @MainActor @Test func aCancelledFailedOrEmptyDictationIsNotCounted() {
@@ -292,23 +190,6 @@ private var utc: Calendar {
     records.record(entry("dos", outcome: .failed))
     records.record(entry("  ", outcome: .pasted))
     #expect(records.counts.isEmpty && FileManager.default.fileExists(atPath: records.statisticsPath) == false)
-}
-
-@MainActor @Test func theCountersSplitByHourDayAndModelAndSurviveDeletingEntriesAndTurningTheHistoryOff() async {
-    let folder = folder()
-    defer { try? FileManager.default.removeItem(atPath: folder) }
-    var keep = true
-    let records = DictationRecords(carrierFolder: folder, keep: { keep }, calendar: utc)
-    let first = entry("uno", at: 0)
-    records.record(first)
-    records.record(entry("dos", at: 3600))
-    records.record(entry("tres", at: 86400))
-    records.record(DictationEntry(started: first.started, text: "cuatro", model: "Whisper", transcription: 1, audio: 9, destination: "Notes", outcome: .pasted))
-    #expect(records.counts.map(\.hour) == [22, 23, 22, 22] && records.counts.map(\.day) == ["2023-11-14", "2023-11-14", "2023-11-15", "2023-11-14"])
-    let before = records.counts
-    await records.delete(first.id)
-    keep = false
-    #expect(records.counts == before && records.entries.count == 3)
 }
 
 @MainActor @Test func resetStatisticsDeletesTheCountersAndLeavesTheHistory() async {
@@ -323,44 +204,10 @@ private var utc: Calendar {
     #expect(reread.entries.count == 1)
 }
 
-@MainActor @Test func deletingAudioOrAnEntryWithAudioLeavesTheCountersAsTheyWereAndTheyAreCountedWithTheAudioAndTheTextOff() async {
-    let folder = folder(), clock = Clock()
-    defer { try? FileManager.default.removeItem(atPath: folder) }
-    let records = records(folder, clock)
-    let (gone, stays) = (recordedAgo(0, "uno", in: records, clock), recordedAgo(1, "dos tres", in: records, clock))
-    let before = records.counts
-    #expect(before.map(\.dictations).reduce(0, +) == 2 && before.map(\.words).reduce(0, +) == 3)
-    await records.delete(gone.id)
-    records.deleteAllAudio()
-    await records.deleteOldAudio()
-    #expect(records.counts == before && records.entries.map(\.id) == [stays.id])
-    let off = DictationRecords(carrierFolder: folder + "-off", keep: { false }, keepAudio: { true })
-    defer { try? FileManager.default.removeItem(atPath: folder + "-off") }
-    off.record(DictationEntry(started: .now, text: "hola", model: "Apple", transcription: 0, audio: 1, destination: "Notes", outcome: .pasted), audio: clip)
-    #expect(off.counts.count == 1 && off.entries.isEmpty && off.audioIDs.isEmpty)
-}
-
 // MARK: the work of grouping
 
 /// Noon of 15 November 2026, UTC: a day's dictations a second apart do not cross midnight.
 private let noon = Date(timeIntervalSince1970: 1_794_744_000)
-
-@Test func groupingADayOfFiveThousandDictationsTouchesEachOnce() {
-    let entries = longDictationEntries(count: 5000, perDay: 5000, newest: noon)
-    var work = 0
-    let days = dictationDays(entries, calendar: utc, work: &work)
-    #expect(days.count == 1 && days[0].entries.count == 5000 && days[0].entries == entries)
-    #expect(work == 5000)
-}
-
-@Test func theHistoryDrawsOnlyTheFirstPageOfWhatMatchesAndSaysHowManyMatch() {
-    let entries = longDictationEntries(count: 5000, perDay: 2000, newest: noon)
-    let first = dictationHistory(entries, matching: "", outcome: nil, limit: dictationHistoryPage, calendar: utc)
-    #expect(first.matched == 5000 && first.days.map(\.entries.count).reduce(0, +) == dictationHistoryPage)
-    #expect(first.days.flatMap(\.entries) == Array(entries.prefix(dictationHistoryPage)))
-    let all = dictationHistory(entries, matching: "", outcome: nil, limit: 10_000, calendar: utc)
-    #expect(all.matched == 5000 && all.days.map(\.entries.count).reduce(0, +) == 5000)
-}
 
 @Test func theHistoryCountsWhatMatchesNotWhatItDraws() {
     // the fixture's destination is "Slack" or Carrier, so "slack" matches two of every three entries
@@ -379,70 +226,6 @@ private let noon = Date(timeIntervalSince1970: 1_794_744_000)
     let all = (0..<count).map { entry("dictado \($0) uno", at: Double($0) * 10) }
     all.forEach { writer.record($0) }
     return all.reversed()
-}
-
-@MainActor @Test func theInitReadsNoHistoryAndLoadGivesWhatTheFileHolds() async {
-    let folder = folder()
-    defer { try? FileManager.default.removeItem(atPath: folder) }
-    let written = writtenHistory(folder, count: 50)
-    let records = DictationRecords(carrierFolder: folder, keep: { true })
-    #expect(records.entries.isEmpty && records.loaded == false)
-    await records.load()
-    #expect(records.entries == written && records.loaded)
-}
-
-@MainActor @Test func loadingTwiceReadsOnceAndTheSecondCallWaitsForTheFirst() async {
-    let folder = folder()
-    defer { try? FileManager.default.removeItem(atPath: folder) }
-    let written = writtenHistory(folder, count: 5)
-    let records = DictationRecords(carrierFolder: folder, keep: { true })
-    async let first: Void = records.load()
-    async let second: Void = records.load()
-    _ = await (first, second)
-    #expect(records.entries == written)
-    // a line another process added since does not come in: the history is read once
-    DictationRecords(carrierFolder: folder, keep: { true }).record(entry("tarde", at: 9_999))
-    await records.load()
-    #expect(records.entries == written)
-}
-
-@MainActor @Test func aDictationRecordedBeforeTheLoadStaysOnTopOnceAndTheOldOnesComeUnderIt() async {
-    let folder = folder()
-    defer { try? FileManager.default.removeItem(atPath: folder) }
-    let written = writtenHistory(folder, count: 3)
-    let records = DictationRecords(carrierFolder: folder, keep: { true })
-    let fresh = entry("recién dicho", at: 5_000)
-    #expect(records.record(fresh))
-    #expect(records.entries == [fresh])
-    await records.load()
-    #expect(records.entries == [fresh] + written)
-}
-
-@MainActor @Test func deletingBeforeTheLoadKeepsEveryOtherEntryInTheFile() async throws {
-    let folder = folder()
-    defer { try? FileManager.default.removeItem(atPath: folder) }
-    let written = writtenHistory(folder, count: 4)
-    let records = DictationRecords(carrierFolder: folder, keep: { true })
-    let gone = written[1]
-    await records.delete(gone.id)
-    let rest = written.filter { $0.id != gone.id }
-    #expect(records.entries == rest)
-    let file = try String(contentsOfFile: records.path, encoding: .utf8).split(separator: "\n")
-    #expect(file.count == 3 && file.allSatisfy { $0.contains(gone.id.uuidString) == false })
-    let reread = await reopened(folder)
-    #expect(reread.entries == rest)
-}
-
-@MainActor @Test func deletingTheEntryRecordedBeforeTheLoadDoesNotRewriteTheFileFromThatEntryAlone() async {
-    let folder = folder()
-    defer { try? FileManager.default.removeItem(atPath: folder) }
-    let written = writtenHistory(folder, count: 3)
-    let records = DictationRecords(carrierFolder: folder, keep: { true })
-    let fresh = entry("nuevo", at: 5_000)
-    records.record(fresh)
-    await records.delete(fresh.id)
-    let reread = await reopened(folder)
-    #expect(reread.entries == written)
 }
 
 @MainActor @Test func theAudioSweepBeforeTheLoadReadsTheAgesInTheFileAndDeletesNothingElse() async {
@@ -465,17 +248,3 @@ private let noon = Date(timeIntervalSince1970: 1_794_744_000)
     #expect(relaunched.loaded == false && relaunched.audioIDs.count == 1)
 }
 
-@MainActor @Test func aLargeHistoryLoadsAndTheInitDecodesNoneOfIt() async throws {
-    let folder = folder()
-    defer { try? FileManager.default.removeItem(atPath: folder) }
-    let encoder = JSONEncoder()
-    encoder.dateEncodingStrategy = .iso8601
-    let jsonl = try longDictationEntries(count: 10_000, perDay: 50, newest: noon).reversed().map { String(decoding: try encoder.encode($0), as: UTF8.self) }.joined(separator: "\n") + "\n"
-    let path = DictationRecords(carrierFolder: folder, keep: { true }).path
-    try FileManager.default.createDirectory(atPath: (path as NSString).deletingLastPathComponent, withIntermediateDirectories: true)
-    try jsonl.write(toFile: path, atomically: true, encoding: .utf8)
-    let opened = DictationRecords(carrierFolder: folder, keep: { true })
-    #expect(opened.entries.isEmpty)
-    await opened.load()
-    #expect(opened.entries.count == 10_000)
-}

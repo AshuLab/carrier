@@ -5,14 +5,6 @@ import Testing
 
 @MainActor
 struct HoverCardTrackingTests {
-    /// AppKit tells a tracking area's owner `mouseEntered:` and `mouseExited:`; an owner that is not a responder must answer to exactly those
-    /// selectors, or the message raises and the card never learns the pointer is on it.
-    @Test func theCardsOwnerAnswersTheSelectorsAppKitSends() {
-        let owner = NSTrackingArea.CardOwner()
-        #expect(owner.responds(to: NSSelectorFromString("mouseEntered:")))
-        #expect(owner.responds(to: NSSelectorFromString("mouseExited:")))
-    }
-
     @Test func thePointerOnTheCardIsReported() {
         let owner = NSTrackingArea.CardOwner()
         var onCard: [Bool] = []

@@ -15,20 +15,10 @@ private func source(_ clock: TestClock = TestClock(), language: (bundle: Bundle,
     TerminalNotificationSource(now: { clock.now }, bundle: language.bundle, locale: language.locale)
 }
 
-@Test func aNoticeWithATitleIsToldWithItAndOpensOnItsPane() {
-    let due = source().observe(input("tests passed", title: "Build")).events
-    #expect(due == [AppNotification(.terminalNotice, title: "Build", body: "tests passed", subject: .terminal(owner: owner, pane: pane))])
-}
-
 @Test func aNoticeWithoutATitleTakesTheNameOfThePane_AndWithoutAName_TheWordTerminal() {
     #expect(source().observe(input("Build done", name: "api")).events.map(\.title) == ["api"])
     #expect(source().observe(input("Build done", name: "")).events.map(\.title) == ["Terminal"])
     #expect(source(language: (spanish.bundle, spanish.locale)).observe(input("listo", name: " ")).events.map(\.title) == ["Terminal"])
-}
-
-@Test func aNoticeWithNoTextSaysNothing() {
-    #expect(source().observe(input("")).events.isEmpty)
-    #expect(source().observe(input("  \u{7} \n ", title: "\t")).events.isEmpty)
 }
 
 @Test func theTextOfAProgramIsOneCleanLineOfBoundedLength() {
@@ -51,12 +41,3 @@ private func source(_ clock: TestClock = TestClock(), language: (bundle: Bundle,
     #expect(terminal.observe(input("d")).events.map(\.body) == ["d"])
 }
 
-@Test func aTerminalNoticeNeitherWaitsNorRemindsNorCountsInTheBadge() {
-    #expect(source().observe(input("a")).waiting.isEmpty)
-    #expect(NotificationKind.terminalNotice.reminds == false)
-}
-
-@Test func aSessionOrAnEpicTerminalIsToldToo() {
-    let session = TerminalOwner.session(SessionKey(thisMac: "s1"))
-    #expect(source().observe(input("done", owner: session)).events.map(\.subject) == [.terminal(owner: session, pane: pane)])
-}

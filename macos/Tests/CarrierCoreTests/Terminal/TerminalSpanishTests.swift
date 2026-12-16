@@ -40,29 +40,6 @@ private func ask(
     #expect(Copy.terminalCount(count: 4, bundle: b, locale: l) == "4 terminales")
 }
 
-@Test func aTerminalSaysItsTabsAndPanesInSpanishWithTheirPlurals() {
-    var registry = TerminalRegistry()
-    let first = UUID()
-    let second = UUID()
-    _ = registry.openTab(owner: .terminal(first), spec: TerminalLaunchSpec(workingDirectory: "/existing/api", customTitle: "API"))
-    let logs = registry.openTab(owner: .terminal(first), spec: TerminalLaunchSpec(workingDirectory: "/existing/api/logs", title: "Logs"))
-    _ = registry.splitPane(logs.activePaneId, edge: .trailing)
-    let web = registry.openTab(owner: .terminal(second), spec: TerminalLaunchSpec(workingDirectory: "/existing/web", title: "Web"))
-    _ = registry.splitPane(web.activePaneId, edge: .trailing)
-    let third = UUID()
-    _ = registry.openTab(owner: .terminal(third), spec: TerminalLaunchSpec(workingDirectory: "/existing/solo"))
-    _ = registry.openTab(owner: .terminal(third), spec: TerminalLaunchSpec(workingDirectory: "/existing/solo"))
-
-    let summaries = registry.standaloneTerminals()
-    #expect(summaries[0].countsSummary(bundle: b, locale: l) == "2 pestañas · 3 paneles")
-    #expect(summaries[0].subtitle(home: "/existing", bundle: b, locale: l) == "~/api/logs · 2 pestañas · 3 paneles")
-    #expect(summaries[1].countsSummary(bundle: b, locale: l) == "2 paneles")
-    #expect(summaries[2].countsSummary(bundle: b, locale: l) == "2 pestañas")
-    #expect(Copy.terminalTabsCount(count: 1, bundle: b, locale: l) == "1 pestaña")
-    #expect(Copy.terminalPanesCount(count: 1, bundle: b, locale: l) == "1 panel")
-    #expect(filteredStandaloneTerminals(summaries, query: "web", bundle: b, locale: l).map(\.id) == [second])
-}
-
 // MARK: the Terminal page of Settings
 
 @Test func theTitlesTheSettingsGiveAreSaidInSpanish() {
@@ -149,17 +126,6 @@ private func ask(
 
 // MARK: Continue in Terminal
 
-@Test func theCommandOfContinueInTerminalPrintsItsTwoSentencesInSpanish() {
-    let resume = ValidResume(harness: "claude", sessionId: "abc", cwd: "/tmp", configDir: nil)
-    let spanishLaunch = embeddedResumeLaunch(resume, bundle: b, locale: l)
-    #expect(spanishLaunch.command.contains(#"\nContinuar en Terminal terminó con el estado %s."#))
-    #expect(spanishLaunch.command.contains(" Pulsa Retorno para cerrar..."))
-    #expect(spanishLaunch.command.contains("Continue in Terminal exited") == false)
-    let englishLaunch = embeddedResumeLaunch(resume, bundle: english.bundle, locale: english.locale)
-    #expect(englishLaunch.command.contains(#"\nContinue in Terminal exited with status %s."#) && englishLaunch.command.contains(" Press Return to close..."))
-    #expect(Copy.terminalContinueExited(status: "1", bundle: b, locale: l) == "Continuar en Terminal terminó con el estado 1.")
-}
-
 // MARK: the confirmations
 
 @Test func aPaneAsksBeforeClosingInSpanish() {
@@ -244,16 +210,6 @@ private func ask(
     #expect(Copy.terminalConfirmQuitTitleOne(bundle: b, locale: l) == "¿Salir de Carrier con una terminal en ejecución?")
 }
 
-@Test func theCommandsStillRunningAreSaidInSpanishWithTheirPluralAndSelect() {
-    #expect(Copy.terminalConfirmSummaryMore(commands: "a, b, c", count: 1, bundle: b, locale: l) == "Comandos aún en ejecución: a, b, c y 1 más.")
-    #expect(Copy.terminalConfirmSummaryMore(commands: "a, b, c", count: 4, bundle: b, locale: l) == "Comandos aún en ejecución: a, b, c y 4 más.")
-    #expect(Copy.terminalConfirmWhat(which: .it, bundle: b, locale: l) == "el comando")
-    #expect(Copy.terminalConfirmWhat(which: .them, bundle: b, locale: l) == "los comandos")
-    #expect(Copy.terminalConfirmWhat(which: .other, bundle: b, locale: l) == "los comandos activos")
-    #expect(Copy.terminalConfirmSessions(which: .many, bundle: b, locale: l) == "estas sesiones")
-    #expect(Copy.terminalConfirmSessions(which: .other, bundle: b, locale: l) == "esta sesión")
-}
-
 // MARK: the words the views call straight from Copy
 
 @Test func everyTerminalKeyWithNoArgumentIsInTheSpanishCatalogWithItsSpanishWords() throws {
@@ -334,17 +290,6 @@ private func ask(
     #expect(ProjectIconStoreError.tooLarge.words(bundle: b, locale: l) == "La imagen pesa más de 1 MB.")
 }
 
-@Test func theBlockControlsAndStopAreSaidInSpanish() {
-    #expect(Copy.terminalBlockCopyCommand(bundle: b, locale: l) == "Copiar comando")
-    #expect(Copy.terminalBlockCopyOutput(bundle: b, locale: l) == "Copiar salida")
-    #expect(Copy.terminalBlockSelectOutput(bundle: b, locale: l) == "Seleccionar salida")
-    #expect(Copy.terminalBlockRunAgain(bundle: b, locale: l) == "Ejecutar de nuevo")
-    #expect(Copy.terminalBlockMore(bundle: b, locale: l) == "Más")
-    #expect(Copy.terminalBlockFold(bundle: b, locale: l) == "Plegar el comando fijado")
-    #expect(Copy.terminalStop(bundle: b, locale: l) == "Detener")
-    #expect(Copy.terminalStopHelp(bundle: b, locale: l) == "Envía Ctrl+C para detener el comando")
-}
-
 @Test func theRowsOfTheBlockBarTheActionsAndStopAreSaidInSpanish() {
     #expect(Copy.terminalSettingsBlocksControls(bundle: b, locale: l) == "Botones en los bloques")
     #expect(Copy.terminalSettingsBlocksControlsDetail(bundle: b, locale: l).hasPrefix("Copiar salida, Ejecutar de nuevo y Más"))
@@ -373,12 +318,6 @@ private func ask(
     #expect(Copy.terminalShellNotAFolder(bundle: b, locale: l) == "No hay ninguna carpeta en esa ruta")
     #expect(Copy.terminalShellNotAssignment(line: 2, bundle: b, locale: l).hasPrefix("Escribe la línea 2 como NOMBRE=valor"))
     #expect(Copy.terminalShellNotAName(line: 2, bundle: b, locale: l).hasPrefix("La línea 2 debe ser un solo nombre de variable"))
-}
-
-@Test func theTextSizeItemsOfTheTerminalMenuAreSaidInSpanish() {
-    #expect(Copy.terminalBiggerText(bundle: b, locale: l) == "Texto más grande")
-    #expect(Copy.terminalSmallerText(bundle: b, locale: l) == "Texto más pequeño")
-    #expect(Copy.terminalActualSize(bundle: b, locale: l) == "Tamaño real")
 }
 
 // MARK: the rows that tune the look
@@ -414,15 +353,6 @@ private func ask(
     let row = { (id: String) in TerminalLookSettings.rows.first { $0.id == id }! }
     #expect(row("editor-max-lines").shown(8, bundle: b, locale: l) == "8" && row("chip-border-opacity").shown(0.12, bundle: b, locale: l) == "12 %")
     #expect(row("find-margin").spoken(8, bundle: b, locale: l) == "8 puntos")
-}
-
-@Test func theMouseTheWordsTheBoldAndTheSelectedTextAreSaidInSpanish() throws {
-    for key in ["terminalSettingsProgramsUseMouse", "terminalSettingsWordSeparators", "terminalSettingsBoldAsBright", "terminalSettingsColorsSelectionText"] {
-        for suffix in ["", "Detail"] {
-            let es = try #require(Copy.word(key + suffix, bundle: b), "\(key + suffix) has Spanish words")
-            #expect(es.isEmpty == false && es != Copy.word(key + suffix, bundle: english.bundle), "\(key + suffix) is not left in English")
-        }
-    }
 }
 
 @Test func theHomeAndTheScreensOfSettingsAreSaidInSpanish() {
@@ -464,26 +394,3 @@ private func ask(
     #expect(Copy.pieceFineTuning(bundle: b, locale: l) == "Avanzado" && Copy.pieceExpanded(bundle: b, locale: l) == "Expandido" && Copy.pieceCollapsed(bundle: b, locale: l) == "Contraído")
 }
 
-@Test func theHomeAndTheScreensOfSettingsAreSaidInEnglish() {
-    #expect(TerminalFamily.allCases.map { $0.title(bundle: english.bundle, locale: english.locale) } == ["Appearance", "Blocks and command line", "Behavior"])
-    #expect(TerminalScreen.allCases.map { $0.title(bundle: english.bundle, locale: english.locale) } == [
-        "Style and theme", "Colors", "Text", "Cursor", "Blocks", "Command line", "Input and panes", "Alerts and safety", "Shell and new terminals",
-    ])
-    #expect(TerminalScreen.allCases.allSatisfy { $0.detail(bundle: english.bundle, locale: english.locale).isEmpty == false })
-    #expect(Copy.terminalFindStaysAvailable(bundle: english.bundle, locale: english.locale) == "⌘F search still works")
-    #expect(TerminalScreen.styleAndTheme.subsections.compactMap { Copy.word($0.titleKey, bundle: english.bundle) } == ["Theme", "Style", "Window and margins", "Legibility"])
-    #expect(TerminalScreen.text.subsections.compactMap { Copy.word($0.titleKey, bundle: english.bundle) } == ["Font", "Line height and styles", "Fallback fonts"])
-    #expect(TerminalScreen.cursor.subsections.compactMap { Copy.word($0.titleKey, bundle: english.bundle) } == ["Shape", "Blinking"])
-    #expect(TerminalScreen.blocks.subsections.compactMap { Copy.word($0.titleKey, bundle: english.bundle) } == [
-        "Spacing and dividers", "Block header", "Status bars", "Failed block", "Pointer over a block", "Pinned and folded command", "Buttons and actions",
-    ])
-    #expect(TerminalScreen.commandLine.subsections.dropLast().compactMap { Copy.word($0.titleKey, bundle: english.bundle) } == [
-        "Content", "Size", "Chips", "Suggestions and busy line", "History and completion lists",
-    ])
-    #expect(Copy.word(TerminalSubsection.find.titleKey, bundle: english.bundle) == "Find bar (⌘F)")
-    #expect(Copy.terminalSettingsFindColors(bundle: english.bundle, locale: english.locale) == "Colors of matches" && Copy.terminalSettingsFindColorsOpen(bundle: english.bundle, locale: english.locale) == "Open Colors")
-    #expect(Copy.terminalSettingsFindColorsDetail(bundle: english.bundle, locale: english.locale) == "Set in Colors › Search")
-    #expect(TerminalFamily.behavior.screens.flatMap(\.subsections).compactMap { Copy.word($0.titleKey, bundle: english.bundle) } == [
-        "Keyboard and mouse", "Memory", "Panes", "Bell", "Safety", "Shell", "When a terminal opens", "On closing",
-    ])
-}

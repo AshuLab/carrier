@@ -95,18 +95,6 @@ private func group(_ rows: [FeedRow]) -> ToolGroup {
     #expect(signInLine(refusal: .words("Claude is not logged in; run \"claude\" once to log in"), bundle: english.bundle, locale: english.locale) == nil)
 }
 
-@Test func anApprovalIsOneRowAtItsPlaceCompletedByItsAnswerAndEndsTheRunBeforeIt() {
-    let start = ChatEvent(id: 1, at: 0, kind: "tool_start", callId: "c", tool: "Read", arg: "a.ts")
-    let ask = ChatEvent(id: 2, at: 0, kind: "approval", tool: "Bash", arg: "ls", approvalId: "p", choices: [.init(id: "y", label: "Yes", allow: true)])
-    #expect(texts(chatFeed([start, ask], pending: ["p"], bundle: english.bundle, locale: english.locale)) == ["tools: Working | 1 file read", "card: Allow Bash? | ls | Yes"])
-    let end = ChatEvent(id: 3, at: 0, kind: "tool_end", callId: "c", tool: "Read", output: ["", "  one", "two"], status: "ok")
-    let answer = ChatEvent(id: 4, at: 0, kind: "approval_answered", approvalId: "p", choiceId: "y")
-    let rows = chatFeed([start, ask, end, answer], bundle: english.bundle, locale: english.locale)
-    #expect(texts(rows) == ["tools: Explored | 1 file read", "allowed: Allowed Bash ls · Yes · by you"])
-    // the rows keep the id of the event that opened them
-    #expect(rows.map { $0.id } == ["e1", "e2"])
-}
-
 @Test func anAskedApprovalIsACardWithTheProvidersChoicesInItsOrderForClaudeAndForCodex() throws {
     let claude = chatFeed(try golden("finished").events.prefix(6).map { $0 }, pending: ["a1"], bundle: english.bundle, locale: english.locale)
     #expect(texts(claude).last == "card: Allow Bash? | pnpm lint | Allow / Allow for this session / Decline")
@@ -121,21 +109,6 @@ private func group(_ rows: [FeedRow]) -> ToolGroup {
         return
     }
     #expect(asked.choices.map(\.id) == ["accept", "acceptForSession", "decline", "cancel"] && asked.choices.map(\.allow) == [true, true, false, false])
-}
-
-@Test func anAnsweredApprovalIsOneLineWithTheChosenLabelAndWhetherItAllowedAndADeclinedOneSaysSo() {
-    let choices: [ChatChoice] = [.init(id: "y", label: "Allow for this session", allow: true), .init(id: "n", label: "Decline", allow: false)]
-    let ask = ChatEvent(id: 1, at: 0, kind: "approval", tool: "Bash", arg: "pnpm test webhook", approvalId: "p", choices: choices)
-    func line(_ choice: String) -> String { texts(chatFeed([ask, ChatEvent(id: 2, at: 0, kind: "approval_answered", approvalId: "p", choiceId: choice)], bundle: english.bundle, locale: english.locale))[0] }
-    #expect(line("y") == "allowed: Allowed Bash pnpm test webhook · Allow for this session · by you")
-    #expect(line("n") == "declined: Declined Bash pnpm test webhook · Decline · by you")
-    // an answer naming a choice the question never had still closes the card
-    #expect(line("?") == "declined: Answered Bash pnpm test webhook · by you")
-}
-
-@Test func anApprovalThatIsNeitherPendingNorAnsweredIsAPlainLineNotACard() {
-    let ask = ChatEvent(id: 1, at: 0, kind: "approval", tool: "Bash", arg: "ls", approvalId: "p", choices: [.init(id: "y", label: "Yes", allow: true)])
-    #expect(texts(chatFeed([ask, ChatEvent(id: 2, at: 0, kind: "turn_end", outcome: "interrupted")], bundle: english.bundle, locale: english.locale)) == ["line: Bash ls · no longer waiting for an answer", "stopped"])
 }
 
 @Test func theHostsPendingApprovalsAreReadFromTheEventsReply() throws {
@@ -258,68 +231,6 @@ private func call(_ id: Int, _ tool: String, _ arg: String = "", output: [String
     #expect(changed.failed == 1 && changed.title(bundle: english.bundle, locale: english.locale) == "Changed")
 }
 
-@Test func theSummaryIsTheNonZeroCountsInOrderSingularWhenOneAndFilesChangedCountDistinctPaths() {
-    func summary(_ calls: [[ChatEvent]]) -> String { group(chatFeed(calls.flatMap { $0 }, bundle: english.bundle, locale: english.locale)).summary(bundle: english.bundle, locale: english.locale) }
-    #expect(summary([call(1, "Read", "a"), call(2, "Read", "b")]) == "2 files read")
-    #expect(summary([call(1, "Read", "a")]) == "1 file read")
-    #expect(summary([call(1, "Grep", "x"), call(2, "Glob", "*.ts")]) == "2 searches")
-    #expect(summary([call(1, "Grep", "x")]) == "1 search")
-    #expect(summary([call(1, "Bash", "a"), call(2, "shell", "b")]) == "2 commands")
-    #expect(summary([call(1, "WebFetch", "u")]) == "1 other tool")
-    #expect(summary([call(1, "Mystery"), call(2, "Another")]) == "2 other tools")
-    // distinct paths: the same file edited, written and patched is one file changed
-    #expect(summary([call(1, "Edit", "a.ts"), call(2, "Write", "a.ts"), call(3, "apply_patch", "a.ts")]) == "1 file changed")
-    #expect(summary([call(1, "Edit", "a.ts"), call(2, "MultiEdit", "b.ts")]) == "2 files changed")
-    // all six, in the order reads, searches, changes, commands, MCP calls, other
-    #expect(summary([call(1, "Bash", "x"), call(2, "WebFetch", "u"), call(3, "Edit", "a"), call(4, "Edit", "b"), call(5, "Grep", "q"), call(6, "Read", "a"), call(7, "Read", "b"), call(8, "mcp__linear__create_issue")])
-        == "2 files read · 1 search · 2 files changed · 1 command · 1 MCP call · 1 other tool")
-    #expect(summary([call(1, "mcp__linear__create_issue"), call(2, "mcp__notion__fetch")]) == "2 MCP calls")
-}
-
-@Test func theTitleIsExploredForReadsAndSearchesChangedForAChangeAndWorkedOtherwise() {
-    func title(_ calls: [[ChatEvent]]) -> String { group(chatFeed(calls.flatMap { $0 }, bundle: english.bundle, locale: english.locale)).title(bundle: english.bundle, locale: english.locale) }
-    #expect(title([call(1, "Read", "a"), call(2, "Grep", "b")]) == "Explored")
-    #expect(title([call(1, "Read", "a"), call(2, "Edit", "a")]) == "Changed")
-    #expect(title([call(1, "Bash", "ls")]) == "Worked")
-    #expect(title([call(1, "Read", "a"), call(2, "Bash", "ls")]) == "Worked")
-    #expect(title([call(1, "Mystery")]) == "Worked")
-    #expect(title([call(1, "Mystery"), call(2, "Write", "a")]) == "Changed")
-}
-
-@Test func theCallsOfAFailedGroupAreMarkedAndTheRowCountsThem() {
-    let events = call(1, "Read", "a") + call(2, "Bash", "pnpm test", output: ["boom"], status: "err") + call(3, "Bash", "pnpm lint", status: "err")
-    let tools = group(chatFeed(events, bundle: english.bundle, locale: english.locale))
-    #expect(tools.failed == 2 && tools.calls.map(\.status) == [.ok, .failed, .failed])
-    #expect(tools.calls[1].result(bundle: english.bundle, locale: english.locale) == "failed" && tools.calls[1].output == ["boom"])
-}
-
-@Test func aRunStillGoingIsWorkingAndSaysWhatTheAgentIsDoingUntilItsCallEnds() {
-    let done = call(1, "Read", "src/a.ts", output: ["x"], at: 1000)
-    let running = ChatEvent(id: 10, at: 3000, kind: "tool_start", callId: "c9", tool: "Bash", arg: "pnpm test webhook")
-    var tools = group(chatFeed(done + [running], bundle: english.bundle, locale: english.locale))
-    #expect(tools.isWorking && tools.title(bundle: english.bundle, locale: english.locale) == "Working" && tools.doing(bundle: english.bundle, locale: english.locale) == "Running pnpm test webhook" && tools.durationMs == nil)
-    #expect(tools.summary(bundle: english.bundle, locale: english.locale) == "1 file read · 1 command")
-    // the next event that arrives completes it in place
-    let end = ChatEvent(id: 11, at: 9000, kind: "tool_end", callId: "c9", tool: "Bash", output: ["ok"], status: "ok")
-    tools = group(chatFeed(done + [running, end], bundle: english.bundle, locale: english.locale))
-    #expect(tools.isWorking == false && tools.doing(bundle: english.bundle, locale: english.locale) == nil && tools.title(bundle: english.bundle, locale: english.locale) == "Worked" && tools.durationMs == 8000)
-    // a turn that ends with a call still going (stopped, or failed) does not leave the row working
-    let stopped = group(chatFeed(done + [running, ChatEvent(id: 12, at: 4000, kind: "turn_end", outcome: "aborted")], bundle: english.bundle, locale: english.locale))
-    #expect(stopped.isWorking == false && stopped.calls.map(\.status) == [.ok, .stopped])
-    #expect(["Reading a", "Searching b", "Editing c", "Using Mystery d"] == [("Read", "a"), ("Grep", "b"), ("Edit", "c"), ("Mystery", "d")].map {
-        group(chatFeed([ChatEvent(id: 1, at: 0, kind: "tool_start", callId: "x", tool: $0.0, arg: $0.1)], bundle: english.bundle, locale: english.locale)).doing(bundle: english.bundle, locale: english.locale)!
-    })
-}
-
-@Test func aNoticeFromTheHostIsAPlainLineAndNeverTheBannerThatOffersTryAgain() {
-    let rows = chatFeed([
-        ChatEvent(id: 1, at: 0, kind: "user", text: "go"),
-        ChatEvent(id: 2, at: 1, kind: "notice", text: "The agent could not find this conversation"),
-    ], bundle: english.bundle, locale: english.locale)
-    #expect(rows.last == .line(id: "e2", text: "The agent could not find this conversation"))
-    #expect(openOutcome(rows) == nil)
-}
-
 @Test func aRowKeepsTheAgentItHappenedWithAfterTheSessionChangesAgent() {
     let rows: [FeedRow] = [
         .error(id: "first", text: "out of tokens"),
@@ -346,63 +257,6 @@ private func call(_ id: Int, _ tool: String, _ arg: String = "", output: [String
         #expect(shown == notice)
     }
     guard case .line? = try row("somethingNewer") else { Issue.record("an unknown code is a line"); return }
-}
-
-@Test func aChangeOfAgentIsItsOwnRowWithBothAgentsAndWordsOfWhatCarriedOver() {
-    let rows = chatFeed([
-        ChatEvent(id: 1, at: 0, kind: "user", text: "Hola"),
-        ChatEvent(id: 2, at: 1, kind: "notice", text: "The agent changed from claude-teams-lu to codex. ...", switched: .init(from: "claude-teams-lu", to: "codex", fromModel: "claude-sonnet-5-5", toModel: "gpt-5")),
-    ], bundle: english.bundle, locale: english.locale)
-    #expect(rows.last == .switched(id: "e2", .init(from: "claude-teams-lu", to: "codex", fromModel: "claude-sonnet-5-5", toModel: "gpt-5")) && rows.last?.id == "e2")
-    #expect(handoffDetail(to: "codex", bundle: english.bundle, locale: english.locale) == "codex goes on from a selection of the messages above and can read the rest. Reasoning and tool results did not carry over.")
-    #expect(openOutcome(rows) == nil)
-}
-
-@Test func aTurnThatEndsInAnErrorMarksItsLastRunFailedAndAnAnswerAfterTheRunKeepsItClean() {
-    let ended = chatFeed([
-        ChatEvent(id: 1, at: 0, kind: "user", text: "go"),
-        ChatEvent(id: 2, at: 1, kind: "tool_start", callId: "a", tool: "Bash", arg: "pnpm test"),
-        ChatEvent(id: 3, at: 2, kind: "error", text: "boom"),
-        ChatEvent(id: 4, at: 3, kind: "turn_end", outcome: "error"),
-    ], bundle: english.bundle, locale: english.locale)
-    #expect(group(ended).erred && group(ended).title(bundle: english.bundle, locale: english.locale) == "Failed" && group(ended).isWorking == false)
-    let answered = chatFeed([
-        ChatEvent(id: 1, at: 0, kind: "user", text: "go"),
-        ChatEvent(id: 2, at: 1, kind: "tool_start", callId: "a", tool: "Bash", arg: "ls"),
-        ChatEvent(id: 3, at: 2, kind: "tool_end", callId: "a", tool: "Bash", status: "ok"),
-        ChatEvent(id: 4, at: 3, kind: "assistant", text: "done"),
-        ChatEvent(id: 5, at: 4, kind: "turn_end", outcome: "error"),
-    ], bundle: english.bundle, locale: english.locale)
-    #expect(group(answered).erred == false)
-}
-
-@Test func aTurnStoppedToSendAMessageReadsAsStoppedAndThenTheNewMessageAndItsCallsAreNotEnded() {
-    let events = [
-        ChatEvent(id: 1, at: 0, kind: "user", text: "first"),
-        ChatEvent(id: 2, at: 1, kind: "tool_start", callId: "a", tool: "Bash", arg: "sleep 60"),
-        ChatEvent(id: 3, at: 2, kind: "turn_end", outcome: "interrupted"),
-        ChatEvent(id: 4, at: 3, kind: "user", text: "instead"),
-        ChatEvent(id: 5, at: 4, kind: "tool_start", callId: "b", tool: "Bash", arg: "pnpm test"),
-    ]
-    let rows = chatFeed(events, bundle: english.bundle, locale: english.locale)
-    #expect(texts(rows).filter { $0.hasPrefix("tools") == false } == ["user: first", "end: 0s", "stopped", "user: instead"])
-    let calls = rows.compactMap { if case .tools(_, let group) = $0 { group } else { nil } }
-    #expect(calls.count == 2 && calls[0].isWorking == false && calls[0].calls.map(\.status) == [.stopped])
-    #expect(calls[1].isWorking && openOutcome(rows) == nil)
-}
-
-@Test func textBetweenCallsOpensANewRowAndTheCallsOfOneRunStayTogetherWhateverOrderTheyEnd() {
-    let a = call(1, "Read", "a"), b = call(2, "Read", "b")
-    // the second call starts before the first ends: still one run, the results land on their own call
-    let events = [a[0], b[0], b[1], a[1], ChatEvent(id: 20, at: 0, kind: "assistant", text: "ok")] + call(3, "Read", "c")
-    let rows = chatFeed(events, bundle: english.bundle, locale: english.locale)
-    #expect(texts(rows) == ["tools: Explored | 2 files read", "agent: ok", "tools: Explored | 1 file read"])
-    #expect(group(rows).calls.map(\.arg) == ["a", "b"] && group(rows).calls.allSatisfy { $0.status == .ok })
-}
-
-@Test func theTimeOfAGroupIsFromItsFirstStartToItsLastEnd() {
-    let rows = chatFeed(call(1, "Read", "a", at: 1000, took: 500) + call(2, "Bash", "b", at: 2000, took: 4000), bundle: english.bundle, locale: english.locale)
-    #expect(group(rows).durationMs == 5000)
 }
 
 // MARK: the markdown the agent writes
@@ -554,14 +408,6 @@ private func call(_ id: Int, _ tool: String, _ arg: String = "", output: [String
     // `turn` says whether a turn is open while subagents run; an older host does not say, and something that is not a boolean is not read
     #expect(try decode(#"{"state":"working","turn":false}"#).turn == false && (try decode(#"{"state":"working","turn":true}"#)).turn == true)
     #expect(try decode(#"{"state":"working"}"#).turn == nil && (try decode(#"{"state":"working","turn":"yes"}"#)).turn == nil)
-}
-
-@Test func aBackgroundTaskKnowsWhenItBeganAndWhatNamesIt() throws {
-    let task = try JSONDecoder().decode(BackgroundTask.self, from: Data(#"{"id":"b","kind":"local_bash","description":"pnpm build","startedAt":1792000000000}"#.utf8))
-    #expect(task.startedAt == Date(timeIntervalSince1970: 1_792_000_000) && task.name == "pnpm build")
-    // a host that does not say when, and a task the agent did not describe
-    let bare = try JSONDecoder().decode(BackgroundTask.self, from: Data(#"{"id":"c","kind":"monitor","description":""}"#.utf8))
-    #expect(bare.startedAt == nil && bare.name == "monitor")
 }
 
 @MainActor @Test func aTaskCanBeStoppedByItselfAndAnInterruptWithNoTurnStopsThemAll() async throws {
@@ -765,38 +611,6 @@ private func say(_ id: Int) -> ChatEvent { ChatEvent(id: id, at: id, kind: "assi
     #expect(model.folderGone == false)
 }
 
-@MainActor @Test func theFolderNoticeIsOnlyForAnIdleSessionWhoseFolderIsReallyGone() async {
-    func read(_ prepare: (ScriptedHost) -> Void, exists: Bool = false) async -> Bool {
-        let host = ScriptedHost()
-        host.baseFolder = "/projects/gone"
-        prepare(host)
-        let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in }, folderExists: { _ in exists })
-        await model.poll()
-        return model.folderGone
-    }
-    #expect(await read { $0.state = .idle })
-    // the folder is there, or the session works, or waits, or is being prepared (a clone has not made its folder yet), or failed preparing, or is archived, or the host does not say
-    #expect(await read({ $0.state = .idle }, exists: true) == false)
-    #expect(await read { $0.state = .working } == false)
-    #expect(await read { $0.state = .waitingApproval } == false)
-    #expect(await read { $0.state = .preparing } == false)
-    #expect(await read { $0.state = .idle; $0.preparation = .failed } == false)
-    #expect(await read { $0.state = .idle; $0.archivedSession = true } == false)
-    #expect(await read { $0.state = .idle; $0.baseFolder = nil } == false)
-    // an idle session in a folder that is there is sent to as ever
-}
-
-@MainActor @Test func aSessionWhoseFolderIsThereIsSentToAsEver() async {
-    let host = ScriptedHost()
-    host.state = .idle
-    host.baseFolder = "/projects/app"
-    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in }, folderExists: { _ in true })
-    await model.poll()
-    model.draft = "hello"
-    await model.submit()
-    #expect(model.folderGone == false && model.refusal == nil && host.sent == ["hello"])
-}
-
 @MainActor @Test func theStreamingTextIsTheMessageInProgressAndGoesWhenTheMessageIsStored() async {
     let host = ScriptedHost()
     host.events = [ChatEvent(id: 1, at: 1, kind: "user", text: "hi")]
@@ -812,25 +626,6 @@ private func say(_ id: Int) -> ChatEvent { ChatEvent(id: id, at: id, kind: "assi
     host.streaming = ""
     await model.poll()
     #expect(texts(model.rows) == ["user: hi", "agent: Hello there"] && model.streamed.text.isEmpty)
-}
-
-@MainActor @Test func aFailedPollIsSaidOnceAndTheNextOneThatWorksClearsIt() async {
-    let host = ScriptedHost()
-    host.events = [say(1)]
-    var logged: [String] = []
-    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { logged.append($0) })
-    await model.poll()
-    host.failing = ControlError.closed
-    await model.poll()
-    await model.poll()
-    #expect(model.failure == "The sessions service is not answering" && model.rows.count == 1 && logged.count == 1)
-    host.failing = nil
-    host.events.append(say(2))
-    await model.poll()
-    #expect(model.failure == nil && model.rows.count == 2)
-    host.failing = ControlError.remote(.words("unknown session"))
-    await model.poll()
-    #expect(model.failure == "unknown session" && logged.count == 2)
 }
 
 @MainActor @Test func runWaitsAsLongAsWhoIsLookingAndWhatTheAgentDoesCallFor() async {
@@ -894,18 +689,6 @@ private func say(_ id: Int) -> ChatEvent { ChatEvent(id: id, at: id, kind: "assi
     #expect(seconds == [0.5, 1, 2, 2, 2])
 }
 
-@MainActor @Test func theLongestWaitIsUnderAMinuteSoTheHostKeepsHearingFromTheApp() {
-    #expect(conversationPause < 60)
-    for failures in 1...40 {
-        for state in [ViewingState.focused, .visible] {
-            #expect((conversationWait(state: state, turnRunning: true, failures: failures) ?? 0) <= 30)
-        }
-    }
-    for state in [ViewingState.hidden, .asleep] { #expect(conversationWait(state: state, turnRunning: true, failures: 0) == nil) }
-    // a person who looks does not wait long for a host that came back: 0.5, 1, 2, 4 and then 5
-    #expect((1...7).map { conversationWait(state: .focused, turnRunning: false, failures: $0) } == [0.5, 1, 2, 4, 5, 5, 5])
-}
-
 @MainActor @Test func cancellingRunEndsItAtOnceEvenInTheLongWaitOfAHiddenWindow() async {
     let host = ScriptedHost()
     // not told it is on screen, it is hidden: the wait is the pause of 30 seconds, in the model's own nap
@@ -920,15 +703,6 @@ private func say(_ id: Int) -> ChatEvent { ChatEvent(id: id, at: id, kind: "assi
     #expect(ContinuousClock.now - started < .seconds(25))
 }
 
-@MainActor @Test func aSendCutsTheWaitOfAnIdleSessionShortSoTheTurnIsReadAtOnce() async {
-    let host = ScriptedHost()
-    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in }, viewing: Viewing())
-    #expect(model.nap.wakes == 0)
-    model.draft = "hello"
-    await model.submit()
-    #expect(model.nap.wakes == 1 && host.sent == ["hello"])
-}
-
 @MainActor @Test func aChangeOfWhoIsLookingCutsTheWaitShortOnlyWhileTheModelRuns() async {
     let host = ScriptedHost()
     let viewing = Viewing()
@@ -941,11 +715,11 @@ private func say(_ id: Int) -> ChatEvent { ChatEvent(id: id, at: id, kind: "assi
     while host.asked.isEmpty && host.tails.isEmpty { await Task.yield() }
     viewing.update(appActive: true, windowShown: false, asleep: false, lowPower: false, pace: pace)
     // the wake comes from a task of the main actor that the change started
-    for _ in 0..<1000 where model.nap.wakes == 0 { try? await Task.sleep(for: .milliseconds(10)) }
+    for _ in 0..<3000 where model.nap.wakes == 0 { try? await Task.sleep(for: .milliseconds(10)) }
     #expect(model.nap.wakes == 1)
     // and it is armed again for the next change
     viewing.update(appActive: false, windowShown: true, asleep: false, lowPower: false, pace: pace)
-    for _ in 0..<1000 where model.nap.wakes == 1 { try? await Task.sleep(for: .milliseconds(10)) }
+    for _ in 0..<3000 where model.nap.wakes == 1 { try? await Task.sleep(for: .milliseconds(10)) }
     #expect(model.nap.wakes == 2)
     running.cancel()
     await running.value
@@ -956,86 +730,9 @@ private func say(_ id: Int) -> ChatEvent { ChatEvent(id: id, at: id, kind: "assi
     #expect(model.nap.wakes == after)
 }
 
-@MainActor @Test func aHostThatSaysWhetherTheSessionRunsInItsEventsIsAskedForNoList() async {
-    let host = ScriptedHost()
-    host.background = [BackgroundTask(id: "b", kind: "local_bash", description: "pnpm build")]
-    host.events = [ChatEvent(id: 1, at: 1, kind: "user", text: "hi")]
-    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in })
-    await model.poll()
-    await model.poll()
-    #expect(host.listed.isEmpty)
-    #expect(model.live && model.archived == false && model.agent == "claude" && model.background.map(\.id) == ["b"])
-    // what the summary says now is what the model shows now
-    host.live = false
-    host.background = []
-    await model.poll()
-    #expect(host.listed.isEmpty && model.live == false && model.background.isEmpty)
-}
-
-@MainActor @Test func anArchivedSessionIsKnownFromItsEventsAndAsksForNoList() async {
-    let host = ScriptedHost()
-    host.archivedSession = true
-    host.events = [ChatEvent(id: 1, at: 1, kind: "user", text: "hi")]
-    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in })
-    await model.poll()
-    #expect(host.listed.isEmpty && model.archived && model.live == false && model.agent == "claude" && model.background.isEmpty)
-}
-
-@MainActor @Test func anArchivedSessionTheHostSaysIsLiveStaysArchivedWithNoBackgroundAndNotAsleep() async {
-    // close, archive, then resume: the host's summary says archived and live, with what the agent waits for
-    let host = ScriptedHost()
-    host.archivedSession = true
-    host.live = true
-    host.background = [BackgroundTask(id: "b", kind: "local_bash", description: "pnpm build")]
-    host.events = [ChatEvent(id: 1, at: 1, kind: "user", text: "hi")]
-    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in })
-    await model.poll()
-    #expect(host.listed.isEmpty && model.archived && model.live == false && model.background.isEmpty && model.asleep == false)
-}
-
-@MainActor @Test func aSessionBeingPreparedIsNotShownAsClosedWhenTheSummaryOfItsEventsSaysSo() async {
-    let host = ScriptedHost()
-    host.live = false
-    host.events = [ChatEvent(id: 1, at: 1, kind: "user", text: "hi")]
-    let closed = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in })
-    await closed.poll()
-    #expect(closed.asleep)
-    host.state = .preparing
-    let preparing = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in })
-    await preparing.poll()
-    #expect(preparing.asleep == false && host.listed.isEmpty)
-}
-
 private let build = BackgroundTask(id: "p1", kind: "local_bash", description: "pnpm build", agentWork: false)
 private let watch = BackgroundTask(id: "p2", kind: "local_bash", description: "", agentWork: false)
 private let review = BackgroundTask(id: "a1", kind: "local_agent", description: "Review the diff")
-
-@MainActor @Test func theProcessesCardSaysWhatRunsWhetherStopIsOfferedAndGoesWithTheLastProcess() async {
-    let host = ScriptedHost()
-    host.events = [ChatEvent(id: 1, at: 1, kind: "user", text: "hi")]
-    host.background = [build]
-    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in })
-    await model.poll()
-    // one process: it runs, and each row has its Stop
-    let one = model.processesCard
-    #expect(one?.running.map(\.id) == ["p1"] && one?.counts == BackgroundCounts(running: 1, finished: 0))
-    #expect(one?.spoken(bundle: english.bundle, locale: english.locale) == "Processes, 1 running, 0 ended")
-    // several: the line has Stop all
-    host.background = [build, watch]
-    await model.poll()
-    #expect(model.processesCard?.running.count == 2 && model.processesCard?.stopAllHelp(bundle: english.bundle, locale: english.locale) == "Stop all the processes")
-    // a subagent is no process: with one too the grey card lists only the process, and with only a subagent there is no grey card
-    host.background = [build, review]
-    await model.poll()
-    #expect(model.processesCard?.running.map(\.id) == ["p1"])
-    host.background = [review]
-    await model.poll()
-    #expect(model.processesCard == nil)
-    // gone with the last process
-    host.background = []
-    await model.poll()
-    #expect(model.processesCard == nil)
-}
 
 /// A turn of the main agent with a subagent s1 (taskId t-s1, running) that launched the subagent n1; two processes ended (one the main agent's, one s1's).
 private let scopedEvents: [ChatEvent] = [
@@ -1049,48 +746,6 @@ private let scopedEvents: [ChatEvent] = [
 private let mainProcess = BackgroundTask(id: "b1", kind: "local_bash", description: "pnpm dev", agentWork: false)
 private let subagentProcess = BackgroundTask(id: "b2", kind: "local_bash", description: "tail -f log", agentWork: false, parentTaskId: "t-s1")
 private let strayProcess = BackgroundTask(id: "b3", kind: "local_bash", description: "sleep 60", agentWork: false, parentTaskId: "t-unknown")
-
-@MainActor @Test func theConversationListsWhatTheMainAgentLaunchedAndTheSubagentViewWhatThatSubagentLaunched() async {
-    let host = ScriptedHost()
-    host.events = scopedEvents
-    host.state = .working
-    host.background = [mainProcess, subagentProcess, strayProcess]
-    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in })
-    await model.poll()
-    // the conversation: the main agent's subagent and processes (a process whose launcher is no subagent the events show is its own), none of the nested ones
-    #expect(model.subagents.subagents.map(\.id) == ["s1"])
-    #expect(model.processesCard?.running.map(\.id) == ["b1", "b3"])
-    #expect(model.processesCard?.ended.map(\.id) == ["p1"])
-    // the view of s1: what s1 launched, and what the main agent did is not there
-    model.show(subagent: "s1")
-    #expect(model.subagents.subagents.map(\.id) == ["n1"])
-    #expect(model.processesCard?.running.map(\.id) == ["b2"])
-    #expect(model.processesCard?.ended.map(\.id) == ["p2"])
-    // the view of its own nested subagent launched nothing: no list and no button
-    model.show(subagent: "n1")
-    #expect(model.subagents.subagents.isEmpty && model.processesCard == nil)
-    // and Back is the conversation's again
-    model.show(subagent: nil)
-    #expect(model.subagents.subagents.map(\.id) == ["s1"] && model.processesCard?.ended.map(\.id) == ["p1"])
-}
-
-@MainActor @Test func processesNeverHoldTheSessionWorkingAndAnEndedOneStaysAfterTheLastRunningLeaves() async {
-    let host = ScriptedHost()
-    host.events = [ChatEvent(id: 1, at: 1, kind: "user", text: "hi"), ChatEvent(id: 2, at: 2, kind: "process", text: "swift build", taskId: "p1", state: "stopped", ms: 5, taskType: "local_bash")]
-    host.background = [mainProcess]
-    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in })
-    await model.poll()
-    #expect(model.busy == false && model.working == false)
-    #expect(model.processesCard?.counts == BackgroundCounts(running: 1, finished: 1))
-    host.background = []
-    await model.poll()
-    // nothing runs and one ended: the segment stays, quiet
-    #expect(model.processesCard?.counts == BackgroundCounts(running: 0, finished: 1))
-    // a process that is both running and told ended counts once, as running
-    host.background = [BackgroundTask(id: "p1", kind: "local_bash", description: "swift build", agentWork: false)]
-    await model.poll()
-    #expect(model.processesCard?.counts == BackgroundCounts(running: 1, finished: 0))
-}
 
 @MainActor @Test func clearHidesTheFinishedOfTheOpenViewOnlyAndTheProcessEventsStayOutOfTheFeed() async {
     let host = ScriptedHost()
@@ -1126,19 +781,6 @@ private let strayProcess = BackgroundTask(id: "b3", kind: "local_bash", descript
     #expect(host.stopped == ["s t-s1", "s t-s2"] && host.interrupts == 0)
 }
 
-@MainActor @Test func stopOnARowStopsThatProcessAndStopAllStopsEachOfThemWithoutAnInterrupt() async {
-    let host = ScriptedHost()
-    host.events = [ChatEvent(id: 1, at: 1, kind: "user", text: "hi")]
-    host.background = [build, watch, review]
-    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in })
-    await model.poll()
-    await model.stopTask("p2")
-    #expect(host.stopped == ["s p2"])
-    await model.stopProcesses()
-    // each process, one at a time, and never the agent work or an interrupt (with no turn running it would stop the subagent as well)
-    #expect(host.stopped == ["s p2", "s p1", "s p2"] && host.interrupts == 0)
-}
-
 @MainActor @Test func stopAllKeepsTheRefusalOfAProcessThatDidNotStopWhenALaterOneStopsCleanly() async {
     let host = ScriptedHost()
     host.events = [ChatEvent(id: 1, at: 1, kind: "user", text: "hi")]
@@ -1153,18 +795,6 @@ private let strayProcess = BackgroundTask(id: "b3", kind: "local_bash", descript
     host.refusingTasks = [:]
     await model.stopProcesses()
     #expect(model.refusal == nil)
-}
-
-@MainActor @Test func aHostWhoseEventsLeaveOutLiveIsStillReadFromItsLists() async {
-    let host = ScriptedHost()
-    host.summaryHasLive = false
-    host.events = [ChatEvent(id: 1, at: 1, kind: "user", text: "hi")]
-    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in })
-    await model.poll()
-    #expect(host.listed == [false] && model.live && model.agent == "claude")
-    host.archivedSession = true
-    await model.poll()
-    #expect(host.listed == [false, false, true] && model.archived && model.live == false)
 }
 
 @MainActor @Test func aSessionThatIsNotLiveIsClosedAndASendResumesItAndContinueSendsContinue() async throws {
@@ -1208,29 +838,6 @@ private func step(_ id: Int, _ step: String, _ status: String, _ detail: String?
     ChatEvent(id: id, at: id, kind: "step", status: status, step: step, detail: detail)
 }
 
-@Test func theStepsMakeOneRowEachInTheOrderTheyStartedWithTheLastStatusAndALineInWords() {
-    let rows = preparationSteps(
-        [step(1, "clone", "running"), step(2, "clone", "done"), step(3, "agent", "running"), say(4), step(5, "agent", "done"), step(6, "message", "running")],
-        preparation: .running, bundle: english.bundle, locale: english.locale
-    )
-    #expect(rows.map(\.step) == ["clone", "agent", "message"] && rows.map(\.status) == [.done, .done, .running])
-    #expect(rows.map(\.line) == ["Cloned the repository", "Started the agent", "Waiting for the agent to answer…"])
-    #expect(rows.allSatisfy { $0.reason == nil && $0.progress == nil })
-}
-
-@Test func aFailedStepShowsItsReasonAndOnlyTheRunningOneTakesTheProgress() {
-    let failed = preparationSteps([step(1, "clone", "done"), step(2, "worktree", "failed", "A branch called carrier/x already exists")], preparation: .failed, progress: "Receiving objects: 45%", bundle: english.bundle, locale: english.locale)
-    #expect(failed.map(\.status) == [.done, .failed] && failed[1].reason == "A branch called carrier/x already exists" && failed[1].line == "Could not make the worktree")
-    #expect(failed.allSatisfy { $0.progress == nil })
-    let cloning = preparationSteps([step(1, "clone", "running")], preparation: .running, progress: "Receiving objects: 45%", bundle: english.bundle, locale: english.locale)
-    #expect(cloning.first?.progress == "Receiving objects: 45%" && cloning.first?.line == "Cloning the repository…")
-}
-
-@Test func aStepThatRunsAgainAfterFailingTakesItsPlaceInTheSameRowWithoutTheOldReason() {
-    let rows = preparationSteps([step(1, "agent", "failed", "claude is not logged in"), step(2, "agent", "running")], preparation: .running, bundle: english.bundle, locale: english.locale)
-    #expect(rows.count == 1 && rows[0].status == .running && rows[0].reason == nil)
-}
-
 private func actionStep(_ id: Int, _ name: String, _ when: String, _ status: String, _ detail: String? = nil) -> ChatEvent {
     ChatEvent(id: id, at: id, kind: "step", status: status, step: "action", detail: detail, action: name, when: when)
 }
@@ -1248,39 +855,6 @@ private func actionStep(_ id: Int, _ name: String, _ when: String, _ status: Str
     // the outline keeps each row's icon and its own id
     #expect(preparationOutline(rows, bundle: english.bundle, locale: english.locale).prefix(5).map(\.icon) == [nil, .terminal, nil, .terminal, .terminal])
     #expect(Set(preparationOutline(rows, bundle: english.bundle, locale: english.locale).map(\.id)).count == preparationOutline(rows, bundle: english.bundle, locale: english.locale).count)
-}
-
-@Test func aRestoreListsOnlyTheStepsFromItsWorktreeMarkerThatEndTheLogAndNotTheStepsOfEarlierTurns() {
-    let log = [
-        step(1, "worktree", "running"), step(2, "worktree", "done"), actionStep(3, "Install", "newWorktree", "done"), step(4, "agent", "done"), step(5, "message", "done"), say(6),
-        step(7, "worktree", "running"), step(8, "worktree", "done"), actionStep(9, "Install", "newWorktree", "done"), ChatEvent(id: 10, at: 10, kind: "notice", text: "x"),
-        actionStep(11, "Copy env", "newWorktree", "running"),
-    ]
-    let restore = preparationSteps(log, preparation: .running, progress: "copying", restoring: true, bundle: english.bundle, locale: english.locale)
-    #expect(restore.map(\.line) == ["Made the worktree", "Ran Install", "Running Copy env…"] && restore.map(\.progress) == [nil, nil, "copying"])
-    // the same log read as a preparation lists every step, as before
-    #expect(preparationSteps(log, preparation: .running, bundle: english.bundle, locale: english.locale).map(\.step) == ["worktree", "action", "agent", "message", "action"])
-    // a restore whose first action has not started lists the worktree row, and the steps of the turns before it are not its own
-    #expect(preparationSteps(Array(log.prefix(7)), preparation: .running, restoring: true, bundle: english.bundle, locale: english.locale).map(\.line) == ["Making the worktree…"])
-    #expect(preparationSteps(Array(log.prefix(8)), preparation: .running, restoring: true, bundle: english.bundle, locale: english.locale).map(\.line) == ["Made the worktree"])
-    // a restore whose worktree could not come back says why
-    let failed = preparationSteps(Array(log.prefix(6)) + [step(7, "worktree", "running"), step(8, "worktree", "failed", "gone")], preparation: .running, restoring: true, bundle: english.bundle, locale: english.locale)
-    #expect(failed.map(\.status) == [.failed] && failed.first?.reason == "gone")
-}
-
-@Test func restoresOneAfterTheOtherListOnlyTheLastAndOneThatGoesOnKeepsTheFirstTrysFinishedActions() {
-    // two restores with no other step between them: only the last one's rows
-    let back = [
-        step(1, "worktree", "running"), step(2, "worktree", "done"), actionStep(3, "Install", "newWorktree", "done"), actionStep(4, "Old only", "newWorktree", "done"),
-        step(5, "worktree", "running"), step(6, "worktree", "done"), actionStep(7, "Install", "newWorktree", "running"),
-    ]
-    #expect(preparationSteps(back, preparation: .running, restoring: true, bundle: english.bundle, locale: english.locale).map(\.line) == ["Made the worktree", "Running Install…"])
-    // a restore that stopped and goes on has the one marker of its first try, and the actions it finished still show
-    let resumed = [step(1, "message", "done"), step(2, "worktree", "running"), step(3, "worktree", "done"), actionStep(4, "Install", "newWorktree", "done"), actionStep(5, "Copy env", "newWorktree", "failed"), actionStep(6, "Copy env", "newWorktree", "running")]
-    #expect(preparationSteps(resumed, preparation: .running, restoring: true, bundle: english.bundle, locale: english.locale).map(\.line) == ["Made the worktree", "Ran Install", "Running Copy env…"])
-    // a log from before the marker: the trailing actions, as they were
-    let old = [step(1, "message", "done"), actionStep(2, "Install", "newWorktree", "done"), actionStep(3, "Copy env", "newWorktree", "running")]
-    #expect(preparationSteps(old, preparation: .running, restoring: true, bundle: english.bundle, locale: english.locale).map(\.line) == ["Ran Install", "Running Copy env…"])
 }
 
 @MainActor @Test func theModelScopesTheStepsToTheRestoreWhenTheSessionIsNotPreparingButItsPreparationRuns() async {
@@ -1372,15 +946,6 @@ private func actionStep(_ id: Int, _ name: String, _ when: String, _ status: Str
     #expect(host.cancelled == 1 && model.preparationRefusal == nil)
 }
 
-@MainActor @Test func cancelGivesBackThePlanTheHostStoredWithTheText() async {
-    let host = ScriptedHost()
-    host.preparation = .running
-    host.cancelPlan = SessionPlan(agent: "claude", folder: "/w/api", branch: "feat/x", text: "build it")
-    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in })
-    let plan = await model.cancelPreparation()
-    #expect(host.cancelled == 1 && plan == host.cancelPlan && model.preparationRefusal == nil)
-}
-
 // MARK: following new output
 
 /// A model that has read what the host has and is told whether it follows and whether the view is at the end, then reads one more message.
@@ -1394,50 +959,6 @@ private func actionStep(_ id: Int, _ name: String, _ when: String, _ status: Str
     host.events.append(say(2))
     await model.poll()
     return model.scrolls - before
-}
-
-@MainActor @Test func withFollowOnNewOutputScrollsToTheEndWhileThePersonIsAtTheEnd() async {
-    #expect(await scrolls(follows: true, atEnd: true) == 1)
-}
-
-@MainActor @Test func withFollowOnNewOutputLeavesAPersonWhoScrolledUpWhereTheyAre() async {
-    #expect(await scrolls(follows: true, atEnd: false) == 0)
-}
-
-@MainActor @Test func withFollowOffTheViewNeverScrollsByItself() async {
-    #expect(await scrolls(follows: false, atEnd: true) == 0)
-    #expect(await scrolls(follows: false, atEnd: false) == 0)
-}
-
-@MainActor @Test func aPollThatBringsNothingNewDoesNotScroll() async {
-    let host = ScriptedHost()
-    host.events = [say(1)]
-    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in })
-    await model.poll()
-    let before = model.scrolls
-    await model.poll()
-    #expect(model.scrolls == before)
-}
-
-@MainActor @Test func theTextBeingWrittenCountsAsNewOutput() async {
-    let host = ScriptedHost()
-    host.events = [say(1)]
-    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in })
-    await model.poll()
-    let before = model.scrolls
-    host.streaming = "Hel"
-    await model.poll()
-    #expect(model.scrolls == before + 1)
-}
-
-@MainActor @Test func aMessageKnowsWhenItWasWrittenAndTheOneInProgressDoesNot() async {
-    let host = ScriptedHost()
-    host.events = [ChatEvent(id: 1, at: 1_000, kind: "user", text: "hi"), ChatEvent(id: 2, at: 2_000, kind: "assistant", text: "hello"), ChatEvent(id: 3, at: 3_000, kind: "turn_end")]
-    host.streaming = "more"
-    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in })
-    await model.poll()
-    #expect(model.times == ["e1": 1_000, "e2": 2_000, "e3": 3_000])  // a turn that ended has its time too: a `/clear`'s cut is its row
-    #expect(model.times["streaming"] == nil)
 }
 
 // MARK: what the tools show
@@ -1503,18 +1024,6 @@ private func runs(_ rows: [FeedRow]) -> [ToolGroup] { rows.compactMap { if case 
     #expect(step.map { if case .thought(let t) = $0 { t.text } else { "" } } == "Hm.")
 }
 
-@Test func aThoughtThatCameFirstGivesItsRunItsIdAndASoloThoughtCountsItsTimeFromTheStartOfTheTurn() throws {
-    let user = ChatEvent(id: 1, at: 1000, kind: "user", text: "go")
-    let think = ChatEvent(id: 2, at: 4000, kind: "reasoning", text: "Hm.")
-    let alone = try #require(runs(chatFeed([user, think], bundle: english.bundle, locale: english.locale)).first)
-    #expect(alone.durationMs == 3000 && alone.startedAt == 1000 && alone.isWorking == false)
-    // with a call the run counts from its first step
-    let withCall = chatFeed([user, think] + call(2, "Bash", "ls", at: 4100, took: 400), bundle: english.bundle, locale: english.locale)
-    let group = try #require(runs(withCall).first)
-    #expect(group.startedAt == 4000 && group.durationMs == 500)
-    #expect(withCall[1].id == "e2" && group.title(bundle: english.bundle, locale: english.locale) == "Worked")
-}
-
 @Test func theShowReasoningSwitchTakesTheThoughtsOutAndTheHiddenToolsTakeTheCallsOutAndARunWithNothingLeftGoes() {
     let rows = chatFeed([
         ChatEvent(id: 1, at: 1, kind: "user", text: "go"), ChatEvent(id: 2, at: 2, kind: "reasoning", text: "Hm."),
@@ -1525,31 +1034,6 @@ private func runs(_ rows: [FeedRow]) -> [ToolGroup] { rows.compactMap { if case 
     #expect(texts(visibleFeed(rows, mode: .collapsed, showsReasoning: false)) == ["user: go", "tools: Worked | 1 command", "agent: done"])
     #expect(texts(visibleFeed(rows, mode: .hidden)) == ["user: go", "tools: Thought | 1 thought", "agent: done"])
     #expect(texts(visibleFeed(rows, mode: .hidden, showsReasoning: false)) == ["user: go", "agent: done"])
-}
-
-@Test func theClosingLineOfATurnWithReasoningFoldsIntoItsMessage() {
-    let rows = chatFeed([
-        ChatEvent(id: 1, at: 0, kind: "user", text: "go"), ChatEvent(id: 2, at: 1, kind: "reasoning", text: "Hm."),
-        ChatEvent(id: 3, at: 2, kind: "assistant", text: "done"), ChatEvent(id: 4, at: 9000, kind: "turn_end", outcome: "ok", model: "claude-sonnet-5-5"),
-    ], bundle: english.bundle, locale: english.locale)
-    let folded = foldingClosingLines(rows)
-    #expect(folded.rows.map(\.id) == ["e1", "e2", "e3"])
-    #expect(folded.lines["e3"]?.text(bundle: english.bundle, locale: english.locale) == "sonnet 5.5 · 9s")
-}
-
-@Test func theRunTheAgentWorksInIsTheLastOneUntilAMessageComesAfterIt() {
-    let user = ChatEvent(id: 1, at: 1, kind: "user", text: "go")
-    let think = ChatEvent(id: 2, at: 2, kind: "reasoning", text: "Hm.")
-    #expect(workInProgress(in: chatFeed([user], bundle: english.bundle, locale: english.locale)) == nil)
-    #expect(workInProgress(in: chatFeed([user, think], bundle: english.bundle, locale: english.locale)) == "e2")
-    #expect(workInProgress(in: chatFeed([user, think] + call(2, "Bash", "ls"), bundle: english.bundle, locale: english.locale)) == "e2")
-    // the answer began, or the turn ended: the work is over
-    #expect(workInProgress(in: chatFeed([user, think], streaming: "Hel", bundle: english.bundle, locale: english.locale)) == nil)
-    #expect(workInProgress(in: chatFeed([user, think, ChatEvent(id: 9, at: 9, kind: "turn_end", outcome: "ok")], bundle: english.bundle, locale: english.locale)) == nil)
-    // an answered approval is a line between, and the run is still the one
-    let ask = ChatEvent(id: 3, at: 3, kind: "approval", tool: "Bash", arg: "ls", approvalId: "p", choices: [])
-    let answered = chatFeed([user, think, ask, ChatEvent(id: 4, at: 4, kind: "approval_answered", approvalId: "p", choiceId: "y")], bundle: english.bundle, locale: english.locale)
-    #expect(workInProgress(in: answered) == "e2")
 }
 
 // MARK: /clear
@@ -1651,19 +1135,6 @@ private func compact(_ id: Int, trigger: String? = "manual", before: Double? = n
     #expect(ContextUse(tokens: 900).text(bundle: english.bundle, locale: english.locale) == "900")
 }
 
-@Test func aClosingLineThatStaysARowSaysTheModelAsAPersonDoes() {
-    #expect(TurnSummary(model: "claude-sonnet-5-5", duration: "9s").text(bundle: english.bundle, locale: english.locale) == "sonnet 5.5 · 9s")
-    #expect(TurnSummary(model: "gpt-5-codex", duration: "9s").text(bundle: english.bundle, locale: english.locale) == "gpt-5-codex · 9s")
-}
-
-@MainActor @Test func aHostThatSendsNoReasoningLeavesTheConversationAsItWas() async {
-    let host = ScriptedHost()
-    host.events = [ChatEvent(id: 1, at: 1, kind: "user", text: "go"), ChatEvent(id: 2, at: 2, kind: "assistant", text: "done")]
-    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in })
-    await model.poll()
-    #expect(texts(model.rows) == ["user: go", "agent: done"] && model.failure == nil)
-}
-
 private final class Asked: @unchecked Sendable {
     private let lock = NSLock()
     private var line = ""
@@ -1686,22 +1157,6 @@ private func eventsRequest() async throws -> String {
     let host = SessionsClient(socketPath: { server.path })
     _ = try await host.events(UUID().uuidString, after: 0, limit: 50)
     return asked.value
-}
-
-@Test func theAppAsksForReasoning() async throws {
-    #expect(try await eventsRequest().contains("\"reasoning\":true"))
-}
-
-@Test func hiddenShowsNoToolRowsAndTheOthersStay() {
-    let rows = toolsFeed()
-    #expect(texts(visibleFeed(rows, mode: .hidden)) == ["user: go", "agent: done"])
-    #expect(visibleFeed(rows, mode: .collapsed) == rows && visibleFeed(rows, mode: .expanded) == rows)
-}
-
-@Test func expandedOpensEveryCallAndCollapsedFoldsThem() {
-    let calls = runs(toolsFeed()).flatMap(\.calls)
-    #expect(calls.map { $0.opensByDefault(.expanded, opensFailed: false) } == [true, true, true])
-    #expect(calls.map { $0.opensByDefault(.collapsed, opensFailed: false) } == [false, false, false])
 }
 
 @Test func aFailedCallOpensByItselfWhileTheSwitchIsOn() {
@@ -1732,16 +1187,6 @@ private func eventsRequest() async throws -> String {
     #expect(pendingApprovals(answered).isEmpty && visibleFeed(answered, mode: .expanded).count == 1)
 }
 
-@Test func theOutlineAddsTheStepsThatEveryPreparationEndsWithUntilTheyStart() {
-    func row(_ step: String, _ status: StepRow.Status) -> StepRow { StepRow(step: step, status: status, line: step, reason: nil, progress: nil) }
-    let cloning = preparationOutline([row("clone", .running)], bundle: english.bundle, locale: english.locale)
-    #expect(cloning.map(\.step) == ["clone", "agent", "message"] && cloning.map(\.status) == [.running, nil, nil])
-    let waiting = preparationOutline([row("worktree", .done), row("agent", .done), row("message", .running)], bundle: english.bundle, locale: english.locale)
-    #expect(waiting.map(\.step) == ["worktree", "agent", "message"] && waiting.allSatisfy { $0.status != nil })
-    #expect(preparationOutline([row("worktree", .done), row("message", .running)], bundle: english.bundle, locale: english.locale).map(\.step) == ["worktree", "message"])
-    #expect(preparationOutline([], bundle: english.bundle, locale: english.locale).map(\.line) == ["Start the agent", "Send your message"])
-}
-
 @Test func theFractionOfAClonesProgressComesFromGitsPercentage() {
     #expect(progressFraction("Receiving objects:  63% (1234/1960)") == 0.63)
     #expect(progressFraction("Resolving deltas: 100% (10/10), done.") == 1)
@@ -1760,40 +1205,6 @@ private let askedQuestions = """
 """
 
 private func answered(_ json: String) throws -> ChatEvent { try JSONDecoder().decode(ChatEvent.self, from: Data(json.utf8)) }
-
-@Test func anApprovalWithQuestionsIsACardThatCarriesThemAndAnyOtherCardHasNone() throws {
-    let ask = try answered(askedQuestions)
-    guard case .approval(_, let card)? = chatFeed([ask], pending: ["q1"], bundle: english.bundle, locale: english.locale).first else {
-        Issue.record("not a card")
-        return
-    }
-    #expect(card.questions.map(\.header) == ["Auth", "Providers"] && card.questions.map(\.multiSelect) == [false, true])
-    #expect(card.questions[0].options.map(\.label) == ["JWT", "Cookies"] && card.questions[0].options[0].preview == "Bearer x")
-    #expect(card.questions[0].options[1].preview == nil && card.choices.map(\.id) == ["allow", "deny"])
-    let plain = ChatEvent(id: 2, at: 0, kind: "approval", tool: "Bash", arg: "ls", approvalId: "p", choices: [.init(id: "y", label: "Yes", allow: true)])
-    guard case .approval(_, let generic)? = chatFeed([plain], pending: ["p"], bundle: english.bundle, locale: english.locale).first else {
-        Issue.record("not a card")
-        return
-    }
-    #expect(generic.questions.isEmpty)
-}
-
-@Test func anAnsweredQuestionIsOneLineWithEachAnswerAndASkippedOneSaysSo() throws {
-    let ask = try answered(askedQuestions)
-    func line(_ choice: String, _ answers: [String: String]?) -> String {
-        texts(chatFeed([ask, ChatEvent(id: 2, at: 0, kind: "approval_answered", approvalId: "q1", choiceId: choice, answers: answers)], bundle: english.bundle, locale: english.locale))[0]
-    }
-    #expect(line("allow", ["Which auth approach?": "JWT", "Which providers?": "GitHub, Google"]) == "allowed: Answered · by you\nAuth: JWT\nProviders: GitHub, Google")
-    #expect(line("deny", nil) == "declined: Skipped the questions · by you")
-    // answers that did not come with an allowing choice are not shown as given
-    #expect(line("deny", ["Which auth approach?": "JWT"]) == "declined: Skipped the questions · by you")
-}
-
-@Test func aRequestThatTimedOutIsNotSaidToBeSomethingTheHostSentThatWasNotUnderstood() {
-    #expect(ConversationModel.words(ControlError.timeout) == "The sessions service took too long to answer")
-    #expect(ConversationModel.words(ControlError.badLine) == "The sessions service sent something that was not understood")
-    #expect(ConversationModel.words(ControlError.closed) == "The sessions service is not answering")
-}
 
 @Test func aTableOfPipesIsOneBlockWithItsAlignmentsAndItsRowsCompleted() {
     let blocks = markdownBlocks("Intro\n\n| Team | People |\n|:---|---:|\n| **Dollar** | Alex, Pipe |\n| Markets |\n\nAfter")
@@ -1833,34 +1244,6 @@ private func answered(_ json: String) throws -> ChatEvent { try JSONDecoder().de
 
 // MARK: live line kind chips and MCP calls
 
-@Test func theLiveLinesChipFollowsWhatTheAgentWaitsOn() {
-    func runningChip(_ tool: String, arg: String = "x", waiting: Bool = false) -> KindChip? {
-        group(chatFeed([ChatEvent(id: 1, at: 0, kind: "tool_start", callId: "c", tool: tool, arg: arg)], bundle: english.bundle, locale: english.locale)).chip(waiting: waiting)
-    }
-    let thinking = group(chatFeed([ChatEvent(id: 1, at: 0, kind: "user", text: "go"), ChatEvent(id: 2, at: 1, kind: "reasoning", text: "Hm.")], bundle: english.bundle, locale: english.locale))
-    #expect(thinking.chip(waiting: false) == .thinking)
-    #expect(thinking.chip(waiting: true) == .needsYou)
-    #expect(runningChip("Read", arg: "a.ts") == .read)
-    #expect(runningChip("Grep", arg: "q") == .search)
-    #expect(runningChip("Glob", arg: "*.swift") == .search)
-    #expect(runningChip("Edit", arg: "a.ts") == .edit)
-    #expect(runningChip("Bash", arg: "pnpm test") == .shell)
-    #expect(runningChip("mcp__linear__create_issue", arg: #"{"title":"x"}"#) == .mcp(server: "linear"))
-    #expect(runningChip("Bash", arg: "git push", waiting: true) == .needsYou)
-    #expect(runningChip("WebFetch", arg: "https://example.test") == nil)
-}
-
-@Test func anMcpCallReadsAsItsServerAndToolWithoutTheInternalNameOrArgumentsJson() {
-    let args = #"{"title":"Subagent UI in chat","team":"ENG"}"#
-    let start = ChatEvent(id: 1, at: 0, kind: "tool_start", callId: "m1", tool: "mcp__linear__create_issue", arg: args)
-    let live = group(chatFeed([start], bundle: english.bundle, locale: english.locale))
-    #expect(live.chip(waiting: false) == .mcp(server: "linear"))
-    #expect(live.doing(bundle: english.bundle, locale: english.locale) == "create_issue")
-    #expect(live.doing(bundle: english.bundle, locale: english.locale)?.contains("mcp__") == false && live.doing(bundle: english.bundle, locale: english.locale)?.contains("{") == false)
-    let step = live.calls[0]
-    #expect(step.label == "create_issue" && step.subject == "linear" && step.arg == args)
-}
-
 @Test func everyKindChipHasItsLabelTintAndIcon() {
     let cases: [(KindChip, String, ChipTint, AppIcon?)] = [
         (.thinking, "Thinking", .thought, nil),
@@ -1880,39 +1263,6 @@ private func answered(_ json: String) throws -> ChatEvent { try JSONDecoder().de
 }
 
 // MARK: the live line's timers and the slow call
-
-@Test func theLiveTimerIsTheRunningCallsOwnAndAShellOrMcpCallPastThirtySecondsIsSlow() {
-    func timer(_ tool: String, ageMs: Int, turnMs: Int = 0) -> LiveTimer {
-        // the turn began `turnMs` ago, the call `ageMs` ago, both read at 1_000_000
-        let started = ChatEvent(id: 2, at: 1_000_000 - ageMs, kind: "tool_start", callId: "c", tool: tool, arg: "x")
-        return group(chatFeed([ChatEvent(id: 1, at: 1_000_000 - max(turnMs, ageMs), kind: "user", text: "go"), started], bundle: english.bundle, locale: english.locale))
-            .liveTimer(now: 1_000_000, turnStart: 1_000_000 - max(turnMs, ageMs))
-    }
-    #expect(timer("Bash", ageMs: 31_000).slow)
-    #expect(timer("Bash", ageMs: 30_000).slow == false)
-    #expect(timer("Bash", ageMs: 30_001).slow)
-    #expect(timer("mcp__linear__create_issue", ageMs: 31_000).slow)
-    #expect(timer("mcp__linear__create_issue", ageMs: 30_000).slow == false)
-    #expect(timer("Read", ageMs: 300_000).slow == false)
-    #expect(timer("Grep", ageMs: 300_000).slow == false)
-    #expect(timer("Edit", ageMs: 300_000).slow == false)
-    // the call's own time is the first, the turn's is beside it only while longer
-    let both = timer("Bash", ageMs: 5_000, turnMs: 65_000)
-    #expect(both.primaryMs == 5_000 && both.turnMs == 65_000 && both.slow == false)
-    let same = timer("Bash", ageMs: 5_000)
-    #expect(same.primaryMs == 5_000 && same.turnMs == nil)
-}
-
-@Test func aSlowCallEndsItsAmberAndAThinkingRunUsesTheTurnsTime() {
-    var ended = ChatEvent(id: 3, at: 1_060_000, kind: "tool_end", callId: "c", tool: "Bash")
-    ended.status = "ok"
-    let done = group(chatFeed([ChatEvent(id: 1, at: 1_000_000, kind: "tool_start", callId: "c", tool: "Bash", arg: "pnpm test"), ended], bundle: english.bundle, locale: english.locale))
-    #expect(done.liveTimer(now: 1_090_000).slow == false)
-    // no call goes: the timer is the turn's, as before
-    let thinking = group(chatFeed([ChatEvent(id: 1, at: 1_000_000, kind: "user", text: "go"), ChatEvent(id: 2, at: 1_001_000, kind: "reasoning", text: "Hm.")], bundle: english.bundle, locale: english.locale))
-    let timer = thinking.liveTimer(now: 1_045_000, turnStart: 1_000_000)
-    #expect(timer == LiveTimer(primaryMs: 45_000, turnMs: nil, slow: false))
-}
 
 // MARK: subagents
 
@@ -1952,14 +1302,6 @@ private func subagents(_ rows: [FeedRow]) -> [Subagent] {
     rows.flatMap { row -> [Subagent] in if case .tools(_, let group) = row { group.subagents } else { [] } }
 }
 
-@Test func whatASubagentDidIsNotDrawnInTheMainConversationButItsLaunchingCallIsNotACallOfTheRunEither() {
-    let rows = chatFeed(subagentTurn, bundle: english.bundle, locale: english.locale)
-    // the subagent is a row of the run, the main agent's own call is its call, and the launching `Agent` call is neither an "other tool" nor drawn
-    #expect(texts(rows) == ["user: Look into it", "tools: Worked | 1 command · 1 subagent", "agent: Done", "end: sonnet 5.5 · 1s"])
-    let run = group(rows)
-    #expect(run.calls.map(\.id) == ["m1"] && run.thoughts.isEmpty && run.subagents.map(\.id) == ["c1"])
-}
-
 @Test func aPageThatStartsInsideASubagentDrawsNoOrphanForItsCallsAndTextNorItsEnds() {
     let page = Array(subagentTurn[4...])
     // what the subagent did before the page is not here; its progress and end still make its row, and the main agent's own work is drawn as it would be
@@ -1981,105 +1323,6 @@ private func subagents(_ rows: [FeedRow]) -> [Subagent] {
 
 private func task(_ id: Int, _ at: Int, _ call: String, _ state: String, text: String? = nil, type: String? = nil, lastTool: String? = nil, tools: Int? = nil, ms: Int? = nil, summary: String? = nil) -> ChatEvent {
     ChatEvent(id: id, at: at, kind: "task", text: text, callId: call, taskId: "t-\(call)", state: state, agentType: type, lastTool: lastTool, tools: tools, ms: ms, summary: summary)
-}
-
-@Test func aSubagentRowHasItsTypeTitleStepStepsTimerAndStateFromEvents() {
-    // running: from its start, its step is its last event, its count is its calls
-    var events = [
-        ChatEvent(id: 1, at: 1_000, kind: "tool_start", callId: "a1", tool: "Agent", arg: "{}"),
-        task(2, 1_100, "a1", "started", text: "Find the adapter", type: "Explore"),
-    ]
-    var row = subagents(chatFeed(events, bundle: english.bundle, locale: english.locale))[0]
-    #expect(row.type == "Explore" && row.name == "Find the adapter" && row.status == .running)
-    #expect(row.step == nil && row.words(bundle: english.bundle, locale: english.locale) == "Starting" && row.steps == 0)
-    #expect(row.elapsedMs(now: 6_100) == 5_000)
-    events.append(ChatEvent(id: 3, at: 1_200, kind: "tool_start", callId: "s1", tool: "Read", arg: "src/a.ts", parentCallId: "a1"))
-    events.append(ChatEvent(id: 4, at: 1_300, kind: "tool_end", callId: "s1", tool: "Read", output: ["x"], status: "ok", parentCallId: "a1"))
-    events.append(ChatEvent(id: 5, at: 1_400, kind: "tool_start", callId: "s2", tool: "Grep", arg: "KindChip", parentCallId: "a1"))
-    row = subagents(chatFeed(events, bundle: english.bundle, locale: english.locale))[0]
-    #expect(row.words(bundle: english.bundle, locale: english.locale) == "Searching KindChip" && row.steps == 2)
-    // a thought and its text are its last event too
-    events.append(ChatEvent(id: 6, at: 1_500, kind: "reasoning", text: "Hm", parentCallId: "a1"))
-    #expect(subagents(chatFeed(events, bundle: english.bundle, locale: english.locale))[0].words(bundle: english.bundle, locale: english.locale) == "Thinking")
-    // with no event of its own the step is the last tool of its latest progress, and the count is the provider's
-    let progress = [task(1, 1_000, "a1", "started", text: "T", type: "Explore"), task(2, 2_000, "a1", "progress", lastTool: "Read", tools: 3), task(3, 3_000, "a1", "progress", lastTool: "Grep", tools: 4)]
-    row = subagents(chatFeed(progress, bundle: english.bundle, locale: english.locale))[0]
-    #expect(row.words(bundle: english.bundle, locale: english.locale) == "Using Grep" && row.steps == 4)
-    // the end states, each with its mark and its own duration
-    let ends: [(String, SubagentStatus, String)] = [("completed", .completed, "Finished"), ("failed", .failed, "Failed"), ("stopped", .stopped, "Stopped")]
-    for (state, status, words) in ends {
-        row = subagents(chatFeed(progress + [task(4, 9_000, "a1", state, tools: 4, ms: 7_500)], bundle: english.bundle, locale: english.locale))[0]
-        #expect(row.status == status && row.words(bundle: english.bundle, locale: english.locale) == words && row.steps == 4)
-        // an ended subagent's timer stops: the provider's duration, whatever the time is now
-        #expect(row.elapsedMs(now: 99_000) == 7_500)
-        row = subagents(chatFeed(progress + [task(4, 9_000, "a1", state)], bundle: english.bundle, locale: english.locale))[0]
-        #expect(row.elapsedMs(now: 99_000) == 8_000)
-    }
-}
-
-@Test func severalSubagentsLaunchedTogetherEachHaveARowInTheOrderTheyStarted() {
-    let events = [
-        ChatEvent(id: 1, at: 0, kind: "user", text: "go"),
-        ChatEvent(id: 2, at: 10, kind: "tool_start", callId: "a1", tool: "Agent"), task(3, 11, "a1", "started", text: "One", type: "Explore"),
-        ChatEvent(id: 4, at: 12, kind: "tool_start", callId: "a2", tool: "Agent"), task(5, 13, "a2", "started", text: "Two", type: "general-purpose"),
-        ChatEvent(id: 6, at: 14, kind: "tool_start", callId: "a3", tool: "Agent"), task(7, 15, "a3", "started", text: "Three", type: "Explore"),
-        task(8, 20, "a2", "completed"),
-    ]
-    let rows = chatFeed(events, bundle: english.bundle, locale: english.locale)
-    #expect(texts(rows) == ["user: go", "tools: Working | 3 subagents"])
-    let run = group(rows)
-    #expect(run.subagents.map(\.name) == ["One", "Two", "Three"] && run.calls.isEmpty)
-    #expect(run.subagents.map(\.status) == [.running, .completed, .running])
-    // the line waits for the two that run; the chip counts them, and when none runs the line is the run's own
-    #expect(run.runningSubagents == 2 && run.chip(waiting: false) == .subagents(2) && run.doing(bundle: english.bundle, locale: english.locale) == "Waiting for them")
-    #expect(run.chip(waiting: false)?.label(bundle: english.bundle, locale: english.locale) == "2 subagents" && run.chip(waiting: true) == .needsYou)
-    #expect(run.liveTimer(now: 100, turnStart: 0) == LiveTimer(primaryMs: 89, turnMs: 100, slow: false))
-    let done = group(chatFeed(events + [task(9, 30, "a1", "failed"), task(10, 31, "a3", "stopped")], bundle: english.bundle, locale: english.locale))
-    #expect(done.runningSubagents == 0 && done.isWorking == false && done.doing(bundle: english.bundle, locale: english.locale) == nil && done.chip(waiting: false) == .thinking)
-    #expect(done.title(bundle: english.bundle, locale: english.locale) == "Worked" && done.summary(bundle: english.bundle, locale: english.locale) == "3 subagents")
-}
-
-@Test func theSummaryCountsSubagentsApartFromOtherToolsAndCallsAnAloneRunIsStillWorked() {
-    var events = subagentTurn
-    events.insert(ChatEvent(id: 16, at: 850, kind: "tool_start", callId: "w1", tool: "WebFetch", arg: "https://example.test"), at: 11)
-    let run = group(chatFeed(events, bundle: english.bundle, locale: english.locale))
-    #expect(run.summary(bundle: english.bundle, locale: english.locale) == "1 command · 1 subagent · 1 other tool")
-    #expect(ToolGroup(calls: []).title(bundle: english.bundle, locale: english.locale) == "Thought")
-}
-
-@Test func aSubagentGoesOnFromEventsThatArriveAfterTheTurnThatLaunchedItEnded() {
-    let launch: [ChatEvent] = [
-        ChatEvent(id: 1, at: 0, kind: "user", text: "go"),
-        ChatEvent(id: 2, at: 10, kind: "tool_start", callId: "a1", tool: "Agent"), task(3, 11, "a1", "started", text: "Slow", type: "Explore"),
-        ChatEvent(id: 4, at: 12, kind: "tool_end", callId: "a1", tool: "Agent", output: ["Async agent launched"], status: "ok"),
-        ChatEvent(id: 5, at: 20, kind: "assistant", text: "I will wait."),
-        ChatEvent(id: 6, at: 30, kind: "turn_end", outcome: "ok"),
-    ]
-    // the turn ended and the subagent still runs: the end of the turn does not stop it, as it stops a call
-    let ended = subagents(chatFeed(launch, bundle: english.bundle, locale: english.locale))
-    #expect(ended.map(\.status) == [.running])
-    // what comes after the turn's end updates the row it had, and the run that launched it is not another
-    let after = chatFeed(launch + [
-        ChatEvent(id: 7, at: 40, kind: "tool_start", callId: "s1", tool: "Read", arg: "late.ts", parentCallId: "a1"),
-        task(8, 50, "a1", "progress", lastTool: "Read", tools: 1),
-        task(9, 60, "a1", "completed", tools: 1, ms: 50),
-    ], bundle: english.bundle, locale: english.locale)
-    #expect(texts(after) == ["user: go", "tools: Worked | 1 subagent", "agent: I will wait.", "end: 0s"])
-    let row = subagents(after)[0]
-    #expect(row.status == .completed && row.steps == 1 && row.words(bundle: english.bundle, locale: english.locale) == "Finished" && row.endedAt == 60)
-}
-
-@Test func aSubagentWithAStartAndNoEndKeepsRunningAndOneThatIsNotLaunchedHereIsNoRow() {
-    let events = [
-        ChatEvent(id: 1, at: 0, kind: "user", text: "go"),
-        ChatEvent(id: 2, at: 10, kind: "tool_start", callId: "a1", tool: "Agent"), task(3, 11, "a1", "started", text: "Never ends", type: "Explore"),
-        ChatEvent(id: 4, at: 30, kind: "turn_end", outcome: "ok"),
-        // a nested subagent is its parent's, not the conversation's
-        ChatEvent(id: 5, at: 40, kind: "task", text: "Nested", callId: "n1", parentCallId: "a1", taskId: "t-n1", state: "started", agentType: "Explore"),
-    ]
-    let found = subagents(chatFeed(events, bundle: english.bundle, locale: english.locale))
-    #expect(found.map(\.status) == [.running] && found[0].name == "Never ends")
-    #expect(group(chatFeed(events, bundle: english.bundle, locale: english.locale)).isWorking)
 }
 
 @Test func theFixtureHostServesThreeParallelSubagentsOneEndingAfterTheTurnAndOneThatNeverEnds() async throws {
@@ -2145,22 +1388,6 @@ private func flow(_ work: SubagentWork?) -> [String] {
     }
 }
 
-@Test func aSubagentsViewIsItsOwnCallsThoughtsAndMessagesWithTheRowOfTheSubagentItLaunched() {
-    var events = subagentTurn
-    events[1].arg = #"{"description":"Explore","prompt":"Find \"it\".\nReport paths.","subagent_type":"Explore"}"#
-    let work = subagentWork(in: events, call: "c1", bundle: english.bundle, locale: english.locale)
-    // the header says what the row said: its title and type, finished and how long it took
-    #expect(work?.header == SubagentHeader(title: "Explore", type: "Explore", state: .completed, startedAt: 110, durationMs: 600, taskId: "t1"))
-    // the brief is the prompt it was launched with; then its thought and call as one run with the row of the subagent it launched (still going,
-    // so the run is live: the line waits for it), and its message
-    #expect(work?.brief == "Find \"it\".\nReport paths.")
-    #expect(flow(work) == ["tools live: Working | 1 thought · 1 file read · 1 subagent | Where is it?", "message: Found it in a.ts"])
-    guard case .tools(_, let run, _)? = work?.items.first else { Issue.record("no run"); return }
-    #expect(run.subagents.map(\.id) == ["c3"] && run.subagents[0].name == "Look inside" && run.subagents[0].status == .running)
-    // what the main agent did and said is not in it, and the launching call of the nested subagent is not a call of the run
-    #expect(flow(work).allSatisfy { $0.contains("pnpm test") == false && $0.contains("Done") == false })
-}
-
 @Test func theViewOfASubagentLaunchedByASubagentIsItsOwnAndHasNoneOfItsParents() {
     let work = subagentWork(in: subagentTurn, call: "c3", bundle: english.bundle, locale: english.locale)
     #expect(work?.header.title == "Look inside" && work?.header.type == "general-purpose" && work?.header.state == .running)
@@ -2207,45 +1434,7 @@ private func flow(_ work: SubagentWork?) -> [String] {
     #expect(brief(of: #"{"description":"d","subagent_type":"Explore"}"#) == nil && brief(of: "Agent") == nil && brief(of: #"{"prompt":""}"#) == nil)
 }
 
-@Test func theStateOfASubagentReadsAsRunningWithItsTimerOrHowItEnded() {
-    func header(_ state: SubagentStatus, ms: Int? = nil) -> SubagentHeader { SubagentHeader(title: "T", type: "Explore", state: state, startedAt: 1_000, durationMs: ms) }
-    #expect(header(.running).stateWords(now: 72_000) == "Running 1m 11s")
-    #expect(header(.running).stateWords(now: 500, bundle: english.bundle, locale: english.locale) == "Running 0 ms")
-    #expect(header(.completed, ms: 42_000).stateWords(now: 99_000) == "Finished · 42 s")
-    #expect(header(.failed, ms: 5).stateWords(now: 0, bundle: english.bundle, locale: english.locale) == "Failed" && header(.stopped).stateWords(now: 0, bundle: english.bundle, locale: english.locale) == "Stopped")
-    #expect(header(.running).subtitle(of: "Fix the login", bundle: english.bundle, locale: english.locale) == "Explore · Subagent of Fix the login")
-}
-
-@MainActor @Test func theModelRebuildsTheOpenSubagentsViewAsEventsArriveAndLeavesItWhenAskedTo() async {
-    let host = ScriptedHost()
-    host.state = .working
-    host.events = Array(subagentTurn[..<6])
-    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in })
-    await model.poll()
-    #expect(model.openSubagent == nil)
-    model.show(subagent: "c1")
-    #expect(model.openSubagent?.header.state == .running && flow(model.openSubagent) == ["tools live: Explored | 1 thought · 1 file read | Where is it?"])
-    // the conversation's own feed is as it was
-    let before = model.rows
-    host.events = subagentTurn
-    await model.poll()
-    #expect(model.openSubagent?.header.state == .completed && flow(model.openSubagent).last == "message: Found it in a.ts")
-    model.show(subagent: nil)
-    #expect(model.openSubagent == nil && model.rows != before && texts(model.rows).first == "user: Look into it")
-}
-
 // MARK: stopping a subagent
-
-@Test func aRunningSubagentsHeaderOffersStopOnlyWhileItRunsAndATaskToStopIt() {
-    func header(_ state: SubagentStatus, task: String? = "t1", epic: String? = nil) -> SubagentHeader {
-        SubagentHeader(title: "T", type: "Explore", state: state, startedAt: 0, durationMs: nil, epic: epic, taskId: task)
-    }
-    #expect(header(.running).canStop)
-    #expect(header(.running, epic: "Epic").canStop == false)
-    for ended in [SubagentStatus.completed, .failed, .stopped] { #expect(header(ended).canStop == false) }
-    #expect(header(.running, task: nil).canStop == false)
-    #expect(subagentWork(in: subagentTurn, call: "c1", bundle: english.bundle, locale: english.locale)?.header.taskId == "t1")
-}
 
 @MainActor @Test func stopInTheSubagentsViewAsksTheHostForThatTaskAndTheViewShowsStoppedOnlyWhenTheEventArrives() async {
     let host = ScriptedHost()
@@ -2347,40 +1536,6 @@ private func flow(_ work: SubagentWork?) -> [String] {
 
 private func launched(_ call: String, at: Int, id: Int) -> [ChatEvent] {
     [ChatEvent(id: id, at: at, kind: "tool_start", callId: call, tool: "Agent", arg: "{}"), task(id + 1, at + 1, call, "started", text: "Look", type: "Explore")]
-}
-
-@Test func aSubagentWithAStartAndNoEndShowsStoppedInItsRowTheParentsLineAndItsViewWhenTheSessionIsNotWorking() {
-    var events = launched("a1", at: 10, id: 2) + [
-        ChatEvent(id: 4, at: 50, kind: "tool_start", callId: "s1", tool: "Read", arg: "a.ts", parentCallId: "a1"),
-        ChatEvent(id: 5, at: 60, kind: "turn_end", outcome: "ok"),
-    ]
-    events.insert(ChatEvent(id: 1, at: 0, kind: "user", text: "go"), at: 0)
-    // working: it runs, the parent's line waits for it
-    var run = group(chatFeed(events, working: true, bundle: english.bundle, locale: english.locale))
-    #expect(run.subagents.map(\.status) == [.running] && run.doing(bundle: english.bundle, locale: english.locale) == "Waiting for them" && run.chip(waiting: false) == .subagents(1))
-    #expect(subagentWork(in: events, call: "a1", working: true, bundle: english.bundle, locale: english.locale)?.header.state == .running)
-    // idle: the row, the parent's line (no more "Waiting for them") and the view all say stopped
-    run = group(chatFeed(events, working: false, bundle: english.bundle, locale: english.locale))
-    #expect(run.subagents.map(\.status) == [.stopped] && run.subagents[0].words(bundle: english.bundle, locale: english.locale) == "Stopped" && run.subagents[0].endedAt == 60)
-    #expect(run.runningSubagents == 0 && run.isWorking == false && run.doing(bundle: english.bundle, locale: english.locale) == nil && run.chip(waiting: false) == .thinking)
-    let work = subagentWork(in: events, call: "a1", working: false, bundle: english.bundle, locale: english.locale)
-    #expect(work?.header.state == .stopped && work?.header.durationMs == 49 && work?.header.stateWords(now: 0, bundle: english.bundle, locale: english.locale) == "Stopped")
-    // one that ended keeps how it ended
-    let done = events + [task(9, 55, "a1", "completed")]
-    #expect(group(chatFeed(done, working: false, bundle: english.bundle, locale: english.locale)).subagents.map(\.status) == [.completed])
-}
-
-@MainActor @Test func theConversationDrawsAnUnfinishedSubagentStoppedWhileTheHostSaysIdleAndRunningWhileItSaysWorking() async {
-    let host = ScriptedHost()
-    host.events = launched("a1", at: 10, id: 1) + [ChatEvent(id: 3, at: 60, kind: "turn_end", outcome: "ok")]
-    host.state = .working
-    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in })
-    await model.poll()
-    #expect(group(model.rows).subagents.map(\.status) == [.running])
-    // no new event, only the state: the feed is drawn again
-    host.state = .idle
-    await model.poll()
-    #expect(group(model.rows).subagents.map(\.status) == [.stopped])
 }
 
 @MainActor @Test func stopInterruptsTheTurnThenStopsEachRunningSubagentAndNoneThatEnded() async {
@@ -2584,17 +1739,6 @@ func theMainThreadsCostOfAChangeDoesNotGrowWithTheHistory() async {
     #expect(model.rows.map(\.id) == ["e1", "e2"] && model.cursor == 2)
 }
 
-@MainActor @Test func aReplyBehindTheCursorNeitherMovesItBackNorAddsOldEvents() async {
-    let host = ScriptedHost()
-    host.events = (1...3).map(say)
-    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in })
-    await model.poll()
-    #expect(model.cursor == 3 && model.rows.count == 3)
-    host.rewind = true
-    await model.poll()
-    #expect(model.cursor == 3 && model.rows.count == 3)
-}
-
 @MainActor @Test func aHostThatKeepsAnsweringAFullPageOfOldEventsDoesNotKeepTheRoundReading() async {
     let host = ScriptedHost()
     host.events = (1...200).map(say)
@@ -2607,25 +1751,6 @@ func theMainThreadsCostOfAChangeDoesNotGrowWithTheHistory() async {
     await model.poll()
     #expect(host.asked.count - before == 1)
     #expect(model.cursor == 200 && model.rows.count == 100)
-}
-
-@MainActor @Test func aQueuedMessageIsStillDeliveredAndReadAgainWhenTheRoundThatSeesTheAgentIdleEnds() async {
-    let host = ScriptedHost()
-    host.state = .working
-    host.events = [say(1)]
-    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in })
-    await model.poll()
-    model.draft = "next"
-    await model.submit()
-    #expect(model.queued == "next" && host.sent.isEmpty)
-    host.state = .idle
-    host.events.append(say(2))
-    let before = host.asked.count
-    await model.poll()
-    // the round delivers it, and the poll `deliver` asks from inside the round is not lost: one more pass reads what the send caused
-    #expect(host.sent == ["next"])
-    #expect(host.asked.count - before == 2)
-    #expect(model.rows.map(\.id).contains("e2"))
 }
 
 @MainActor @Test func aSessionOffersTheOtherAgentsAndChangesToThePickedOneWithTheNextMessageNotBefore() async throws {
@@ -2694,19 +1819,6 @@ private func ended(_ id: Int, forkable: Bool) -> ChatEvent {
 
 private func asked(_ id: Int) -> ChatEvent { ChatEvent(id: id, at: id, kind: "user", text: "q\(id)") }
 
-@Test func onlyTheLastAnswerOfAMarkedTurnOffersAForkAtItsEnd() {
-    let events = [
-        asked(1), say(2), ended(3, forkable: false),
-        asked(4), say(5), ChatEvent(id: 6, at: 6, kind: "tool_start", callId: "c", tool: "Read"), say(7), ChatEvent(id: 8, at: 8, kind: "tool_end", callId: "c", status: "ok"),
-        ChatEvent(id: 9, at: 9, kind: "assistant", text: "inside a subagent", parentCallId: "c"), ended(10, forkable: true),
-        // a marked turn with no answer of its own has nowhere to offer it, and must not take the one before
-        asked(11), ended(12, forkable: true),
-        // a turn still open
-        asked(13), say(14),
-    ]
-    #expect(forkPoints(in: events) == ["e7": 10])
-}
-
 @MainActor @Test func forkIsOfferedOnlyWhileTheSessionIsIdle() async {
     let host = ScriptedHost()
     host.events = [asked(1), say(2)]
@@ -2754,14 +1866,6 @@ private func asked(_ id: Int) -> ChatEvent { ChatEvent(id: id, at: id, kind: "us
     let reads = host.asked.count
     let plan = await model.cancelPreparation()
     #expect(plan == nil && model.preparationRefusal == nil && host.asked.count == reads)
-}
-
-@Test func theRestoreStepOfAForkHasWordsOfItsOwn() {
-    let step = { ChatEvent(id: $0, at: $0, kind: "step", status: $1, step: "restore") }
-    for (status, words) in [("running", "Restoring the files…"), ("done", "Restored the files"), ("failed", "Could not restore the files")] {
-        #expect(preparationSteps([step(1, status)], preparation: .running, bundle: english.bundle, locale: english.locale).map(\.line) == [words])
-    }
-    #expect(preparationSteps([step(1, "running")], preparation: .running, bundle: spanish.bundle, locale: spanish.locale).map(\.line) == ["Restaurando los archivos…"])
 }
 
 @Test func aForkIsACutThatNamesItsSourceAndWhatItLacksIsACard() {

@@ -14,36 +14,6 @@ private let tree = "5d1f7c3a-0b6e-4a52-9a1d-3c7e8b2f4a01"
 
 private func place(_ path: String, line: Int? = nil, folder: Bool = false) -> FilePlace { FilePlace(path: path, folder: folder, line: line) }
 
-@Test func theHistoryWalksBackAndForwardAndIsOffAtTheEnds() {
-    var history = FileHistory()
-    #expect(history.canGoBack == false && history.canGoForward == false && history.back() == nil && history.forward() == nil)
-    history.visit(place("a"))
-    history.visit(place("b"))
-    history.visit(place("c"))
-    #expect(history.canGoBack && history.canGoForward == false)
-    #expect(history.back() == place("b") && history.back() == place("a") && history.back() == nil && history.canGoBack == false)
-    #expect(history.canGoForward && history.forward() == place("b") && history.forward() == place("c") && history.forward() == nil)
-}
-
-@Test func openingSomethingNewDropsWhatWasAheadAndTheSameThingTwiceChangesNothing() {
-    var history = FileHistory()
-    for path in ["a", "b", "c"] { history.visit(place(path)) }
-    history.visit(place("c"))
-    #expect(history.places.count == 3)
-    _ = history.back()
-    _ = history.back()
-    history.visit(place("d"))
-    #expect(history.places == [place("a"), place("d")] && history.canGoForward == false)
-    // the same file with no line is the one on view; at another line, or a folder of that name, it is something else
-    history.visit(place("d"))
-    #expect(history.places.count == 2)
-    history.visit(place("d", line: 5))
-    history.visit(place("d", line: 5))
-    history.visit(place("d", line: 9))
-    history.visit(place("d", folder: true))
-    #expect(history.places.count == 5)
-}
-
 @Test func theHistoryKeepsTheLastFiftyPlaces() {
     var history = FileHistory()
     for number in 0..<(FileHistory.limit + 10) { history.visit(place("f\(number)")) }

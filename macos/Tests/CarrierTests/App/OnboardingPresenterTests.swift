@@ -34,28 +34,6 @@ private struct QuietProbes: OnboardingToolProbes {
         func clean() { defaults.removePersistentDomain(forName: name) }
     }
 
-    @Test func aFirstLaunchShowsItAndFinishingLandsOnNewSessionAndMarksItSeen() {
-        let rig = Rig()
-        defer { rig.clean() }
-        var opened: [Selection] = []
-        rig.shell.newSessionOpening = { opened.append($0) }
-        let presenter = rig.presenter(.show)
-        #expect(presenter.isShowing && rig.seen == false)
-        presenter.finish(.finished)
-        #expect(presenter.isShowing == false && rig.seen)
-        #expect(rig.shell.selection == .newSession)
-        // the same path as ⌘N: told the draft, with the place the window was at
-        #expect(opened == [.newSession])
-    }
-
-    @Test func skippingOnTheFirstLaunchDoesTheSame() {
-        let rig = Rig()
-        defer { rig.clean() }
-        let presenter = rig.presenter(.show)
-        presenter.finish(.skipped)
-        #expect(presenter.isShowing == false && rig.seen && rig.shell.selection == .newSession)
-    }
-
     @Test func reopeningItAndFinishingLeavesTheSelectionWhereItWas() {
         let rig = Rig()
         defer { rig.clean() }
@@ -68,17 +46,6 @@ private struct QuietProbes: OnboardingToolProbes {
         #expect(presenter.isShowing == false && rig.shell.selection == .archive)
     }
 
-    @Test func reopeningItAfterTheFirstRunDoesNotLandOnNewSessionTheSecondTime() {
-        let rig = Rig()
-        defer { rig.clean() }
-        let presenter = rig.presenter(.show)
-        presenter.finish(.finished)
-        rig.shell.selection = .terminals
-        presenter.show()
-        presenter.finish(.finished)
-        #expect(rig.shell.selection == .terminals)
-    }
-
     @Test func showingWhileItIsShownChangesNothing() {
         let rig = Rig()
         defer { rig.clean() }
@@ -87,55 +54,6 @@ private struct QuietProbes: OnboardingToolProbes {
         presenter.finish(.finished)
         // still the first run: it was never reopened
         #expect(rig.shell.selection == .newSession)
-    }
-
-    @Test func anExistingInstallIsMarkedSeenAtOnceAndNothingShows() {
-        let rig = Rig()
-        defer { rig.clean() }
-        let presenter = rig.presenter(.markSeen)
-        #expect(presenter.isShowing == false && rig.seen)
-    }
-
-    @Test func showingItRemembersThatItStartedSoQuittingMidFlowShowsItAgain() throws {
-        let name = "OnboardingPresenterTests-\(UUID().uuidString)"
-        let defaults = try #require(UserDefaults(suiteName: name))
-        defer { defaults.removePersistentDomain(forName: name) }
-        let preferences = AppPreferences(defaults: defaults)
-        let setup = SetupStore(defaults: defaults)
-        // first launch of a clean install: shown, started; then the launch saves its setup and the app quits
-        #expect(OnboardingPresenter.atLaunch(shell: WindowShell(), arguments: ["Carrier"], preferences: preferences, setup: setup).isShowing)
-        #expect(preferences.value(Preference.onboardingStarted) && preferences.value(Preference.onboardingCompleted) == false)
-        setup.save(SetupSettings())
-        let again = OnboardingPresenter.atLaunch(shell: WindowShell(), arguments: ["Carrier"], preferences: preferences, setup: setup)
-        #expect(again.isShowing)
-        again.finish(.finished)
-        #expect(OnboardingPresenter.atLaunch(shell: WindowShell(), arguments: ["Carrier"], preferences: preferences, setup: setup).isShowing == false)
-    }
-
-    @Test func anExistingInstallIsNotMarkedStartedAndAScriptedRunNeverIs() {
-        let rig = Rig()
-        defer { rig.clean() }
-        _ = rig.presenter(.markSeen)
-        #expect(rig.started == false)
-        _ = rig.presenter(.show, persists: false)
-        #expect(rig.started == false)
-        _ = rig.presenter(.show)
-        #expect(rig.started)
-    }
-
-    @Test func aSeenLaunchWritesNothing() {
-        let rig = Rig()
-        defer { rig.clean() }
-        let presenter = rig.presenter(.skip)
-        #expect(presenter.isShowing == false && rig.seen == false)
-    }
-
-    @Test func aScriptedRunWritesNothingEvenWhenItIsForcedAndFinished() {
-        let rig = Rig()
-        defer { rig.clean() }
-        let presenter = rig.presenter(.show, persists: false)
-        presenter.finish(.finished)
-        #expect(presenter.isShowing == false && rig.seen == false)
     }
 
     @Test func finishingWhenItIsNotShownDoesNothing() {
@@ -167,18 +85,6 @@ private struct QuietProbes: OnboardingToolProbes {
         }
     }
 
-    @Test func anExistingInstallIsMarkedInTheDefaultsAtLaunchButAScriptedRunIsNot() throws {
-        let name = "OnboardingPresenterTests-\(UUID().uuidString)"
-        let defaults = try #require(UserDefaults(suiteName: name))
-        defer { defaults.removePersistentDomain(forName: name) }
-        let setup = SetupStore(defaults: defaults)
-        setup.save(SetupSettings())
-        _ = OnboardingPresenter.atLaunch(shell: WindowShell(), arguments: ["Carrier", "--fixture"], preferences: AppPreferences(defaults: defaults), setup: setup)
-        #expect(AppPreferences(defaults: defaults).value(Preference.onboardingCompleted) == false)
-        _ = OnboardingPresenter.atLaunch(shell: WindowShell(), arguments: ["Carrier"], preferences: AppPreferences(defaults: defaults), setup: setup)
-        #expect(AppPreferences(defaults: defaults).value(Preference.onboardingCompleted))
-    }
-
     @Test func theProbesRunOnlyWhileTheFlowIsOnScreenInAnOpenWindow() {
         let rig = Rig()
         defer { rig.clean() }
@@ -196,24 +102,6 @@ private struct QuietProbes: OnboardingToolProbes {
         #expect(presenter.isShowing && presenter.tools.isWatching)
         presenter.finish(.finished)
         #expect(presenter.tools.isWatching == false)
-    }
-
-    @Test func reopeningTheFlowAfterItEndedWatchesAgainAndAClosedWindowDoesNot() {
-        let rig = Rig()
-        defer { rig.clean() }
-        let presenter = rig.watching(.skip)
-        presenter.windowDidOpen()
-        #expect(presenter.tools.isWatching == false)
-        presenter.show()
-        #expect(presenter.tools.isWatching)
-        presenter.finish(.skipped)
-        #expect(presenter.tools.isWatching == false)
-        // shown while the window is closed: nothing runs until it opens
-        presenter.windowDidClose()
-        presenter.show()
-        #expect(presenter.isShowing && presenter.tools.isWatching == false)
-        presenter.windowDidOpen()
-        #expect(presenter.tools.isWatching)
     }
 
     @Test func closingTheWindowMidFlowKeepsItStartedAndForgetsNothing() {

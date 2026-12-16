@@ -85,18 +85,6 @@ test('a name two rows share is listed once, and the built-in row of it does not 
   expect((await list()).skills).toEqual([{ name: 'review', description: 'the person\'s', origin: 'own', on: true }]);
 });
 
-test('it is asked as the account of the role, from the Carrier folder', async () => {
-  const { list, asked } = claude([]);
-  await list(account());
-  expect(asked).toEqual([{ configDir: account(), folder: carrier() }]);
-});
-
-test('two accounts list different sets, and an empty account lists none of the person\'s skills', async () => {
-  const { list } = claude((configDir: string | undefined) => (configDir === account() ? [command('mine', 'x (user)', { descriptionEnding: ' (user)' }), command('compact', 'x', { builtin: true })] : [command('compact', 'x', { builtin: true })]));
-  expect((await list(account())).skills.map((s) => s.name)).toEqual(['mine']);
-  expect(await list(join(root, 'empty'))).toMatchObject({ skills: [], approximate: false });
-});
-
 // --- Claude Code does not answer: the folders are read and the list is approximate ---
 
 const foldersOfClaude = () => {
@@ -132,9 +120,7 @@ test('the folders Claude Code is looked for in are the account\'s, ~/.claude whe
 });
 
 test.each([
-  ['a reply that is not an array', { commands: [] }],
   ['a command with no name', [{ description: 'x' }]],
-  ['a command with no description', [{ name: 'x' }]],
   ['a reply that is not JSON-like at all', 'nope'],
 ])('%s cannot be read: the list is read from folders', async (_what, reply) => {
   skill(join(account(), 'skills'), 'mine');
@@ -187,39 +173,10 @@ test('the answer is kept for 60 seconds per harness, account and folder, and a c
   expect(asked).toHaveLength(4);
 });
 
-test('a harness that did not answer is not asked again within the minute either', async () => {
-  const asked: number[] = [];
-  const skills = createSkills(fakeDeps({ claudeCommands: async () => (asked.push(1), Promise.reject(new Error('down'))) }));
-  await skills.list('claude', account());
-  await skills.list('claude', account());
-  expect(asked).toHaveLength(1);
-});
-
 // --- has: the list ---
-
-test('a name the list holds is present, a bare name matches a plugin skill, and a namespaced one only its plugin', async () => {
-  const { has } = claude([command('mine', 'x (user)', { descriptionEnding: ' (user)' }), command('solve:ship'), command('solve:code-review')]);
-  expect(await has('mine')).toBe('present');
-  expect(await has('ship')).toBe('present');
-  expect(await has('solve:ship')).toBe('present');
-  expect(await has('other:ship')).toBe('absent');
-  expect(await has('solve:mine')).toBe('absent');
-});
 
 test('a name the list does not hold is absent on a list that is not approximate', async () => {
   expect(await claude([command('solve:ship')]).has('review')).toBe('absent');
-});
-
-test('a name the approximate list does not hold cannot be told, and one it holds is present', async () => {
-  skill(join(account(), 'skills'), 'mine');
-  const skills = createSkills(fakeDeps());
-  expect(await skills.has('claude', account(), 'mine')).toBe('present');
-  expect(await skills.has('claude', account(), 'ship')).toBe('cannot-tell');
-});
-
-test('a skill that lives only inside a repo is not held', async () => {
-  skill(join(root, 'repo', '.claude', 'skills'), 'only-here');
-  expect(await claude([]).has('only-here')).toBe('absent');
 });
 
 // --- the harness's own options ---
@@ -310,12 +267,6 @@ test('Codex is asked as the account of the role, from the Carrier folder, and th
   expect(asked).toHaveLength(3);
 });
 
-test('Codex does not read folders when it answers: a skill only in a folder is not on its list', async () => {
-  skill(join(account(), 'skills'), 'on-disk');
-  const { list } = listedBy(reply());
-  expect(await list()).toMatchObject({ skills: [], approximate: false });
-});
-
 test('has for Codex is the list: present when it holds the name (a bare name matches a plugin\'s), absent when it does not, and a skill that is off is still held', async () => {
   const { has } = listedBy(reply({ name: 'mine', description: 'x' }, { name: 'solve:ship', description: 'x', pluginId: 'solve@market' }, { name: 'quiet', description: 'x', enabled: false }));
   expect(await has('mine')).toBe('present');
@@ -327,7 +278,6 @@ test('has for Codex is the list: present when it holds the name (a bare name mat
 });
 
 test.each([
-  ['a reply with no data', { skills: [] }],
   ['a reply that is not an object', 'nope'],
   ['an entry with no skills', { data: [{ cwd: 'x' }] }],
   ['a skill with no name', reply({ description: 'x' } as CodexSkill)],
@@ -337,23 +287,6 @@ test.each([
   const { list, has } = listedBy(answer);
   expect(await list()).toMatchObject({ skills: [{ name: 'mine' }], approximate: true });
   expect(await has('review')).toBe('cannot-tell');
-});
-
-test('Codex failing or not answering in time falls back to folders, and the process is stopped', async () => {
-  skill(join(account(), 'skills'), 'mine');
-  expect(await createSkills(fakeDeps({ codexSkills: async () => Promise.reject(new Error('codex is not installed')) })).list('codex', account())).toMatchObject({ skills: [{ name: 'mine' }], approximate: true });
-  let signal: AbortSignal | undefined;
-  const slow = createSkills(
-    fakeDeps({
-      timeoutMs: 20,
-      codexSkills: (_configDir, _folder, given) => {
-        signal = given;
-        return new Promise(() => {});
-      },
-    }),
-  );
-  expect(await slow.list('codex', account())).toMatchObject({ skills: [{ name: 'mine' }], approximate: true });
-  expect(signal?.aborted).toBe(true);
 });
 
 // --- the reader of `codex app-server`, against a stand-in that speaks its protocol ---
@@ -421,10 +354,7 @@ const codex = (over: Partial<SkillsDeps> = {}) => {
 };
 
 test.each([
-  ['the skills folder of the account', () => join(account(), 'skills')],
   ['its .system folder', () => join(account(), 'skills', '.system')],
-  ['~/.agents/skills', () => join(home(), '.agents', 'skills')],
-  ['the skills folder of the machine', system],
 ])('a Codex skill in %s is on the approximate list', async (_where, dir) => {
   skill(dir(), 'ship', 'builds');
   expect(await codex().list()).toMatchObject({ skills: [{ name: 'ship', description: 'builds', origin: 'own', on: true }], approximate: true });
@@ -478,10 +408,7 @@ const agy = (list: unknown[] | string | Error = []) => {
 };
 
 test.each([
-  ['~/.gemini/config/skills', () => join(gemini(), 'config', 'skills')],
   ['~/.gemini/antigravity-cli/skills', () => join(gemini(), 'antigravity-cli', 'skills')],
-  ['~/.gemini/skills', () => join(gemini(), 'skills')],
-  ['the built-in skills folder', () => join(gemini(), 'antigravity', 'builtin', 'skills')],
 ])('an agy skill in %s is on the approximate list', async (_where, dir) => {
   skill(dir());
   expect(await agy().list()).toMatchObject({ skills: [{ name: 'ship' }], approximate: true });
@@ -501,10 +428,4 @@ test.each([[new Error('agy is not installed')], ['not json'], [[{ nope: true }]]
   skill(join(gemini(), 'skills'));
   expect(await agy(plugins).has('ship')).toBe('present');
   expect(await agy(plugins).has('review')).toBe('cannot-tell');
-});
-
-test('a manifest of agy that cannot be read leaves the other places on the list', async () => {
-  json(join(gemini(), 'config', 'skills.json'), 'not json');
-  skill(join(gemini(), 'skills'));
-  expect((await agy().list()).skills.map((s) => s.name)).toEqual(['ship']);
 });

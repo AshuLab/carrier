@@ -51,9 +51,12 @@ jobs:
         working-directory: macos
         run: scripts/check-structure.sh
       # The terminal package (macos/terminal) is its own SwiftPM package with its own .build, so the app's cache above does not hold it, and it is small enough to build cold.
+      # One test at a time: many tests of this package build a renderer, whose font lookup (`NSFont(name:)`) is a synchronous XPC call to the system font service.
+      # Run in parallel, a stalled reply blocks every thread of the test pool at once, and the whole run hangs or times out whichever test happened to be waiting (three different tests failed on main for it).
+      # Serial it takes about ten seconds.
       - name: Terminal package, tests
         working-directory: macos/terminal
-        run: swift test
+        run: swift test --no-parallel
       # The self-test drives a real zsh and a real bash with no window; it fails if the shell's history file is outside .run/.
       - name: Terminal package, self-test
         working-directory: macos/terminal

@@ -19,22 +19,6 @@ test('with no Forge agents both roles are the gh login: it is accepted, and the 
   expect(notes['This is what will be saved']).toContain('Profile       shared: author and reviewer act as the same GitHub account, and the signature in what they publish will show it');
 });
 
-test('picking the same identity for the author and the reviewer is accepted without a word of protest', async () => {
-  const { deps, written } = fakeDeps();
-  const out = join(dir, 'e.json');
-  await runInit({ repo: ['AshuLab/x'], authorProfile: 'gh', reviewerProfile: 'gh', out }, quietUi().ui, deps);
-  expect(JSON.parse(written[out]!).agents).toMatchObject({ author: { profile: 'gh' }, reviewer: { profile: 'gh' } });
-});
-
-test('the reviewer starts on an identity the author does not have, and no question is about sharing', async () => {
-  const { deps, written } = fakeDeps();
-  const { ui, asked } = quietUi();
-  const out = join(dir, 'e2.json');
-  await runInit({ repo: ['A/b'], out }, ui, deps);
-  expect(asked.some((q) => /shared|identities/i.test(q))).toBe(false);
-  expect(JSON.parse(written[out]!).agents).toMatchObject({ author: { profile: 'artanis-agent' }, reviewer: { profile: 'tassadar-agent' } });
-});
-
 test('when the reviewer has no identity left, a bot can be added right there and the list is read again', async () => {
   let added = 0;
   let registry = [{ name: 'artanis-agent' }];

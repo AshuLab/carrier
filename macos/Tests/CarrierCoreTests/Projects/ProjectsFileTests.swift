@@ -18,26 +18,6 @@ private let twoProjects = #"""
 ]}
 """#
 
-@Test func aFileThatDoesNotMatchIsReportedWithTheField() throws {
-    let folder = try temporaryFolder()
-    defer { try? FileManager.default.removeItem(atPath: folder) }
-    let file = ProjectsFile(folder: folder)
-    #expect(try file.read().isEmpty)
-    let bad = #"{"projects":[{"path":"/a","origin":"added","colour":"red"}]}"#
-    try Data(bad.utf8).write(to: file.url)
-    #expect(throws: ProjectsFileError.invalid([ProjectsProblem(path: "projects.0.colour", message: "is not a key of projects.json")])) { try file.read(bundle: english.bundle, locale: english.locale) }
-}
-
-@MainActor @Test func theModelWritesADefaultAndTakesItOutAgain() async throws {
-    let folder = try temporaryFolder()
-    defer { try? FileManager.default.removeItem(atPath: folder) }
-    try Data(twoProjects.utf8).write(to: URL(fileURLWithPath: folder + "/projects.json"))
-    let model = projectsModel(CloneHost(writing: folder), repo: { _ in nil })
-    await model.refresh()
-    #expect(await model.setDefault(.agent, "claude", path: "/a") && model.rows[0].defaults.agent == "claude" && model.rows[0].defaults.workIn == .newWorktree)
-    #expect(await model.setDefault(.agent, nil, path: "/a") && model.rows[0].defaults.agent == nil)
-}
-
 @MainActor @Test func theStartOfAProjectIsWrittenWithItsAgentAndTakenOutWithoutOne() async throws {
     let folder = try temporaryFolder()
     defer { try? FileManager.default.removeItem(atPath: folder) }

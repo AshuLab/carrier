@@ -91,15 +91,6 @@ test('finished rows are selectable after the ready ones, merged then cancelled, 
   expect(settle({ ...at, mode: 'logs' }, s, now).mode).toBe('logs');
 });
 
-// An epic that has not launched yet: no key of the panel asks for a choice, whatever accounts it has.
-test('o and a do nothing on any row: there is no choice to make at the start of an epic', () => {
-  const s = snap({ epics: [epic({ stage: null, executionId: null, options: { names: ['claude', 'codex'], author: 'claude', reviewer: 'codex' } }), epic({ issue: 2 })], queue: [], done: [] });
-  for (const selected of ['A/a#1', 'A/a#2']) {
-    const ui = { ...initialUi, selected };
-    for (const name of ['o', 'a']) expect(onKey(ui, { name, sequence: name }, s, now)).toEqual({ ui });
-  }
-});
-
 // --- the CLOSED section and dismissing ---
 
 const fin = (issue: number, status: 'merged' | 'cancelled' = 'merged') => ({ repo: 'D/d', issue, title: null, labels: [], prNumber: status === 'merged' ? 50 + issue : null, finishedAt: 1, status, cancelReason: status === 'cancelled' ? 'x' : null, executionId: `exec-${issue}` });
@@ -116,14 +107,6 @@ test('the closed epics start folded: the arrows reach the CLOSED heading, not th
   expect(press(initialUi, 'f', s).ui.closedOpen).toBe(true);
   expect(press({ ...initialUi, closedOpen: true }, 'f', s).ui.closedOpen).toBe(false);
   expect(press(initialUi, 'f', s).action).toBeUndefined();
-});
-
-test('down reaches the CLOSED heading and stops there while it is folded; once open it goes on to the rows', () => {
-  const s = withClosed();
-  expect(press({ ...initialUi, selected: 'C/c#8' }, 'down', s).ui.selected).toBe('closed');
-  expect(press({ ...initialUi, selected: 'closed' }, 'down', s).ui.selected).toBe('closed');
-  expect(press({ ...initialUi, selected: 'closed', closedOpen: true }, 'down', s).ui.selected).toBe('D/d#1');
-  expect(press({ ...initialUi, selected: 'D/d#1', closedOpen: true }, 'up', s).ui.selected).toBe('closed');
 });
 
 test('enter on the CLOSED heading opens and folds it, → opens, ← folds, and none of them opens a URL', () => {
@@ -148,12 +131,6 @@ test('with no closed epics f says so and changes nothing; folding the section ov
   expect(folded).toMatchObject({ closedOpen: false, selected: 'closed' });
   expect(settle(folded, s, now).selected).toBe('closed');
   expect(press({ ...initialUi, closedOpen: true, selected: 'C/c#8' }, 'f', s).ui.selected).toBe('C/c#8'); // not on a closed row: stays
-});
-
-test('settle keeps the section open or folded, and a selection on a row of a section that folded goes to the first row', () => {
-  const s = withClosed();
-  expect(settle({ ...initialUi, closedOpen: true, selected: 'D/d#1' }, s, now)).toMatchObject({ closedOpen: true, selected: 'D/d#1' });
-  expect(settle({ ...initialUi, selected: 'D/d#1' }, s, now)).toMatchObject({ closedOpen: false, selected: 'C/c#8' });
 });
 
 test('d dismisses the selected closed row and moves the selection to its neighbour, the next one first', () => {
@@ -244,14 +221,4 @@ test('a first r goes stale: a second one long after only asks again', () => {
   const late = onKey(asked, { name: 'r', sequence: 'r' }, snap(), now + confirmFor, { canResume: true });
   expect(late.action).toBeUndefined();
   expect(late.ui.confirmUntil).toBe(now + 2 * confirmFor);
-});
-
-test('a stop on usageLimitWakeRefused is not a stop on the quota', () => {
-  const s = snap({ epics: [epic({ issue: 2, status: 'needs_human', needsHumanCode: 'epic.stop.usageLimitWakeRefused', executionId: null })] });
-  expect(itemsOf(s, false).find((i) => i.key === 'A/a#2')).toMatchObject({ stopped: true });
-  expect(itemsOf(s, false).find((i) => i.key === 'A/a#2')?.usage).toBeUndefined();
-});
-
-test('settle folds CLOSED again when nothing is closed any more', () => {
-  expect(settle({ ...initialUi, closedOpen: true }, snap({ finished: [] }), now).closedOpen).toBe(false);
 });

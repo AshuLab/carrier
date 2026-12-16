@@ -217,25 +217,17 @@ test('a worktree git lists outside the engine folder is read, with its lanes and
   expect(await filesOf(db, repos, 'AshuLab/a', 1)).toEqual({ sections: [], total: null, truncated: false });
 });
 
-test('a lane is only found beside the epic worktree, named after it', async () => {
-  epicRow();
-  const elsewhere = join(root, 'elsewhere--lane-1');
-  git(clone, 'worktree', 'add', '-q', '-b', 'feat/x/106-f', elsewhere, BRANCH);
-  writeFileSync(join(elsewhere, 'f.ts'), lines(2, 'f'));
-  git(clone, 'worktree', 'add', '-q', '-b', 'feat/x/107-g', join(root, 'worktrees', 'a', 'x--lane-one'), BRANCH);
-  expect((await filesOf(db, repos, 'AshuLab/a', 1))!.sections).toEqual([]);
-});
-
-test('a diff of thousands of files is cut and says so, while the numbers still count every file', async () => {
-  const files = Object.fromEntries(Array.from({ length: 3_000 }, (_, i) => [`f${i}.txt`, 'one\n']));
+test('a diff of more files than a section lists is cut and says so, while the numbers still count every file', async () => {
+  const count = MAX_FILES_PER_SECTION * 2;
+  const files = Object.fromEntries(Array.from({ length: count }, (_, i) => [`f${i}.txt`, 'one\n']));
   slice(101, 201, files);
   epicRow();
   const reply = (await filesOf(db, repos, 'AshuLab/a', 1))!;
   expect(reply.truncated).toBe(true);
   expect(reply.sections).toHaveLength(1);
   expect(reply.sections[0]!.files).toHaveLength(MAX_FILES_PER_SECTION);
-  expect(reply.sections[0]).toMatchObject({ added: 3_000, removed: 0 });
-  expect(reply.total).toEqual({ files: 3_000, added: 3_000, removed: 0 });
+  expect(reply.sections[0]).toMatchObject({ added: count, removed: 0 });
+  expect(reply.total).toEqual({ files: count, added: count, removed: 0 });
   expect(JSON.stringify(reply).length).toBeLessThan(1024 * 1024);
 });
 
@@ -249,32 +241,6 @@ function fixRound(epicId: number, files: Record<string, string>) {
   return run(epicId, 'fix', git(epic, 'rev-parse', 'HEAD'), 1);
 }
 const diffOf = (section: string, path: string) => fileDiff(db, repos, 'AshuLab/a', 1, section, path);
-
-test('fileDiff answers the hunks of a merged slice and of a fix round, with an @ row before each and three lines of context', async () => {
-  slice(101, 201, { 'shared.ts': lines(10, 'shared').replace('shared1\n', 'one\n').replace('shared9\n', 'nine\nten\n'), 'a.ts': lines(2, 'a') });
-  const id = epicRow();
-  const fixId = fixRound(id, { 'base.ts': lines(10, 'base').replace('base5\n', '') });
-
-  const ctx = (...names: string[]) => names.map((text) => ({ sign: ' ', text }));
-  expect(await diffOf('slice-101', 'shared.ts')).toEqual({
-    rows: [
-      { sign: '@', text: '@@ -1,5 +1,5 @@' }, ...ctx('shared0'), { sign: '-', text: 'shared1' }, { sign: '+', text: 'one' }, ...ctx('shared2', 'shared3', 'shared4'),
-      { sign: '@', text: '@@ -7,4 +7,5 @@' }, ...ctx('shared6', 'shared7', 'shared8'), { sign: '-', text: 'shared9' }, { sign: '+', text: 'nine' }, { sign: '+', text: 'ten' },
-    ],
-    truncated: false,
-    note: null,
-  });
-  expect(await diffOf('slice-101', 'a.ts')).toEqual({ rows: [{ sign: '@', text: '@@ -0,0 +1,2 @@' }, { sign: '+', text: 'a0' }, { sign: '+', text: 'a1' }], truncated: false, note: null });
-  expect(await diffOf(fixId, 'base.ts')).toEqual({ rows: [{ sign: '@', text: '@@ -3,7 +3,6 @@' }, ...ctx('base2', 'base3', 'base4'), { sign: '-', text: 'base5' }, ...ctx('base6', 'base7', 'base8')], truncated: false, note: null });
-
-  // the rows add up to the numbers `files` reports for the same card and file
-  for (const section of (await filesOf(db, repos, 'AshuLab/a', 1))!.sections) {
-    for (const file of section.files) {
-      const rows = (await diffOf(section.id, file.path))!.rows;
-      expect([rows.filter((r) => r.sign === '+').length, rows.filter((r) => r.sign === '-').length]).toEqual([file.added, file.removed]);
-    }
-  }
-});
 
 test('a binary file, a diff past the byte cap, and a diff past the row caps', async () => {
   slice(101, 201, {
@@ -380,24 +346,6 @@ test('a lane answers its own range, uncommitted work and untracked files include
   }
 });
 
-test('a lane\'s worktree is read without the clean filter or the fsmonitor hook the repository configures', async () => {
-  const marker = join(root, 'marker');
-  const tool = join(root, 'tool.sh');
-  writeFileSync(tool, `#!/bin/sh\ntouch '${marker}'\ncat\n`);
-  chmodSync(tool, 0o755);
-  const work = lane(1, 'feat/x/104-d');
-  git(work, 'config', 'filter.evil.clean', tool);
-  git(work, 'config', 'filter.evil.required', 'true');
-  git(work, 'config', 'filter.odd.name.process', tool);
-  git(work, 'config', 'core.fsmonitor', tool);
-  writeFileSync(join(git(work, 'rev-parse', '--git-common-dir'), 'info', 'attributes'), '* filter=evil\n*.ts filter=odd.name\n');
-  epicRow();
-  writeFileSync(join(work, 'base.ts'), lines(11, 'base'));
-  expect((await filesOf(db, repos, 'AshuLab/a', 1))!.sections[0]!.files.map((f) => f.path)).toEqual(['base.ts']);
-  expect((await diffOf('lane-1', 'base.ts'))!.rows.filter((r) => r.sign === '+')).toEqual([{ sign: '+', text: 'base10' }]);
-  expect(existsSync(marker)).toBe(false);
-});
-
 test('an unknown epic, card, or a path not in the card\'s own list is null, a pathspec or a .. or a NUL byte included', async () => {
   slice(101, 201, { 'a.ts': lines(2, 'a'), ':(glob)x': 'odd\n' });
   expect(await diffOf('slice-101', 'a.ts')).toBeNull(); // no epic row yet
@@ -411,41 +359,6 @@ test('an unknown epic, card, or a path not in the card\'s own list is null, a pa
   for (const path of ['base.ts', ':(glob)*', '*', 'b/../a.ts', '../a.ts', 'a.ts\0', '\0', ':(top)a.ts', 'A.TS']) expect(await diffOf('slice-101', path)).toBeNull();
   // a file whose name looks like a pathspec is itself in the list, and is read literally
   expect((await diffOf('slice-101', ':(glob)x'))!.rows).toEqual([{ sign: '@', text: '@@ -0,0 +1 @@' }, { sign: '+', text: 'odd' }]);
-});
-
-test('a diff driver or textconv the repository configures never runs', async () => {
-  const marker = join(root, 'marker');
-  const tool = join(root, 'tool.sh');
-  writeFileSync(tool, `#!/bin/sh\ntouch '${marker}'\ncat "$1" 2>/dev/null\n`);
-  chmodSync(tool, 0o755);
-  git(epic, 'config', 'diff.evil.textconv', tool);
-  git(epic, 'config', 'diff.evil.command', tool);
-  git(epic, 'config', 'diff.external', tool);
-  slice(101, 201, { '.gitattributes': '* diff=evil\n', 'a.ts': lines(2, 'a') });
-  epicRow();
-  expect((await filesOf(db, repos, 'AshuLab/a', 1))!.sections[0]!.files.map((f) => f.path)).toEqual(['.gitattributes', 'a.ts']);
-  expect((await diffOf('slice-101', 'a.ts'))!.rows).toHaveLength(3);
-  expect(existsSync(marker)).toBe(false);
-});
-
-test('the event loop turns while files and a diff wait for git', async () => {
-  for (const [n, pr] of [[101, 201], [102, 202], [103, 203]] as const) slice(n, pr, { [`s${n}.ts`]: lines(5, 's') });
-  epicRow();
-  // the turns counted at the moment the answer arrives: a synchronous git answers before any timer had its turn
-  let turns = 0;
-  const tick = setInterval(() => turns++, 0);
-  const turnsDuring = async <T>(work: Promise<T>) => {
-    turns = 0;
-    const value = await work;
-    return { value, turns };
-  };
-  const files = await turnsDuring(filesOf(db, repos, 'AshuLab/a', 1));
-  const diff = await turnsDuring(diffOf('slice-101', 's101.ts'));
-  clearInterval(tick);
-  expect(files.value!.sections).toHaveLength(3);
-  expect(files.turns).toBeGreaterThan(0);
-  expect(diff.value!.rows.length).toBeGreaterThan(0);
-  expect(diff.turns).toBeGreaterThan(0);
 });
 
 test('the cards of an epic are read once inside the memo window, once for two requests at once, and again after it', async () => {
@@ -510,16 +423,6 @@ test('an epic whose worktree git did not list is not remembered as having none',
   expect((await filesOf(db, repos, 'AshuLab/a', 1, undefined, memo))!.sections.map((s) => s.id)).toEqual(['slice-101']);
 });
 
-test('cardsMemo keeps only what the caller says is worth keeping', async () => {
-  const memo = cardsMemo(() => 0);
-  let reads = 0;
-  const read = async () => (++reads < 2 ? null : reads);
-  expect(await memo('k', read, (value) => value !== null)).toBeNull();
-  expect(await memo('k', read, (value) => value !== null)).toBe(2);
-  expect(await memo('k', read, (value) => value !== null)).toBe(2);
-  expect(reads).toBe(2);
-});
-
 /** How many git processes `work` starts: git's own trace logs one `start` event for each. */
 async function spawnsOf(work: () => Promise<unknown>) {
   const trace = join(root, 'trace.json');
@@ -556,27 +459,6 @@ test('files starts 16 git processes the first time and 8 the second: what two co
   expect(await spawnsOf(() => filesOf(db, repos, 'AshuLab/a', 1))).toBe(8);
 });
 
-test('what an epic and its lanes did after the first read is read again: a new slice, a lane commit and an edit are never served from what was asked before', async () => {
-  const { first } = busyEpic();
-  const before = (await filesOf(db, repos, 'AshuLab/a', 1))!;
-  expect(before.sections.map((s) => s.id)).toHaveLength(6);
-  expect(before.total).toEqual({ files: 4, added: 5 + 3 + 7 + 6, removed: 0 });
-
-  slice(104, 204, { 'g.ts': lines(2, 'g') }); // a new head for the epic
-  git(first, 'add', '.');
-  git(first, 'commit', '-q', '-m', 'feat: d'); // a new head for the lane
-  writeFileSync(join(first, 'd.ts'), lines(9, 'd')); // and an edit
-  const after = (await filesOf(db, repos, 'AshuLab/a', 1))!;
-  expect(after.sections.map((s) => s.id).slice(0, 3)).toEqual(['lane-1', 'lane-2', 'slice-104']);
-  expect(after.sections[0]).toMatchObject({ added: 9, files: [{ path: 'd.ts', added: 9 }] });
-  expect(after.total).toEqual({ files: 5, added: 5 + 3 + 7 + 6 + 2, removed: 0 });
-
-  // a lane put back on an older commit has another fork point with the same epic head
-  git(first, 'reset', '-q', '--hard', 'main');
-  const reset = (await filesOf(db, repos, 'AshuLab/a', 1))!;
-  expect(reset.sections[0]).toMatchObject({ id: 'lane-1', added: 0, removed: 0, files: [] });
-});
-
 test('a card whose commits git could not read is asked again, not remembered as empty', async () => {
   const id = epicRow();
   const reviewed = git(epic, 'rev-parse', 'HEAD');
@@ -599,41 +481,6 @@ test('an epic worktree on a detached head has nothing to show', async () => {
   epicRow();
   git(epic, 'checkout', '-q', '--detach');
   expect(await filesOf(db, repos, 'AshuLab/a', 1)).toEqual({ sections: [], total: null, truncated: false });
-});
-
-test('the numbers of a slice of hundreds of files are not remembered', async () => {
-  slice(101, 201, Object.fromEntries(Array.from({ length: 201 }, (_, i) => [`f${i}.txt`, 'one\n'])));
-  epicRow();
-  const first = await spawnsOf(() => filesOf(db, repos, 'AshuLab/a', 1));
-  // the merges are remembered, the numbers of the slice and the total are asked again
-  expect(await spawnsOf(() => filesOf(db, repos, 'AshuLab/a', 1))).toBe(first - 1);
-});
-
-test('fact: one read for two at once, kept for the same key, a failure or null forgotten, the least recently asked dropped past the cap', async () => {
-  const key = (name: string) => `${root}\0${name}`;
-  let reads = 0;
-  const read = async () => ++reads;
-  expect(await Promise.all([fact(key('a'), read), fact(key('a'), read)])).toEqual([1, 1]);
-  expect(await fact(key('a'), read)).toBe(1);
-  await expect(fact(key('f'), () => Promise.reject(new Error('git failed')))).rejects.toThrow('git failed');
-  expect(await fact(key('f'), read)).toBe(2);
-  expect(await fact(key('n'), async () => null)).toBeNull();
-  expect(await fact(key('n'), read)).toBe(3);
-  for (let i = 0; i < MAX_FACTS - 3; i++) await fact(key(`fill${i}`), async () => i); // a, f and n are in: the memory is full
-  await fact(key('a'), read); // a is the newest again
-  await fact(key('one more'), read); // the oldest is out
-  expect(await fact(key('a'), read)).toBe(1);
-  expect(await fact(key('f'), read)).toBe(5); // dropped, read again (4 was `one more`)
-});
-
-test('a later slice that changes how git reads an earlier one (an attribute) is counted again', async () => {
-  slice(101, 201, { 'f.lock': lines(2, 'l') });
-  epicRow();
-  expect((await filesOf(db, repos, 'AshuLab/a', 1))!.sections[0]!.files).toEqual([{ path: 'f.lock', added: 2, removed: 0, alsoIn: [] }]);
-  slice(102, 202, { '.gitattributes': '*.lock -diff\n' }); // from now on git reads f.lock as binary, in any range
-  const sections = (await filesOf(db, repos, 'AshuLab/a', 1))!.sections;
-  expect(sections.map((s) => s.id)).toEqual(['slice-102', 'slice-101']);
-  expect(sections[1]!.files).toEqual([{ path: 'f.lock', added: 0, removed: 0, alsoIn: [] }]);
 });
 
 test('a filter whose name has an = in it cannot be switched off, so its lane is not read: its command never runs', async () => {

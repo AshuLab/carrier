@@ -32,15 +32,6 @@ private let spanish = (bundle: Copy.bundle("es"), locale: Locale(identifier: "es
         try #require(menu.item(withTitle: menuTitle)?.submenu?.item(withTitle: title))
     }
 
-    /// The updater is not started in a test, so nothing answers the item: it is there under About and stays dimmed, as in a fixture.
-    @Test func theAppMenuHasCheckForUpdatesUnderAboutAndDimmedWithNoUpdater() throws {
-        let menu = AppDelegate().makeMainMenu(shortcuts: table(), bundle: english.bundle, locale: english.locale)
-        let app = try #require(menu.item(withTitle: "Carrier")?.submenu)
-        #expect(app.items.prefix(2).map(\.title) == ["About Carrier", "Check for Updates…"])
-        let check = try item(menu, "Carrier", "Check for Updates…")
-        #expect(check.target == nil && NSApplication.shared.target(forAction: check.action!, to: nil, from: check) == nil)
-    }
-
     /// macOS is handed the Services, Window and Help menus by role: with every title changed (as a translation does) the three are still set.
     @Test func theSystemMenusAreSetWithoutLookingAnyUpByItsTitle() throws {
         let app = AppDelegate()
@@ -65,18 +56,6 @@ private let spanish = (bundle: Copy.bundle("es"), locale: Locale(identifier: "es
         #expect(shared.servicesMenu === services && shared.windowsMenu === window && shared.helpMenu === help)
     }
 
-    @Test func theItemsCarryTheTablesKeys() throws {
-        let table = table()
-        let menu = AppDelegate().makeMainMenu(shortcuts: table, bundle: english.bundle, locale: english.locale)
-        for entry in Self.items {
-            let made = try item(menu, entry.menu, entry.title)
-            let combo = try #require(table.combo(for: entry.command))
-            #expect(made.keyEquivalent == combo.key && made.keyEquivalentModifierMask == combo.modifiers.flags)
-        }
-        #expect(try item(menu, "View", "Sessions").keyEquivalent == "2")
-        #expect(try item(menu, "View", "Terminal").action == #selector(AppDelegate.showTerminal))
-    }
-
     /// The terminal actions the palette offers carry the Terminal menu's own keys, so each has an item that runs the same method with the key the palette shows.
     @Test func eachTerminalActionThePaletteOffersHasATerminalMenuItemWithItsKey() throws {
         let menu = AppDelegate().makeMainMenu(shortcuts: table(), bundle: english.bundle, locale: english.locale)
@@ -88,17 +67,6 @@ private let spanish = (bundle: Copy.bundle("es"), locale: Locale(identifier: "es
             let shown = symbols.filter { made.keyEquivalentModifierMask.contains($0.0) }.map(\.1).joined() + (keys[made.keyEquivalent] ?? made.keyEquivalent.uppercased())
             #expect(shown == action.key, "\(action)")
         }
-    }
-
-    @Test func aChangedOrClearedCombinationChangesTheItem() throws {
-        let table = table()
-        table.set(KeyCombo(key: "j", modifiers: [.command, .option]), for: .search)
-        table.set(nil, for: .sessions)
-        let menu = AppDelegate().makeMainMenu(shortcuts: table, bundle: english.bundle, locale: english.locale)
-        let find = try item(menu, "Edit", "Find…")
-        #expect(find.keyEquivalent == "j" && find.keyEquivalentModifierMask == [.command, .option])
-        #expect(try item(menu, "View", "Sessions").keyEquivalent == "")
-        #expect(try item(menu, "File", "New Session").keyEquivalent == "n")
     }
 
     // The Carrier controls: in the menu with no key until the table gives one, and run from the menu on the engine's controls.

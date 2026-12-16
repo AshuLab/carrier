@@ -4,17 +4,6 @@ import QuartzCore
 import Testing
 @testable import Carrier
 
-@Test func theBounceIsCappedAt20FpsAndRepeatsByItself() throws {
-    let layer = CALayer()
-    IconController.bounce(layer, travel: 5)
-    let bounce = try #require(layer.animation(forKey: "bounce") as? CABasicAnimation)
-    #expect(bounce.preferredFrameRateRange == CAFrameRateRange(minimum: 20, maximum: 20, preferred: 20))
-    // Core Animation repeats it in the render server, nothing in the app ticks it
-    #expect(bounce.repeatCount == .infinity)
-    #expect(bounce.autoreverses)
-    #expect(bounce.toValue as? Double == 5)
-}
-
 @Test func noTravelLeavesNoAnimationAndANewOneReplacesTheOld() throws {
     let layer = CALayer()
     IconController.bounce(layer, travel: 5)

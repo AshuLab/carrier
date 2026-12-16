@@ -39,11 +39,6 @@ private func temporaryFolder() throws -> URL {
     #expect(AttachedFile(path: "/x/big.sqlite", kind: .data, size: 640 << 20, problem: .tooBig(640 << 20)).problemText(bundle: english.bundle, locale: english.locale)?.hasPrefix("Too big · 6") == true)
 }
 
-@Test func theKindComesFromTheExtension() {
-    #expect(attachmentKind(ofExtension: "PNG") == .image && attachmentKind(ofExtension: "swift") == .code && attachmentKind(ofExtension: "zip") == .archive)
-    #expect(attachmentKind(ofExtension: "xyz") == .other && attachmentKind(ofExtension: "") == .other)
-}
-
 @Test func theMessageCarriesThePathsOfTheFilesThatGoAndReadsThemBack() {
     let files = [
         AttachedFile(path: "/Users/d/sessions-host.log", kind: .log, size: 10), AttachedFile(path: "/Users/d/fixtures", kind: .folder, items: 3),

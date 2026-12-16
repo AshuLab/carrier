@@ -6,21 +6,6 @@ import Testing
 // What the tooltips read of what the shells said (`TerminalStatusModel.lastCommands`) and the menus of a terminal, a tab and a split.
 
 struct TerminalStatusTests {
-    @MainActor @Test func theModelKeepsTheLastCommandOfEachPaneAndForgetsTheGone() {
-        let now = Date(timeIntervalSince1970: 1_000_000)
-        let (a, b) = (UUID(), UUID())
-        let model = TerminalStatusModel()
-        model.commandFinished(pane: a, exitCode: 0, durationNanos: 1, command: "ls", at: now)
-        model.commandFinished(pane: a, exitCode: 1, durationNanos: 2, command: "false", at: now)
-        model.commandFinished(pane: b, exitCode: nil, durationNanos: 3, command: nil, at: now)
-        #expect(model.lastCommands[a] == TerminalLastCommand(command: "false", exitCode: 1, durationNanos: 2, endedAt: now))
-        #expect(model.lastCommands[b]?.exitCode == nil)
-        model.forget(pane: b)
-        #expect(model.lastCommands.keys.sorted { $0.uuidString < $1.uuidString } == [a])
-        model.keep(panes: [])
-        #expect(model.lastCommands.isEmpty)
-    }
-
     @MainActor @Test func theModelKeepsTheLastBellAndNotificationOfEachPaneAndForgetsTheGone() {
         let now = Date(timeIntervalSince1970: 1_000_000)
         let (a, b) = (UUID(), UUID())

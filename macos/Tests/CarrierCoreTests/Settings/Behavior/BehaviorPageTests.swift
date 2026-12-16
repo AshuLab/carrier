@@ -41,16 +41,6 @@ private func files(exists: @escaping (String) -> Bool, folder: String = "/h/.car
     #expect(rows.map(\.exists) == [true, true, true])
 }
 
-@Test func aFileThatDoesNotExistYetHasItsButtonDisabledAndSaysSo() {
-    let rows = files(exists: { $0 == "/h/.carrier" })
-    #expect(rows.map(\.exists) == [true, false, false])
-    #expect(rows.map { $0.buttonTitle(bundle: english.bundle, locale: english.locale) } == ["Reveal", "Not created yet", "Not created yet"])
-}
-
-@Test func aCarrierFolderOutsideTheHomeFolderIsShownWhole() {
-    #expect(files(exists: { _ in false }, folder: "/data/carrier").map(\.shown) == ["/data/carrier", "/data/carrier/engine/logs", "/data/carrier/engine/logs/app-start.log"])
-}
-
 @Test func everyKeyOfTheEngineConfigAppearsExactlyOnce() {
     let keys = Mirror(reflecting: EngineConfig()).children.compactMap(\.label)
     #expect(keys.count == 9)

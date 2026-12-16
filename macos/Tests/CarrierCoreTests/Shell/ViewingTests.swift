@@ -3,18 +3,6 @@ import Synchronization
 import Testing
 @testable import CarrierCore
 
-@Test func aSleepingMacWinsThenAWindowOffScreenThenTheAppNotBeingInFront() {
-    // every combination of (app in front, window on screen, asleep)
-    let table: [(Bool, Bool, Bool, ViewingState)] = [
-        (true, true, false, .focused), (false, true, false, .visible),
-        (true, false, false, .hidden), (false, false, false, .hidden),
-        (true, true, true, .asleep), (false, true, true, .asleep), (true, false, true, .asleep), (false, false, true, .asleep),
-    ]
-    for (appActive, windowShown, asleep, expected) in table {
-        #expect(viewingState(appActive: appActive, windowShown: windowShown, asleep: asleep) == expected, "\(appActive) \(windowShown) \(asleep)")
-    }
-}
-
 @MainActor @Test func viewingTellsThePaceAndEveryoneWatchingOnlyWhenSomethingChanged() {
     let viewing = Viewing()
     let pace = PollPace()

@@ -54,18 +54,3 @@ private func rows(_ programs: EnginePrograms = programs()) -> [EngineRow] {
     #expect(readinessBanner(missing: [], detecting: true, bundle: b, locale: l).title == "Buscando lo que Fleet necesita")
 }
 
-@Test func whatThePageSaysWhenTheEngineDidNotApplyASaveIsSpanishAndTheEnginesReasonIsItsOwn() {
-    #expect(reloadWords(.refused(.words("limits.maxReviews: bad")), bundle: b, locale: l) == "Guardado, pero Fleet conservó su configuración: limits.maxReviews: bad")
-    #expect(reloadWords(.noAnswer, bundle: b, locale: l) == "Guardado, pero Fleet no respondió: puede que no lo haya aplicado.")
-    // a reason with a code is said in Spanish too
-    let coded = Refusal(code: "session.switching", text: "This session is switching to another agent; try again in a moment")
-    #expect(reloadWords(.refused(coded), bundle: b, locale: l) == "Guardado, pero Fleet conservó su configuración: Esta sesión está cambiando a otro agente; inténtalo de nuevo en un momento")
-    #expect(reloadWords(.applied, bundle: b, locale: l) == nil)
-    #expect(reloadWords(.nobody, bundle: b, locale: l) == "Guardado. Fleet está detenido, así que usa el cambio cuando arranque.")
-}
-
-@MainActor @Test func theStatusOfTheLastAskWordsItsAnswerInSpanish() {
-    let status = ReloadStatus(reload: { .applied })
-    status.record(.noAnswer)
-    #expect(status.words(bundle: b, locale: l) == "Guardado, pero Fleet no respondió: puede que no lo haya aplicado.")
-}

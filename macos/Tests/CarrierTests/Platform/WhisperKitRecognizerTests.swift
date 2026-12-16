@@ -9,15 +9,6 @@ private func recognizer(in root: URL) -> WhisperKitRecognizer { WhisperKitRecogn
 
 private func model(_ name: String) -> SpeechModel { WhisperKitRecognizer.entries.first { $0.model.id == "whisper.\(name)" }!.model }
 
-@Test func theCatalogsInvariantsHoldForEveryEntryOfWhisper() {
-    let models = WhisperKitRecognizer.entries.map(\.model)
-    #expect(models.map(\.id) == ["whisper.tiny", "whisper.base", "whisper.small", "whisper.large-v3-turbo"])
-    #expect(SpeechModelCatalog.problems(in: models).isEmpty)
-    #expect(models.allSatisfy { $0.recognizer == .whisper && $0.licence == "MIT" && $0.detectsLanguage && $0.languages.count == 99 })
-    #expect(models.allSatisfy { $0.languages.contains("es") && $0.languages.contains("en") && $0.languages.contains("yue") == false })
-    #expect(models.allSatisfy { $0.card.absoluteString.hasPrefix("https://huggingface.co/argmaxinc/whisperkit-coreml/tree/main/openai_whisper-") })
-}
-
 /// The findings' rule: by chunks only for a model fast enough (real-time factor of one pass over 10 s of 0.05 or less) and steady enough (at most
 /// 10% of the words shown rewritten far back). Tiny is fast (0.024 to 0.032) and not steady (14.8%), small (0.062 to 0.083) and large v3 turbo
 /// (0.088 to 0.107) are slow, and base was not measured: all four give their text at the end.

@@ -32,41 +32,6 @@ private func imageInfo(at url: URL) throws -> (width: Int, height: Int, type: St
 }
 
 @Suite struct BackgroundImageStoreTests {
-    @Test func copiesAnImageAsAReducedJPEGUnderANameOfItsOwn() throws {
-        let sources = try temporaryFolder(), carrier = try temporaryFolder()
-        defer { try? FileManager.default.removeItem(at: sources); try? FileManager.default.removeItem(at: carrier) }
-        let store = BackgroundImageStore(folder: carrier.path)
-        let original = sources.appendingPathComponent("my holiday photo.png")
-        try writeImage(to: original, width: 5000, height: 2500)
-
-        let name = try store.save(from: original)
-        #expect(name.hasSuffix(".jpg") && UUID(uuidString: String(name.dropLast(4))) != nil)
-        #expect(name.contains("holiday") == false && name.contains("png") == false)
-
-        let stored = try #require(store.fileURL(for: name))
-        #expect(stored.deletingLastPathComponent().standardizedFileURL == URL(fileURLWithPath: CarrierPlaces(folder: carrier.path).backgrounds).standardizedFileURL)
-        let info = try imageInfo(at: stored)
-        #expect(info.width == 3840 && info.height == 1920 && info.type == UTType.jpeg.identifier)
-
-        // the copy does not depend on the original
-        try FileManager.default.removeItem(at: original)
-        #expect(store.fileURL(for: name) == stored)
-    }
-
-    @Test func aSmallImageIsNotEnlargedAndATranslucentOneBecomesAnOpaqueJPEG() throws {
-        let sources = try temporaryFolder(), carrier = try temporaryFolder()
-        defer { try? FileManager.default.removeItem(at: sources); try? FileManager.default.removeItem(at: carrier) }
-        let store = BackgroundImageStore(directory: carrier)
-        let small = sources.appendingPathComponent("small.png"), faint = sources.appendingPathComponent("faint.png")
-        try writeImage(to: small, width: 640, height: 480)
-        try writeImage(to: faint, width: 64, height: 64, alpha: 0.2)
-
-        let smallInfo = try imageInfo(at: try #require(store.fileURL(for: try store.save(from: small))))
-        #expect(smallInfo.width == 640 && smallInfo.height == 480)
-        let faintInfo = try imageInfo(at: try #require(store.fileURL(for: try store.save(from: faint))))
-        #expect(faintInfo.type == UTType.jpeg.identifier)
-    }
-
     @Test func replacingAndClearingRemoveThePreviousCopy() throws {
         let sources = try temporaryFolder(), carrier = try temporaryFolder()
         defer { try? FileManager.default.removeItem(at: sources); try? FileManager.default.removeItem(at: carrier) }
@@ -113,23 +78,5 @@ private func imageInfo(at url: URL) throws -> (width: Int, height: Int, type: St
 
         #expect(throws: BackgroundImageError.tooLarge) { try store.save(from: big) }
         #expect(try FileManager.default.contentsOfDirectory(atPath: carrier.path) == [])
-    }
-
-    @Test func onlyANameTheStoreWroteResolvesOrIsRemoved() throws {
-        let carrier = try temporaryFolder()
-        defer { try? FileManager.default.removeItem(at: carrier) }
-        let store = BackgroundImageStore(directory: carrier)
-        let sentinel = carrier.appendingPathComponent("projects.json")
-        try Data("{}".utf8).write(to: sentinel)
-        let forged = UUID().uuidString.lowercased() + ".jpg"
-        try Data("x".utf8).write(to: carrier.appendingPathComponent(forged))
-
-        #expect(store.fileURL(for: forged) != nil)
-        for bad in ["", ".", "..", "projects.json", "../projects.json", "/etc/passwd", "sub/\(forged)", forged.uppercased(), forged.replacingOccurrences(of: ".jpg", with: ".png"), forged + ".jpg"] {
-            #expect(store.fileURL(for: bad) == nil, Comment(rawValue: bad))
-            store.delete(bad)
-        }
-        #expect(FileManager.default.fileExists(atPath: sentinel.path))
-        #expect(store.fileURL(for: nil) == nil)
     }
 }

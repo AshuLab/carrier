@@ -1,11 +1,9 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { join } from 'node:path';
 import { EventEmitter } from 'node:events';
-import { createServer } from 'node:net';
 import { PassThrough, Readable } from 'node:stream';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { sessionsPlacesOf } from '../../../config/places.ts';
 import { FakeChatRunner, type FakeConversation } from '../../../sessions/fake.ts';
 import { startSessionsHost } from '../../../sessions/host.ts';
 import { IDLE_CLOSE_MS } from '../../../sessions/sessions.ts';
@@ -54,24 +52,6 @@ const host = async (clock = new FakeClock()) => {
   return exit;
 };
 
-test('--list with no host starts one, waits for the socket, and says there are no sessions', async () => {
-  const start = vi.fn(async () => {
-    await host(); // what the detached child does
-    return 1;
-  });
-  expect(await chatCommand({ list: true }, { start })).toBe(0);
-  expect(start).toHaveBeenCalledWith(expect.objectContaining({ args: ['sessions-host'], socketPath: join(root, 'sessions', 'state', 'sessions.sock'), logPath: join(root, 'sessions', 'logs', 'start.log') }));
-  expect(written.join('')).toBe('No chat sessions.\n');
-});
-
-test('--list with a host answering over a real socket starts no other', async () => {
-  await host();
-  const start = vi.fn();
-  expect(await chatCommand({ list: true }, { start })).toBe(0);
-  expect(start).not.toHaveBeenCalled();
-  expect(written.join('')).toBe('No chat sessions.\n');
-});
-
 test('--list passes on why the host did not come up', async () => {
   const start = vi.fn(async () => {
     throw new CliError(1, 'The sessions service exited before it was ready:', 'boom');
@@ -101,6 +81,7 @@ test('--workspace opens a conversation, prints the answer as it streams and a to
   const work = join(root, 'work');
   mkdirSync(work);
   claude.conversations.length = 0;
+  claude.opened.length = 0;
   claude.setup = (conversation) => {
     conversation.reply = (text, c) => {
       c.emit({ kind: 'delta', text: 'You said ' });

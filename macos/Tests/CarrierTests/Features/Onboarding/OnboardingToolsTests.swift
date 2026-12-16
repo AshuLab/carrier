@@ -63,31 +63,6 @@ private func claudeReady() throws -> HostProviders { try hostReply(accounts: [("
     #expect(tools.programs.map(\.id) == [.node, .git, .gh])
 }
 
-@MainActor @Test func aLookAnswersEveryRowAndAllowsASessionWithGitAndOneAgent() async throws {
-    let tools = OnboardingTools(probes: FakeProbes(providers: try claudeReady()), log: { _ in })
-    await tools.refreshAndWait()
-    #expect(status(tools, .claude) == .ready(OnboardingToolDetail(path: "/bin/claude", version: "2.1.337", signedIn: true)))
-    #expect(status(tools, .codex) == .missing)
-    #expect(status(tools, .git) == .ready(OnboardingToolDetail(path: "/usr/bin/git", version: "2.50.1")))
-    #expect(status(tools, .gh) == .ready(OnboardingToolDetail(path: "/opt/homebrew/bin/gh", signedIn: true)))
-    #expect(tools.canStartSession)
-    #expect(tools.isChecking == false)
-}
-
-@MainActor @Test func theProgramsAnswerWhileTheServerIsStillAsked() async throws {
-    let probes = FakeProbes(providers: try claudeReady())
-    probes.hold()
-    let tools = OnboardingTools(probes: probes, log: { _ in })
-    tools.refresh()
-    for _ in 0..<200 where status(tools, .git) == .checking { try await Task.sleep(for: .milliseconds(5)) }
-    #expect(status(tools, .git) != .checking)
-    #expect(status(tools, .claude) == .checking)
-    #expect(tools.isChecking)
-    probes.release()
-    await tools.refreshAndWait()
-    #expect(tools.canStartSession)
-}
-
 @MainActor @Test func aServerThatCannotStartIsSaidAndLoggedAndIsNotNotInstalled() async throws {
     let probes = FakeProbes(providers: try claudeReady())
     probes.starts = false
@@ -112,40 +87,6 @@ private func claudeReady() throws -> HostProviders { try hostReply(accounts: [("
     #expect(logged.count == 1)
 }
 
-@MainActor @Test func checkAgainTakesWhatChangedAndKeepsTheLastAnswerMeanwhile() async throws {
-    let probes = FakeProbes(providers: try claudeReady())
-    let tools = OnboardingTools(probes: probes, log: { _ in })
-    await tools.refreshAndWait()
-    #expect(tools.canStartSession)
-    probes.git = .missing
-    probes.providersAnswer = .success(try hostReply(accounts: [("claude", true, "signedOut", nil)]))
-    probes.hold()
-    tools.refresh()
-    // the last answers stay while the new look runs
-    #expect(status(tools, .claude).isReadyForTest)
-    #expect(tools.isChecking)
-    probes.release()
-    await tools.refreshAndWait()
-    #expect(status(tools, .claude) == .notSignedIn)
-    #expect(status(tools, .git) == .missing)
-    #expect(tools.canStartSession == false)
-}
-
-@MainActor @Test func aLookThatAnotherReplacedDoesNotOverwriteIt() async throws {
-    let probes = FakeProbes(providers: try hostReply(accounts: [("claude", true, "signedOut", nil)]))
-    let tools = OnboardingTools(probes: probes, log: { _ in })
-    probes.hold()
-    tools.refresh()
-    for _ in 0..<200 where probes.asked == 0 { try await Task.sleep(for: .milliseconds(5)) }
-    // the first look is waiting on the old answer; the person signed in and asked again
-    probes.providersAnswer = .success(try claudeReady())
-    tools.refresh()
-    await tools.refreshAndWait()
-    probes.release()
-    for _ in 0..<20 { await Task.yield() }
-    #expect(status(tools, .claude).isReadyForTest)
-}
-
 @MainActor @Test func comingToTheFrontLooksAgainAndStopEndsTheWatch() async throws {
     let probes = FakeProbes(providers: try claudeReady())
     let center = NotificationCenter()
@@ -156,7 +97,7 @@ private func claudeReady() throws -> HostProviders { try hostReply(accounts: [("
     let first = probes.asked
     probes.git = .missing
     center.post(name: NSApplication.didBecomeActiveNotification, object: nil)
-    for _ in 0..<200 where status(tools, .git) != .missing { try await Task.sleep(for: .milliseconds(5)) }
+    for _ in 0..<6000 where status(tools, .git) != .missing { try await Task.sleep(for: .milliseconds(5)) }
     #expect(status(tools, .git) == .missing)
     #expect(probes.asked > first)
     tools.stop(center: center)

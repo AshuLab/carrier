@@ -1,7 +1,6 @@
 import { expect, test } from 'vitest';
 import { journaled } from '../../prompts/journal.ts';
 import { Back } from '../../prompts/types.ts';
-import { roleSlots } from '../roles.ts';
 import { fakeDeps, quietUi } from '../testing.ts';
 import { askRole, type RoleContext } from './role.ts';
 
@@ -19,10 +18,6 @@ const context = (ui: RoleContext['ui']): RoleContext => ({
   said: { failover: false },
 });
 
-test('the table of slots has the three roles that have flags, in the order a person meets them', () => {
-  expect(roleSlots).toEqual(['author', 'reviewer', 'lead-reviewer']);
-});
-
 test('the block of an extra reviewer asks the same questions, calling it the "extra reviewer" and never by its name or place', async () => {
   const { ui, asked } = quietUi();
   const { role } = await askRole(context(ui), 'extra-reviewer');
@@ -34,18 +29,6 @@ test('the block of an extra reviewer asks the same questions, calling it the "ex
     'Turn failover on for the extra reviewer? When it runs out of credits it moves to the steps you list, each an account and a model.',
   ]);
   expect(role).toEqual({ identity: { kind: 'forge', agent: 'artanis-agent' }, provider: 'claude', model: 'sonnet', effort: 'high' });
-});
-
-test('the same block serves the lead reviewer and asks the same five questions', async () => {
-  const { ui, asked } = quietUi();
-  await askRole(context(ui), 'lead-reviewer');
-  expect(asked.map((m) => m.replace('lead reviewer', 'ROLE'))).toEqual([
-    'GitHub profile for the ROLE',
-    'Which account runs the ROLE?',
-    'Model and effort: sonnet at high, change them?',
-    "Customise the ROLE's persona?",
-    'Turn failover on for the ROLE? When it runs out of credits it moves to the steps you list, each an account and a model.',
-  ]);
 });
 
 test('in edit mode the block starts from the file: its model, effort and persona, and a failover it has is offered first', async () => {

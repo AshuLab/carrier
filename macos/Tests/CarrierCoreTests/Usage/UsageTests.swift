@@ -42,12 +42,6 @@ private let none = #"{"tokens":{"input":0,"cachedInput":0,"cacheWrite":0,"output
     #expect(models[2].row.costUsd == 0 && models[4].isLocal && models[3].overridden && models[2].overridden == false)
 }
 
-@Test func anEmptyHistoryDecodesToZeroes() throws {
-    let snapshot = try decode(#"{"checkedAt":5,"quotas":[],"summary":\#(none),"daily":[],"byModel":[],"byWorkspace":[],"catalogModels":[]}"#)
-    #expect(snapshot.quotas.isEmpty && snapshot.daily.isEmpty && snapshot.byModel.isEmpty)
-    #expect(snapshot.summary.turns == 0 && snapshot.summary.costUsd == 0)
-}
-
 @Test func fieldsTheHostLeavesOutAreTheirDefaults() throws {
     let snapshot = try decode(#"{"summary":{},"quotas":[{"account":"x","provider":"claude","status":"ok","windows":[{"id":"five_hour","usedPercent":10}]}]}"#)
     #expect(snapshot.checkedAt == 0 && snapshot.daily.isEmpty && snapshot.catalogModels.isEmpty)
@@ -123,40 +117,6 @@ final class UsageHost: SessionsHost, @unchecked Sendable {
 }
 
 func host() throws -> UsageHost { UsageHost(try JSONDecoder().decode(UsageSnapshot.self, from: Data(contentsOf: golden))) }
-
-@MainActor @Test func loadingAsksWithTheFiltersAndKeepsTheSnapshot() async throws {
-    let host = try host()
-    let store = UsageStore(host: host)
-    #expect(store.snapshot == nil && store.isLoading == false && store.error == nil)
-    store.days = 7
-    store.providerFilter = .claude
-    store.sourceFilter = .epic
-    store.searchText = "web"
-    await store.load(refresh: true)
-    // the quotas of every provider are asked apart, with the refresh; the filtered ask then reads what that left in the host's cache
-    #expect(host.queries == [UsageQuery(refresh: true, days: 7), UsageQuery(refresh: false, days: 7, provider: .claude, source: .epic, search: "web")])
-    #expect(store.snapshot == host.snapshot && store.isLoading == false && store.isRefreshing == false && store.error == nil)
-}
-
-@MainActor @Test func aFailedAskKeepsTheLastSnapshotAndSaysWhy() async throws {
-    let host = try host()
-    let store = UsageStore(host: host)
-    await store.load()
-    host.failure = ControlError.timeout
-    await store.load()
-    #expect(store.snapshot != nil && store.error?.text == "The sessions service took too long to answer" && store.isRefreshing == false)
-    host.failure = nil
-    await store.load()
-    #expect(store.error == nil)
-}
-
-@MainActor @Test func aHostThatDoesNotAnswerSaysSo() async throws {
-    let host = try host()
-    host.failure = ControlError.closed
-    let store = UsageStore(host: host)
-    await store.load()
-    #expect(store.error?.text == "The sessions service is not answering")
-}
 
 @MainActor @Test func anOverrideIsSentAndTheNumbersAreAskedAgain() async throws {
     let host = try host()

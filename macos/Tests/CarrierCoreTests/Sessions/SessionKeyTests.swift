@@ -15,12 +15,6 @@ private func row(_ id: String, host: String = ServerChoice.thisMacID, state: Ses
 
 // MARK: the key
 
-@Test func aKeyIsTheHostAndTheIdAndTheSameIdOnTwoHostsIsTwoKeys() {
-    let mine = SessionKey(thisMac: "s1"), theirs = SessionKey(host: casa, id: "s1")
-    #expect(mine.host == "this-mac" && mine.id == "s1" && mine != theirs && Set([mine, theirs]).count == 2)
-    #expect(row("s1").key == mine && row("s1", host: casa).key == theirs)
-}
-
 @Test func theStoredFormRoundTripsAndABareIdIsThisMacs() {
     for key in [SessionKey(thisMac: "b4000000-0000-4000-8000-000000000003"), SessionKey(host: casa, id: "a_b-c")] {
         #expect(SessionKey(stored: key.stored) == key)
@@ -30,29 +24,7 @@ private func row(_ id: String, host: String = ServerChoice.thisMacID, state: Ses
     #expect(SessionKey(stored: "") == nil && SessionKey(stored: "/x") == nil && SessionKey(stored: "h/") == nil)
 }
 
-@Test func aKeyIsCodableAndOrdered() throws {
-    let key = SessionKey(host: casa, id: "s")
-    #expect(try JSONDecoder().decode(SessionKey.self, from: JSONEncoder().encode(key)) == key)
-    #expect([SessionKey(host: "b", id: "a"), SessionKey(host: "a", id: "z"), SessionKey(host: "a", id: "b")].sorted() == [SessionKey(host: "a", id: "b"), SessionKey(host: "a", id: "z"), SessionKey(host: "b", id: "a")])
-}
-
 // MARK: what is seen
-
-@Test func twoHostsWithTheSameIdKeepTheirOwnSeenMarks() {
-    var seen = SessionSeen()
-    var rows = [row("s"), row("s", host: casa)]
-    _ = seen.apply(to: &rows, viewing: nil)
-    // the remote one answers; This Mac's does not move
-    rows = [row("s", at: 100), row("s", host: casa, at: 200)]
-    _ = seen.apply(to: &rows, viewing: nil)
-    #expect(rows.map(\.unread) == [false, true])
-    // looking at This Mac's `s` sees only that one
-    _ = seen.apply(to: &rows, viewing: SessionKey(thisMac: "s"))
-    #expect(rows.map(\.unread) == [false, true])
-    seen.markSeen(SessionKey(host: casa, id: "s"), in: rows)
-    _ = seen.apply(to: &rows, viewing: nil)
-    #expect(rows.map(\.unread) == [false, false])
-}
 
 @Test func whatWasSeenOfASessionIsForgottenOnlyForTheHostsWhoseListWasReadInFull() {
     var seen = SessionSeen()

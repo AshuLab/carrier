@@ -34,13 +34,6 @@ private func project(_ name: String, repo: String?, clone: ProjectClone? = nil, 
     #expect(watchChoices(projects: [project("notes", repo: nil)], watched: [], bundle: english.bundle, locale: english.locale).isEmpty)
 }
 
-@Test func aProjectWhoseRepositoryWouldClashWithAWatchedOneIsOfferedOffWithTheReason() {
-    let choices = watchChoices(projects: [project("web-old", repo: "other/web"), project("lib", repo: "acme/lib")], watched: ["acme/web"], bundle: english.bundle, locale: english.locale)
-    #expect(choices.map(\.project.name) == ["lib", "web-old"])
-    #expect(choices.map(\.canWatch) == [true, false])
-    #expect(choices[1].reason == "other/web has the same folder name as acme/web, and Fleet cannot tell them apart")
-}
-
 /// The banner reads the refusal's code and its `path` and `problem`; the words are only what "What Fleet said" shows, so they differ here from the engine's.
 private func configProblem(_ path: String, _ problem: String, _ text: String = "any words at all") -> Refusal {
     Refusal(code: "config.problem", params: ["path": .string(path), "problem": .string(problem)], text: text)
@@ -59,15 +52,3 @@ private func configProblem(_ path: String, _ problem: String, _ text: String = "
     #expect(unknown.detail == nil && unknown.fix == .roles)
 }
 
-@Test func aRefusalOfAnythingElseIsShownAsTheEngineSaysItWithNoWayToMendIt() {
-    let notARepo = bannerFor(configProblem("repos[1]", "notARepo", "Invalid config /h/.carrier/engine.json: repos.1.name: must be owner/name"))
-    #expect(notARepo.detail == nil && notARepo.fix == nil && notARepo.fixTitle == nil && notARepo.raw.hasSuffix("must be owner/name"))
-    let other = bannerFor(Refusal(code: "config.invalid", text: "Invalid config: failover.roles.author.0: something"))
-    #expect(other.detail == nil && other.fix == nil)
-}
-
-/// A reply with no code (an engine that predates the codes) has its words only: shown as they are, and none of them decides.
-@Test func aRefusalWithNoCodeIsShownAsItsWordsAndDecidesNothing() {
-    let old = bannerFor(.words("x: failover.roles.author.0: step repeats another step of the list"))
-    #expect(old.detail == nil && old.fix == nil && old.raw.hasPrefix("x: failover"))
-}

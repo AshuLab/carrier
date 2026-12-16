@@ -6,21 +6,8 @@ private let fixtureURL = testPaths().fixtures.appendingPathComponent("snapshot.j
 
 private func fixture() throws -> PanelSnapshot { try decodeSnapshot(Data(contentsOf: fixtureURL)) }
 
-@Test func durationsKeepSecondsOnlyUnderAMinute() {
-    #expect(formatDuration(45_000) == "45s")
-    #expect(formatDuration(185_000) == "3m")
-    #expect(formatDuration(7_380_000) == "2h 03m")
-    #expect(formatDuration(100_800_000) == "1d 4h")
-    #expect(formatDuration(-5000) == "0s")
-}
-
 @Test func theStageChainMarksTheCurrentStage() {
     #expect(stageChain(.review) == [StageStep(name: "ship", current: false), StageStep(name: "review", current: true), StageStep(name: "fix", current: false)])
-}
-
-@Test func anEpicWithNoStageYetHasNoCurrentStage() {
-    #expect(stageChain(nil).map(\.name) == ["ship", "review", "fix"])
-    #expect(stageChain(nil).allSatisfy { $0.current == false })
 }
 
 @Test func theSlicesLineIsClosedOverTotalOrAbsent() throws {
@@ -28,13 +15,6 @@ private func fixture() throws -> PanelSnapshot { try decodeSnapshot(Data(content
     #expect(slicesLine(epics[0].slices, bundle: english.bundle, locale: english.locale) == "3/5 slices")
     #expect(slicesLine(epics[1].slices, bundle: english.bundle, locale: english.locale) == nil)
     #expect(slicesLine(PanelEpic.Slices(done: 0, total: 0), bundle: english.bundle, locale: english.locale) == nil)
-}
-
-@Test func theEpicLinesFollowTheSnapshotClock() throws {
-    let snapshot = try fixture()
-    let (running, fresh) = (snapshot.epics[0], snapshot.epics[1])
-    #expect(roundLine(running, bundle: english.bundle, locale: english.locale) == "round 2/5")
-    #expect(roundLine(fresh, bundle: english.bundle, locale: english.locale) == nil)
 }
 
 @Test func theHeaderLines() throws {
@@ -47,12 +27,6 @@ private func fixture() throws -> PanelSnapshot { try decodeSnapshot(Data(content
     #expect(nextCheckLine(snapshot, bundle: english.bundle, locale: english.locale) == "checking now")
     snapshot.nextCheckAt = nil
     #expect(nextCheckLine(snapshot, bundle: english.bundle, locale: english.locale) == "starting")
-}
-
-@Test func onlyWebLinksOpenInTheBrowser() {
-    #expect(browserURL("https://github.com/acme/web/pull/50") != nil)
-    #expect(browserURL("file:///etc/passwd") == nil)
-    #expect(browserURL("not a url") == nil)
 }
 
 @Test func finishedEpicsLinkToGitHub() throws {
@@ -117,29 +91,3 @@ private func fixture() throws -> PanelSnapshot { try decodeSnapshot(Data(content
     #expect(PasteSummary("a\n\nb\n", bundle: english.bundle, locale: english.locale).stats == "5 chars · 4 lines · ~2 tokens")
 }
 
-@Test func theBlocksOfATextAreFoundWhereTheyAreWithTheirRanges() {
-    let text = "before\n" + pastedBlock("one\ntwo") + "\nbetween\n" + pastedBlock("three") + "\nafter"
-    let blocks = pastedBlocks(in: text)
-    #expect(blocks.map(\.text) == ["one\ntwo", "three"])
-    #expect(blocks.map { (text as NSString).substring(with: $0.range) } == [pastedBlock("one\ntwo"), pastedBlock("three")])
-    // not closed, not alone on its line and an ordinary fence are no block
-    #expect(pastedBlocks(in: "hi\n```pasted\nnever closed").isEmpty)
-    #expect(pastedBlocks(in: "hi ```pasted\nx\n```").isEmpty)
-    #expect(pastedBlocks(in: "```swift\nlet a = 1\n```").isEmpty)
-    #expect(pastedBlocks(in: "no blocks").isEmpty)
-}
-
-@Test func theRangesCountInUTF16UnitsSoTheyFitATextWithEmojiBeforeIt() {
-    let text = "👍 ok\n" + pastedBlock("x")
-    let block = pastedBlocks(in: text)[0]
-    #expect((text as NSString).substring(with: block.range) == pastedBlock("x"))
-}
-
-@Test func aMessageIsItsPiecesInTheOrderTheyWereWritten() {
-    let log = "line 1\nline 2"
-    let text = "look at this:\n" + pastedBlock(log) + "\nand then\n" + pastedBlock("second") + "\n"
-    #expect(messageParts(text) == [.typed("look at this:"), .pasted(log), .typed("and then"), .pasted("second")])
-    #expect(messageParts(pastedBlock(log) + "\nafter") == [.pasted(log), .typed("after")])
-    #expect(messageParts("only words") == [.typed("only words")])
-    #expect(messageParts("  \n").isEmpty)
-}

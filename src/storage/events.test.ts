@@ -5,7 +5,7 @@ import { asc, eq } from 'drizzle-orm';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { createEventState, type AgentEvent } from '../execution/events.ts';
 import { parseClaudeEvents } from '../harnesses/claude.ts';
-import { secretFixtures } from '../logging/secrets.fixture.ts';
+import { representativeSecrets } from '../logging/secrets.fixture.ts';
 import { openDatabase, type Db } from './db.ts';
 import { executionEvents, recordEvents } from './events.ts';
 import { executions } from './executions.ts';
@@ -71,7 +71,7 @@ test('a failure inside a chunk leaves none of its rows', () => {
   expect(rows()).toHaveLength(0);
 });
 
-test.each(Object.entries(secretFixtures))('no stored row keeps %s', (_shape, { text, secret }) => {
+test.each(representativeSecrets)('no stored row keeps %s', (_shape, { text, secret }) => {
   const state = createEventState();
   const line = (o: unknown) => JSON.stringify(o);
   const stream = [

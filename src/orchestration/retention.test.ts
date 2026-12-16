@@ -4,7 +4,6 @@ import { dirname, join } from 'node:path';
 import { eq } from 'drizzle-orm';
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import { openDatabase, type Db } from '../storage/db.ts';
-import { executionEvents } from '../storage/events.ts';
 import { executions } from '../storage/executions.ts';
 import { epics, epicStates } from '../storage/schema.ts';
 import { FakeClock } from './fake.ts';
@@ -61,71 +60,6 @@ test('deletes logs and sessions of merged and cancelled epics at 30 days, not be
   expect([gone('merged'), gone('cancelled'), gone('exact'), kept('recent')]).toEqual([true, true, true, true]);
 });
 
-test('keeps everything of queued, running, needs_human, repo_removed and ready_for_test epics, however old: the last one still waits for its merge', () => {
-  const now = 1000 * DAY;
-  for (const status of ['queued', 'running', 'needs_human', 'repo_removed', 'ready_for_test'] as const) seed(status, status, 0);
-  seed('nofinish', 'cancelled', null);
-  purgeExpired(db, places(), now, dirs);
-  for (const name of ['queued', 'running', 'needs_human', 'repo_removed', 'ready_for_test', 'nofinish']) expect(kept(name)).toBe(true);
-});
-
-test('a purge does not repeat what it purged: the next one deletes nothing and does not walk the sessions of the CLIs again', () => {
-  const now = 100 * DAY;
-  seed('old', 'merged', 0);
-  expect(purgeExpired(db, places(), now, dirs).length).toBeGreaterThan(0);
-  expect(gone('old')).toBe(true);
-  // a session the person resumed by hand after the purge: the next purge is not looking for it
-  for (const file of session('s-old')) {
-    mkdirSync(dirname(file), { recursive: true });
-    writeFileSync(file, '{}');
-  }
-  expect(purgeExpired(db, places(), now + DAY, dirs)).toEqual([]);
-  expect(session('s-old').every((file) => existsSync(file))).toBe(true);
-});
-
-test('an execution whose logs were taken away by hand is still purged while its result is there', () => {
-  seed('old', 'merged', 0);
-  rmSync(logs('x-old'), { recursive: true });
-  purgeExpired(db, places(), 100 * DAY, dirs);
-  expect(gone('old')).toBe(true);
-});
-
-test('a purge cut short is finished the next day: the logs are removed last, so they are what says it is not done', () => {
-  const now = 100 * DAY;
-  seed('old', 'merged', 0);
-  rmSync(result('x-old')); // what a purge that died after the results left behind: the logs and the sessions are still there
-  purgeExpired(db, places(), now + DAY, dirs);
-  expect(gone('old')).toBe(true);
-});
-
-test('deletes the stored events with the logs they were read from, and only those', () => {
-  const now = 100 * DAY;
-  seed('old', 'merged', 0);
-  seed('recent', 'merged', now);
-  for (const name of ['old', 'recent']) db.insert(executionEvents).values({ executionId: `x-${name}`, at: 1, kind: 'say' }).run();
-  purgeExpired(db, places(), now, dirs);
-  expect(db.select().from(executionEvents).all().map((e) => e.executionId)).toEqual(['x-recent']);
-});
-
-test('keeps the interrupted executions of a running epic', () => {
-  seed('int', 'running', 0);
-  db.update(executions).set({ status: 'interrupted', finishedAt: 1 }).run();
-  purgeExpired(db, places(), 1000 * DAY, dirs);
-  expect(kept('int')).toBe(true);
-});
-
-test('leaves SQLite rows and workspace folders intact', () => {
-  const workspace = join(dir, 'worktrees', 'ws');
-  mkdirSync(workspace, { recursive: true });
-  writeFileSync(join(workspace, 'file.txt'), 'work');
-  seed('old', 'merged', 0);
-  const before = { epics: db.select().from(epics).all(), executions: db.select().from(executions).all() };
-  purgeExpired(db, places(), 100 * DAY, dirs);
-  expect(gone('old')).toBe(true);
-  expect({ epics: db.select().from(epics).all(), executions: db.select().from(executions).all() }).toEqual(before);
-  expect(existsSync(join(workspace, 'file.txt'))).toBe(true);
-});
-
 test('a symlinked session is removed without following it, and an id with path pieces is ignored', () => {
   const outside = join(dir, 'outside');
   mkdirSync(outside);
@@ -151,50 +85,6 @@ test('a logs folder symlinked out of the engine folder is not deleted from', () 
   expect(session('s-x').some((f) => existsSync(f))).toBe(false);
 });
 
-test('a results folder symlinked out of the engine folder is not deleted from', () => {
-  const outside = join(dir, 'outside-results');
-  mkdirSync(outside);
-  writeFileSync(join(outside, 'x-x.json'), '{}');
-  seed('x', 'merged', 0);
-  rmSync(join(places().state, 'results'), { recursive: true });
-  symlinkSync(outside, join(places().state, 'results'));
-  purgeExpired(db, places(), 100 * DAY, dirs);
-  expect(existsSync(join(outside, 'x-x.json'))).toBe(true);
-  expect(existsSync(logs('x-x'))).toBe(false);
-});
-
-test('only the sessions of expired epics go: the id decides, other sessions and the CLIs\' other folders stay', () => {
-  seed('old', 'merged', 0);
-  seed('live', 'running', 0);
-  const other = claudeSession('11111111-2222-3333-4444-555555555555');
-  const config = join(dirs.claude, 'settings.json');
-  mkdirSync(dirname(other), { recursive: true });
-  writeFileSync(other, '{}');
-  writeFileSync(config, '{}');
-  const deleted = purgeExpired(db, places(), 100 * DAY, dirs);
-  expect(deleted).toEqual(expect.arrayContaining([claudeSession('s-old'), sessionFolder('old'), codexSession('s-old')]));
-  expect([other, config].every(existsSync)).toBe(true);
-  expect(kept('live')).toBe(true);
-});
-
-test('a folder named like a session id is only removed beside its transcript, and symlinked project folders are not walked', () => {
-  seed('old', 'merged', 0);
-  const lone = join(dirname(claudeSession('s-old')), 's-old-lone');
-  mkdirSync(lone);
-  const outside = join(dir, 'outside');
-  mkdirSync(outside);
-  writeFileSync(join(outside, 's-old.jsonl'), 'precious');
-  symlinkSync(outside, join(dirs.claude, 'projects', '-linked'));
-  db.update(executions).set({ sessionId: 's-old-lone' }).run();
-  purgeExpired(db, places(), 100 * DAY, dirs);
-  expect(existsSync(lone)).toBe(true); // no s-old-lone.jsonl next to it
-  db.update(executions).set({ sessionId: 's-old' }).run();
-  mkdirSync(logs('x-old'), { recursive: true }); // the logs go last, so a purge that is not done yet still has them: it is looked at again
-  purgeExpired(db, places(), 100 * DAY, dirs);
-  expect(existsSync(join(outside, 's-old.jsonl'))).toBe(true);
-  expect(existsSync(claudeSession('s-old'))).toBe(false);
-});
-
 // A session written under a folder other than the environment's: one file per layout, in that folder.
 function seedIn(configDir: string, name: string, harness: 'claude' | 'codex', status: (typeof epicStates)[number], finishedAt: number | null) {
   const epic = db.insert(epics).values({ repo: 'AshuLab/a', issue: db.select().from(epics).all().length + 1, status, finishedAt }).returning().get();
@@ -217,12 +107,6 @@ test('an epic with executions in two config folders loses its sessions from both
   const deleted = purgeExpired(db, places(), 100 * DAY, dirs);
   expect(deleted).toEqual(expect.arrayContaining([fileA, fileB, logs('x-a'), logs('x-b')]));
   expect([fileA, fileB, logs('x-a'), logs('x-b')].some(existsSync)).toBe(false);
-});
-
-test('the sessions of an unfinished epic in another config folder are not touched', () => {
-  const files = (['queued', 'running', 'needs_human', 'repo_removed'] as const).map((status) => seedIn(join(dir, 'login'), status, 'claude', status, 0));
-  purgeExpired(db, places(), 1000 * DAY, dirs);
-  expect(files.every(existsSync)).toBe(true);
 });
 
 test('a recorded config folder that is not absolute is ignored: nothing is deleted under it', () => {

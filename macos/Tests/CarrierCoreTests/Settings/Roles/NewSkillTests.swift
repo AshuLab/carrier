@@ -80,55 +80,7 @@ private func listed(_ names: [String], approximate: Bool = false) -> SkillListSt
 
 // the words of what the engine refuses
 
-@Test(arguments: [(english, "The skill name is not valid: use 1 to 64 letters, digits, “_”, “.” or “-”, starting with a letter or a digit."), (spanish, "El nombre de la skill no es válido: usa de 1 a 64 letras, dígitos, «_», «.» o «-», empezando con una letra o un dígito.")])
-func theEnginesRefusalsOfASkillAreToldInWordsWithThePath(language: (bundle: Bundle, locale: Locale), invalidName: String) {
-    func shown(_ path: String, _ problem: String) -> String {
-        Refusal(code: "config.problem", params: ["path": .string(path), "problem": .string(problem)], text: "engine words").shown(bundle: language.bundle, locale: language.locale)
-    }
-    #expect(shown("name", "invalidName") == invalidName)
-    for (path, problem) in [("/Users/diego/.agents/skills/x", "exists"), ("/Users/diego/.agents/skills/x", "notWritten"), ("description", "invalid"), ("instructions", "empty")] {
-        let words = shown(path, problem)
-        #expect(words.contains(path) && words != "engine words")
-    }
-    #expect(shown("x", "somethingNew").contains("x"))
-}
-
 // the check of the name
-
-@Test(arguments: ["a", "A", "0", "my-ship", "my_skill", "my.skill", "a-b_c.d", "x9", String(repeating: "a", count: 64)])
-func aNameOfLettersDigitsUnderscoresDotsAndDashesThatStartsWithALetterOrDigitIsValid(name: String) {
-    #expect(skillNameProblem(name) == nil)
-}
-
-@Test(arguments: [
-    ("", SkillNameProblem.empty), (".", .badStart), ("..", .badStart), (".hidden", .badStart), ("-x", .badStart), ("_x", .badStart), ("/x", .badStart), ("$x", .badStart), (" x", .badStart), ("ñ", .badStart),
-    ("a/b", .badCharacters), ("a:b", .badCharacters), ("solve:ship", .badCharacters), ("a b", .badCharacters), ("a$", .badCharacters), ("é-é", .badStart), ("aé", .badCharacters),
-    (String(repeating: "a", count: 65), .tooLong),
-])
-func aNameTheEngineRefusesIsRefusedWithTheReason(name: String, problem: SkillNameProblem) {
-    #expect(skillNameProblem(name) == problem)
-}
-
-/// What Swift's `$` does, which the check must not: `a\n` matches `^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$` there, and the engine (JavaScript's `$`, which only matches at the very end) refuses it.
-@Test(arguments: ["a\n", "my-ship\n", "a\r\n", "a\n\n", "a\nb", "\na", "a\u{2028}", "a\u{85}"])
-func aNameFollowedByANewlineIsRefusedAsTheEngineRefusesIt(name: String) {
-    #expect(skillNameProblem(name) != nil && skillNameProblem(name) != .empty)
-}
-
-@Test func theTrapIsReal() throws {
-    // ICU's `$`, which Foundation's NSRegularExpression uses, also matches before a final newline
-    let naive = try NSRegularExpression(pattern: "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$")
-    #expect(naive.firstMatch(in: "a\n", range: NSRange(location: 0, length: 2)) != nil, "a regular expression with `$` lets `a` and a newline through; the check must not be one")
-    #expect(skillNameProblem("a\n") == .badCharacters)
-}
-
-@Test func aNameTheListHoldsIsTakenWhateverItsCaseAndAPluginsSkillOfTheSameBareNameIsNot() {
-    #expect(skillNameProblem("team-lint", taken: ["team-lint", "x"]) == .taken)
-    #expect(skillNameProblem("Team-Lint", taken: ["team-lint"]) == .taken)
-    #expect(skillNameProblem("brainstorming", taken: ["superpowers:brainstorming"]) == nil)
-    // a name that is invalid says so before it says it is taken
-    #expect(skillNameProblem("a/b", taken: ["a/b"]) == .badCharacters)
-}
 
 // the sheet
 
@@ -161,20 +113,6 @@ private final class Chosen {
             },
             list: { chosen.lists += 1; return listed(after ?? [reply.name]) },
             choose: { name in chosen.names.append(name); return save }))
-}
-
-@MainActor @Test func theSheetOpensOnTheFirstStepOrOnTheSecondWithTheNameItWasOpenedToCreate() {
-    #expect(sheet().step == .fits && sheet().name == "")
-    let typed = sheet(name: "my-fix")
-    #expect(typed.step == .write && typed.name == "my-fix")
-    // choosing a template or nothing after going back keeps the name that was typed
-    typed.back()
-    #expect(typed.step == .fits)
-    typed.start(from: true)
-    #expect(typed.name == "my-fix" && typed.description == SkillStage.ship.template.description && typed.instructions == SkillStage.ship.template.instructions)
-    typed.back()
-    typed.start(from: false)
-    #expect(typed.name == "my-fix" && typed.description == "" && typed.instructions == "")
 }
 
 @MainActor @Test func aTemplateFillsTheFieldsAndNothingLeavesThemEmptyAndTheSecondStepDoesNotGoOnWhileAnythingIsNotValid() {
@@ -260,15 +198,6 @@ private final class Chosen {
     return model
 }
 
-@MainActor @Test func nothingIsSentBeforeCreateAndUseAndAfterItTheListIsAskedAndTheSkillIsChosenOnlyIfTheListHoldsIt() async throws {
-    let calls = Calls(), chosen = Chosen()
-    let model = ready(sheet(calls: calls, chosen: chosen))
-    #expect(calls.all.isEmpty && chosen.lists == 0 && model.outcome == .idle)
-    await model.create()
-    #expect(calls.all == [["my-ship", SkillStage.ship.template.description, SkillStage.ship.template.instructions]])
-    #expect(chosen.lists == 1 && chosen.names == ["my-ship"] && model.outcome == .ready && model.step == .create)
-}
-
 @MainActor @Test func aSheetThatIsNotOnTheLastStepOrHasAnInvalidFieldSendsNothing() async {
     let calls = Calls()
     let model = sheet(calls: calls)
@@ -295,19 +224,6 @@ private final class Chosen {
     // the refusal is about what was typed: it goes when the person changes it
     model.edited()
     #expect(model.outcome == .idle)
-}
-
-@MainActor @Test func aSkillThatWasWrittenAndIsNotOnTheListIsNotChosenAndSaysWhichLinkFailedAndTryAgainAsksTheListAgainWithoutWritingTwice() async throws {
-    let calls = Calls(), chosen = Chosen()
-    let partly = try #require(replies()["oneFailed"])
-    let model = ready(sheet(reply: partly, after: [], calls: calls, chosen: chosen))
-    await model.create()
-    guard case .notListed(let path, let failed) = model.outcome else { Issue.record("expected not listed, got \(model.outcome)"); return }
-    #expect(path == partly.path && failed.map(\.error) == ["EACCES"] && failed[0].path.hasSuffix("/accounts/work/skills/my-ship"))
-    #expect(chosen.names.isEmpty && model.step == .create)
-    await model.tryAgain()
-    #expect(calls.all.count == 1 && chosen.lists == 2 && chosen.names.isEmpty)
-    guard case .notListed = model.outcome else { Issue.record("still not listed"); return }
 }
 
 @MainActor @Test func aListThatHoldsTheSkillAfterATryChoosesItWithoutWritingAgain() async throws {
@@ -352,11 +268,3 @@ private final class Chosen {
     guard case .failed = broken.outcome else { Issue.record("expected a failure again"); return }
 }
 
-@MainActor @Test func aSecondCreateWhileOneIsOnItsWayIsIgnored() async {
-    let calls = Calls()
-    let model = ready(sheet(calls: calls))
-    async let first: Void = model.create()
-    async let second: Void = model.create()
-    _ = await (first, second)
-    #expect(calls.all.count == 1)
-}

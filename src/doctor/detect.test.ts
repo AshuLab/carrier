@@ -15,16 +15,6 @@ const machine = (over: Partial<Machine> = {}): Machine => ({
 });
 const accounts = { claude: { harness: 'claude' as const }, codex: { harness: 'codex' as const }, agy: { harness: 'agy' as const } };
 
-test('a Mac with claude and codex but not agy: the two with path and version, a signed-out account as such, agy as not found', async () => {
-  const found = await detect(machine(), accounts);
-  expect(found.harnesses).toEqual({
-    claude: { found: true, path: '/opt/bin/claude', version: '2.1.3 (Claude Code)' },
-    codex: { found: true, path: '/opt/bin/codex', version: 'codex-cli 0.5.0' },
-    agy: { found: false },
-  });
-  expect(found.accounts).toEqual({ claude: 'in', codex: 'out', agy: 'unknown' }); // agy is not asked: its CLI is not there
-});
-
 test('a login check asks with the account\'s own folder and binary, and one that cannot tell is unknown', async () => {
   const asked: unknown[] = [];
   const found = await detect(

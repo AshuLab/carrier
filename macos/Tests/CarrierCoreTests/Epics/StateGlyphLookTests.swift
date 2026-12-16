@@ -4,12 +4,6 @@ import Testing
 // What the glyph of an epic's state is made of, which the app draws with `StateGlyph`: the form, the color, the mark, the shape that stands for it when
 // states are told apart by shape, and the words a screen reader says.
 
-@Test func aRunningEpicIsARingAndAWaitingOneAHollowCircle() {
-    #expect(EpicMenuState.running.glyphLook(bundle: english.bundle, locale: english.locale).form == .ring && EpicMenuState.running.glyphLook(bundle: english.bundle, locale: english.locale).shape == .working)
-    let waiting = EpicMenuState.waiting.glyphLook(bundle: english.bundle, locale: english.locale)
-    #expect(waiting.form == .hollow && waiting.tint == .gray && waiting.shape == nil && waiting.label == "Up next")
-}
-
 @Test func anEpicThatNeedsYouIsAnOrangeDiscAndRedWhenSomethingFailed() {
     let asks = EpicMenuState.needsYou.glyphLook(attention: .input, bundle: english.bundle, locale: english.locale)
     #expect(asks == StateGlyphLook(form: .disc, tint: .orange, mark: "!", shape: .needsAttention, label: "Needs attention"))

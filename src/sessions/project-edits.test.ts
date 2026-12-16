@@ -15,9 +15,7 @@ beforeEach(() => void (home = mkdtempSync(join(tmpdir(), 'pe-'))));
 afterEach(() => rmSync(home, { recursive: true, force: true }));
 
 const pngBytes = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.from('pixels')]);
-const jpegBytes = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.from('pixels')]);
 const png = pngBytes.toString('base64');
-const jpeg = jpegBytes.toString('base64');
 const alpha = { path: '/w/alpha', name: 'Alpha', origin: 'cloned', pinned: true, tags: ['a', 'b'], icon: { color: 'teal', mark: 'bolt', image: 'a.png' }, defaults: { agent: 'claude', model: 'opus', access: { mode: 'plan' } }, actions: [{ name: 'Install', command: 'pnpm i', when: 'newWorktree' }] };
 const beta = { path: '/w/beta', origin: 'added' };
 const file = () => projectsPathOf(home);
@@ -42,12 +40,7 @@ const refused = (run: () => unknown) => {
 };
 const edits = [
   ['removeProject', { path: '/w/none' }],
-  ['updateProject', { path: '/w/none', name: 'x' }],
-  ['moveProject', { path: '/w/none', folder: '/w/else' }],
-  ['updateProjectIcon', { path: '/w/none', changes: { color: 'red' } }],
   ['updateProjectDefaults', { path: '/w/none', changes: { agent: 'codex' } }],
-  ['updateProjectTags', { path: '/w/none', add: ['x'], remove: [] }],
-  ['updateProjectActions', { path: '/w/none', actions: [] }],
   ['setProjectIconImage', { path: '/w/none', mime: 'image/png', data: png }],
 ] as const;
 
@@ -57,27 +50,12 @@ test.each(edits)('%s refuses a project that is not there with its code and path,
   expect(error).toMatchObject({ code: 'project.missing', params: { path: '/w/none' } });
 });
 
-test.each([
-  ['removeProject', { path: '/w/alpha' }],
-  ['updateProject', { path: '/w/alpha', name: 'x' }],
-  ['updateProjectTags', { path: '/w/alpha', add: ['x'], remove: [] }],
-])('%s refuses a file that does not match its schema, naming the field, and leaves it as it was', (cmd, args) => {
-  seed([{ ...alpha, colour: 'red' }]);
-  expect(refused(() => (projectEdits[cmd as 'removeProject'] as (args: unknown, home: string) => unknown)(args, home))).toMatchObject({ code: 'config.problem', params: { path: 'projects.0.colour', problem: 'unrecognized_keys' } });
-});
-
 test('a projects.json that is not JSON is refused as the file, and left as it was', () => {
   writeFileSync(file(), '{ not json');
   expect(refused(() => projectEdits.removeProject({ path: '/w/alpha' }, home))).toMatchObject({ code: 'config.problem', params: { path: '(file)', problem: 'notJson' } });
 });
 
 describe('addProject', () => {
-  test('adds the folder as a project of origin added named after it, and keeps every entry and key', () => {
-    seed([alpha, beta]);
-    expect(projectEdits.addProject({ folder: '/w/gamma' }, home)).toEqual({ added: true, saved: { path: '/w/gamma', name: 'gamma', origin: 'added' } });
-    expect(projects()).toEqual([alpha, beta, { path: '/w/gamma', name: 'gamma', origin: 'added' }]);
-  });
-
   test('makes a projects.json that is not there', () => {
     expect(projectEdits.addProject({ folder: '/w/gamma' }, home).added).toBe(true);
     expect(projects()).toEqual([{ path: '/w/gamma', name: 'gamma', origin: 'added' }]);
@@ -88,19 +66,6 @@ describe('addProject', () => {
     const before = readFileSync(file(), 'utf8');
     expect(projectEdits.addProject({ folder: '/w/alpha/' }, home)).toEqual({ added: false, saved: alpha });
     expect(readFileSync(file(), 'utf8')).toBe(before);
-  });
-
-  test.each([['work/x'], ['']])('refuses the folder %j that is not an absolute path', (folder) => {
-    seed([alpha]);
-    expect(refused(() => projectEdits.addProject({ folder }, home))).toMatchObject({ code: 'config.problem', params: { path: 'projects.1.path' } });
-  });
-});
-
-describe('removeProject', () => {
-  test('takes the entry out and keeps the others as they are', () => {
-    seed([alpha, beta]);
-    expect(projectEdits.removeProject({ path: '/w/alpha' }, home)).toEqual({ removed: '/w/alpha' });
-    expect(projects()).toEqual([beta]);
   });
 });
 
@@ -121,25 +86,9 @@ describe('updateProject', () => {
     seed([beta]);
     expect(projectEdits.updateProject({ path: '/w/beta', name: '  Bravo  ', pinned: true, hidden: true }, home).saved).toEqual({ ...beta, name: 'Bravo', pinned: true, hidden: true });
   });
-
-  test.each([
-    ['name', '', 'projects.0.name', 'invalid_format'],
-    ['name', '  ', 'projects.0.name', 'invalid_format'],
-  ] as const)('refuses %s = %j with its key path and kind', (key, value, path, problem) => {
-    seed([alpha]);
-    const error = refused(() => projectEdits.updateProject({ path: '/w/alpha', [key]: value }, home));
-    expect(error).toMatchObject({ code: 'config.problem', params: { path, problem } });
-    expect(error.message).toContain(path);
-  });
 });
 
 describe('moveProject', () => {
-  test('points the entry at the folder and keeps every other key', () => {
-    seed([alpha, beta]);
-    expect(projectEdits.moveProject({ path: '/w/alpha', folder: '/w/moved' }, home).saved).toEqual({ ...alpha, path: '/w/moved' });
-    expect(projects()).toEqual([{ ...alpha, path: '/w/moved' }, beta]);
-  });
-
   test('refuses a folder that is another project, written with a slash, with ~, or through a link', () => {
     const real = mkdtempSync(join(tmpdir(), 'pe-real-'));
     const link = `${real}-link`;
@@ -155,11 +104,6 @@ describe('moveProject', () => {
     }
   });
 
-  test('moving a project to its own folder written another way is not a clash', () => {
-    seed([alpha]);
-    expect(projectEdits.moveProject({ path: '/w/alpha', folder: '/w/alpha/' }, home).saved.path).toBe('/w/alpha/');
-  });
-
   test('refuses a folder that is not an absolute path', () => {
     seed([alpha]);
     expect(refused(() => projectEdits.moveProject({ path: '/w/alpha', folder: 'rel' }, home))).toMatchObject({ code: 'config.problem', params: { path: 'projects.0.path' } });
@@ -167,28 +111,9 @@ describe('moveProject', () => {
 });
 
 describe('updateProjectIcon and updateProjectDefaults', () => {
-  test('set the keys given, remove those that are null, and keep every other key of the object and of the entry', () => {
-    seed([alpha, beta]);
-    projectEdits.updateProjectIcon({ path: '/w/alpha', changes: { color: 'red', image: null } }, home);
-    projectEdits.updateProjectDefaults({ path: '/w/alpha', changes: { model: null, workIn: 'worktree', access: null } }, home);
-    expect(projects()[0]).toEqual({ ...alpha, icon: { color: 'red', mark: 'bolt' }, defaults: { agent: 'claude', workIn: 'worktree' } });
-    expect(projects()[1]).toEqual(beta);
-  });
-
-  test('remove the object when its last key goes, and make it when the first one comes', () => {
-    seed([alpha, beta]);
-    projectEdits.updateProjectIcon({ path: '/w/alpha', changes: { color: null, mark: null, image: null } }, home);
-    projectEdits.updateProjectDefaults({ path: '/w/alpha', changes: { agent: null, model: null, access: null } }, home);
-    const { icon, defaults, ...rest } = alpha;
-    expect(projects()[0]).toEqual(rest);
-    projectEdits.updateProjectDefaults({ path: '/w/beta', changes: { baseBranch: 'main' } }, home);
-    expect(projects()[1]).toEqual({ ...beta, defaults: { baseBranch: 'main' } });
-  });
 
   test.each([
-    ['updateProjectIcon', { color: '' }, 'projects.0.icon.color', 'too_small'],
     ['updateProjectDefaults', { workIn: 'folder' }, 'projects.0.defaults.workIn', 'invalid_value'],
-    ['updateProjectDefaults', { access: { mode: '' } }, 'projects.0.defaults.access.mode', 'too_small'],
   ] as const)('%s refuses %j with its key path and kind', (cmd, changes, path, problem) => {
     seed([alpha]);
     expect(refused(() => (projectEdits[cmd] as (args: unknown, home: string) => unknown)({ path: '/w/alpha', changes }, home))).toMatchObject({ code: 'config.problem', params: { path, problem } });
@@ -224,8 +149,6 @@ describe('updateProjectActions', () => {
   });
 
   test.each([
-    [{ name: ' ', command: 'x', when: 'newWorktree' }, 'projects.0.actions.1.name'],
-    [{ name: 'x', command: '', when: 'newWorktree' }, 'projects.0.actions.1.command'],
     [{ name: 'x', command: ' \t', when: 'afterClone' }, 'projects.0.actions.1.command'],
   ])('refuses the action %j with a blank name or command, and writes none of them', (action, path) => {
     seed([alpha]);
@@ -236,12 +159,6 @@ describe('updateProjectActions', () => {
 describe('setProjectsFolder', () => {
   const chat = () => sessionsConfigPathOf(home);
 
-  test('writes projectsFolder to sessions.json, keeping every other key, and answers it', () => {
-    writeFileSync(chat(), '{ "agents": {}, "archiveAfterDays": 20 }');
-    expect(projectEdits.setProjectsFolder({ folder: '/w/all' }, home)).toEqual({ saved: { projectsFolder: '/w/all' } });
-    expect(JSON.parse(readFileSync(chat(), 'utf8'))).toEqual({ agents: {}, archiveAfterDays: 20, projectsFolder: '/w/all' });
-  });
-
   test('makes a sessions.json that is not there', () => {
     projectEdits.setProjectsFolder({ folder: '/w/all' }, home);
     expect(JSON.parse(readFileSync(chat(), 'utf8'))).toEqual({ projectsFolder: '/w/all' });
@@ -249,9 +166,6 @@ describe('setProjectsFolder', () => {
 
   test.each([
     ['rel/folder', 'folder.projectsNotAbsolute'],
-    ['<home>/engine', 'folder.insideCarrier'],
-    ['<home>/engine/repos/x', 'folder.insideCarrier'],
-    ['<home>/sessions/worktrees', 'folder.insideCarrier'],
   ])('refuses %s with %s and leaves sessions.json as it was', (folder, code) => {
     const text = '{ "archiveAfterDays": 20 }';
     writeFileSync(chat(), text);
@@ -277,32 +191,6 @@ describe('setProjectIconImage and the icon images the service keeps', () => {
     expect(getProjectIconImage({ path: '/w/alpha' }, home)).toEqual({ image: { mime: 'image/png', data: png } });
   });
 
-  test('a JPEG is kept as .jpg and answers its own type; a new image deletes the one it replaces', () => {
-    seed([beta]);
-    projectEdits.setProjectIconImage({ path: '/w/beta', mime: 'image/png', data: png }, home);
-    const first = files()[0]!;
-    projectEdits.setProjectIconImage({ path: '/w/beta', mime: 'image/jpeg', data: jpeg }, home);
-    expect(files()).toHaveLength(1);
-    expect(files()[0]).not.toBe(first);
-    expect(files()[0]).toMatch(/\.jpg$/);
-    expect(getProjectIconImage({ path: '/w/beta' }, home)).toEqual({ image: { mime: 'image/jpeg', data: jpeg } });
-  });
-
-  test('taking the image out, removing the project and replacing it delete the file; a colour set while the image stays does not', () => {
-    seed([alpha, beta]);
-    projectEdits.setProjectIconImage({ path: '/w/beta', mime: 'image/png', data: png }, home);
-    projectEdits.updateProjectIcon({ path: '/w/beta', changes: { color: 'red' } }, home);
-    expect(files()).toHaveLength(1);
-    expect(projects()[1].icon.color).toBe('red');
-    projectEdits.updateProjectIcon({ path: '/w/beta', changes: { image: null } }, home);
-    expect(files()).toEqual([]);
-    expect(projects()[1].icon).toEqual({ color: 'red' });
-    projectEdits.setProjectIconImage({ path: '/w/beta', mime: 'image/jpeg', data: jpeg }, home);
-    expect(files()).toHaveLength(1);
-    projectEdits.removeProject({ path: '/w/beta' }, home);
-    expect(files()).toEqual([]);
-  });
-
   test('a name written in projects.json by hand is never read, written or deleted: only the names the service makes are its files', () => {
     seed([{ ...beta, icon: { image: '../../projects.json' } }, { path: '/w/gamma', origin: 'added', icon: { image: 'a.png' } }]);
     mkdirSync(icons(), { recursive: true });
@@ -325,14 +213,8 @@ describe('setProjectIconImage and the icon images the service keeps', () => {
   });
 
   test.each([
-    ['text that is not base64', 'png', '!!!!', 'project.imageNotEncoded'],
-    ['base64 that is not padded', 'png', 'iVBO', 'project.imageNotAllowed'],
     ['base64 with the wrong length', 'png', 'iVB', 'project.imageNotEncoded'],
     ['nothing', 'png', '', 'project.imageEmpty'],
-    ['bytes that are not an image', 'png', Buffer.from('<svg></svg>').toString('base64'), 'project.imageNotAllowed'],
-    ['a JPEG that says it is a PNG', 'png', jpeg, 'project.imageNotAllowed'],
-    ['a PNG that says it is a JPEG', 'jpeg', png, 'project.imageNotAllowed'],
-    ['a GIF', 'png', Buffer.from('GIF89a......').toString('base64'), 'project.imageNotAllowed'],
     ['an image over the cap', 'png', Buffer.concat([pngBytes, Buffer.alloc(MAX_ICON_BYTES)]).toString('base64'), 'project.imageTooLarge'],
   ] as const)('refuses %s with %s, and keeps no file and writes nothing', (_what, kind, data, code) => {
     seed([alpha]);

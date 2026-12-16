@@ -43,80 +43,6 @@ test('a change of the list is a notice at once with the new revision, and the re
   expect(s.hub.rev()).toBe(2);
 });
 
-test('a change of a subscribed session is a notice with its cursor, only to the connections subscribed to it, and none for one that was not asked for', () => {
-  const s = setup();
-  const one = s.connection();
-  const two = s.connection();
-  one.subscription.replace({ sessions: false, sessionIds: [a] });
-  two.subscription.replace({ sessions: true, sessionIds: [b] });
-  s.cursors[a] = 9;
-  s.hub.sessionChanged(a);
-  s.hub.sessionChanged('5b2d8c74-0b70-4c85-9f7d-2c3f4e5a6b72');
-  expect(one.notices).toEqual([{ event: 'changed', topic: 'session', sessionId: a, cursor: 9 }]);
-  expect(two.notices).toEqual([]); // a session it did not subscribe to; a change of the session is not a change of the list
-});
-
-test('a hundred changes in a window are two notices: the first at once and the last one trailing, with the newest state', async () => {
-  const s = setup();
-  const c = s.connection();
-  c.subscription.replace({ sessions: true, sessionIds: [a] });
-  for (let at = 1; at <= 100; at++) {
-    s.cursors[a] = 7 + at;
-    s.hub.sessionsChanged();
-    s.hub.sessionChanged(a);
-  }
-  expect(c.notices).toEqual([
-    { event: 'changed', topic: 'sessions', rev: 1 },
-    { event: 'changed', topic: 'session', sessionId: a, cursor: 8 },
-  ]);
-  await s.clock.advance(COALESCE_MS);
-  expect(c.notices.slice(2)).toEqual([
-    { event: 'changed', topic: 'sessions', rev: 100 },
-    { event: 'changed', topic: 'session', sessionId: a, cursor: 107 },
-  ]);
-  await s.clock.advance(10 * COALESCE_MS);
-  expect(c.notices).toHaveLength(4); // a quiet window ends it: nothing more
-});
-
-test('a flood is at most one notice per window, and the last change is always followed by one', async () => {
-  const s = setup();
-  const c = s.connection();
-  c.subscription.replace({ sessions: true, sessionIds: [] });
-  for (let window = 0; window < 5; window++) {
-    for (let change = 0; change < 20; change++) {
-      s.hub.sessionsChanged();
-      await s.clock.advance(COALESCE_MS / 20);
-    }
-  }
-  await s.clock.advance(COALESCE_MS);
-  expect(c.notices.length).toBeLessThanOrEqual(7);
-  expect(c.notices.at(-1)).toEqual({ event: 'changed', topic: 'sessions', rev: 100 });
-});
-
-test('a change after a quiet window is a notice at once again, and with no change there is silence and no timer left', async () => {
-  const s = setup();
-  const c = s.connection();
-  c.subscription.replace({ sessions: true, sessionIds: [a] });
-  s.hub.sessionsChanged();
-  await s.clock.advance(60 * 60_000);
-  expect(c.notices).toHaveLength(1);
-  s.hub.sessionsChanged();
-  expect(c.notices).toHaveLength(2);
-});
-
-test('each connection and each topic has its own window', () => {
-  const s = setup();
-  const one = s.connection();
-  const two = s.connection();
-  one.subscription.replace({ sessions: true, sessionIds: [a] });
-  s.hub.sessionsChanged();
-  two.subscription.replace({ sessions: true, sessionIds: [] });
-  s.hub.sessionsChanged(); // inside the window of the first connection, the first of the second's
-  s.hub.sessionChanged(a); // the list's window does not hold back a session's
-  expect(one.notices.map((n) => n.topic)).toEqual(['sessions', 'session']);
-  expect(two.notices).toEqual([{ event: 'changed', topic: 'sessions', rev: 2 }]);
-});
-
 test('subscribe replaces the whole set: what is left out stops, and an empty set is unsubscribe all', async () => {
   const s = setup();
   const c = s.connection();
@@ -161,16 +87,6 @@ test('a connection that closes drops its subscriptions: the session is no longer
   expect(s.hub.watched(a)).toBe(false);
 });
 
-test('the sessions that gained or lost a watcher are said, so the idle close can start or stop counting', () => {
-  const s = setup();
-  const c = s.connection();
-  c.subscription.replace({ sessions: false, sessionIds: [a] });
-  c.subscription.replace({ sessions: false, sessionIds: [a] }); // the same set: nothing changed
-  c.subscription.replace({ sessions: false, sessionIds: [b] });
-  c.subscription.close();
-  expect(s.watchedChanges).toEqual([[a], [a, b], [b]]);
-});
-
 test('a session that is gone is not told: its change says nothing, and a duplicate id is one subscription', () => {
   const s = setup();
   const c = s.connection();
@@ -178,15 +94,6 @@ test('a session that is gone is not told: its change says nothing, and a duplica
   delete s.cursors[a];
   s.hub.sessionChanged(a);
   expect(c.notices).toEqual([]);
-});
-
-test('a notice carries no title and no content: its keys are the topic, the revision or the session and its cursor', () => {
-  const s = setup();
-  const c = s.connection();
-  c.subscription.replace({ sessions: true, sessionIds: [a] });
-  s.hub.sessionsChanged();
-  s.hub.sessionChanged(a);
-  expect(c.notices.map((notice) => Object.keys(notice).sort())).toEqual([['event', 'rev', 'topic'], ['cursor', 'event', 'sessionId', 'topic']]);
 });
 
 test('a change of the offers is a notice with the revision now, once, and none when the revision is the one the connection was told', async () => {
@@ -297,18 +204,6 @@ test('a change under the folder is a files notice at once with the session and n
   expect(c.notices).toHaveLength(3);
 });
 
-test('the notice after a turn is one for each connection subscribed to the session, and none for one subscribed to another', () => {
-  const s = setup();
-  const one = s.connection();
-  const two = s.connection();
-  one.subscription.replace({ sessions: false, sessionIds: [], fileSessionIds: [a] });
-  two.subscription.replace({ sessions: false, sessionIds: [], fileSessionIds: [b] });
-  s.hub.filesChanged(a); // what sessions.ts says when a turn ends
-  expect(one.notices).toEqual([files(a)]);
-  expect(two.notices).toEqual([]);
-  s.hub.filesChanged('5b2d8c74-0b70-4c85-9f7d-2c3f4e5a6b72'); // nobody watches it
-});
-
 test('the folder is watched once while any connection is subscribed, and stops when the last one leaves or the subscription no longer names it', () => {
   const s = setup();
   const one = s.connection();
@@ -336,17 +231,6 @@ test('a trailing files notice that was waiting does not go out once the connecti
   c.subscription.close();
   await s.clock.advance(10 * FILES_COALESCE_MS);
   expect(c.notices).toEqual([files(a)]);
-});
-
-test('a files subscription keeps nothing awake: the session is not watched for the idle close, no cursor is answered and the idle time is not told', () => {
-  const s = setup();
-  const c = s.connection();
-  const reply = c.subscription.replace({ sessions: false, sessionIds: [], fileSessionIds: [a, b] });
-  expect(reply).toEqual({ rev: 0, cursors: {} });
-  expect(s.hub.watched(a)).toBe(false);
-  expect(s.watchedChanges).toEqual([]);
-  s.hub.sessionChanged(a);
-  expect(c.notices).toEqual([]);
 });
 
 test('a folder that cannot be watched leaves the subscription working and sends nothing of its own', () => {

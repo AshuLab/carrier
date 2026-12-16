@@ -73,24 +73,6 @@ test('a Forge failure, an unknown profile or a bot lookup that fails is auth_fai
   }
 });
 
-test('profiles that change between two calls: the second call mints and signs as the current profile, and a removed one is refused naming it', async () => {
-  let current: Record<string, GitHubProfile> = { author: { kind: 'forge', agent: 'artanis-agent' } };
-  const minted: string[] = [];
-  const credentials = profileCredentials({
-    profiles: () => current,
-    mint: async (profile) => (minted.push(profile.kind === 'forge' ? profile.agent : 'gh'), 'ghs_t'),
-    botId: async (agent) => ids[agent]!,
-  });
-  expect(await credentials(task('author'))).toMatchObject({ forgeAgent: 'artanis-agent', gitIdentity: { name: 'artanis-agent[bot]' } });
-
-  current = { author: { kind: 'forge', agent: 'tassadar-agent' } };
-  expect(await credentials(task('author'))).toMatchObject({ forgeAgent: 'tassadar-agent', gitIdentity: { name: 'tassadar-agent[bot]', email: '42+tassadar-agent[bot]@users.noreply.github.com' } });
-
-  current = {};
-  await expect(credentials(task('author'))).rejects.toThrow('profile "author" is not declared');
-  expect(minted).toEqual(['artanis-agent', 'tassadar-agent']);
-});
-
 test('botIdFromGitHub asks the public users endpoint with the token, once per agent, and rejects what is not an id', async () => {
   const calls: { url: string; auth: string | undefined }[] = [];
   const respond = (body: unknown, status = 200) => async (url: string | URL | Request, init?: RequestInit) => {

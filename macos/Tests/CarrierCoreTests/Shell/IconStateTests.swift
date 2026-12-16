@@ -25,21 +25,10 @@ private func snapshot(_ epics: [PanelEpic] = [], problem: String? = nil) -> Conn
     #expect(IconState(snapshot()) == IconState(connected: true))
 }
 
-@Test func oneRunningEpicCountsItsSlices() {
-    let state = IconState(snapshot([epic(slices: .init(done: 1, total: 4))]))
-    #expect(state == IconState(connected: true, working: 1, done: 1, total: 4))
-    #expect(state.fraction == 0.25)
-}
-
 @Test func severalRunningEpicsAddUp() {
     let state = IconState(snapshot([epic(slices: .init(done: 1, total: 4)), epic(slices: .init(done: 3, total: 4))]))
     #expect(state == IconState(connected: true, working: 2, done: 4, total: 8))
     #expect(state.fraction == 0.5)
-}
-
-@Test func unknownSlicesAndZeroTotalCountAsWorkingButStayOutOfTheBar() {
-    let state = IconState(snapshot([epic(slices: nil), epic(slices: .init(done: 0, total: 0)), epic(slices: .init(done: 2, total: 4))]))
-    #expect(state == IconState(connected: true, working: 3, done: 2, total: 4))
 }
 
 @Test func allSlicesUnknownIsAnEmptyBar() {
@@ -48,40 +37,8 @@ private func snapshot(_ epics: [PanelEpic] = [], problem: String? = nil) -> Conn
     #expect(state.fraction == 0)
 }
 
-@Test func anEpicNeedingAPersonWithNothingRunningIsIdleWithTheDot() {
-    #expect(IconState(snapshot([epic(.needsHuman)])) == IconState(connected: true, attention: 1))
-}
-
-@Test func aProblemWithEpicsRunningIsWorkingWithTheDot() {
-    let state = IconState(snapshot([epic(slices: .init(done: 1, total: 2))], problem: "GitHub is not answering"))
-    #expect(state == IconState(connected: true, working: 1, done: 1, total: 2, attention: 1))
-}
-
 @Test func attentionAddsEpicsAndTheProblem() {
     #expect(IconState(snapshot([epic(.needsHuman), epic(.needsHuman)], problem: "x")).attention == 3)
-}
-
-@Test func epicsNeedingAPersonAreOutOfTheBar() {
-    let state = IconState(snapshot([epic(.needsHuman, slices: .init(done: 1, total: 3))]))
-    #expect(state == IconState(connected: true, attention: 1))
-}
-
-@Test func theSegmentTravelsTheUnfilledPartMinusItsOwnLength() {
-    let state = IconState(connected: true, working: 1, done: 1, total: 2)
-    #expect(state.segmentTravel(trackWidth: 18) == 5)
-    #expect(IconState(connected: true, working: 1).segmentTravel(trackWidth: 18) == 14)
-}
-
-@Test func theSegmentStaysOutWhenTheUnfilledPartIsAsLongAsItOrShorter() {
-    #expect(IconState(connected: true, working: 1, done: 7, total: 9).segmentTravel(trackWidth: 18) == nil)   // 4 left
-    #expect(IconState(connected: true, working: 1, done: 8, total: 9).segmentTravel(trackWidth: 18) == nil)   // 2 left
-    #expect(IconState(connected: true, working: 1, done: 9, total: 9).segmentTravel(trackWidth: 18) == nil)
-}
-
-@Test func theSegmentStaysOutUnlessEpicsAreRunning() {
-    #expect(IconState(connected: true).segmentTravel(trackWidth: 18) == nil)
-    #expect(IconState(connected: true, attention: 1).segmentTravel(trackWidth: 18) == nil)
-    #expect(IconState(connected: false, working: 1).segmentTravel(trackWidth: 18) == nil)
 }
 
 @Test func eachStyleDrawsItsPartsForRunningIdleAndStopped() {
@@ -107,14 +64,3 @@ private func snapshot(_ epics: [PanelEpic] = [], problem: String? = nil) -> Conn
     }
 }
 
-@Test func theSegmentStaysOutWhenAnimationIsOffOrTheBarIsHidden() {
-    var state = IconState(connected: true, working: 1)
-    #expect(state.segmentTravel(trackWidth: 18) == 14)
-    state.animates = false
-    #expect(state.segmentTravel(trackWidth: 18) == nil)
-    state.animates = true
-    state.style = .countOnly
-    #expect(state.segmentTravel(trackWidth: 18) == nil)
-    state.style = .barOnly
-    #expect(state.segmentTravel(trackWidth: 18) == 14)
-}

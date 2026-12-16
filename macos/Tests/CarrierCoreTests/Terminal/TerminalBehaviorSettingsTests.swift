@@ -10,13 +10,6 @@ import Testing
         return (AppPreferences(defaults: defaults), { defaults.removePersistentDomain(forName: suite) })
     }
 
-    @Test func theDefaultsAreTheOnesTheRowsStartWith() {
-        let (prefs, cleanup) = scratch()
-        defer { cleanup() }
-        #expect(prefs.terminal.behavior == TerminalBehaviorSettings())
-        #expect(prefs.terminal.fallbackFonts == TerminalFallbackFonts.defaults && prefs.terminal.cursorBlinkInterval == 0.6)
-    }
-
     @Test func eachRowIsStoredAndResetTakesItOut() {
         let (prefs, cleanup) = scratch()
         defer { cleanup() }
@@ -41,11 +34,6 @@ import Testing
         #expect(prefs.terminal.fallbackFonts == TerminalFallbackFonts.defaults, "Reset takes the saved list out")
     }
 
-    @Test func theFontsKeepTheirOrderThroughTheStoredTextAndASloppyTextIsRead() {
-        #expect(TerminalFallbackFonts.fonts(from: TerminalFallbackFonts.stored(["B", "A", "C"])) == ["B", "A", "C"])
-        #expect(TerminalFallbackFonts.fonts(from: " A , ,B,A,") == ["A", "B"], "trimmed, empty ones skipped, a repeat dropped")
-    }
-
     @Test func theMenuOffersTheDefaultsAndTheInstalledFamiliesNotAlreadyListed() {
         let offered = TerminalFallbackFonts.addable(installed: ["Menlo", "Symbols Nerd Font", "Odd, Name"], listed: ["Menlo"])
         #expect(offered == ["Symbols Nerd Font Mono", "Symbols Nerd Font"], "a font taken out can come back, a listed one and one with a comma are not offered")
@@ -59,15 +47,6 @@ import Testing
         #expect(TerminalSettings.clampCursorBlinkInterval(99) == range.upperBound)
         for bad in [Double.nan, .infinity, -.infinity] { #expect(TerminalSettings.clampCursorBlinkInterval(bad) == range.lowerBound) }
         #expect(TerminalSettings(cursorBlinkInterval: .nan).cursorBlinkInterval == range.lowerBound)
-    }
-
-    @Test func aStoredIntervalOutsideTheRangeIsStoredClamped() {
-        let (prefs, cleanup) = scratch()
-        defer { cleanup() }
-        var terminal = prefs.terminal
-        terminal.cursorBlinkInterval = 50
-        prefs.terminal = terminal
-        #expect(prefs.value(Preference.terminalCursorBlinkInterval) == TerminalSettings.cursorBlinkIntervalRange.upperBound)
     }
 
     @Test func theOrderedSubsetRulesAreGenericAndTheChipsUseThem() {

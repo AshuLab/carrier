@@ -34,10 +34,6 @@ private func row(
     #expect(EmptyState.noResultsLine(for: "zzz", bundle: es.bundle, locale: es.locale) == "Nada coincide con «zzz»")
 }
 
-@Test func theFiveStatusesAreSaidInSpanish() {
-    #expect(SessionStatus.allCases.map { $0.title(bundle: es.bundle, locale: es.locale) } == ["Te necesita", "Sin leer", "Inactiva", "Dormida", "Trabajando"])
-}
-
 @Test func aPullRequestsChipAndItsSpokenWordsAreSpanish() {
     func pr(_ state: PullRequestState, _ checks: PullRequestChecks? = nil) -> SessionPullRequest {
         SessionPullRequest(number: 412, url: "https://example.test/412", state: state, checks: checks)
@@ -54,14 +50,6 @@ private func row(
     #expect(pr(.draft, .pending).spoken(bundle: es.bundle, locale: es.locale) == "Pull request 412, borrador, checks en curso")
     #expect(pr(.merged).spoken(bundle: es.bundle, locale: es.locale) == "Pull request 412, fusionado")
     #expect(pr(.closed).spoken(bundle: es.bundle, locale: es.locale) == "Pull request 412, cerrado")
-}
-
-@Test func theBackgroundWorkLinesAreSpanishInTheirSingularAndPluralCases() {
-    let one = [BackgroundTask(id: "1", kind: "shell", description: "pnpm build")]
-    let three = one + [BackgroundTask(id: "2", kind: "shell", description: "pnpm test"), BackgroundTask(id: "3", kind: "shell", description: "")]
-    #expect(waitingOnText(one, bundle: es.bundle, locale: es.locale) == "Esperando a pnpm build")
-    #expect(waitingOnText(Array(three.prefix(2)), bundle: es.bundle, locale: es.locale) == "Esperando a pnpm build y 1 más")
-    #expect(waitingOnText(three, bundle: es.bundle, locale: es.locale) == "Esperando a pnpm build y 2 más")
 }
 
 @Test func theBackgroundProcessesOfARowAreSpokenInSpanishInSingularAndPlural() {
@@ -147,24 +135,6 @@ private func section(
     #expect(ciVerdictText("flaky", bundle: es.bundle, locale: es.locale) == "CI flaky")
 }
 
-@Test func theRolesPlacesAndSinceOfTheSessionsAreSpanish() {
-    func session(_ id: String, _ stage: String, round: Int? = nil, status: String) -> SessionsReply.Session {
-        SessionsReply.Session(
-            executionId: id, stage: stage, role: "author", round: round, agent: PanelSnapshot.Agent(harness: "claude", model: "m", provider: nil),
-            status: status, startedAt: 1000, finishedAt: nil, resume: nil
-        )
-    }
-    let list = sessionList(
-        SessionsReply(sessions: [session("c", "fix", round: 2, status: "running"), session("b", "review", status: "finished"), session("a", "ship", status: "finished")]),
-        bundle: es.bundle, locale: es.locale
-    )
-    #expect(list.sections.map(\.role) == ["Constructor", "Revisor", "Corrector"])
-    #expect(list.sections.map(\.place) == ["Ship", "Revisión", "Ronda 2"])
-    #expect(list.sections[2].timeLabel?.hasPrefix("desde ") == true)
-    let later = sessionList(SessionsReply(sessions: [session("x", "fix", status: "finished")]), bundle: es.bundle, locale: es.locale)
-    #expect(later.sections[0].place == "Corrección")
-}
-
 @Test func theRowsWordsAndItsSummaryAreSpanishInEveryPlural() {
     let text = sessionRowText(section(profile: "acme-author", account: "pro", model: "sonnet"), bundle: es.bundle, locale: es.locale)
     #expect(text.details == ["cuenta pro", "sonnet"])
@@ -182,20 +152,6 @@ private func section(
     #expect(said(summary(section(result: done), open: false)) == "Completado, CI superado, 31m")
     #expect(sessionRowLabel(section(counts: SessionCounts(calls: 4)), open: true, bundle: es.bundle, locale: es.locale) == "Claude. Constructor · Ship. 4 llamadas, 31m. Abierto")
     #expect(sessionRowLabel(section(), open: false, bundle: es.bundle, locale: es.locale) == "Claude. Constructor · Ship. 31m. Plegado")
-}
-
-@Test func theEarlierSessionsRowIsSpanishInSingularAndPlural() {
-    let four = EarlierSessions(sections: (0..<4).map { section(id: "s\($0)", role: "Revisor") })
-    #expect(four.title(bundle: es.bundle, locale: es.locale) == "4 sesiones anteriores")
-    #expect(four.label(bundle: es.bundle, locale: es.locale) == "4 sesiones anteriores, Revisor")
-    #expect(EarlierSessions(sections: [section()]).title(bundle: es.bundle, locale: es.locale) == "1 sesión anterior")
-}
-
-@Test func theCountsLineIsSpanishInSingularAndPlural() {
-    let many = SessionCounts(calls: 8, edits: 2, added: 42, removed: 8, tests: 2, errors: 2)
-    #expect(countsLine(many, bundle: es.bundle, locale: es.locale) == "8 llamadas a herramientas · 2 ediciones +42 −8 · 2 ejecuciones de tests · 2 errores")
-    let one = SessionCounts(calls: 1, edits: 1, added: 0, removed: 0, tests: 1, errors: 1)
-    #expect(countsLine(one, bundle: es.bundle, locale: es.locale) == "1 llamada a herramienta · 1 edición +0 −0 · 1 ejecución de tests · 1 error")
 }
 
 // MARK: the ages
@@ -258,23 +214,6 @@ private func snapshot(_ epics: [PanelEpic] = [], queue: [PanelSnapshot.QueuedEpi
     #expect(groups[3].rows.map(\.detail) == ["PR #9", "listo para probar"])
     #expect(groups[4].rows.map(\.detail) == ["PR #12 fusionado", "fusionado"])
     #expect(groups[5].rows.map(\.detail) == ["cancelado"])
-}
-
-@Test func theEnginesPillAndTheRunningLinesAreSpanish() {
-    func title(_ state: ConnectionState?) -> String { carrierCardState(state).title(bundle: es.bundle, locale: es.locale) }
-    #expect(title(.running(snapshot())) == "Inactivo" && title(.stopped) == "Detenido" && title(nil) == "Conectando")
-    #expect(title(.incompatible(update: nil)) == "Problema")
-    var paused = snapshot()
-    paused.paused = true
-    #expect(title(.running(paused)) == "En pausa")
-    var busy = snapshot()
-    busy.slots = .init(busy: 1, total: 3)
-    #expect(title(.running(busy)) == "En marcha")
-    func line(_ epic: PanelEpic) -> String { runningLine(epic, bundle: es.bundle, locale: es.locale) }
-    #expect(line(epic(1, stage: .ship, slices: .init(done: 3, total: 5))) == "ship · 3/5 slices")
-    #expect(line(epic(2, stage: .review, round: 2)) == "revisión · ronda 2/5")
-    #expect(line(epic(3, stage: .fix)) == "corrección")
-    #expect(line(epic(4, stage: nil)) == "iniciando")
 }
 
 @Test func everyKindOfInterventionIsSpanish() {

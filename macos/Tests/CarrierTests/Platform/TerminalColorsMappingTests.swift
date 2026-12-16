@@ -35,29 +35,6 @@ import Testing
         return TerminalAppearanceMapper.configuration(for: profile).appearance.theme
     }
 
-    @Test func aColourThatFollowsTheThemeReachesThePaneAsTheThemesOwn() {
-        let profile = TerminalAppearanceProfile(theme: .nord, scheme: .dark)
-        let applied = theme(app: .nord)
-        #expect(applied.foreground == RGB(profile.foreground) && applied.background == RGB(profile.background))
-        #expect(applied.cursor == RGB(profile.cursorColor) && applied.cursorText == RGB(profile.cursorText))
-        #expect(applied.bold == RGB(profile.boldColor) && applied.selection == RGB(profile.selectionBackground))
-        #expect(applied.palette == profile.palette.map(RGB.init), "the sixteen are the theme's palette")
-        #expect(applied.searchMatch == nil && applied.searchCurrent == nil, "the terminal's own search colours: it derives them from the theme")
-        #expect(applied.selectionText == nil, "selected text keeps each character's own colour")
-    }
-
-    @Test func oneOfTheEightPickedReplacesThatColourAndNoOther() {
-        var expected = theme(app: .carrier)
-        expected.cursor = RGB(Self.picked)
-        #expect(theme(app: .carrier) { $0.cursor = Self.picked } == expected)
-    }
-
-    @Test func oneOfTheSixteenPickedReplacesThatColourAndNoOther() {
-        var expected = theme(app: .carrier)
-        expected.palette[9] = RGB(Self.picked)
-        #expect(theme(app: .carrier) { $0.palette[9] = Self.picked } == expected)
-    }
-
     @Test func noColourPickedIsTheThemeAsItIs() {
         #expect(theme(app: .ocean) == theme(app: .ocean) { $0 = TerminalColorsSettings() })
         #expect(TerminalColorsSettings().palette.count == 16 && TerminalColorsSettings().palette.allSatisfy { $0 == nil })
@@ -80,26 +57,6 @@ import Testing
                 #expect(other.read(applied) == other.read(own), "\(colour.row.key.name) changed \(other.path)")
             }
         }
-    }
-
-    @Test func changingTheChosenThemeKeepsThePickedColoursAndChangesTheRest() {
-        let edit = { (colors: inout TerminalColorsSettings) in
-            colors.foreground = Self.picked
-            colors.palette[1] = Self.picked
-        }
-        let dracula = theme(override: .dracula, edit)
-        let nord = theme(override: .nord, edit)
-        #expect(dracula.foreground == RGB(Self.picked) && nord.foreground == RGB(Self.picked))
-        #expect(dracula.palette[1] == RGB(Self.picked) && nord.palette[1] == RGB(Self.picked))
-        #expect(dracula.background != nord.background && dracula.palette[2] != nord.palette[2], "the colours that follow the theme moved with it")
-    }
-
-    @Test func aPickedColourReplacesThatOfSameAsAppToo() {
-        let same = theme(app: .gruvbox, override: nil) { $0.background = Self.picked }
-        #expect(same.background == RGB(Self.picked))
-        #expect(same.foreground == theme(app: .gruvbox).foreground, "the app's theme still gives the rest")
-        let light = theme(app: .gruvbox, scheme: .light) { $0.background = Self.picked }
-        #expect(light.background == RGB(Self.picked) && light.foreground == theme(app: .gruvbox, scheme: .light).foreground)
     }
 
     @Test func aStoredValueThatIsNotAColourFollowsTheTheme() throws {

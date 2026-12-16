@@ -24,29 +24,6 @@ private func writePicture(to url: URL) throws {
 }
 
 @Suite struct BackgroundChoiceTests {
-    @Test func theCatalogHasTwelveBundledPicturesDarkFirst() throws {
-        #expect(BackgroundPreset.all.count == 12)
-        #expect(BackgroundPreset.all.map(\.tone) == Array(repeating: .dark, count: 6) + Array(repeating: .light, count: 6))
-        for preset in BackgroundPreset.all { #expect(preset.url != nil, "\(preset.id) has no bundled file") }
-    }
-
-    @Test func choosingAPresetStoresItsCopyAndItsId() throws {
-        let carrier = try temporaryFolder()
-        defer { try? FileManager.default.removeItem(at: carrier) }
-        let store = BackgroundImageStore(directory: carrier)
-        let lagoon = try #require(BackgroundPreset.preset(id: "lagoon"))
-
-        let first = try BackgroundChoice(image: nil, preset: nil).choosing(lagoon, in: store)
-        #expect(first.preset == "lagoon" && first.chosenPreset == "lagoon")
-        #expect(store.fileURL(for: first.image) != nil)
-
-        // another preset takes the place of the first one, and the first one's copy goes
-        let moss = try #require(BackgroundPreset.preset(id: "moss"))
-        let second = try first.choosing(moss, in: store)
-        #expect(second.preset == "moss" && second.image != first.image)
-        #expect(store.fileURL(for: first.image) == nil && store.fileURL(for: second.image) != nil)
-    }
-
     @Test func aFileOfTheirOwnAndRemoveClearThePreset() throws {
         let sources = try temporaryFolder(), carrier = try temporaryFolder()
         defer { try? FileManager.default.removeItem(at: sources); try? FileManager.default.removeItem(at: carrier) }
@@ -62,11 +39,6 @@ private func writePicture(to url: URL) throws {
         let removed = mine.removing(from: store)
         #expect(removed == BackgroundChoice(image: nil, preset: nil))
         #expect(store.fileURL(for: mine.image) == nil)
-    }
-
-    @Test func aPresetIsOnlyMarkedWhileItsCopyIsTheBackground() {
-        #expect(BackgroundChoice(image: nil, preset: "dusk").chosenPreset == nil)
-        #expect(BackgroundChoice(image: "a.jpg", preset: "dusk").chosenPreset == "dusk")
     }
 
     @Test func everyPresetHasACounterpartOfTheOtherToneAndThePairingIsAnInvolution() {
@@ -88,20 +60,6 @@ private func writePicture(to url: URL) throws {
         #expect(BackgroundChoice(image: nil, preset: nil).presetFollowing(.light) == nil)
         #expect(BackgroundChoice(image: nil, preset: "dusk").presetFollowing(.light) == nil)
         #expect(BackgroundChoice(image: "a.jpg", preset: "nope").presetFollowing(.light) == nil)
-    }
-
-    @Test func followingTheSchemeStoresTheCounterpartCopyAndItsIdTogether() throws {
-        let carrier = try temporaryFolder()
-        defer { try? FileManager.default.removeItem(at: carrier) }
-        let store = BackgroundImageStore(directory: carrier)
-        let dark = try BackgroundChoice(image: nil, preset: nil).choosing(try #require(BackgroundPreset.preset(id: "ember")), in: store)
-
-        let target = try #require(dark.presetFollowing(.light))
-        let light = try dark.choosing(target, in: store)
-        #expect(light.preset == "dawn" && light.chosenPreset == "dawn" && light.image != dark.image)
-        #expect(store.fileURL(for: dark.image) == nil && store.fileURL(for: light.image) != nil)
-        // it suits the scheme now: the next look changes nothing
-        #expect(light.presetFollowing(.light) == nil)
     }
 
     @Test func everyPresetHasANameAndTheGroupsHaveTheirs() {

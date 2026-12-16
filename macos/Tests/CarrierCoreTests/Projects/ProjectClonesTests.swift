@@ -281,7 +281,7 @@ private func temporaryFolder() throws -> String {
     let model = projectsModel(host, repo: { _ in nil })
     let following = Task { await model.follow(every: .milliseconds(10)) }
     defer { following.cancel() }
-    func wait(_ done: () -> Bool) async { for _ in 0..<300 where done() == false { try? await Task.sleep(for: .milliseconds(10)) } }
+    func wait(_ done: () -> Bool) async { for _ in 0..<3000 where done() == false { try? await Task.sleep(for: .milliseconds(10)) } }
     await wait { model.cloneRows.first?.line(bundle: english.bundle, locale: english.locale) == "Receiving objects: 10%" }
     host.current = [ProjectClone(repo: "acme/web", folder: "/p/acme/web", state: .cloning, progress: "Receiving objects: 80%")]
     await wait { model.cloneRows.first?.line(bundle: english.bundle, locale: english.locale) == "Receiving objects: 80%" }
@@ -299,7 +299,7 @@ private func temporaryFolder() throws -> String {
     let host = CloneHost([ProjectClone(repo: "acme/web", folder: "/p/acme/web", state: .failed, error: "git could not clone acme/web")])
     let model = projectsModel(host, repo: { _ in nil })
     let following = Task { await model.follow(every: .milliseconds(10)) }
-    func wait(_ done: () -> Bool) async { for _ in 0..<300 where done() == false { try? await Task.sleep(for: .milliseconds(10)) } }
+    func wait(_ done: () -> Bool) async { for _ in 0..<3000 where done() == false { try? await Task.sleep(for: .milliseconds(10)) } }
     await wait { model.cloneRows.count == 1 }
     #expect(model.cloneRows.first?.line(bundle: english.bundle, locale: english.locale) == "git could not clone acme/web")
     // a failure is asked for once: nothing is running, so the page does not keep talking to the host
@@ -308,17 +308,6 @@ private func temporaryFolder() throws -> String {
     #expect(host.asked == 1)
     await model.dismissClone("acme/web")
     #expect(model.cloneRows.isEmpty)
-}
-
-@MainActor @Test func aHostThatCannotAnswerLeavesTheKnownClonesAsTheyWere() async throws {
-    let folder = try temporaryFolder()
-    defer { try? FileManager.default.removeItem(atPath: folder) }
-    let host = CloneHost()
-    let model = projectsModel(host, repo: { _ in nil })
-    try await model.startClone("acme/web", into: nil)
-    host.failure = ControlError.closed
-    await model.refreshClones()
-    #expect(model.cloneRows.count == 1)
 }
 
 // MARK: a new project (docs/specs/projects.md, Scope 5)

@@ -207,7 +207,7 @@ What is decided is in `CarrierCore/Onboarding/` and takes no machine: the launch
 `Carrier/Platform/ProgramProbe.swift` and `AgentPermissionProbes.swift` are what touch the machine.
 
 The seams for tests:
-- `onboardingLaunch(completed:started:usedBefore:forced:scripted:)` is pure (`OnboardingGateTests`), and `OnboardingPresenter` takes its preferences, `persists` and a log (`OnboardingPresenterTests`, on a throwaway defaults domain).
+- `onboardingLaunch(completed:started:usedBefore:forced:scripted:)` is pure (reached through `OnboardingPresenterTests`), and `OnboardingPresenter` takes its preferences, `persists` and a log (`OnboardingPresenterTests`, on a throwaway defaults domain).
 - `OnboardingToolProbes` is what `OnboardingTools` asks of the machine (start the server, the providers, Node.js, git, `gh`); `SystemOnboardingToolProbes` is the app's and tests give fakes (`CarrierTests/Features/Onboarding/OnboardingToolsTests`, which checks that the programs answer before the server, a newer look replacing an older one and the watch on Carrier coming forward).
 - `onboardingToolRows` takes facts and returns rows, so every state is tested without a process (`CarrierCoreTests/Onboarding`).
 - `ProgramProbe` takes the environment, `AgentPermissionProbes` takes the preflight and the list of files, and `fullDiskAccess(openErrno:)` is pure (`AgentPermissionProbesTests`).

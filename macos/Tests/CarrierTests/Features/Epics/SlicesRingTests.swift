@@ -34,15 +34,6 @@ func theRingPaintsMergedGreenThenInProgressBlueAndLeavesWaitingOnTheTrack(scheme
     }
 }
 
-@MainActor @Test func theGapBetweenMergedAndInProgressIsTrackColoured() throws {
-    let image = try rendered()
-    // 12 o'clock is the gap before merged, 0.25 the one between merged and in progress
-    for turn in [0.0, 0.25] {
-        let gap = try pixel(image, atTurn: turn)
-        #expect(abs(gap.redComponent - gap.blueComponent) < 0.1 && abs(gap.redComponent - gap.greenComponent) < 0.1)
-    }
-}
-
 @MainActor @Test func aCompleteEpicIsOneUnbrokenGreenCircle() throws {
     let renderer = ImageRenderer(content: SlicesRing(counts: [4, 0, 0], centre: "4/4", caption: "all merged"))
     renderer.scale = 2

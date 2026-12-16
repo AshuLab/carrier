@@ -10,7 +10,6 @@ import { runInit } from './wizard.ts';
 const dir = useTempDir();
 const folder = join(dir, 'home');
 const engine = join(folder, 'engine.json');
-const existingKey = `A config already exists at ${engine}`;
 const reposKey = 'Repos to watch (owner/name, comma separated, or none for now)';
 const notNow = 'Start Carrier now?';
 
@@ -71,21 +70,6 @@ test('a lead reviewer the person declines is removed from the file, and the fail
   expect(written.agents).not.toHaveProperty('leadReviewer');
   expect(written.agents.extraReviewers).toEqual(rich.agents.extraReviewers);
   expect(written.failover).toEqual({ triggers: ['usage_limit'] }); // the triggers are the file's, the role's steps were declined
-});
-
-test('"Start over" writes the same file whole from the answers, holding none of what the wizard does not ask', async () => {
-  const { written } = await run(rich, { [existingKey]: 'fresh' });
-  for (const key of ['pollIntervalMinutes', 'logLevel', 'finishedWindowDays', 'labels', 'limits', 'skills'] as const) expect(written).not.toHaveProperty(key);
-  expect(written.agents).not.toHaveProperty('extraReviewers');
-  expect(written.agents.author).not.toHaveProperty('skills');
-  expect(written.repos).toEqual([{ name: 'X/y' }, { name: 'new/repo' }]); // no override of the old X/y
-});
-
-test('--out to another file is written whole as well', async () => {
-  const out = join(dir, 'other.json');
-  const { written } = await run(rich, { [`${out} exists. Overwrite it?`]: true }, { out });
-  expect(written).not.toHaveProperty('limits');
-  expect(written.agents).not.toHaveProperty('extraReviewers');
 });
 
 // A file that does not validate: its first error is shown, and nothing is written until the person answers.

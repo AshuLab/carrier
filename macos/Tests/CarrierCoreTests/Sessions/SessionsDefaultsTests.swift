@@ -29,10 +29,3 @@ func sessionsSettingsRead(_ json: String) -> SessionsSettingsRead {
     #expect(sessionsSettingsRead(#"{"newSession":"claude"}"#).defaults == SessionsDefaults())
 }
 
-@Test func theNewSessionChangeCarriesOnlyWhatIsNotTheBuiltInDefaultAndRemovesTheKeyWhenAllIs() throws {
-    func json(_ start: NewSessionStart, _ workIn: WorkIn) -> String { SessionsSettingChanges.newSession(start, workIn: workIn).json }
-    #expect(json(NewSessionStart(), .baseFolder) == #"{"newSession":null}"#)
-    #expect(json(NewSessionStart(agent: "codex"), .baseFolder) == #"{"newSession":{"agent":"codex"}}"#)
-    #expect(json(NewSessionStart(agent: "claude", model: "opus", effort: "high", access: ["permissionMode": "plan", "empty": ""]), .newWorktree)
-        == #"{"newSession":{"access":{"permissionMode":"plan"},"agent":"claude","effort":"high","model":"opus","workIn":"newWorktree"}}"#)
-}

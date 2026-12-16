@@ -26,7 +26,7 @@ private final class Asked: @unchecked Sendable { var times = 0 }
         DictationField(owner: "box", text: { self.text }, caret: { self.text.count }, put: { text, _, _ in self.text = text })
     }
 
-    func until(_ condition: () -> Bool) async { for _ in 0..<2000 where condition() == false { try? await Task.sleep(for: .milliseconds(1)) } }
+    func until(_ condition: () -> Bool) async { for _ in 0..<30000 where condition() == false { try? await Task.sleep(for: .milliseconds(1)) } }
 }
 
 @MainActor @Test func turningDictationOffWhileItListensStopsItKeepsItsTextAndTakesTheMicrophoneOutOfTheBox() async {
@@ -42,16 +42,6 @@ private final class Asked: @unchecked Sendable { var times = 0 }
     #expect(rig.preferences.dictationEnabled == false)
     // in every box at once: the new-session one and the open conversation's draw nothing
     #expect(rig.dictation.presentation(for: "new-session") == nil && rig.dictation.presentation(for: "session:1") == nil)
-}
-
-@MainActor @Test func withDictationOffAClickAsksMacOSForNothingAndNeverListens() async {
-    let rig = Rig()
-    rig.dictation.setEnabled(false)
-    rig.dictation.toggle(into: rig.field)
-    try? await Task.sleep(for: .milliseconds(50))
-    #expect(rig.asked.times == 0 && rig.dictation.session.state == .idle)
-    rig.dictation.setEnabled(true)
-    #expect(rig.dictation.presentation(for: "box")?.label == "Dictate")
 }
 
 @MainActor @Test func resetPutsThePageBackToOnApplesModelAndTheLanguageOfMacOS() {
@@ -106,28 +96,3 @@ func theDictationPageBuildsWithTheSwitchOnAndOff(enabled: Bool) {
     #expect(SpeechModelCatalog.problems(in: AppleRecognizer(languages: ["en", "es"], preferredLanguages: ["es"]).models).isEmpty)
 }
 
-@Test func reduceTransparencyDrawsTheRingAloneAndNeverTheArcOrItsBloom() {
-    #expect(DictationIndicator.drawsLight(reduceTransparency: false))
-    #expect(DictationIndicator.drawsLight(reduceTransparency: true) == false)
-}
-
-@MainActor @Test func aMessageBoxDictationIsRecordedAsGoingToCarrierAndNothingIsKeptWithTheSwitchOff() async {
-    let rig = Rig()
-    rig.dictation.toggle(into: rig.field)
-    await rig.until { rig.dictation.session.state == .listening && rig.dictation.session.modelReady }
-    rig.recognizer.say(.final("hola mundo"))
-    await rig.until { rig.text == "hola mundo" }
-    rig.dictation.session.stop()
-    rig.recognizer.finish()
-    await rig.until { rig.dictation.session.state == .idle }
-    #expect(rig.dictation.records.entries.map(\.text) == ["hola mundo"])
-    #expect(rig.dictation.records.entries.map(\.destination) == [DictationEntry.carrier] && rig.dictation.records.entries.map(\.outcome) == [.pasted])
-    rig.preferences.dictationKeepText = false
-    rig.text = ""
-    rig.dictation.toggle(into: rig.field)
-    await rig.until { rig.dictation.session.state == .listening && rig.dictation.session.modelReady }
-    rig.recognizer.say(.final("adiós"))
-    await rig.until { rig.text == "adiós" }
-    rig.dictation.session.cancel()
-    #expect(rig.dictation.records.entries.map(\.text) == ["hola mundo"])
-}

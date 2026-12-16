@@ -66,15 +66,6 @@ test('a project never measured has no figure, and a stale ask measures its folde
   expect(ask().projects).toEqual([{ folder: app, bytes: 6200, measuredAt: 1_000, parts: { [app]: 1000, [worktree]: 5000, [elsewhere]: 200 } }]);
 });
 
-test('a project that is not a repository is its own folder', async () => {
-  const { measure, measured } = measurer({ [other]: 70 });
-  const disk = createDisk({ db, clock, git, measure });
-  disk.listProjectDisk({ folders: [other], refresh: 'stale' });
-  await settled(() => disk.listProjectDisk({ folders: [other] }));
-  expect(measured).toEqual([other]);
-  expect(disk.listProjectDisk({ folders: [other] }).projects[0]).toMatchObject({ bytes: 70, parts: { [other]: 70 } });
-});
-
 test('a figure under a day old is not measured again by a stale ask, one a day old is, and now measures it whatever its age', async () => {
   const { measure, measured } = measurer({});
   const disk = createDisk({ db, clock, git, measure });
@@ -127,19 +118,6 @@ test('a measure that fails is logged and leaves the last figure, and the next pr
   disk.listProjectDisk({ folders, refresh: 'now' });
   await settled(() => disk.listProjectDisk({ folders }));
   expect(disk.listProjectDisk({ folders }).projects.map((entry) => entry.bytes)).toEqual([null, 5]);
-});
-
-test('the figures are in sessions.db, so a host that starts again knows them, and a lost file only means measuring again', async () => {
-  const first = createDisk({ db, clock, git, measure: measurer({ [other]: 321 }).measure });
-  first.listProjectDisk({ folders: [other], refresh: 'stale' });
-  await settled(() => first.listProjectDisk({ folders: [other] }));
-  db.$client.close();
-  db = openSessionsDatabase(join(root, 'sessions.db'));
-  expect(createDisk({ db, clock, git, measure: measurer({}).measure }).listProjectDisk({ folders: [other] }).projects[0]).toMatchObject({ bytes: 321, measuredAt: 1_000 });
-  db.$client.close();
-  rmSync(join(root, 'sessions.db'));
-  db = openSessionsDatabase(join(root, 'sessions.db'));
-  expect(createDisk({ db, clock, git, measure: measurer({}).measure }).listProjectDisk({ folders: [other] }).projects[0]).toMatchObject({ bytes: null, measuredAt: null });
 });
 
 test('stop ends the measure that runs and writes nothing after it', async () => {

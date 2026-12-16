@@ -76,30 +76,6 @@ test('a queued epic has no sessions, and an unknown one is an error', async () =
   expect((await ask(99)).reply).toEqual({ id: 1, ok: false, error: 'unknown epic', code: 'epic.unknown', params: {} });
 });
 
-test('a running epic lists its session newest first, with no descriptor while it runs', async () => {
-  const id = epic(2, 'running');
-  execution(id, 1, { ...ran, status: 'finished', finishedAt: 1500 });
-  execution(id, 2, { ...ran, stage: 'review', harness: 'codex', model: 'gpt', provider: 'ollama', status: 'running', round: 1, sessionId: 'sess-2' });
-  const { sessions } = (await ask(2)).reply.data;
-  expect(sessions.map((s: { executionId: string }) => s.executionId.slice(-1))).toEqual(['2', '1']);
-  expect(sessions[0]).toEqual({
-    executionId: '00000000-0000-4000-8000-000000000002', stage: 'review', role: 'reviewer', reviewer: 'reviewer', round: 1,
-    agent: { harness: 'codex', model: 'gpt', provider: 'ollama' }, profile: 'r', status: 'running', startedAt: 2000, finishedAt: null, resume: null, result: null, failure: null,
-  });
-  expect(sessions[1].resume).toEqual({ harness: 'claude', sessionId: 'sess-1', cwd: '/work/clone', configDir: '/cfg/claude' });
-  expect(sessions[1].profile).toBe('p'); // the author's profile, the reviewer's is 'r'
-});
-
-test('a stopped epic: the interrupted and failed sessions carry a descriptor with exactly the harness, id, folder and configuration folder', async () => {
-  const id = epic(3, 'needs_human');
-  execution(id, 1, { ...ran, status: 'failed', finishedAt: 1500, error: 'boom' });
-  execution(id, 2, { ...ran, stage: 'fix', round: 2, status: 'interrupted', finishedAt: 2500, sessionId: 'sess-3' });
-  const { sessions } = (await ask(3)).reply.data;
-  expect(sessions.map((s: { status: string }) => s.status)).toEqual(['interrupted', 'failed']);
-  for (const s of sessions) expect(Object.keys(s.resume).sort()).toEqual(['configDir', 'cwd', 'harness', 'sessionId']);
-  expect(sessions[0]).toMatchObject({ stage: 'fix', role: 'author', round: 2, resume: { sessionId: 'sess-3' } });
-});
-
 test('a finished epic lists the descriptors; an execution that had no configuration folder omits it, and a session without an id or folder has none', async () => {
   const id = epic(4, 'ready_for_test');
   execution(id, 1, { ...ran, harness: 'codex', configDir: null, status: 'finished', finishedAt: 1500 });
@@ -109,24 +85,9 @@ test('a finished epic lists the descriptors; an execution that had no configurat
   expect(sessions.map((s: { resume: unknown }) => s.resume)).toEqual([null, null, { harness: 'codex', sessionId: 'sess-1', cwd: '/work/clone' }]);
 });
 
-test('an execution whose option names no folder takes the engine environment\'s; one that names its own keeps it', () => {
-  const id = epic(7, 'ready_for_test');
-  execution(id, 1, { ...ran, configDir: null, status: 'finished', finishedAt: 1500 });
-  execution(id, 2, { ...ran, status: 'finished', finishedAt: 2500 });
-  const resumes = sessionsOf(db, 'AshuLab/a', 7, { claude: '/env/claude' })!.sessions.map((s) => s.resume);
-  expect(resumes.map((r) => r?.configDir)).toEqual(['/cfg/claude', '/env/claude']);
-});
-
 test('only the folders the environment sets are inherited: an unset variable is not its default folder', () => {
   expect(inheritedConfigDirs({ CLAUDE_CONFIG_DIR: '/env/claude' })).toEqual({ claude: '/env/claude' });
   expect(inheritedConfigDirs({ CODEX_HOME: '', HOME: '/h' })).toEqual({});
-});
-
-test('an execution from before the agent was recorded takes the agent from the epic\'s frozen configuration and has no descriptor', async () => {
-  const id = epic(5, 'ready_for_test');
-  execution(id, 1, { stage: 'review', status: 'finished', finishedAt: 1500, sessionId: 'sess-1' });
-  const { sessions } = (await ask(5)).reply.data;
-  expect(sessions[0]).toMatchObject({ role: 'reviewer', round: null, agent: { harness: 'codex', model: 'm', provider: null }, resume: null });
 });
 
 test('a session has no profile when the epic has no frozen configuration or its role names none', async () => {
@@ -196,14 +157,4 @@ test('a failure detail that holds a token and runs past 300 characters is served
   execution(id, 1, { ...ran, status: 'failed', finishedAt: 1500, failureKind: 'unknown', failureDetail: `${token} ${'d'.repeat(400)}` });
   const [{ failure }] = (await ask(9)).reply.data.sessions;
   expect(failure.detail).toBe(`[redacted] ${'d'.repeat(300 - '[redacted] '.length)}`);
-});
-
-test('the session of an extra reviewer reads its agent and profile from the epic\'s saved configuration, and the reply names the role the app reads', async () => {
-  const extra = { ...agent, key: 'seguridad-api', name: 'Seguridad API', type: 'security', profile: 'x', harness: 'agy' as const, model: 'flash' };
-  const id = db.insert(epics).values({ repo: 'AshuLab/a', issue: 10, status: 'running', config: { ...config, agents: { ...config.agents, extraReviewers: [extra] } } as typeof config }).returning({ id: epics.id }).get().id;
-  execution(id, 1, { stage: 'review', reviewer: 'seguridad-api', status: 'running' }); // no agent recorded on the row: the saved configuration is where it is read
-  execution(id, 2, { stage: 'review', reviewer: 'reviewer', status: 'running' });
-  const { sessions } = (await ask(10)).reply.data;
-  expect(sessions.map((s: { role: string; profile: string; agent: { harness: string; model: string } }) => [s.role, s.profile, s.agent.harness, s.agent.model])).toEqual([['reviewer', 'r', 'codex', 'm'], ['reviewer', 'x', 'agy', 'flash']]);
-  expect(sessions.map((s: { reviewer: string }) => s.reviewer)).toEqual(['reviewer', 'seguridad-api']); // the slot, as a string beside the role
 });

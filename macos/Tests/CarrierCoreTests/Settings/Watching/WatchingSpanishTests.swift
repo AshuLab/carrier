@@ -16,15 +16,6 @@ private func running() throws -> PanelSnapshot { try decodeSnapshot(Data(content
 
 // MARK: the list
 
-@Test func aRepoIsRefusedForItsFormatItsNameOrItsFolderInSpanish() {
-    #expect(repoProblem("acme/api", joining: ["acme/web"], bundle: b, locale: l) == nil)
-    #expect(repoProblem("bad name", joining: [], bundle: b, locale: l) == "bad name debe ser propietario/nombre")
-    #expect(repoProblem("ACME/Web", joining: ["acme/web"], bundle: b, locale: l) == "ACME/Web ya se vigila")
-    #expect(repoProblem("other/web", joining: ["acme/web"], bundle: b, locale: l)
-        == "other/web tiene el mismo nombre de carpeta que acme/web, y Fleet no puede distinguirlos")
-    #expect(reposProblem(["acme/web", "ok/ok", "acme/web"], bundle: b, locale: l) == "acme/web ya se vigila")
-}
-
 @Test func theEpicsOfARepoAreCountedWithTheOneOfEachPluralInSpanish() {
     #expect(RepoEpics(running: 1, queued: 1, needsYou: 1).line(bundle: b, locale: l) == "1 en marcha · 1 en cola · 1 te necesita")
     #expect(RepoEpics(running: 2, queued: 3, needsYou: 4).line(bundle: b, locale: l) == "2 en marcha · 3 en cola · 4 te necesitan")

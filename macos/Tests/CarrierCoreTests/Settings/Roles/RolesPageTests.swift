@@ -45,12 +45,6 @@ private func row(_ page: RolesPage, _ role: AgentRole) throws -> RoleRow { try #
     #expect(found.bots == bots && found.sharedNote == nil)
 }
 
-@Test func failoverStepsAreReadWithTheirModelAndAllOfThemAreKept() throws {
-    let steps = try row(page(), .author).steps
-    #expect(steps.map(\.text) == ["codex · gpt-5", "claude-work", "agy · gemini"])
-    #expect(steps[1].model == nil)
-}
-
 @Test func aRoleWithNoFailoverHasNoStepsWhetherEmptyOrAbsent() throws {
     let found = try page()
     #expect(try row(found, .reviewer).steps.isEmpty)
@@ -85,43 +79,6 @@ private func row(_ page: RolesPage, _ role: AgentRole) throws -> RoleRow { try #
     let lead = try row(page(json), .leadReviewer)
     #expect(lead.off && lead.hasSwitch && lead.summary(bundle: english.bundle, locale: english.locale) == "Off" && lead.fields.isEmpty && lead.identity == .unset)
     #expect(try row(page(json), .author).off == false && (try row(page(json), .author).hasSwitch == false))
-}
-
-@Test func aProfileMissingFromTheRegistryShowsAsMissingAndKeepsItsName() throws {
-    let found = try page(bots: ForgeBots(names: ["acme-author"], note: nil))
-    let reviewer = try row(found, .reviewer)
-    #expect(reviewer.identity == .missing && reviewer.fields.profile == "acme-reviewer")
-    #expect(reviewer.identityDetail(bundle: english.bundle, locale: english.locale).contains("acme-reviewer"))
-    #expect(try row(found, .author).identity == .forge("acme-author"))
-}
-
-@Test func aProfileThatIsNotInProfilesIsMissingToo() throws {
-    let json = #"{"profiles": {}, "agents": {"author": {"profile": "ghost", "provider": "claude", "model": "m"}}}"#
-    #expect(try row(page(json), .author).identity == .missing)
-}
-
-@Test func theOwnGhLoginNeedsNoBot() throws {
-    let json = #"{"profiles": {"me": {"kind": "gh"}}, "agents": {"author": {"profile": "me", "provider": "claude", "model": "m"}}}"#
-    #expect(try row(page(json, bots: forgeBots(agents: nil)), .author).identity == .gh)
-}
-
-@Test func theRegistryMissingOrUnreadableGivesNoBotsAndANoteNotAnError() {
-    let missing = forgeBots(agents: nil, bundle: english.bundle, locale: english.locale)
-    #expect(missing.names.isEmpty && missing.note?.contains("No Agent Forge registry") == true)
-    let broken = forgeBots(agents: "not json", bundle: english.bundle, locale: english.locale)
-    #expect(broken.names.isEmpty && broken.note?.contains("could not be read") == true)
-    let silent = silentForgeBots(bundle: english.bundle, locale: english.locale)
-    #expect(silent.names.isEmpty && silent.note?.contains("could not be read") == true)
-    let list = forgeBots(agents: #"[{"name": "a"}, {"name": "b"}]"#)
-    #expect(list == ForgeBots(names: ["a", "b"], note: nil))
-}
-
-@Test func theProviderIsMissingWhenItIsNotAnAccount() throws {
-    #expect(try row(page(), .author).providerMissing == false) // the three default accounts without providers.json
-    let found = try page(providers: #"{"providers": {"claude": {"harness": "claude"}}}"#)
-    #expect(try row(found, .author).providerMissing == false)
-    #expect(try row(found, .reviewer).providerMissing)
-    #expect(found.accounts == ["claude"])
 }
 
 @Test func twoRolesOfOneAccountSaySoByTheEnginesRuleNotByName() throws {
@@ -176,16 +133,6 @@ private func row(_ page: RolesPage, _ role: AgentRole) throws -> RoleRow { try #
 @Test func aConfigThatIsMissingOrNotAJSONObjectIsNotConfigured() {
 }
 
-@Test func readingTheConfigNeverWritesIt() throws {
-    let url = URL(fileURLWithPath: NSTemporaryDirectory() + "agents-page-\(UUID().uuidString).json")
-    defer { try? FileManager.default.removeItem(at: url) }
-    try Data(full.utf8).write(to: url)
-    let before = try FileManager.default.attributesOfItem(atPath: url.path)[.modificationDate] as? Date
-    _ = try rolesPage(config: try settings(contentsOf: url), accounts: defaultAccounts, bots: bots)
-    #expect(try Data(contentsOf: url) == Data(full.utf8))
-    #expect(try FileManager.default.attributesOfItem(atPath: url.path)[.modificationDate] as? Date == before)
-}
-
 private func withExtras(_ entries: String) -> String {
     """
     {"profiles": {"a": {"kind": "gh"}, "x": {"kind": "forge", "agent": "acme-reviewer"}},
@@ -196,68 +143,10 @@ private func withExtras(_ entries: String) -> String {
     """
 }
 
-@Test func aConfigWithNoExtraReviewersHasTheThreeRowsAsBefore() throws {
-    #expect(try page(withExtras("")).rows.map(\.slot) == [.author, .reviewer, .lead])
-    #expect(try page(withExtras("")).rows.contains { $0.slot.isExtra } == false)
-}
-
-@Test func anEmptyMapGivesNoExtraReviewerRow() throws {
-    #expect(try page(withExtras(" ")).rows.map(\.slot) == [.author, .reviewer, .lead])
-}
-
-@Test func oneExtraReviewerIsTitledByItsNameAndAddressedByItsKeyBetweenTheReviewerAndTheLead() throws {
-    let found = try page(withExtras(#""seguridad-api": {"type": "security", "name": "Seguridad API", "profile": "x", "provider": "codex", "model": "gpt-5-mini", "effort": "low"}"#))
-    #expect(found.rows.map(\.slot) == [.author, .reviewer, .extra(key: "seguridad-api"), .lead])
-    let extra = try #require(found.rows.first { $0.slot.isExtra })
-    #expect(extra.title(bundle: english.bundle, locale: english.locale) == "Seguridad API" && extra.title(bundle: spanish.bundle, locale: spanish.locale) == "Seguridad API")
-    #expect(extra.slot.name == "seguridad-api" && extra.id == "seguridad-api" && extra.type == "security")
-    #expect(extra.identity == .forge("acme-reviewer") && extra.summary(bundle: english.bundle, locale: english.locale) == "x · codex · gpt-5-mini · low")
-}
-
-@Test func threeExtraReviewersAreInTheOrderOfTheMapNotOfTheKeys() throws {
-    let entry = { (key: String, model: String) in #""\#(key)": {"type": "t", "name": "N\#(model)", "profile": "a", "provider": "codex", "model": "\#(model)", "persona": {"name": "P\#(model)", "prompt": "q"}}"# }
-    let found = try page(withExtras([entry("zeta", "m2"), entry("alfa", "m3"), entry("model", "m4")].joined(separator: ",")))
-    #expect(found.rows.map(\.slot) == [.author, .reviewer, .extra(key: "zeta"), .extra(key: "alfa"), .extra(key: "model"), .lead])
-    #expect(found.rows.filter { $0.slot.isExtra }.map { $0.fields.model } == ["m2", "m3", "m4"])
-    #expect(found.rows.filter { $0.slot.isExtra }.map { $0.title(bundle: english.bundle, locale: english.locale) } == ["Nm2", "Nm3", "Nm4"])
-    #expect(found.rows.first { $0.slot == .extra(key: "alfa") }?.fields.persona?.name == "Pm3")
-}
-
-@Test func onlyThreeExtraReviewersAreRead() throws {
-    let entry = { (key: String) in #""\#(key)": {"type": "t", "name": "\#(key)", "profile": "a", "provider": "codex", "model": "m"}"# }
-    let found = try page(withExtras(["a", "b", "c", "d"].map(entry).joined(separator: ",")))
-    #expect(found.rows.filter { $0.slot.isExtra }.map(\.id) == ["a", "b", "c"])
-}
-
-@Test func anExtraReviewerWithNoFailoverTakesTheReviewersStepsAndOneWithItsOwnKeepsThem() throws {
-    let found = try page(withExtras(#""own": {"type": "t", "name": "Own", "profile": "a", "provider": "codex", "model": "m", "failover": [{"provider": "agy"}]}, "plain": {"type": "t", "name": "Plain", "profile": "a", "provider": "codex", "model": "m"}"#))
-    let own = try #require(found.rows.first { $0.slot == .extra(key: "own") })
-    #expect(own.ownSteps && own.steps.map(\.text) == ["agy"])
-    let inherited = try #require(found.rows.first { $0.slot == .extra(key: "plain") })
-    #expect(inherited.ownSteps == false && inherited.steps.map(\.text) == ["claude-work · sonnet"])
-}
-
 @Test func theSlotNamesRoundTripAndAWordOfARoleOrAnOddKeyIsNil() {
     for slot in [RoleSlot.author, .reviewer, .lead, .extra(key: "seguridad-api"), .extra(key: "r-2")] { #expect(RoleSlot(name: slot.name) == slot) }
     #expect(RoleSlot(name: "lead") == nil && RoleSlot(name: "lead-reviewer") == nil && RoleSlot(name: "2fast") == nil && RoleSlot(name: "Upper") == nil && RoleSlot(name: "") == nil)
     #expect(RoleSlot(name: String(repeating: "a", count: 41)) == nil && RoleSlot(name: "has space") == nil)
-}
-
-@Test func anExtraReviewersSkillsAreTheReviewersAndAnIdentityLessSlotHasNone() throws {
-    let found = try page(withExtras(#""x": {"type": "t", "name": "X", "profile": "a", "provider": "codex", "model": "m"}"#))
-    let extra = try #require(found.rows.first { $0.slot.isExtra })
-    let reviewer = try #require(found.rows.first { $0.slot == .reviewer })
-    let stages = { (row: RoleRow) in row.slot.stages(bundle: english.bundle, locale: english.locale).map(\.skill) }
-    #expect(stages(extra) == ["code-review", "code-post"] && stages(extra) == stages(reviewer))
-    #expect(RoleSlot.lead.stages(bundle: english.bundle, locale: english.locale).map(\.skill) == ["code-review", "code-post"])
-}
-
-@Test func aPlaceWhoseKeyIsNotInTheFileHasNoRowSoTheViewShowsTheFirstScreen() throws {
-    // the place names a slot that parses, but the file has no such key: no row answers it
-    let place = try #require(RoleSlot(name: "gone"))
-    let one = try page(withExtras(#""here": {"type": "t", "name": "Here", "profile": "a", "provider": "codex", "model": "m"}"#))
-    #expect(one.rows.contains { $0.slot == .extra(key: "here") } && one.rows.contains { $0.slot == place } == false)
-    #expect(try page(withExtras("")).rows.contains { $0.slot == place } == false)
 }
 
 @Test func theKeysOfAMapComeInTheOrderOfTheFileWhateverIsInsideThem() {

@@ -33,8 +33,9 @@ struct FishIntegrationTests {
         return session
     }
 
+    /// The bound only says how long a failure waits: a pass costs what the work took, so a loaded machine can be slow without failing the test.
     private func wait(_ ok: () -> Bool) async throws {
-        let deadline = Date().addingTimeInterval(15)
+        let deadline = Date().addingTimeInterval(60)
         while ok() == false, Date() < deadline { try await Task.sleep(for: .milliseconds(20)) }
     }
 
@@ -83,8 +84,7 @@ struct FishIntegrationTests {
 
         let classic = try session(config: config, style: .classic)
         defer { classic.hangUp() }
-        try await wait { classic.phase == .input }
-        try await Task.sleep(for: .milliseconds(300))
+        try await wait { classic.phase == .input && classic.engine.snapshot().lines.joined().contains("MYPROMPT>") }
         let lines = classic.engine.snapshot().lines.joined()
         #expect(lines.contains("MYPROMPT>") && lines.contains("RIGHTSIDE"))
     }
@@ -94,11 +94,10 @@ struct FishIntegrationTests {
         defer { session.hangUp() }
         try await wait { session.isNativeInputActive }
         session.send("\r")
-        try await Task.sleep(for: .milliseconds(400))
-        #expect(session.blocks.isEmpty)
         try await run(session, "set -q XDG_DATA_DIRS; and echo set; or echo unset")
         #expect(session.blocks.last.flatMap(session.engine.outputText(of:)) == "unset", "unset before, unset again")
         try await run(session, "set -q CARRIER_TERM_TOKEN; and echo leaked; or echo clean")
         #expect(session.blocks.last.flatMap(session.engine.outputText(of:)) == "clean")
+        #expect(session.blocks.count == 2, "the empty enter made no block")
     }
 }

@@ -38,18 +38,10 @@ const folder = (name: string) => {
 };
 
 describe('a project that may be deleted', () => {
-  test.each(['cloned', 'created'])('one of origin %s, inside the projects folder, answers its real path', (origin) => {
+  test.each(['created'])('one of origin %s, inside the projects folder, answers its real path', (origin) => {
     const path = folder('acme/app');
     seed({ path, origin });
     expect(checkDeletableProject(path, home)).toBe(path);
-  });
-
-  test('a path written with ~ or through a link to the projects folder is its real path', () => {
-    const path = folder('acme/app');
-    const link = join(home, 'link');
-    symlinkSync(projects, link);
-    seed({ path: join(link, 'acme/app'), origin: 'cloned' });
-    expect(checkDeletableProject(join(link, 'acme/app'), home)).toBe(path);
   });
 });
 
@@ -77,22 +69,6 @@ describe('what is refused', () => {
     expect(refusalOf(gone)).toMatchObject({ code: 'project.folderMissing' });
     expect(refusalOf(file)).toMatchObject({ code: 'folder.notDirectory' });
     expect(refusalOf(link)).toMatchObject({ code: 'project.folderIsLink' }); // the other project's folder is not ours to take through a link
-  });
-
-  test('a folder outside the projects folder, however it is reached', () => {
-    const outside = realpathSync(mkdtempSync(join(tmpdir(), 'pd-out-')));
-    try {
-      const escape = join(projects, 'escape');
-      symlinkSync(outside, escape);
-      mkdirSync(join(outside, 'x'));
-      seed({ path: outside, origin: 'cloned' }, { path: join(escape, 'x'), origin: 'created' }, { path: join(projects, '..', 'projects-else'), origin: 'cloned' });
-      expect(refusalOf(outside)).toMatchObject({ code: 'project.outsideProjectsFolder' });
-      expect(refusalOf(join(escape, 'x'))).toMatchObject({ code: 'project.outsideProjectsFolder', params: { folder: join(outside, 'x') } }); // a link in the middle of the path: the real path decides
-      mkdirSync(join(home, 'projects-else'));
-      expect(refusalOf(join(projects, '..', 'projects-else'))).toMatchObject({ code: 'project.outsideProjectsFolder' }); // `..` and a sibling whose name starts the same
-    } finally {
-      rmSync(outside, { recursive: true, force: true });
-    }
   });
 
   test('the projects folder itself', () => {

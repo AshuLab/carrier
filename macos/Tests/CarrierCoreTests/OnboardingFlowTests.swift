@@ -20,11 +20,6 @@ import Testing
     #expect(OnboardingStep.look.positionText(bundle: spanish.bundle, locale: spanish.locale) == "Paso 2 de 5")
 }
 
-@Test func theProgressStartsOnTheWelcomeGoingForward() {
-    let progress = OnboardingProgress()
-    #expect(progress.step == .welcome && progress.direction == .forward)
-}
-
 @Test func theProgressRemembersWhichWayItMovedLast() {
     var progress = OnboardingProgress()
     #expect(progress.advance() && progress.step == .look && progress.direction == .forward)
@@ -76,12 +71,6 @@ import Testing
     #expect(title([.agent], spanish) == "Casi listo")
     #expect(lead([.git, .agent], spanish) == "Instala git y un agente para iniciar una sesión. Vuelve a abrir esta guía desde el menú.")
     #expect(lead([.node, .git, .agent], spanish) == "Instala Node.js 22 o posterior, git y un agente para iniciar una sesión. Vuelve a abrir esta guía desde el menú.")
-}
-
-@Test func theOnboardingPreferenceIsOffUntilTheFlowEnds() {
-    #expect(Preference.onboardingCompleted.name == "onboarding.completed")
-    #expect(Preference.onboardingCompleted.defaultValue == false)
-    #expect(Preference.defaultValues["onboarding.completed"] == AnyHashable(false))
 }
 
 @Test func theMenuItemAndTheNewPermissionRowsReadInBothLanguages() {

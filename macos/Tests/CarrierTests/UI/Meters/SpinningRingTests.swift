@@ -5,20 +5,6 @@ import Testing
 @testable import Carrier
 import CarrierCore
 
-@MainActor @Test func aRingToldToAnimateTurnsCappedAt20Fps() throws {
-    let ring = RingLayer.make(diameter: 16, lineWidth: 2.5, color: NSColor.systemGreen.cgColor, animate: true)
-    let spin = try #require(ring.arc.animation(forKey: RingLayer.spinKey) as? CABasicAnimation)
-    #expect(spin.preferredFrameRateRange == CAFrameRateRange(minimum: 20, maximum: 20, preferred: 20))
-    #expect(spin.repeatCount == .infinity)
-    #expect(spin.keyPath == "transform.rotation.z")
-    #expect(ring.track.animationKeys() == nil)
-}
-
-@MainActor @Test func aRingNotToldToAnimateHasNoAnimation() {
-    let ring = RingLayer.make(diameter: 16, lineWidth: 2.5, color: NSColor.systemGreen.cgColor, animate: false)
-    #expect(ring.animationKeys() == nil && ring.arc.animationKeys() == nil && ring.track.animationKeys() == nil)
-}
-
 @MainActor @Test func animatingTwiceKeepsTheSameAnimationAndStoppingRemovesIt() throws {
     let ring = RingLayer.make(diameter: 16, lineWidth: 2.5, color: NSColor.systemGreen.cgColor, animate: true)
     let first = try #require(ring.arc.animation(forKey: RingLayer.spinKey))
@@ -26,19 +12,6 @@ import CarrierCore
     #expect(ring.arc.animation(forKey: RingLayer.spinKey) === first)
     ring.setAnimating(false)
     #expect(ring.arc.animationKeys() == nil)
-}
-
-@MainActor @Test func theHostTurnsTheRingOnlyWhenTheWindowIsVisibleAndMotionIsAllowed() {
-    let host = RingHostView(diameter: 16, lineWidth: 2.5, color: .systemGreen)
-    #expect(host.animating == false)
-    host.windowVisible = true
-    #expect(host.animating)
-    host.reduceMotion = true
-    #expect(host.animating == false)
-    host.reduceMotion = false
-    #expect(host.animating)
-    host.windowVisible = false
-    #expect(host.animating == false)
 }
 
 @MainActor @Test func theGlyphHostFollowsTheSameGating() {

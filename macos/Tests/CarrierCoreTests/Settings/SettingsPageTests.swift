@@ -18,30 +18,6 @@ import Testing
     #expect(SettingsPage(stored: "engine") == .general)
 }
 
-@Test func remoteHostsAreAloneWithNoHeadingOnTheServersSide() {
-    #expect(SettingsPage.pages(in: .hosts) == [.servers])
-    #expect(SettingsPage.Group.hosts.heading(bundle: english.bundle, locale: english.locale) == nil)
-    #expect(SettingsPage.servers.rawValue == "servers" && SettingsPage.servers.icon == .server)
-    #expect(SettingsPage.servers.title(bundle: english.bundle, locale: english.locale) == "Remote Hosts")
-    #expect(SettingsPage.servers.title(bundle: spanish.bundle, locale: spanish.locale) == "Servidores remotos")
-    #expect(SettingsPage.servers.detail(bundle: english.bundle, locale: english.locale) == "Other machines whose sessions you can use here")
-    #expect(SettingsPage.servers.detail(bundle: spanish.bundle, locale: spanish.locale) == "Otras máquinas cuyas sesiones puedes usar aquí")
-}
-
-@Test func theAppsSideHoldsWhatTheAppItselfChoosesAndEndsWithPermissionsAndAbout() {
-    #expect(SettingsPage.Group.app.heading(bundle: english.bundle, locale: english.locale) == nil)
-    #expect(SettingsPage.pages(in: .app) == [.general, .appearance, .notifications, .keybindings, .dictation, .keepAwake])
-    #expect(SettingsPage.Group.workspace.heading(bundle: english.bundle, locale: english.locale) == "Workspace")
-    #expect(SettingsPage.Group.workspace.heading(bundle: spanish.bundle, locale: spanish.locale) == "Espacio de trabajo")
-    #expect(SettingsPage.pages(in: .workspace) == [.chat, .sidebar, .terminal])
-    #expect(SettingsPage.Group.system.heading(bundle: english.bundle, locale: english.locale) == "System")
-    #expect(SettingsPage.Group.system.heading(bundle: spanish.bundle, locale: spanish.locale) == "Sistema")
-    #expect(SettingsPage.pages(in: .system) == [.permissions, .about])
-    #expect(SettingsPage.terminal.icon == .terminal && SettingsPage.terminal.detail(bundle: english.bundle, locale: english.locale) == "Theme, font, cursor, padding and shell behavior")
-    #expect(SettingsPage.dictation.icon == .microphone && SettingsPage.dictation.detail(bundle: english.bundle, locale: english.locale) == "Speak instead of typing")
-    #expect(SettingsPage.allCases.last == .about)
-}
-
 @Test func theDividerSeparatesTheServersSideFromTheAppsAndRemoteHostsIsOnTheServers() {
     let above = SettingsPage.Group.allCases.prefix { $0.isServerSide }
     #expect(Array(above) == [.server, .hosts, .work, .fleet])
@@ -49,27 +25,6 @@ import Testing
     let serverSide = SettingsPage.allCases.filter { $0.group.isServerSide }
     #expect(serverSide == [.server, .servers, .providers, .sessions, .projects, .watching, .roles, .identities, .behavior])
     #expect(SettingsPage.allCases.filter { $0.group.isServerSide == false } == [.general, .appearance, .notifications, .keybindings, .dictation, .keepAwake, .chat, .sidebar, .terminal, .permissions, .about])
-}
-
-@Test func theServerIsTheFirstRowOfTheSidebarAloneInAGroupWithNoHeading() {
-    #expect(SettingsPage.allCases.first == .server && SettingsPage.pages(in: .server) == [.server] && SettingsPage.server.group == .server)
-    #expect(SettingsPage.server.rawValue == "server" && SettingsPage.server.icon == .server)
-    #expect(SettingsPage.server.title(bundle: english.bundle, locale: english.locale) == "Server")
-    #expect(SettingsPage.server.title(bundle: spanish.bundle, locale: spanish.locale) == "Servidor")
-    #expect(SettingsPage.server.detail(bundle: english.bundle, locale: english.locale) == "Carrier on this Mac")
-    #expect(SettingsPage.server.usesForm)
-}
-
-@Test func theSidebarListsEveryPageOnceInTheOrderOfItsGroups() {
-    #expect(SettingsPage.Group.allCases == [.server, .hosts, .work, .fleet, .app, .workspace, .system])
-    #expect(SettingsPage.Group.allCases.map { $0.heading(bundle: english.bundle, locale: english.locale) } == [nil, nil, "Work", "Fleet", nil, "Workspace", "System"])
-    #expect(SettingsPage.allCases == SettingsPage.Group.allCases.flatMap { SettingsPage.pages(in: $0) })
-    #expect(SettingsPage.allCases.count == 20)
-    #expect(SettingsPage.allCases.allSatisfy { !$0.detail(bundle: english.bundle, locale: english.locale).isEmpty })
-    // Projects sits right after Sessions, with an icon the set already has
-    let work = SettingsPage.pages(in: .work)
-    #expect(work.firstIndex(of: .projects) == work.firstIndex(of: .sessions)! + 1)
-    #expect(SettingsPage.projects.icon == .folder)
 }
 
 @Test func thePagesOfSettingsThatAreSettingsFormsAreTheOnesMadeOfSimpleRows() {

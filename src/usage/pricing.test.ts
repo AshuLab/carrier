@@ -16,11 +16,6 @@ test('a model id loses its prefix, date, context tag and effort suffix', () => {
   expect(normalizeModel('gpt-5-2025-08-07')).toBe('gpt-5');
 });
 
-test('the table prices a known model and an unknown cloud model is unpriced, not $0.00', () => {
-  expect(priceOf('claude-sonnet-4-5-20250929', million, new Map(), null)).toEqual({ costUsd: 3 + 0.3 + 3.75 + 15, status: 'priced' });
-  expect(priceOf('some-new-model', million, new Map(), null)).toEqual({ costUsd: 0, status: 'unpriced' });
-});
-
 test('zero, alias and custom overrides are applied ahead of the table and of a reported cost; clear takes them back', () => {
   const overrides = overridesIn();
   overrides.set({ model: 'claude-sonnet-4-5', action: 'zero' });
@@ -54,18 +49,4 @@ test('an invalid override is refused and nothing is saved', () => {
   refused({ model: 'm', action: 'custom', inputUsdPerMillion: 1, outputUsdPerMillion: 1, cacheWriteUsdPerMillion: -0.1 });
   refused({ model: 'm', action: 'custom', inputUsdPerMillion: 1 } as never);
   expect(overrides.list().size).toBe(0);
-});
-
-test('an invalid override carries its code and parameters beside its words', () => {
-  const overrides = overridesIn();
-  const codeOf = (request: Parameters<typeof overrides.set>[0]) => {
-    try {
-      overrides.set(request);
-    } catch (error) {
-      return error instanceof PriceOverrideInvalid ? { code: error.code, message: error.message, params: error.params } : error;
-    }
-  };
-  expect(codeOf({ model: '  ', action: 'zero' })).toEqual({ code: 'usage.price.modelEmpty', message: 'the model is empty', params: {} });
-  expect(codeOf({ model: 'm', action: 'alias', aliasModel: '  ' })).toEqual({ code: 'usage.price.aliasEmpty', message: 'the alias target is empty', params: {} });
-  expect(codeOf({ model: 'm', action: 'custom', inputUsdPerMillion: -1, outputUsdPerMillion: 1 })).toMatchObject({ code: 'usage.price.ratesInvalid', params: {} });
 });

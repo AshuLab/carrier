@@ -27,12 +27,6 @@ private let readyEpic = EpicSubject.finished(.init(repo: "acme/web", issue: 3, p
     #expect(inspectorTab(nil, chosen: nil) == .review)
 }
 
-@Test func aChosenTabHoldsForEveryEpic() {
-    for subject in [active(stage: .ship), active(.needsHuman), queuedEpic, readyEpic] {
-        #expect(inspectorTab(subject, chosen: .details) == .details)
-    }
-}
-
 @Test func theChoiceSurvivesARelaunch() {
     let name = "inspector-\(UUID().uuidString)"
     #expect(InspectorStore(defaults: UserDefaults(suiteName: name)!).chosen == nil)

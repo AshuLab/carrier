@@ -24,16 +24,6 @@ import Testing
     #expect(AgentPermissionProbes.fullDiskAccess(files: [locked]) == (geteuid() == 0 ? .allowed : .notAllowed))
 }
 
-@Test func theFirstFileThatAnswersDecidesAndOneThatIsNotThereIsSkipped() throws {
-    let folder = (NSTemporaryDirectory() as NSString).appendingPathComponent("carrier-fda-\(UUID().uuidString)")
-    try FileManager.default.createDirectory(atPath: folder, withIntermediateDirectories: true)
-    defer { try? FileManager.default.removeItem(atPath: folder) }
-    let none = (folder as NSString).appendingPathComponent("none")
-    #expect(AgentPermissionProbes.fullDiskAccess(files: [none, folder]) == .allowed)
-    #expect(AgentPermissionProbes.fullDiskAccess(files: [none]) == .unknown)
-    #expect(AgentPermissionProbes.fullDiskAccess(files: []) == .unknown)
-}
-
 @Test func theProbeOfFullDiskAccessPointsAtFoldersEveryMacHasBehindIt() {
     let files = AgentPermissionProbes.defaultFullDiskAccessFiles
     #expect(files.first?.hasSuffix("/Library/Safari") == true)

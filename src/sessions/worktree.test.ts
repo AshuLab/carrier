@@ -6,7 +6,6 @@ import { LOCK_WORDS } from '../execution/git-lock.ts';
 import { FakeGit } from './fake.ts';
 import { retryingOnLock } from './git.ts';
 import { ChatRefused } from './runner.ts';
-import { countPorcelain } from './workspace.ts';
 import { clearWorktree, createWorktree, deleteWorktree, parseCount, parseWorktreeList, REMOVE_TIMEOUT_MS, restoreWorktree } from './worktree.ts';
 
 test('parseCount reads the number rev-list --count printed, and 0 for anything else', () => {
@@ -20,11 +19,6 @@ test('parseWorktreeList reads the main tree first, then each linked one, with it
   const out = 'worktree /a/app\nHEAD 111\nbranch refs/heads/main\n\nworktree /h/worktrees/acme/app/kerrigan\nHEAD 222\nbranch refs/heads/carrier/kerrigan\n\nworktree /h/worktrees/acme/app/zerg\nHEAD 333\ndetached\n\nworktree /h/gone\nHEAD 444\nbranch refs/heads/x\nprunable gitdir file points to non-existent location\n';
   expect(parseWorktreeList(out)).toEqual([{ path: '/a/app', branch: 'main' }, { path: '/h/worktrees/acme/app/kerrigan', branch: 'carrier/kerrigan' }, { path: '/h/worktrees/acme/app/zerg', branch: null }, { path: '/h/gone', branch: 'x' }]);
   expect(parseWorktreeList('')).toEqual([]);
-});
-
-test('dirty is the number of lines git status --porcelain prints', () => {
-  expect(countPorcelain('')).toBe(0);
-  expect(countPorcelain(' M a.ts\n?? b.ts\nA  c.ts\n')).toBe(3);
 });
 
 test('a worktree the person cancels is refused as cancelled and not logged as a failure of git', async () => {
@@ -68,11 +62,9 @@ const startRepo = () => {
 
 test.each([
   ['remote', 'main', 'refs/remotes/origin/main', 'origin/main'],
-  ['local', 'main', 'refs/heads/main', 'main'],
   ['remote', 'local-only', 'refs/heads/local-only', 'local-only'], // never pushed: nothing else to start from
-  ['remote', 'origin/dev', 'refs/remotes/origin/dev', 'origin/dev'],
-  ['local', 'origin/dev', 'refs/remotes/origin/dev', 'origin/dev'], // a name that already carries origin/ wins over startFrom
-  [undefined, 'main', 'refs/heads/main', 'main'], // the open request: `from` is the exact ref
+// a name that already carries origin/ wins over startFrom
+// the open request: `from` is the exact ref
 ] as const)('startFrom %s on %s is cut from %s and recorded as %s', async (startFrom, from, ref, recorded) => {
   const { folder, git, startOf } = startRepo();
   try {

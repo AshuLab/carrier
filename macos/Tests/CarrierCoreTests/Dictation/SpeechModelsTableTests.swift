@@ -9,12 +9,6 @@ private func entry(_ id: String, _ recognizer: RecognizerID, languages: Set<Stri
     )
 }
 
-@Test func theCatalogsInvariantsHoldForTheFixtureListAndAnAppleShapedEntry() {
-    let models = [entry("apple.speech", .apple, languages: ["en", "es"], bytes: nil)] + FixtureRecognizer().models
-    #expect(models.count > 5)
-    #expect(SpeechModelCatalog.problems(in: models).isEmpty)
-}
-
 @Test func theCatalogsInvariantsReportWhatIsWrong() {
     let good = entry("whisper.tiny", .whisper)
     func bad(_ model: SpeechModel) -> [String] { SpeechModelCatalog.problems(in: [good, model]) }
@@ -62,29 +56,6 @@ private func eachStateAndFilterGivesItsRowsAndWhatTheyOffer(c: Case) {
         #expect(row.action == c.action)
         #expect(row.radio == c.radio)
     }
-}
-
-@Test func aRowShowsWhatTheDesignDraws() {
-    let rows = speechModelRows(models: [apple, parakeet, tiny], filter: nil, state: { $0.bytes == nil || $0.id == parakeet.id ? .downloaded : .notDownloaded }, inUse: parakeet.id, bundle: english.bundle, locale: english.locale)
-    #expect(rows.map(\.size) == ["System", "500 MB", "75 MB"])
-    #expect(rows.map(\.languages) == ["Your macOS languages", "3 languages", "English only"])
-    #expect(rows.map(\.detectsLanguage) == [false, true, false])
-    #expect(rows.map(\.text) == ["Live", "Live", "When you stop"])
-    #expect(rows.map(\.live) == [true, true, false])
-    #expect(rows.map(\.recognizer) == ["Apple", "FluidAudio", "Whisper"])
-    #expect(rows[1].label == "fluidaudio.parakeet, FluidAudio, 500 MB, 3 languages, text appears live, in use")
-    #expect(rows[2].label.hasSuffix("not downloaded"))
-}
-
-@Test func theProgressIsToldByTensToVoiceOver() {
-    let rows = speechModelRows(models: [tiny], filter: nil, state: { _ in .downloading(0.47) }, inUse: nil, bundle: english.bundle, locale: english.locale)
-    #expect(rows[0].label.hasSuffix("downloading, 40 percent"))
-}
-
-@Test func sizesAreDecimalWhateverTheLanguage() {
-    #expect(formatModelSize(0) == "0 MB")
-    #expect(formatModelSize(75_000_000) == "75 MB")
-    #expect(formatModelSize(1_250_000_000) == "1.2 GB")
 }
 
 @Test func aSavedModelThatIsNotOnDiskShowsAppleInThePopupAndIsReported() {

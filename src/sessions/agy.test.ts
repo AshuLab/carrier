@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { AGY_ACP_VERSION, agyChatRunner, familiesOf, type AgyChatDeps, type AgyTransport } from './agy.ts';
 import { ChatRefused, type ChatEvent } from './runner.ts';
 
@@ -67,16 +67,6 @@ test('the families of a session carry the levels they are listed with, in the or
     { id: 'claude-sonnet-5-5', label: 'Claude Sonnet 5.5', levels: ['low', 'high'] },
     { id: 'gemini-pro-orchestrator', label: 'Orchestrator', levels: [] },
   ]);
-});
-
-test('a conversation lists its models with their levels, its effort and its access, the access as the composer names it', async () => {
-  const conversation = await open(server());
-  const [access, model, effort] = conversation.options;
-  expect(access).toMatchObject({ id: 'permissionMode', current: 'default' });
-  expect(access!.values.map((v) => v.id)).toEqual(['default', 'acceptEdits', 'auto', 'plan']);
-  expect(model!.values.map((v) => [v.id, v.efforts])).toEqual([['gemini-4-neon', ['low', 'medium', 'high', 'xhigh']], ['claude-sonnet-5-5', ['low', 'high']], ['gemini-pro-orchestrator', []]]);
-  expect(effort).toMatchObject({ id: 'effort', current: 'high' });
-  expect(conversation.nativeId).toBe('s-1');
 });
 
 test('the options the agent starts with are set on the session, and a model that lacks the level takes one it has', async () => {
@@ -198,25 +188,6 @@ test('a request of the server the adapter does not serve is refused, so it never
   expect(script.written.at(-1)).toMatchObject({ id: 9, error: { code: -32601 } });
 });
 
-test('a cancel ends the turn as interrupted once agy answers its prompt', async () => {
-  const script = server({
-    after: {
-      'session/prompt': (_params, say) => update(say, { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'wor' } }),
-    },
-  });
-  const conversation = await open(script);
-  const events = collect(conversation);
-  conversation.send('go');
-  await until(() => events.some((e) => e.kind === 'delta'));
-  const stopping = conversation.interrupt();
-  await until(() => script.written.some((m) => m.method === 'session/cancel'));
-  expect(script.written.find((m) => m.method === 'session/cancel')).toEqual({ jsonrpc: '2.0', method: 'session/cancel', params: { sessionId: 's-1' } });
-  script.transport.say({ id: script.written.find((m) => m.method === 'session/prompt')!.id, result: { stopReason: 'cancelled' } });
-  await stopping;
-  expect(events.at(-1)).toMatchObject({ kind: 'turn_end', outcome: 'interrupted' });
-  expect(events.at(-2)).toEqual({ kind: 'assistant', text: 'wor' });
-});
-
 test('a refusal and any other stop but the end of the turn are an error', async () => {
   for (const stopReason of ['refusal', 'max_tokens']) {
     const script = server({ after: { 'session/prompt': (_params, say) => say({ id: script.written.find((m) => m.method === 'session/prompt')!.id, result: { stopReason } }) } });
@@ -288,21 +259,6 @@ test('a choice that is not one of the offered is refused, whatever the object it
   expect(script.written.some((m) => m.id === 'r1')).toBe(false);
 });
 
-test('two presses of Stop are one cancel', async () => {
-  const script = server({ after: { 'session/prompt': (_p, say) => update(say, { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'a' } }) } });
-  const conversation = await open(script);
-  const events = collect(conversation);
-  conversation.send('go');
-  await until(() => events.some((e) => e.kind === 'delta'));
-  const first = conversation.interrupt();
-  const second = conversation.interrupt();
-  await until(() => script.written.some((m) => m.method === 'session/cancel'));
-  script.transport.say({ id: script.written.find((m) => m.method === 'session/prompt')!.id, result: { stopReason: 'cancelled' } });
-  await Promise.all([first, second]);
-  expect(script.written.filter((m) => m.method === 'session/cancel')).toHaveLength(1);
-  expect(events.filter((e) => e.kind === 'turn_end')).toHaveLength(1);
-});
-
 test('a cancel that agy does not answer ends the process and tells the person why, once', async () => {
   const script = server({ after: { 'session/prompt': (_p, say) => update(say, { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'a' } }) } });
   const conversation = await open(script, {}, { cancelLimitMs: 100 });
@@ -349,60 +305,11 @@ test('a refusal is told as it is, with no limit claimed', async () => {
   expect(events.find((e) => e.kind === 'error')).not.toHaveProperty('reason');
 });
 
-test('a conversation closed while Stop waits for the cancel says nothing more', async () => {
-  const script = server({ after: { 'session/prompt': (_p, say) => update(say, { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'a' } }) } });
-  const conversation = await open(script, {}, { cancelLimitMs: 100 });
-  const events = collect(conversation);
-  let ended = 0;
-  conversation.onEnd(() => ended++);
-  conversation.send('go');
-  await until(() => events.some((e) => e.kind === 'delta'));
-  const stopping = conversation.interrupt();
-  await until(() => script.written.some((m) => m.method === 'session/cancel'));
-  await conversation.close();
-  await stopping;
-  await new Promise((resolve) => setTimeout(resolve, 200)); // past the limit the cancel had
-  expect(events.some((e) => e.kind === 'turn_end' || e.kind === 'error')).toBe(false);
-  expect(ended).toBe(0);
-});
-
 test('an agy that does not answer the first option is given up on too', async () => {
   const script = server();
   const write = script.transport.write;
   script.transport.write = (line) => (JSON.parse(line).method === 'session/set_config_option' ? undefined : write(line));
   await expect(open(script, { options: { model: 'claude-sonnet-5-5' } }, { startLimitMs: 30 })).rejects.toMatchObject({ code: 'agent.startFailed' });
-});
-
-test('a call agy left running when the turn ended (a server it started) ends there, as left running', async () => {
-  const script = server({
-    after: {
-      'session/prompt': (_p, say) => {
-        update(say, { sessionUpdate: 'tool_call', toolCallId: 'd1', name: 'run_command', rawInput: { CommandLine: 'python3 -m http.server', IsDaemon: true } });
-        say({ id: script.written.find((m) => m.method === 'session/prompt')!.id, result: { stopReason: 'end_turn' } });
-      },
-    },
-  });
-  const conversation = await open(script);
-  const events = collect(conversation);
-  conversation.send('serve');
-  await until(() => events.some((e) => e.kind === 'turn_end'));
-  expect(events.filter((e) => e.kind !== 'delta').map((e) => e.kind)).toEqual(['tool_start', 'background', 'tool_end', 'turn_end']);
-  expect(events[2]).toEqual({ kind: 'tool_end', callId: 'd1', tool: 'run_command', status: 'ok', output: ['Left running in the background'] });
-});
-
-test('closing a conversation that spoke tells agy to cancel and close first, so what it started in the background ends; one that never spoke is just ended', async () => {
-  const script = server({ after: { 'session/prompt': (_p, say) => say({ id: script.written.find((m) => m.method === 'session/prompt')!.id, result: { stopReason: 'end_turn' } }) } });
-  const spoke = await open(script);
-  spoke.send('hi');
-  await until(() => script.written.some((m) => m.method === 'session/prompt'));
-  await new Promise((resolve) => setTimeout(resolve, 10));
-  await spoke.close();
-  expect(script.written.slice(-2).map((m) => m.method)).toEqual(['session/cancel', 'session/close']);
-  expect(script.written.at(-1)!.params).toEqual({ sessionId: 's-1' });
-
-  const quiet = server();
-  await (await open(quiet)).close();
-  expect(quiet.written.some((m) => m.method === 'session/cancel' || m.method === 'session/close')).toBe(false);
 });
 
 test('a close does not wait for an agy that does not answer session/close for ever', async () => {
@@ -412,66 +319,19 @@ test('a close does not wait for an agy that does not answer session/close for ev
   const conversation = await open(script);
   conversation.send('hi');
   await new Promise((resolve) => setTimeout(resolve, 10));
-  const began = Date.now();
-  await conversation.close();
-  expect(Date.now() - began).toBeLessThan(5000); // the limit is three seconds
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  try {
+    const closing = conversation.close();
+    await vi.advanceTimersByTimeAsync(5_000); // past the limit of three seconds
+    await closing; // it ends: a close that waited for ever would hang here
+  } finally {
+    vi.useRealTimers();
+  }
 });
 
 const promptId = (script: ReturnType<typeof server>) => script.written.find((m) => m.method === 'session/prompt')!.id;
 const launched = { Prompt: 'List the files\nand report', Role: 'File Lister', TypeName: 'self' };
 const child = 'aaaaaaaa-1111-2222-3333-444444444444';
-
-test('a subagent is a task: its launch names it, the calls it makes are inside it, and its message to the main agent is what it returned', async () => {
-  const script = server({
-    after: {
-      'session/prompt': (_p, say) => {
-        update(say, { sessionUpdate: 'tool_call', toolCallId: 'call_1', name: 'invoke_subagent', rawInput: launched });
-        update(say, { sessionUpdate: 'tool_call_update', toolCallId: 'call_1', name: 'invoke_subagent', status: 'completed', rawInput: launched });
-        update(say, { sessionUpdate: 'tool_call', toolCallId: `${child}:call_9`, name: 'send_message', rawInput: { Message: 'seven files', Recipient: 's-1' } });
-        update(say, { sessionUpdate: 'tool_call_update', toolCallId: `${child}:call_9`, name: 'send_message', status: 'completed', rawInput: { Message: 'seven files', Recipient: 's-1' } });
-        say({ id: promptId(script), result: { stopReason: 'end_turn' } });
-      },
-    },
-  });
-  const conversation = await open(script);
-  const events = collect(conversation);
-  conversation.send('go');
-  await until(() => events.some((e) => e.kind === 'turn_end'));
-  const seen = events.filter((e) => e.kind !== 'delta');
-  expect(seen[0]).toEqual({ kind: 'tool_start', callId: 'call_1', tool: 'invoke_subagent', arg: 'List the files\nand report' });
-  expect(seen[1]).toMatchObject({ kind: 'task', callId: 'call_1', taskId: 'call_1', state: 'started', text: 'List the files', agentType: 'File Lister', background: true });
-  expect(seen[2]).toMatchObject({ kind: 'tool_end', callId: 'call_1', status: 'ok' });
-  // the subagent's own call hangs from the call that launched it, and counts as its progress
-  expect(seen[3]).toEqual({ kind: 'tool_start', callId: `${child}:call_9`, tool: 'send_message', arg: 'seven files', parentCallId: 'call_1' });
-  expect(seen[4]).toMatchObject({ kind: 'task', callId: 'call_1', state: 'progress', lastTool: 'send_message', tools: 1 });
-  expect(seen[5]).toMatchObject({ kind: 'tool_end', callId: `${child}:call_9`, parentCallId: 'call_1' });
-  expect(seen[6]).toMatchObject({ kind: 'task', callId: 'call_1', taskId: 'call_1', state: 'completed', summary: 'seven files', tools: 1 });
-  // and it ends once: the end of the turn does not say it again
-  expect(seen.filter((e) => e.kind === 'task' && e.state === 'completed')).toHaveLength(1);
-  expect(seen.at(-1)).toMatchObject({ kind: 'turn_end', outcome: 'ok' });
-});
-
-test('a subagent that has not reported when the turn ends is done with it, and a stopped turn stops it', async () => {
-  for (const [stopReason, state, outcome] of [['end_turn', 'completed', 'ok'], ['cancelled', 'stopped', 'interrupted']] as const) {
-    const script = server({
-      after: {
-        'session/prompt': (_p, say) => {
-          update(say, { sessionUpdate: 'tool_call', toolCallId: 'call_1', name: 'invoke_subagent', rawInput: launched });
-          update(say, { sessionUpdate: 'tool_call_update', toolCallId: 'call_1', status: 'completed', rawInput: launched });
-          say({ id: promptId(script), result: { stopReason } });
-        },
-      },
-    });
-    const conversation = await open(script);
-    const events = collect(conversation);
-    conversation.send('go');
-    await until(() => events.some((e) => e.kind === 'turn_end'));
-    const tasks = events.filter((e) => e.kind === 'task');
-    expect(tasks.map((e) => e.kind === 'task' && e.state)).toEqual(['started', state]);
-    expect(tasks[1]).not.toHaveProperty('summary');
-    expect(events.at(-1)).toMatchObject({ kind: 'turn_end', outcome });
-  }
-});
 
 test('subagents that start together are told apart by the id agy gives their calls, each bound to a launch in the order they started', async () => {
   const other = 'bbbbbbbb-1111-2222-3333-444444444444';

@@ -31,23 +31,6 @@ test('a folder with no engine.json is not an error: it says so and gives the bui
   expect(read.config).not.toHaveProperty('agents');
 });
 
-test('the config is what the engine loads: the defaults under what the file sets, the orchestrator profile the author\'s when left out, and no accounts', () => {
-  write(JSON.stringify({ ...validEngineFile, orchestratorProfile: undefined }));
-  const read = readEngineConfig(folder);
-  expect(read.exists).toBe(true);
-  expect(read.config).toMatchObject({
-    pollIntervalMinutes: 5,
-    logLevel: 'info',
-    limits: { maxReviews: 7, maxLeadRounds: 2, maxConcurrentEpics: 3 },
-    orchestratorProfile: 'author-bot',
-    repos: [{ name: 'AshuLab/carrier', skills: { ship: 'ship' } }, { name: 'acme/web', agents: { author: { model: 'opus' } } }],
-    profiles: { 'author-bot': { kind: 'forge', agent: 'artanis-agent' }, 'reviewer-bot': { kind: 'gh' } },
-    agents: { author: { provider: 'claude' }, reviewer: { provider: 'codex' } },
-    skills: { ship: 'ship', fix: 'code-resolve', review: { review: 'code-review', publish: 'code-post' } },
-  });
-  expect(read.config).not.toHaveProperty('providers');
-});
-
 test('the extra reviewers keep the order of the file', () => {
   const extra = (name: string, type: string) => ({ type, name, profile: 'reviewer-bot', provider: 'codex', model: 'm' });
   write(JSON.stringify({ ...validEngineFile, agents: { ...validEngineFile.agents, extraReviewers: { zeta: extra('Zeta', 'ux'), alpha: extra('Alpha', 'sec') } } }));

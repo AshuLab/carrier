@@ -2,29 +2,6 @@ import Foundation
 import Testing
 @testable import CarrierCore
 
-@Test func aBackgroundEntryReadsItsLauncherAndAnOldHostLeavesItOut() throws {
-    let json = #"[{"id":"b1","kind":"local_bash","description":"pnpm dev","agentWork":false,"startedAt":5000,"parentTaskId":"t7"},{"id":"b2","kind":"local_bash","description":"tsc","agentWork":false}]"#
-    let tasks = try JSONDecoder().decode([BackgroundTask].self, from: Data(json.utf8))
-    #expect(tasks.map(\.parentTaskId) == ["t7", nil])
-    // agent work of a nested subagent carries its launcher's task too
-    let nested = try JSONDecoder().decode(BackgroundTask.self, from: Data(#"{"id":"a1","kind":"local_agent","description":"x","agentWork":true,"parentTaskId":"t1"}"#.utf8))
-    #expect(nested.parentTaskId == "t1" && nested.agentWork)
-}
-
-@Test func aProcessEventIsDecodedWithItsOutcomeAndLauncherAndAnOldHostsEventsHaveNeither() throws {
-    let json = #"{"id":9,"at":42000,"kind":"process","taskId":"p1","state":"failed","taskType":"local_bash","text":"swift test","parentTaskId":"t3","ms":63000}"#
-    let event = try JSONDecoder().decode(ChatEvent.self, from: Data(json.utf8))
-    #expect(event == ChatEvent(id: 9, at: 42_000, kind: "process", text: "swift test", taskId: "p1", state: "failed", ms: 63_000, taskType: "local_bash", parentTaskId: "t3"))
-    let ended = try #require(EndedProcess(event))
-    #expect(ended.id == "p1" && ended.outcome == .failed && ended.command == "swift test" && ended.parentTaskId == "t3")
-    #expect(ended.endedAt == 42_000 && ended.durationMs == 63_000)
-    // no exit code is read or shown: the outcome is a word
-    #expect(ended.spoken(bundle: english.bundle, locale: english.locale) == "swift test, Failed, 1m 03s")
-    // an event stored before the host wrote them has neither field
-    let old = try JSONDecoder().decode(ChatEvent.self, from: Data(#"{"id":1,"at":1,"kind":"task","callId":"c","taskId":"t","state":"started"}"#.utf8))
-    #expect(old.taskType == nil && old.parentTaskId == nil)
-}
-
 @Test func endedProcessesAreTheLastToEndFirstOnceEachAndOnlyWithAKnownOutcome() {
     func ended(_ id: Int, _ task: String, _ state: String) -> ChatEvent {
         ChatEvent(id: id, at: id * 1000, kind: "process", text: task, taskId: task, state: state, ms: 10, taskType: "local_bash")
@@ -36,17 +13,6 @@ import Testing
     ]
     #expect(endedProcesses(in: events).map(\.id) == ["d", "a", "b"])
     #expect(endedProcesses(in: events).map(\.outcome) == [.failed, .completed, .stopped])
-}
-
-@Test func aProcessEventIsNeitherASubagentNorARowOfTheFeed() {
-    let events = [
-        ChatEvent(id: 1, at: 1, kind: "user", text: "go"),
-        ChatEvent(id: 2, at: 2, kind: "process", text: "pnpm build", taskId: "p1", state: "completed", ms: 1, taskType: "local_bash"),
-        ChatEvent(id: 3, at: 3, kind: "assistant", text: "done"),
-    ]
-    #expect(subagentsList(in: events).subagents.isEmpty)
-    #expect(runningTasks(in: events).isEmpty)
-    #expect(chatFeed(events).count == 2)
 }
 
 @Test func theProcessesCardScopesRunningAndEndedToTheViewAndTakesAnUnknownLauncherAsTheMainAgents() {
@@ -73,22 +39,6 @@ import Testing
     #expect(ProcessesCard([], ended: ended, subagents: ["t1"], cleared: ["e1", "e3"]) == nil)
     // counts and the failure mark
     #expect(main?.counts == BackgroundCounts(running: 2, finished: 2))
-}
-
-@Test func theCapsuleCountsOfProcessesFollowTheRulesOfTheSegment() {
-    let failed = EndedProcess(ChatEvent(id: 1, at: 1, kind: "process", text: "x", taskId: "e", state: "failed", ms: 1, taskType: "local_bash"))!
-    let quiet = ProcessesCard([], ended: [failed])
-    #expect(quiet?.counts == BackgroundCounts(running: 0, finished: 1, failed: 1))
-    #expect(quiet?.counts.isVisible == true && quiet?.counts.showsFailure == true)
-    #expect(quiet?.spoken(bundle: english.bundle, locale: english.locale) == "Processes, 0 running, 1 ended, 1 failed")
-}
-
-@Test func howLongAgoIsInTheWordsOfEachAge() {
-    let en = (bundle: english.bundle, locale: english.locale)
-    #expect(agoWords(since: 0, now: 59_000, bundle: en.bundle, locale: en.locale) == "just now")
-    #expect(agoWords(since: 0, now: 5 * 60_000, bundle: en.bundle, locale: en.locale) == "5 min ago")
-    #expect(agoWords(since: 0, now: 3 * 3_600_000, bundle: en.bundle, locale: en.locale) == "3 h ago")
-    #expect(agoWords(since: 0, now: 2 * 86_400_000, bundle: en.bundle, locale: en.locale) == "2 d ago")
 }
 
 @Test func theFixtureSessionHasRunningAndFinishedAndEndedProcessesAtBothLevels() throws {

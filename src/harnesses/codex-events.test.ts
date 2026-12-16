@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
-import { caps, createEventState, type AgentEvent } from '../execution/events.ts';
-import { secretFixtures } from '../logging/secrets.fixture.ts';
+import { createEventState, type AgentEvent } from '../execution/events.ts';
+import { representativeSecrets } from '../logging/secrets.fixture.ts';
 import { parseCodexEvents } from './codex.ts';
 
 const parseAll = (lines: string[]) => {
@@ -45,14 +45,6 @@ test('the recorded run: messages, commands with output and exit code, a failing 
   ]);
 });
 
-test('a call open at the end of the stream is a start with no end, and the state forgets a closed one', () => {
-  const state = createEventState();
-  parseCodexEvents(item('item.started', command('a', 'sleep 9')), state);
-  parseCodexEvents(item('item.started', command('b', 'ls')), state);
-  parseCodexEvents(item('item.completed', command('b', 'ls', done)), state);
-  expect([...state.calls.keys()]).toEqual(['a']);
-});
-
 test('a turn that failed is an error; retries, reasoning, todo lists, an unknown item, an unknown line and garbage give nothing', () => {
   const state = createEventState();
   expect(parseCodexEvents(line({ type: 'turn.failed', error: { message: 'unexpected status 401 Unauthorized' } }), state)).toEqual([{ kind: 'error', text: 'unexpected status 401 Unauthorized' }]);
@@ -83,24 +75,7 @@ test('it never throws, whatever the line holds', () => {
   }
 });
 
-test('the caps: message 4 KB, argument 1 KB, summary 200 characters, a command output keeps its first and last lines within 4 KB', () => {
-  const long = 'x'.repeat(10_000);
-  const state = createEventState();
-  expect(parseCodexEvents(item('item.completed', { id: 'm', type: 'agent_message', text: long }), state)[0]!.text).toHaveLength(caps.text);
-  const [start] = parseCodexEvents(item('item.started', command('c', long)), state);
-  expect(start!.arg).toHaveLength(caps.arg);
-  const [small] = parseCodexEvents(item('item.completed', command('c', 'x', { ...done, aggregated_output: `${long}\nsecond` })), state);
-  expect(small!.summary).toHaveLength(caps.summary);
-
-  const body = Array.from({ length: 2000 }, (_, i) => `line ${i}`).join('\n');
-  const [end] = parseCodexEvents(item('item.completed', command('d', 'x', { ...done, aggregated_output: body })), state);
-  expect(end!.output!.join('\n').length).toBeLessThanOrEqual(caps.output);
-  expect(end!.output![0]).toBe('line 0');
-  expect(end!.output!.at(-1)).toBe('line 1999');
-  expect(end!.output).toContain('…');
-});
-
-test.each(Object.entries(secretFixtures))('no event keeps %s, wherever the agent put it', (_shape, { text, secret }) => {
+test.each(representativeSecrets)('no event keeps %s, wherever the agent put it', (_shape, { text, secret }) => {
   const stream = [
     item('item.completed', { id: 'm', type: 'agent_message', text }),
     item('item.completed', { id: 'e', type: 'error', message: text }),

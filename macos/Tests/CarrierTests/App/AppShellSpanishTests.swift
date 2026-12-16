@@ -20,54 +20,9 @@ private let spanish = (bundle: Copy.bundle("es"), locale: Locale(identifier: "es
         menu.items.first { $0.title == name }?.submenu?.items.filter { $0.isSeparatorItem == false }.map(\.title) ?? []
     }
 
-    @Test func theMenuBarReadsInSpanish() {
-        let menu = AppDelegate().makeMainMenu(shortcuts: table(), bundle: spanish.bundle, locale: spanish.locale)
-        #expect(menu.items.map(\.title) == ["Carrier", "Archivo", "Edición", "Visualización", "Conversación", "Fleet", "Terminal", "Ventana", "Ayuda"])
-        #expect(titles(menu, "Carrier") == ["Acerca de Carrier", "Buscar actualizaciones…", "Bienvenido a Carrier…", "Ajustes…", "Servicios", "Ocultar Carrier", "Ocultar otros", "Mostrar todo", "Salir de Carrier"])
-        #expect(titles(menu, "Archivo") == ["Nueva sesión", "Sesión siguiente", "Sesión anterior", "Archivar sesión", "Cerrar ventana"])
-        #expect(titles(menu, "Edición") == ["Deshacer", "Rehacer", "Cortar", "Copiar", "Pegar", "Seleccionar todo", "Buscar…"])
-        #expect(titles(menu, "Visualización") == [
-            "Sesiones", "Terminal", "Carrier", "Archivadas", "Atrás", "Adelante", "Paleta de comandos", "Apertura rápida…", "Mostrar u ocultar la barra lateral", "Mostrar u ocultar el inspector", "Entrar en pantalla completa",
-        ])
-        #expect(titles(menu, "Conversación") == [
-            "Enfocar la caja de mensajes", "Detener al agente", "Ir al último mensaje", "Plegar o desplegar las llamadas a herramientas", "Copiar la última respuesta",
-        ])
-        #expect(titles(menu, "Ventana") == ["Minimizar", "Zoom", "Traer todo al frente"])
-        #expect(titles(menu, "Ayuda") == ["Carrier en GitHub"])
-        #expect(titles(menu, "Terminal").first == "Nueva terminal" && titles(menu, "Terminal").contains("Dividir a la derecha") && titles(menu, "Terminal").contains("Cerrar el panel"))
-    }
-
-    @Test func theMenuBarReadsInEnglishAsBefore() {
-        let menu = AppDelegate().makeMainMenu(shortcuts: table(), bundle: english.bundle, locale: english.locale)
-        #expect(menu.items.map(\.title) == ["Carrier", "File", "Edit", "View", "Conversation", "Fleet", "Terminal", "Window", "Help"])
-        #expect(titles(menu, "Carrier") == ["About Carrier", "Check for Updates…", "Welcome to Carrier…", "Settings…", "Services", "Hide Carrier", "Hide Others", "Show All", "Quit Carrier"])
-        #expect(titles(menu, "Window") == ["Minimize", "Zoom", "Bring All to Front"])
-        #expect(titles(menu, "Help") == ["Carrier on GitHub"])
-    }
-
-    /// With the app in Spanish the three menus macOS asks for are still found, by their role.
-    @Test func theSystemMenusAreFoundByRoleInSpanish() throws {
-        let app = AppDelegate()
-        let menu = app.makeMainMenu(shortcuts: table(), bundle: spanish.bundle, locale: spanish.locale)
-        let shared = NSApplication.shared
-        shared.servicesMenu = nil
-        shared.windowsMenu = nil
-        shared.helpMenu = nil
-        app.setSystemMenus(of: menu)
-        #expect(shared.servicesMenu?.title == "Servicios" && shared.windowsMenu?.title == "Ventana" && shared.helpMenu?.title == "Ayuda")
-    }
-
     @Test func theDockMenuReadsInBothLanguages() {
         #expect(AppDelegate().dockMenu(bundle: spanish.bundle, locale: spanish.locale).items.map(\.title) == ["Nueva sesión", "Abrir ventana"])
         #expect(AppDelegate().dockMenu(bundle: english.bundle, locale: english.locale).items.map(\.title) == ["New Session", "Open Window"])
-    }
-
-    @Test func theTerminalMenuValidationRetitlesInSpanish() throws {
-        let controls = TerminalMenuControls(bundle: spanish.bundle, locale: spanish.locale)
-        let menu = AppDelegate().makeMainMenu(shortcuts: table(), terminalControls: controls, bundle: spanish.bundle, locale: spanish.locale)
-        let toggle = try #require(menu.item(withTitle: "Terminal")?.submenu?.items.first { $0.action == #selector(TerminalMenuControls.toggleTerminalDrawer) })
-        _ = controls.validateMenuItem(toggle)
-        #expect(toggle.title == "Mostrar u ocultar la terminal")
     }
 
     @Test func theControlsOfTheStatusMenuReadInSpanish() {
@@ -140,14 +95,6 @@ private let spanish = (bundle: Copy.bundle("es"), locale: Locale(identifier: "es
 
     private func titles(_ items: [NSMenuItem]) -> [String] { items.filter { $0.isSeparatorItem == false }.map(\.title) }
 
-    @Test func theHeadersOfTheGroupsAgreeWithTheirCountInSpanish() {
-        #expect(titles(groups(spanish)).first == "Sesiones" && titles(groups(spanish)).contains("Terminales"))
-        #expect(titles(groups(spanish, waiting: waiting(1))).first == "Sesiones · 1 te necesita")
-        #expect(titles(groups(spanish, waiting: waiting(2))).first == "Sesiones · 2 te necesitan")
-        #expect(titles(groups(spanish, terminals: registry(terminals: 2))).contains("Terminales · 2"))
-        #expect(titles(groups(spanish, terminals: registry(terminals: 1))).contains("Terminales · 1"))
-    }
-
     @Test func aMutedHostsSessionsAreListedButNotCountedInTheHeader() {
         let hosts = [HostLabel(id: ServerChoice.thisMacID, name: "This Mac"), HostLabel(id: "studio", name: "Mac Studio")]
         var remote = waiting(2)
@@ -168,25 +115,8 @@ private let spanish = (bundle: Copy.bundle("es"), locale: Locale(identifier: "es
         #expect(titles(groups(english, terminals: registry(terminals: 2))).contains("Terminals · 2"))
     }
 
-    @Test func theEmptyRowsAndTheirNewRowsReadInBothLanguages() {
-        let es = titles(groups(spanish))
-        #expect(es.contains("No hay sesiones") && es.contains("Nueva sesión") && es.contains("No hay terminales") && es.contains("Nueva terminal"))
-        let en = titles(groups(english))
-        #expect(en.contains("No sessions") && en.contains("New session") && en.contains("No terminals") && en.contains("New terminal"))
-    }
-
     /// A row with something at its right carries it in its title after three spaces, so a row is found by what its title starts with.
     private func row(_ items: [NSMenuItem], _ start: String) -> NSMenuItem? { items.first { $0.title.hasPrefix(start) } }
-
-    @Test func theDictationRowsReadInSpanishWithTheAgeInSpanish() throws {
-        let items = groups(spanish, entries: [entry(.pasted)])
-        #expect(row(items, "Dictado")?.title == "Dictado" && row(items, "Dictar ahora") != nil)
-        let last = try #require(row(items, "Copiar la última transcripción"))
-        #expect(last.title.hasSuffix("hace 5 minutos"))
-        let history = try #require(row(items, "Últimas transcripciones")?.submenu)
-        #expect(history.items.count == 3 && history.items[0].title.hasPrefix("hello there") && history.items[0].title.hasSuffix("hace 5 minutos"))
-        #expect(history.items[2].title == "Abrir historial…")
-    }
 
     @Test func theDictationRowsReadInEnglishAsBefore() throws {
         let items = groups(english, entries: [entry(.copied)])

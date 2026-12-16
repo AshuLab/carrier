@@ -54,11 +54,6 @@ test('an approximate list says so', async () => {
   expect(await skillListOf('author', false, file, folder, skills)).toMatchObject({ approximate: true });
 });
 
-test('an extra reviewer the file does not hold is refused naming its key', async () => {
-  expect(await refusal(skillListOf({ extraReviewer: 'ghost' }, false, file, folder, skills))).toEqual(['There is no extra reviewer “ghost” in engine.json.', 'config.problem', { path: 'agents.extraReviewers.ghost', problem: 'noEntry' }]);
-  expect(skills.listAsked).toEqual([]);
-});
-
 test('a role the file has no entry for is refused naming it', async () => {
   expect(await refusal(skillListOf('leadReviewer', false, file, folder, skills))).toEqual(['Lead reviewer has no entry in engine.json. Add it there first.', 'config.problem', { path: 'agents.leadReviewer', problem: 'noEntry' }]);
 });

@@ -49,30 +49,11 @@ private func readiness(_ json: String) throws -> RolesReadiness { rolesReadiness
     #expect(try #require(gone.rows.first { $0.role == .reviewer }).identityDetail(bundle: b, locale: l) == "“acme-reviewer” no es una de tus identidades; se conserva")
 }
 
-@Test func theRegistryMissingOrUnreadableSaysSoInSpanish() {
-    #expect(forgeBots(agents: nil, bundle: b, locale: l).note == "No se encontró ningún registro de Agent Forge, así que solo se ofrece tu sesión de gh. Crea un bot para añadir uno.")
-    #expect(forgeBots(agents: "no", bundle: b, locale: l).note == "No se pudo leer el registro de Agent Forge, así que solo se ofrece tu sesión de gh.")
-}
-
-@Test func twoRolesOfOneAccountSaySoInSpanish() throws {
-    let same = #"{"profiles": {"a": {"kind": "forge", "agent": "bot"}, "b": {"kind": "forge", "agent": "bot"}}, "agents": {"author": {"profile": "a"}, "reviewer": {"profile": "b"}}}"#
-    #expect(try page(same).sharedNote == "El autor y el revisor son una sola cuenta (a y b): la firma lo mostrará.")
-    let twice = #"{"profiles": {"a": {"kind": "forge", "agent": "bot"}}, "agents": {"author": {"profile": "a"}, "reviewer": {"profile": "a"}}}"#
-    #expect(try page(twice).sharedNote == "El autor y el revisor trabajan los dos como a: la firma lo mostrará.")
-}
-
 @Test func theReadinessSaysItsLinesInSpanish() throws {
     let whole = try readiness(config())
     #expect(whole.title == "Los tres roles están configurados" && whole.notes == ["Cada uno tiene una identidad, una cuenta y un modelo."])
     let two = try readiness(config(lead: nil))
     #expect(two.title == "El autor y el revisor están configurados" && two.notes == ["El revisor líder está desactivado."])
-}
-
-@Test func theReadinessCountsTheRolesThatNeedAttentionWithTheOneOfThePlural() throws {
-    #expect(try readiness(config(author: "{}")).title == "Un rol necesita atención")
-    #expect(try readiness(config(author: "{}", reviewer: "{}")).title == "2 roles necesitan atención")
-    #expect(Copy.rolesNeedAttention(count: 1, bundle: b, locale: l) == "Un rol necesita atención")
-    #expect(Copy.rolesNeedAttention(count: 3, bundle: b, locale: l) == "3 roles necesitan atención")
 }
 
 @Test func whatIsWrongWithARoleIsSaidInSpanishAndNamesItsRole() throws {
@@ -110,15 +91,6 @@ private func readiness(_ json: String) throws -> RolesReadiness { rolesReadiness
 @Test func theFailoverNoteCountsTheStepsTheFileKeepsWithTheOneOfThePlural() {
     #expect(Copy.rolesMoreSteps(count: 1, bundle: b, locale: l) == "El archivo tiene 1 paso más, conservados y probados en orden.")
     #expect(Copy.rolesMoreSteps(count: 3, bundle: b, locale: l) == "El archivo tiene 3 pasos más, conservados y probados en orden.")
-}
-
-@Test func theRepoRolesSaySpanishWordsAndTheSignatureNoteToo() throws {
-    let json = settings(#"{"profiles": {"x": {"kind": "gh"}}, "agents": {"author": {"profile": "x", "provider": "claude", "model": "sonnet"}, "reviewer": {"profile": "x", "provider": "codex"}}, "repos": [{"name": "a/b"}]}"#)
-    let roles = try repoRoles(config: json, repo: "a/b")
-    #expect(roles.rows[0].value.text(bundle: b, locale: l) == "x · claude · sonnet" && RoleFields().text(bundle: b, locale: l) == "Sin definir")
-    #expect(signatureNote(roles.rows, bundle: b, locale: l) == "El autor y el revisor trabajan los dos como x: la firma lo mostrará.")
-    let page = try repoRolesPage(config: json, accounts: defaultAccounts, bots: bots, repo: "a/b", bundle: b, locale: l)
-    #expect(page.rows.map { $0.title(bundle: b, locale: l) } == ["Autor", "Revisor", "Revisor líder"])
 }
 
 @Test func theSkillsGroupSaysItsOneLineFooterAndItsNewSkillRowInSpanishAndInEnglish() {

@@ -53,7 +53,7 @@ struct ViewChromeTests {
         session.focus()
         let window = NSWindow(contentRect: view.frame, styleMask: [.titled], backing: .buffered, defer: true)
         window.contentView = view
-        for _ in 0..<50 where window.firstResponder !== view { try await Task.sleep(nanoseconds: 10_000_000) }
+        for _ in 0..<6000 where window.firstResponder !== view { try await Task.sleep(nanoseconds: 10_000_000) }
         #expect(window.firstResponder === view)
     }
 

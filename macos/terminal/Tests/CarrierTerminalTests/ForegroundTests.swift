@@ -14,9 +14,9 @@ struct ForegroundTests {
         let session = try TerminalSession(configuration: configuration)
         try session.start()
         defer { session.hangUp() }
-        try await Task.sleep(for: .milliseconds(500))
-        session.send("sh -c 'echo started; sleep 2'\r")
-        let deadline = Date().addingTimeInterval(5)
+        // zsh reads what is typed before its prompt as well, so the command needs no wait for the prompt
+        session.send("sh -c 'echo started; sleep 60'\r")
+        let deadline = Date().addingTimeInterval(60)
         while session.hasForegroundJob == false, Date() < deadline { try await Task.sleep(for: .milliseconds(20)) }
         #expect(session.hasForegroundJob, "pgrp \(tcgetpgrp(session.fd)) shell \(session.shellProcessID ?? -1)")
     }

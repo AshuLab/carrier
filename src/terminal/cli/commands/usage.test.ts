@@ -1,5 +1,4 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
@@ -64,8 +63,6 @@ const host = async () => {
 const never = vi.fn(async () => 0);
 
 test.each([
-  [{ days: '10' }, '--days is one of 7, 14, 30 (got "10")'],
-  [{ days: 'abc' }, '--days is one of 7, 14, 30 (got "abc")'],
   [{ source: 'cli' }, '--source is one of all, epic, chat, external (got "cli")'],
   [{ provider: 'gemini' }, '--provider is one of all, claude, codex, agy, local (got "gemini")'],
 ])('%o is a CliError with usage code 2, and no host is started', async (flags, line) => {

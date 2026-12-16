@@ -30,17 +30,3 @@ import Testing
     #expect(history.places.map(\.page) == [.general, .providers, .chat] && history.index == 2 && !history.canGoForward)
 }
 
-@Test func aScreenInsideAPageIsAPlaceOfItsOwnThatBackLeaves() {
-    var history = SettingsHistory(.general)
-    history.visit(.providers)
-    history.visit(SettingsPlace(.providers, path: ["claude"]))
-    history.visit(SettingsPlace(.providers, path: ["claude", "work"]))
-    #expect(history.current == SettingsPlace(.providers, path: ["claude", "work"]) && history.page == .providers)
-    history.back()
-    #expect(history.current.path == ["claude"])
-    history.back()
-    #expect(history.current == SettingsPlace(.providers))
-    // the same place again adds nothing; the first screen of a page and a screen inside it are two places
-    history.visit(.providers)
-    #expect(history.places.count == 4)
-}

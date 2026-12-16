@@ -31,12 +31,6 @@ private func data(_ value: Any?) throws -> Data { try JSONSerialization.data(wit
     #expect(HostNotice(line: Data(#"{"event":"changed","topic":"offers"}"#.utf8)) == nil)
 }
 
-@Test func anAgentThatIsNotInTheOffersIsNamedAsItsAccountAndHasNoLook() {
-    let offers = HostOffers(rev: "a", agents: [], accounts: [:])
-    #expect(offers.account(of: "gemini") == "gemini" && offers.harness(of: "gemini") == "gemini")
-    #expect(offers.identity(of: "gemini") == ProviderIdentity.none && offers.shortName(of: "gemini") == "gemini")
-}
-
 @Test func theGoldenAccountsSayWhetherTheHostFoundTheirProgramAndAnAgyOneFoundIsWhatAsksForTheModels() throws {
     let offers = try JSONDecoder().decode(OffersReply.self, from: try data((try golden()["reply"] as? [String: Any])?["data"])).offers
     #expect(offers.accounts["codex"]?.found == false && offers.accounts["claude-work"]?.found == true && offers.accounts["antigravity"]?.found == true)

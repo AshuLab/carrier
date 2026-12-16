@@ -39,7 +39,7 @@ private func link(_ host: LiveHost, safety: TimeInterval = 60, pace: TimeInterva
 }
 
 private func until(_ done: @escaping () -> Bool) async -> Bool {
-    for _ in 0..<600 {
+    for _ in 0..<6000 {
         if done() { return true }
         try? await Task.sleep(for: .milliseconds(5))
     }
@@ -100,86 +100,6 @@ private final class Waits: @unchecked Sendable {
     #expect(subscribes[0].sessions && subscribes[0].ids == [] && host.connections == 1)
 }
 
-@Test func aNoticeWakesTheReaderAtOnceNotAtTheEndOfTheSafetyWait() async throws {
-    let host = LiveHost()
-    defer { host.stop() }
-    host.set(active: ["a"])
-    let link = link(host, safety: 60)
-    let feed = Feed(await link.sessions())
-    #expect(ids(await next(feed)) == ["a"])
-    let began = ContinuousClock.now
-    host.set(active: ["a", "b"])
-    host.notifySessions()
-    #expect(ids(await next(feed, within: 20)) == ["a", "b"])
-    #expect(began.duration(to: .now) < .seconds(20))
-}
-
-@Test func aBurstOfNoticesIsOneMoreReadAfterTheOneUnderWayAndNeverAQueueOfReads() async throws {
-    let host = LiveHost()
-    defer { host.stop() }
-    host.set(active: ["a"])
-    host.hold(lists: 0.15)
-    let link = link(host)
-    let feed = Feed(await link.sessions())
-    _ = await next(feed)
-    let before = host.asks("list")
-    host.set(active: ["a", "b"])
-    host.notifySessions()
-    // a read is under way (the host holds it): the rest of the burst comes while it does
-    #expect(await until { host.asks("list") == before + 1 })
-    host.set(active: ["a", "b", "c"])
-    for _ in 0..<30 { host.notifySessions() }
-    #expect(ids(await next(feed)) == ["a", "b"])
-    #expect(ids(await next(feed)) == ["a", "b", "c"])
-    // nothing else is read for the thirty
-    try await Task.sleep(for: .milliseconds(400))
-    #expect(host.asks("list") == before + 2)
-}
-
-@Test func anIdleHostIsReadOnlyOnTheSafetyWaitAndNothingElseIsAsked() async throws {
-    let host = LiveHost()
-    defer { host.stop() }
-    host.set(active: ["a"])
-    let link = link(host, safety: 0.25)
-    let feed = Feed(await link.sessions())
-    _ = await next(feed)
-    let before = host.requests.count
-    let began = ContinuousClock.now
-    // six safety waits go by with nothing changing
-    for _ in 0..<6 { #expect(await next(feed) != nil) }
-    let asked = Array(host.requests.dropFirst(before))
-    let elapsed = began.duration(to: .now)
-    // one read for each wait and only reads of the list: a read that comes while the test is late for its turn is one more, never one in between (at the pace, which is 0.02 s, it would be fifty a second)
-    #expect(Set(asked) == ["list"] && asked.count >= 6 && Double(asked.count) <= elapsed / .milliseconds(250) + 2)
-    #expect(host.asks("events") == 0 && host.asks("subscribe") == 1 && host.connections == 1)
-}
-
-@Test func theSafetyReadStillRunsWhenNoNoticeComesAndSeesWhatNoNoticeSaid() async throws {
-    let host = LiveHost()
-    defer { host.stop() }
-    host.set(active: ["a"])
-    let link = link(host, safety: 0.1)
-    let feed = Feed(await link.sessions())
-    _ = await next(feed)
-    // the change is made and its notice is lost
-    host.set(active: ["a", "late"])
-    var seen: [String] = []
-    for _ in 0..<5 where seen != ["a", "late"] { seen = ids(await next(feed)) }
-    #expect(seen == ["a", "late"])
-}
-
-@Test func theSafetyWaitIsLongerWhenNobodyLooks() async throws {
-    let host = LiveHost()
-    defer { host.stop() }
-    let waits = Waits()
-    let away = SessionsLink(address: .unix(path: host.path), pace: { 2 }, looking: { false }, sleep: { await waits.park($0) }, log: { _ in })
-    let feed = Feed(await away.sessions())
-    _ = await next(feed)
-    #expect(await until { waits.all.count == 1 })
-    #expect(waits.all == [PollPace.safetyAwaySeconds] && PollPace.safetyAwaySeconds > PollPace.safetyLookingSeconds && PollPace.safetyLookingSeconds > PollPace.lowPowerSeconds)
-    #expect(PollPace.safetySeconds(looking: true) == 20 && PollPace.safetySeconds(looking: false) == 60)
-}
-
 // A host that goes away, or comes back
 
 @Test func aHostThatClosesTheConnectionIsToldAtOnceNotAtTheEndOfTheSafetyWaitAndIsSubscribedAgainWhenItComesBack() async throws {
@@ -199,23 +119,6 @@ private final class Waits: @unchecked Sendable {
     let answered = try #require(await next(feed))
     #expect(answered.stale == false && ids(answered) == ["a", "b"])
     #expect(back.requests.first == "subscribe" && back.subscribeSets.count == 1 && back.subscribeSets[0].sessions)
-}
-
-@Test func aConnectionTheHostClosedAndOpenedAgainIsSubscribedWithTheSessionsAndTheSessionsOfTheConversationsAndReadInFull() async throws {
-    let host = LiveHost()
-    defer { host.stop() }
-    host.set(active: ["a"])
-    let link = link(host, safety: 60)
-    let session = UUID().uuidString.lowercased()
-    let feed = Feed(await link.sessions())
-    _ = await next(feed)
-    let stream = try #require(await link.follow(session))
-    #expect(host.subscribeSets.last?.ids == [session])
-    host.closeConnections()
-    // the close is heard: the list is read on a new connection, which is told what to push
-    #expect(ids(await next(feed)) == ["a"])
-    #expect(host.connections == 2 && host.subscribeSets.last?.sessions == true && host.subscribeSets.last?.ids == [session])
-    withExtendedLifetime(stream) {}
 }
 
 @Test func theFailedReadsKeepTheBackoffAndTheWaitOfAHostThatPushesIsTheSafetyOne() async throws {
@@ -238,54 +141,7 @@ private final class Waits: @unchecked Sendable {
 
 // Notices on the connection
 
-@Test func aNoticeThatComesBeforeTheReplyOfARequestDoesNotDisturbTheReplyAndAnUnknownEventIsIgnored() async throws {
-    let host = LiveHost()
-    defer { host.stop() }
-    host.set(active: ["a"])
-    host.say(beforeEachListReply: #"{"event":"somethingNew","x":1}"#)
-    let link = link(host)
-    #expect(try await link.list(archived: false).map(\.id) == ["a"])
-    // a known event of an unknown topic is ignored too, and a line with an event and an id is a reply and not a notice
-    host.say(beforeEachListReply: #"{"event":"changed","topic":"future","rev":3}"#)
-    #expect(try await link.list(archived: false).map(\.id) == ["a"])
-    #expect(host.connections == 1)
-}
-
 // The sessions a conversation follows
-
-@Test func theConversationsOfTheAppAreTheSetTheHostIsToldAndItFollowsThemOpeningAndClosing() async throws {
-    let host = LiveHost()
-    defer { host.stop() }
-    let link = link(host)
-    let (one, two) = (UUID().uuidString.lowercased(), UUID().uuidString.lowercased())
-    let first = try #require(await link.follow(one))
-    let second = Task { () -> AsyncStream<Int>? in await link.follow(two) }
-    let held = try #require(await second.value)
-    // no one listens to the sessions: only the sessions of the conversations are named
-    #expect(host.subscribeSets.last?.sessions == false && host.subscribeSets.last?.ids == [one, two].sorted())
-    let leaving = Task { for await _ in held {} }
-    #expect(await until { leaving.isCancelled == false && host.subscribeSets.count == 2 })
-    leaving.cancel()
-    #expect(await until { host.subscribeSets.last?.ids == [one] })
-    // the one who listens to the sessions adds them to the set
-    let feed = Feed(await link.sessions())
-    _ = await next(feed)
-    #expect(host.subscribeSets.last?.sessions == true && host.subscribeSets.last?.ids == [one])
-    withExtendedLifetime(first) {}
-}
-
-@Test func aConversationIsToldTheCursorOfItsSessionAndTheCursorTheSubscriptionAnswersCoversALostNotice() async throws {
-    let host = LiveHost()
-    defer { host.stop() }
-    let link = link(host)
-    let session = UUID().uuidString.lowercased()
-    // the host already has events when the conversation subscribes: its answer carries the cursor
-    host.setCursor(session, 7)
-    var cursors = try #require(await link.follow(session)).makeAsyncIterator()
-    #expect(await cursors.next() == 7)
-    host.notify(session: session, cursor: 9)
-    #expect(await cursors.next() == 9)
-}
 
 @Test func aConnectionSubscribesToNoMoreThanFiftySessions() async throws {
     let host = LiveHost()

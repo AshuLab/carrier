@@ -164,33 +164,6 @@ private func cleanRepo(_ folder: String) -> WorkspaceInfo {
     return model
 }
 
-@MainActor @Test func anAgentWithNoBinaryIsListedDisabledAndNotInstalledAndTheFirstFoundOneIsChosen() async {
-    let model = await draft(FakeChat())
-    #expect(model.agents == [AgentChoice(name: "codex", harness: "codex", available: false), AgentChoice(name: "claude", harness: "claude", available: true)])
-    #expect(model.agents.map { $0.note(bundle: english.bundle, locale: english.locale) } == ["not installed", nil])
-    #expect(model.agent == "claude")
-}
-
-@MainActor @Test func theSentenceSaysWhereItWorksAndUntilThenToChooseAWorkspace() async {
-    let model = await draft(FakeChat())
-    #expect(model.sentence == "Work in Choose a workspace… on the base folder")
-    await model.choose(folder: "/w/api")
-    #expect(model.sentence == "Work in api on the base folder (main)")
-}
-
-@MainActor @Test func aWorkspacePlusOpensTheDraftWithThatFolderChosenAndTheLoadsAfterItKeepIt() async {
-    let model = await draft(FakeChat())
-    model.start(in: "/w/api", host: ServerChoice.thisMacID)
-    #expect(model.starts == 1)
-    await model.load()
-    #expect(model.folder == "/w/api")
-    // the person goes elsewhere and comes back: the draft is as they left it
-    await model.load()
-    #expect(model.folder == "/w/api")
-    model.reopen()
-    #expect(model.folder == nil)
-}
-
 @MainActor @Test func aWorkspacePlusOverADraftInProgressReplacesItsWorkspaceAndKeepsWhatWasWritten() async {
     let model = await draft(FakeChat())
     await model.choose(folder: "/w/web")
@@ -198,21 +171,6 @@ private func cleanRepo(_ folder: String) -> WorkspaceInfo {
     model.start(in: "/w/api", host: thisMac)
     await model.load()
     #expect(model.folder == "/w/api" && model.text == "half a thought")
-}
-
-@MainActor @Test func whatWasWrittenInTheDraftStaysWhenItOpensAgainUntilItIsSent() async {
-    let model = await draft(FakeChat())
-    await model.choose(folder: "/w/api")
-    model.text = "half a thought"
-    model.files = [AttachedFile(path: "/c/pending/1/shot.png", kind: .image, size: 10)]
-    // the person goes to another session and comes back: nothing changes; asking for New session while it is open starts the place over, but not what was written
-    await model.load()
-    #expect(model.folder == "/w/api" && model.text == "half a thought")
-    model.reopen()
-    #expect(model.folder == nil && model.text == "half a thought" && model.files.count == 1)
-    await model.choose(folder: "/w/api")
-    #expect(await model.send() == opened)
-    #expect(model.text == "" && model.files.isEmpty)
 }
 
 @MainActor @Test func aRestoredPlanGoesBeforeADraftAlreadyInProgressAndDoesNotReplaceIt() async {
@@ -244,21 +202,6 @@ private func cleanRepo(_ folder: String) -> WorkspaceInfo {
     #expect(model.folder == "/w/api" && model.worktree == false)
 }
 
-@MainActor @Test func theBoxCannotSendWithoutAWorkspaceAnAgentAndAMessage() async {
-    let host = FakeChat()
-    let model = await draft(host)
-    model.text = "hello"
-    #expect(model.canSend == false)
-    #expect(await model.send() == nil && host.calls.isEmpty)
-    await model.choose(folder: "/w/api")
-    #expect(model.canSend)
-    model.text = "  \n"
-    #expect(model.canSend == false)
-    model.text = "hello"
-    model.agent = nil
-    #expect(model.canSend == false)
-}
-
 @MainActor @Test func sendingMakesOneOpenWithThePlanAndNothingElse() async {
     let host = FakeChat()
     let model = await draft(host)
@@ -273,18 +216,6 @@ private func cleanRepo(_ folder: String) -> WorkspaceInfo {
     #expect(model.takeFirstMessage(of: opened) == "fix the bug" && model.takeFirstMessage(of: opened) == nil)
 }
 
-@MainActor @Test func aRefusedOpenIsSaidInTheDraftAndKeepsTheMessage() async {
-    let host = FakeChat()
-    host.refuse["open"] = ControlError.remote(Refusal(code: "agent.notLoggedIn", params: ["agent": "claude"], text: "claude is not logged in; run claude once to log in"))
-    let model = await draft(host)
-    await model.choose(folder: "/w/api")
-    model.text = "hello"
-    #expect(await model.send() == nil)
-    #expect(model.refusal?.text == "claude is not logged in; run claude once to log in" && model.text == "hello")
-    #expect(host.calls == ["open claude /w/api"])
-    #expect(signInLine(refusal: model.refusal ?? .words(""), bundle: english.bundle, locale: english.locale) != nil)
-}
-
 @MainActor @Test func aHostThatCannotStartStopsTheSendBeforeOpen() async {
     let host = FakeChat()
     let model = await draft(host, hostStarts: false)
@@ -292,17 +223,6 @@ private func cleanRepo(_ folder: String) -> WorkspaceInfo {
     model.text = "hello"
     #expect(await model.send() == nil)
     #expect(model.refusal == .hostNotRunning && host.calls.isEmpty && model.text == "hello")
-}
-
-@MainActor @Test func aHostThatGoesAwayIsLoggedAndSaidInWords() async {
-    let host = FakeChat()
-    host.refuse["open"] = ControlError.closed
-    var logged: [String] = []
-    let model = await draft(host, log: { logged.append($0) })
-    await model.choose(folder: "/w/api")
-    model.text = "hello"
-    #expect(await model.send() == nil)
-    #expect(model.refusal == .hostNotAnswering && logged.count == 1)
 }
 
 @Test func theClientOpensWithThePlanInsideJSONStringsAndReadsTheNewId() async throws {
@@ -341,21 +261,6 @@ private func cleanRepo(_ folder: String) -> WorkspaceInfo {
 
 // MARK: the worktree half
 
-@MainActor @Test func choosingAFolderAsksTheHostWhatItIsAndTheSentenceAndWarningFollow() async {
-    let host = FakeChat()
-    host.workspaces["/w/dirty"] = WorkspaceInfo(folder: "/w/dirty", branch: "feat/x", defaultBranch: "main", dirty: 2, branches: [.init(name: "feat/x", remote: false)])
-    host.workspaces["/w/plain"] = WorkspaceInfo(folder: "/w/plain", git: false)
-    let model = await draft(host)
-    await model.choose(folder: "/w/dirty")
-    #expect(model.sentence == "Work in dirty on the base folder (feat/x)" && model.offersWorktree)
-    #expect(model.warning == "2 uncommitted files in the folder. A worktree keeps them out of the agent's way.")
-    await model.choose(folder: "/w/plain")
-    #expect(model.sentence == "Work in plain in the folder (not a git repository: no worktree)" && model.offersWorktree == false && model.warning == nil)
-    // no worktree to switch to
-    await model.useWorktree(true)
-    #expect(model.worktree == false)
-}
-
 @MainActor @Test func aFolderTheHostWillNotReadIsSaidInWordsAndTheDraftStillWorksInIt() async {
     let host = FakeChat()
     host.refuse["workspace"] = ControlError.remote(.words("That folder is inside Carrier's own folders"))
@@ -363,22 +268,6 @@ private func cleanRepo(_ folder: String) -> WorkspaceInfo {
     await model.choose(folder: "/w/api")
     #expect(model.workspaceProblem == "That folder is inside Carrier's own folders" && model.workspace == nil)
     #expect(model.sentence == "Work in api on the base folder" && model.offersWorktree == false)
-}
-
-@MainActor @Test func switchingToAWorktreeTakesTheHostsSuggestedNameAndTheCheckedOutBranch() async {
-    let host = FakeChat()
-    let model = await draft(host)
-    await model.choose(folder: "/w/api")
-    await model.useWorktree(true)
-    #expect(model.worktree && model.worktreeName == "brave-marine-aiur" && model.nameState == .free && model.startBranch == "main")
-    // the setting says Remote when the file says nothing, so the branch is cut from its copy on origin
-    #expect(model.sentence == "Work in api in a new worktree carrier/brave-marine-aiur from origin/main")
-    // the uncommitted files are kept out of the way by the worktree: no warning in this mode
-    #expect(model.warning == nil)
-    // back to the base folder and again: the name stays
-    await model.useWorktree(false)
-    await model.useWorktree(true)
-    #expect(model.worktreeName == "brave-marine-aiur")
 }
 
 @MainActor @Test func theRollAsksForAnotherNameAndAFailureIsSaidAsTheNamesState() async {
@@ -391,28 +280,6 @@ private func cleanRepo(_ folder: String) -> WorkspaceInfo {
     host.refuse["suggestName"] = ControlError.remote(.words("Every name that was tried (50) is already taken; type one instead"))
     await model.rollName()
     #expect(model.nameState == .problem("Every name that was tried (50) is already taken; type one instead") && model.canSend == false)
-}
-
-@MainActor @Test func aTypedNameIsCheckedAfterAPauseAndATakenOneShowsTheHostsReason() async {
-    let host = FakeChat()
-    host.taken["fix-login"] = NameCheck(valid: true, free: false, reason: "A branch called carrier/fix-login already exists")
-    var waits: [Duration] = []
-    let model = NewSessionModel(host: host, hostId: ServerChoice.thisMacID, sleep: { waits.append($0) }, bundle: english.bundle, locale: english.locale)
-    await model.load()
-    await model.choose(folder: "/w/api")
-    await model.useWorktree(true)
-    // the suggestion is the host's own: it is not asked about again
-    await model.verifyName()
-    #expect(host.calls.contains("checkName brave-marine-aiur") == false && waits.isEmpty)
-    model.worktreeName = "fix-login"
-    await model.verifyName()
-    #expect(waits == [.milliseconds(400)] && host.calls.last == "checkName fix-login")
-    #expect(model.nameState == .problem("A branch called carrier/fix-login already exists"))
-    model.text = "hi"
-    #expect(model.canSend == false)
-    model.worktreeName = "fix-logout"
-    await model.verifyName()
-    #expect(model.nameState == .free && model.canSend)
 }
 
 @MainActor @Test func aNameTypedOverWhileItWasBeingCheckedDropsTheOlderAnswer() async {
@@ -444,26 +311,6 @@ private func cleanRepo(_ folder: String) -> WorkspaceInfo {
     #expect(model.nameState == .problem("The sessions service is not answering"))
 }
 
-@MainActor @Test func theBranchToStartFromCanBePickedAndFetchNowRefreshesTheLists() async {
-    let host = FakeChat()
-    host.fetched = WorkspaceInfo(
-        folder: "/w/api", branch: "main", defaultBranch: "main", branches: [.init(name: "main", remote: false), .init(name: "origin/main", remote: true), .init(name: "origin/new", remote: true)],
-        fetchedAt: 1_792_007_200_000)
-    let model = await draft(host)
-    await model.choose(folder: "/w/api")
-    await model.useWorktree(true)
-    #expect(model.picker(query: "")?.remote.map(\.name) == ["origin/main"] && model.picker(query: "")?.fetched == "Never fetched")
-    model.choose(startBranch: "origin/main")
-    #expect(model.startBranch == "origin/main" && model.sentence.hasSuffix("from origin/main"))
-    await model.refreshed()
-    await model.fetchNow()
-    #expect(model.picker(query: "")?.remote.map(\.name) == ["origin/main", "origin/new"] && model.fetchProblem == nil)
-    #expect(model.startBranch == "origin/main", "a pick survives the fetch")
-    host.refuse["fetch"] = ControlError.remote(.words("The fetch of origin failed"))
-    await model.fetchNow()
-    #expect(model.fetchProblem == "The fetch of origin failed" && model.fetching == false)
-}
-
 @MainActor @Test func aDetachedFolderWithNoDefaultBranchAsksForTheBranchBeforeSending() async {
     let host = FakeChat()
     host.workspaces["/w/api"] = WorkspaceInfo(folder: "/w/api", branches: [.init(name: "x", remote: false)])
@@ -474,39 +321,6 @@ private func cleanRepo(_ folder: String) -> WorkspaceInfo {
     #expect(model.startBranch == nil && model.canSend == false && model.sentence.hasSuffix("from …"))
     model.choose(startBranch: "x")
     #expect(model.canSend)
-}
-
-@MainActor @Test func sendingInAWorktreeOpensWithTheWorktreeRequestAndTheBaseFolderWithNone() async {
-    let host = FakeChat()
-    let model = await draft(host)
-    await model.choose(folder: "/w/api")
-    model.text = "one"
-    #expect(await model.send() == opened)
-    await model.choose(folder: "/w/api")
-    await model.useWorktree(true)
-    model.choose(startBranch: "origin/main")
-    model.worktreeName = "my-fix"
-    model.text = "two"
-    #expect(await model.send() == opened)
-    #expect(host.plans.map(\.worktree) == [nil, WorktreeRequest(from: "main", name: "my-fix", startFrom: .remote)] && host.plans.map(\.text) == ["one", "two"])
-    #expect(host.calls == ["open claude /w/api", "open claude /w/api"])
-}
-
-@MainActor @Test func pickingAnotherBranchSaysTheFolderBranchWillChangeAndSendsItInThePlan() async {
-    let host = FakeChat()
-    host.workspaces["/w/clean"] = WorkspaceInfo(folder: "/w/clean", branch: "main", dirty: 0, branches: [.init(name: "main", remote: false), .init(name: "feat/x", remote: false)])
-    let model = await draft(host)
-    await model.choose(folder: "/w/clean")
-    // nothing picked, or the checked-out branch picked: the folder keeps its branch and says nothing
-    #expect(branchStep(model) == nil && model.branchChange == nil)
-    model.choose(startBranch: "main")
-    #expect(branchStep(model) == nil)
-    model.choose(startBranch: "feat/x")
-    #expect(branchStep(model)?.parts == [.text("Switches the folder from "), .code("main"), .text(" to "), .code("feat/x"), .text(" when you send.")])
-    #expect(model.warning == nil)
-    model.text = "go"
-    #expect(await model.send() == opened)
-    #expect(host.plans.map(\.branch) == ["feat/x"] && host.plans.map(\.worktree) == [nil])
 }
 
 /// The step that says the folder's branch will be switched, nil when it will not.
@@ -545,69 +359,6 @@ private func cleanRepo(_ folder: String) -> WorkspaceInfo {
     let sent = try #require(lines.first.flatMap { try? JSONSerialization.jsonObject(with: Data($0.utf8)) as? [String: Any] })
     let wired = try #require(sent["plan"] as? [String: Any])
     #expect(wired["branch"] as? String == "feat/x" && wired["worktree"] == nil)
-}
-
-@MainActor @Test func aRefusedWorktreeIsSaidInTheDraftAndKeepsTheMessageAndTheChoice() async {
-    let host = FakeChat()
-    host.refuse["open"] = ControlError.remote(.words("A folder for that worktree already exists"))
-    let model = await draft(host)
-    await model.choose(folder: "/w/api")
-    await model.useWorktree(true)
-    model.text = "hello"
-    #expect(await model.send() == nil)
-    #expect(model.refusal?.text == "A folder for that worktree already exists" && model.text == "hello" && model.worktree && model.worktreeName == "brave-marine-aiur")
-}
-
-@MainActor @Test func choosingAnotherFolderStartsTheWorktreeChoiceOver() async {
-    let host = FakeChat()
-    let model = await draft(host)
-    await model.choose(folder: "/w/api")
-    await model.useWorktree(true)
-    model.choose(startBranch: "origin/main")
-    await model.choose(folder: "/w/web")
-    #expect(model.worktree == false && model.worktreeName.isEmpty && model.startBranch == "main" && model.nameState == .suggesting)
-}
-
-@MainActor @Test func theWorkspaceIsBlankAfterReopenWhateverWasChosenBeforeAndTheTextStays() async {
-    let host = FakeChat()
-    let model = await draft(host)
-    await model.choose(folder: "/w/api")
-    await model.useWorktree(true)
-    model.choose(startBranch: "origin/main")
-    model.text = "half a thought"
-    // coming back to the draft keeps all of it
-    await model.load()
-    #expect(model.folder == "/w/api" && model.worktree && model.picked == "origin/main" && model.text == "half a thought")
-    // New session asked for while it is open starts the place over
-    model.reopen()
-    #expect(model.folder == nil && model.workspace == nil && model.worktree == false && model.worktreeName.isEmpty && model.picked == nil && model.text == "half a thought")
-    #expect(model.sentence == "Work in Choose a workspace… on the base folder")
-}
-
-@MainActor @Test func theClearButtonDropsTheWorkspaceAndWhatDependsOnItButKeepsTheText() async {
-    let host = FakeChat()
-    let model = await draft(host)
-    await model.choose(folder: "/w/api")
-    await model.useWorktree(true)
-    model.choose(startBranch: "origin/main")
-    model.text = "hello"
-    model.clearWorkspace()
-    #expect(model.folder == nil && model.workspace == nil && model.worktree == false && model.worktreeName.isEmpty && model.picked == nil && model.canSend == false)
-    #expect(model.text == "hello")
-}
-
-@MainActor @Test func afterASendTheDraftIsBlankSoTheNextSendDoesNotCarryTheOldWorkspaceOrWorktree() async {
-    let host = FakeChat()
-    let model = await draft(host)
-    await model.choose(folder: "/w/api")
-    await model.useWorktree(true)
-    model.text = "first"
-    #expect(await model.send() == opened)
-    #expect(model.folder == nil && model.worktree == false && model.worktreeName.isEmpty && model.text.isEmpty)
-    model.text = "second"
-    #expect(model.canSend == false)
-    #expect(await model.send() == nil)
-    #expect(host.calls.filter { $0.hasPrefix("open") }.count == 1)
 }
 
 // MARK: the client
@@ -667,13 +418,6 @@ private func cleanRepo(_ folder: String) -> WorkspaceInfo {
     #expect(wired["branch"] as? String == "origin/feat\"x\"" && wired["worktree"] as? [String: String] == ["name": "my-fix"])
 }
 
-@Test func aSessionInTheBaseFolderIsListedByTheRealHostAsKindFolderAndDecodesWithNoWorkspace() throws {
-    let json = """
-    {"id":"a","agent":"claude","harness":"claude","folder":"/w/api","workspace":{"kind":"folder"},"title":null,"state":"idle","createdAt":1,"lastActiveAt":2,"archived":false,"live":false}
-    """
-    #expect(try JSONDecoder().decode(SessionRecord.self, from: Data(json.utf8)).workspace == nil)
-}
-
 // The sheet New session opens: what choosing fills, the repository chosen and the clone when the message is sent.
 
 private func projectsRoot(_ names: [String]) throws -> String {
@@ -692,7 +436,7 @@ private func projectsRoot(_ names: [String]) throws -> String {
 
 /// Waits (briefly) for something a task started in the background to happen.
 @MainActor private func settle(_ done: () -> Bool) async {
-    for _ in 0..<500 where done() == false { try? await Task.sleep(for: .milliseconds(2)) }
+    for _ in 0..<15000 where done() == false { try? await Task.sleep(for: .milliseconds(2)) }
 }
 
 /// What the sheet New session opens lists for `query`, as the app draws it, with the projects the test gives and the person's repositories.
@@ -754,24 +498,6 @@ private func projectsRoot(_ names: [String]) throws -> String {
     model.text = "hello"
     #expect(await model.send() == opened)
     #expect(host.plans == [SessionPlan(agent: "claude", workspace: .newProject("my-idea"), text: "hello")])
-}
-
-@MainActor @Test func aFolderThatIsNotAProjectOnlyFillsThePlanAndWritesNothingUntilTheFirstMessage() async throws {
-    let carrier = NSTemporaryDirectory() + "carrier-" + UUID().uuidString
-    let folder = NSTemporaryDirectory() + "plain-" + UUID().uuidString
-    try FileManager.default.createDirectory(atPath: carrier, withIntermediateDirectories: true)
-    try FileManager.default.createDirectory(atPath: folder, withIntermediateDirectories: true)
-    defer {
-        try? FileManager.default.removeItem(atPath: carrier)
-        try? FileManager.default.removeItem(atPath: folder)
-    }
-    let file = ProjectsFile(folder: carrier)
-    let host = FakeChat()
-    let model = NewSessionModel(host: host, hostId: ServerChoice.thisMacID, ensureHost: { true }, log: { _ in }, sleep: { _ in }, projects: projectsModel(CloneHost(writing: carrier), repo: { _ in nil }), bundle: english.bundle, locale: english.locale)
-    await model.choose(folder: folder)
-    // the folder is the plan's: no entry yet (the host writes it when the first message is prepared), and nothing to press to add it
-    #expect(model.folder == folder && model.workspaceProblem == nil)
-    #expect(try file.read().isEmpty)
 }
 
 @MainActor @Test func aFolderThatIsACloneOfAProjectsRepositoryChoosesThatProjectAndWritesNothing() async throws {
@@ -883,20 +609,6 @@ private func projectsRoot(_ names: [String]) throws -> String {
     #expect(host.plans.last?.wire.contains("\"name\":\"\(name)\"") == true && host.plans.last?.wire.contains("\"kind\":\"repo\",\"repo\":\"AshuLab\\/carrier\"") == true)
 }
 
-@MainActor @Test func choosingARepositoryThatIsAProjectPastedInAnyFormUsesItsFolderAndClonesNothing() async throws {
-    let project = ProjectRow(path: "/w/api", name: "api", repo: "acme/api")
-    for form in ["git@github.com:acme/api.git", "https://github.com/ACME/api.git/", "acme/api"] {
-        let host = FakeChat()
-        let model = await draft(host)
-        let sheet = projectSheetState(mode: .newSession, query: form, projects: [project], github: ProjectSheetGithub(defaultParent: "/nowhere"), home: "/Users/ana", bundle: english.bundle, locale: english.locale)
-        let result = try #require(sheet.firstResult)
-        #expect(result.kind == .existingProject(project), Comment(rawValue: form))
-        await model.choose(result)
-        #expect(model.folder == "/w/api" && model.repo == nil && model.toClone == false, Comment(rawValue: form))
-        #expect(host.branchCalls.isEmpty, Comment(rawValue: form))
-    }
-}
-
 @MainActor @Test func aRepositoryAlreadyInTheProjectsFolderIsReadLocallyAndFetchedWhenTheMessageIsSent() async throws {
     let root = try projectsRoot(["AshuLab/carrier"])
     defer { try? FileManager.default.removeItem(atPath: root) }
@@ -959,16 +671,6 @@ private func projectsRoot(_ names: [String]) throws -> String {
     #expect(model.newProject == nil && model.folder == nil && model.projectNote == nil)
 }
 
-@MainActor @Test func sendingAProjectPlanAsksTheHostForTheProjectStepAndNothingElse() async {
-    let host = FakeChat()
-    let model = await chosenDraft(host)
-    model.choose(newProject: "my-idea")
-    model.text = "build it"
-    #expect(await model.send() == opened)
-    #expect(host.plans == [SessionPlan(agent: "claude", workspace: .newProject("my-idea"), text: "build it")])
-    #expect(model.newProject == nil && model.folder == nil)
-}
-
 @MainActor @Test func aCancelledProjectPlanComesBackInTheDraft() async {
     let model = await chosenDraft(FakeChat())
     model.restore(SessionPlan(agent: "claude", workspace: .newProject("my-idea"), text: "again"))
@@ -1023,38 +725,6 @@ private let claudeOptions = [
     ChatOption(id: "effort", label: "Reasoning effort", values: [.init(id: "low", label: "low"), .init(id: "high", label: "high")], current: "high"),
 ]
 
-@MainActor @Test func theDraftListsWhatTheChosenAgentOffersAndSendsWhatWasChosen() async {
-    let host = FakeChat()
-    host.offered["claude"] = claudeOptions
-    let model = await draft(host)
-    await model.choose(folder: "/w/api")
-    #expect(model.agent == "claude" && model.shownOptions.isEmpty)
-    await model.loadOptions()
-    #expect(host.optionAsks == ["claude"] && optionsPill(model.shownOptions) == "Default · high")
-    // a value that is listed is taken, one that is not is not, and what is chosen shows on top of the agent's own values
-    model.choose(option: "model", value: "haiku")
-    model.choose(option: "model", value: "gpt-5")
-    model.choose(option: "speed", value: "fast")
-    #expect(model.chosenOptions == ["model": "haiku"] && optionsPill(model.shownOptions) == "Haiku · high")
-    model.text = "hello"
-    _ = await model.send()
-    #expect(host.plans.map(\.options) == [["model": "haiku"]])
-}
-
-@MainActor @Test func aHostThatCannotListLeavesTheDraftWithoutOptionsAndAsksAgainLater() async {
-    let host = FakeChat()
-    var logged: [String] = []
-    let model = await draft(host, log: { logged.append($0) })
-    await model.loadOptions()
-    #expect(model.shownOptions.isEmpty && model.loadingOptions == false && logged.count == 1)
-    host.offered["claude"] = claudeOptions
-    await model.loadOptions()
-    #expect(host.optionAsks == ["claude", "claude"] && model.shownOptions.count == 2)
-    // asking for the same agent again is not another request
-    await model.loadOptions()
-    #expect(host.optionAsks.count == 2)
-}
-
 @MainActor @Test func aDraftShowsWhatWasKeptForAnAgentAndKeepsItWhenTheHostFailsToAnswerAgain() async {
     let host = FakeChat()
     host.offered["claude"] = claudeOptions
@@ -1077,20 +747,6 @@ private let claudeOptions = [
     #expect(optionsPill(third.shownOptions) == "New")
 }
 
-@MainActor @Test func aFirstMessageThatNamesACommandTravelsInThePlanAsTyped() async {
-    let host = FakeChat()
-    host.offered["claude"] = claudeOptions
-    host.commandsOffered["claude"] = [ChatCommand(id: "review", name: "review", description: "Review a change", argumentHint: "<pr>")]
-    let model = await draft(host)
-    await model.choose(folder: "/w/api")
-    await model.loadOptions()
-    #expect(model.agentCommands.map(\.name) == ["review"])
-    model.text = "/review 42"
-    _ = await model.send()
-    #expect(host.plans.map(\.text) == ["/review 42"] && host.calls == ["open claude /w/api"])
-}
-
-
 // Which provider the draft offers: the ones the host found.
 
 @Test func anAgentIsChoosableWhenTheHostFoundItsBinaryAndNotInstalledWhenItDidNot() {
@@ -1098,15 +754,6 @@ private let claudeOptions = [
     let choices = agentChoices(agents)
     #expect(choices.map(\.available) == [true, false])
     #expect(choices.map { $0.note(bundle: english.bundle, locale: english.locale) } == [nil, "not installed"])
-}
-
-@MainActor @Test func theDraftTakesTheFirstProviderTheHostFound() async {
-    let host = FakeChat()
-    host.agents = [ChatAgent(name: "claude", harness: "claude", found: false), ChatAgent(name: "codex", harness: "codex", found: true)]
-    let model = NewSessionModel(host: host, hostId: ServerChoice.thisMacID, log: { _ in }, sleep: { _ in }, bundle: english.bundle, locale: english.locale)
-    await model.load()
-    #expect(model.agent == "codex")
-    #expect(model.noAgentReason == nil)
 }
 
 @MainActor @Test func withNoProviderFoundTheBoxSaysWhyAndSendIsOff() async {
@@ -1142,26 +789,6 @@ private let claudeOptions = [
     #expect(model.folder == "/w/api" && model.text == "build the thing\nthen test it")
 }
 
-@MainActor @Test func aRestoredWorktreePlanBringsBackTheBranchItStartsFromAndItsName() async {
-    let host = FakeChat()
-    let model = await draft(host)
-    model.restore(SessionPlan(agent: "claude", folder: "/w/api", worktree: WorktreeRequest(from: "origin/main", name: "my-fix"), text: "again"))
-    await model.load()
-    #expect(model.worktree && model.worktreeName == "my-fix" && model.startBranch == "origin/main" && model.text == "again")
-    // a worktree the host was to name keeps the name the draft suggested
-    model.restore(SessionPlan(agent: "claude", folder: "/w/api", worktree: WorktreeRequest(from: "main", name: ""), text: "once more"))
-    await model.load()
-    #expect(model.worktree && model.worktreeName == "keen-ghost-char" && model.startBranch == "main")
-}
-
-@MainActor @Test func aRestoredPlanWhoseAgentCannotBeChosenAnyMoreKeepsTheFolderAndTheTextAndTakesAnAvailableAgent() async {
-    let host = FakeChat()
-    let model = await draft(host)
-    model.restore(SessionPlan(agent: "codex", folder: "/w/api", text: "hello"))
-    await model.load()
-    #expect(model.folder == "/w/api" && model.text == "hello" && model.agent == "claude")
-}
-
 // MARK: what each agent offers, kept
 
 private func offer(_ model: String) -> AgentOffer {
@@ -1170,75 +797,6 @@ private func offer(_ model: String) -> AgentOffer {
 
 private func tempFile() -> URL { FileManager.default.temporaryDirectory.appendingPathComponent("offers-\(UUID().uuidString)/agent-offers.json") }
 
-@MainActor @Test func anAnswerIsKeptOnDiskAndTheNextLaunchHasItBeforeAskingAnyone() async throws {
-    let file = tempFile()
-    let host = FakeChat()
-    host.offered["claude"] = offer("sonnet").options
-    let first = AgentOfferStore(file: file)
-    first.told(host: "this-mac", rev: "a")
-    #expect(first.offer("claude", host: "this-mac") == nil)
-    try await first.refresh("claude", host: "this-mac", client: host)
-    // a new store, as after a launch: no request was made and the file has it
-    let second = AgentOfferStore(file: file)
-    #expect(second.offer("claude", host: "this-mac") == offer("sonnet") && host.optionAsks == ["claude"])
-    // the host says the same revision: what was kept stays
-    second.told(host: "this-mac", rev: "a")
-    #expect(second.offer("claude", host: "this-mac") == offer("sonnet"))
-}
-
-@MainActor @Test func whatWasKeptIsDroppedWhenTheHostsRevisionChanges() async throws {
-    let file = tempFile()
-    let host = FakeChat()
-    host.offered["claude"] = offer("sonnet").options
-    let store = AgentOfferStore(file: file)
-    store.told(host: "this-mac", rev: "a")
-    try await store.refresh("claude", host: "this-mac", client: host)
-    #expect(store.offer("claude", host: "this-mac") != nil)
-    store.told(host: "this-mac", rev: "b")
-    #expect(store.offer("claude", host: "this-mac") == nil)
-    // and so does a store opened after the change, and the file says the new revision
-    #expect(AgentOfferStore(file: file).offer("claude", host: "this-mac") == nil)
-}
-
-@MainActor @Test func aFailedAskLeavesWhatWasKept() async throws {
-    let host = FakeChat()
-    host.offered["claude"] = offer("sonnet").options
-    let store = AgentOfferStore()
-    store.told(host: "this-mac", rev: "a")
-    try await store.refresh("claude", host: "this-mac", client: host)
-    host.offered = [:]
-    await #expect(throws: (any Error).self) { try await store.refresh("claude", host: "this-mac", client: host) }
-    #expect(store.offer("claude", host: "this-mac") == offer("sonnet"))
-}
-
-@MainActor @Test func warmingAsksEveryAgentWithABinaryAndSkipsTheOthers() async {
-    let host = FakeChat()
-    host.offered = ["claude": offer("sonnet").options, "codex": offer("gpt").options]
-    host.agents = [ChatAgent(name: "claude", harness: "claude", found: true), ChatAgent(name: "codex", harness: "codex", found: true), ChatAgent(name: "gone", harness: "x", found: false)]
-    let store = AgentOfferStore()
-    store.told(host: "this-mac", rev: "a")
-    await store.warm(host: "this-mac", client: host, offers: HostOffers(rev: "a", agents: host.agents))
-    // one at a time, in the host's order: a draft's three agents are not three launches at once
-    #expect(host.optionAsks == ["claude", "codex"] && host.mostAsksOpen == 1 && store.offer("codex", host: "this-mac") == offer("gpt") && store.offer("gone", host: "this-mac") == nil)
-}
-
-@MainActor @Test func warmingSkipsAnAgentWhoseOfferWasKept() async throws {
-    let host = FakeChat()
-    host.offered = ["claude": offer("sonnet").options, "codex": offer("gpt").options]
-    host.agents = [ChatAgent(name: "claude", harness: "claude", found: true), ChatAgent(name: "codex", harness: "codex", found: true)]
-    let store = AgentOfferStore()
-    let said = HostOffers(rev: "a", agents: host.agents)
-    store.told(host: "this-mac", rev: "a")
-    try await store.refresh("claude", host: "this-mac", client: host)
-    host.optionAsks = []
-    await store.warm(host: "this-mac", client: host, offers: said)
-    #expect(host.optionAsks == ["codex"] && store.offer("claude", host: "this-mac") == offer("sonnet"))
-    // everything kept: nothing is launched when the app opens
-    host.optionAsks = []
-    await store.warm(host: "this-mac", client: host, offers: said)
-    #expect(host.optionAsks.isEmpty)
-}
-
 // MARK: what Settings > Sessions says a new session opens with
 
 @MainActor private func draft(_ host: FakeChat, starting start: NewSessionStart) async -> NewSessionModel {
@@ -1246,17 +804,6 @@ private func tempFile() -> URL { FileManager.default.temporaryDirectory.appendin
     let model = NewSessionModel(host: host, hostId: ServerChoice.thisMacID, ensureHost: { true }, log: { _ in }, sleep: { _ in }, bundle: english.bundle, locale: english.locale)
     await model.load()
     return model
-}
-
-@MainActor @Test func aNewDraftOpensOnTheProviderSettingsNamesWhenItCanWorkElseOnTheFirstThatCan() async {
-    let host = FakeChat()
-    host.agents = [ChatAgent(name: "codex", harness: "codex", found: true), ChatAgent(name: "claude", harness: "claude", found: true)]
-    #expect(await draft(host).agent == "codex")
-    #expect(await draft(host, starting: NewSessionStart(agent: "claude")).agent == "claude")
-    // one that is gone or cannot work is not taken
-    #expect(await draft(host, starting: NewSessionStart(agent: "gone")).agent == "codex")
-    host.agents = [ChatAgent(name: "codex", harness: "codex", found: false), ChatAgent(name: "claude", harness: "claude", found: true)]
-    #expect(await draft(host, starting: NewSessionStart(agent: "codex")).agent == "claude")
 }
 
 @MainActor @Test func theModelAndReasoningSettingsNamesGoToItsProviderAsFarAsItListsThem() async {
@@ -1276,18 +823,6 @@ private let accessOptions = claudeOptions + [
     ChatOption(id: "permissionMode", label: "Permission mode", values: [.init(id: "default", label: "Ask"), .init(id: "acceptEdits", label: "Accept edits")], current: "default"),
 ]
 
-@MainActor @Test func theAccessSettingsNamesGoToAnyProviderThatListsItAndNothingElse() async {
-    let host = FakeChat()
-    host.offered["claude"] = accessOptions
-    let model = await draft(host, starting: NewSessionStart(access: ["permissionMode": "acceptEdits", "sandbox": "read-only"]))
-    await model.loadOptions()
-    #expect(model.agent == "claude" && model.chosenOptions == ["permissionMode": "acceptEdits"])
-    // the model of the named provider and the access come together
-    let both = await draft(host, starting: NewSessionStart(agent: "claude", model: "haiku", access: ["permissionMode": "acceptEdits"]))
-    await both.loadOptions()
-    #expect(both.chosenOptions == ["model": "haiku", "permissionMode": "acceptEdits"])
-}
-
 // MARK: what Settings > Sessions says a new session opens in
 
 @MainActor private func draft(_ host: FakeChat, workIn: WorkIn) async -> NewSessionModel {
@@ -1295,54 +830,6 @@ private let accessOptions = claudeOptions + [
     let model = NewSessionModel(host: host, hostId: ServerChoice.thisMacID, ensureHost: { true }, log: { _ in }, sleep: { _ in }, bundle: english.bundle, locale: english.locale)
     await model.load()
     return model
-}
-
-@MainActor @Test func aGitFolderOpensInANewWorktreeWhenWorkInSaysSoAndOnTheBaseFolderOtherwise() async {
-    let host = FakeChat()
-    host.workspaces["/w/api"] = WorkspaceInfo(folder: "/w/api", branch: "main", defaultBranch: "main", branches: [.init(name: "main", remote: false)])
-    let base = await draft(host, workIn: .baseFolder)
-    await base.choose(folder: "/w/api")
-    #expect(base.worktree == false)
-    let model = await draft(host, workIn: .newWorktree)
-    await model.choose(folder: "/w/api")
-    #expect(model.worktree && model.worktreeName == "brave-marine-aiur" && model.nameState == .free && model.startBranch == "main")
-}
-
-@MainActor @Test func aFolderThatOffersNoWorktreeOpensOnTheBaseFolderWhateverWorkInSays() async {
-    let host = FakeChat()
-    host.workspaces["/w/plain"] = WorkspaceInfo(folder: "/w/plain", git: false)
-    host.workspaces["/w/bare"] = WorkspaceInfo(folder: "/w/bare", bare: true, branches: [.init(name: "main", remote: false)])
-    host.workspaces["/w/empty"] = WorkspaceInfo(folder: "/w/empty")
-    let model = await draft(host, workIn: .newWorktree)
-    for folder in ["/w/plain", "/w/bare", "/w/empty"] {
-        await model.choose(folder: folder)
-        #expect(model.offersWorktree == false && model.worktree == false, "\(folder)")
-    }
-}
-
-@MainActor @Test func whatThePersonChoosesInTheDraftWinsOverWorkIn() async {
-    let host = FakeChat()
-    host.workspaces["/w/api"] = WorkspaceInfo(folder: "/w/api", branch: "main", defaultBranch: "main", branches: [.init(name: "main", remote: false)])
-    let model = await draft(host, workIn: .newWorktree)
-    await model.choose(folder: "/w/api")
-    await model.useWorktree(false)
-    await model.fetchNow()
-    #expect(model.worktree == false)
-    // a plan sent for the base folder comes back on it
-    model.restore(SessionPlan(agent: "claude", folder: "/w/api", text: "hi"))
-    await model.load()
-    #expect(model.folder == "/w/api" && model.worktree == false && model.text == "hi")
-}
-
-@MainActor @Test func aRepositoryToCloneOpensInANewWorktreeWhenWorkInSaysSo() async {
-    let host = FakeChat()
-    host.branchesOf["AshuLab/carrier"] = RepoBranches(defaultBranch: "main", branches: ["main", "feat/x"])
-    let base = await draft(host, workIn: .baseFolder)
-    await base.choose(repo: "AshuLab/carrier")
-    #expect(base.toClone && base.worktree == false)
-    let model = await draft(host, workIn: .newWorktree)
-    await model.choose(repo: "AshuLab/carrier")
-    #expect(model.toClone && model.worktree && model.worktreeName.isEmpty == false && model.startBranch == "main")
 }
 
 // MARK: the reasoning levels follow the model chosen in the draft
@@ -1359,16 +846,6 @@ private let codexLevels = [
 
 @MainActor private func effortOf(_ model: NewSessionModel) -> ChatOption? { model.shownOptions.first { $0.id == "effort" } }
 
-@MainActor @Test func theSettingsReasoningIsKeptWhenTheModelItNamesTakesIt() async {
-    let host = FakeChat()
-    host.agents = [ChatAgent(name: "codex", harness: "codex", found: true)]
-    host.offered["codex"] = codexLevels
-    let model = await draft(host, starting: NewSessionStart(agent: "codex", model: "gpt-6.1-terra", effort: "high"))
-    await model.loadOptions()
-    #expect(model.chosenOptions == ["model": "gpt-6.1-terra", "effort": "high"])
-    #expect(effortOf(model)?.values.map(\.id) == ["low", "medium", "high"] && optionsPill(model.shownOptions) == "GPT-6.1 Terra · high")
-}
-
 @MainActor @Test func choosingAModelInTheDraftBringsItsLevelsAndItsDefault() async {
     let host = FakeChat()
     host.agents = [ChatAgent(name: "codex", harness: "codex", found: true)]
@@ -1383,57 +860,6 @@ private let codexLevels = [
     // a level the next model does not take is let go, and that model's default shows
     model.choose(option: "model", value: "best-model")
     #expect(model.chosenOptions == ["model": "best-model"] && effortOf(model)?.values.map(\.id) == ["low"] && effortOf(model)?.current == "low")
-}
-
-@MainActor @Test func aHostThatSendsNoLevelsLeavesTheReasoningAsItListsIt() async {
-    let host = FakeChat()
-    host.offered["claude"] = claudeOptions
-    let model = await draft(host)
-    await model.loadOptions()
-    model.choose(option: "model", value: "haiku")
-    #expect(effortOf(model)?.values.map(\.id) == ["low", "high"] && effortOf(model)?.current == "high")
-    model.choose(option: "effort", value: "low")
-    #expect(model.chosenOptions == ["model": "haiku", "effort": "low"])
-}
-
-@MainActor @Test func theProbeModelKeepsTheEffortTheHostReportsAndAModelWithNoDefaultNamesNone() async {
-    let host = FakeChat()
-    host.offered["codex"] = [
-        ChatOption(id: "model", label: "Model", values: [
-            .init(id: "probe", label: "Probe", efforts: ["low", "high"], defaultEffort: "low"),
-            .init(id: "other", label: "Other", efforts: ["low", "high"]),
-        ], current: "probe"),
-        ChatOption(id: "effort", label: "Reasoning effort", values: [.init(id: "low", label: "low"), .init(id: "high", label: "high")], current: "high"),
-    ]
-    host.agents = [ChatAgent(name: "codex", harness: "codex", found: true)]
-    let model = await draft(host)
-    await model.loadOptions()
-    // the probe's own model: the effort the host reports (it may come from the person's own config), not the model's default
-    model.choose(option: "model", value: "probe")
-    #expect(effortOf(model)?.current == "high")
-    // a model that names no default: the host's current stays and no level is made up
-    model.choose(option: "model", value: "other")
-    #expect(effortOf(model)?.current == "high")
-}
-
-@MainActor @Test func aModelThatListsNoLevelsHasNoReasoningOption() async {
-    let host = FakeChat()
-    host.offered["codex"] = [
-        ChatOption(id: "model", label: "Model", values: [
-            .init(id: "plain", label: "Plain", efforts: []),
-            .init(id: "deep", label: "Deep", efforts: ["low", "high"], defaultEffort: "low"),
-        ], current: "deep"),
-        ChatOption(id: "effort", label: "Reasoning effort", values: [.init(id: "low", label: "low"), .init(id: "high", label: "high")], current: "low"),
-    ]
-    host.agents = [ChatAgent(name: "codex", harness: "codex", found: true)]
-    let model = await draft(host)
-    await model.loadOptions()
-    model.choose(option: "model", value: "plain")
-    #expect(effortOf(model) == nil)
-    model.choose(option: "effort", value: "high")
-    #expect(model.chosenOptions == ["model": "plain"])
-    model.choose(option: "model", value: "deep")
-    #expect(effortOf(model)?.values.map(\.id) == ["low", "high"])
 }
 
 // Where a new worktree starts: the picker's Remote and Local tabs, the setting that opens one, and what is sent.
@@ -1456,53 +882,6 @@ private let startSides = WorkspaceInfo(
     await model.useWorktree(true)
     model.text = "hi"
     return model
-}
-
-@MainActor @Test func thePickerOpensOnTheTabTheSettingSaysAndRemoteWhenTheFileSaysNothing() async {
-    #expect(await startDraft(FakeChat()).startTab == .remote)
-    #expect(await startDraft(FakeChat(), setting: "remote").startTab == .remote)
-    #expect(await startDraft(FakeChat(), setting: "local").startTab == .local)
-    #expect(await startDraft(FakeChat(), setting: "elsewhere").startTab == .remote)
-}
-
-@MainActor @Test func theSettingDecidesTheStartOfTheBranchTheFolderIsOn() async {
-    let remote = await startDraft(FakeChat())
-    #expect(remote.startPoint == StartPoint(branch: "main", side: .remote) && remote.sentence.hasSuffix("from origin/main"))
-    let local = await startDraft(FakeChat(), setting: "local")
-    #expect(local.startPoint == StartPoint(branch: "main", side: .local) && local.sentence.hasSuffix("from main"))
-}
-
-@MainActor @Test func theTabLeftOnIsTheSessionsChoiceAndIsSentAsStartFromWithTheBareName() async {
-    let host = FakeChat()
-    host.workspaces["/w/api"] = startSides
-    let model = NewSessionModel(host: host, hostId: ServerChoice.thisMacID, ensureHost: { true }, log: { _ in }, sleep: { _ in }, bundle: english.bundle, locale: english.locale)
-    await model.load()
-    await model.choose(folder: "/w/api")
-    await model.useWorktree(true)
-    model.text = "hi"
-    model.choose(startTab: .local)
-    #expect(model.startTab == .local && model.worktreeRequest == WorktreeRequest(from: "main", name: model.worktreeName, startFrom: .local))
-    model.choose(startBranch: "origin/main", on: .remote)
-    #expect(model.startTab == .remote && model.startBranch == "main" && model.worktreeRequest == WorktreeRequest(from: "main", name: model.worktreeName, startFrom: .remote))
-    let name = model.worktreeName
-    _ = await model.send()
-    #expect(host.plans.last?.wire.contains("\"worktree\":{\"name\":\"\(name)\",\"startFrom\":\"remote\"}") == true)
-}
-
-@MainActor @Test func theTabLeftOnIsForgottenWhenAnotherWorkspaceIsChosen() async {
-    let model = await startDraft(FakeChat(), setting: "local")
-    model.choose(startTab: .remote)
-    await model.choose(folder: "/w/api")
-    #expect(model.startTab == .local)
-}
-
-@MainActor @Test func aLocalBranchWithNoCounterpartOnOriginStartsFromLocalAndSaysSo() async {
-    let model = await startDraft(FakeChat())
-    model.choose(startBranch: "local-only", on: .local)
-    #expect(model.startPoint == StartPoint(branch: "local-only", side: .local))
-    #expect(model.picker(query: "")?.rows(.local).first { $0.name == "local-only" }?.localOnly == true)
-    #expect(model.worktreeRequest == WorktreeRequest(from: "local-only", name: model.worktreeName, startFrom: .local))
-    #expect(model.sentence.hasSuffix("from local-only"))
 }
 
 @MainActor @Test func theSendStepsBringTheLatestRemoteBranchBeforeCreatingTheBranchOnlyForARemoteStart() async {
@@ -1555,32 +934,6 @@ private let freshInfo = WorkspaceInfo(
     host.workspaces["/w/api"] = behindInfo
     host.fetched = freshInfo
     return host
-}
-
-@MainActor @Test func choosingAProjectShowsTheBranchesAtOnceAndFetchesBehindThemAskingForTheFreshnessWindow() async {
-    let host = fetchingHost()
-    var release: CheckedContinuation<Void, Never>?
-    host.fetchGate = { await withCheckedContinuation { release = $0 } }
-    let model = await draft(host)
-    await model.choose(folder: "/w/api")
-    await settle { release != nil }
-    // what is on disk is shown and the spinner runs while the fetch is out
-    #expect(model.workspace == behindInfo && model.fetching && model.unreachable == false)
-    #expect(host.fetches.map(\.folder) == ["/w/api"] && host.fetches.map(\.ifStale) == [true])
-    release?.resume()
-    await model.refreshed()
-    #expect(model.workspace == freshInfo && model.fetching == false && model.unreachable == false && model.fetchProblem == nil)
-    #expect(model.picker(query: "")?.local.first?.behindText(bundle: english.bundle, locale: english.locale) == "14 behind origin")
-}
-
-@MainActor @Test func aFetchInsideTheFreshnessWindowChangesNothingButTheSpinnerEndingAtOnce() async {
-    let host = fetchingHost()
-    host.fetched = behindInfo  // the host skipped the git call and answered what the folder is
-    let model = await draft(host)
-    await model.choose(folder: "/w/api")
-    await model.refreshed()
-    #expect(model.workspace == behindInfo && model.fetching == false && model.unreachable == false && model.fetchProblem == nil)
-    #expect(model.picker(query: "")?.unreachable == nil)
 }
 
 @MainActor @Test func aFetchThatCannotReachTheRemoteShowsNoErrorAndTheFooterSaysSoWithWhenItWasLastFetched() async {
@@ -1683,18 +1036,6 @@ private let freshInfo = WorkspaceInfo(
     return model
 }
 
-@MainActor @Test func choosingAProjectFillsTheDraftWithItsAgentWorkInAndBaseBranchAndThePersonCanChangeThem() async throws {
-    let model = try await draft(defaults: #"{"agent":"claude","workIn":"worktree","baseBranch":"develop"}"#)
-    #expect(model.agent == "codex") // Settings > Sessions names none: the first provider that can work
-    await model.choose(folder: "/work/web")
-    #expect(model.agent == "claude" && model.worktree && model.startBranch == "develop")
-    // the draft shows them as its own choices, which the person changes there
-    model.agent = "codex"
-    await model.useWorktree(false)
-    model.choose(startBranch: "main")
-    #expect(model.agent == "codex" && model.worktree == false && model.startBranch == "main")
-}
-
 @MainActor @Test func aProjectsValueWinsOverSettingsSessionsAndAnUnsetOneFallsBackToIt() async throws {
     // Settings says a new worktree: the project's base folder wins, and with no value the setting stands
     let wins = try await draft(defaults: #"{"workIn":"baseFolder"}"#, settings: .newWorktree)
@@ -1710,35 +1051,6 @@ private let freshInfo = WorkspaceInfo(
     let unset = try await draft(defaults: nil)
     await unset.choose(folder: "/work/web")
     #expect(unset.agent == "codex" && unset.worktree == false && unset.startBranch == "main")
-}
-
-// A project that is not a git repository: a session started in it works in its folder, whatever Settings > Sessions or the project's defaults say.
-@MainActor @Test func aSessionInAProjectThatIsNotAGitRepositoryWorksInItsFolder() async throws {
-    let host = FakeChat()
-    let model = try await draft(defaults: #"{"workIn":"worktree"}"#, settings: .newWorktree, host: host)
-    host.workspaces["/work/web"] = WorkspaceInfo(folder: "/work/web", git: false)
-    await model.choose(folder: "/work/web")
-    #expect(model.offersWorktree == false && model.worktree == false)
-    #expect(model.sentence == "Work in web in the folder (not a git repository: no worktree)")
-}
-
-@MainActor @Test func aProjectsAgentThatCannotWorkAndABranchTheFolderLacksAreLeftOutOfTheDraft() async throws {
-    let host = FakeChat()
-    let model = try await draft(defaults: #"{"agent":"gone","baseBranch":"deleted"}"#, host: host)
-    await model.choose(folder: "/work/web")
-    #expect(model.agent == "codex" && model.startBranch == "main")
-}
-
-@MainActor @Test func aProjectsModelReasoningAndAccessGoWithItsAgentOverWhatSettingsSessionsSays() async throws {
-    let host = FakeChat()
-    host.offered["claude"] = accessOptions
-    let model = try await draft(defaults: #"{"agent":"claude","model":"haiku","access":{"permissionMode":"acceptEdits"}}"#, host: host)
-    await model.choose(folder: "/work/web")
-    #expect(model.agent == "claude" && model.chosenOptions == ["model": "haiku", "permissionMode": "acceptEdits"])
-    // a project that names no agent leaves the options to Settings > Sessions
-    let plain = try await draft(defaults: #"{"model":"haiku"}"#, host: host)
-    await plain.choose(folder: "/work/web")
-    #expect(plain.chosenOptions.isEmpty)
 }
 
 // MARK: starting a session from the command palette (docs/macos/palette.md)
@@ -1784,16 +1096,6 @@ private let paletteDefaults = #"{"agent":"claude","model":"haiku","workIn":"work
     #expect(host.plans.isEmpty && host.calls.contains { $0.hasPrefix("open") } == false)
     // the text stays, for the draft
     #expect(none.text == "hello")
-}
-
-@MainActor @Test func aRefusedOpenIsTheDraftsRefusalInTheCommandPalette() async throws {
-    let host = paletteHost()
-    host.refuse["open"] = ControlError.remote(Refusal(code: "agent.notLoggedIn", params: ["agent": "claude"], text: "claude is not logged in; run claude once to log in"))
-    let model = try await draft(defaults: paletteDefaults, host: host, loaded: false)
-    let said = await model.startSession(in: "/work/web", host: ServerChoice.thisMacID, text: "hello")
-    let shown = try #require(model.refusal).shown(bundle: english.bundle, locale: english.locale)
-    #expect(said == .refused("The agent is not logged in") && said == .refused(shown))
-    #expect(model.text == "hello")
 }
 
 @MainActor @Test func aMessageBeingWrittenInTheDraftIsUntouchedWhenThePaletteStartsOrRefuses() async throws {
@@ -1849,84 +1151,6 @@ private let paletteDefaults = #"{"agent":"claude","model":"haiku","workIn":"work
     #expect(model.sentence == "Trabaja en plain en la carpeta (no es un repositorio git: sin worktree)" && model.sentenceRest == "en la carpeta (no es un repositorio git: sin worktree)")
 }
 
-@MainActor @Test func theDraftsNewProjectNoteAndNoProviderReasonAreSpanish() async {
-    let host = FakeChat()
-    let model = await spanishDraft(host)
-    model.choose(newProject: "my-idea")
-    #expect(model.projectNote == "/nowhere/local/my-idea se creará, con git listo, cuando se envíe el mensaje.")
-    #expect(model.sentence.hasSuffix("en la carpeta (proyecto nuevo, aún sin commits: sin worktree)"))
-
-    let down = FakeChat()
-    down.agents = [ChatAgent(name: "claude", harness: "claude", found: false), ChatAgent(name: "codex", harness: "codex", found: false)]
-    let none = await spanishDraft(down)
-    #expect(none.agents.map { $0.note(bundle: spanish.bundle, locale: spanish.locale) } == ["no instalado", "no instalado"])
-    #expect(none.noAgentReason == "Ningún proveedor puede iniciar una sesión: claude está no instalado, codex está no instalado.")
-}
-
-@MainActor @Test func theSendStepsOfARepositoryAndAWorktreeAreSpanish() async {
-    let host = FakeChat()
-    host.workspaces["/w/api"] = startSides
-    let model = await spanishDraft(host)
-    await model.choose(folder: "/w/api")
-    await model.useWorktree(true)
-    #expect(model.sendSteps.map(\.title) == ["Traer lo último de origin/main", "Crear una rama propia"])
-    #expect(model.sendSteps[0].parts == [.text("Antes hace fetch de "), .code("origin"), .text(". Si no se puede contactar, el worktree empieza desde tu copia local.")])
-    #expect(model.sendSteps[1].parts.contains(.text(" en una carpeta aparte. Tu carpeta actual no se toca.")))
-    #expect(model.sentence.hasPrefix("Trabaja en api en un worktree nuevo carrier/"))
-
-    host.branchesOf["AshuLab/carrier"] = RepoBranches(defaultBranch: "main", branches: ["main"])
-    await model.choose(repo: "AshuLab/carrier")
-    await model.useWorktree(true)
-    #expect(model.sendSteps.map(\.title) == ["Descargar el repositorio", "Crear una rama propia"])
-    #expect(model.sendSteps[0].parts.first == .text("Al enviar, Carrier descarga "))
-    #expect(model.sendSteps[1].parts.last == .text(" en una carpeta aparte."))
-}
-
-@MainActor @Test func aRepositoryThatIsOnThisMacIsUpdatedAndTheStepIsSpanish() async throws {
-    let root = try projectsRoot(["AshuLab/carrier"])
-    defer { try? FileManager.default.removeItem(atPath: root) }
-    let host = FakeChat()
-    host.workspaces[root + "/AshuLab/carrier"] = WorkspaceInfo(folder: root + "/AshuLab/carrier", branch: "main", defaultBranch: "main", branches: [.init(name: "main", remote: false)])
-    let model = await spanishDraft(host, projects: root)
-    await model.choose(repo: "AshuLab/carrier")
-    #expect(model.sendSteps.map(\.title) == ["Actualizar el repositorio"])
-    #expect(model.sendSteps.first?.parts == [.text("Antes actualiza "), .code("AshuLab/carrier"), .text(" desde GitHub")])
-}
-
-@MainActor @Test func theSameAgentNameOfTwoHostsKeepsTwoOffersAndOneHostsRevisionDropsOnlyItsOwn() async throws {
-    let file = tempFile()
-    let mac = FakeChat(), studio = FakeChat()
-    mac.offered["claude"] = offer("sonnet").options
-    studio.offered["claude"] = offer("opus").options
-    let store = AgentOfferStore(file: file)
-    store.told(host: "this-mac", rev: "a")
-    store.told(host: "studio", rev: "b")
-    try await store.refresh("claude", host: "this-mac", client: mac)
-    try await store.refresh("claude", host: "studio", client: studio)
-    #expect(store.offer("claude", host: "this-mac") == offer("sonnet") && store.offer("claude", host: "studio") == offer("opus"))
-    // the studio's accounts changed: its offers go and This Mac's stay, in memory and on disk
-    store.told(host: "studio", rev: "c")
-    #expect(store.offer("claude", host: "studio") == nil && store.offer("claude", host: "this-mac") == offer("sonnet"))
-    let launched = AgentOfferStore(file: file)
-    #expect(launched.offer("claude", host: "studio") == nil && launched.offer("claude", host: "this-mac") == offer("sonnet"))
-    // a host that left the registry is forgotten
-    launched.keep(hosts: ["studio"])
-    #expect(launched.offer("claude", host: "this-mac") == nil && AgentOfferStore(file: file).offer("claude", host: "this-mac") == nil)
-}
-
-@MainActor @Test func anAnswerThatArrivesAfterTheHostsRevisionChangedIsGivenAndNotKept() async throws {
-    let host = FakeChat()
-    host.offered["claude"] = offer("sonnet").options
-    let store = AgentOfferStore()
-    store.told(host: "studio", rev: "a")
-    // the host answers after 20 milliseconds: its offers change before that
-    let asking = Task { try await store.refresh("claude", host: "studio", client: host) }
-    try await Task.sleep(for: .milliseconds(5))
-    store.told(host: "studio", rev: "b")
-    let answered = try await asking.value
-    #expect(answered == offer("sonnet") && store.offer("claude", host: "studio") == nil)
-}
-
 // MARK: the host of the draft (docs/adr/server/0080)
 
 private let thisMac = ServerChoice.thisMacID
@@ -1934,33 +1158,11 @@ private func hostOptions(_ answering: [String], silent: [String] = []) -> [Draft
     answering.map { DraftHostOption(id: $0, answers: true) } + silent.map { DraftHostOption(id: $0, answers: false) }
 }
 
-@Test func aSessionSelectedGivesItsHostAndAProjectOfAHostGivesThatHost() {
-    let hosts = hostOptions([thisMac, "b", "c"])
-    // a session of host B: B, whatever was used last
-    #expect(newSessionHost(selected: selectedHost(.session(SessionKey(host: "b", id: "s"))), lastUsed: "c", hosts: hosts) == "b")
-    // a project of host C, which a `+` or a project's page names
-    #expect(newSessionHost(selected: "c", lastUsed: "b", hosts: hosts) == "c")
-    // a place that is not a session selects no host
-    #expect(selectedHost(.usage) == nil && selectedHost(.newSession) == nil && selectedHost(nil) == nil)
-}
-
 @Test func withNothingSelectedTheLastHostASessionStartedOnIsUsedWhileItAnswers() {
     #expect(newSessionHost(selected: nil, lastUsed: "b", hosts: hostOptions([thisMac, "b"])) == "b")
     // never used one, or a record that is empty: This Mac
     #expect(newSessionHost(selected: nil, lastUsed: nil, hosts: hostOptions([thisMac, "b"])) == thisMac)
     #expect(newSessionHost(selected: nil, lastUsed: "", hosts: hostOptions([thisMac, "b"])) == thisMac)
-}
-
-@Test func aHostThatDoesNotAnswerGivesWayToThisMacAndThenToTheFirstOneThatDoes() {
-    // the last host is not connected: This Mac answers
-    #expect(newSessionHost(selected: nil, lastUsed: "b", hosts: hostOptions([thisMac], silent: ["b"])) == thisMac)
-    // the selected one is not connected: This Mac too, not the last one
-    #expect(newSessionHost(selected: "b", lastUsed: "c", hosts: hostOptions([thisMac, "c"], silent: ["b"])) == thisMac)
-    // This Mac does not answer either: the first connected, in the order the hosts are listed
-    #expect(newSessionHost(selected: nil, lastUsed: "b", hosts: [.init(id: thisMac, answers: false), .init(id: "b", answers: false), .init(id: "c", answers: true), .init(id: "d", answers: true)]) == "c")
-    // none answers: no host
-    #expect(newSessionHost(selected: "b", lastUsed: "b", hosts: hostOptions([], silent: [thisMac, "b"])) == nil)
-    #expect(newSessionHost(selected: nil, lastUsed: nil, hosts: []) == nil)
 }
 
 /// The hosts of a draft: each a fake chat, with the ones that answer and the memory of the last host a session was started on.

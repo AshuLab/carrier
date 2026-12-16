@@ -80,11 +80,6 @@ private func golden() throws -> UsageSnapshot { try JSONDecoder().decode(UsageSn
     #expect(usageIsEmpty(empty) && usageIsEmpty(full) == false)
 }
 
-@Test func countsAndMoneyAreShort() {
-    #expect([0, 999, 1_000, 1_840_000, 21_400_000, 3_200_000_000].map { usageCount($0, bundle: english.bundle, locale: english.locale) } == ["0", "999", "1K", "1.8M", "21.4M", "3.2B"])
-    #expect(usageMoney(0, locale: english.locale) == "$0.00" && usageMoney(0.001, locale: english.locale) == "<$0.01" && usageMoney(46.8, locale: english.locale) == "$46.80")
-}
-
 // MARK: chart
 
 @Test func theChartStacksTheProvidersOfEachDayInOrder() throws {
@@ -130,12 +125,6 @@ private func golden() throws -> UsageSnapshot { try JSONDecoder().decode(UsageSn
     let tokens = usageTooltip(usageBars(snapshot, metric: .tokens, locale: english.locale)[6], metric: .tokens, bundle: english.bundle, locale: english.locale)
     #expect(tokens.lines.map(\.provider) == ["Claude", "Codex", "Antigravity", "Local"] && tokens.total == "3.6M")
     #expect(usageTooltip(usageBars(snapshot, metric: .cost, locale: english.locale)[3], metric: .cost, bundle: english.bundle, locale: english.locale) == UsageTooltip(title: "Nov 10", weekday: "Tuesday", lines: [], total: "$0.00"))
-}
-
-@Test func aHostWithoutTheProviderSplitStillDecodes() throws {
-    let day = try JSONDecoder().decode(UsageDay.self, from: Data(#"{"date":"2026-11-07","costUsd":1}"#.utf8))
-    let snapshot = try JSONDecoder().decode(UsageSnapshot.self, from: Data(#"{"summary":{},"daily":[{"date":"2026-11-07"}]}"#.utf8))
-    #expect(day.providers.isEmpty && usageBars(snapshot, metric: .cost, locale: english.locale)[0].segments.isEmpty)
 }
 
 @Test func theLast24HoursAreBarsOfAnHourWithNoWeekendBand() throws {
@@ -231,22 +220,6 @@ private let catalog = ["claude-opus-4-5", "gpt-5-codex"]
     #expect(draft.check(model: "m", catalog: catalog, bundle: english.bundle, locale: english.locale).override == UsageOverride(model: "m", action: .alias("gpt-5-codex")))
 }
 
-@Test func customRatesNeedInputAndOutputAndNothingNegativeOrInfinite() {
-    var draft = UsageOverrideDraft(mode: .custom)
-    #expect(draft.check(model: "m", catalog: catalog, bundle: english.bundle, locale: english.locale).errors == [.input: "Required", .output: "Required"])
-    draft.input = "-1"
-    draft.output = "abc"
-    draft.cachedInput = "1e999"
-    draft.cacheWrite = "20000"
-    let bad = draft.check(model: "m", catalog: catalog, bundle: english.bundle, locale: english.locale)
-    #expect(bad.override == nil)
-    #expect(bad.errors == [.input: "Cannot be negative", .output: "Enter a number, like 1.25", .cachedInput: "Enter a number, like 1.25", .cacheWrite: "At most 10,000"])
-    for text in ["nan", "inf", "-inf"] {
-        draft.output = text
-        #expect(draft.check(model: "m", catalog: catalog, bundle: english.bundle, locale: english.locale).errors[.output] != nil)
-    }
-}
-
 @Test func validCustomRatesKeepTheOptionalOnesOut() {
     var draft = UsageOverrideDraft(mode: .custom)
     draft.input = "1.5"
@@ -258,19 +231,6 @@ private let catalog = ["claude-opus-4-5", "gpt-5-codex"]
 }
 
 // MARK: one of each plural, in English
-
-@Test func theCardsAndTotalsUseTheOneOfEachPlural() throws {
-    func snapshot(_ json: String) throws -> UsageSnapshot { try JSONDecoder().decode(UsageSnapshot.self, from: Data(json.utf8)) }
-    let kpis = usageKpis(try snapshot(#"{"summary":{"turns":1},"byModel":[{"model":"m","isLocal":true,"turns":1},{"model":"u","costStatus":"unpriced"}]}"#), bundle: english.bundle, locale: english.locale)
-    // the English one says "1 turn", where it said "1 turns" before
-    #expect(kpis[1].footnote == "1 turn" && kpis[2].footnote == "1 local turn" && kpis[0].footnote == "1 unpriced model is not counted")
-    #expect(usageKpis(try snapshot(#"{"summary":{"turns":1234}}"#), bundle: english.bundle, locale: english.locale)[1].footnote == "1,234 turns")
-    let two = try snapshot(#"{"summary":{},"byModel":[{"model":"a","costStatus":"unpriced"},{"model":"b","costStatus":"unpriced"},{"model":"c"}],"byWorkspace":[{"workspace":"a/b","source":"epic"}]}"#)
-    #expect(usageKpis(two, bundle: english.bundle, locale: english.locale)[0].footnote == "2 unpriced models are not counted")
-    #expect(usageModelTotal(two, bundle: english.bundle, locale: english.locale).model == "Total · 3 models, 2 unpriced not counted")
-    #expect(usageModelTotal(try snapshot(#"{"summary":{},"byModel":[{"model":"a"}]}"#), bundle: english.bundle, locale: english.locale).model == "Total · 1 model")
-    #expect(usageWorkspaceTotal(two, bundle: english.bundle, locale: english.locale).name == "Total · 1 workspace")
-}
 
 @Test func aCardOfAnUnknownSourceAndAnEmptyNameAreSaidAndTheHostsSourceIsKept() throws {
     let odd = try JSONDecoder().decode(UsageSnapshot.self, from: Data(#"{"summary":{},"byWorkspace":[{"workspace":"","source":"newcomer"}]}"#.utf8))

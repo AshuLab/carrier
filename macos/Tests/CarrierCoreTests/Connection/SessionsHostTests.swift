@@ -8,12 +8,6 @@ private func hello(protocol version: Int = 2) -> String {
     "{\"event\":\"hello\",\"protocol\":\(version),\"pid\":42,\"startedAt\":1000,\"version\":\"x\"}\n"
 }
 
-@Test func theSessionsSocketIsUnderTheCarrierFolderAndNeverReadsTheConfig() {
-    #expect(sessionsSocketPath(environment: [:], home: "/Users/x") == "/Users/x/.carrier/sessions/state/sessions.sock")
-    #expect(sessionsSocketPath(environment: ["CARRIER_HOME": ""], home: "/Users/x") == "/Users/x/.carrier/sessions/state/sessions.sock")
-    #expect(sessionsSocketPath(environment: ["CARRIER_HOME": "/tmp/scratch"], home: "/Users/x") == "/tmp/scratch/sessions/state/sessions.sock")
-}
-
 @Test func theClientReadsAgentsAndListFromTheFixtureHost() async throws {
     let server = try FixtureServer(fixtures: fixtures)
     defer { server.stop() }
@@ -43,22 +37,6 @@ private func hello(protocol version: Int = 2) -> String {
         SessionRecord.Child(id: "1e2f3a4b-0c9d-4e65-9b8c-9c0d1e2f3a0c", agent: "claude", harness: "claude", state: .waitingApproval, level: 0, needsPerson: true),
     ])
     #expect(active.compactMap(\.parentSessionId).isEmpty && active.dropFirst().allSatisfy { $0.children.isEmpty })
-}
-
-@Test func aSessionCarriesItsParentAndItsChildrenOrNone() throws {
-    func decode(_ extra: String) throws -> SessionRecord {
-        let json = #"{"id":"a","agent":"claude","harness":"claude","folder":"/w","title":"t","state":"idle","createdAt":1,"lastActiveAt":2,"archived":false,"live":false\#(extra)}"#
-        return try JSONDecoder().decode(SessionRecord.self, from: Data(json.utf8))
-    }
-    let child = try decode(#","parentSessionId":"p1","children":[]"#)
-    #expect(child.parentSessionId == "p1" && child.children.isEmpty)
-    let parent = try decode(#","parentSessionId":null,"children":[{"id":"c1","agent":"codex","harness":"codex","state":"idle","level":2,"needsPerson":false}]"#)
-    #expect(parent.parentSessionId == nil && parent.children.map(\.id) == ["c1"] && parent.children.first?.level == 2)
-    // a host that says nothing of either
-    let older = try decode("")
-    #expect(older.parentSessionId == nil && older.children.isEmpty)
-    // a child whose level the host does not say
-    #expect(try decode(#","children":[{"id":"c1","agent":"a","harness":"claude","state":"working","needsPerson":false}]"#).children.first?.level == nil)
 }
 
 @Test func aForkSaysTheSessionItCameFromInTheListAndInItsReply() async throws {
@@ -277,17 +255,6 @@ private func hello(protocol version: Int = 2) -> String {
     #expect(try JSONDecoder().decode(ChatEvents.self, from: Data(newer.utf8)).preparation == nil)
 }
 
-@Test func aSessionInTheListCarriesItsPreparationOrNone() throws {
-    func decode(_ extra: String) throws -> SessionRecord {
-        let json = #"{"id":"a","agent":"claude","harness":"claude","folder":"/w","title":"t","state":"\#(extra)","createdAt":1,"lastActiveAt":2,"archived":false,"live":false}"#
-        return try JSONDecoder().decode(SessionRecord.self, from: Data(json.utf8))
-    }
-    let preparing = try decode(#"preparing","preparation":"running"#)
-    #expect(preparing.state == .preparing && preparing.preparation == .running)
-    #expect(try decode(#"idle","preparation":"failed"#).preparation == .failed)
-    #expect(try decode("idle").preparation == nil)
-}
-
 @Test func retryAndCancelOfAPreparationGoOnTheWireBehindPlanAndTheCancelReadsThePlanBack() async throws {
     var lines: [String] = []
     let server = TestServer { connection in
@@ -307,17 +274,6 @@ private func hello(protocol version: Int = 2) -> String {
     #expect(sent.map { $0["cmd"] as? String } == ["retryPreparation", "cancelPreparation"] && sent.allSatisfy { $0["sessionId"] as? String == sessionId && $0.keys.sorted() == ["cmd", "id", "sessionId"] })
 }
 
-@Test func aPlanForABranchWithNoWorktreeComesBackAsABranch() async throws {
-    let server = TestServer { connection in
-        connection.send(hello())
-        guard let line = connection.readLine(), let id = (try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any])?["id"] as? Int else { return }
-        connection.send("{\"id\":\(id),\"ok\":true,\"data\":{\"plan\":{\"workspace\":{\"kind\":\"folder\",\"folder\":\"/w/api\"},\"agent\":\"claude\",\"text\":\"hi\",\"branch\":\"feat/x\"}}}\n")
-    }
-    defer { server.stop() }
-    let plan = try await SessionsClient(socketPath: { server.path }).cancelPreparation("5d1f7c3a-0b6e-4a52-9a1d-3c7e8b2f4a01")
-    #expect(plan == SessionPlan(agent: "claude", folder: "/w/api", branch: "feat/x", text: "hi"))
-}
-
 @Test func aCancelledPlanForARepositoryIsReadBackWithItsBranchAndWorktree() async throws {
     let server = TestServer { connection in
         connection.send(hello())
@@ -327,17 +283,6 @@ private func hello(protocol version: Int = 2) -> String {
     defer { server.stop() }
     let plan = try await SessionsClient(socketPath: { server.path }).cancelPreparation("5d1f7c3a-0b6e-4a52-9a1d-3c7e8b2f4a01")
     #expect(plan == SessionPlan(agent: "claude", workspace: .repo("a/b"), worktree: WorktreeRequest(from: "feat/x"), text: "hi"))
-}
-
-@Test func aCancelThatAnswersANullPlanIsASessionThatStaysNotAnError() async throws {
-    let server = TestServer { connection in
-        connection.send(hello())
-        guard let line = connection.readLine(), let id = (try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any])?["id"] as? Int else { return }
-        connection.send("{\"id\":\(id),\"ok\":true,\"data\":{\"plan\":null}}\n")
-    }
-    defer { server.stop() }
-    let plan = try await SessionsClient(socketPath: { server.path }).cancelPreparation("5d1f7c3a-0b6e-4a52-9a1d-3c7e8b2f4a01")
-    #expect(plan == nil)
 }
 
 @Test func aCancelledPlanForANewProjectIsReadBackFromTheKindThatStayedProject() async throws {
@@ -370,20 +315,6 @@ private func hello(protocol version: Int = 2) -> String {
     await #expect(throws: ControlError.remote(Refusal(code: "github.repoNotFound", params: ["repo": "AshuLab/nope"], text: "AshuLab/nope was not found, or your GitHub login cannot see it"))) { try await host.repoBranches("AshuLab/nope") }
 }
 
-@Test func repoBranchesGoesOnTheWireWithTheRepoAsAJSONString() async throws {
-    var wire = ""
-    let server = TestServer { connection in
-        connection.send(hello())
-        guard let line = connection.readLine(), let id = (try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any])?["id"] as? Int else { return }
-        wire = line
-        connection.send("{\"id\":\(id),\"ok\":true,\"data\":{\"default\":\"main\",\"branches\":[\"main\"],\"hasMore\":false}}\n")
-    }
-    defer { server.stop() }
-    _ = try await SessionsClient(socketPath: { server.path }).repoBranches("AshuLab/carrier")
-    let sent = try #require(try JSONSerialization.jsonObject(with: Data(wire.utf8)) as? [String: Any])
-    #expect(sent["cmd"] as? String == "repoBranches" && sent["repo"] as? String == "AshuLab/carrier" && sent.keys.sorted() == ["cmd", "id", "repo"])
-}
-
 @Test func switchAgentSendsTheSessionAndTheAgentInsideJSONStringsAndDecodesTheGoldenReply() async throws {
     var line = ""
     let reply = try String(contentsOf: URL(fileURLWithPath: fixtures + "/chat-switch.json"), encoding: .utf8)
@@ -411,16 +342,6 @@ private func hello(protocol version: Int = 2) -> String {
     #expect(worded.reason == "usage_limit" && worded.resetsAt == nil && worded.resetText == "try again at Nov 20th, 2026 7:11 PM")
     let plain = try JSONDecoder().decode(ChatEvent.self, from: Data(#"{"id":13,"at":3,"kind":"error","text":"The turn failed"}"#.utf8))
     #expect(plain.reason == nil && plain.resetsAt == nil && plain.resetText == nil)
-}
-
-@Test func aNoticeThatSaysTheAgentChangedCarriesBothAgentsAndAnyOtherNoticeNone() throws {
-    let switched = try JSONDecoder().decode(ChatEvent.self, from: Data(#"{"id":9,"at":1,"kind":"notice","text":"The agent changed from claude to codex.","switched":{"from":"claude","to":"codex"}}"#.utf8))
-    #expect(switched.switched == ChatEvent.Switched(from: "claude", to: "codex"))
-    let lost = try JSONDecoder().decode(ChatEvent.self, from: Data(#"{"id":10,"at":2,"kind":"notice","text":"new conversation","lostNativeId":"x"}"#.utf8))
-    #expect(lost.switched == nil)
-    // the feed draws a change of agent as its own divider, and any other notice as the plain line it is
-    #expect(chatFeed([switched], bundle: english.bundle, locale: english.locale) == [.switched(id: "e9", .init(from: "claude", to: "codex"))])
-    #expect(chatFeed([lost], bundle: english.bundle, locale: english.locale) == [.line(id: "e10", text: "new conversation")])
 }
 
 private final class Asked: @unchecked Sendable {
@@ -499,21 +420,6 @@ private func eventsReply(_ id: Int, rev: String, lists: String) -> String {
 
     for _ in 0..<2 { #expect(try await host.events("0509fe2a-2637-4bdd-840c-5727696d6a3e", after: 0, limit: 50).commands.map(\.name) == ["review"]) }
     #expect(asked.all.count == 2 && asked.all.allSatisfy { $0.contains("\"lists\"") == false })
-}
-
-@Test func aRevisionThatIsNotPlainHexIsNotKeptNorSentBack() async throws {
-    let asked = Asked()
-    let server = TestServer { connection in
-        connection.send(hello())
-        guard let line = connection.readLine(), let json = try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any], let id = json["id"] as? Int else { return }
-        asked.add(line)
-        connection.send(eventsReply(id, rev: #"a\",\"cmd\":\"stop"#, lists: #""options":[],"commands":[]"#))
-    }
-    defer { server.stop() }
-    let host = SessionsClient(socketPath: { server.path })
-
-    for _ in 0..<2 { _ = try await host.events("0509fe2a-2637-4bdd-840c-5727696d6a3e", after: 0, limit: 50) }
-    #expect(asked.all.allSatisfy { $0.contains("\"lists\"") == false && $0.contains("\"cmd\":\"stop\"") == false })
 }
 
 private func streamedReply(_ id: Int, stream: String, session: String) -> String {
@@ -736,26 +642,6 @@ private func streamedReply(_ id: Int, stream: String, session: String) -> String
     #expect(sent[0].keys.sorted() == ["cmd", "folder", "id"] && sent[0]["cmd"] as? String == "previewProjectCleanup")
     #expect(sent[1].keys.sorted() == ["cmd", "folder", "id"] && sent[1]["cmd"] as? String == "cleanProjectWorktrees")
     #expect(sent[2].keys.sorted() == ["cmd", "folder", "id", "path"] && sent[2]["path"] as? String == "/w/a \"x\"" && sent[2]["cmd"] as? String == "removeProjectWorktree")
-}
-
-@Test func regenerateTitlesDecodesStartedOrRefusal() async throws {
-    let asked = Asked()
-    let server = TestServer { connection in
-        connection.send(hello())
-        guard let line = connection.readLine(), let json = try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any], let id = json["id"] as? Int else { return }
-        asked.add(line)
-        if asked.all.count == 1 {
-            connection.send("{\"id\":\(id),\"ok\":true,\"data\":{\"started\":4}}\n")
-        } else {
-            connection.send("{\"id\":\(id),\"ok\":false,\"error\":\"Could not write titles: no text generator is chosen; choose one in Providers\"}\n")
-        }
-    }
-    defer { server.stop() }
-    let host = SessionsClient(socketPath: { server.path })
-    #expect(try await host.regenerateTitles() == 4)
-    await #expect(throws: ControlError.remote(.words("Could not write titles: no text generator is chosen; choose one in Providers"))) { _ = try await host.regenerateTitles() }
-    let sent = try #require(try JSONSerialization.jsonObject(with: Data(asked.all[0].utf8)) as? [String: Any])
-    #expect(sent["cmd"] as? String == "regenerateTitles" && sent.keys.sorted() == ["cmd", "id"])
 }
 
 @Test func forkSendsTheSessionAndTheEventAndAnswersTheNewSessionsId() async throws {

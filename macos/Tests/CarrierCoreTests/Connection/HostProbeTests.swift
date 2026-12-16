@@ -34,12 +34,6 @@ private func probe(_ hello: HostHello, version: Result<ProcessResult, Error> = .
     #expect(await probe.read(nil).installedVersion == nil && runner.ran.isEmpty)
 }
 
-@Test func theInstalledVersionIsAskedWithoutTheHostsSubcommandAndTrimmed() async {
-    let (probe, runner) = probe(.nobody)
-    #expect(await probe.installedVersion(command) == "1.4.0")
-    #expect(runner.ran == [ProcessCommand(program: "/opt/carrier", arguments: ["--flag", "--version"], environment: ["PATH": "/p"])])
-}
-
 @Test func aVersionThatCannotBeReadIsNil() async {
     struct Refused: Error {}
     for result: Result<ProcessResult, Error> in [

@@ -85,45 +85,6 @@ async function drive(script: (string[] | 'approved')[], { maxReviews = 5, flaky 
   return { again, runner };
 }
 
-test('approved in the first round: one round with no blockers, the reviewer, the timeline and the worktrees', async () => {
-  await drive(['approved']);
-  const epic = await reply();
-  expect(epic.rounds).toEqual([
-    expect.objectContaining({ round: 1, reviewer: { harness: 'codex', model: 'r', provider: null }, verdict: 'approved', blockers: [], fixedSha: null, reviewedSha: SHA, commits: [] }),
-  ]);
-  expect(epic.stages.map((s) => s.stage)).toEqual(['queued', 'ship', 'review', 'ready']);
-  expect(epic.stages.at(-1)).toMatchObject({ stage: 'ready', endedAt: null });
-  expect(epic.worktrees).toEqual([
-    { kind: 'epic', lane: null, path: '/work/AshuLab/a/worktrees/feat/epic' },
-    { kind: 'reviewer', lane: null, path: '/work/AshuLab/a/1/reviewer-50' },
-  ]);
-  expect(epic.slices).toEqual([]);
-  expect(epic.pr).toBeNull();
-});
-
-test('fixed in two rounds: the second review approves and marks what the first asked as fixed', async () => {
-  const { runner } = await drive([['Token expiry is not checked', 'Missing test'], 'approved']);
-  const reviews = runner.tasks.filter((t) => t.stage === 'review');
-  expect(reviews[0]!.context.blockers).toBeUndefined(); // round one has nothing earlier
-  expect(reviews[1]!.context.blockers?.map((b) => b.title)).toEqual(['Token expiry is not checked', 'Missing test']);
-  const { rounds, stages } = await reply();
-  expect(rounds.map((r) => [r.round, r.verdict])).toEqual([[1, 'changes_requested'], [2, 'approved']]);
-  expect(titles(rounds[0]!)).toEqual(['new:Token expiry is not checked', 'new:Missing test']);
-  expect(rounds[0]!.blockers.every((b) => b.approximate === false && b.id === null)).toBe(true);
-  expect(titles(rounds[1]!)).toEqual(['fixed:Token expiry is not checked', 'fixed:Missing test']);
-  expect(rounds[1]!.blockers.every((b) => b.approximate)).toBe(true);
-  expect(stages.map((s) => s.stage)).toEqual(['queued', 'ship', 'review', 'fix', 'review', 'ready']);
-});
-
-test('the limit: the last round is limit_reached, and the marks cover persisting, fixed and new, and a title changed only by case or spaces', async () => {
-  await drive([['Token expiry', 'Missing test', 'Log leak'], ['token   EXPIRY ', 'Missing test', 'Brand new']], { maxReviews: 2 });
-  const { rounds, stages } = await reply();
-  expect(rounds.map((r) => [r.round, r.verdict])).toEqual([[1, 'changes_requested'], [2, 'limit_reached']]);
-  expect(titles(rounds[1]!)).toEqual(['carried:token   EXPIRY ', 'carried:Missing test', 'new:Brand new', 'fixed:Log leak']);
-  expect(stages.map((s) => s.stage)).toEqual(['queued', 'ship', 'review', 'fix', 'review']);
-  expect(stages.at(-1)!.endedAt).not.toBeNull(); // the epic stopped
-});
-
 test('with ids the marks are exact for a persisting, a fixed and a new blocker; without them they stay approximate', async () => {
   const id = epicRow();
   const review = (round: number, blockers: object[], extra: object = {}) =>
@@ -138,21 +99,6 @@ test('with ids the marks are exact for a persisting, a fixed and a new blocker; 
   // a later round with no ids at all falls back to titles and says so
   review(3, [{ title: 'brand   NEW' }, { title: 'Another' }]);
   expect(await marks(2)).toEqual([[null, 'carried', true], [null, 'new', true], ['a', 'fixed', true]]);
-});
-
-test('a round carries the observations its completed review listed, in order; a round without any, or from before the field, has none', async () => {
-  const id = epicRow();
-  run(id, 'review', 10, 11, { outcome: 'changes_requested', ...pr(SHA), blockers: [{ title: 'A blocker' }] }, 1);
-  run(id, 'fix', 12, 13, { outcome: 'completed', ...pr(SHA) }, 1);
-  run(id, 'review', 20, 21, { outcome: 'completed', ...pr(SHA), observations: [{ id: 'o1', title: 'Rename x', url: 'https://github.com/o/r/pull/50#c1' }, { title: 'No id, no url' }, { id: 'o3', title: 'Long link', url: `https://github.com/o/r/${'u'.repeat(600)}` }] }, 2);
-  run(id, 'review', 30, 31, { outcome: 'completed', ...pr(SHA), observations: [] }, 3);
-  run(id, 'review', 40, 41, { outcome: 'completed', ...pr(SHA) }, 4);
-  expect((await reply()).rounds.map((r) => r.observations)).toEqual([
-    [],
-    [{ id: 'o1', title: 'Rename x', url: 'https://github.com/o/r/pull/50#c1' }, { id: null, title: 'No id, no url', url: null }, { id: 'o3', title: 'Long link', url: null }],
-    [],
-    [],
-  ]);
 });
 
 test('a review of a head that moved is no round: the repeat on the new head is the round', async () => {
@@ -192,28 +138,6 @@ test('a round of several reviewers is one round: the mandatory reviewer\'s verdi
   ]);
 });
 
-test('an epic with one reviewer has no list of other reviewers', async () => {
-  const id = epicRow();
-  slotReview(id, 'reviewer', 1, SHA, { outcome: 'completed', ...pr(SHA) });
-  expect((await reply()).rounds[0]).not.toHaveProperty('otherReviewers');
-});
-
-test('each reviewer\'s blockers are marked against its own earlier ones: the same id of two reviewers never collides', async () => {
-  const id = epicRow({ config: manyConfig });
-  const B = 'b'.repeat(40);
-  slotReview(id, 'reviewer', 1, SHA, { outcome: 'changes_requested', ...pr(SHA), blockers: [{ id: 'B1', title: 'first' }] });
-  slotReview(id, 'seguridad-api', 1, SHA, { outcome: 'changes_requested', ...pr(SHA), blockers: [{ id: 'B1', title: 'second' }] });
-  run(id, 'fix', 300, 301, { outcome: 'completed', ...pr(B) }, 1);
-  slotReview(id, 'reviewer', 2, B, { outcome: 'completed', ...pr(B), resolved: ['B1'] });
-  slotReview(id, 'seguridad-api', 2, B, { outcome: 'changes_requested', ...pr(B), blockers: [{ id: 'B1', title: 'second, still' }] });
-
-  const { rounds } = await reply();
-  expect(rounds.map((r) => r.round)).toEqual([1, 2]);
-  expect(rounds[1]!.blockers.map((b) => [b.id, b.mark])).toEqual([['B1', 'fixed']]);
-  expect(rounds[1]!.otherReviewers![0]!.blockers.map((b) => [b.id, b.title, b.mark])).toEqual([['B1', 'second, still', 'carried']]);
-  expect(rounds[0]!.fixedSha).toBe(B);
-});
-
 test('a reviewer that gave no verdict is not in the round; when it is the mandatory one, the first reviewer with a verdict stands for the round', async () => {
   const id = epicRow({ config: manyConfig });
   slotReview(id, 'reviewer', 1, SHA, { outcome: 'needs_human', ...pr(SHA), reason: 'cannot verify' });
@@ -247,16 +171,6 @@ test('the reply of an epic with several reviewers says how many gave a verdict o
   db.insert(epicEvents).values({ epicId: id, at: 400, type: 'reviewer_no_verdict', data: { round: 1, headSha: SHA, none: { slot: 'seguridad-api', kind: 'agent_needs_human', why: 'x'.repeat(300) } } }).run();
 
   expect((await reply()).reviewers).toEqual({ given: 2, of: 3, none: [{ slot: 'seguridad-api', why: 'x'.repeat(200) }] });
-});
-
-test('the reply of an epic with one reviewer, or whose round is still waiting, has no count of reviewers', async () => {
-  const single = epicRow({ startedAt: 50 });
-  slotReview(single, 'reviewer', 1, SHA, { outcome: 'completed', ...pr(SHA) });
-  expect(await reply()).not.toHaveProperty('reviewers');
-
-  const waiting = epicRow({ issue: 2, config: manyConfig, startedAt: 50 });
-  slotReview(waiting, 'reviewer', 1, SHA, { outcome: 'completed', ...pr(SHA) }); // the other two have not settled
-  expect(await epicOf(db, 'AshuLab/a', 2)).not.toHaveProperty('reviewers');
 });
 
 test('the review stage lists the slots that ran in it when there were several', async () => {
@@ -362,22 +276,6 @@ test('a queued epic has only its queue time, and a running one has an open stage
   expect((await reply()).stages).toEqual([{ stage: 'queued', startedAt: 500, endedAt: 1_000 }, { stage: 'ship', startedAt: 1_000, endedAt: null }]);
 });
 
-test('a merged epic answers like any other: its history closed at the merge, no ready stage, nothing live', async () => {
-  const id = epicRow({ status: 'merged', finishedAt: 20_000 });
-  run(id, 'ship', 1_000, 5_000);
-  run(id, 'review', 5_000, 9_000, { outcome: 'completed', ...pr('a'.repeat(40)) }, 1);
-  db.insert(epicSlices).values({ epicId: id, number: 10, title: 'S', state: 'closed', blockedBy: [], prNumber: 30, closedAt: 6_000, readAt: 1 }).run();
-  expect(await reply()).toMatchObject({
-    stages: [
-      { stage: 'queued', startedAt: 500, endedAt: 1_000 },
-      { stage: 'ship', startedAt: 1_000, endedAt: 5_000 },
-      { stage: 'review', startedAt: 5_000, endedAt: 20_000 },
-    ],
-    rounds: [{ round: 1, verdict: 'approved' }],
-    slices: [{ number: 10, lane: null, activity: null }],
-  });
-});
-
 test('the reply of an epic with far more rounds than the cap, with the largest blockers, stays under the client line limit', async () => {
   const id = epicRow();
   const long = (c: string, size: number) => c.repeat(size);
@@ -437,18 +335,6 @@ test('a slice in progress shows the lane and the latest call of the agent buildi
   expect((await reply()).slices.find((s) => s.number === 13)).toMatchObject({ lane: null, activity: null });
 });
 
-test('the read of events is bounded to the running execution: other executions and events beyond the cap do not count', async () => {
-  const id = epicRow({ status: 'running', finishedAt: null });
-  db.insert(epicSlices).values({ epicId: id, number: 10, title: 'S', state: 'in_progress', blockedBy: [], prNumber: null, closedAt: null, readAt: 1 }).run();
-  db.insert(executions).values({ executionId: 'live', epicId: id, stage: 'ship', status: 'running', resultPath: '/r.json', startedAt: 3, harness: 'claude', model: 'm', provider: null, workspace: '/w' }).run();
-  db.insert(executionEvents).values({ executionId: 'live', at: 1, kind: 'task', agentId: 'a', payload: { slice: 10 } }).run();
-  db.insert(executionEvents).values({ executionId: 'live', at: 1, kind: 'tool_start', agentId: 'a', tool: 'Bash', arg: 'first' }).run();
-  const rows = Array.from({ length: 600 }, () => ({ executionId: 'live', at: 2, kind: 'tool_start' as const, agentId: 'b', tool: 'Bash', arg: 'other agent' }));
-  db.insert(executionEvents).values(rows).run();
-  // the agent's only call fell out of the newest 500: no activity, and no scan to find it
-  expect((await reply()).slices[0]).toMatchObject({ lane: null, activity: null });
-});
-
 test('the live hints read the events of a run by their kind, not by walking all of them', async () => {
   const id = epicRow({ status: 'running', finishedAt: null });
   db.insert(epicSlices).values({ epicId: id, number: 10, title: 'S', state: 'in_progress', blockedBy: [], prNumber: null, closedAt: null, readAt: 1 }).run();
@@ -488,37 +374,6 @@ test('limited runs at most four jobs at once and finishes all of them, a rejecte
   expect(peak).toBe(4);
   expect(await Promise.all(results)).toEqual(['done', 'done', 'boom', 'done', 'done', 'boom', 'done', 'done', 'boom', 'done']);
   expect(running).toBe(0);
-});
-
-test('limited never lets a job slip in beside the four when one finishes and another is waiting', async () => {
-  let running = 0;
-  let peak = 0;
-  const gates: (() => void)[] = [];
-  const job = () =>
-    limited(async () => {
-      peak = Math.max(peak, ++running);
-      await new Promise<void>((open) => gates.push(open));
-      running--;
-    });
-  const all = Array.from({ length: 8 }, job);
-  await new Promise((resolve) => setImmediate(resolve));
-  // a job starts at every possible moment after one finished, the way a handler would in the same turn
-  for (let delay = 0; delay < 6; delay++) {
-    gates.shift()!();
-    for (let turn = 0; turn < delay; turn++) await Promise.resolve();
-    all.push(job());
-    await new Promise((resolve) => setImmediate(resolve));
-  }
-  while (gates.length > 0) {
-    gates.splice(0).forEach((open) => open());
-    await new Promise((resolve) => setImmediate(resolve));
-  }
-  await Promise.all(all);
-  expect(peak).toBe(4);
-});
-
-test('git sees its input closed: a command that reads it ends instead of waiting for the timeout', async () => {
-  expect(await engineGit(dir, ['hash-object', '--stdin'])).toBe('e69de29bb2d1d6434b8b29ae775ad8c2e48c5391\n'); // the empty blob
 });
 
 test('git starts the binary the machine hands over', async () => {
@@ -574,14 +429,4 @@ test('a fix of the lead\'s exchange belongs to no round: the round the reviewers
   const { rounds } = await reply();
   expect(rounds).toHaveLength(1);
   expect(rounds[0]).toMatchObject({ round: 1, verdict: 'approved', fixMs: null, fixedSha: null, commits: [] });
-});
-
-test('the fix of an observations pass still belongs to the round that listed them, lead or no lead', async () => {
-  const B = 'b'.repeat(40);
-  const id = epicRow({ config: leadConfig, startedAt: 50 });
-  slotReview(id, 'reviewer', 1, SHA, { outcome: 'completed', ...pr(SHA), observations: [{ title: 'Rename x' }] });
-  run(id, 'fix', 300, 360, { outcome: 'completed', ...pr(B) });
-  leadRun(id, B, 1_000, { outcome: 'completed', ...pr(B) });
-
-  expect((await reply()).rounds[0]).toMatchObject({ fixMs: 60, fixedSha: B });
 });

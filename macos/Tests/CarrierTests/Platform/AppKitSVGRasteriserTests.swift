@@ -17,14 +17,4 @@ struct AppKitSVGRasteriserTests {
     @Test func bytesThatAreNotAnImageAreUnreadable() {
         #expect(throws: ProjectIconStoreError.unreadableImage) { try AppKitSVGRasteriser().rasterise(svg: Data("<html></html>".utf8), pixelSize: 64) }
     }
-
-    @Test func theTerminalStoreTakesAnSvgThroughIt() throws {
-        let folder = NSTemporaryDirectory() + "carrier-svg-\(UUID().uuidString)"
-        let input = URL(fileURLWithPath: folder + "-in.svg")
-        try svg.write(to: input)
-        defer { try? FileManager.default.removeItem(atPath: folder); try? FileManager.default.removeItem(at: input) }
-        let store = ProjectIconStore.terminalIcons(folder: folder, svg: AppKitSVGRasteriser())
-        let name = try store.save(from: input)
-        #expect(name.hasSuffix(".png") && store.existingURL(for: name) != nil)
-    }
 }

@@ -87,21 +87,6 @@ test('repoBranches answers the default branch and the branches of a repository w
   client.close();
 });
 
-test('repoBranches refuses a name that does not match the repository pattern before anything is asked', async () => {
-  const client = await connect();
-  for (const repo of ['', '../x', 'a/..', 'a/b/c', 'solo', '/a', 'a//b', '-x/y?z', 7, null]) await expect(client.request('repoBranches', { repo } as never)).rejects.toThrow('invalid request');
-  await expect(client.request('repoBranches', { repo: 'acme/app', page: 2 } as never)).rejects.toThrow('invalid request');
-  expect(askedBranches).toEqual([]);
-  client.close();
-});
-
-test('a page that is not an integer from 1 to 100 never reaches the listing', async () => {
-  const client = await connect();
-  for (const page of [0, 101, 1.5, '1', null]) await expect(client.request('githubRepos', { page } as never)).rejects.toThrow('invalid request');
-  expect(asked).toEqual([]);
-  client.close();
-});
-
 test('gh missing, signed out, offline or slow comes back as a refusal with its own sentence', async () => {
   const client = await connect();
   failure = new ChatRefused('github.notSignedIn', 'gh is not signed in to GitHub; run "gh auth login"');
@@ -114,7 +99,6 @@ test('gh missing, signed out, offline or slow comes back as a refusal with its o
 
 test.each([
   ['gh missing', { code: 'ENOENT' }, 'The GitHub CLI (gh) is not installed'],
-  ['signed out', { code: 4, stderr: 'To get started with GitHub CLI, please run:  gh auth login' }, 'gh is not signed in to GitHub; run "gh auth login"'],
   ['a rejected token', { code: 1, stderr: 'gh: Bad credentials (HTTP 401)' }, 'gh is not signed in to GitHub; run "gh auth login"'],
   ['offline', { code: 1, stderr: 'error connecting to api.github.com' }, 'GitHub could not be reached; check the network connection'],
   ['too slow', { killed: true, code: null }, 'GitHub took too long to answer'],

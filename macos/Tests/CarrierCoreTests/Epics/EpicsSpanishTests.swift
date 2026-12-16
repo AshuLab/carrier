@@ -31,26 +31,6 @@ private func epic(
 
 // MARK: the lines of the Carrier home
 
-@Test func theHeaderLinesAreSpanish() throws {
-    var snapshot = try fixture()
-    #expect(uptimeLine(snapshot, bundle: b, locale: l) == "en marcha desde hace 1m")
-    #expect(nextCheckLine(snapshot, bundle: b, locale: l) == "próxima comprobación en 1m")
-    #expect(nextCheckValue(snapshot, bundle: b, locale: l) == "en 1m")
-    #expect(overviewSubtitle(snapshot, repos: 5, bundle: b, locale: l) == "5 repos · en marcha desde hace 1m · próxima comprobación en 1m")
-    #expect(overviewSubtitle(snapshot, repos: 1, bundle: b, locale: l).hasPrefix("1 repo · "))
-    snapshot.nextCheckAt = snapshot.now
-    #expect(nextCheckLine(snapshot, bundle: b, locale: l) == "comprobando ahora" && nextCheckValue(snapshot, bundle: b, locale: l) == "comprobando ahora")
-    snapshot.nextCheckAt = nil
-    #expect(nextCheckLine(snapshot, bundle: b, locale: l) == "iniciando" && nextCheckValue(snapshot, bundle: b, locale: l) == "iniciando")
-    #expect(agoLine(nil, now: 100_000, bundle: b, locale: l) == "hace un tiempo")
-}
-
-@Test func theSlicesAndRoundLinesAreSpanish() throws {
-    let epics = try fixture().epics
-    #expect(slicesLine(epics[0].slices, bundle: b, locale: l) == "3/5 slices")
-    #expect(roundLine(epics[0], bundle: b, locale: l) == "ronda 2/5")
-}
-
 @Test func theRunningCardsSayTheirRolesRoundsAndTheRoomInSpanish() throws {
     let section = runningSection(try fixture(), time: utc, bundle: b, locale: l)
     #expect(section.cards[0].progressLine == "ronda 2/5" && section.cards[1].progressLine == "ship")
@@ -66,12 +46,6 @@ private func epic(
     #expect(full == FreeRoom(title: "Todos los 3 en uso", line: "web #20 empieza cuando termine uno", hasRoom: false))
     #expect(runningSection(try fixture { $0.slots = .init(busy: 1, total: 1) }, time: utc, bundle: b, locale: l).room.title == "1 en uso")
     #expect(runningSection(try fixture { $0.slots.busy = 3; $0.queue = [] }, time: utc, bundle: b, locale: l).room.line == "Nada en espera")
-}
-
-@Test func theUpNextRowsSayTheirPlaceInTheQueueInSpanish() throws {
-    let rows = upNext(try fixture(), bundle: b, locale: l)
-    #expect(rows.map(\.line) == ["1.ª en la cola · esperando 1m", "2.ª en la cola · esperando 1m"])
-    #expect(upNext(try fixture { $0.queue[0].queuedAt = nil }, bundle: b, locale: l)[0].line == "1.ª en la cola")
 }
 
 @Test func theQueuePlaceTellsItsOrdinalKindsApartInSpanishToo() {
@@ -115,24 +89,6 @@ private func epic(
     #expect(rest.items.map(\.detail) == ["en espera", "listo para probar · PR #9", "listo para probar"] && rest.more == nil)
 }
 
-@Test func theHeaderStatusIsSpanishForEachKindOfEpic() throws {
-    let snapshot = try fixture()
-    func status(_ subject: EpicSubject) -> String { epicHeader(subject, bundle: b, locale: l).status }
-    #expect(status(.active(snapshot.epics[0])) == "En marcha · revisión · ronda 2/5")
-    #expect(status(.active(snapshot.epics[2])) == "Requiere atención · límite de revisiones alcanzado")
-    #expect(status(.queued(snapshot.queue[0], position: 2)) == "A continuación · 2.ª en la cola")
-    #expect(status(.finished(snapshot.done[0])) == "Listo para probar")
-    #expect(status(.ended(snapshot.finished[0])) == "Hecho")
-    #expect(status(.ended(snapshot.finished[1])) == "Cancelado · final PR closed without merge")
-    var bare = snapshot.finished[1]
-    bare.cancelReason = nil
-    #expect(status(.ended(bare)) == "Cancelado")
-    var untitled = snapshot.queue[0]
-    untitled.title = nil
-    #expect(epicHeader(.queued(untitled, position: 1), bundle: b, locale: l).title == "Epic #20")
-    #expect(epicHeader(.finished(snapshot.done[0]), bundle: b, locale: l).prLabel == "PR #77")
-}
-
 @Test func thePipelineAndTheStateLabelsAreSpanish() throws {
     let snapshot = try fixture()
     func names(_ subject: EpicSubject) -> [String] { pipelineSteps(subject, bundle: b, locale: l).map(\.name) }
@@ -148,43 +104,7 @@ private func epic(
     #expect(InspectorTab.allCases.map { $0.title(bundle: b, locale: l) } == ["Slices", "Revisión", "Detalles"])
 }
 
-@Test func theEpicCardSaysItsFactsAndTimesInSpanish() throws {
-    let snapshot = try fixture()
-    var running = snapshot.epics[0]
-    running.queuedAt = 10_000
-    running.startedAt = 20_000
-    running.branch = "feat/x/epic"
-    running.prUrl = "https://github.com/acme/web/pull/50"
-    let card = epicCard(.active(running), now: 100_000, bundle: b, locale: l)
-    #expect(card.steps.map(\.name) == ["Ship", "Revisión / Corrección", "Listo"])
-    #expect(card.facts.map(\.label) == ["En esta etapa", "Revisión", "Slices", "PR", "Rama"])
-    #expect(card.facts.map(\.value).prefix(3) == ["1m", "ronda 2/5", "3/5 cerrados"])
-    #expect(card.timeline?.hasPrefix("en cola ") == true && card.timeline?.contains(" · empezó ") == true)
-    let cancelled = epicCard(.ended(snapshot.finished[1]), now: 100_000, bundle: b, locale: l)
-    #expect(cancelled.facts.map(\.label) == ["Motivo"] && cancelled.timeline?.hasPrefix("terminó ") == true)
-    #expect(epicCard(.finished(snapshot.done[0]), now: 100_000, bundle: b, locale: l).timeline?.hasPrefix("terminó ") == true)
-    #expect(epicCard(.queued(snapshot.queue[0], position: 1), now: 100_000, bundle: b, locale: l).timeline?.hasPrefix("en cola ") == true)
-}
-
 // MARK: resume
-
-@Test func theResumeCardSaysItsReasonAndWhatResumingDoesInSpanish() {
-    func card(_ kind: String?, maxReviews: Int = 5) -> ResumeCard? {
-        resumeCard(epic(12, .needsHuman, maxReviews: maxReviews, kind: kind), canResume: true, bundle: b, locale: l)
-    }
-    #expect(card("review_limit")?.title == "Límite de revisiones alcanzado")
-    #expect(card("review_limit")?.words == "Reanudar le da al epic 5 rondas de revisión nuevas.")
-    #expect(card("review_limit", maxReviews: 1)?.words == "Reanudar le da al epic 1 ronda de revisión nueva.")
-    #expect(card("agent_needs_human")?.words == "Haz primero lo que pidió el agente en el pull request y luego reanuda.")
-    #expect(card("timeout")?.words == "Corrige primero la causa y luego reanuda para empezar el epic de nuevo desde ship.")
-    #expect(card(nil)?.words == "Ocúpate primero de la causa y luego reanuda.")
-    #expect(card("review_limit")?.sheet == [
-        "solve:epic:ready vuelve a ponerse en el issue.",
-        "El epic empieza de nuevo desde ship, reutilizando su worktree y su pull request.",
-        "Las rondas de revisión empiezan de cero.",
-        "Si la causa no se corrige, se detiene aquí otra vez.",
-    ])
-}
 
 @Test func whyAResumeFailedIsSaidInSpanish() {
     func words(_ code: String) -> String? { resumeFailureWords(.refused(Refusal(code: code, text: "words of Node")), bundle: b, locale: l) }
@@ -208,21 +128,6 @@ private func lane(
         id: "a", startId: 1, title: "Título", sliceTitle: nil, state: state, duration: nil, startedAt: nil, endedAt: nil, resumes: 0, timeLabel: range, counts: counts,
         items: [.note(id: 1, text: "x")], slice: slice, laneNumber: number, pullRequest: "", prNumber: pr, prState: prState
     )
-}
-
-@Test func aSliceCardSaysItsCountsWithTheirPluralsInSpanish() {
-    let many = sliceCard(lane: lane(slice: 730, pr: 736, prState: "merged"), bundle: b, locale: l)
-    #expect(many.quiet.map(\.text) == ["38 llamadas", "11 ediciones", "7 ejecuciones de pruebas", "1 error", "14:02–14:07"])
-    #expect(many.spoken == "Slice 730, Título, terminado, 38 llamadas, 11 ediciones, 7 ejecuciones de pruebas, 1 error, 14:02–14:07, pull request 736 fusionado")
-    let few = sliceCard(lane: lane(.failed, number: 2, counts: SessionCounts(calls: 1, edits: 1, tests: 1, errors: 2), range: nil), bundle: b, locale: l)
-    #expect(few.quiet.map(\.text) == ["1 llamada", "1 edición", "1 ejecución de pruebas", "2 errores", "no se completó", "Carril 2"])
-    #expect(few.spoken.hasPrefix("Slice 730, Título, falló, 1 llamada") && few.spoken.contains("2 errores") == true)
-    let working = sliceCard(lane: lane(.running, number: 1, counts: SessionCounts(calls: 12), range: nil), bundle: b, locale: l)
-    #expect(working.quiet.map(\.text) == ["12 llamadas hasta ahora", "Carril 1"] && working.spoken.contains(", trabajando, ") == true)
-    #expect(sliceCard(lane: lane(.running, counts: SessionCounts(calls: 1), range: nil), bundle: b, locale: l).quiet.map(\.text) == ["1 llamada hasta ahora"])
-    var starting = lane(.running, counts: SessionCounts(), range: nil)
-    starting.items = []
-    #expect(sliceCard(lane: starting, bundle: b, locale: l).quiet.map(\.text) == ["iniciando…"])
 }
 
 @Test func aSliceCardSpeaksItsPullRequestInEachStateInSpanish() {

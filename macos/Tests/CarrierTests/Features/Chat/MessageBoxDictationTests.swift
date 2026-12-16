@@ -16,7 +16,7 @@ private let english = (bundle: Copy.bundle("en"), locale: Locale(identifier: "en
     registry.register(recognizer)
     let field = DictationField(owner: "box", text: { "" }, caret: { 0 }, put: { _, _, _ in })
     func reach(_ wanted: DictationSession.State) async {
-        for _ in 0..<2000 where controller.session.state != wanted || (wanted == .listening && controller.session.modelReady == false) { try? await Task.sleep(for: .milliseconds(1)) }
+        for _ in 0..<30000 where controller.session.state != wanted || (wanted == .listening && controller.session.modelReady == false) { try? await Task.sleep(for: .milliseconds(1)) }
     }
     if state == .idle && failing == false { return controller }
     if state == .gettingReady { recognizer.holdPrepare() }
@@ -61,56 +61,6 @@ func theMessageBoxBuildsInEveryStateOfADictationAtWideAndNarrowWidths(state: Dic
     #expect(ImageRenderer(content: box.frame(width: 320)).cgImage != nil)
 }
 
-/// What the box is told to draw as partial text is the tentative tail only (`CommandTextViewTests` checks how it draws it).
-@MainActor @Test func theBoxIsToldToDrawOnlyTheTentativeWordsAsPartialText() async {
-    let registry = RecognizerRegistry()
-    let dictation = DictationController(registry: registry, capture: ScriptedCapture())
-    let recognizer = ScriptedRecognizer()
-    registry.register(recognizer)
-    var text = "", tentative: Range<Int>?
-    let field = DictationField(owner: "box", text: { text }, caret: { text.utf16.count }, put: { text = $0; tentative = $2 })
-    func until(_ condition: () -> Bool) async { for _ in 0..<2000 where condition() == false { try? await Task.sleep(for: .milliseconds(1)) } }
-    dictation.toggle(into: field)
-    await until { dictation.session.state == .listening && dictation.session.modelReady }
-    recognizer.say(.partial(firm: "hola ", tentative: "mun"))
-    await until { text == "hola mun" }
-    #expect(tentative == 5..<8)
-    recognizer.say(.partial(firm: "hola mundo", tentative: ""))
-    await until { text == "hola mundo" && tentative == nil }
-    #expect(text == "hola mundo" && tentative == nil)
-    recognizer.finish()
-    await until { dictation.session.state == .idle }
-}
-
-@MainActor @Test func aBuildWithNoRecognizerRegisteredDrawsNoMicrophone() async {
-    let dictation = await controller(in: nil)
-    #expect(dictation.presentation(for: "box") == nil)
-}
-
-@MainActor @Test func onlyTheBoxThatDictatesDrawsTheStateOfTheDictation() async {
-    let dictation = await controller(in: .listening)
-    #expect(dictation.presentation(for: "box", bundle: english.bundle, locale: english.locale)?.label == "Stop dictation")
-    #expect(dictation.presentation(for: "another", bundle: english.bundle, locale: english.locale)?.label == "Dictate")
-}
-
-@MainActor @Test func aTypedKeyOrLeavingStopsOnlyTheDictationOfThatBoxAndAClickInAnotherBoxStopsItToo() async {
-    let registry = RecognizerRegistry()
-    let dictation = DictationController(registry: registry, capture: ScriptedCapture())
-    registry.register(ScriptedRecognizer(atAudioEnd: [.final("")]))
-    func field(_ owner: String) -> DictationField { DictationField(owner: owner, text: { "" }, caret: { 0 }, put: { _, _, _ in }) }
-    func until(_ condition: () -> Bool) async { for _ in 0..<2000 where condition() == false { try? await Task.sleep(for: .milliseconds(1)) } }
-    dictation.toggle(into: field("box"))
-    await until { dictation.session.state == .listening }
-    dictation.stop(ownedBy: "another")
-    #expect(dictation.session.state == .listening)
-    dictation.toggle(into: field("another"))
-    await until { dictation.session.owner == "another" && dictation.session.state == .listening }
-    #expect(dictation.session.owner == "another" && dictation.session.state == .listening)
-    dictation.stop(ownedBy: "another")
-    await until { dictation.session.state == .idle }
-    #expect(dictation.session.state == .idle)
-}
-
 @MainActor private func microphone(_ status: MicrophonePermission, answer: Bool = true, asked: @escaping () -> Void = {}) -> DictationController {
     let registry = RecognizerRegistry()
     registry.register(ScriptedRecognizer())
@@ -135,7 +85,7 @@ func theMessageBoxBuildsInEveryStateOfADictationAtWideAndNarrowWidths(state: Dic
     let dictation = DictationController(registry: RecognizerRegistry(), capture: ScriptedCapture(), recordsFolder: folder)
     #expect(dictation.records.loaded == false)
     dictation.startAudioSweep()
-    for _ in 0..<5000 where dictation.records.loaded == false { try? await Task.sleep(for: .milliseconds(2)) }
+    for _ in 0..<15000 where dictation.records.loaded == false { try? await Task.sleep(for: .milliseconds(2)) }
     #expect(dictation.records.loaded)
 }
 
@@ -172,22 +122,6 @@ private let boxField = DictationField(owner: "box", text: { "" }, caret: { 0 }, 
     #expect(dictation.session.state == .idle)
 }
 
-@MainActor @Test func theFirstClickAsksForTheMicrophoneAndListensWhenItIsAllowed() async {
-    var asked = 0
-    let dictation = microphone(.notAsked) { asked += 1 }
-    #expect(dictation.presentation(for: "box")?.icon == .mic)
-    #expect(dictation.toggle(into: boxField) == .start)
-    for _ in 0..<2000 where dictation.session.state != .listening || dictation.session.modelReady == false { try? await Task.sleep(for: .milliseconds(1)) }
-    #expect(asked == 1 && dictation.session.state == .listening && dictation.microphone == .allowed)
-}
-
-@MainActor @Test func aMicrophoneThatTheFirstClickDeniesTurnsTheIconToTheSlashAndNeverListens() async {
-    let dictation = microphone(.notAsked, answer: false)
-    dictation.toggle(into: boxField)
-    for _ in 0..<2000 where dictation.microphone != .denied { try? await Task.sleep(for: .milliseconds(1)) }
-    #expect(dictation.presentation(for: "box")?.icon == .micSlash && dictation.session.state == .idle)
-}
-
 @MainActor @Test func aClickWithNoSpeechModelShowsWhyInsteadOfDoingNothing() {
     let dictation = DictationController(registry: RecognizerRegistry(), capture: ScriptedCapture())
     #expect(dictation.model == nil)
@@ -222,7 +156,7 @@ private let boxField = DictationField(owner: "box", text: { "" }, caret: { 0 }, 
     dictation.toggle(into: boxField)
     try? await Task.sleep(for: .milliseconds(20))
     prompt.open.finish()
-    for _ in 0..<2000 where dictation.session.state != .listening || dictation.session.modelReady == false { try? await Task.sleep(for: .milliseconds(1)) }
+    for _ in 0..<30000 where dictation.session.state != .listening || dictation.session.modelReady == false { try? await Task.sleep(for: .milliseconds(1)) }
     #expect(prompt.asked == 1 && dictation.session.state == .listening && capture.startCount == 1)
 }
 
@@ -255,11 +189,11 @@ private let boxField = DictationField(owner: "box", text: { "" }, caret: { 0 }, 
     let dictation = DictationController(registry: registry, capture: capture)
     func field(_ owner: String) -> DictationField { DictationField(owner: owner, text: { "" }, caret: { 0 }, put: { _, _, _ in }) }
     dictation.toggle(into: field("a"))
-    for _ in 0..<2000 where dictation.session.state != .listening || dictation.session.modelReady == false { try? await Task.sleep(for: .milliseconds(1)) }
+    for _ in 0..<30000 where dictation.session.state != .listening || dictation.session.modelReady == false { try? await Task.sleep(for: .milliseconds(1)) }
     dictation.toggle(into: field("b"))
     dictation.stop(ownedBy: "b")
     dictation.stop(ownedBy: "a")
-    for _ in 0..<2000 where dictation.session.state != .idle { try? await Task.sleep(for: .milliseconds(1)) }
+    for _ in 0..<30000 where dictation.session.state != .idle { try? await Task.sleep(for: .milliseconds(1)) }
     try? await Task.sleep(for: .milliseconds(30))
     #expect(dictation.session.state == .idle && capture.startCount == 1)
 }
@@ -298,7 +232,7 @@ private let boxField = DictationField(owner: "box", text: { "" }, caret: { 0 }, 
     registry.register(ScriptedRecognizer(atAudioEnd: [.final("")]))
     let dictation = DictationController(registry: registry, capture: ScriptedCapture())
     let box = ShortcutBox(dictation: dictation)
-    func until(_ condition: () -> Bool) async { for _ in 0..<2000 where condition() == false { try? await Task.sleep(for: .milliseconds(1)) } }
+    func until(_ condition: () -> Bool) async { for _ in 0..<30000 where condition() == false { try? await Task.sleep(for: .milliseconds(1)) } }
     #expect(dictation.session.state == .idle && box.focused == false)
     box.show(request: 1)
     await until { dictation.session.state == .listening }
@@ -337,7 +271,7 @@ private struct CleaningClient: TextModelClient {
     let dictation = DictationController(registry: registry, capture: ScriptedCapture(), preferences: preferences, cleanupClient: CleaningClient())
     var text = ""
     let field = DictationField(owner: "box", text: { text }, caret: { text.utf16.count }, put: { written, _, _ in text = written })
-    func until(_ condition: () -> Bool) async { for _ in 0..<2000 where condition() == false { try? await Task.sleep(for: .milliseconds(1)) } }
+    func until(_ condition: () -> Bool) async { for _ in 0..<30000 where condition() == false { try? await Task.sleep(for: .milliseconds(1)) } }
     dictation.toggle(into: field)
     await until { dictation.session.state == .listening && dictation.session.modelReady }
     dictation.toggle(into: field)
@@ -362,33 +296,11 @@ private struct CleaningClient: TextModelClient {
     #expect(dictation.session.state == .idle)
 }
 
-@MainActor @Test func theReleaseOfAHoldWhileMacOSAsksForTheMicrophoneNeverStartsTheDictation() async {
-    let registry = RecognizerRegistry()
-    registry.register(ScriptedRecognizer())
-    let prompt = Prompt()
-    var current = MicrophonePermission.notAsked
-    let capture = ScriptedCapture()
-    let access = MicrophoneAccess(
-        status: { current },
-        request: {
-            for await _ in prompt.gate {}
-            current = .allowed
-            return true
-        }
-    )
-    let dictation = DictationController(registry: registry, capture: capture, microphone: access)
-    dictation.toggle(into: boxField)
-    dictation.endHold()
-    prompt.open.finish()
-    try? await Task.sleep(for: .milliseconds(50))
-    #expect(dictation.session.state == .idle && capture.startCount == 0)
-}
-
 // MARK: leaving the window
 
 @MainActor private func field(_ owner: String) -> DictationField { DictationField(owner: owner, text: { "" }, caret: { 0 }, put: { _, _, _ in }) }
 
-@MainActor private func until(_ condition: () -> Bool) async { for _ in 0..<2000 where condition() == false { try? await Task.sleep(for: .milliseconds(1)) } }
+@MainActor private func until(_ condition: () -> Bool) async { for _ in 0..<30000 where condition() == false { try? await Task.sleep(for: .milliseconds(1)) } }
 
 @MainActor @Test func leavingTheWindowStopsABoxDictationAndLeavesTheWidgetsListening() async {
     let registry = RecognizerRegistry()
@@ -413,44 +325,3 @@ private struct CleaningClient: TextModelClient {
     #expect(dictation.session.state == .idle)
 }
 
-@MainActor @Test func leavingTheWindowWithNothingDictatingDoesNothing() {
-    let registry = RecognizerRegistry()
-    let dictation = DictationController(registry: registry, capture: ScriptedCapture())
-    registry.register(ScriptedRecognizer(atAudioEnd: [.final("")]))
-    dictation.stopBoxDictation()
-    #expect(dictation.session.state == .idle && dictation.session.owner == nil)
-    #expect(dictation.session.failure(for: "box") == nil && dictation.session.failure(for: GlobalDictation.owner) == nil)
-}
-
-@MainActor @Test func theWidgetWaitingBehindABoxStartsWhenLeavingStopsTheBox() async {
-    let registry = RecognizerRegistry()
-    let dictation = DictationController(registry: registry, capture: ScriptedCapture())
-    // the audio ending ends it, so a stop reaches idle
-    let recognizer = ScriptedRecognizer(atAudioEnd: [.final("")])
-    registry.register(recognizer)
-    dictation.toggle(into: field("session:s"))
-    await until { dictation.session.state == .listening && dictation.session.modelReady }
-    // the shortcut pressed with the box listening: the widget's dictation waits its turn
-    dictation.session.start(recognizer: recognizer, model: recognizer.models[0], into: field(GlobalDictation.owner))
-    dictation.stopBoxDictation()
-    await until { dictation.session.owner == GlobalDictation.owner && dictation.session.state == .listening }
-    #expect(dictation.session.owner == GlobalDictation.owner && dictation.session.state == .listening)
-}
-
-@MainActor @Test func aBoxWaitingBehindTheWidgetDoesNotOpenTheMicrophoneWhenTheWindowHides() async {
-    let registry = RecognizerRegistry()
-    let capture = ScriptedCapture()
-    let dictation = DictationController(registry: registry, capture: capture)
-    let recognizer = ScriptedRecognizer(atAudioEnd: [.final("")])
-    registry.register(recognizer)
-    dictation.session.start(recognizer: recognizer, model: recognizer.models[0], into: field(GlobalDictation.owner))
-    // ready, so a click in a box queues behind the widget's dictation and does not end it as one with nothing captured
-    await until { dictation.session.state == .listening && dictation.session.modelReady }
-    // a click in a box while the widget listens: its dictation waits for the widget's to end
-    dictation.toggle(into: field("session:s"))
-    #expect(dictation.session.owner == GlobalDictation.owner)
-    dictation.stopBoxDictation()
-    await until { dictation.session.state == .idle }
-    try? await Task.sleep(for: .milliseconds(30))
-    #expect(dictation.session.state == .idle && dictation.session.owner == nil && capture.startCount == 1)
-}

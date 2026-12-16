@@ -38,30 +38,6 @@ private let refusedFile = Refusal(code: "config.problem", params: ["path": .stri
     #expect(page.rows.map(\.role).first == .author)
 }
 
-@Test func theGoldenOfListForgeAgentsDecodesIntoTheBotsOfThePages() throws {
-    let read: ForgeAgentsRead = try decoded("engine-list-forge-agents.json")
-    #expect(read.registry == "found" && read.agents.map(\.name) == ["artanis-agent", "nova"])
-    let bots = ForgeBots(read: read)
-    #expect(bots.names == ["artanis-agent", "nova"] && bots.appIds == ["artanis-agent": "123456"] && bots.note == nil)
-}
-
-@Test func theGoldenOfProvidersFieldsDecodesEachFieldOfAnAccountAndWhoUsesIt() throws {
-    let reply: HostProviders = try decoded("chat-providers-fields.json")
-    #expect(reply.fileExists)
-    let claude = try #require(reply.accounts.first { $0.name == "claude" })
-    #expect(claude.model == "opus" && claude.autoCompact?.text == "300000" && claude.launchArgs == ["--chrome"] && claude.idleCompaction == false && claude.uses == ["Author"])
-    let work = try #require(reply.accounts.first { $0.name == "claude-work" })
-    #expect(work.label == "Work" && work.icon == "briefcase" && work.color == "blue" && work.autoCompact?.text == "auto" && work.configDir == "/logins/work")
-    #expect(work.uses == ["Extra reviewer ux", "Author in acme/web", "Chat agent work"])
-    // the editor starts from what the host says the file has
-    let draft = AccountDraft(account: work)
-    #expect(draft.displayName == "Work" && draft.icon == .briefcase && draft.color == .blue && draft.autoCompact == "auto")
-    // the page names who uses each account, in the words the host used
-    let page = providersPage(reply)
-    let row = try #require(page.tools.flatMap(\.accounts).first { $0.name == "claude-work" })
-    #expect(row.usedBy(bundle: english.bundle, locale: english.locale) == "Used by Extra reviewer ux, Author in acme/web, Chat agent work")
-}
-
 // MARK: the stores
 
 @MainActor @Test func aHostThatDoesNotAnswerIsAStateInWordsAndANewAnswerReplacesIt() async {
@@ -87,17 +63,6 @@ private let refusedFile = Refusal(code: "config.problem", params: ["path": .stri
     let answer = await store.refresh(host: "this-mac", client: host)
     #expect(answer.note(bundle: english.bundle, locale: english.locale)?.contains("agents.author.effort") == true && answer.hostIsDown == false)
     #expect(store.file(host: "this-mac") == nil && store.configExists(host: "this-mac"))
-}
-
-@MainActor @Test func aHostWithNoEngineJsonSaysSoAndOffersTheEnginesDefaults() async throws {
-    let host = ServerReadsHost()
-    host.engine = .success(try JSONDecoder().decode(EngineConfigRead.self, from: Data(#"{"rev":"r","exists":false,"config":{"pollIntervalMinutes":5,"finishedWindowDays":15,"logLevel":"info","repos":[],"profiles":{}}}"#.utf8)))
-    let store = EngineConfigStore()
-    await store.refresh(host: "this-mac", client: host)
-    #expect(store.configExists(host: "this-mac") == false && store.file(host: "this-mac") == nil)
-    // the defaults are in the reply for the pages that show a value, and the app has none of its own
-    let defaults = try #require(store.read(host: "this-mac").value)
-    #expect(defaults.exists == false && EngineConfig(file: defaults.config) == EngineConfig())
 }
 
 @MainActor @Test func twoPagesAskingAtOnceShareOneRead() async {

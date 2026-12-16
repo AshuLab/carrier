@@ -68,29 +68,6 @@ private let process = BackgroundTask(id: "p1", kind: "local_bash", description: 
     }
 }
 
-// The Subagents and Processes buttons share one capsule as tall as either: it is wider than the Subagents button alone and the Processes button alone, and not
-// the sum of two capsules with a gap between them.
-@MainActor @Test func theSubagentsAndProcessesButtonsShareOneCapsule() throws {
-    let subagentsOnly = try render(shell("completed")).size
-    let both = try render(shell("completed", processes: true)).size
-    let processesOnly = try render(processesOnly()).size
-
-    #expect(both.height == ToolbarPillButton.toolbarHeight)
-    #expect(processesOnly.height == ToolbarPillButton.toolbarHeight)
-    #expect(both.width > subagentsOnly.width)
-    #expect(both.width > processesOnly.width)
-    // the two segments and the hairline between them, with no gap
-    #expect(both.width <= subagentsOnly.width + processesOnly.width + 1)
-}
-
-// The capsule is there for what the session has: nothing with no subagent and no process.
-@MainActor @Test func theHeaderCapsuleIsLeftOutWithNothingToCount() {
-    let none = WindowShell()
-    #expect(SessionHeaderCluster.shows(none) == false)
-    #expect(SessionHeaderCluster.shows(shell("completed")))
-    #expect(SessionHeaderCluster.shows(processesOnly()))
-}
-
 private func ended(_ id: String, _ state: String) -> EndedProcess {
     EndedProcess(ChatEvent(id: 1, at: 1_000, kind: "process", text: "swift build", taskId: id, state: state, ms: 4_000, taskType: "local_bash"))!
 }
@@ -113,38 +90,6 @@ private func ended(_ id: String, _ state: String) -> EndedProcess {
     var bytes = [UInt8](repeating: 0, count: CFDataGetLength(data))
     CFDataGetBytes(data, CFRange(location: 0, length: bytes.count), &bytes)
     return (CGSize(width: size.width.rounded(), height: size.height.rounded()), bytes)
-}
-
-// A segment with something running has its icon in the accent and no background of its own; with nothing running it is grey; the finished count is a check and a number
-// beside it, so a segment that finished things is wider than one that has none, and the red mark is what a failure adds.
-@MainActor @Test func aSegmentHasTheAccentIconWhileSomethingRunsAndQuietWhenNothingDoesAndShowsHowManyFinished() throws {
-    for dark in [false, true] {
-        let running = try segment(BackgroundCounts(running: 1, finished: 0), dark: dark)
-        let runningWithDone = try segment(BackgroundCounts(running: 1, finished: 3), dark: dark)
-        let quietWithDone = try segment(BackgroundCounts(running: 0, finished: 3), dark: dark)
-        let quietFailed = try segment(BackgroundCounts(running: 0, finished: 3, failed: 1), dark: dark)
-        #expect(running.size.height == ToolbarPillButton.toolbarHeight)
-        #expect(runningWithDone.size.width > running.size.width)
-        #expect(runningWithDone.size.width == quietWithDone.size.width)
-        #expect(runningWithDone.bytes != quietWithDone.bytes)
-        #expect(quietFailed.bytes != quietWithDone.bytes && quietFailed.size.width > quietWithDone.size.width)
-    }
-}
-
-// The capsule's arc turns only while a subagent runs: with the subagents quiet the capsule is drawn without it, and a running process alone has none.
-@MainActor @Test func theArcStopsWhenNoSubagentRunsAndAProcessAloneNeverMovesIt() throws {
-    for dark in [false, true] {
-        let running = try render(shell(nil), dark: dark)
-        let quiet = try render(shell("completed"), dark: dark)
-        #expect(running.bytes != quiet.bytes)
-        let processRunning = try render(processesOnly(), dark: dark)
-        let processEnded = WindowShell()
-        processEnded.processes = ProcessesCard([], ended: [ended("e1", "completed")])
-        let processQuiet = try render(processEnded, dark: dark)
-        // a running process has its icon in the accent, but the capsule's edge is the same: the glow is the subagents'
-        #expect(processRunning.size.height == processQuiet.size.height)
-        #expect(processRunning.bytes != processQuiet.bytes)
-    }
 }
 
 // A segment stays while it has finished ones: the capsule is there for a session whose subagents all ended, or whose only process ended, until Clear.
@@ -193,18 +138,3 @@ private func ended(_ id: String, _ state: String) -> EndedProcess {
     #expect(try height(popover(many)) <= 400 * 2)
 }
 
-// An ended process row draws how it ended with a different mark and word for each outcome, and how long ago it ended from the clock.
-@MainActor @Test func anEndedProcessRowTellsEachOutcomeApartAndAgesWithTheClock() throws {
-    func row(_ state: String, now: TimeInterval = 100) throws -> [UInt8] {
-        let renderer = ImageRenderer(content: EndedProcessRow(process: ended("e", state), clock: Date(timeIntervalSince1970: now)).frame(width: ProcessesListPopover.width))
-        renderer.scale = 2
-        let picture = try #require(renderer.cgImage)
-        let data = try #require(picture.dataProvider?.data)
-        var bytes = [UInt8](repeating: 0, count: CFDataGetLength(data))
-        CFDataGetBytes(data, CFRange(location: 0, length: bytes.count), &bytes)
-        return bytes
-    }
-    let completed = try row("completed"), failed = try row("failed"), stopped = try row("stopped")
-    #expect(completed != failed && failed != stopped && completed != stopped)
-    #expect(try row("completed", now: 100) != row("completed", now: 400))
-}

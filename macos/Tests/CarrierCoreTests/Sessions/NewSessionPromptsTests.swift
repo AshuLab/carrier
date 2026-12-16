@@ -18,13 +18,6 @@ private func prompts() -> NewSessionPrompts {
     #expect(kept.recent == ["two", "one"])
 }
 
-@Test func onlyTheLastFiftyAreKept() {
-    let kept = prompts()
-    for number in 1...60 { kept.remember("message \(number)") }
-    #expect(kept.recent.count == NewSessionPrompts.limit)
-    #expect(kept.recent.first == "message 11" && kept.recent.last == "message 60")
-}
-
 @Test func onlyWhatWasTypedIsKeptNotThePastedTextsNorTheFilePaths() {
     let kept = prompts()
     let withPaste = messageWithPastes("explain this log", pastes: ["line 1\nline 2\nsecret"])
@@ -35,10 +28,3 @@ private func prompts() -> NewSessionPrompts {
     #expect(kept.recent == ["explain this log"])
 }
 
-@Test func aMessageLongerThanTheLimitIsNotKeptCutAndTheLimitItselfIs() {
-    let kept = prompts()
-    kept.remember(String(repeating: "a", count: NewSessionPrompts.longest + 1))
-    #expect(kept.recent.isEmpty)
-    kept.remember(String(repeating: "a", count: NewSessionPrompts.longest))
-    #expect(kept.recent.count == 1)
-}

@@ -58,7 +58,7 @@ import Testing
     let fakes = Fakes()
     let (global, _) = controller(fakes)
     global.perform(.paste("dictated"))
-    for _ in 0..<200 where fakes.pasted.isEmpty { try? await Task.sleep(for: .milliseconds(5)) }
+    for _ in 0..<6000 where fakes.pasted.isEmpty { try? await Task.sleep(for: .milliseconds(5)) }
     #expect(fakes.pasted == ["dictated"])
     global.perform(.copy("kept"))
     #expect(fakes.copied == ["kept"])

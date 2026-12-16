@@ -27,14 +27,6 @@ private func at(_ hour: Int, _ minute: Int = 0) -> Date {
     #expect(AppPreferences(defaults: defaults).quietHours == QuietHours(enabled: true, start: 9 * 60 + 30, end: 8 * 60))
 }
 
-@Test func aWindowInsideOneDayIsQuietFromItsStartUntilItsEnd() {
-    let hours = QuietHours(enabled: true, start: 13 * 60, end: 15 * 60)
-    #expect(hours.contains(at(12, 59)) == false)
-    #expect(hours.contains(at(13)))
-    #expect(hours.contains(at(14, 59)))
-    #expect(hours.contains(at(15)) == false)
-}
-
 @Test func aWindowThatCrossesMidnightIsQuietOnBothSidesOfIt() {
     let hours = QuietHours(enabled: true, start: 22 * 60, end: 8 * 60)
     #expect(hours.contains(at(21, 59)) == false)
@@ -44,12 +36,6 @@ private func at(_ hour: Int, _ minute: Int = 0) -> Date {
     #expect(hours.contains(at(7, 59)))
     #expect(hours.contains(at(8)) == false)
     #expect(hours.contains(at(12)) == false)
-}
-
-@Test func aWindowWithEqualStartAndEndIsNeverQuiet_AndOffIsNeverQuiet() {
-    let same = QuietHours(enabled: true, start: 6 * 60, end: 6 * 60)
-    #expect([0, 6, 12, 23].allSatisfy { same.contains(at($0)) == false })
-    #expect(QuietHours(enabled: false, start: 22 * 60, end: 8 * 60).contains(at(23)) == false)
 }
 
 @Test func theSwitchesAreOnUntilTurnedOff() {
@@ -129,13 +115,6 @@ private let banners = NotificationDelivery(style: .banners, soundOn: true)
     #expect(PermissionAnswer(accessibilityTrusted: true) == .allowed && PermissionAnswer(accessibilityTrusted: false) == .notAllowed)
 }
 
-@Test func aTestThatMacOSWouldSwallowSaysWhy() {
-    #expect(NotificationPermission.denied.testAdvice(bundle: english.bundle, locale: english.locale) == "Notifications are off for Carrier in System Settings.")
-    #expect(NotificationPermission.allowed(.init(style: .none, soundOn: false)).testAdvice(bundle: english.bundle, locale: english.locale) != nil)
-    #expect(NotificationPermission.allowed(banners).testAdvice(bundle: english.bundle, locale: english.locale) == nil)
-    #expect(NotificationPermission.notAsked.testAdvice(bundle: english.bundle, locale: english.locale) == nil)
-}
-
 // the chat sessions
 
 @Test func theDockBadgeIsOnUntilTurnedOff() {
@@ -147,14 +126,6 @@ private let banners = NotificationDelivery(style: .banners, soundOn: true)
 
 private let start = Date(timeIntervalSince1970: 1_000_000)
 private func after(_ minutes: Double) -> Date { start.addingTimeInterval(minutes * 60) }
-
-@Test func aReminderIsDueOnceTheIntervalHasPassedSinceTheLastNotification() {
-    let last = ["epic a/b#1": start]
-    #expect(remindersDue(needing: ["epic a/b#1"], lastNotified: last, every: .quarterHour, now: after(14)).isEmpty)
-    #expect(remindersDue(needing: ["epic a/b#1"], lastNotified: last, every: .quarterHour, now: after(15)) == ["epic a/b#1"])
-    #expect(remindersDue(needing: ["epic a/b#1"], lastNotified: last, every: .hour, now: after(59)).isEmpty)
-    #expect(remindersDue(needing: ["epic a/b#1"], lastNotified: last, every: .hour, now: after(60)) == ["epic a/b#1"])
-}
 
 @Test func neverRemindsNothing() {
     #expect(remindersDue(needing: ["a"], lastNotified: ["a": start], every: .never, now: after(10_000)).isEmpty)

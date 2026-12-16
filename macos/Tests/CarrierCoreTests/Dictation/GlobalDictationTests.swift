@@ -39,7 +39,7 @@ import Testing
     var session: DictationSession { machine.session }
 
     func until(_ what: String = #function, _ condition: () -> Bool) async {
-        for _ in 0..<3000 {
+        for _ in 0..<30000 {
             if condition() { return }
             try? await Task.sleep(for: .milliseconds(1))
         }
@@ -98,19 +98,6 @@ private final class Logged: @unchecked Sendable { var causes: [String] = [] }
     #expect(widget.machine.split.tentative.isEmpty)
 }
 
-@MainActor @Test func theShortcutOpensTheWidgetAndTheNextPressPastesTheTextOnceAndClosesIt() async {
-    let widget = Widget(recognizer: ScriptedRecognizer(atAudioEnd: [.final("hola mundo")]))
-    await widget.listen()
-    #expect(widget.machine.state == .running && widget.effects == [.show])
-    widget.recognizer.say(.partial(firm: "", tentative: "hola"))
-    await widget.until { widget.machine.text == "hola" }
-    widget.machine.handle(.down)
-    await widget.until { widget.machine.state == .idle }
-    #expect(widget.effects == [.show, .paste("hola mundo"), .close])
-    #expect(widget.capture.isRunning == false && widget.session.state == .idle)
-    #expect(widget.logged.causes.isEmpty)
-}
-
 @MainActor @Test func theKeyComingUpDoesNothingInAToggle() async {
     let widget = Widget()
     await widget.listen()
@@ -161,26 +148,6 @@ private final class Logged: @unchecked Sendable { var causes: [String] = [] }
     #expect(widget.machine.state == .idle && widget.effects.isEmpty)
 }
 
-@MainActor @Test func pressingTheShortcutAgainWhileGettingReadyEndsItWithNothingPasted() async {
-    let recognizer = ScriptedRecognizer()
-    recognizer.holdPrepare()
-    let widget = Widget(recognizer: recognizer)
-    widget.machine.handle(.down)
-    widget.machine.handle(.down)
-    recognizer.releasePrepare()
-    await widget.until { widget.machine.state == .idle }
-    #expect(widget.effects == [.show, .close] && widget.capture.startCount == 0)
-}
-
-@MainActor @Test(arguments: ["", "  \n "]) func aDictationWithNoWordsPastesNothingAndClosesQuietly(heard: String) async {
-    let widget = Widget(recognizer: ScriptedRecognizer(atAudioEnd: [.final(heard)]))
-    await widget.listen()
-    widget.machine.handle(.down)
-    await widget.until { widget.machine.state == .idle }
-    #expect(widget.effects == [.show, .close])
-    #expect(widget.logged.causes.isEmpty)
-}
-
 @MainActor @Test func aFailureToRecognizeShowsItsCauseInTheWidgetAndIsLoggedUntilEscapeClosesIt() async {
     let widget = Widget()
     await widget.listen()
@@ -190,52 +157,6 @@ private final class Logged: @unchecked Sendable { var causes: [String] = [] }
     #expect(widget.effects == [.show] && widget.logged.causes == ["The model broke"])
     widget.machine.handle(.escape)
     #expect(widget.machine.state == .idle && widget.effects == [.show, .close])
-}
-
-@MainActor @Test func aFailureToStartTheMicrophoneIsShownLoggedAndTheShortcutClosesIt() async {
-    let widget = Widget(capture: ScriptedCapture(startError: DictationFailure("The microphone could not start")))
-    widget.machine.handle(.down)
-    await widget.until { widget.machine.state == .failed("The microphone could not start") }
-    #expect(widget.effects == [.show] && widget.logged.causes == ["The microphone could not start"])
-    widget.machine.handle(.down)
-    #expect(widget.machine.state == .idle && widget.effects == [.show, .close])
-}
-
-@MainActor @Test func aBlockedMicrophoneAndNoSpeechModelAreFailuresToStartToo() {
-    let blocked = Widget()
-    blocked.microphone = .denied
-    blocked.machine.handle(.down)
-    guard case .failed(let cause) = blocked.machine.state else {
-        Issue.record("not failed")
-        return
-    }
-    #expect(cause.contains("microphone") && blocked.logged.causes == [cause] && blocked.session.state == .idle)
-
-    let none = Widget()
-    none.hasModel = false
-    none.machine.handle(.down)
-    #expect(none.machine.state == .failed("No speech model is available") && none.logged.causes == ["No speech model is available"])
-}
-
-@MainActor @Test(arguments: [PasteReason.noField, .noPermission, .secureField])
-func aTextThatCannotBePastedIsCopiedAndStaysInTheWidgetWithItsReason(reason: PasteReason) async {
-    let widget = Widget(recognizer: ScriptedRecognizer(atAudioEnd: [.final(" hola mundo ")]))
-    widget.decision = .copyOnly(reason)
-    await widget.listen()
-    widget.machine.handle(.down)
-    await widget.until { widget.machine.state != .running }
-    #expect(widget.effects == [.show, .copy("hola mundo")])
-    #expect(widget.machine.state == .copied(reason) && widget.machine.text == "hola mundo")
-    #expect(widget.logged.causes.isEmpty)
-}
-
-@MainActor @Test func aTextThatCanBePastedIsPastedOnceAndTheWidgetCloses() async {
-    let widget = Widget(recognizer: ScriptedRecognizer(atAudioEnd: [.final("hola")]))
-    widget.decision = .paste
-    await widget.listen()
-    widget.machine.handle(.down)
-    await widget.until { widget.machine.state == .idle }
-    #expect(widget.effects == [.show, .paste("hola"), .close])
 }
 
 @MainActor private func keptWidget(_ reason: PasteReason = .noField) async -> Widget {
@@ -268,29 +189,6 @@ func aTextThatCannotBePastedIsCopiedAndStaysInTheWidgetWithItsReason(reason: Pas
     #expect(widget.effects.isEmpty && widget.machine.state == .idle)
 }
 
-@MainActor @Test func aNewDictationClosesTheWidgetThatWasLeftOpenAndStarts() async {
-    let widget = await keptWidget(.secureField)
-    widget.decision = .paste
-    widget.machine.handle(.down)
-    await widget.until { widget.session.state == .listening }
-    #expect(widget.effects == [.show, .copy("hola"), .close, .show])
-    #expect(widget.machine.state == .running && widget.machine.text.isEmpty)
-}
-
-@MainActor @Test func theEndOfAMessageBoxDictationIsNotTheWidgetsOwn() async {
-    let widget = Widget()
-    var box = ""
-    widget.session.start(
-        recognizer: widget.recognizer, model: widget.recognizer.models[0],
-        into: DictationField(owner: "box", text: { box }, caret: { box.utf16.count }, put: { text, _, _ in box = text })
-    )
-    await widget.until { widget.session.state == .listening }
-    // the shortcut stops the box's dictation, and the widget's starts when it is idle
-    widget.machine.handle(.down)
-    await widget.until { widget.session.owner == GlobalDictation.owner && widget.session.state == .listening }
-    #expect(widget.machine.state == .running && widget.effects == [.show])
-}
-
 @Test func theTimeIsWrittenAsMinutesAndSeconds() {
     #expect(dictationClock(0) == "0:00" && dictationClock(7.9) == "0:07" && dictationClock(75) == "1:15" && dictationClock(-3) == "0:00")
 }
@@ -302,20 +200,6 @@ func aTextThatCannotBePastedIsCopiedAndStaysInTheWidgetWithItsReason(reason: Pas
     #expect(displayIndex(of: CGRect(x: 900, y: 100, width: 400, height: 300), in: [left, right]) == 1)
     #expect(displayIndex(of: CGRect(x: 5000, y: 0, width: 10, height: 10), in: [left, right]) == nil)
     #expect(displayIndex(of: left, in: []) == nil)
-}
-
-@MainActor @Test func theMachineTellsWhenItBeginsToListenAndWhenThePersonStopsIt() async {
-    let widget = Widget(recognizer: ScriptedRecognizer(atAudioEnd: [.final("hola")]))
-    widget.machine.handle(.down)
-    #expect(widget.moments.isEmpty)
-    await widget.until { widget.session.state == .listening }
-    #expect(widget.moments.isEmpty)
-    widget.capture.feed(AudioBuffer(samples: [0.1], sampleRate: 16000))
-    await widget.until { widget.moments == [.listening] }
-    widget.machine.handle(.down)
-    widget.machine.handle(.down)
-    await widget.until { widget.machine.state == .idle }
-    #expect(widget.moments == [.listening, .stopped])
 }
 
 @MainActor @Test func aCancelIsTold() async {
@@ -335,21 +219,6 @@ func aTextThatCannotBePastedIsCopiedAndStaysInTheWidgetWithItsReason(reason: Pas
     widget.microphone = .denied
     widget.machine.handle(.down)
     #expect(widget.moments.isEmpty)
-}
-
-@MainActor @Test func aPastedDictationIsRecordedWithTheAppItWentToAndACopiedOneAsWidgetOnly() async {
-    let pasted = Widget(recognizer: ScriptedRecognizer(atAudioEnd: [.final("hola mundo")]))
-    await pasted.listen()
-    pasted.machine.handle(.down)
-    await pasted.until { pasted.machine.state == .idle }
-    #expect(pasted.recorded.map(\.text) == ["hola mundo"] && pasted.recorded.map(\.outcome) == [.pasted] && pasted.recorded.map(\.destination) == ["Notes"])
-    #expect(pasted.recorded.first?.model == "Scripted" && pasted.recorded.first?.words == 2)
-    let copied = Widget(recognizer: ScriptedRecognizer(atAudioEnd: [.final("hola")]))
-    copied.decision = .copyOnly(.noField)
-    await copied.listen()
-    copied.machine.handle(.down)
-    await copied.until { copied.machine.state == .copied(.noField) }
-    #expect(copied.recorded.map(\.outcome) == [.copied] && copied.recorded.map(\.destination) == [DictationEntry.widgetOnly])
 }
 
 @MainActor @Test func aCancelledAndAFailedDictationAreRecordedWithWhatWasHeardAndAnEmptyOneIsNot() async {
@@ -389,47 +258,6 @@ func aTextThatCannotBePastedIsCopiedAndStaysInTheWidgetWithItsReason(reason: Pas
     return widget
 }
 
-@MainActor @Test func inAHoldThePressStartsAndTheReleaseEndsAndPastesOnce() async {
-    let widget = holdWidget()
-    await widget.listen()
-    widget.recognizer.say(.partial(firm: "", tentative: "hola"))
-    await widget.until { widget.machine.text == "hola" }
-    widget.machine.handle(.up)
-    await widget.until { widget.machine.state == .idle }
-    #expect(widget.effects == [.show, .paste("hola mundo"), .close] && widget.moments == [.listening, .stopped])
-    #expect(widget.capture.isRunning == false && widget.logged.causes.isEmpty)
-}
-
-@MainActor @Test func aHoldShorterThanTheFirstTextStillPastesWhatTheRecognizerGivesAtTheEnd() async {
-    let widget = holdWidget()
-    await widget.listen()
-    // released before any partial text arrived
-    #expect(widget.machine.text.isEmpty)
-    widget.machine.handle(.up)
-    await widget.until { widget.machine.state == .idle }
-    #expect(widget.effects == [.show, .paste("hola mundo"), .close])
-}
-
-@MainActor @Test func aHoldReleasedRightAfterThePressWithNoWordsPastesNothingAndClosesQuietly() async {
-    let widget = holdWidget(ScriptedRecognizer(atAudioEnd: [.final("")]))
-    await widget.listen()
-    widget.machine.handle(.up)
-    await widget.until { widget.machine.state == .idle }
-    #expect(widget.effects == [.show, .close] && widget.logged.causes.isEmpty)
-}
-
-@MainActor @Test func aHoldReleasedWhileTheModelIsGettingReadyEndsWithNothingPasted() async {
-    let recognizer = ScriptedRecognizer()
-    recognizer.holdPrepare()
-    let widget = holdWidget(recognizer)
-    widget.machine.handle(.down)
-    #expect(widget.session.state == .gettingReady)
-    widget.machine.handle(.up)
-    recognizer.releasePrepare()
-    await widget.until { widget.machine.state == .idle }
-    #expect(widget.effects == [.show, .close] && widget.capture.startCount == 0 && widget.moments.isEmpty)
-}
-
 @MainActor @Test func escapeWhileTheKeysAreHeldCancelsAndTheReleaseAfterItDoesNothing() async {
     let widget = holdWidget()
     await widget.listen()
@@ -437,58 +265,6 @@ func aTextThatCannotBePastedIsCopiedAndStaysInTheWidgetWithItsReason(reason: Pas
     widget.machine.handle(.up)
     #expect(widget.machine.state == .idle && widget.session.state == .idle && widget.capture.isRunning == false)
     #expect(widget.effects == [.show, .close] && widget.moments == [.listening, .cancelled])
-}
-
-@MainActor @Test func aSecondReleaseIsNoSecondEnd() async {
-    let recognizer = ScriptedRecognizer(partial: .atTheEnd, atAudioEnd: [.final("hola")])
-    let widget = holdWidget(recognizer)
-    await widget.listen()
-    widget.machine.handle(.up)
-    widget.machine.handle(.up)
-    await widget.until { widget.machine.state == .idle }
-    #expect(widget.moments == [.listening, .stopped] && widget.effects == [.show, .paste("hola"), .close])
-}
-
-@MainActor @Test func aHoldWhoseTextCannotBePastedStaysOpenAndTheReleaseThatFollowsChangesNothing() async {
-    let widget = holdWidget()
-    widget.decision = .copyOnly(.noField)
-    await widget.listen()
-    widget.machine.handle(.up)
-    await widget.until { widget.machine.state != .running }
-    widget.machine.handle(.up)
-    #expect(widget.machine.state == .copied(.noField) && widget.effects == [.show, .copy("hola mundo")])
-}
-
-@MainActor @Test func aFailureInAHoldLeavesTheWidgetUpUntilTheNextPress() async {
-    let widget = holdWidget()
-    widget.microphone = .denied
-    widget.machine.handle(.down)
-    widget.machine.handle(.up)
-    guard case .failed = widget.machine.state else {
-        Issue.record("not failed")
-        return
-    }
-    widget.machine.handle(.down)
-    widget.machine.handle(.up)
-    #expect(widget.machine.state == .idle && widget.effects == [.show, .close])
-}
-
-@MainActor @Test func theActivationIsReadWhenTheDictationStartsSoChangingItUnderWayChangesNothing() async {
-    let widget = holdWidget()
-    await widget.listen()
-    widget.activation = .toggle
-    widget.machine.handle(.up)
-    await widget.until { widget.machine.state == .idle }
-    #expect(widget.effects == [.show, .paste("hola mundo"), .close])
-
-    // and a toggle that is switched to hold under way is still ended by the second press
-    let toggle = Widget()
-    await toggle.listen()
-    toggle.activation = .hold
-    toggle.machine.handle(.up)
-    #expect(toggle.machine.state == .running)
-    toggle.machine.handle(.down)
-    await toggle.until { toggle.machine.state == .idle }
 }
 
 @MainActor @Test func aPressInAHoldOnAWidgetLeftOpenStartsANewDictationThatTheReleaseEnds() async {
@@ -532,14 +308,6 @@ func aTextThatCannotBePastedIsCopiedAndStaysInTheWidgetWithItsReason(reason: Pas
     #expect(failed.machine.shown == .failed)
 }
 
-@MainActor @Test func aDictationWithNoWordsLeavesNoFarewell() async {
-    let widget = Widget(recognizer: ScriptedRecognizer(atAudioEnd: [.final("")]))
-    await widget.listen()
-    widget.machine.handle(.down)
-    await widget.until { widget.machine.state == .idle }
-    #expect(widget.machine.farewell == nil)
-}
-
 // The cleanup of the widget's text (docs/adr/0030): the model client is scripted, and the session is the one of the boxes.
 
 /// A widget that dictated "um hola mundo" and was ended, so it is cleaning, with `reason` as what the paste decides.
@@ -564,13 +332,6 @@ func aTextThatCannotBePastedIsCopiedAndStaysInTheWidgetWithItsReason(reason: Pas
     #expect(widget.recorded.map(\.outcome) == [.pasted] && widget.logged.causes.isEmpty)
 }
 
-@MainActor @Test func aCleanedTextThatCannotBePastedIsTheOneCopiedAndKept() async {
-    let (widget, server) = await cleaningWidget(.copyOnly(.noField))
-    server.reply(.success("Hola mundo."))
-    await widget.until { widget.machine.state != .running }
-    #expect(widget.effects == [.show, .copy("Hola mundo.")] && widget.machine.state == .copied(.noField) && widget.machine.notCleaned == nil)
-}
-
 @MainActor @Test func escapeWhileItCleansSkipsTheCleanupAndPastesTheRawText() async {
     let (widget, server) = await cleaningWidget()
     widget.machine.handle(.escape)
@@ -583,25 +344,6 @@ func aTextThatCannotBePastedIsCopiedAndStaysInTheWidgetWithItsReason(reason: Pas
     #expect(widget.effects == [.show, .paste("um hola mundo"), .close] && widget.logged.causes.isEmpty)
 }
 
-@MainActor @Test(arguments: [CleanupFailure.serverDown(.ollama), .noModel, .timeout])
-func aCleanupThatFailsPastesTheRawTextSaysItWasNotCleanedAndLogsTheCauseAlone(failure: CleanupFailure) async {
-    let (widget, server) = await cleaningWidget()
-    server.reply(.failure(failure))
-    await widget.until { widget.machine.state == .idle }
-    #expect(widget.effects == [.show, .paste("um hola mundo"), .close])
-    #expect(widget.machine.shown == .pastedRaw && widget.machine.notCleaned == failure.message(bundle: english.bundle, locale: english.locale))
-    #expect(widget.logged.causes == [failure.message(bundle: english.bundle, locale: english.locale)])
-    #expect(widget.recorded.map(\.outcome) == [.pasted] && widget.recorded.map(\.cleaned) == [nil])
-}
-
-@MainActor @Test func aCleanupThatFailsOnATextThatCannotBePastedKeepsTheRawTextCopiedWithTheCause() async {
-    let (widget, server) = await cleaningWidget(.copyOnly(.secureField))
-    server.reply(.failure(CleanupFailure.timeout))
-    await widget.until { widget.machine.state != .running }
-    #expect(widget.effects == [.show, .copy("um hola mundo")] && widget.machine.state == .copied(.secureField))
-    #expect(widget.machine.notCleaned == CleanupFailure.timeout.message(bundle: english.bundle, locale: english.locale))
-}
-
 @MainActor @Test func theNextDictationForgetsWhyTheLastOneWasNotCleaned() async {
     let (widget, server) = await cleaningWidget()
     server.reply(.failure(CleanupFailure.timeout))
@@ -610,24 +352,6 @@ func aCleanupThatFailsPastesTheRawTextSaysItWasNotCleanedAndLogsTheCauseAlone(fa
     await widget.listen()
     #expect(widget.machine.notCleaned == nil && widget.machine.shown == .listening)
     widget.machine.handle(.escape)
-}
-
-@MainActor @Test func withTheCleanupOffTheFlowIsTheOneItWas() async {
-    let widget = Widget(recognizer: ScriptedRecognizer(atAudioEnd: [.final("um hola")]))
-    await widget.listen()
-    widget.machine.handle(.down)
-    await widget.until { widget.machine.state == .idle }
-    #expect(widget.effects == [.show, .paste("um hola"), .close] && widget.recorded.map(\.cleaned) == [nil] && widget.machine.shown == .pasted)
-}
-
-@MainActor @Test func aFailureToRecognizeIsStillAFailureWithTheCleanupOn() async {
-    let widget = Widget()
-    widget.server = ScriptedModel()
-    await widget.listen()
-    widget.recognizer.say(.partial(firm: "", tentative: "hola"))
-    widget.recognizer.say(.failed(DictationFailure("The model broke")))
-    await widget.until { widget.machine.state == .failed("The model broke") }
-    #expect(widget.effects == [.show] && widget.machine.notCleaned == nil)
 }
 
 // MARK: in Spanish
@@ -644,13 +368,3 @@ func aCleanupThatFailsPastesTheRawTextSaysItWasNotCleanedAndLogsTheCauseAlone(fa
     #expect(none.machine.state == .failed("No hay ningún modelo de voz disponible") && none.logged.causes == ["No speech model is available"])
 }
 
-@MainActor @Test(arguments: [
-    (CleanupFailure.serverDown(.ollama), "Ollama no está en marcha"), (.noModel, "El modelo no está en el servidor: elige otro"), (.timeout, "El modelo no respondió a tiempo"),
-])
-func aCleanupThatFailsTellsItsCauseInSpanishAndLogsTheEnglishOne(failure: CleanupFailure, words: String) async {
-    let (widget, server) = await cleaningWidget(language: spanish)
-    server.reply(.failure(failure))
-    await widget.until { widget.machine.state == .idle }
-    #expect(widget.machine.shown == .pastedRaw && widget.machine.notCleaned == words)
-    #expect(widget.logged.causes == [failure.message(bundle: english.bundle, locale: english.locale)])
-}

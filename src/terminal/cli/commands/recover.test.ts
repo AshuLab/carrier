@@ -12,7 +12,7 @@ let server: Server | undefined;
 afterEach(() => {
   server?.close();
   server = undefined;
-  rmSync(folder, { recursive: true, force: true });
+  if (folder !== undefined) rmSync(folder, { recursive: true, force: true });
   vi.restoreAllMocks();
 });
 

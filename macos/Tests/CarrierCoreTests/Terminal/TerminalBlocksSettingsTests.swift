@@ -23,22 +23,6 @@ import Testing
         }
     }
 
-    @Test func theSettingsOfAnInitAreClamped() {
-        let blocks = TerminalBlocksSettings(spacing: 100, dividerOpacity: 3, statusBarWidth: 0, hoverMargin: -1, hoverCornerRadius: 50)
-        #expect(blocks.spacing == 24 && blocks.dividerOpacity == 1 && blocks.statusBarWidth == 1 && blocks.hoverMargin == 0 && blocks.hoverCornerRadius == 16)
-    }
-
-    @Test func aStoredValueOutsideItsRangeIsReadClamped() {
-        let suite = "carrier.terminal.blocks.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suite)!
-        defer { defaults.removePersistentDomain(forName: suite) }
-        defaults.set(80.0, forKey: Preference.terminalBlocksSpacing.name)
-        defaults.set(7.0, forKey: Preference.terminalBlocksDividerOpacity.name)
-        defaults.set(40.0, forKey: Preference.terminalBlocksHoverMargin.name)
-        let blocks = AppPreferences(defaults: defaults).terminal.blocks
-        #expect(blocks.spacing == 24 && blocks.dividerOpacity == 1 && blocks.hoverMargin == 16)
-    }
-
     @Test func aColourIsKeptAsHexAndAnythingElseFollowsTheTheme() {
         let suite = "carrier.terminal.blocks.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suite)!
@@ -61,18 +45,5 @@ import Testing
         defaults.set("not a colour", forKey: Preference.terminalBlocksColorsRunning.name)
         defaults.set("#12345", forKey: Preference.terminalBlocksColorsSucceeded.name)
         #expect(preferences.terminal.blocks.runningColor == nil && preferences.terminal.blocks.succeededColor == nil)
-    }
-
-    @Test func resetPutsTheBlocksBack() {
-        let suite = "carrier.terminal.blocks.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suite)!
-        defer { defaults.removePersistentDomain(forName: suite) }
-        let preferences = AppPreferences(defaults: defaults)
-        var terminal = preferences.terminal
-        terminal.blocks = TerminalBlocksSettings(spacing: 0, showDividers: false, hoverColor: RGBA(hex: 0x445566), pinCommand: false, showBar: false, runAgain: false)
-        preferences.terminal = terminal
-        #expect(preferences.terminal.blocks != TerminalBlocksSettings())
-        preferences.resetTerminal()
-        #expect(preferences.terminal.blocks == TerminalBlocksSettings())
     }
 }

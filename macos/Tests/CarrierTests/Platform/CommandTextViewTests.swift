@@ -273,4 +273,65 @@ final class CommandTextViewTests: XCTestCase {
         XCTAssertEqual(keys, [.tab])
         XCTAssertEqual(view.string, "uno")
     }
+
+    private func paste(_ text: String, into view: PillTextView) {
+        let saved = PasteboardSnapshot(NSPasteboard.general)
+        defer { saved.restore(to: NSPasteboard.general) }
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(text, forType: .string)
+        view.paste(nil)
+    }
+
+    private func openCodeBlockInHost() throws -> (host: NSHostingView<ProbeBox>, window: NSWindow, view: PillTextView) {
+        let probe = Probe()
+        let (host, view) = host(probe)
+        let window = try XCTUnwrap(host.window)
+        window.makeFirstResponder(view)
+        for index in 0..<3 {
+            view.insertText("`", replacementRange: NSRange(location: index, length: 0))
+        }
+        host.layoutSubtreeIfNeeded()
+        XCTAssertEqual(view.string, "```\n\n```\n")
+        return (host, window, view)
+    }
+
+    /// Opening ``` and pasting enough lines to scroll the block's opening header out of view does not crash when cursor rects reset.
+    func testOpeningCodeBlockAndPastingTallContentDoesNotCrashCursorRects() throws {
+        let (host, window, view) = try openCodeBlockInHost()
+        let manyLines = (1...30).map { "let line\($0) = \($0)" }.joined(separator: "\n")
+        paste(manyLines, into: view)
+        host.layoutSubtreeIfNeeded()
+        window.displayIfNeeded()
+        view.resetCursorRects()
+        XCTAssertEqual(codeBlocks(in: view.plain).count, 1)
+    }
+
+    /// Pasting more than `pastedTextThreshold` characters (including nested ``` fences) inside an opened code block keeps it in the block and widens the fences.
+    func testPastingLongContentWithFencesInsideCodeBlockWidensFencesAndKeepsItInTheBlock() throws {
+        let (host, window, view) = try openCodeBlockInHost()
+        let longCode = "```swift\n" + (1...100).map { "let item\($0) = \"value_\($0)\"" }.joined(separator: "\n") + "\n```"
+        XCTAssertGreaterThan(longCode.utf16.count, pastedTextThreshold)
+        paste(longCode, into: view)
+        host.layoutSubtreeIfNeeded()
+        window.displayIfNeeded()
+        view.resetCursorRects()
+        let blocks = codeBlocks(in: view.plain)
+        XCTAssertEqual(blocks.count, 1)
+        XCTAssertEqual(blocks.first?.code, longCode)
+        XCTAssertTrue(pastedBlocks(in: view.plain).isEmpty)
+        XCTAssertTrue(view.plain.hasPrefix("````\n"))
+    }
+
+    /// Resetting cursor rects before layout (with zero visibleRect / zero-sized container) does not crash.
+    func testCodeHeadersAndCursorRectsBeforeLayoutDoNotCrash() {
+        let scroll = NSScrollView(frame: .zero)
+        let view = PillTextView(frame: .zero)
+        view.textContainer?.widthTracksTextView = false
+        view.textContainer?.containerSize = .zero
+        view.string = "```\nhi\n```\n"
+        scroll.documentView = view
+        XCTAssertTrue(view.visibleRect.isEmpty)
+        _ = view.codeHeaders()
+        view.resetCursorRects()
+    }
 }

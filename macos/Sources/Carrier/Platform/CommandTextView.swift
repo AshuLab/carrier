@@ -302,8 +302,7 @@ struct CommandTextView: NSViewRepresentable {
 
         /// Whether the caret is among the lines of a block of code, after its opening fence and no further than the start of its closing one.
         static func insideCodeBlock(_ view: NSTextView) -> Bool {
-            let caret = view.selectedRange().location
-            return codeBlocks(in: view.string).contains { caret > NSMaxRange($0.opening) && caret <= $0.closing.location }
+            codeBlock(containing: view.selectedRange(), in: view.string) != nil
         }
 
         /// Whether the caret is on the first line and on the last line of the text as it is drawn (a line that wraps is more than one), with nothing selected.

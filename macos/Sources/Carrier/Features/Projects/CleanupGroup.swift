@@ -46,8 +46,8 @@ struct CleanupGroup: View {
         SettingsTabRow(id: "server", title: Copy.cleanupGroupServer(), detail: Copy.cleanupGroupServerDetail()) {
             HStack(spacing: Tokens.Space.s8) {
                 switch cleanup.serverState {
-                case .running: StatusChip(text: Copy.cleanupGroupRunning(), tint: .green)
-                case .notRunning: StatusChip(text: Copy.cleanupGroupNotRunning(), tint: .orange)
+                case .running: Badge(Copy.cleanupGroupRunning(), tone: .success)
+                case .notRunning: Badge(Copy.cleanupGroupNotRunning(), tone: .warning)
                 case .unknown: EmptyView()
                 }
                 ChoicePopUp(

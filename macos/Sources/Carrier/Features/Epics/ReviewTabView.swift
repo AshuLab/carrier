@@ -143,15 +143,13 @@ private struct ReviewChipView: View {
     let chip: ReviewChip
 
     var body: some View {
-        let color: Color = switch chip.tone {
-        case .good: .green
-        case .live: .blue
-        case .attention: .orange
-        case .neutral: .secondary
+        let tone: BadgeTone = switch chip.tone {
+        case .good: .success
+        case .live: .info
+        case .attention: .warning
+        case .neutral: .neutral
         }
-        Text(chip.text).font(.caption.weight(.medium)).foregroundStyle(color)
-            .padding(.horizontal, Tokens.Space.s8).padding(.vertical, Tokens.Space.s2)
-            .background(Capsule().fill(color.opacity(0.14)))
+        Badge(chip.text, tone: tone)
     }
 }
 

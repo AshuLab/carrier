@@ -25,6 +25,8 @@ public struct BrandLogo: View {
 
     /// The pink of the dev app's Dock icon (`AppIconDev.icon`).
     private static let devPink = Color(.displayP3, red: 0.96921, green: 0.15760, blue: 0.85935)
+    /// The same pink as numbers for the badge, which works out how it reads (sRGB, so a little off the P3 one).
+    private static let devPinkRGBA = RGBA(red: 0.97, green: 0.16, blue: 0.86)
 
     public var body: some View {
         let image = Self.mark
@@ -46,10 +48,7 @@ public struct BrandLogo: View {
     }
 
     private var badge: some View {
-        Text(Copy.pieceDevMode()).scaledFont(10, weight: .bold).tracking(0.8).foregroundStyle(Self.devPink).lineLimit(1)
-            .padding(.horizontal, Tokens.Space.s8).padding(.vertical, Tokens.Space.s1)
-            .background(Capsule().fill(Self.devPink.opacity(0.14)))
-            .overlay(Capsule().strokeBorder(Self.devPink.opacity(0.4), lineWidth: 1))
+        Badge(tone: .color(Self.devPinkRGBA), size: .small) { Text(Copy.pieceDevMode()).fontWeight(.bold).tracking(0.8).lineLimit(1) }
     }
 
     /// The width at the logo's height, from the proportions of its own drawing, so a new export needs no change here.

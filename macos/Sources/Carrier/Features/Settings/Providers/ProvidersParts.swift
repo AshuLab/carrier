@@ -85,7 +85,7 @@ struct AccountUsageMeters: View {
             if let monthly = usage.monthly { UsageMeterLine(label: QuotaKind.monthly.title(), shape: monthly) }
             if usage.stale || usage.reset != nil {
                 HStack(spacing: Tokens.Space.s6) {
-                    if usage.stale { StatusChip(text: Copy.usageStale(), tint: .orange) }
+                    if usage.stale { Badge(Copy.usageStale(), tone: .warning) }
                     if let reset = usage.reset { Text(reset).lineLimit(1) }
                 }
                 .scaledFont(10.5).foregroundStyle(.secondary).fixedSize()

@@ -96,7 +96,7 @@ struct EpicRail: View {
             RailLink(dashed: false) {
                 FlowLayout(spacing: Tokens.Space.s8) {
                     Text(Copy.rolesRailOpens())
-                    StatusChip(text: Copy.rolesRailAsks(), tint: .secondary)
+                    Badge(Copy.rolesRailAsks(), tone: .neutral)
                 }
             }
         } else {
@@ -125,7 +125,7 @@ private struct RoleRailRow: View {
                 }
                 Spacer(minLength: 8)
                 trailing
-                if let own { StatusChip(text: own ? Copy.rolesOwn() : Copy.rolesSameAsEverywhere(), tint: own ? theme.accent : .secondary) }
+                if let own { Badge(own ? Copy.rolesOwn() : Copy.rolesSameAsEverywhere(), tone: own ? .accent : .neutral) }
                 Glyph(.chevronRight, size: 13, bold: true).foregroundStyle(.tertiary)
             }
             .padding(.horizontal, Tokens.Space.s8).frame(minHeight: 54)
@@ -140,9 +140,9 @@ private struct RoleRailRow: View {
 
     @ViewBuilder private var trailing: some View {
         if row.off {
-            StatusChip(text: Copy.rolesOff(), tint: .secondary)
+            Badge(Copy.rolesOff(), tone: .neutral)
         } else if needsAttention {
-            StatusChip(text: Copy.rolesNeedsAttention(), tint: .orange)
+            Badge(Copy.rolesNeedsAttention(), tone: .warning)
         } else {
             let model = [row.fields.model, row.fields.effort].compactMap { $0 }.filter { $0.isEmpty == false }.joined(separator: " \u{00b7} ")
             VStack(alignment: .trailing, spacing: Tokens.Space.s1) {
@@ -214,8 +214,8 @@ struct RoleHero: View {
                 Text(row.headline()).scaledFont(12).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
                 HStack(spacing: Tokens.Space.s6) {
                     source
-                    if let type = row.type { StatusChip(text: Copy.rolesExtraType(type: type), tint: .secondary) }
-                    if row.drafting { StatusChip(text: Copy.rolesNotSavedYet(), tint: .orange) }
+                    if let type = row.type { Badge(Copy.rolesExtraType(type: type), tone: .neutral) }
+                    if row.drafting { Badge(Copy.rolesNotSavedYet(), tone: .warning) }
                 }
             }
             Spacer(minLength: 8)
@@ -236,9 +236,9 @@ struct RoleHero: View {
     @ViewBuilder private var source: some View {
         switch row.identity {
         case .forge(let bot):
-            StatusChip(text: store.image(for: page.bots.appIds[bot]) == nil ? Copy.rolesInitials() : Copy.rolesPicture(), tint: .secondary)
-        case .gh: StatusChip(text: Copy.rolesOwnAccount(), tint: .secondary)
-        case .missing: StatusChip(text: Copy.rolesNotInForge(), tint: .orange)
+            Badge(store.image(for: page.bots.appIds[bot]) == nil ? Copy.rolesInitials() : Copy.rolesPicture(), tone: .neutral)
+        case .gh: Badge(Copy.rolesOwnAccount(), tone: .neutral)
+        case .missing: Badge(Copy.rolesNotInForge(), tone: .warning)
         case .unset: EmptyView()
         }
     }

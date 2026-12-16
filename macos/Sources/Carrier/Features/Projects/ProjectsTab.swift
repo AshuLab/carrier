@@ -214,8 +214,8 @@ struct ProjectsTabView: View {
     private func cloneRow(_ row: ProjectRow, _ clone: ProjectClone, in section: ProjectHostSection, divider: Bool) -> some View {
         let failed = clone.state == .failed
         let chip: AnyView? = switch clone.state {
-        case .cloning: AnyView(StatusChip(text: Copy.projectsCloningChip(), tint: theme.accent))
-        case .failed: AnyView(StatusChip(text: Copy.projectsFailedChip(), tint: .orange))
+        case .cloning: AnyView(Badge(Copy.projectsCloningChip(), tone: .accent))
+        case .failed: AnyView(Badge(Copy.projectsFailedChip(), tone: .warning))
         case .alreadyProject: nil // only an answer of `cloneProject`, never listed
         }
         return SettingsTabRow(
@@ -243,9 +243,9 @@ struct ProjectsTabView: View {
         let host = model(of: section)
         let place = [row.repo, abbreviatedSheetPath(row.path, home: host?.home ?? "")].compactMap { $0 }.joined(separator: " · ")
         let chips = HStack(spacing: Tokens.Space.s6) {
-            ForEach(row.tags, id: \.self) { tag in StatusChip(text: tag, tint: .secondary) }
-            if let status = row.status.text() { StatusChip(text: status, tint: .orange) }
-            if row.hidden { StatusChip(text: Copy.projectsHidden(), tint: .secondary) }
+            ForEach(row.tags, id: \.self) { tag in Badge(tag, tone: .neutral) }
+            if let status = row.status.text() { Badge(status, tone: .warning) }
+            if row.hidden { Badge(Copy.projectsHidden(), tone: .neutral) }
         }
         return NavigationRow(
             title: row.name, detail: row.meta(now: now, knowsActivity: section.knowsActivity), leading: ProjectIcon(tile: row.tile, images: host?.iconImages),

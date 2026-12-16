@@ -63,10 +63,7 @@ struct TerminalGroupHeader: View {
             .disabled(shown == false)
             .animation(.easeOut(duration: 0.15), value: shown)
             .accessibilityHidden(true)
-            Text("\(count)")
-                .sidebarFont(.detail, weight: .semibold).monospacedDigit().foregroundStyle(.secondary)
-                .padding(.horizontal, Tokens.Space.s6).padding(.vertical, Tokens.Space.s1)
-                .background(Capsule().fill(Color.secondary.opacity(0.15)))
+            Badge("\(count)", style: .subtle, size: .small)
         }
         .padding(.horizontal, density.rowPadding)
         .padding(.vertical, large ? density.rowPadding : density.rowPadding / 2)

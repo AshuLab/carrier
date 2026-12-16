@@ -235,8 +235,7 @@ struct SessionHeaderView: View {
         switch sessionSummary(section, open: open) {
         case .stopped(let reason):
             HStack(spacing: Tokens.Space.s8) {
-                Text(Copy.sessionStopped()).scaledFont(11, weight: .semibold).foregroundStyle(.orange)
-                    .padding(.horizontal, Tokens.Space.s10).padding(.vertical, Tokens.Space.s2).background(Capsule().fill(Color.orange.opacity(0.18)))
+                Badge(Copy.sessionStopped(), tone: .warning)
                 // up to 300 characters from the engine: two lines, cut at the end, whole in the tooltip
                 if let reason {
                     Text(reason).scaledFont(12).foregroundStyle(.orange).lineLimit(2).truncationMode(.tail).help(reason)

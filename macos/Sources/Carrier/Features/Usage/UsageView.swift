@@ -96,7 +96,7 @@ private struct ProviderBlock: View {
                     }
                     Spacer(minLength: 0)
                     if provider.stale {
-                        StatusChip(text: Copy.usageStale(), tint: .orange)
+                        Badge(Copy.usageStale(), tone: .warning)
                             .help(Copy.usageStaleHelp())
                     }
                     if let reset = provider.earliestReset {
@@ -152,7 +152,7 @@ private struct AccountBlock: View {
                     if harness != "local" { AccountMark(account: account.id, host: ServerChoice.thisMacID, icon: harness, size: 14).help(account.title).accessibilityHidden(true) }
                     Text(account.title).scaledFont(12, weight: .semibold)
                     Text(account.status).scaledFont(11).foregroundStyle(.secondary)
-                    if account.stale { StatusChip(text: Copy.usageStale(), tint: .orange) }
+                    if account.stale { Badge(Copy.usageStale(), tone: .warning) }
                     Spacer()
                     if account.canSignIn { Button(Copy.usageSignIn(), action: signIn).buttonStyle(CarrierButtonStyle()).help(Copy.usageSignInHelp()) }
                     if account.mark != .ok { Button(Copy.usageCheckAgain(), action: checkAgain).buttonStyle(CarrierButtonStyle()) }

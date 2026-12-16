@@ -17,24 +17,14 @@ struct SessionProcessMark: View {
     /// The widest the names go before they end in an ellipsis.
     private static let namesWidth: CGFloat = 200
 
-    private var fill: Color {
-        switch state {
-        case .resting: Color.primary.opacity(0.08)
-        case .hovered: Color.primary.opacity(0.13)
-        case .selected: Color.white.opacity(0.14)
-        }
-    }
-
-    private var words: Color { state == .selected ? Color.white.opacity(0.72) : .secondary }
-
     var body: some View {
-        HStack(spacing: Tokens.Space.s3) {
-            Glyph(.terminal, size: 9)
-            Text(names ?? "\(count)").scaledFont(10.5, weight: .medium).monospacedDigit().lineLimit(1).truncationMode(.tail)
+        Badge(style: .subtle, size: .small) {
+            HStack(spacing: Tokens.Space.s3) {
+                Glyph(.terminal, size: 9)
+                Text(names ?? "\(count)").lineLimit(1).truncationMode(.tail)
+            }
+            .fixedSize(horizontal: names == nil, vertical: true).frame(maxWidth: names == nil ? nil : Self.namesWidth, alignment: .trailing)
         }
-        .foregroundStyle(words).lineLimit(1).fixedSize(horizontal: names == nil, vertical: true).frame(maxWidth: names == nil ? nil : Self.namesWidth, alignment: .trailing)
-        .padding(.horizontal, Tokens.Space.s6).frame(height: 15)
-        .background(Capsule().fill(fill))
         .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: state)
         .accessibilityHidden(spoken == nil).accessibilityLabel(spoken ?? "")
     }

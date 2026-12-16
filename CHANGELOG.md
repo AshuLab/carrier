@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- Every badge of the app is one piece now, with one set of tones and a word that keeps its contrast in light and dark and over any accent (before, a blue or green word on its own tinted fill was hard to read). Counts, tags, host and process marks, filters and the tool-call chips are the same piece. The Components window has its page.
+
 ## [0.34.0] - 2026-12-15
 
 Sessions open and run faster: the app keeps a cache of the sessions you open, draws the newest events first and reads older ones as you scroll up.

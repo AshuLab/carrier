@@ -168,18 +168,18 @@ extension FeedRowView {
             if let model = summary.shortModel {
                 // an account that was given an icon, a color or a label says so here; one with none shows the model alone, as it always did
                 let identity = ProviderIdentityStore.shared.identity(of: agent, host: host)
-                HStack(spacing: Tokens.Space.s5) {
-                    if identity != .none {
-                        AccountMark(account: agent, host: host, size: 11)
-                        if let label = identity.label {
-                            Text(label).fontWeight(.semibold)
-                            Text("·")
+                Badge {
+                    HStack(spacing: Tokens.Space.s5) {
+                        if identity != .none {
+                            AccountMark(account: agent, host: host, size: 11)
+                            if let label = identity.label {
+                                Text(label).fontWeight(.semibold)
+                                Text("·")
+                            }
                         }
+                        Text(model)
                     }
-                    Text(model)
                 }
-                .scaledFont(11, weight: .medium).foregroundStyle(.secondary)
-                .padding(.horizontal, Tokens.Space.s8).padding(.vertical, Tokens.Space.s2).background(Capsule().fill(Color.secondary.opacity(0.14)))
                 .help([identity.label == nil ? nil : agent, summary.model ?? model].compactMap { $0 }.joined(separator: " · "))
             }
             if numbers.isEmpty == false {

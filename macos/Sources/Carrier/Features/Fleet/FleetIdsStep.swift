@@ -86,7 +86,7 @@ struct FleetBotsCard: View {
         VStack(alignment: .leading, spacing: Tokens.Space.none) {
             SettingsGroup(title: Copy.fleetSetupBotsCardTitle(), accessory: { InfoTip(text: Copy.fleetTipCreatebots()) }) {
                 step(1, Copy.fleetSetupBotsCardAgentForge(), note: facts.forge.installed ? nil : "pnpm add -g @ashulab/agent-forge", first: true) {
-                    StatusChip(text: facts.forge.installed ? Copy.fleetSetupBotsCardInstalled() : Copy.fleetSetupBotsCardNotInstalled(), tint: facts.forge.installed ? .green : .secondary)
+                    Badge(facts.forge.installed ? Copy.fleetSetupBotsCardInstalled() : Copy.fleetSetupBotsCardNotInstalled(), tone: facts.forge.installed ? .success : .neutral)
                 }
                 step(2, Copy.fleetSetupBotsCardCreate()) {
                     Text(Copy.fleetSetupBotsCardFound(count: facts.bots.count)).scaledFont(12).foregroundStyle(.secondary)

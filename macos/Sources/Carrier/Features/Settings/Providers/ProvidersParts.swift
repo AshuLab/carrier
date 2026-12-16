@@ -85,7 +85,7 @@ struct AccountUsageMeters: View {
             if let monthly = usage.monthly { UsageMeterLine(label: QuotaKind.monthly.title(), shape: monthly) }
             if usage.stale || usage.reset != nil {
                 HStack(spacing: Tokens.Space.s6) {
-                    if usage.stale { StatusChip(text: Copy.usageStale(), tint: .orange) }
+                    if usage.stale { Badge(Copy.usageStale(), tone: .warning) }
                     if let reset = usage.reset { Text(reset).lineLimit(1) }
                 }
                 .scaledFont(10.5).foregroundStyle(.secondary).fixedSize()
@@ -140,10 +140,9 @@ struct ProviderTile: View {
     let symbol: AppIcon?
 
     var body: some View {
-        Group {
-            if let icon { ProviderMark(name: icon, size: 20) } else { Glyph(symbol ?? .help, size: 18).foregroundStyle(.secondary) }
+        Avatar(size: .lg) { side in
+            if let icon { ProviderMark(name: icon, size: side) } else { Glyph(symbol ?? .help, size: side * 0.85).foregroundStyle(.secondary) }
         }
-        .frame(width: 38, height: 38).background(RoundedRectangle(cornerRadius: Tokens.Radius.tile, style: .continuous).fill(Color.primary.opacity(0.07)))
         .accessibilityHidden(true)
     }
 }
@@ -155,8 +154,7 @@ struct AccountTile: View {
 
     var body: some View {
         // the Providers page is This Mac's (docs/adr/server/0079)
-        AccountMark(account: account, host: HostConnections.shared.thisMac.id, icon: icon, size: 22)
-            .frame(width: 38, height: 38).background(RoundedRectangle(cornerRadius: Tokens.Radius.tile, style: .continuous).fill(Color.primary.opacity(0.07)))
+        Avatar(size: .lg) { AccountMark(account: account, host: HostConnections.shared.thisMac.id, icon: icon, size: $0) }
             .accessibilityHidden(true)
     }
 }

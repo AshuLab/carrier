@@ -24,9 +24,9 @@ public struct SkillGuideBoxes: View {
 
     private func chip(_ box: SkillGuideBox) -> some View {
         switch box.kind {
-        case .gives: StatusChip(text: Copy.rolesGuideIn(), tint: .secondary)
-        case .writes: StatusChip(text: Copy.rolesGuideWritesMark(), tint: theme.accent)
-        case .expects: StatusChip(text: Copy.rolesGuideOut(), tint: .secondary)
+        case .gives: Badge(Copy.rolesGuideIn(), tone: .neutral)
+        case .writes: Badge(Copy.rolesGuideWritesMark(), tone: .accent)
+        case .expects: Badge(Copy.rolesGuideOut(), tone: .neutral)
         }
     }
 

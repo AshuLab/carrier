@@ -13,9 +13,7 @@ struct ServerTile: View {
 
     var body: some View {
         let color = remote ? Color.purple : theme.accent
-        mark.foregroundStyle(color)
-            .frame(width: 38, height: 38).background(RoundedRectangle(cornerRadius: Tokens.Radius.tile, style: .continuous).fill(Color.primary.opacity(0.07)))
-            .overlay(alignment: .bottomTrailing) { Circle().fill(tone.color).frame(width: 9, height: 9).offset(x: Tokens.Space.s3, y: Tokens.Space.s3) }
+        Avatar(size: .lg, badge: .dot(tone.color)) { _ in mark.foregroundStyle(color) }
             .accessibilityHidden(true)
     }
 

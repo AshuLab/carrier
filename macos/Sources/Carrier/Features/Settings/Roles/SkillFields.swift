@@ -22,7 +22,7 @@ struct SkillField: View {
     var body: some View {
         HStack(spacing: Tokens.Space.s8) {
             SkillDot(answer: answer)
-            StatusChip(text: stage.skill.origin.text(), tint: stage.skill.origin == .solve ? .secondary : theme.accent)
+            Badge(stage.skill.origin.text(), tone: stage.skill.origin == .solve ? .neutral : .accent)
             SkillPicker(list: list, stage: stage, which: which, label: "\(stage.stage.title), \(label)", create: create, footer: footer) { writes in Task { _ = await commit(writes) } }
         }
     }
@@ -97,8 +97,7 @@ struct NewSkillRow: View {
         case .review: .eye
         case .publish: .send
         }
-        return Glyph(icon, size: 15).foregroundStyle(theme.accent).frame(width: 30, height: 30)
-            .background(RoundedRectangle(cornerRadius: Tokens.Radius.tile, style: .continuous).fill(theme.accent.opacity(0.16)))
+        return Avatar(size: .md, fill: .tone(.accent)) { Glyph(icon, size: $0 * 0.8) }
     }
 }
 
@@ -112,7 +111,7 @@ struct SkillValue: View {
         HStack(spacing: Tokens.Space.s8) {
             SkillDot(answer: answer)
             Group {
-                StatusChip(text: stage.skill.origin.text(), tint: stage.skill.origin == .solve ? .secondary : theme.accent)
+                Badge(stage.skill.origin.text(), tone: stage.skill.origin == .solve ? .neutral : .accent)
                 Text(stage.shown()).scaledFont(11.5, design: .monospaced).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
                     .textSelection(.enabled).help(stage.shown()) // a namespaced name is longer than the box: the whole of it in the tip, and it can be copied
                     .padding(.horizontal, Tokens.Space.s8).padding(.vertical, Tokens.Space.s5).frame(width: 124, alignment: .leading)

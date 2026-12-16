@@ -264,19 +264,16 @@ struct SessionTimeLabel: View {
     }
 }
 
-/// The providers a session has worked with, as their marks (three at most, then "+n"): the provider's letter where there is no mark.
+/// The providers a session has worked with, as an `AvatarGroup` of their marks (three at most, then "+n"; the pointer spreads them and brings in the rest): the provider's
+/// letter where there is no mark.
 struct ProviderMarks: View {
     let names: [String]
     /// The host that owns the session: its accounts are the ones the marks are drawn from (docs/adr/server/0079).
     let host: String
-    private static let shown = 3
 
     var body: some View {
-        HStack(spacing: Tokens.Space.s3) {
-            ForEach(names.prefix(Self.shown), id: \.self) { name in
-                AccountMark(account: name, host: host, size: 12).help(ProviderIdentityStore.shared.shortName(of: name, host: host))
-            }
-            if names.count > Self.shown { Text("+\(names.count - Self.shown)").scaledFont(10, weight: .semibold) }
+        AvatarGroup(names, id: \.self, max: 3, size: .xs, label: names.map { ProviderIdentityStore.shared.shortName(of: $0, host: host) }.joined(separator: ", ")) { name in
+            Avatar(size: .xs) { AccountMark(account: name, host: host, size: $0) }
         }
         .foregroundStyle(.secondary)
     }

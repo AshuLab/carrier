@@ -114,7 +114,7 @@ struct ComponentSettingsGroupVariants: View {
             }
             row {
                 HStack(spacing: Tokens.Space.s8) {
-                    StatusChip(text: sample(.value), tint: .green)
+                    Badge(sample(.value), tone: .success)
                     button(sample(.cancel))
                     button(sample(.show))
                 }
@@ -124,7 +124,7 @@ struct ComponentSettingsGroupVariants: View {
         SettingsGroup(title: sample(.group)) {
             SettingsTabRow(
                 title: sample(.row), detail: sample(.rowDetail), first: true, note: "~/projects/carrier", leading: AnyView(tile),
-                titleAccessory: AnyView(StatusChip(text: sample(.value), tint: .secondary))
+                titleAccessory: AnyView(Badge(sample(.value), tone: .neutral))
             ) { button(sample(.show)) }
         }
         example("Opens a page", "NavigationRow")
@@ -189,7 +189,7 @@ struct ComponentSettingsGroupVariants: View {
     private var toggle: some View { Toggle(sample(.row), isOn: $on).labelsHidden().toggleStyle(.switch) }
     private var field: some View { TextField("", text: $text, prompt: Text(sample(.value))).accessibilityLabel(sample(.row)).settingsField(width: 210) }
     private var tile: some View { OnboardingTile { Glyph(.world, size: 14) } }
-    private var accessory: some View { StatusChip(text: sample(.accessory), tint: .secondary) }
+    private var accessory: some View { Badge(sample(.accessory), tone: .neutral) }
     private var addButton: some View { button(sample(.add)) }
     private var selectRow: some View {
         row { ChoicePopUp(label: sample(.row), options: [(value: false, title: sample(.value)), (value: true, title: sample(.cancel))], selection: $choice) }

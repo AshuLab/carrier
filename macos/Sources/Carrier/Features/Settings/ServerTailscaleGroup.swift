@@ -25,7 +25,7 @@ struct ServerTailscaleGroup: View {
     }
 
     private var recommended: some View {
-        StatusChip(text: Copy.serverShareRecommended(), tint: theme.accent)
+        Badge(Copy.serverShareRecommended(), tone: .accent)
     }
 
     private func listening(_ status: ServerShareStatus) -> Bool { status.tailscale.address == status.listen?.host }

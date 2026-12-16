@@ -146,7 +146,7 @@ private struct Tooltip: View {
                 ForEach(tooltip.lines, id: \.provider) { line in
                     HStack(spacing: Tokens.Space.s8) {
                         Circle().fill(providerColors[line.providerId] ?? .gray).frame(width: 7, height: 7)
-                        UsageProviderMark(title: line.provider, size: 12).frame(width: 14)
+                        UsageProviderMark(title: line.provider, size: .xs)
                         Text(line.provider).scaledFont(11)
                         Spacer(minLength: 14)
                         Text(line.value).scaledFont(11).monospacedDigit()

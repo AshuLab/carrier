@@ -113,3 +113,15 @@ extension ProjectDetailView {
         }
     }
 }
+
+extension WorktreeVerdict.Tone {
+    /// The accent for what is going on, warning for work held nowhere else, success for what can go, neutral for the rest.
+    var badge: BadgeTone {
+        switch self {
+        case .accent: .accent
+        case .warning: .warning
+        case .success: .success
+        case .neutral: .neutral
+        }
+    }
+}

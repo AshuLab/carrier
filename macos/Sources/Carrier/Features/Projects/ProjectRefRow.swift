@@ -154,7 +154,7 @@ struct ProjectRefRow: View {
     private var verdict: some View {
         HStack(spacing: Tokens.Space.s6) {
             if let check = shown.check {
-                if shown.isDefault == false, shown.place != .main { StatusChip(text: check.verdict.words(), tint: tint(check.verdict)).fixedSize() }
+                if shown.isDefault == false, shown.place != .main { Badge(check.verdict.words(), tone: check.verdict.tone.badge).fixedSize() }
                 if let pull = check.pullRequest { PullRequestChip(number: pull.number, dot: nil, url: pull.url) }
             } else {
                 SkeletonBar(width: 76, height: 14)
@@ -192,14 +192,5 @@ struct ProjectRefRow: View {
         if shown.check == nil { return Copy.projectsRefsCheckingOne() }
         if shown.open { return Copy.projectsRefsOpenAlone() }
         return Copy.projectsRefsDefaultAlone()
-    }
-
-    private func tint(_ verdict: WorktreeVerdict) -> Color {
-        switch verdict.tone {
-        case .accent: theme.accent
-        case .warning: .orange
-        case .success: .green
-        case .neutral: .secondary
-        }
     }
 }

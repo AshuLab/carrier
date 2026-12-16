@@ -48,8 +48,7 @@ public struct ToolbarPillButton: View {
                 }
                 Text(title).scaledFont(12, weight: .medium)
                 if badge > 0 {
-                    Text("\(badge)").scaledFont(10, weight: .semibold).monospacedDigit().foregroundStyle(.white)
-                        .padding(.horizontal, Tokens.Space.s6).padding(.vertical, Tokens.Space.s1).background(Capsule().fill(.tint))
+                    Badge("\(badge)", tone: .accent, style: .solid, size: .small)
                         .accessibilityLabel(Copy.pieceFiltersApplied(count: badge))
                 }
             }

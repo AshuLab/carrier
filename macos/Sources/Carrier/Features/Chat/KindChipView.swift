@@ -5,41 +5,32 @@ import SwiftUI
 /// The capsule at the start of a live line naming what the agent waits on; long names (e.g. an MCP server) are cut on one line.
 struct KindChipView: View {
     let chip: KindChip
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         CappedWidth(maxWidth: 160) {
-            HStack(spacing: Tokens.Space.s4) {
-                if let icon = chip.icon {
-                    Glyph(icon, size: 9.5)
+            Badge(tone: tone) {
+                HStack(spacing: Tokens.Space.s4) {
+                    if let icon = chip.icon {
+                        Glyph(icon, size: 9.5)
+                    }
+                    Text(chip.label()).scaledFont(11, weight: .semibold).lineLimit(1).truncationMode(.tail)
                 }
-                Text(chip.label()).scaledFont(11, weight: .semibold).lineLimit(1).truncationMode(.tail)
             }
-            .foregroundStyle(foreground)
-            .padding(.leading, chip.icon == nil ? Tokens.Space.s8 : Tokens.Space.s6).padding(.trailing, Tokens.Space.s8).padding(.vertical, Tokens.Space.s1)
-            .background(Capsule().fill(background))
         }
         .fixedSize()
     }
 
-    private var foreground: Color {
-        switch chip.tint {
-        case .thought: Color(Tokens.ToolCall.thought)
-        case .files: Color(Tokens.ToolCall.files)
-        case .shell: Color(Tokens.ToolCall.shell)
-        case .mcp: Color(Tokens.ToolCall.mcp)
-        case .subagents: Color(Tokens.ToolCall.subagents)
-        case .attention: .attention
-        }
-    }
-
-    private var background: Color {
-        switch chip.tint {
-        case .thought: Color.thought.opacity(0.16)
-        case .files: Color.blue.opacity(0.16)
-        case .shell: Color.green.opacity(0.14)
-        case .mcp: Color.orange.opacity(0.16)
-        case .subagents: Color.purple.opacity(0.18)
-        case .attention: Color.attention.opacity(0.20)
+    /// Each kind of call has its own colour in the tokens; the badge makes of it a fill and a word that read in light and in dark.
+    private var tone: BadgeTone {
+        func pair(_ colors: SchemePair<UInt32>) -> BadgeTone { .color(RGBA(hex: scheme == .dark ? colors.dark : colors.light)) }
+        return switch chip.tint {
+        case .thought: pair(Tokens.ToolCall.thought)
+        case .files: pair(Tokens.ToolCall.files)
+        case .shell: pair(Tokens.ToolCall.shell)
+        case .mcp: pair(Tokens.ToolCall.mcp)
+        case .subagents: pair(Tokens.ToolCall.subagents)
+        case .attention: pair(Tokens.Status.attention)
         }
     }
 }

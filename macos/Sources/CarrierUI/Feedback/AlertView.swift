@@ -184,8 +184,7 @@ public struct AlertView: View {
                     if let mediaView { mediaView }
                     if let title { Text(title).scaledFont(13, weight: .medium).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true) }
                     if let tagText {
-                        Text(tagText).scaledFont(11).foregroundStyle(.secondary).padding(.horizontal, Tokens.Space.s8).padding(.vertical, Tokens.Space.s1)
-                            .background(Capsule().fill(Color.primary.opacity(0.1)))
+                        Badge(tagText)
                     }
                 }
             }

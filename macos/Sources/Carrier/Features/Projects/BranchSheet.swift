@@ -127,8 +127,7 @@ struct BranchSheet: View {
             VStack(alignment: .leading, spacing: Tokens.Space.s4) {
                 HStack(spacing: Tokens.Space.s8) {
                     Label(title, icon: icon).font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
-                    Text("\(rows.count)").font(.caption.weight(.medium)).foregroundStyle(.secondary)
-                        .padding(.horizontal, Tokens.Space.s6).padding(.vertical, Tokens.Space.s1).background(Capsule().fill(Color.secondary.opacity(0.15)))
+                    Badge("\(rows.count)", size: .small)
                     Spacer(minLength: 0)
                 }
                 .padding(.horizontal, Tokens.Space.s10).padding(.bottom, Tokens.Space.s4)
@@ -162,11 +161,11 @@ struct BranchSheet: View {
             Glyph(.gitBranch).foregroundStyle(chosen ? theme.accent : .secondary).frame(width: 18).accessibilityHidden(true)
             Text("\(Text(row.name[..<cut]).foregroundStyle(.secondary))\(Text(row.name[cut...]).fontWeight(chosen ? .semibold : .medium))")
                 .lineLimit(1).truncationMode(.middle)
-            if row.isDefault { Badge(text: Copy.newSessionBadgeDefault(), icon: .starFilled, tint: theme.accent) }
-            if row.checkedOut { Badge(text: browsing ? Copy.newSessionBadgeCurrent() : Copy.newSessionBadgeCheckedOut(), icon: .checkCircle, tint: browsing ? theme.accent : .secondary) }
-            if notOnOrigin { Badge(text: Copy.newSessionBadgeNotOnOrigin(), icon: .cloud, tint: .secondary) }
-            if counted, let behind = row.behindText() { Badge(text: behind, icon: .arrowDown, tint: .orange) }
-            if counted, let notPushed = row.notPushedText() { Badge(text: notPushed, icon: .arrowUp, tint: .orange) }
+            if row.isDefault { Badge(Copy.newSessionBadgeDefault(), tone: .accent, icon: .starFilled) }
+            if row.checkedOut { Badge(browsing ? Copy.newSessionBadgeCurrent() : Copy.newSessionBadgeCheckedOut(), tone: browsing ? .accent : .neutral, icon: .checkCircle) }
+            if notOnOrigin { Badge(Copy.newSessionBadgeNotOnOrigin(), tone: .neutral, icon: .cloud) }
+            if counted, let behind = row.behindText() { Badge(behind, tone: .warning, icon: .arrowDown) }
+            if counted, let notPushed = row.notPushedText() { Badge(notPushed, tone: .warning, icon: .arrowUp) }
             Spacer(minLength: 8)
             if chosen { Glyph(.check, label: Copy.newSessionChosen()).foregroundStyle(.tint) }
             else { RowHint(text: Copy.newSessionSelect(), shown: hovering) }

@@ -85,10 +85,7 @@ struct ShareTile<Mark: View>: View {
     @ViewBuilder var mark: Mark
 
     var body: some View {
-        mark.frame(width: 38, height: 38).background(RoundedRectangle(cornerRadius: Tokens.Radius.tile, style: .continuous).fill(Color.primary.opacity(0.08)))
-            .overlay(alignment: .bottomTrailing) {
-                if let tone { Circle().fill(tone.color).frame(width: 9, height: 9).offset(x: Tokens.Space.s3, y: Tokens.Space.s3) }
-            }
+        Avatar(size: .lg, badge: tone.map { .dot($0.color) }) { _ in mark }
             .accessibilityHidden(true)
     }
 }

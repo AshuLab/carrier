@@ -10,9 +10,8 @@ struct RowHint: View {
     let shown: Bool
 
     var body: some View {
-        Text(text).font(.caption.weight(.semibold)).foregroundStyle(.white)
-            // the deepened accent the title bar's pills have under their white words: the accent itself, a light one, left the word without contrast
-            .padding(.horizontal, Tokens.Space.s10).padding(.vertical, Tokens.Space.s3).background(Capsule().fill(theme.accentGlass))
+        // solid: the accent deepened until the white word reads, as the title bar's pills have it
+        Badge(text, tone: .accent, style: .solid)
             .opacity(shown ? 1 : 0).accessibilityHidden(true)
     }
 }

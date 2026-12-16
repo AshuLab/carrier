@@ -66,8 +66,8 @@ struct RepoMoreReviewers: View {
                             title: reviewer.title(), detail: reviewer.headline(), leading: AnyView(roleAvatar(reviewer, page: page, icons: icons, size: 30))
                         ) {
                             HStack(spacing: Tokens.Space.s4) {
-                                if let type = reviewer.type { StatusChip(text: Copy.rolesExtraType(type: type), tint: .secondary) }
-                                if extras == .sameAsEverywhere { StatusChip(text: Copy.watchingMoreFromRoles(), tint: .secondary) }
+                                if let type = reviewer.type { Badge(Copy.rolesExtraType(type: type), tone: .neutral) }
+                                if extras == .sameAsEverywhere { Badge(Copy.watchingMoreFromRoles(), tone: .neutral) }
                             }
                         }
                     }

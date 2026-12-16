@@ -35,9 +35,7 @@ private struct SliceReportView: View {
                 }
             }
             if let branch = report.branch {
-                Label(branch, icon: .gitBranch)
-                    .codeFont(11.5).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
-                    .padding(.horizontal, Tokens.Space.s8).padding(.vertical, Tokens.Space.s3).background(Capsule().fill(Color.secondary.opacity(0.14)))
+                Badge { Label(branch, icon: .gitBranch).codeFont(11.5).lineLimit(1).truncationMode(.middle) }
             }
             let done = report.checks.filter(\.passed).count
             Text(Copy.chatReportDefinitionOfDone(done: done, total: report.checks.count))
@@ -49,12 +47,7 @@ private struct SliceReportView: View {
     }
 
     private var pill: some View {
-        HStack(spacing: Tokens.Space.s5) {
-            Glyph(icon, size: 10)
-            Text(report.outcome)
-        }
-        .scaledFont(10, weight: .semibold).foregroundStyle(tint)
-        .padding(.horizontal, Tokens.Space.s10).padding(.vertical, Tokens.Space.s3).background(Capsule().fill(tint.opacity(0.18)))
+        Badge(report.outcome, tone: tone, icon: icon)
     }
 
     private var icon: AppIcon {
@@ -65,11 +58,11 @@ private struct SliceReportView: View {
         }
     }
 
-    private var tint: Color {
+    private var tone: BadgeTone {
         switch report.tone {
-        case .good: .green
-        case .warning: .orange
-        case .stop: .red
+        case .good: .success
+        case .warning: .warning
+        case .stop: .danger
         }
     }
 }

@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.35.0] - 2026-12-16
+
+A project's page shows everything its repository holds, worktrees and branches, local and on origin, and cleans it up.
+A folded run of the agent's work shows what kind of steps it took, badges and avatars are each one piece now, and the sessions list moves more cleanly.
+Update the app and the sessions service together: an older service refuses the app's new request.
+
 ### Added
 
 - A project's page shows everything its repository holds, in Sessions, Epics and Other: worktrees, local branches and branches only on origin, each with what it holds and whether it is safe to remove. Each category has its own screen with a search, pages of 20, Check again and a button to show a folder in Finder.

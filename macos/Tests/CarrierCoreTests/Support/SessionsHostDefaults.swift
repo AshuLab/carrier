@@ -43,6 +43,7 @@ extension SessionsHost {
     func liveEvents(of id: String) async -> AsyncStream<Int>? { nil }
     func offerNotices() async -> AsyncStream<String>? { nil }
     func projectNotices() async -> AsyncStream<String>? { nil }
+    func engineConfigNotices() async -> AsyncStream<String>? { nil }
     func fileNotices(_ id: String) async -> AsyncStream<Void>? { nil }
     func readProjects() async throws -> ProjectsRead { ProjectsRead(projects: try await listProjects(), rev: "") }
     func offers() async throws -> HostOffers { HostOffers(rev: "", agents: try await agents()) }
@@ -57,9 +58,10 @@ extension SessionsHost {
     func listProjectClones() async throws -> [ProjectClone] { throw NotFaked(request: "listProjectClones") }
     func listProjectWorktrees(_ folders: [String]) async throws -> [ProjectWorktreesOf] { throw NotFaked(request: "listProjectWorktrees") }
     func listProjectDisk(_ folders: [String], refresh: ProjectDiskRefresh) async throws -> ProjectDiskReply { throw NotFaked(request: "listProjectDisk") }
-    func removeProjectWorktree(_ folder: String, path: String) async throws { throw NotFaked(request: "removeProjectWorktree") }
-    func previewProjectCleanup(_ folder: String) async throws -> ProjectCleanup { throw NotFaked(request: "previewProjectCleanup") }
-    func cleanProjectWorktrees(_ folder: String) async throws -> ProjectCleanup { throw NotFaked(request: "cleanProjectWorktrees") }
+    func listProjectRefs(_ folder: String, scope: RefCategory?, query: String, limit: Int) async throws -> ProjectRefsReply { throw NotFaked(request: "listProjectRefs") }
+    func checkProjectRefs(_ folder: String, ids: [String], refetch: Bool) async throws -> [ProjectRef] { throw NotFaked(request: "checkProjectRefs") }
+    func findFinishedRefs(_ folder: String, scope: RefCategory?) async throws -> [ProjectRef] { throw NotFaked(request: "findFinishedRefs") }
+    func removeProjectRefs(_ folder: String, items: [RefRemoval]) async throws -> [RefRemoved] { throw NotFaked(request: "removeProjectRefs") }
     func setProjectIconImage(path: String, image: ProjectIconImage) async throws { throw NotFaked(request: "setProjectIconImage") }
     func getProjectIconImage(path: String) async throws -> ProjectIconImage? { throw NotFaked(request: "getProjectIconImage") }
     func listWatchedRepos() async throws -> WatchedRepos { throw NotFaked(request: "listWatchedRepos") }

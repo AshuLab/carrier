@@ -43,23 +43,26 @@ import { checkDeletableProject } from './project-delete.ts';
 import { projectEdits } from './project-edits.ts';
 import { createProject, projectFolder, type createProjects } from './projects.ts';
 import type { PullRequests } from './pull-requests.ts';
+import { createProjectRefs } from './project-refs.ts';
+import { runningEpics } from './engine-epics.ts';
 import { createChangeHub } from './changes.ts';
 import { watchFolder } from './file-watch.ts';
 import { projectsRev } from './projects-rev.ts';
+import { engineConfigRev } from './engine-config-rev.ts';
 import { accountsOffered, contentRevision, type OffersReply } from './offers.ts';
 import { MODELS_LIMIT_MS, ModelsRunFailed, parseAgyModels, runModels, type HarnessModelsHarness, type HarnessModelsReply } from './harness-models.ts';
 import { resolveAgentBinary } from './group.ts';
 import { createSessionData } from './session-data.ts';
 import { githubWorkOf } from './shell-effects.ts';
 import { clearWorktree, createWorktree, deleteWorktree, detachedUnpushed, folderBytes, headDetached, hiddenWork, isAncestor, isWorktreeFolder, listWorktrees, previewMain, previewWorktree, REMOVE_TIMEOUT_MS, removeWorktree, restoreWorktree } from './worktree.ts';
-import { worktreesDir } from './names.ts';
+import { BRANCH_PREFIX, worktreesDir } from './names.ts';
 import { checkout, FETCH_FRESH_MS, fetchFolder, inspectFolder, projectOfRepository } from './workspace.ts';
 
 const log = createScopedLogger('sessions');
 
 const real = (path: string) => (existsSync(path) ? realpathSync(path) : path);
 
-const noPullRequests: PullRequests = { find: async () => null, states: async () => new Map() };
+const noPullRequests: PullRequests = { find: async () => null, heads: async () => new Map(), states: async () => new Map() };
 
 /** An idle session that no request has named for this long is closed: its agent, with every MCP server the person has, holds most of a gigabyte. */
 export const IDLE_CLOSE_MS = 10 * 60_000;
@@ -453,12 +456,14 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     const { worktree, found } = entry;
     const reason = blockOf(entry);
     if (reason !== null) throw refusedFor(reason);
-    const made = { path: worktree.path, branch: worktree.branch ?? '', from: '', base };
+    // the branch Carrier recorded, not the one checked out now: a session may have switched
+    const made = { path: worktree.path, branch: found?.worktreeBranch ?? `${BRANCH_PREFIX}${basename(worktree.path)}`, from: '', base };
+    if ((await hiddenWork(git, made)) !== null) throw new ChatRefused('worktree.uncommitted', 'It has uncommitted changes');
     const clear = async () => {
       // taken up while git read it
       if (found !== undefined && (familyClock(found).live || switching.has(found.id) || deleting.has(found.id) || restoring.has(found.id))) throw refusedFor(sessionOpen);
       await clearWorktree(git, made);
-      log.info('removed the folder of a worktree by request, its branch is kept', { branch: worktree.branch });
+      log.info('removed the folder of a worktree with its project, its branch is kept', { branch: worktree.branch });
     };
     const cleared = clear();
     if (found !== undefined) clearing.set(found.id, cleared);
@@ -474,8 +479,8 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     const unsaved = await previewMain(git, main.path, main.branch);
     return { main: { ...main, state: unsaved.dirty > 0 ? 'uncommitted' : unsaved.unpushed > 0 ? 'notPushed' : 'clean' }, worktrees: entries.map(({ worktree }) => worktree) };
   };
-  /** The worktrees of a project that have a session and are Merged or In main, each with the bytes its folder holds; with `run` it removes them (each one checked again just before). */
-  const cleanup = async (folder: string, run: boolean) => {
+  /** Removes the folders of the session worktrees of a project that are Merged or In main (each one checked again just before), keeping their branches, and says the bytes each held. */
+  const cleanup = async (folder: string) => {
     const { base, entries } = await readProjectWorktrees(folder, { refresh: true });
     const removed: { path: string; bytes: number }[] = [];
     const skipped: { path: string; reason: string; code: string; params: TextParams }[] = [];
@@ -487,19 +492,42 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
         continue;
       }
       const bytes = await folderBytes(path);
-      if (run) {
-        try {
-          await removeProjectEntry(base, entry);
-        } catch (error) {
-          if (error instanceof ChatRefused === false) throw error;
-          skipped.push({ path, reason: error.message, code: error.code, params: error.params });
-          continue;
-        }
+      try {
+        await removeProjectEntry(base, entry);
+      } catch (error) {
+        if (error instanceof ChatRefused === false) throw error;
+        skipped.push({ path, reason: error.message, code: error.code, params: error.params });
+        continue;
       }
       removed.push({ path, bytes });
     }
     return { removed, skipped };
   };
+  const projectRefs = createProjectRefs({
+    git,
+    pulls,
+    clock,
+    worktreeSessions: () =>
+      db.select().from(sessions).where(and(eq(sessions.workspaceKind, 'worktree'), isNull(sessions.parentSessionId))).all().map((found) => ({ id: found.id, title: found.title, path: found.worktreePath!, branch: found.worktreeBranch!, lastActiveAt: familyClock(found).lastActiveAt })),
+    openSessions: () =>
+      db.select({ id: sessions.id, folder: sessions.folder, state: sessions.state }).from(sessions).all().filter(({ id, state }) => state === 'preparing' || [lives, opening, restoring, switching, deleting].some((marked) => marked.has(id))),
+    runningEpics: () => runningEpics(carrierHome()),
+    stop: async (sessionId) => {
+      notSwitching(sessionId);
+      await close({ sessionId });
+      log.info('stopped a session to remove its worktree, by request', { sessionId });
+    },
+    holding: async (sessionIds, work) => {
+      const run = work();
+      const settled = run.then(() => undefined, () => undefined);
+      for (const id of sessionIds) clearing.set(id, settled);
+      try {
+        return await run;
+      } finally {
+        for (const id of sessionIds) clearing.delete(id);
+      }
+    },
+  });
   const childrenOf = (parentId: string): ChildSummary[] =>
     db.select().from(sessions).where(eq(sessions.parentSessionId, parentId)).orderBy(asc(sessions.createdAt)).all().map((child) => ({
       id: child.id,
@@ -644,6 +672,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     },
     offersRev: () => offersRev(),
     projectsRev: () => projectsRev(),
+    engineConfigRev: () => engineConfigRev(),
   });
   /** A session's row, or what `list` and `events` say beside it (live, background, preparation), changed. The parent shows its children's states, so it hears too. */
   function rowChanged(sessionId: string) {
@@ -2740,29 +2769,20 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       return { projects };
     },
 
-    /** Removes only the folder of one session's worktree of a project (an epic's, a reviewer's and the person's own are not listed for it) and keeps its branch and its session, which brings the folder back on its next message; refused in words while its session is open or it has uncommitted changes. */
-    async removeProjectWorktree({ folder, path }: { folder: string; path: string }) {
-      const { base, entries } = await readProjectWorktrees(folder);
-      const entry = entries.find((candidate) => candidate.worktree.path === path && candidate.worktree.kind === 'session');
-      if (entry === undefined) throw new ChatRefused('worktree.unknown', 'That is not a worktree of this project');
-      await removeProjectEntry(base, entry);
-      return {};
-    },
+    /** The project page's worktrees and branches, see `project-refs.ts`. */
+    listProjectRefs: projectRefs.list,
+    checkProjectRefs: projectRefs.check,
+    findFinishedRefs: projectRefs.finished,
+    removeProjectRefs: projectRefs.remove,
 
-    /**
-     * The worktrees of a project that have a session and whose integration is Merged or In main: the ones Clean up would remove (those with no activity), each with the bytes its folder holds,
-     * and the ones nothing lets it remove with the reason. A worktree with no session is never in it, whatever its HEAD holds. Removes nothing.
-     */
-    previewProjectCleanup: ({ folder }: { folder: string }) => cleanup(folder, false),
-
-    /** Removes the worktrees `previewProjectCleanup` lists (each one checked again just before) and answers what it removed and what it skipped. */
-    cleanProjectWorktrees: ({ folder }: { folder: string }) => cleanup(folder, true),
+    /** `carrier config`'s clean-up: the merged session worktrees' folders go, see `cleanup`. */
+    cleanProjectWorktrees: ({ folder }: { folder: string }) => cleanup(folder),
 
     /**
      * Deletes the folder of a project from the disk and its entry from `projects.json`, for a project Carrier cloned or created and no other (`checkDeletableProject` says what the path must be, each refusal with its own code).
      * Nothing is deleted while the project's own folder has uncommitted changes or commits no remote holds (a project made with `git init` and committed to has no remote: its work is never "saved"), or any worktree git lists for it
      * has uncommitted changes, commits no other branch holds or an open session: the reply is `{ deleted: false, blockers }` and nothing was touched. There is no `force`.
-     * Then the folders of its session worktrees that lie outside it are removed as `removeProjectWorktree` does (branch and session stay), the folder goes, and the entry and its icon image with it.
+     * Then the folders of its session worktrees that lie outside it are removed as `cleanProjectWorktrees` does (branch and session stay), the folder goes, and the entry and its icon image with it.
      * Worktrees outside the folder that are an epic's, a reviewer's or the person's own are left as they are and listed. A worktree or a session made between the check and the removal is not seen: that window is accepted, as in the clock's cleanup.
      */
     async deleteProjectFolder({ path }: { path: string }): Promise<DeleteProjectFolderReply> {

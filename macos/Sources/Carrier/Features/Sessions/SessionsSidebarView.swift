@@ -92,9 +92,7 @@ struct SessionsRows: View {
     @ViewBuilder private var header: some View {
         SidebarSectionRow(title: Copy.sidebarSessions(), icon: .messages, selected: selected, keepActions: sortOpen || filterOpen || query != nil, action: select, actions: {
             if sessions.open > 0 {
-                Text("\(sessions.open)").sidebarFont(.detail, weight: .semibold).monospacedDigit().foregroundStyle(.secondary)
-                    .padding(.horizontal, Tokens.Space.s6).padding(.vertical, Tokens.Space.s1)
-                    .background(Capsule().fill(Color.secondary.opacity(0.15)))
+                Badge("\(sessions.open)", style: .subtle, size: .small)
                     .accessibilityLabel(sessions.openLabel())
             }
         }, hoverActions: {
@@ -126,8 +124,7 @@ struct SessionsRows: View {
 
     /// How many filters are on, over the Filter button.
     private var filterBadge: some View {
-        Text("\(filter.count)").scaledFont(9.5, weight: .bold).monospacedDigit().foregroundStyle(.white)
-            .padding(.horizontal, Tokens.Space.s3).frame(minWidth: 14, minHeight: 14).background(Capsule().fill(.tint))
+        Badge("\(filter.count)", tone: .accent, style: .solid, size: .small)
             .offset(x: Tokens.Space.s2, y: -Tokens.Space.s2).allowsHitTesting(false).accessibilityHidden(true)
     }
 

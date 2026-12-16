@@ -112,11 +112,10 @@ const controls = (): ChatControls => ({
     ),
   }),
   listProjectDisk: ({ folders, refresh }) => ({ projects: folders.map((folder) => ({ folder, bytes: 2048, measuredAt: 5, parts: { [folder]: 2048 } })), measuring: refresh === 'now' ? folders : [] }),
-  removeProjectWorktree: async ({ path }) => {
-    if (path === '/open') throw new ChatRefused('worktree.sessionOpen', 'Its session is open');
-    return {};
-  },
-  previewProjectCleanup: async () => ({ removed: [{ path: '/w/a', bytes: 1024 }], skipped: [{ path: '/w/b', reason: 'It has uncommitted changes' }] }),
+  listProjectRefs: async (args) => ({ asked: args }),
+  checkProjectRefs: async (args) => ({ asked: args }),
+  findFinishedRefs: async (args) => ({ asked: args }),
+  removeProjectRefs: async ({ items }) => ({ results: items.map(({ id }) => ({ id, error: id === 'w:/open' ? { code: 'worktree.sessionOpen', text: 'Its session is open', params: {} } : null })) }),
   cleanProjectWorktrees: async () => ({ removed: [{ path: '/w/a', bytes: 2048 }], skipped: [{ path: '/w/b', reason: 'It has uncommitted changes' }] }),
   deleteProjectFolder: async ({ path }) => {
     if (path === '/w/added') throw new ChatRefused('project.notMadeByCarrier', `${path} was not cloned or created by Carrier, so Carrier does not delete its folder`, { path });
@@ -194,6 +193,7 @@ let refuseBulkTitles = false;
 let offersRevNow = 'r1';
 // the revision the change hub says the projects have now
 let projectsRevNow = 'p1';
+let engineConfigRevNow = 'e1';
 // the refusal the fake `harnessModels` throws, when set
 let modelsRefusal: string | undefined;
 // what the change hub says a session's cursor is (undefined: it is not there) and which sessions gained or lost a watcher
@@ -206,8 +206,9 @@ async function open({ stop = async () => {}, clients = noClients, send }: { stop
   [cursors, watchedChanges] = [ofThis.cursors, ofThis.watched];
   offersRevNow = 'r1';
   projectsRevNow = 'p1';
+  engineConfigRevNow = 'e1';
   modelsRefusal = undefined;
-  hub = createChangeHub({ clock: realClock, cursorOf: (sessionId) => ofThis.cursors[sessionId], watchedChanged: (sessionIds) => ofThis.watched.push(sessionIds), watchFiles: () => undefined, offersRev: () => offersRevNow, projectsRev: () => projectsRevNow });
+  hub = createChangeHub({ clock: realClock, cursorOf: (sessionId) => ofThis.cursors[sessionId], watchedChanged: (sessionIds) => ofThis.watched.push(sessionIds), watchFiles: () => undefined, offersRev: () => offersRevNow, projectsRev: () => projectsRevNow, engineConfigRev: () => engineConfigRevNow });
   const server = await startSessionsServer({ stateDir: dir, startedAt: 1234, controls: { ...controls(), ...(send !== undefined && { send }) }, changes: hub, uploads: createAttachmentUploads(home()), stop, clients });
   closers.push(server.close);
 }
@@ -540,28 +541,34 @@ test('listProjectDisk takes one to 500 folders and a refresh of stale or now, an
   for (const line of bad) expect(await c.ask(line)).toMatchObject({ ok: false, error: 'invalid request', code: 'request.invalid', params: {} });
 });
 
-test('removeProjectWorktree takes a project folder and a worktree path; previewProjectCleanup and cleanProjectWorktrees a folder, the first removing nothing', async () => {
+test('the project page requests name a folder and ids, and a removal says the commit it saw; anything else is refused', async () => {
   await open();
   const c = await client();
-  expect(await c.ask('{"id":1,"cmd":"removeProjectWorktree","folder":"/work/app","path":"/w/a"}')).toEqual({ id: 1, ok: true, data: {} });
-  expect(await c.ask('{"id":2,"cmd":"removeProjectWorktree","folder":"/work/app","path":"/open"}')).toEqual({ id: 2, ok: false, error: 'Its session is open', code: 'worktree.sessionOpen', params: {} });
-  const skipped = [{ path: '/w/b', reason: 'It has uncommitted changes' }];
-  expect(await c.ask('{"id":3,"cmd":"previewProjectCleanup","folder":"/work/app"}')).toEqual({ id: 3, ok: true, data: { removed: [{ path: '/w/a', bytes: 1024 }], skipped } });
-  expect(await c.ask('{"id":4,"cmd":"cleanProjectWorktrees","folder":"/work/app"}')).toEqual({ id: 4, ok: true, data: { removed: [{ path: '/w/a', bytes: 2048 }], skipped } });
+  const sha = 'a'.repeat(40);
+  const ask = async (request: Record<string, unknown>) => c.ask(JSON.stringify({ id: 1, ...request }));
+  expect(await ask({ cmd: 'listProjectRefs', folder: '/work/app', scope: 'other', query: 'fix', limit: 40 })).toEqual({ id: 1, ok: true, data: { asked: { folder: '/work/app', scope: 'other', query: 'fix', limit: 40 } } });
+  expect(await ask({ cmd: 'checkProjectRefs', folder: '/work/app', ids: ['main', 'b:fix/a'], refetch: true })).toEqual({ id: 1, ok: true, data: { asked: { folder: '/work/app', ids: ['main', 'b:fix/a'], refetch: true } } });
+  expect(await ask({ cmd: 'findFinishedRefs', folder: '/work/app' })).toEqual({ id: 1, ok: true, data: { asked: { folder: '/work/app' } } });
+  expect(await ask({ cmd: 'removeProjectRefs', folder: '/work/app', items: [{ id: 'w:/a', sha, dirty: 2, hidden: true, branch: true, origin: sha, stop: true, safeOnly: false }, { id: 'w:/open', sha }] })).toEqual({
+    id: 1,
+    ok: true,
+    data: { results: [{ id: 'w:/a', error: null }, { id: 'w:/open', error: { code: 'worktree.sessionOpen', text: 'Its session is open', params: {} } }] },
+  });
   const bad = [
-    '{"id":10,"cmd":"removeProjectWorktree","folder":"/a"}',
-    '{"id":11,"cmd":"removeProjectWorktree","path":"/a"}',
-    '{"id":12,"cmd":"removeProjectWorktree","folder":"","path":"/a"}',
-    '{"id":13,"cmd":"removeProjectWorktree","folder":"/a","path":"/b","force":true}',
-    `{"id":14,"cmd":"removeProjectWorktree","folder":"/a","path":"/${'a'.repeat(4096)}"}`,
-    '{"id":15,"cmd":"cleanProjectWorktrees"}',
-    '{"id":16,"cmd":"cleanProjectWorktrees","folder":"/a","run":false}', // `run` is gone: there is a preview request and a clean-up request
-    '{"id":17,"cmd":"cleanProjectWorktrees","folder":"/a","force":true}',
-    '{"id":18,"cmd":"previewProjectCleanup"}',
-    '{"id":19,"cmd":"previewProjectCleanup","folder":"/a","run":true}',
-    `{"id":20,"cmd":"previewProjectCleanup","folder":"/${'a'.repeat(4096)}"}`,
+    { cmd: 'listProjectRefs' },
+    { cmd: 'listProjectRefs', folder: '/a', scope: 'mine' },
+    { cmd: 'listProjectRefs', folder: '/a', limit: 0 },
+    { cmd: 'listProjectRefs', folder: '/a', query: 'q'.repeat(201) },
+    { cmd: 'checkProjectRefs', folder: '/a', ids: [] },
+    { cmd: 'checkProjectRefs', folder: '/a', ids: Array(101).fill('main') },
+    { cmd: 'removeProjectRefs', folder: '/a', items: [{ id: 'main' }] },
+    { cmd: 'removeProjectRefs', folder: '/a', items: [{ id: 'main', sha: '--force' }] },
+    { cmd: 'removeProjectRefs', folder: '/a', items: [{ id: 'main', sha, origin: 'main' }] },
+    { cmd: 'removeProjectRefs', folder: '/a', items: [{ id: 'main', sha, force: true }] },
+    { cmd: 'cleanProjectWorktrees' },
+    { cmd: 'cleanProjectWorktrees', folder: '/a', force: true },
   ];
-  for (const line of bad) expect(await c.ask(line)).toMatchObject({ ok: false, error: 'invalid request', code: 'request.invalid', params: {} });
+  for (const request of bad) expect(await ask(request)).toMatchObject({ ok: false, error: 'invalid request', code: 'request.invalid', params: {} });
 });
 
 test('deleteProjectFolder takes one path and nothing else, with no force; its refusals keep their codes and the work that stops it is a reply', async () => {
@@ -1004,9 +1011,9 @@ test('what the engine file refuses is refused with its key path and kind, and en
 
 test('the reply of each is the one the engine gave: the same golden files carry it', async () => {
   const registry = mkdtempSync(join(tmpdir(), 'cg-'));
+  closers.push(() => (vi.unstubAllEnvs(), rmSync(registry, { recursive: true, force: true })));
   writeFileSync(join(registry, 'agents.json'), JSON.stringify({ agents: [{ name: 'artanis-agent' }, { name: 'nova' }] }));
   vi.stubEnv('AGENT_FORGE_CONFIG', join(registry, 'agents.json'));
-  closers.push(() => (vi.unstubAllEnvs(), rmSync(registry, { recursive: true, force: true })));
   const engine = await fakeEngine(home(), 'applied');
   closers.push(engine.close);
   const seeds: Record<string, unknown> = {
@@ -1161,6 +1168,21 @@ describe('subscribe and the notices (ADR 0076)', () => {
     await new Promise((resolve) => setTimeout(resolve, 150));
     projectsRevNow = 'p3';
     hub.projectsChanged();
+    expect(await c.ask('{"id":3,"cmd":"list"}')).toMatchObject({ id: 3, ok: true }); // nothing was sent before this reply
+  });
+
+  test('a subscribe to the engine config answers its revision, is told of a change of it with a line of its own and only once for a write that changes nothing, and a subscribe that does not name it turns it off', async () => {
+    await open();
+    const c = await client();
+    expect(await c.ask('{"id":1,"cmd":"subscribe","engineConfig":true}')).toEqual({ id: 1, ok: true, data: { rev: 0, cursors: {}, engineConfigRev: 'e1' } });
+    hub.engineConfigChanged(); // a write that left the digest where it was
+    engineConfigRevNow = 'e2';
+    hub.engineConfigChanged();
+    expect(await c.next()).toEqual({ event: 'changed', topic: 'engineConfig', rev: 'e2' });
+    expect(await c.ask('{"id":2,"cmd":"subscribe","sessions":true}')).toEqual({ id: 2, ok: true, data: { rev: 0, cursors: {} } });
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    engineConfigRevNow = 'e3';
+    hub.engineConfigChanged();
     expect(await c.ask('{"id":3,"cmd":"list"}')).toMatchObject({ id: 3, ok: true }); // nothing was sent before this reply
   });
 

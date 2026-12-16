@@ -227,31 +227,26 @@ private func listed(_ host: SessionsClient, _ folder: String) async throws -> Pr
     #expect(reply.projects[1] == .init(folder: server.home + "/projects/studio", bytes: nil))
 }
 
-@Test func theFixtureSessionsHostRemovesAWorktreeAsTheHostDoesAndCleansUpTheMergedOnes() async throws {
+@Test func theFixtureSessionsHostListsChecksAndRemovesRefsAsTheHostDoes() async throws {
     let server = try FixtureServer(fixtures: fixtures)
     defer { server.stop() }
     let host = SessionsClient(socketPath: { server.sessionsSocketPath })
     let project = server.home + "/projects/carrier"
-    let worktree = { (name: String) in "/Users/dev/.carrier/sessions/worktrees/AshuLab/carrier/" + name }
-    // an open session and uncommitted changes are refused with the host's words, and nothing is listed away
-    await #expect(throws: ControlError.remote(Refusal(code: "worktree.sessionOpen", text: "Its session is open"))) { try await host.removeProjectWorktree(project, path: worktree("kerrigan")) }
-    await #expect(throws: ControlError.remote(Refusal(code: "worktree.uncommitted", text: "It has uncommitted changes"))) { try await host.removeProjectWorktree(project, path: worktree("zeratul")) }
-    await #expect(throws: ControlError.remote(Refusal(code: "worktree.unknown", text: "That is not a worktree of this project"))) { try await host.removeProjectWorktree(project, path: "/nowhere") }
-    // the engine's and the person's own are not removable by the app, and the host says so as it says one it does not list
-    for path in ["/Users/dev/.carrier/engine/worktrees/epic-1655/carrier", "/Users/dev/.carrier/engine/reviews/carrier/1700", "/Users/dev/work/carrier-spike"] {
-        await #expect(throws: ControlError.remote(Refusal(code: "worktree.unknown", text: "That is not a worktree of this project"))) { try await host.removeProjectWorktree(project, path: path) }
-    }
-    #expect(try await listed(host, project).worktrees.count == 9)
+    let worktree = { (name: String) in "w:/Users/dev/.carrier/sessions/worktrees/AshuLab/carrier/" + name }
 
-    try await host.removeProjectWorktree(project, path: worktree("tassadar"))
-    #expect(try await listed(host, project).worktrees.map(\.path).contains(worktree("tassadar")) == false)
+    let first = try await host.listProjectRefs(project, scope: .other, query: "", limit: 20)
+    // a listing says nothing of what each holds, pages, and names the main clone by the folder asked
+    #expect(first.main.path == project && first.refs.count == 20 && first.total > 20 && first.refs.allSatisfy { $0.check == nil })
+    #expect(try await host.listProjectRefs(project, scope: .other, query: "fix/old-4", limit: 20).refs.map(\.id).allSatisfy { $0.hasPrefix("b:fix/old-4") })
+    let finished = try await host.findFinishedRefs(project, scope: .sessions)
+    #expect(finished.map(\.id) == [worktree("raynor")])
 
-    let preview = try await host.previewProjectCleanup(project)
-    #expect(preview.removed.map(\.path) == [worktree("raynor")] && preview.skipped.map(\.path) == [worktree("zeratul")])
-    #expect(try await listed(host, project).worktrees.count == 8) // a preview lists nothing away
-    #expect(try await host.cleanProjectWorktrees(project) == preview)
-    #expect(try await listed(host, project).worktrees.count == 7)
-    #expect(try await host.previewProjectCleanup(project).removed.isEmpty)
+    let asked = [worktree("kerrigan"), "w:/Users/dev/.carrier/engine/worktrees/epic-1655/carrier", "w:/Users/dev/work/carrier-spike", "b:none", worktree("tassadar")]
+    let results = try await host.removeProjectRefs(project, items: asked.map { RefRemoval(id: $0, sha: "a") })
+    #expect(results.map { $0.error?.shown(bundle: english.bundle, locale: english.locale) == nil } == [false, false, false, false, true])
+    // a worktree removed without its branch is that branch now
+    let left = try await host.listProjectRefs(project, scope: .sessions, query: "", limit: 20).refs.map(\.id)
+    #expect(left.contains(worktree("tassadar")) == false && left.contains("b:carrier/tassadar") && left.contains(worktree("kerrigan")))
 }
 
 @Test func theFixtureSessionsHostWritesANewTitleAndRefusesInWordsWhereTheListSaysSo() async throws {

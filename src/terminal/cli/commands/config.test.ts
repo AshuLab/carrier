@@ -55,7 +55,7 @@ test.each([['not json'], ['{"cmd":"nope","changes":{}}'], ])('standard input %j 
 async function owner(controls: Partial<ChatControls>) {
   const stateDir = sessionsPlacesOf(folder).state;
   mkdirSync(stateDir, { recursive: true });
-  const server = await startSessionsServer({ stateDir, startedAt: 1, controls: controls as ChatControls, changes: createChangeHub({ clock: realClock, cursorOf: () => undefined, watchedChanged: () => {}, watchFiles: () => undefined, offersRev: () => '', projectsRev: () => '' }), uploads: createAttachmentUploads(folder), stop: async () => {}, clients: { joined() {}, left() {} } });
+  const server = await startSessionsServer({ stateDir, startedAt: 1, controls: controls as ChatControls, changes: createChangeHub({ clock: realClock, cursorOf: () => undefined, watchedChanged: () => {}, watchFiles: () => undefined, offersRev: () => '', projectsRev: () => '', engineConfigRev: () => '' }), uploads: createAttachmentUploads(folder), stop: async () => {}, clients: { joined() {}, left() {} } });
   closers.push(server.close);
 }
 

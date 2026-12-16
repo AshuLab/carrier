@@ -31,19 +31,20 @@ private final class Readers: @unchecked Sendable {
 }
 
 /// Two live remote hosts that each list a session with the same id, as the app connects to them.
-@MainActor private struct Pair {
+@MainActor private final class Pair {
     let one: RemoteHostServer
     let two: RemoteHostServer
     let registry: ServerRegistry
     let hosts: HostConnections
     let first: ServerRecord
     let second: ServerRecord
+    private let scratch = NSTemporaryDirectory() + "carrier-routing-\(UUID().uuidString)"
 
     init() throws {
         one = try RemoteHostServer(.serving(version: "0.27.0"), sessions: [shared])
         two = try RemoteHostServer(.serving(version: "0.27.0"), sessions: [shared])
         registry = ServerRegistry(
-            file: StateFile(fileURL: URL(fileURLWithPath: NSTemporaryDirectory() + "carrier-routing-\(UUID().uuidString)/servers.json"), label: "servers"), tokens: MemoryTokenStore(),
+            file: StateFile(fileURL: URL(fileURLWithPath: scratch + "/servers.json"), label: "servers"), tokens: MemoryTokenStore(),
             places: { CarrierPlaces(folder: "/tmp/cc-routing") })
         let readers = Readers()
         hosts = HostConnections(registry: registry, links: { readers.link(for: $0) })
@@ -62,7 +63,10 @@ private final class Readers: @unchecked Sendable {
         hosts.stop()
         one.stop()
         two.stop()
+        try? FileManager.default.removeItem(atPath: scratch)
     }
+
+    nonisolated deinit { try? FileManager.default.removeItem(atPath: scratch) }
 }
 
 @MainActor private func actions(_ pair: Pair, told: Told? = nil) -> SessionActions {

@@ -70,6 +70,7 @@ private func filesUnder(_ root: URL) -> [String] {
 
 @MainActor @Test func aModelGoesFromNotDownloadedThroughItsProgressToDownloaded() async throws {
     let root = try temporaryRoot()
+    defer { try? FileManager.default.removeItem(at: root) }
     let script = Script([.succeeds])
     let store = store(root, script)
     #expect(store.state(of: parakeet) == .notDownloaded)
@@ -85,6 +86,7 @@ private func filesUnder(_ root: URL) -> [String] {
 
 @MainActor @Test func aDeleteFreesTheSpace() async throws {
     let root = try temporaryRoot()
+    defer { try? FileManager.default.removeItem(at: root) }
     let store = store(root, Script([.succeeds]), holds: false)
     store.download(parakeet.id)
     await store.settled()
@@ -97,6 +99,7 @@ private func filesUnder(_ root: URL) -> [String] {
 
 @MainActor @Test func theModelInUseApplesAndTheOnesNotDownloadedHaveNoDelete() async throws {
     let root = try temporaryRoot()
+    defer { try? FileManager.default.removeItem(at: root) }
     let store = store(root, Script([.succeeds]), holds: false, inUse: parakeet.id)
     store.download(parakeet.id)
     await store.settled()
@@ -109,6 +112,7 @@ private func filesUnder(_ root: URL) -> [String] {
 
 @MainActor @Test func nothingOutsideTheListOrAlreadyDownloadedIsDownloaded() async throws {
     let root = try temporaryRoot()
+    defer { try? FileManager.default.removeItem(at: root) }
     let store = store(root, Script([.succeeds, .succeeds]), holds: false)
     store.download("fluidaudio.not-listed")
     store.download(apple.id)
@@ -121,6 +125,7 @@ private func filesUnder(_ root: URL) -> [String] {
 
 @MainActor @Test func aPartialDownloadLeftByAQuitAppIsRemovedAtLaunch() async throws {
     let root = try temporaryRoot()
+    defer { try? FileManager.default.removeItem(at: root) }
     let first = store(root, Script([.succeeds]), holds: false)
     first.download(parakeet.id)
     await first.settled()
@@ -156,6 +161,7 @@ private actor Gate {
 
 @MainActor @Test func theFixtureDownloaderEndsAndOneEntryFailsWithNoConnection() async throws {
     let root = try temporaryRoot()
+    defer { try? FileManager.default.removeItem(at: root) }
     let models = SpeechModelCatalog.fixtureEntries
     let store = ModelStore(root: root, models: { models }, downloader: FixtureModelDownloader(sleep: { _ in }), inUse: { nil },
         bundle: english.bundle, locale: english.locale)
@@ -172,6 +178,7 @@ private actor Gate {
 /// The app makes the store before FluidAudio and Whisper register, so a model that is already on disk joins the list after the store looked.
 @MainActor @Test func aModelOnDiskThatJoinsTheListLaterIsDownloadedAndNeverDownloadedOverItself() async throws {
     let root = try temporaryRoot()
+    defer { try? FileManager.default.removeItem(at: root) }
     let first = store(root, Script([.succeeds]), holds: false)
     first.download(parakeet.id)
     await first.settled()
@@ -194,6 +201,7 @@ private actor Gate {
 @MainActor @Test func aFailedOrCancelledRunNeverRemovesAFolderThatHoldsTheMarker() async throws {
     for failing in [true, false] {
         let root = try temporaryRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
         let script = Script([.fails(DictationFailure("boom"))])
         let store = store(root, script)
         store.download(parakeet.id)
@@ -209,6 +217,7 @@ private actor Gate {
 
 @MainActor @Test func aDownloadThatDoesNotFitFailsWithNoSpaceAndStartsNothing() async throws {
     let root = try temporaryRoot()
+    defer { try? FileManager.default.removeItem(at: root) }
     var logged: [String] = []
     let script = Script([.succeeds])
     let tight = store(root, script, log: { logged.append($0.cause) }, freeSpace: { _ in parakeet.bytes! - 1 })
@@ -252,6 +261,7 @@ private actor Gate {
         #expect(failure.cause(bundle: spanish.bundle, locale: spanish.locale) == cause)
     }
     let root = try temporaryRoot()
+    defer { try? FileManager.default.removeItem(at: root) }
     var logged: [String] = []
     let script = Script([.fails(ModelDownloadFailure.noConnection)])
     let store = ModelStore(

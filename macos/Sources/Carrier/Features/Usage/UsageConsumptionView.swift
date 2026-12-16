@@ -141,7 +141,7 @@ struct ConsumptionSection: View {
                 ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
                     if index > 0 { SettingsDivider() }
                     HStack(spacing: Tokens.Space.s12) {
-                        UsageProviderMark(title: row.provider, size: 16).frame(width: 20)
+                        UsageProviderMark(title: row.provider)
                         VStack(alignment: .leading, spacing: Tokens.Space.s1) {
                             Text(row.model).scaledFont(12, weight: .medium).lineLimit(1).truncationMode(.middle)
                             Text(row.provider).scaledFont(11).foregroundStyle(.secondary)
@@ -164,11 +164,11 @@ struct ConsumptionSection: View {
         HStack(spacing: Tokens.Space.s6) {
             if let cost = row.cost { Text(cost).scaledFont(12, weight: .medium).monospacedDigit() }
             if row.unpriced {
-                Button { mapping = row } label: { Badge(text: Copy.usageUnpricedMap(), icon: .warningFilled, tint: .orange) }
+                Button { mapping = row } label: { Badge(Copy.usageUnpricedMap(), tone: .warning, icon: .warningFilled) }
                     .buttonStyle(.plain).accessibilityLabel(Copy.usageUnpricedLabel(model: row.model))
                     .help(Copy.usageUnpricedHelp())
             } else if row.overridden {
-                Button { mapping = row } label: { Badge(text: Copy.usageCustom(), icon: .pencil, tint: .secondary) }
+                Button { mapping = row } label: { Badge(Copy.usageCustom(), tone: .neutral, icon: .pencil) }
                     .buttonStyle(.plain).accessibilityLabel(Copy.usageCustomLabel(model: row.model))
                     .help(Copy.usageCustomHelp())
             }

@@ -6,9 +6,26 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- A project's page shows everything its repository holds, in Sessions, Epics and Other: worktrees, local branches and branches only on origin, each with what it holds and whether it is safe to remove. Each category has its own screen with a search, pages of 20, Check again and a button to show a folder in Finder.
+- Any of them can be removed, branches on origin included, one by one or several at once from a bar that stays at the foot of the window. The question says what is deleted, lost and kept, and what is removed cannot be restored. Nothing of a running epic can be removed.
+- While a removal runs, its row says what is happening and the total drops as each folder goes.
+
 ### Changed
 
+- Every badge of the app is one piece now, with one set of tones and a word that keeps its contrast in light and dark and over any accent (before, a blue or green word on its own tinted fill was hard to read). Counts, tags, host and process marks, filters and the tool-call chips are the same piece. The Components window has its page.
+- The pictures of who or what a thing is (projects, bots, accounts, providers, servers, a session's profile) are one avatar, round or rounded square, plain, tinted or glass, with its corner mark; the providers a session worked with are a group that spreads under the pointer. Codex's mark is now centred.
+- The sessions service says when `engine.json` changes, and the app reads what Settings shows when it opens and keeps it up to date from those notices.
+  An older service refuses the new request, so update the app and the sessions service together.
+- Clean up also deletes merged branches with no worktree, and takes only what the host has just checked as safe. Session branches are kept and nothing on origin is deleted.
 - The sessions list in the sidebar moves in a cleaner way: when a session changes state, you change the sort, or one is archived or comes in, every row travels to its place with a soft spring instead of the lines growing and closing in height, group titles fade in a moment later, and the row that changed travels over the others on a card that fades once it lands. The pointer lights no row while the list moves, the title keeps one weight in every state and the "Needs you" / "Done" label travels with its row.
+
+### Fixed
+
+- Temporary folders created by tests, scripts, ephemeral terminal stores, and fixture dictation are cleaned up instead of accumulating in the system temporary folder.
+- Roles, Behavior, Watching and Identities open with their values at once instead of blank until the server answers; a server that stops answering is said at once, and found again when it is back.
+- A worktree on a branch other than its session's could not be removed.
 
 ## [0.34.0] - 2026-12-15
 

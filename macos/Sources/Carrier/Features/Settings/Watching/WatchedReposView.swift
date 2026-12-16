@@ -45,14 +45,12 @@ private struct RepoStatusPill: View {
     let status: CarrierBox.Status
 
     var body: some View {
-        let (text, color): (String, Color) = switch status {
-        case .watching: (Copy.watchingPill(which: .watching), .green)
-        case .paused: (Copy.watchingPill(which: .paused), .gray)
-        case .failing: (Copy.watchingPill(which: .failing), .red)
+        let (text, tone): (String, BadgeTone) = switch status {
+        case .watching: (Copy.watchingPill(which: .watching), .success)
+        case .paused: (Copy.watchingPill(which: .paused), .neutral)
+        case .failing: (Copy.watchingPill(which: .failing), .danger)
         }
-        Text(text).scaledFont(11, weight: .semibold).foregroundStyle(color)
-            .padding(.horizontal, Tokens.Space.s8).padding(.vertical, Tokens.Space.s3)
-            .background(Capsule().fill(color.opacity(0.18)))
+        Badge(text, tone: tone)
     }
 }
 

@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, realpathSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, describe, expect, test } from 'vitest';
+import { afterAll, afterEach, describe, expect, test } from 'vitest';
 import { FakeGit } from './fake.ts';
 import { LOCK_WORDS } from '../execution/git-lock.ts';
 import { realGit, retryingOnLock } from './git.ts';
@@ -93,6 +93,7 @@ describe('the counts of a local branch against origin', () => {
 
 describe('fetchFolder with the fake git', () => {
   const dir = mkdtempSync(join(tmpdir(), 'carrier-fetch-'));
+  afterAll(() => rmSync(dir, { recursive: true, force: true }));
   const folder = '/work/app';
   const fetchHead = join(dir, 'FETCH_HEAD');
   writeFileSync(fetchHead, '');

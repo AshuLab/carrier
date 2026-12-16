@@ -35,7 +35,7 @@ private final class Readers: @unchecked Sendable {
 
 // MARK: what the app holds
 
-@MainActor private struct Rig {
+@MainActor private final class Rig {
     let local: FixtureServer
     let registry: ServerRegistry
     let hosts: HostConnections
@@ -44,11 +44,11 @@ private final class Readers: @unchecked Sendable {
     let tailscaleRecord: ServerRecord
     let box: RemoteHostServer
     let boxRecord: ServerRecord
+    private let scratch = NSTemporaryDirectory() + "carrier-same-server-\(UUID().uuidString)"
 
     /// This Mac (the fixture server, whose id is `fixtureThisMacServerId`), a host that says that same id and lists the sessions "dup" and "t", and a host with an id of its own and the session "b".
     init(tailscaleId: String? = thisMacId) throws {
         local = try FixtureServer(fixtures: fixtures)
-        let scratch = NSTemporaryDirectory() + "carrier-same-server-\(UUID().uuidString)"
         registry = ServerRegistry(
             file: StateFile(fileURL: URL(fileURLWithPath: scratch + "/servers.json"), label: "servers"), tokens: MemoryTokenStore(), places: { [home = local.home] in CarrierPlaces(folder: home) })
         tailscale = try RemoteHostServer(.serving(version: "0.27.0"), sessions: ["dup", "t"])
@@ -67,14 +67,17 @@ private final class Readers: @unchecked Sendable {
     var boxId: String { boxRecord.id.uuidString }
 
     /// Every connection has said what it said.
-    func settled() async -> Bool { await until { hosts.connections.allSatisfy { $0.reach.answers } && hosts.thisMac.serverId != nil && hosts.connection(for: boxId)?.serverId != nil } }
+    func settled() async -> Bool { await until { [self] in self.hosts.connections.allSatisfy { $0.reach.answers } && self.hosts.thisMac.serverId != nil && self.hosts.connection(for: self.boxId)?.serverId != nil } }
 
     func stop() {
         hosts.stop()
         tailscale.stop()
         box.stop()
         local.stop()
+        try? FileManager.default.removeItem(atPath: scratch)
     }
+
+    nonisolated deinit { try? FileManager.default.removeItem(atPath: scratch) }
 }
 
 @MainActor @Test func theSessionsOfAHostThatIsThisMacAgainAreNotListedASecondTime() async throws {

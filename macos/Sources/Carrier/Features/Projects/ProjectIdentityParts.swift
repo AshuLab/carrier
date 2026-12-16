@@ -55,14 +55,14 @@ struct ProjectTagChip: View {
     let remove: (() -> Void)?
 
     var body: some View {
-        HStack(spacing: Tokens.Space.s5) {
-            Text(tag).scaledFont(12, weight: .medium).lineLimit(1).truncationMode(.tail)
-            if let remove {
-                IconButton(icon: .close, name: Copy.projectsRemoveTag(tag: tag), size: .mini, action: remove).foregroundStyle(.secondary)
+        Badge {
+            HStack(spacing: Tokens.Space.s5) {
+                Text(tag).lineLimit(1).truncationMode(.tail)
+                if let remove {
+                    IconButton(icon: .close, name: Copy.projectsRemoveTag(tag: tag), size: .mini, action: remove).foregroundStyle(.secondary)
+                }
             }
         }
-        .padding(.leading, Tokens.Space.s10).padding(.trailing, remove == nil ? Tokens.Space.s10 : Tokens.Space.s5).padding(.vertical, Tokens.Space.s3)
-        .background(Capsule().fill(Color.primary.opacity(0.07)))
     }
 }
 
@@ -72,21 +72,21 @@ struct ProjectAddTagChip: View {
     let submit: () -> Void
 
     var body: some View {
-        HStack(spacing: Tokens.Space.s5) {
-            // the hidden text gives the chip the width of what is typed (or of the prompt while it is empty), so the field grows with the tag
-            // (a tag longer than 28 characters scrolls inside the field instead of growing the chip past the window)
-            Text(String((text.isEmpty ? Copy.projectsAddTag() : text).prefix(28))).scaledFont(12, weight: .medium).lineLimit(1).fixedSize().hidden()
-                .overlay {
-                    TextField("", text: $text, prompt: Text(Copy.projectsAddTag()))
-                        .textFieldStyle(.plain).scaledFont(12, weight: .medium)
-                        .autocorrectionDisabled()
-                        .onSubmit(submit)
-                }
-            IconButton(icon: .check, name: Copy.projectsAddTag(), size: .mini, action: submit)
-                .foregroundStyle(.primary)
+        Badge {
+            HStack(spacing: Tokens.Space.s5) {
+                // the hidden text gives the chip the width of what is typed (or of the prompt while it is empty), so the field grows with the tag
+                // (a tag longer than 28 characters scrolls inside the field instead of growing the chip past the window)
+                Text(String((text.isEmpty ? Copy.projectsAddTag() : text).prefix(28))).lineLimit(1).fixedSize().hidden()
+                    .overlay {
+                        TextField("", text: $text, prompt: Text(Copy.projectsAddTag()))
+                            .textFieldStyle(.plain)
+                            .autocorrectionDisabled()
+                            .onSubmit(submit)
+                    }
+                IconButton(icon: .check, name: Copy.projectsAddTag(), size: .mini, action: submit)
+                    .foregroundStyle(.primary)
+            }
         }
-        .padding(.leading, Tokens.Space.s10).padding(.trailing, Tokens.Space.s5).padding(.vertical, Tokens.Space.s3)
-        .background(Capsule().fill(Color.primary.opacity(0.07)))
     }
 }
 

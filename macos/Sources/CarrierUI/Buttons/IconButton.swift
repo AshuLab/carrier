@@ -27,6 +27,8 @@ public struct IconButton: View {
     var size = Size.row
     /// A round button with a fill at rest: the actions of a row of a page.
     var filled = false
+    /// A `row` button whose fill under the pointer is a circle: beside capsules.
+    var round = false
     let action: () -> Void
 
     /// The side of a `row` button: what a row that reserves room for its hover actions (a host's header) is as tall as.
@@ -41,6 +43,7 @@ public struct IconButton: View {
         pressed: Bool = false,
         size: Size = .row,
         filled: Bool = false,
+        round: Bool = false,
         action: @escaping () -> Void
     ) {
         self.icon = icon
@@ -51,6 +54,7 @@ public struct IconButton: View {
         self.pressed = pressed
         self.size = size
         self.filled = filled
+        self.round = round
         self.action = action
     }
 
@@ -82,7 +86,7 @@ public struct IconButton: View {
             } else {
                 let side: CGFloat = size == .large ? 30 : Self.side
                 Button(action: action) { Glyph(icon, size: size == .large ? 16 : 14).frame(width: side, height: side).contentShape(Rectangle()) }
-                    .buttonStyle(.carrier(.bare, selected: pressed, corners: size == .large ? .capsule : .rounded))
+                    .buttonStyle(.carrier(.bare, selected: pressed, corners: size == .large || round ? .capsule : .rounded))
             }
         case .bar, .toolbar:
             let bar = size == .bar

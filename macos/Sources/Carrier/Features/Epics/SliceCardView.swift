@@ -108,8 +108,7 @@ private struct SliceCardRowView: View {
                 case .step: Text(part.text).foregroundStyle(.primary).fontWeight(.medium).lineLimit(1)
                 case .error: Text(part.text).foregroundStyle(.red)
                 case .lane:
-                    Text(part.text).scaledFont(10.5, weight: .semibold).padding(.horizontal, Tokens.Space.s8)
-                        .background(Capsule().fill(Color.primary.opacity(0.1))).help(Copy.epicsSliceLaneHelp())
+                    Badge(part.text, size: .small).help(Copy.epicsSliceLaneHelp())
                 }
             }
         }

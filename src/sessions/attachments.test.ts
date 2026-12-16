@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { afterEach, beforeEach, expect, test } from 'vitest';
+import { afterEach, beforeEach, expect, onTestFinished, test } from 'vitest';
 import { sessionsPlacesOf } from '../config/places.ts';
 import { claimAttachments, sessionFolder, sweepPending } from './attachments.ts';
 
@@ -42,10 +42,10 @@ test('a message without a whole block of paths is left as it is', () => {
 test('a copy is claimed whatever form of the Carrier folder its path was written with', () => {
   dropped('A1', 'a.txt');
   const alias = join(mkdtempSync(join(tmpdir(), 'carrier-alias-')), 'home');
+  onTestFinished(() => rmSync(dirname(alias), { recursive: true, force: true }));
   symlinkSync(folder, alias);
   const text = `Attached files:\n- ${join(alias, 'sessions', 'pending', 'A1', 'a.txt')}`;
   expect(claimAttachments(text, 's1', folder)).toBe(`Attached files:\n- ${inSession('s1', 'A1', 'a.txt')}`);
-  rmSync(dirname(alias), { recursive: true });
 });
 
 test('a symlink in pending that leads out of it is not moved', () => {

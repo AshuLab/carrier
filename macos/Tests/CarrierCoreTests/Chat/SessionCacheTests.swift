@@ -2,8 +2,10 @@ import CarrierCore
 import Foundation
 import Testing
 
-@Suite struct SessionCacheTests {
+@Suite final class SessionCacheTests {
     private let root = FileManager.default.temporaryDirectory.appendingPathComponent("session-cache-\(UUID().uuidString)", isDirectory: true)
+
+    deinit { try? FileManager.default.removeItem(at: root) }
 
     private func events(_ ids: ClosedRange<Int>) -> [ChatEvent] {
         ids.map { ChatEvent(id: $0, at: $0 * 1000, kind: "assistant", text: "event \($0)") }

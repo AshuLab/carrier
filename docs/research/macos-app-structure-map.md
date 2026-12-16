@@ -89,7 +89,7 @@ macos/Sources/
     Selects/      SelectMenu, SelectChevron, SelectButtonStyle, SegmentedChoice, ChoicePopUp
     Rows/         SettingsTabRow, SettingsStackedRow, NavigationRow, HoverRow, SidebarSectionRow, MonoLines
     Cards/        NoticeCard, SettingsTabCard, SettingsGroup, OverviewTitle, OverviewCard, OverviewLinkRow, WorkCard, HoverCard, CardFactsGrid, CodeBlockView
-    Chips/        StatusChip, PullRequestChip, Badge, ChosenMark
+    Chips/        Badge, PullRequestChip, ChosenMark
     Meters/       QuotaBar, QuotaPercent, SegmentedProgress, Ring, WorkingRing, SpinningRing
     Feedback/     EmptyStateView, LoadingStateView, ProblemLine, BannerView, Shimmer, GlowEdge
     Layout/       FlowLayout, EqualWidthRow, UnderlineTabs, SettingsPageBody

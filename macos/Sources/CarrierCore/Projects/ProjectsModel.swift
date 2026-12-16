@@ -43,6 +43,7 @@ import Observation
     @ObservationIgnored let host: SessionsHost
     /// What follows the host's notices and the polls (ProjectsModel+Follow.swift): the revision the last read of the list had, whether the host pushes, and who is waiting.
     @ObservationIgnored var follows = ProjectsFollow()
+    @ObservationIgnored private var refModels: [String: ProjectRefsModel] = [:]
     /// The pictures of the projects' icons, asked of the host and kept (`ProjectIconImages`).
     public let iconImages: ProjectIconImages
     /// Whether the host is this Mac's: only then are a folder dropped from Finder, a folder panel and the Trash possible. Each model says its own host's.
@@ -149,19 +150,14 @@ import Observation
         }
     }
 
-    /// Removes the folder of one worktree of a project (the host keeps its branch and its session); throws the host's words when it refuses.
-    public func removeWorktree(_ worktree: String, of path: String) async throws {
-        try await host.removeProjectWorktree(hostFolder(path, home: home), path: worktree)
-    }
-
-    /// What Clean up would remove from a project and skip; nothing is touched.
-    public func previewCleanUp(of path: String) async throws -> ProjectCleanup {
-        try await host.previewProjectCleanup(hostFolder(path, home: home))
-    }
-
-    /// Runs Clean up on a project: what it removed and skipped.
-    public func cleanUp(of path: String) async throws -> ProjectCleanup {
-        try await host.cleanProjectWorktrees(hostFolder(path, home: home))
+    /// The worktrees and branches of a project's page, made once for each folder: what it is removing goes on after the page closes.
+    public func refs(of path: String) -> ProjectRefsModel {
+        let folder = hostFolder(path, home: home)
+        if let kept = refModels[folder] { return kept }
+        let made = ProjectRefsModel(
+            folder: folder, host: host, figure: { [weak self] in self?.disk[folder] }, measure: { [weak self] in await self?.refreshDisk(.now, of: [folder]) }, bundle: bundle, locale: locale)
+        refModels[folder] = made
+        return made
     }
 
     /// Asks the host again, just now, what a project holds and which sessions it has, and what that says of deleting it from disk (`projectDeletionCheck`);

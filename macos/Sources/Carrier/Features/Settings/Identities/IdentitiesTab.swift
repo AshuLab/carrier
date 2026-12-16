@@ -12,7 +12,6 @@ struct IdentitiesTabView: View {
     /// Where the page is: nothing for the list, or the key of an identity.
     var place = SettingsPlace(.identities)
     var go: (SettingsPlace) -> Void = { _ in }
-    @ObservedObject private var start = StartController.shared
     @StateObject private var github = EngineIdentityStore()
     @Environment(\.settingsHeaderButtons) private var headerButtons
     @State private var owner = UUID()
@@ -33,7 +32,7 @@ struct IdentitiesTabView: View {
                 if let chosen { screen(chosen) } else { list(page) }
                 ReloadNote(ReloadStatus.shared)
             } else if ThisMacStores.engineConfig.note() != nil {
-                ServerReadNotice(read: ThisMacStores.engineConfig) { load() }
+                ServerReadNotice(read: ThisMacStores.engineConfig) { Task { await ThisMacStores.readSettings() } }
             } else if case .value = ThisMacStores.engineConfig {
                 Label(Copy.lifecycleEngineNotConfigured(), icon: .warningFilled)
                     .scaledFont(12).foregroundStyle(.orange)
@@ -41,23 +40,10 @@ struct IdentitiesTabView: View {
         }
         .id(chosen?.id)
         .preference(key: SettingsTitleKey.self, value: chosen.map { SettingsTitle(text: $0.title(), subtitle: $0.kind()) })
-        .onAppear {
-            load()
-            publishHeader(chosen)
-        }
+        .onAppear { publishHeader(chosen) }
         .onChange(of: headerButtonsNow(chosen).map(\.button)) { publishHeader(chosen) }
         .onChange(of: place) { publishHeader(chosen) }
         .onDisappear { headerButtons?.clear(owner) }
-        .onChange(of: start.configExists) { load() }
-        // back from Terminal, where a bot was created, or an editor, where the config may have changed
-        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in load() }
-    }
-
-    private func load() {
-        Task {
-            await ThisMacStores.readEngineConfig()
-            await ThisMacStores.readForgeAgents()
-        }
     }
 
     // MARK: the toolbar
@@ -142,9 +128,9 @@ private struct IdentityListRow: View {
         ) {
             FlowLayout(spacing: Tokens.Space.s4) {
                 if row.signsAs.isEmpty {
-                    StatusChip(text: Copy.identitiesNoRole(), tint: .secondary)
+                    Badge(Copy.identitiesNoRole(), tone: .neutral)
                 } else {
-                    ForEach(row.signsAs) { StatusChip(text: $0.title(), tint: .blue) }
+                    ForEach(row.signsAs) { Badge($0.title(), tone: .info) }
                 }
             }
             .frame(maxWidth: 280, alignment: .trailing)

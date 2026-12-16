@@ -57,14 +57,11 @@ public struct DiskShare: Equatable, Identifiable, Sendable {
     public let fraction: Double
 }
 
-/// The bar of a project's page: one share for each row that has a size, the main clone first, in the order of the rows; a row with no size or an empty one has none.
-public func diskShares(_ rows: [WorktreeRow]) -> [DiskShare] {
-    let total = rows.reduce(0) { $0 + ($1.bytes ?? 0) }
+/// The bar of a project's page: one share for each part that takes something, in their order.
+public func diskShares(_ parts: [(id: String, bytes: Int)]) -> [DiskShare] {
+    let total = parts.reduce(0) { $0 + $1.bytes }
     guard total > 0 else { return [] }
-    return rows.compactMap { row in
-        guard let bytes = row.bytes, bytes > 0 else { return nil }
-        return DiskShare(id: row.id, fraction: Double(bytes) / Double(total))
-    }
+    return parts.compactMap { part in part.bytes > 0 ? DiskShare(id: part.id, fraction: Double(part.bytes) / Double(total)) : nil }
 }
 
 /// What the total of a project's page says under it: that it is being measured, when the figure on show was taken, or that there is none yet.

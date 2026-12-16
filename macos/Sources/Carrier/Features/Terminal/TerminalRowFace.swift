@@ -125,33 +125,33 @@ struct TerminalRowFace: View {
     @ViewBuilder private var iconFace: some View {
         switch size {
         case .large:
-            ZStack {
-                RoundedRectangle(cornerRadius: Tokens.Radius.tile)
-                    .fill(tint?.opacity(0.2) ?? Color.secondary.opacity(0.14))
-                    .frame(width: TerminalListSize.large.tileSide, height: TerminalListSize.large.tileSide)
-                if split {
-                    // up to four icons, so the number of splits is seen from the tile; the person's own icon is a small mark on its corner
-                    Group {
+            // up to four icons when it is split, so the number of splits is seen from the tile; the person's own icon is a small mark on its corner
+            let corner: AvatarBadge? = split ? custom.map { icon in
+                .view(side: 14) {
+                    TerminalIconMark(icon: icon, size: 10, tint: tint ?? .primary)
+                        .padding(Tokens.Space.s2)
+                        .background(RoundedRectangle(cornerRadius: Tokens.Radius.tiny).fill(.background))
+                        .opacity(overIcon ? 0 : 1)
+                }
+            } : nil
+            Avatar(
+                size: AvatarSize(TerminalListSize.large.tileSide), fill: .soft(tint ?? .secondary, opacity: tint == nil ? 0.14 : 0.2), badge: corner
+            ) { _ in
+                ZStack {
+                    if split {
                         LazyVGrid(columns: Array(repeating: GridItem(.fixed(12), spacing: Tokens.Space.s2), count: 2), spacing: Tokens.Space.s2) {
                             ForEach(panes.prefix(4)) { pane in
                                 TerminalProcessIcon(process: process.kind(of: pane), size: 10)
                             }
                         }
                         .frame(width: 26)
-                        if let custom {
-                            TerminalIconMark(icon: custom, size: 10, tint: tint ?? .primary)
-                                .padding(Tokens.Space.s2)
-                                .background(RoundedRectangle(cornerRadius: Tokens.Radius.tiny).fill(.background))
-                                .offset(x: 4, y: 4)
-                                .frame(width: TerminalListSize.large.tileSide, height: TerminalListSize.large.tileSide, alignment: .bottomTrailing)
-                        }
+                        .opacity(overIcon ? 0 : 1)
+                        chevronMark
+                    } else if let custom {
+                        TerminalIconMark(icon: custom, size: 16, tint: tint ?? .secondary)
+                    } else {
+                        TerminalProcessIcon(process: process.kind(of: summary), size: 14)
                     }
-                    .opacity(overIcon ? 0 : 1)
-                    chevronMark
-                } else if let custom {
-                    TerminalIconMark(icon: custom, size: 16, tint: tint ?? .secondary)
-                } else {
-                    TerminalProcessIcon(process: process.kind(of: summary), size: 14)
                 }
             }
             .animation(.easeOut(duration: 0.12), value: overIcon)

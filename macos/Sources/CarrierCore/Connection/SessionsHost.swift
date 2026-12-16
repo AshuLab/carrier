@@ -64,14 +64,14 @@ public protocol SessionsHost {
     /// What each project folder takes on disk as the host last measured it (nil bytes: never), and which of them it has queued or is measuring; `refresh` says what it
     /// measures meanwhile. A folder that is gone or not allowed is left out of the answer.
     func listProjectDisk(_ folders: [String], refresh: ProjectDiskRefresh) async throws -> ProjectDiskReply
-    /// Removes only the folder of one worktree of the project at `folder`, keeping its branch and its session; refused in words while its session is open or it has
-    /// uncommitted changes.
-    func removeProjectWorktree(_ folder: String, path: String) async throws
-    /// What Clean up would remove from the project at `folder` (its finished worktrees, Merged or In main, that nothing blocks, with the bytes each folder holds) and skip (with the reason);
-    /// nothing is touched.
-    func previewProjectCleanup(_ folder: String) async throws -> ProjectCleanup
-    /// Removes what `previewProjectCleanup` lists (each checked again just before) and answers what it removed and skipped.
-    func cleanProjectWorktrees(_ folder: String) async throws -> ProjectCleanup
+    /// A project's worktrees and branches by category: a few git commands whatever the repository holds. `scope` nil is the summary.
+    func listProjectRefs(_ folder: String, scope: RefCategory?, query: String, limit: Int) async throws -> ProjectRefsReply
+    /// What removing each of `ids` (1 to 100) would lose, and whether it is safe to; one git no longer lists is left out. `refetch` fetches origin even when a fetch is recent.
+    func checkProjectRefs(_ folder: String, ids: [String], refetch: Bool) async throws -> [ProjectRef]
+    /// What Clean up takes, each one checked: safe, on this Mac, and not the branch a session comes back on.
+    func findFinishedRefs(_ folder: String, scope: RefCategory?) async throws -> [ProjectRef]
+    /// Removes each one (1 to 100), checked again just before, and says why for each one it did not.
+    func removeProjectRefs(_ folder: String, items: [RefRemoval]) async throws -> [RefRemoved]
     /// Puts `data` (a PNG or a JPEG of at most 32 KiB) as the icon image of the project at `path`: the host keeps the file under a name of its own, clears the colour and the mark and deletes the previous
     /// image. Refused in words for an image it does not take.
     func setProjectIconImage(path: String, image: ProjectIconImage) async throws
@@ -178,6 +178,9 @@ public protocol SessionsHost {
     /// One element (the revision the host's projects now have) each time the host says its projects changed, and when the connection is subscribed to them, for as long as the stream is iterated; the caller reads
     /// `listProjects` when it is not the revision it holds. nil for a host that cannot be asked now: the caller asks again later. The stream ends when the host stops pushing.
     func projectNotices() async -> AsyncStream<String>?
+    /// One element (the revision the host's `engine.json` now has) each time the host says it changed, and when the connection is subscribed to it, for as long as the stream is iterated; the caller reads `getEngineConfig` when it is
+    /// not the revision it holds. nil for a host that cannot be asked now: the caller asks again later. The stream ends when the host stops pushing.
+    func engineConfigNotices() async -> AsyncStream<String>?
     /// The folders inside `path` on the host (absolute or `~`), sorted, with the folder as the host resolved it and its parent; refused in words for a path that is relative,
     /// missing, not a folder or unreadable.
     func listDirectory(_ path: String) async throws -> DirectoryListing

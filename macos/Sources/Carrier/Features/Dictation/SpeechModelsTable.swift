@@ -90,7 +90,7 @@ private struct SpeechModelRowView: View {
                 FlowLayout(spacing: Tokens.Space.s8) {
                     Text(row.size).scaledFont(12).monospacedDigit()
                     Text(row.detectsLanguage ? Copy.dictationLanguagesDetects(languages: row.languages) : row.languages).scaledFont(12).foregroundStyle(.secondary)
-                    StatusChip(text: row.text, tint: row.live ? theme.accent : .secondary)
+                    Badge(row.text, tone: row.live ? .accent : .neutral)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -119,7 +119,7 @@ private struct SpeechModelRowView: View {
                 if row.detectsLanguage { Text(Copy.dictationDetectsLanguage()).scaledFont(11).foregroundStyle(.secondary) }
             }
             .frame(width: SpeechModelsTable.Column.languages, alignment: .leading)
-            StatusChip(text: row.text, tint: row.live ? theme.accent : .secondary).frame(width: SpeechModelsTable.Column.text, alignment: .leading)
+            Badge(row.text, tone: row.live ? .accent : .neutral).frame(width: SpeechModelsTable.Column.text, alignment: .leading)
             action.frame(width: SpeechModelsTable.Column.action, alignment: .trailing)
         }
     }

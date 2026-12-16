@@ -13,7 +13,6 @@ struct FleetReposStep: View {
     @State private var query = ""
     /// What the rows take, for the list to be as tall as they are up to 230 pt.
     @State private var rowsHeight: CGFloat = 150
-    @Environment(\.pieceTheme) private var theme
 
     private var shown: [String] { query.isEmpty ? facts.repos : facts.repos.filter { $0.localizedCaseInsensitiveContains(query) } }
 
@@ -61,7 +60,7 @@ struct FleetReposStep: View {
         return Button {
             if on { draft.repos.removeAll { $0 == repo } } else { draft.repos.append(repo) }
         } label: {
-            SettingsTabRow(title: repo, detail: projectName(repo) ?? "", first: first, leading: AnyView(checkbox(on))) { EmptyView() }.contentShape(Rectangle())
+            SettingsTabRow(title: repo, detail: projectName(repo) ?? "", first: first, leading: AnyView(CheckMarkBox(on: on))) { EmptyView() }.contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(on ? .isSelected : [])
@@ -70,12 +69,5 @@ struct FleetReposStep: View {
     /// The name of the project the repository is, when it is not the repository's own.
     private func projectName(_ repo: String) -> String? {
         ProjectsModel.thisMac.rows.first { $0.repo?.lowercased() == repo.lowercased() }.map(\.name).flatMap { $0.lowercased() == repo.lowercased() ? nil : $0 }
-    }
-
-    private func checkbox(_ on: Bool) -> some View {
-        RoundedRectangle(cornerRadius: Tokens.Radius.tiny).strokeBorder(on ? theme.accent : Color.secondary.opacity(0.6), lineWidth: 1.2)
-            .background(RoundedRectangle(cornerRadius: Tokens.Radius.tiny).fill(on ? theme.accent.mix(with: .black, by: 0.4) : .clear))
-            .overlay { if on { Glyph(.check, size: 10, bold: true).foregroundStyle(.white) } }
-            .frame(width: 16, height: 16).accessibilityHidden(true)
     }
 }

@@ -23,29 +23,41 @@ extension SessionsClient {
         return try await sessionsRequest(target, "listProjectDisk", fields: fields)
     }
 
-    public func removeProjectWorktree(_ folder: String, path worktree: String) async throws {
-        // the host's own limits (src/sessions/server.ts): neither empty nor over 4096 characters
-        if folder.isEmpty || folder.count > 4096 || worktree.isEmpty || worktree.count > 4096 { throw ControlError.remote(.folderUnusable) }
-        let fields = ",\"folder\":\(jsonString(folder)),\"path\":\(jsonString(worktree))"
+    public func listProjectRefs(_ folder: String, scope: RefCategory?, query: String, limit: Int) async throws -> ProjectRefsReply {
+        // the host's own limits (src/sessions/server.ts)
+        var fields = try folderField(folder) + ",\"limit\":\(min(max(limit, 1), 5000))"
+        if let scope { fields += ",\"scope\":\"\(scope.rawValue)\"" }
+        if query.isEmpty == false { fields += ",\"query\":\(jsonString(String(query.prefix(200))))" }
         let target = address()
-        // git removes the folder with what it ignores (dependencies, builds), which can take a while
-        let _: AnyReply = try await sessionsRequest(target, "removeProjectWorktree", fields: fields, timeout: 120)
+        return try await sessionsRequest(target, "listProjectRefs", fields: fields, timeout: 60)
     }
 
-    public func previewProjectCleanup(_ folder: String) async throws -> ProjectCleanup {
-        if folder.isEmpty || folder.count > 4096 { throw ControlError.remote(.folderUnusable) }
-        let fields = ",\"folder\":\(jsonString(folder))"
+    public func checkProjectRefs(_ folder: String, ids: [String], refetch: Bool) async throws -> [ProjectRef] {
+        if ids.isEmpty { return [] }
+        let fields = try folderField(folder) + ",\"ids\":[" + ids.prefix(100).map(jsonString).joined(separator: ",") + "]" + (refetch ? ",\"refetch\":true" : "")
         let target = address()
-        // the host measures each folder before it answers
-        return try await sessionsRequest(target, "previewProjectCleanup", fields: fields, timeout: 120)
+        // it may fetch origin first, and reads each one with git
+        return (try await sessionsRequest(target, "checkProjectRefs", fields: fields, timeout: 120) as ProjectRefsChecked).refs
     }
 
-    public func cleanProjectWorktrees(_ folder: String) async throws -> ProjectCleanup {
-        if folder.isEmpty || folder.count > 4096 { throw ControlError.remote(.folderUnusable) }
-        let fields = ",\"folder\":\(jsonString(folder))"
+    public func findFinishedRefs(_ folder: String, scope: RefCategory?) async throws -> [ProjectRef] {
+        let fields = try folderField(folder) + (scope.map { ",\"scope\":\"\($0.rawValue)\"" } ?? "")
         let target = address()
-        // removing the folders one by one takes as long as each takes
-        return try await sessionsRequest(target, "cleanProjectWorktrees", fields: fields, timeout: 600)
+        return (try await sessionsRequest(target, "findFinishedRefs", fields: fields, timeout: 120) as ProjectRefsChecked).refs
+    }
+
+    public func removeProjectRefs(_ folder: String, items: [RefRemoval]) async throws -> [RefRemoved] {
+        if items.isEmpty { return [] }
+        let encoded = String(decoding: try JSONEncoder().encode(Array(items.prefix(100))), as: UTF8.self)
+        let fields = try folderField(folder) + ",\"items\":" + encoded
+        let target = address()
+        // git removes a folder with what it ignores (dependencies, builds), which can take a while
+        return (try await sessionsRequest(target, "removeProjectRefs", fields: fields, timeout: 600) as ProjectRefsRemoved).results
+    }
+
+    private func folderField(_ folder: String) throws -> String {
+        if folder.isEmpty || folder.count > 4096 { throw ControlError.remote(.folderUnusable) }
+        return ",\"folder\":\(jsonString(folder))"
     }
 
     public func setProjectIconImage(path: String, image: ProjectIconImage) async throws {

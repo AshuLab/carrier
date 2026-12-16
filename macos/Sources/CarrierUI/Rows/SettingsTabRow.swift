@@ -23,6 +23,8 @@ public struct SettingsTabRow<Control: View>: View {
     var leading: AnyView?
     /// A small control beside the title (an info button that opens what the row is about); the detail stays under the title alone.
     var titleAccessory: AnyView?
+    /// Drawn under the detail, in the words' column: a last line that changes on its own.
+    var below: AnyView?
     @ViewBuilder var control: Control
 
     public init(
@@ -37,6 +39,7 @@ public struct SettingsTabRow<Control: View>: View {
         wrapsDetail: Bool = false,
         leading: AnyView? = nil,
         titleAccessory: AnyView? = nil,
+        below: AnyView? = nil,
         @ViewBuilder control: () -> Control
     ) {
         self.id = id
@@ -50,6 +53,7 @@ public struct SettingsTabRow<Control: View>: View {
         self.wrapsDetail = wrapsDetail
         self.leading = leading
         self.titleAccessory = titleAccessory
+        self.below = below
         self.control = control()
     }
     @Environment(\.settingsForm) private var form
@@ -66,6 +70,7 @@ public struct SettingsTabRow<Control: View>: View {
                 }
                 .scaledFont(mono ? 11.5 : 11, design: mono ? .monospaced : nil).lineLimit(wrapsDetail ? nil : 2).truncationMode(.middle)
             }
+            if let below { below }
             if let note {
                 // cut in the middle to one line: the whole of it (a long PATH) is in the tooltip, and it can be selected to copy
                 Text(note).scaledFont(10.5, design: .monospaced).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle).padding(.top, Tokens.Space.s1)

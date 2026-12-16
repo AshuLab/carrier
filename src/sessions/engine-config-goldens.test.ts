@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { engineConfigPathOf } from '../config/places.ts';
 import { addProjects, validEngineFile, validEngineRepos } from '../config/testing.ts';
+import { engineConfigRev } from './engine-config-rev.ts';
 import { engineRequests, type EngineSetupHost } from './engine-requests.ts';
 import { fakeEngine } from './fake-engine.ts';
 import { sessionsRequest } from './server.ts';
@@ -35,8 +36,12 @@ async function golden(name: string, built: { cmd: string; [field: string]: unkno
     if (file !== null) writeFileSync(engineConfigPathOf(folder), JSON.stringify(file));
     addProjects(folder, [...validEngineRepos, 'new/one']);
     expect(sessionsRequest.safeParse({ id: 1, ...built }).success).toBe(true);
-    const handlers = { ...engineRequests(folder, setupHost), ...skillRequests(folder) } as Record<string, (request: unknown) => Promise<unknown>>;
+    let told = 0;
+    const written = () => void told++;
+    const handlers = { ...engineRequests(folder, setupHost, written), ...skillRequests(folder, undefined, undefined, written) } as Record<string, (request: unknown) => Promise<unknown>>;
     const json = `${JSON.stringify({ request: built, reply: { ok: true, data: await handlers[built.cmd]!(built) } }, null, 2)}\n`;
+    // every request that writes `engine.json` tells the hub once (ADR 0097), and a read tells nothing
+    expect(told, `${built.cmd} tells the hub`).toBe(['getEngineConfig', 'getEngineSetup', 'listForgeAgents', 'listWatchedRepos', 'listSkills'].includes(built.cmd) ? 0 : 1);
     const golden = fileURLToPath(new URL(`../../macos/Tests/Fixtures/${name}.json`, import.meta.url));
     if (process.env.UPDATE_FIXTURES === '1') writeFileSync(golden, json);
     expect(json).toBe(readFileSync(golden, 'utf8'));
@@ -98,6 +103,39 @@ test('getEngineConfig changes with the file and not with a restart: its revision
     expect((getEngineConfig() as { rev: string }).rev).not.toBe(first.rev);
     writeFileSync(engineConfigPathOf(folder), '[1]');
     expect(() => getEngineConfig()).toThrow(expect.objectContaining({ code: 'config.problem' }));
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
+});
+
+test('engineConfigRev is the revision getEngineConfig answers, moves with the file, and says what is wrong with a file the engine would not load instead of throwing', () => {
+  const folder = mkdtempSync(join(tmpdir(), 'cg-'));
+  try {
+    addProjects(folder, validEngineRepos);
+    writeFileSync(engineConfigPathOf(folder), JSON.stringify(validEngineFile));
+    const { getEngineConfig } = engineRequests(folder);
+    const first = engineConfigRev(folder);
+    expect(first).toBe((getEngineConfig() as { rev: string }).rev);
+    writeFileSync(engineConfigPathOf(folder), JSON.stringify({ ...validEngineFile, pollIntervalMinutes: 9 }));
+    expect(engineConfigRev(folder)).not.toBe(first);
+    writeFileSync(engineConfigPathOf(folder), '[1]');
+    expect(engineConfigRev(folder)).not.toBe(first);
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
+});
+
+test('a write of engine.json says so once it is written, and a refused one says nothing', async () => {
+  const folder = mkdtempSync(join(tmpdir(), 'cg-'));
+  try {
+    addProjects(folder, validEngineRepos);
+    writeFileSync(engineConfigPathOf(folder), JSON.stringify(validEngineFile));
+    let told = 0;
+    const { editBehavior } = engineRequests(folder, undefined, () => void told++);
+    await editBehavior({ changes: { pollIntervalMinutes: 2.5 } });
+    expect(told).toBe(1);
+    await expect(Promise.resolve().then(() => editBehavior({ changes: { pollIntervalMinutes: -1 } }))).rejects.toThrow();
+    expect(told).toBe(1);
   } finally {
     rmSync(folder, { recursive: true, force: true });
   }

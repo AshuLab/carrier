@@ -229,6 +229,22 @@ The golden is `macos/Tests/Fixtures/chat-harness-models.json`.
 
 The folder of `open` must be an absolute path to an existing directory and is resolved to its real path. It is refused when it lies inside `<folder>/engine/` or is reached through a symlink into it: a session never works in the engine's shared clone or in an epic's worktree. A reply that fails names the reason in words and never the provider's or the system's own message when that could carry more than the client should see.
 
+
+### Engine config notices
+
+The host says when `engine.json` changes, as it says its projects ([ADR 0097](../adr/server/0097-a-host-says-when-its-engine-config-changes-and-the-app-reads-the-settings-when-it-opens.md)).
+
+```ts
+{ cmd: 'getEngineConfig' }                                      // reply data: { rev: string; exists: boolean; config: ... }, as before
+{ cmd: 'subscribe'; engineConfig?: boolean; ... }               // off when left out, like the other fields; alone it is enough
+// reply data of a subscribe that names the engine config: { rev; cursors; engineConfigRev: string }  the revision `getEngineConfig` answers now
+{ event: 'changed'; topic: 'engineConfig'; rev: string }        // no data: a client that holds `rev` reads nothing
+```
+
+`rev` is a digest of what `getEngineConfig` says (`src/sessions/engine-config-rev.ts`); when the engine would not load the file, of what is wrong with it.
+Every request that writes `engine.json` tells the hub after the write, and so does a write of `providers.json` or `projects.json` (the config is checked against them); a hand edit says nothing and is found by the client's safety read.
+The hub keeps, for each connection, the revision it last told it and sends a notice only when the revision is another one; notices coalesce like the others.
+
 ### The client and the config
 
 `carrier chat` is a thin client of that socket, in plain lines and without a full-screen UI. `carrier chat --workspace <folder> [--agent <name>]` opens a conversation and prints the reply as it streams; an approval is asked at the prompt with the provider's choices; `/options` lists the options, `/option <id> <value>` changes one, `/quit` leaves and the session stays. Ctrl+C during a turn interrupts it, at the prompt it leaves. `carrier chat --resume <id>` resumes a session and prints its end of the transcript (its last 20 events, one `events` request with `before: 'end'`), `--list` lists the sessions (folder, agent, state, age), `--list --archived` lists the archived ones, `--archive <id>`, `--unarchive <id>` and `--delete <id>` do what they say, and `--stop` stops the host.
@@ -329,9 +345,9 @@ Both refuse a taken name, a parent inside Carrier's folders and a mismatched `pr
 `listProjectClones` lists the clones running and failed (kept until `dismissClone`); a running clone holds the idle exit and a stop aborts it.
 `listProjectWorktrees { folders }` takes up to 100 folders at once and answers one `{ folder, worktrees }` or `{ folder, error }` each, joining `sessions.db`.
 It gives a project's main clone and worktrees with branch, session, age, `activity`, `integration` and `pullRequest` behind `worktreeIntegration` ([worktree state](worktree-state-in-projects.md)), and the main clone keeps a `state` for the Trash.
-It, `previewProjectCleanup` and `cleanProjectWorktrees` first refresh the open pull requests (`data.refresh`).
-`removeProjectWorktree` takes one folder (`clearWorktree`, the branch stays) and is refused while its session is open or the folder has uncommitted changes.
-`previewProjectCleanup { folder }` lists the worktrees that are Merged or In main, have a session and have nothing open, and `cleanProjectWorktrees { folder }` then removes them.
+It and `cleanProjectWorktrees` first refresh the open pull requests (`data.refresh`).
+`cleanProjectWorktrees { folder }` removes the worktrees that are Merged or In main, have a session and have nothing open (`carrier config`; the branch stays).
+The Projects page asks `listProjectRefs { folder, scope?, query?, limit? }` (what the repository holds, listed by a handful of git commands), `checkProjectRefs { folder, ids, refetch? }` (what removing each would lose, and its verdict), `findFinishedRefs { folder, scope? }` (what Clean up takes) and `removeProjectRefs { folder, items }`, where each item names what the person saw (its commit and the losses accepted), so anything that changed since is refused (`project-refs.ts`).
 
 ### What was cut
 

@@ -164,7 +164,7 @@ public struct SkillPickerPanel: View {
                 VStack(alignment: .leading, spacing: Tokens.Space.s2) {
                     HStack(spacing: Tokens.Space.s6) {
                         Text(row.title).scaledFont(13, weight: .medium, design: row.kind == .skill ? .monospaced : .default).lineLimit(1).truncationMode(.middle)
-                        if row.on == false { StatusChip(text: Copy.rolesOff(), tint: .secondary) }
+                        if row.on == false { Badge(Copy.rolesOff(), tone: .neutral) }
                     }
                     if row.detail.isEmpty == false { Text(row.detail).scaledFont(11.5).foregroundStyle(.secondary).lineLimit(2) }
                 }

@@ -4,9 +4,6 @@ import Testing
 
 // What a project takes on disk (docs/specs/projects.md, Scope 13): the words of a size, the Disk column and its sort, the bar and the model that asks the host again.
 
-private let format = TimeFormat(style: .relative, hours: .h24, timeZone: TimeZone(identifier: "UTC")!)
-private let now = Date(timeIntervalSince1970: 1_800_000_000)
-
 @Test func theDiskColumnTakesTheHostsFigureByFolderAndAProjectNeverMeasuredOrNotFoundHasNone() {
     let rows = [
         ProjectRow(path: "/p/app", name: "app", repo: nil),
@@ -37,15 +34,10 @@ private let now = Date(timeIntervalSince1970: 1_800_000_000)
     #expect(names(ProjectSortKey.disk.order) == ["delta", "eps", "gamma", "beta", "zeta", "alpha"])
 }
 
-@Test func theBarGivesEachFolderItsShareInTheOrderOfTheRowsAndLeavesOutWhatHasNoSize() {
-    let reply = ProjectWorktrees(main: .init(path: "/p/app", branch: "main"), worktrees: [
-        .init(path: "/w/a", branch: nil, session: nil, lastActiveAt: 0, integration: .pushed),
-        .init(path: "/w/empty", branch: nil, session: nil, lastActiveAt: 0, integration: .pushed),
-        .init(path: "/w/new", branch: nil, session: nil, lastActiveAt: 0, integration: .pushed),
-    ])
-    let shares = diskShares(worktreeRows(reply, sizes: ["/p/app": 750, "/w/a": 250, "/w/empty": 0], now: now, format: format, bundle: english.bundle, locale: english.locale))
-    #expect(shares == [DiskShare(id: "/p/app", fraction: 0.75), DiskShare(id: "/w/a", fraction: 0.25)])
-    #expect(diskShares(worktreeRows(reply, now: now, format: format, bundle: english.bundle, locale: english.locale)).isEmpty)
+@Test func theBarGivesEachPartItsShareInTheirOrderAndLeavesOutWhatHasNoSize() {
+    let shares = diskShares([(id: "main", bytes: 750), (id: "sessions", bytes: 250), (id: "epics", bytes: 0)])
+    #expect(shares == [DiskShare(id: "main", fraction: 0.75), DiskShare(id: "sessions", fraction: 0.25)])
+    #expect(diskShares([(id: "main", bytes: 0)]).isEmpty)
 }
 
 private func temporaryProjects(_ paths: [String]) throws -> (folder: String, file: ProjectsFile) {

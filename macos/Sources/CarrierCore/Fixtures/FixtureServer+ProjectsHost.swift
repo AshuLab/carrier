@@ -1,7 +1,7 @@
 import Foundation
 
 // What the fixture sessions service answers for the requests of a project's page that read git or the host's files: the worktrees of several folders in one request (a folder it does not know is refused in its own entry,
-// as the host does), the disk figures, Clean up in its preview and its run, the icon image the host keeps, the delete of a project's folder, and the watched repositories of the fixture home's engine.
+// as the host does), the disk figures, the project page's branches and worktrees, the icon image the host keeps, the delete of a project's folder, and the watched repositories of the fixture home's engine.
 
 extension FixtureServer {
     private func name(of folder: String) -> String { (folder as NSString).lastPathComponent }
@@ -18,19 +18,81 @@ extension FixtureServer {
             return ["folder": folder, "main": ["path": folder, "branch": "main", "state": "clean"], "worktrees": [Any]()]
         }
         let main = golden["main"] as? [String: Any]
-        let gone = locked { removedWorktrees }
         return [
             "folder": folder, "main": ["path": folder, "branch": main?["branch"] ?? NSNull(), "state": main?["state"] ?? "clean"] as [String: Any],
-            "worktrees": (golden["worktrees"] as? [[String: Any]] ?? []).filter { gone.contains($0["path"] as? String ?? "") == false },
+            "worktrees": golden["worktrees"] ?? [Any](),
         ]
     }
 
-    private func cleanup(_ folder: String, run: Bool) -> [String: Any] {
-        let planned = chatProjectCleanup[name(of: folder)] ?? ["removed": [Any](), "skipped": [Any]()]
-        let gone = locked { removedWorktrees }
-        let removed = (planned["removed"] as? [[String: Any]] ?? []).filter { gone.contains($0["path"] as? String ?? "") == false }
-        if run { locked { removedWorktrees.formUnion(removed.compactMap { $0["path"] as? String }) } }
-        return ["removed": removed, "skipped": planned["skipped"] ?? [Any]()]
+    /// The main clone and everything else of one folder as the golden file has it, without what was removed.
+    private func refsOf(_ folder: String) -> (defaultBranch: Any, main: [String: Any], refs: [[String: Any]]) {
+        var main: [String: Any] = ["id": "main", "where": "main", "category": "other", "branch": "main", "sha": String(repeating: "a", count: 40), "isDefault": true, "open": false, "locked": false, "at": 0, "verdict": "pushed"]
+        guard let golden = chatProjectRefs[name(of: folder)] else {
+            main["path"] = folder
+            return ("main", main, [])
+        }
+        main = golden["main"] as? [String: Any] ?? main
+        main["path"] = folder
+        let removed = locked { removedRefs }
+        let refs = (golden["refs"] as? [[String: Any]] ?? []).compactMap { ref -> [String: Any]? in
+            let id = ref["id"] as? String ?? ""
+            // a worktree that went without its branch is that branch now
+            if let branch = ref["branch"] as? String, id.hasPrefix("w:"), removed.contains(id), removed.contains("b:" + branch) == false {
+                var left = ref
+                (left["id"], left["where"], left["path"], left["dirty"], left["env"]) = ("b:" + branch, "branch", NSNull(), 0, [String]())
+                return left
+            }
+            return removed.contains(id) ? nil : ref
+        }
+        return (golden["defaultBranch"] ?? NSNull(), main, refs)
+    }
+
+    /// A listed one says nothing of what a check finds.
+    private func listed(_ ref: [String: Any]) -> [String: Any] {
+        ref.filter { ["verdict", "dirty", "hidden", "onlyHere", "env", "unread", "pullRequest", "fail"].contains($0.key) == false }
+    }
+
+    private func canPick(_ ref: [String: Any]) -> Bool {
+        ref["locked"] as? Bool != true && ref["open"] as? Bool != true && ref["isDefault"] as? Bool != true && ["worktree", "branch"].contains(ref["where"] as? String ?? "")
+    }
+
+    private func listRefs(_ folder: String, _ request: [String: Any]) -> [String: Any] {
+        let (defaultBranch, main, refs) = refsOf(folder)
+        let scope = request["scope"] as? String
+        let query = (request["query"] as? String ?? "").lowercased()
+        let matching = refs.filter { ref in
+            query.isEmpty || [ref["branch"], ref["feature"], (ref["session"] as? [String: Any])?["title"]].contains { ($0 as? String)?.lowercased().contains(query) == true }
+        }
+        var counts: [String: Any] = [:]
+        var matches: [String: Any] = [:]
+        for category in ["sessions", "epics", "other"] {
+            let own = refs.filter { $0["category"] as? String == category }
+            let trees = own.filter { $0["where"] as? String == "worktree" }
+            counts[category] = ["worktrees": trees.compactMap { $0["path"] as? String }, "branches": own.count - trees.count] as [String: Any]
+            matches[category] = matching.filter { $0["category"] as? String == category }.count
+        }
+        let scoped = matching.filter { scope == nil ? $0["where"] as? String == "worktree" : $0["category"] as? String == scope }
+        return [
+            "defaultBranch": defaultBranch, "main": listed(main), "counts": counts, "matches": matches, "total": scoped.count,
+            "refs": scoped.prefix(request["limit"] as? Int ?? 20).map(listed), "pickable": scope == nil ? [] : scoped.filter(canPick).compactMap { $0["id"] },
+        ]
+    }
+
+    private func removeRefs(_ folder: String, _ items: [[String: Any]]) -> [String: Any] {
+        let (_, main, refs) = refsOf(folder)
+        return ["results": items.map { item -> [String: Any] in
+            let id = item["id"] as? String ?? ""
+            func refused(_ code: String, _ text: String) -> [String: Any] { ["id": id, "error": ["code": code, "text": text, "params": [String: String]()] as [String: Any]] }
+            guard let ref = ([main] + refs).first(where: { $0["id"] as? String == id }) else { return refused("worktree.unknown", "That is not a worktree of this project") }
+            if ref["locked"] as? Bool == true { return refused("worktree.epicRunning", "Its epic is running: cancel the epic first") }
+            if ref["open"] as? Bool == true, item["stop"] as? Bool != true { return refused("worktree.sessionOpen", "Its session is open") }
+            if ref["fail"] as? Bool == true { return refused("worktree.clearFailed", "Git could not remove the worktree folder") }
+            locked {
+                removedRefs.insert(id)
+                if item["branch"] as? Bool == true, let branch = ref["branch"] as? String { removedRefs.insert("b:" + branch) }
+            }
+            return ["id": id, "error": NSNull()]
+        }]
     }
 
     /// The reply to a request of the project page, or nil for one that is not of them.
@@ -50,23 +112,22 @@ extension FixtureServer {
                 figure["folder"] = folder
                 return figure
             }, "measuring": [String]()])
-        case "removeProjectWorktree":
-            guard let folder = request["folder"] as? String, let path = request["path"] as? String else { return nil }
-            let listed = chatProjectWorktrees[name(of: folder)]?["worktrees"] as? [[String: Any]] ?? []
-            // only a session's worktree can be removed: an epic's, a reviewer's and the person's own are the engine's or theirs
-            guard let found = listed.first(where: { $0["path"] as? String == path && ($0["kind"] as? String ?? "session") == "session" }), locked({ removedWorktrees.contains(path) }) == false else {
-                return Self.refused(id, "worktree.unknown", "That is not a worktree of this project")
-            }
-            switch found["activity"] as? String {
-            case "sessionOpen": return Self.refused(id, "worktree.sessionOpen", "Its session is open")
-            case "uncommitted": return Self.refused(id, "worktree.uncommitted", "It has uncommitted changes")
-            default:
-                locked { _ = removedWorktrees.insert(path) }
-                return Self.answer(id, [String: Any]())
-            }
-        case "previewProjectCleanup", "cleanProjectWorktrees":
+        case "listProjectRefs":
             guard let folder = request["folder"] as? String else { return nil }
-            return Self.answer(id, cleanup(folder, run: request["cmd"] as? String == "cleanProjectWorktrees"))
+            return Self.answer(id, listRefs(folder, request))
+        case "checkProjectRefs":
+            guard let folder = request["folder"] as? String, let ids = request["ids"] as? [String], (1...100).contains(ids.count) else { return nil }
+            let found = refsOf(folder)
+            return Self.answer(id, ["refs": ([found.main] + found.refs).filter { ids.contains($0["id"] as? String ?? "") }])
+        case "findFinishedRefs":
+            guard let folder = request["folder"] as? String else { return nil }
+            let scope = request["scope"] as? String
+            return Self.answer(id, ["refs": refsOf(folder).refs.filter { ref in
+                canPick(ref) && ref["verdict"] as? String == "safe" && (scope == nil || ref["category"] as? String == scope) && (ref["where"] as? String == "worktree" || ref["sessionBranch"] as? Bool != true)
+            }])
+        case "removeProjectRefs":
+            guard let folder = request["folder"] as? String, let items = request["items"] as? [[String: Any]], (1...100).contains(items.count) else { return nil }
+            return Self.answer(id, removeRefs(folder, items))
         case "setProjectIconImage":
             guard let path = request["path"] as? String, let mime = request["mime"] as? String, let data = request["data"] as? String else { return nil }
             return setProjectIconImage(id, path: path, mime: mime, data: data)

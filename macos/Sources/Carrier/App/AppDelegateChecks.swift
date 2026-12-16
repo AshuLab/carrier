@@ -170,7 +170,7 @@ extension AppDelegate {
                     WindowController.shared.showSettings(place: SettingsPlace(.roles, path: [name])); return WindowController.shared.settingsStatus
                 })
             }
-            // and the screen of the first project and its actions, when the host lists one (a fixture does): the step reads the list when it runs, a few seconds in, after the host has answered
+            // and the screen of the first project, its actions and its worktrees, when the host lists one (a fixture does): the step reads the list when it runs, a few seconds in, after the host has answered
             func firstProject(_ place: @escaping (String) -> SettingsPlace) -> () -> String {
                 {
                     guard let project = MainActor.assumeIsolated({ ProjectsModel.thisMac.rows.first }) else { return "no project listed" }
@@ -180,6 +180,9 @@ extension AppDelegate {
             let projects: [(String, () -> String)] = [
                 ("settings projects screen", firstProject { SettingsPlace.project($0) }),
                 ("settings projects actions", firstProject { SettingsPlace.project($0, actions: true) }),
+                ("settings projects worktrees", firstProject { SettingsPlace.project($0, refs: .sessions) }),
+                ("settings projects epics", firstProject { SettingsPlace.project($0, refs: .epics) }),
+                ("settings projects other", firstProject { SettingsPlace.project($0, refs: .other) }),
             ]
             steps.insert(contentsOf: pages + screens + terminal + roles + projects, at: opened + 1)
         }

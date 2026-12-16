@@ -1,0 +1,506 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Project page: worktrees and branches, all removable</title>
+<style>
+  :root { --bg:#1d1923; --card:#292430; --line:#39333f; --text:#ece9f1; --dim:#9a93a5; --accent:#b58cff; --teal:#5ac8dc; --green:#5ed17a; --orange:#ff9f4a; --red:#ff6961; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:var(--bg); color:var(--text); font:13px/1.4 -apple-system, sans-serif; padding:28px 24px 90px; }
+  main { max-width:720px; margin:0 auto; }
+  .p-intro { color:var(--dim); margin-bottom:16px; }
+  /* SettingsGroup */
+  .p-title { display:flex; align-items:center; justify-content:space-between; min-height:26px; margin:18px 0 6px; padding-left:14px; color:var(--dim); font-size:11px; font-weight:600; letter-spacing:.05em; text-transform:uppercase; }
+  .p-card { background:var(--card); border-radius:14px; padding:0 14px; }
+  /* SettingsTabRow */
+  .p-row { display:flex; align-items:center; gap:12px; min-height:46px; padding:10px 0; border-top:1px solid var(--line); }
+  .p-row:first-child { border-top:0; }
+  .p-words { flex:1; min-width:0; }
+  .p-name { font-weight:500; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .p-detail { color:var(--dim); font:11.5px/1.45 ui-monospace, monospace; white-space:pre-line; }
+  .p-plain { font:11px/1.45 -apple-system, sans-serif; }
+  .p-ctl { display:flex; align-items:center; gap:10px; }
+  .p-chip { font-size:11px; font-weight:500; border-radius:20px; padding:1px 8px; white-space:nowrap; }
+  .green { color:var(--green); background:#5ed17a29; } .orange { color:var(--orange); background:#ff9f4a29; } .accent { color:var(--accent); background:#b58cff29; }
+  .p-pr { color:var(--dim); font-size:12px; white-space:nowrap; }
+  .p-size { width:76px; text-align:right; color:var(--dim); font-size:12px; font-variant-numeric:tabular-nums; }
+  .p-size i { display:inline-block; width:7px; height:7px; border-radius:50%; margin-right:6px; }
+  .p-bar { display:flex; gap:1px; height:8px; border-radius:6px; overflow:hidden; margin:0; }
+  .p-barrow { padding:10px 0; border-top:1px solid var(--line); }
+  /* NavigationRow and the window's toolbar */
+  .p-nav { cursor:pointer; width:100%; background:none; border-radius:0; text-align:left; border-top:1px solid var(--line); }
+  .p-nav:hover { background:#ffffff08; }
+  .p-chev { color:var(--dim); font-size:16px; }
+  .p-bartop { display:flex; align-items:center; gap:10px; margin-bottom:6px; }
+  .p-bartop b { display:block; font-size:15px; }
+  .p-bartop small { color:var(--dim); }
+  .p-back { width:30px; height:30px; padding:0; font-size:18px; }
+  /* IconButton and CarrierButtonStyle */
+  button { font:inherit; color:var(--text); background:#ffffff17; border:0; border-radius:20px; min-height:24px; padding:2px 10px; cursor:pointer; font-size:12px; font-weight:500; }
+  button:hover { background:#ffffff26; }
+  .p-icon { background:none; width:24px; height:24px; padding:5px; border-radius:8px; color:var(--dim); display:inline-flex; }
+  .p-icon svg { width:14px; height:14px; }
+  svg { fill:none; stroke:currentColor; stroke-width:1.5; stroke-linecap:round; stroke-linejoin:round; }
+  .p-check { display:inline-flex; align-items:center; gap:5px; background:none; color:var(--dim); text-transform:none; letter-spacing:0; }
+  .p-check svg { width:12px; height:12px; }
+  .spin svg { animation:spin .8s linear infinite; } @keyframes spin { to { transform:rotate(360deg); } }
+  /* a row while it is deleted: Shimmer on the words, the name dimmed, then it closes */
+  .p-busy .p-name { color:var(--dim); }
+  .p-shimmer { background:linear-gradient(90deg, var(--dim) 35%, var(--text) 50%, var(--dim) 65%) 0 0/250% 100%; -webkit-background-clip:text; background-clip:text; color:transparent; animation:shimmer 2.2s linear infinite; }
+  @keyframes shimmer { from { background-position:100% 0; } to { background-position:-50% 0; } }
+  .p-leaving { overflow:hidden; animation:leave .25s ease-in forwards; }
+  @keyframes leave { from { max-height:110px; opacity:1; } to { max-height:0; min-height:0; padding-block:0; opacity:0; } }
+  .p-problem { color:var(--orange); font:11px/1.45 -apple-system, sans-serif; }
+  /* a batch ends with one quiet fade of the list, never row by row */
+  .p-settle { animation:settle .25s ease-out; }
+  @keyframes settle { from { opacity:.35; } }
+  @media (prefers-reduced-motion:reduce) { .p-shimmer, .p-leaving { animation:none; color:var(--dim); } }
+  /* SpinningRing, StatusMark and CheckButton's faces, in the trash's place */
+  .p-slot { width:24px; height:24px; display:inline-flex; align-items:center; justify-content:center; }
+  .p-ring { width:13px; height:13px; border-radius:50%; border:1.5px solid #ffffff30; border-top-color:var(--dim); animation:spin 1s linear infinite; }
+  .p-ring.still { animation:none; border-top-color:#ffffff30; }
+  .p-mark { width:16px; height:16px; border-radius:50%; background:#30b158; color:#fff; font-size:10px; font-weight:800; display:flex; align-items:center; justify-content:center; animation:pop .32s cubic-bezier(.3,1.6,.6,1); }
+  @keyframes pop { from { transform:scale(.4); opacity:0; } }
+  /* content swaps as CheckButton's faces do: fade, 4 pt and blur, 0.18 s */
+  .p-in { animation:in .18s ease-out both; }
+  @keyframes in { from { opacity:0; transform:translateY(4px); filter:blur(3px); } }
+  .p-out { animation:out .18s ease-out forwards; pointer-events:none; }
+  @keyframes out { to { opacity:0; transform:translateY(-4px); filter:blur(3px); } }
+  .p-stack { display:grid; } .p-stack > * { grid-area:1/1; }
+  .p-ok { color:var(--green); }
+  @media (prefers-reduced-motion:reduce) { .p-ring, .p-mark, .p-in { animation:none; } .p-out { display:none; } }
+  /* SkeletonBar: what is still on its way */
+  .p-skel { display:inline-block; height:10px; width:76px; border-radius:3px; background:linear-gradient(90deg,#ffffff14 35%,#ffffff2b 50%,#ffffff14 65%) 0 0/250% 100%; animation:shimmer 2.2s linear infinite; }
+  .p-icon:disabled { opacity:.3; cursor:default; }
+  /* GlassSearchField: a 28 pt glass capsule, loupe, Escape clears */
+  .p-search { display:flex; align-items:center; gap:7px; height:28px; margin-top:12px; padding:0 11px; border-radius:20px; background:#ffffff12; border:1px solid #ffffff14; color:var(--dim); }
+  .p-search:focus-within { border-color:var(--accent); }
+  .p-search svg { width:13px; height:13px; }
+  .p-search input { flex:1; min-width:0; background:none; border:0; outline:0; color:var(--text); font:13px -apple-system, sans-serif; }
+  /* the checkbox of Fleet's repositories, and FloatingActionBar */
+  .p-box { width:16px; height:16px; min-height:0; flex:none; padding:0; border-radius:3px; border:1.2px solid var(--dim); background:none; font-size:11px; line-height:1; color:#fff; }
+  .p-box[aria-checked=true] { background:#66479a; border-color:var(--accent); }
+  .p-box:disabled { opacity:.25; cursor:default; }
+  #bar { position:fixed; bottom:18px; left:50%; transform:translateX(-50%); display:none; align-items:center; gap:6px; padding:5px 6px 5px 14px; border-radius:30px; background:#3d3549e6; border:1px solid #ffffff24; box-shadow:0 8px 30px #0008; white-space:nowrap; color:var(--dim); font-size:12px; }
+  #bar.on { display:flex; }
+  #bar .main { background:#66479a; }
+  /* the system's confirmationDialog */
+  dialog { margin:auto; width:270px; background:#332d3b; color:var(--text); border:1px solid #ffffff1f; border-radius:16px; padding:18px 16px 14px; text-align:center; box-shadow:0 20px 60px #0009; }
+  dialog::backdrop { background:#0007; }
+  dialog b { display:block; overflow-wrap:anywhere; }
+  dialog p { font-size:11.5px; margin:8px 0 14px; white-space:pre-line; }
+  dialog button { display:block; width:100%; min-height:28px; margin-top:6px; font-size:13px; }
+  dialog .destructive { color:var(--red); }
+  #toast { position:fixed; bottom:68px; left:50%; transform:translateX(-50%); background:#423a4e; border-radius:20px; padding:8px 16px; opacity:0; transition:.2s; pointer-events:none; }
+  #toast.on { opacity:1; }
+</style>
+<main>
+  <p class="p-intro">Project page shows a summary; each kind opens its own screen (click a row with a chevron). Pieces of CarrierUI only.
+  Tick rows to delete several. Lists show at once and the checks fill in after, 20 rows at a time (“Other” has 485 branches). Delete anything to see how it goes; <b>try/new-diff-view</b> and <b>feat/dictation/1790</b> fail on purpose.
+  Real data of AshuLab/carrier on 2026-12-16; rows marked “example” are made up. The repo has no epic leftovers today, so all of Epics is an example.</p>
+  <div id="page"></div>
+</main>
+<dialog id="ask"></dialog>
+<div id="bar" role="toolbar" aria-label="Selection"></div>
+<div id="toast"></div>
+<script>
+const start = [
+  { id:'clone', cat:'clone', kind:'clone', name:'release/0.34.0', detail:'Main clone', gb:8.1 },
+  { id:'reaver', cat:'sessions', kind:'session', name:'ci/stable-mtimes-for-the-build-cache', detail:'Hardened reaver · 2h\nMerged', verdict:'safe', pr:1955, gb:4.9 },
+  { id:'turret', cat:'sessions', kind:'open', name:'carrier/void-scourge-turret', detail:'This session · now\nSession open · In main', verdict:'use', gb:0.06 },
+  { id:'old', cat:'sessions', kind:'merged', branch:true, name:'carrier/hardened-reaver-aiur', detail:'In main', verdict:'safe' },
+  { id:'e1', cat:'epics', epic:'sessions-fast', kind:'epic', name:'feat/sessions-fast/epic (example)', detail:'Epic worktree · 1h\nThe engine removes it when the epic ends\nPR open', verdict:'review', pr:1970, gb:1.2 },
+  { id:'r1', cat:'epics', epic:'sessions-fast', kind:'review', name:'Detached HEAD (example)', detail:'Review worktree · 1h\nThe engine removes it when the epic ends\nPushed', verdict:'pushed', gb:0.4 },
+  { id:'s1', cat:'epics', epic:'sessions-fast', kind:'merged', branch:true, name:'feat/sessions-fast/1903-range-reads (example)', detail:'Merged', verdict:'safe', pr:1965 },
+  { id:'s2', cat:'epics', epic:'sessions-fast', kind:'lost', branch:true, name:'feat/sessions-fast/1904-file-cache (example)', detail:'Not pushed', verdict:'unsaved' },
+  { id:'d1', cat:'epics', epic:'dictation', kind:'merged', branch:true, name:'feat/dictation/epic (example)', detail:'Merged', verdict:'safe', pr:1801 },
+  { id:'d2', cat:'epics', epic:'dictation', kind:'merged', branch:true, name:'feat/dictation/1790-recognizers (example)', detail:'In main', verdict:'safe' },
+  { id:'own', cat:'other', kind:'unsaved', name:'try/new-diff-view (example)', detail:'Your worktree · 3d\nUncommitted changes · Not pushed', verdict:'unsaved', gb:0.8 },
+  { id:'main', cat:'other', kind:'default', branch:true, name:'main', detail:'Default branch · 6 behind origin' },
+  { id:'slim', cat:'other', kind:'merged', branch:true, name:'test/slim-unit-suites', detail:'Merged', verdict:'safe', pr:1953 },
+  { id:'open', cat:'other', kind:'origin', branch:true, name:'feat/usage-export (example)', detail:'On this Mac and origin · PR open', verdict:'review', pr:1960 },
+  { id:'spike', cat:'other', kind:'lost', branch:true, name:'spike/offline-mode (example)', detail:'Not pushed', verdict:'unsaved' },
+  { id:'remote', cat:'other', kind:'remote', branch:true, name:'origin/fix/old-idea (example)', detail:'Only on origin', verdict:'pushed' },
+  ...Array.from({ length:480 }, (_, i) => ({ id:'x' + i, cat:'other', kind:'merged', branch:true, name:`fix/old-${i + 1} (example)`, detail:'In main', verdict:'safe' })),
+];
+const cats = {
+  sessions:{ title:'Sessions', sub:'Made when you start a session in a new worktree', color:'var(--teal)' },
+  epics:{ title:'Epics', sub:'Made by Carrier while it ships an epic', color:'#e8a33d' },
+  other:{ title:'Other', sub:'Yours, and any Carrier cannot tell apart', color:'#e86da4' },
+};
+const PAGE = 20;
+let screen = location.hash.slice(1), shownCount = PAGE;
+const verdicts = { use:['In use','accent'], review:['In review','accent'], unsaved:['Unsaved work','orange'], safe:['Safe to remove','green'], pushed:['Pushed',''] };
+let rows = start.map((r) => ({ ...r }));
+const $ = (s) => document.querySelector(s);
+const svg = (d) => `<svg viewBox="0 0 16 16"><path d="${d}"/></svg>`;
+const icons = {
+  folder: svg('M2 4.5a1 1 0 0 1 1-1h3l1.5 1.5H13a1 1 0 0 1 1 1V12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1z'),
+  trash: svg('M3 4.5h10M6.5 4V3h3v1M4.5 4.5l.5 8.5h6l.5-8.5M7 7v3.5M9 7v3.5'),
+  refresh: svg('M13 8a5 5 0 1 1-1.5-3.5M13 2.5V5h-2.5'),
+};
+const size = (gb) => gb >= 1 ? gb.toFixed(1) + ' GB' : Math.round(gb * 1000) + ' MB';
+const sum = (list) => list.reduce((n, r) => n + r.gb, 0);
+const iconButton = (icon, name, attr) => `<button class="p-icon" title="${name}" aria-label="${name}" ${attr}>${icons[icon]}</button>`;
+
+// Deletions live outside the screens (in the app: the model, not the view), so going back does not lose them.
+let jobs = {}, queue = [], running = false, bulk = null, speed = 1;
+const fails = ['own', 'd2'];
+const busy = (job) => job && job.state !== 'failed';
+const what = (r, job) => {
+  if (job.state === 'waiting') return 'Waiting';
+  if (job.state === 'checking') return 'Checking what it holds…';
+  if (job.state === 'removing') {
+    if (job.what === 'clone') return 'Switching to main, then deleting the branch…';
+    if (r.kind === 'remote') return 'Deleting on origin…';
+    if (r.branch) return 'Deleting the branch…';
+    return `Removing the folder${job.what === 'gone' ? ' and the branch' : ''} · ${size(r.gb)} · <span data-since="${job.since}">0</span> s`;
+  }
+  if (job.what === 'clone') return 'Branch deleted, now on main';
+  if (job.what === 'toRemote') return 'Local branch deleted, origin kept';
+  if (r.branch) return 'Branch deleted';
+  return `${job.what === 'gone' ? 'Folder and branch removed' : 'Folder removed, branch kept'} · ${size(r.gb)} freed`;
+};
+const chip = ([text, tint], extra = '') => `<span class="p-chip ${tint} ${extra}" ${tint ? '' : 'style="background:#ffffff14;color:var(--dim)"'}>${text}</span>`;
+
+// First the names (one git command for all of them), then the checks of the rows on screen, never of all.
+let listed = new Set(), checked = new Set(), listing, pending = new Set();
+// Looks in every name of the screen, loaded or not; only the rows shown are checked.
+let query = '';
+const matches = (r) => `${r.name} ${r.epic || ''} ${r.detail.split('\n')[0]}`.toLowerCase().includes(query.trim().toLowerCase());
+function load() {
+  if (!listed.has(screen)) {
+    listing ||= setTimeout(() => { listing = 0; listed.add(screen); render(); }, 350 * speed);
+    return;
+  }
+  const waiting = [...document.querySelectorAll('[data-row]')].map((el) => el.dataset.row).filter((id) => !checked.has(id) && !pending.has(id));
+  if (!waiting.length) return;
+  waiting.forEach((id) => pending.add(id));
+  setTimeout(() => { waiting.forEach((id) => { pending.delete(id); checked.add(id); }); render(); }, 900 * speed);
+}
+const bar = (width) => `<span class="p-skel" style="width:${width}px" role="img" aria-label="Loading"></span>`;
+const skeletonRows = [180, 240, 150].map((width) => `<div class="p-row"><div class="p-words">${bar(width)}<br>${bar(90)}</div></div>`).join('');
+
+// Several at once. What a single delete treats with care is left out: it is removed on its own.
+let picked = new Set(), checkingPicked = false;
+const runningEpic = 'sessions-fast';
+const whyNot = (r) => r.epic === runningEpic ? 'Its epic is running: cancel the epic first'
+  : r.kind === 'open' ? 'Its session is open: remove it on its own'
+  : r.kind === 'default' ? 'The default branch is removed on its own'
+  : r.kind === 'remote' ? 'Only on origin: delete it on its own' : null;
+const pickableHere = () => inScope().filter((r) => !whyNot(r) && !busy(jobs[r.id]) && (!query.trim() || matches(r)));
+function drawBar() {
+  const el = $('#bar'), chosen = rows.filter((r) => picked.has(r.id));
+  if (bulkOn() && bulk.total > 1) {
+    el.classList.add('on');
+    return (el.innerHTML = `<span role="status" style="padding:4px 9px 4px 0">Removing ${bulk.done + bulk.failed + 1} of ${bulk.total}…</span>`);
+  }
+  el.classList.toggle('on', !!screen && chosen.length > 0);
+  if (!chosen.length) return (el.innerHTML = '');
+  const hidden = chosen.filter((r) => !document.querySelector(`[data-row="${r.id}"]`)).length, all = pickableHere();
+  el.innerHTML = `<span>${checkingPicked ? 'Checking what they hold…' : `${chosen.length} selected${hidden ? ` · ${hidden} not shown` : ''}`}</span>
+    ${all.some((r) => !picked.has(r.id)) ? `<button data-all>Select all ${all.length}</button>` : ''}<button class="main" data-picked ${checkingPicked ? 'disabled' : ''}>Remove…</button><button class="p-icon" data-unpick title="Clear the selection" aria-label="Clear the selection">✕</button>`;
+}
+function askPicked() {
+  const chosen = rows.filter((r) => picked.has(r.id));
+  const lost = chosen.filter((r) => r.verdict === 'unsaved'), safe = chosen.filter((r) => r.verdict === 'safe'), rest = chosen.length - lost.length - safe.length;
+  const trees = chosen.filter((r) => !r.branch);
+  const message = [
+    safe.length && `${safe.length} already merged or in main.`,
+    rest && `${rest} also on origin: only what is on this Mac goes.`,
+    lost.length && `${lost.length} with work that is only here. It is lost and cannot be undone.`,
+    trees.length && `${count(trees.length, 'folder', 'folders')} (${size(sum(trees))}) with everything git ignores in them, such as .env. Their branches are kept.`,
+    'Nothing on origin is deleted.',
+  ].filter(Boolean).join('\n');
+  const run = (list) => () => {
+    bulk = { scope:screen, total:list.length, done:0, failed:0, freed:0, quiet:list.length > QUIET };
+    list.forEach((r) => { picked.delete(r.id); jobs[r.id] = { state:'waiting', what:r.branch ? (r.kind === 'origin' ? 'toRemote' : 'gone') : r.kind === 'review' ? 'gone' : 'keepBranch', bulk:true }; queue.push(r.id); });
+    render(); pump();
+  };
+  const sound = chosen.filter((r) => r.verdict !== 'unsaved');
+  ask(`Remove ${count(chosen.length, 'item', 'items')}?`, message, !lost.length ? [[`Remove ${chosen.length}`, run(chosen)]]
+    : [...(sound.length ? [[`Remove the ${sound.length} with nothing to lose`, run(sound)]] : []), [`Remove ${chosen.length}, losing work`, run(chosen)]]);
+}
+
+// What each row showed last, so only what changes moves: a redraw for another row replays nothing.
+let seen = {};
+const QUIET = 5; // above this many, no row animates on its own
+const bulkOn = () => bulk && bulk.done + bulk.failed < bulk.total;
+const changed = (key, value) => { const before = seen[key]; seen[key] = value; return !(bulkOn() && bulk.quiet) && before !== undefined && before !== value; };
+
+const row = (r) => {
+  const job = jobs[r.id], working = busy(job);
+  const state = job ? job.state : 'idle', phase = state === 'leaving' ? 'done' : state;
+  // only the last line of the detail gives way to the progress, so the row keeps its height
+  const lines = r.detail.split('\n'), last = lines.pop();
+  const lineFor = (at) => at === 'idle' ? last : at === 'failed' ? '<span class="p-problem" role="alert">⚠ Git could not remove it. It is still there; try again.</span>'
+    : `<span class="p-plain ${['checking', 'removing'].includes(at) ? 'p-shimmer' : ''}">${what(r, job)}</span>`;
+  const before = seen['line' + r.id], moved = changed('line' + r.id, phase);
+  const old = before === 'idle' ? `<span class="p-out">${last}</span>` : '';
+  const line = `<div class="p-stack p-detail">${moved ? old : ''}<span class="${moved ? 'p-in' : ''}">${lineFor(phase)}</span></div>`;
+
+  const slot = !working ? 'trash' : phase === 'done' ? 'mark' : 'ring';
+  const was = seen['slot' + r.id], swapped = changed('slot' + r.id, slot);
+  const ready = checked.has(r.id), arrived = changed('chip' + r.id, ready);
+  const locked = r.epic === runningEpic;
+  const trash = iconButton('trash', locked ? whyNot(r) : !ready ? 'Checking what it holds' : r.branch || r.kind === 'clone' ? 'Delete this branch' : 'Remove this worktree', ready && !locked ? `data-remove="${r.id}"` : 'disabled');
+  const glyph = { ring:`<span class="p-ring ${state === 'waiting' ? 'still' : ''}" role="img" aria-label="${state === 'waiting' ? 'Waiting' : 'Removing'}"></span>`, mark:'<span class="p-mark" role="img" aria-label="Removed">✓</span>' };
+  const action = slot === 'trash' ? `<span class="${swapped ? 'p-in' : ''}">${trash}</span>`
+    : `<span class="p-slot p-stack">${swapped ? `<span class="p-slot p-out">${was === 'trash' ? icons.trash.replace('<svg', '<svg width="14" height="14"') : '<span class="p-ring still"></span>'}</span>` : ''}<span class="p-slot ${swapped ? 'p-in' : ''}">${glyph[slot]}</span></span>`;
+
+  // the verdict, the pull request and the folder fade out as the ring arrives, then leave
+  const leaving = working && swapped && was === 'trash', show = !working || leaving, out = leaving ? 'p-out' : '';
+  return `<div class="p-row ${working ? 'p-busy' : ''} ${state === 'leaving' && job.collapses ? 'p-leaving' : ''}" data-row="${r.id}">
+  ${screen ? `<button class="p-box" role="checkbox" aria-checked="${picked.has(r.id)}" aria-label="Select ${r.name}" title="${whyNot(r) || 'Select'}" data-pick="${r.id}" ${whyNot(r) || !checked.has(r.id) ? 'disabled' : ''} style="${working ? 'visibility:hidden' : ''}">${picked.has(r.id) ? '✓' : ''}</button>` : ''}
+  <div class="p-words"><div class="p-name">${r.name}</div>${lines.length ? `<div class="p-detail">${lines.join('\n')}</div>` : ''}${line}</div>
+  <div class="p-ctl">
+    ${!ready && !working ? bar(76) : show && r.verdict ? chip(verdicts[r.verdict], arrived ? 'p-in' : out) : ''}
+    ${ready && show && r.pr ? `<span class="p-pr ${out}">PR #${r.pr}</span>` : ''}
+    ${show && !r.branch ? `<span class="${out}">${iconButton('folder', 'Reveal in Finder', `data-reveal="${r.id}"`)}</span>` : ''}
+    ${working && !r.branch ? '<span class="p-slot"></span>' : ''}
+    ${action}
+    ${r.branch ? '' : `<span class="p-size">${size(r.gb)}</span>`}
+  </div></div>`;
+};
+
+// The disk figures: a folder counts until its deletion ends, then the number counts down to the new one.
+let freed = {}; // per category
+const freedIn = (key) => key === 'total' ? Object.values(freed).reduce((a, b) => a + b, 0) : freed[key] || 0;
+const gbOf = (r) => !r.branch && ['done', 'leaving'].includes(jobs[r.id]?.state) && jobs[r.id].what !== 'clone' ? 0 : r.gb || 0;
+const figures = () => {
+  const of = (list) => list.filter((r) => !r.branch).reduce((n, r) => n + gbOf(r), 0);
+  return { total:of(rows), clone:of(rows.filter((r) => r.cat === 'clone')), ...Object.fromEntries(Object.keys(cats).map((key) => [key, of(rows.filter((r) => r.cat === key))])) };
+};
+let shown, aim, frame;
+function tween() {
+  const to = figures();
+  if (JSON.stringify(to) === aim) return;
+  aim = JSON.stringify(to);
+  const from = { ...shown }, began = performance.now(), ms = matchMedia('(prefers-reduced-motion:reduce)').matches ? 1 : 700;
+  cancelAnimationFrame(frame);
+  const step = (now) => {
+    const k = Math.min(1, Math.max(0, (now - began) / ms)), eased = 1 - (1 - k) ** 3;
+    for (const key in to) shown[key] = from[key] + (to[key] - from[key]) * eased;
+    document.querySelectorAll('[data-gb]').forEach((el) => el.textContent = figure(el.dataset.gb));
+    document.querySelectorAll('[data-flex]').forEach((el) => el.style.flexGrow = shown[el.dataset.flex]);
+    if (k < 1) frame = requestAnimationFrame(step);
+  };
+  frame = requestAnimationFrame(step);
+}
+const figure = (key) => shown[key] > 0.0005 ? size(shown[key]) : key === 'total' ? '0 MB' : '—';
+const totalRow = (key) => {
+  const note = freedIn(key) ? `<span class="p-ok">${size(freedIn(key))} freed just now</span>` : 'Measured just now';
+  return `<div class="p-row"><div class="p-words"><div class="p-name">Total</div><div class="p-detail p-plain ${changed('note' + key, note) ? 'p-in' : ''}">${note}</div></div><b data-gb="${key}">${figure(key)}</b></div>`;
+};
+const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+const group = (title, body, accessory = '') => `<div class="p-title"><span>${title}</span>${accessory}</div><div class="p-card">${body}</div>`;
+const holds = (list) => [
+  [list.filter((r) => !r.branch).length, 'worktree', 'worktrees'], [list.filter((r) => r.branch).length, 'branch', 'branches'],
+].filter(([n]) => n).map((x) => count(...x)).join(' · ') || 'Nothing';
+const finished = (list) => {
+  const title = 'Finished work';
+  if (bulkOn() && bulk.scope === screen) return '';
+  const done = list.filter((r) => r.verdict === 'safe' && !jobs[r.id] && r.epic !== runningEpic);
+  const trees = done.filter((r) => !r.branch), branches = done.length - trees.length;
+  const items = [trees.length && `${count(trees.length, 'worktree', 'worktrees')} (${size(sum(trees))})`, branches && count(branches, 'branch', 'branches')].filter(Boolean).join(' and ');
+  const offer = done.length ? `<div class="p-row"><div class="p-words"><div class="p-name">Merged or already in main</div><div class="p-detail p-plain">${items}</div></div><button data-clean>Clean up</button></div>` : '';
+  const report = bulk && bulk.scope === screen ? `<div class="p-row"><div class="p-words"><div class="p-name">Last clean up</div><div class="p-detail p-plain">${bulk.done} removed${bulk.freed ? `, ${size(bulk.freed)} freed` : ''}${bulk.failed ? ` · ${bulk.failed} could not be removed, marked above` : ''}</div></div></div>` : '';
+  return offer || report ? group(title, offer + report) : '';
+};
+const checkAgain = () => `<button class="p-check" data-check>${icons.refresh}<span>Check again</span></button>`;
+const inScope = () => screen ? rows.filter((r) => r.cat === screen) : rows;
+
+function summary() {
+  const main = rows.find((r) => r.cat === 'clone');
+  const part = (color, key) => `<span data-flex="${key}" style="background:${color};flex:${shown[key]} 0 0"></span>`;
+  const nav = ([key, c]) => {
+    const list = rows.filter((r) => r.cat === key);
+    const notes = [[list.filter((r) => r.verdict === 'safe').length, 'safe to remove'], [list.filter((r) => r.verdict === 'unsaved').length, 'unsaved work']].filter(([n]) => n).map(([n, w]) => `${n} ${w}`);
+    return `<button class="p-row p-nav" data-go="${key}"><span class="p-words"><span class="p-name" style="display:block">${c.title}</span><span class="p-detail p-plain">${listed.has('') ? [holds(list), ...notes].join(' · ') : bar(190)}</span>${list.some((r) => busy(jobs[r.id])) ? `<span class="p-detail p-plain p-shimmer" style="display:block">Removing ${list.filter((r) => busy(jobs[r.id])).length}…</span>` : ''}</span>
+      <span class="p-size"><i style="background:${c.color}"></i><span data-gb="${key}">${figure(key)}</span></span><span class="p-chev">›</span></button>`;
+  };
+  return group('Worktrees and disk',
+    totalRow('total')
+    + `<div class="p-barrow"><div class="p-bar">${part('var(--accent)', 'clone')}${Object.entries(cats).map(([key, c]) => part(c.color, key)).join('')}</div></div>`
+    + row(main).replace('<span class="p-size">', '<span class="p-size"><i style="background:var(--accent)"></i>')
+    + Object.entries(cats).map(nav).join(''), checkAgain()) + (listed.has('') ? finished(rows.filter((r) => r.cat !== 'clone')) : '');
+}
+
+function detail() {
+  const c = cats[screen], list = inScope();
+  const header = `<div class="p-bartop"><button class="p-back" aria-label="Back" data-go="">‹</button><div><b>${c.title}</b><small>${c.sub}</small></div></div>`;
+  if (!listed.has(screen)) return header + group('Worktrees', skeletonRows) + group('Branches without a worktree', skeletonRows);
+  if (!list.length) return header + group('', '<div class="p-row p-detail p-plain">Nothing left here</div>');
+  const search = `<label class="p-search"><svg viewBox="0 0 16 16"><path d="M7 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM11 11l3 3"/></svg><input id="q" value="${query.replace(/[&"<]/g, (ch) => `&#${ch.charCodeAt(0)};`)}" placeholder="Search worktrees and branches" aria-label="Search worktrees and branches"></label>`;
+  const found = query.trim() ? list.filter(matches) : list;
+  const elsewhere = query.trim() ? Object.entries(cats).filter(([key]) => key !== screen).map(([key, c]) => [key, c, rows.filter((r) => r.cat === key && matches(r)).length]).filter(([, , n]) => n) : [];
+  const others = elsewhere.length ? group('', elsewhere.map(([key, c, n]) => `<div class="p-row"><div class="p-words p-detail p-plain">${count(n, 'match', 'matches')} in ${c.title}</div><button data-go="${key}" data-keep>Show</button></div>`).join('')) : '';
+  const none = found.length ? '' : group('', '<div class="p-row p-detail p-plain">No worktree or branch here matches</div>');
+  const trees = found.filter((r) => !r.branch), branches = found.filter((r) => r.branch), hidden = branches.length - shownCount;
+  const page = branches.slice(0, shownCount);
+  const more = hidden > 0 ? `<div class="p-row"><div class="p-words p-detail p-plain">Showing ${shownCount} of ${branches.length}</div><button data-more>Show ${Math.min(hidden, PAGE)} more</button></div>` : '';
+  let body;
+  if (screen === 'epics') {
+    const visible = [...trees, ...page];
+    body = [...new Set(visible.map((r) => r.epic))].map((epic) => group(epic, visible.filter((r) => r.epic === epic).map(row).join(''))).join('')
+      + (more ? group('', more) : '');
+  } else {
+    body = (trees.length ? group('Worktrees', trees.map(row).join('')) : '')
+      + (page.length ? group('Branches without a worktree', page.map(row).join('') + more) : '');
+  }
+  const cleaning = bulk && bulk.scope === screen && bulk.done + bulk.failed < bulk.total;
+  return header + search + group('Disk', totalRow(screen), checkAgain()) + none + body + others + (query.trim() && !cleaning ? '' : finished(list));
+}
+
+function render() {
+  shown ??= figures();
+  const caret = document.activeElement?.id === 'q' ? document.activeElement.selectionStart : null;
+  $('#page').innerHTML = screen ? detail() : summary();
+  if (caret !== null && $('#q')) $('#q').focus(), $('#q').setSelectionRange(caret, caret);
+  tween();
+  load();
+  drawBar();
+}
+
+function toast(text) { const t = $('#toast'); t.textContent = text; t.className = 'on'; clearTimeout(t.timer); t.timer = setTimeout(() => t.className = '', 2400); }
+
+// Each answer: [label, what happens to the row: 'gone' | 'keepBranch']
+const ignored = 'Everything git ignores in the folder goes too: builds, dependencies, .env.';
+function question(r) {
+  const branch = r.name.replace(' (example)', '');
+  switch (r.kind) {
+    case 'clone': return [`Delete ${branch}?`, 'The main clone is on this branch. It switches to main first. The folder stays.', [['Switch to main and delete', 'clone']]];
+    case 'session': return [`Remove ${branch}?`, `${ignored}\nThe session stays. If the branch goes too, the session cannot be opened again.`, [['Remove folder', 'keepBranch'], ['Remove folder and delete branch', 'gone']]];
+    case 'open': return [`Remove ${branch}?`, `Its session is open. It is stopped first and what the agent is doing is lost.\n${ignored}`, [['Stop session and remove folder', 'keepBranch'], ['Stop, remove folder and delete branch', 'gone']]];
+    case 'review': return [`Remove the review worktree?`, `A reviewer may be reading it, and the review can fail without it.\n${ignored}`, [['Remove folder anyway', 'gone']]];
+    case 'epic': return [`Remove ${branch}?`, `The engine is using it for an epic, which can fail without it.\n3 commits that are only here are lost if the branch goes.`, [['Remove folder anyway', 'keepBranch'], ['Remove folder and delete branch', 'gone']]];
+    case 'unsaved': return [`Remove ${branch}?`, `2 uncommitted files are lost.\n${ignored}`, [['Remove folder anyway', 'keepBranch'], ['Remove folder and delete branch', 'gone']]];
+    case 'default': return ['Delete the local main?', 'It is the default branch. origin/main stays, so it can be brought back.', [['Delete local branch', 'gone']]];
+    case 'merged': return [`Delete ${branch}?`, 'Its work is already in main.', [['Delete branch', 'gone']]];
+    case 'origin': return [`Delete ${branch}?`, `Deleting it on origin too closes PR #${r.pr}.`, [['Delete local branch', 'toRemote'], ['Delete local and on origin', 'gone']]];
+    case 'lost': return [`Delete ${branch}?`, '4 commits that are nowhere else are lost. This cannot be undone.', [['Delete anyway', 'gone']]];
+    case 'remote': return [`Delete ${branch}?`, 'It is deleted on GitHub, for everyone who uses the repository.', [['Delete on origin', 'gone']]];
+  }
+}
+
+function apply(r, what) {
+  const name = r.name.replace(' (example)', '');
+  if (what === 'gone') rows = rows.filter((x) => x !== r);
+  if (what === 'clone') r.name = 'main', r.detail = 'Main clone', rows = rows.filter((x) => x.id !== 'main');
+  if (what === 'toRemote') Object.assign(r, { kind:'remote', name:'origin/' + name, detail:'Only on origin · PR open' });
+  if (what === 'keepBranch') Object.assign(r, { branch:true, kind: r.kind === 'session' ? 'merged' : 'lost', detail: r.kind === 'session' ? 'Merged' : 'Not pushed', verdict: r.kind === 'session' ? 'safe' : 'unsaved' });
+}
+
+const wait = (ms) => new Promise((done) => setTimeout(done, ms * speed));
+
+// One deletion at a time, as git locks the clone: a second trash waits its turn.
+function enqueue(r, action, inBulk = false) {
+  picked.delete(r.id);
+  jobs[r.id] = { state:'waiting', what:action, bulk:inBulk };
+  queue.push(r.id);
+  render(); pump();
+}
+async function pump() {
+  if (running) return;
+  running = true;
+  while (queue.length) {
+    if (bulk?.quiet && jobs[queue[0]]?.bulk) {
+      const batch = queue.filter((id) => jobs[id]?.bulk);
+      queue = queue.filter((id) => !jobs[id]?.bulk);
+      await removeMany(batch);
+      continue;
+    }
+    const id = queue.shift(), r = rows.find((x) => x.id === id), job = jobs[id];
+    const step = (state) => { job.state = state; render(); };
+    if (!r) { delete jobs[id]; continue; }
+    step('checking'); await wait(job.bulk ? 200 : 900);
+    job.since = Date.now(); step('removing'); await wait(r.branch ? (job.bulk ? 300 : 1100) : 4500);
+    if (fails.includes(id)) { if (job.bulk) bulk.failed++; step('failed'); continue; }
+    if (!r.branch && job.what !== 'clone') { freed[r.cat] = (freed[r.cat] || 0) + r.gb; if (job.bulk) bulk.freed += r.gb; }
+    job.collapses = !['clone', 'toRemote'].includes(job.what);
+    step('done'); await wait(job.bulk ? 300 : 1600);
+    step('leaving'); await wait(250);
+    const seen = document.querySelector(`[data-row="${id}"]`), name = r.name.replace(' (example)', '');
+    if (job.bulk) bulk.done++;
+    delete jobs[id];
+    apply(r, job.what);
+    render();
+    if (!seen) toast(`Removed ${name}`);
+  }
+  running = false;
+}
+// Many at once: folders one by one (each takes time), branches in groups (one git command each), and the list changes once, at the end.
+async function removeMany(ids) {
+  const found = ids.map((id) => rows.find((r) => r.id === id)).filter(Boolean);
+  render();
+  for (const r of found.filter((x) => !x.branch)) {
+    const job = jobs[r.id];
+    job.state = 'removing'; job.since = Date.now(); render();
+    await wait(1500);
+    if (fails.includes(r.id)) { job.state = 'failed'; bulk.failed++; }
+    else { job.state = 'done'; bulk.done++; bulk.freed += r.gb; freed[r.cat] = (freed[r.cat] || 0) + r.gb; }
+    render();
+  }
+  const branches = found.filter((x) => x.branch);
+  for (let i = 0; i < branches.length; i += 40) {
+    await wait(150);
+    branches.slice(i, i + 40).forEach((r) => {
+      if (fails.includes(r.id)) { jobs[r.id].state = 'failed'; bulk.failed++; } else { bulk.done++; }
+    });
+    drawBar();
+  }
+  for (const r of found) {
+    const job = jobs[r.id];
+    if (job.state === 'failed') continue;
+    delete jobs[r.id];
+    apply(r, job.what);
+  }
+  render();
+  const page = $('#page');
+  page.classList.remove('p-settle'); void page.offsetWidth; page.classList.add('p-settle');
+  toast(`${bulk.done} removed${bulk.freed ? ` · ${size(bulk.freed)} freed` : ''}${bulk.failed ? ` · ${bulk.failed} failed` : ''}`);
+}
+
+setInterval(() => document.querySelectorAll('[data-since]').forEach((el) => el.textContent = Math.round((Date.now() - el.dataset.since) / 1000)), 250);
+
+function ask(title, message, answers) {
+  const d = $('#ask');
+  d.innerHTML = `<form method="dialog"><b>${title}</b><p>${message}</p>${answers.map(([label], i) => `<button class="destructive" value="${i}">${label}</button>`).join('')}<button value="">Cancel</button></form>`;
+  d.returnValue = '';
+  d.onclose = () => { if (d.returnValue !== '') { answers[d.returnValue][1](); render(); } };
+  d.showModal();
+}
+
+document.addEventListener('input', (e) => { if (e.target.id === 'q') query = e.target.value, shownCount = PAGE, render(); });
+document.addEventListener('keydown', (e) => { if (e.target.id === 'q' && e.key === 'Escape') query = '', shownCount = PAGE, render(); });
+document.addEventListener('click', (e) => {
+  const t = e.target.closest('button');
+  if (!t || t.closest('dialog')) return;
+  if (t.dataset.pick) { picked.has(t.dataset.pick) ? picked.delete(t.dataset.pick) : picked.add(t.dataset.pick); return render(); }
+  if (t.dataset.all !== undefined) { pickableHere().forEach((r) => picked.add(r.id)); return render(); }
+  if (t.dataset.unpick !== undefined) { picked.clear(); return render(); }
+  // what was never on screen is checked before the question, so it can say what would be lost
+  if (t.dataset.picked !== undefined) {
+    if ([...picked].every((id) => checked.has(id))) return askPicked();
+    checkingPicked = true; render();
+    return setTimeout(() => { picked.forEach((id) => checked.add(id)); checkingPicked = false; render(); askPicked(); }, 900 * speed);
+  }
+  if (t.dataset.go !== undefined) { picked.clear(); if (t.dataset.keep === undefined) query = ''; screen = t.dataset.go; shownCount = PAGE; render(); return scrollTo(0, 0); }
+  if (t.dataset.more !== undefined) { shownCount += 20; return render(); }
+  const d = t.dataset, find = (id) => rows.find((r) => r.id === id);
+  if (d.reveal) toast(`Finder opens the folder of ${find(d.reveal).name}`);
+  if (d.remove) { const r = find(d.remove); const [title, message, answers] = question(r); ask(title, message, answers.map(([label, action]) => [label, () => enqueue(r, action)])); }
+  if (d.clean !== undefined) {
+    const done = inScope().filter((r) => r.verdict === 'safe' && !jobs[r.id] && r.epic !== runningEpic);
+    ask(`Clean up ${done.length}?`, `Merged or already in main. ${ignored}\nSessions stay.`,
+      [['Clean up', () => { bulk = { scope:screen, total:done.length, done:0, failed:0, freed:0, quiet:done.length > QUIET }; done.forEach((r) => { jobs[r.id] = { state:'waiting', what:r.kind === 'session' ? 'keepBranch' : 'gone', bulk:true }; queue.push(r.id); }); render(); pump(); }]]);
+  }
+  if (d.check !== undefined) {
+    checked = new Set(); render(); // the list stays; only the checks run again
+    const label = t.querySelector('span');
+    t.classList.add('spin'); label.textContent = 'Checking…';
+    setTimeout(() => { t.classList.remove('spin'); label.textContent = 'Up to date'; setTimeout(() => { if (!running) rows = start.map((r) => ({ ...r })), jobs = {}, bulk = null, freed = {}, seen = {}, picked = new Set(); render(); }, 1500); }, 900);
+  }
+});
+render();
+</script>
+</html>

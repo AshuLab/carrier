@@ -22,6 +22,8 @@ struct SettingsPages: View {
     @Binding var title: SettingsTitle?
     @ObservedObject var setup: SetupController = .shared
     @State private var highlight: String?
+    /// What the page keeps at the foot of the window.
+    @State private var foot: SettingsFoot?
     /// The width the page has, to center the column in it.
     @State private var width: CGFloat = 0
     private var page: SettingsPage { navigator.page }
@@ -51,6 +53,7 @@ struct SettingsPages: View {
             .contentMargins(.horizontal, inset, for: .scrollContent)
             .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { width = $0 }
             .environment(\.settingsForm, page.usesForm)
+            .safeAreaInset(edge: .bottom, spacing: Tokens.Space.none) { if let foot { foot.view.id(foot.id) } }
             // the theme's color under the page, as under the main window's views
             .themedWindowBackground()
             .id(page)
@@ -70,6 +73,7 @@ struct SettingsPages: View {
         .environment(\.settingsTargetRow, target.flatMap { $0.page == page ? $0.rowID : nil })
         .onPreferenceChange(SettingsHeaderNoteKey.self) { headerNote = $0 }
         .onPreferenceChange(SettingsTitleKey.self) { title = $0 }
+        .onPreferenceChange(SettingsFootKey.self) { foot = $0 }
     }
 
     /// The readiness banner and what detecting said belong to the pages where it is fixed, not to every page.

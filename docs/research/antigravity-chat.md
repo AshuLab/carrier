@@ -36,6 +36,7 @@ Changing the model keeps the level when the new family has it and takes `high`, 
 
 What agy asks depends on `toolPermission` in `~/.gemini/antigravity-cli/settings.json` (`always-proceed`, `request-review` (its default), `strict`), not on the client.
 With `always-proceed`, which this machine has, nothing asked, not even a write outside the workspace.
+The exception is `update_steps`, agy's own list of steps, which asked in a real chat (2026-12-16) with that setting, so the adapter answers it without asking the person.
 With `request-review`, tried in a scratch folder (`agy acp --gemini-dir <folder>` with a `settings.json` and a link to the login), a shell command asks, and `Deny` ends the call with "user denied permission" and the turn goes on.
 The `mode` option (`default`, `accept-edits`, `auto`, `plan`) is agy's own scale; the adapter names it `permissionMode` with Claude's ids (`acceptEdits`), so the message box's access slider draws it with no change in the app.
 `agy acp` takes `--dangerously-skip-permissions`; the chat does not pass it.

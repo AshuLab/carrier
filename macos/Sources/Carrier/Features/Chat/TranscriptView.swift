@@ -143,7 +143,7 @@ struct SkillRowView: View {
 
     var body: some View {
         HStack(spacing: LogMetrics.gap) {
-            Glyph(call.kind.icon, size: 9, bold: true).foregroundStyle(.white)
+            Glyph(call.stepKind.icon, size: 9, bold: true).foregroundStyle(.white)
                 .frame(width: LogMetrics.iconWidth, height: LogMetrics.iconWidth).background(RoundedRectangle(cornerRadius: Tokens.Radius.small).fill(call.kind.color))
             Text(Copy.chatSkill()).fontWeight(.semibold).foregroundStyle(failed ? Color.red : .primary)
             Text(call.arg).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)

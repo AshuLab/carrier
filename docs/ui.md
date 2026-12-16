@@ -380,7 +380,7 @@ Use for: who or what a thing is, standing alone: a project, a bot or a role, an 
 Kind: Icons · File: `macos/Sources/CarrierUI/Icons/Avatar.swift` · Web: `<AvatarGroup>`
 Takes: the items, `id`, `max` (3), `size`, `shape`, `label` (what VoiceOver reads for the whole group), `fill` (of the "+n"), `expandsOnHover` (true), and the item's avatar.
 States: all of them; more than `max` ("+n", one more of the same size); one over `max` (that one is drawn, not counted: `AvatarGroupLayout`); under the pointer (the avatars spread and the hidden ones come in, with a spring; instant with Reduce Motion).
-Use for: several things that are one (the providers a session worked with, the earlier sessions of an epic). Each avatar is cut where the next covers it, so the overlap shows the background of any row, selected or not, and not a ring of a colour. In a row of the sidebar it widens to the left under the pointer and the text beside it gives way. Not for: a list the person reads one by one.
+Use for: several things that are one (the providers a session worked with, the earlier sessions of an epic, the kinds of step of a folded tool group, as 18 pt circles (`LogMetrics.node`) drawn like the nodes of its rows, four before the "+n"). Each avatar is cut where the next covers it, so the overlap shows the background of any row, selected or not, and not a ring of a colour. In a row of the sidebar it widens to the left under the pointer and the text beside it gives way. Not for: a list the person reads one by one.
 
 ### AccountMark
 Kind: Icons · File: `macos/Sources/CarrierUI/Icons/AccountMark.swift` · Web: `<AccountMark>`
@@ -821,7 +821,7 @@ Terminal translucency (`appearance.translucent`, `terminal.opacity`) is a differ
 The message box's flat fill is a notch darker than the window in the dark scheme (black at 22 %), not a lighter one.
 Work the agent did (calls, thoughts, messages, an error) is drawn with the chat's views (`ChatToolGroupView`, `MarkdownView`, `FailureBannerView`) wherever it shows; do not draw a second tool card. In the conversation itself a failed turn is a cut, not a banner.
 
-- **The line on top is 30 pt**: a 16 pt lead (`Disc`: green tick, orange or red "!", a turning ring, a hollow ring), a bold title, a quiet summary (12.5 pt, `secondary`), what is at the right that never moves (a time in `tertiary`, a `PullRequestChip`) and a `CardChevron` (9 pt, right when folded, 90° when open).
+- **The line on top is 30 pt**: a 16 pt lead (`Disc`: green tick, orange or red "!", a turning ring, a hollow ring), a bold title, a quiet summary (12.5 pt, `secondary`; a finished tool group puts an `AvatarGroup` of its kinds of step before "N steps"), what is at the right that never moves (a time in `tertiary`, a `PullRequestChip`) and a `CardChevron` (9 pt, right when folded, 90° when open).
 - **Kind chip (`KindChipView`)**: a small capsule on the live line of a call group (`ChatToolGroupView`) that names what the agent is waiting on (Thinking, Read, Search, Edit, Shell, an MCP server's name, subagents, or Needs you).
   Thinking uses the thought tint; Read, Search and Edit share the files tint; Shell, MCP, subagents and Needs you each take their own colour, and a long server name is cut on one line so the line stays 30 pt.
 - **Two timers on the live line, and the slow call**: the timer at the right is the running call's own (`ToolGroup.liveTimer`), and the turn's time stands beside it in `quaternary` while it is longer; while no call runs (the agent is thinking) it is the turn's alone.

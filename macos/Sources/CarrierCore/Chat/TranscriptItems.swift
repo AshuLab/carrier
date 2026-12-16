@@ -33,11 +33,12 @@ public enum ToolKind: Hashable {
             }
         }
         switch tool {
-        case "Read": self = .read
-        case "Grep", "Glob": self = .search
-        case "Edit", "MultiEdit", "Write", "NotebookEdit", "apply_patch": self = .edit
+        // the snake case names that are not Codex's are Antigravity's
+        case "Read", "read_file", "view_file": self = .read
+        case "Grep", "Glob", "grep_search", "find_by_name": self = .search
+        case "Edit", "MultiEdit", "Write", "NotebookEdit", "apply_patch", "edit_file", "write_file", "write_to_file", "replace_file_content", "multi_replace_file_content": self = .edit
         // "command" is the Codex chat adapter's own name for a command it ran
-        case "Bash", "shell", "exec_command", "command": self = .shell
+        case "Bash", "shell", "exec_command", "command", "run_command": self = .shell
         default: self = .other
         }
     }

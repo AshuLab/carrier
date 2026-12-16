@@ -2867,6 +2867,22 @@ public enum Copy {
         String(localized: "chatSummarySubagents \(count)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func chatSummarySkills(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatSummarySkills \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatSummaryWebLookups(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatSummaryWebLookups \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatSummaryImages(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatSummaryImages \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatSummarySteps(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatSummarySteps \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func chatSummaryOtherTools(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "chatSummaryOtherTools \(count)", bundle: bundle ?? carrierResources, locale: locale)
     }

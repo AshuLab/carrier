@@ -32,12 +32,30 @@ final class PillTextView: NSTextView {
 
     /// A paste that is long goes into the text as a card, where the caret is (outside a block of code, where the paste stays inside the block); any other is typed in as plain text.
     override func paste(_ sender: Any?) {
-        if CommandTextView.Coordinator.insideCodeBlock(self) == false,
+        if codeBlock(containing: selectedRange(), in: string) == nil,
            let pasted = NSPasteboard.general.string(forType: .string), pasted.utf16.count > pastedTextThreshold {
             insertCard(of: pasted)
             return
         }
         pasteAsPlainText(sender)
+    }
+
+    /// Inside a block of code, widens the block's fences when the pasted text contains backtick runs as long or longer, so nested fences stay inside the block.
+    override func pasteAsPlainText(_ sender: Any?) {
+        let selection = selectedRange()
+        if let block = codeBlock(containing: selection, in: string),
+           let pasted = NSPasteboard.general.string(forType: .string),
+           let widened = widenedCodeBlockPaste(pasted, over: selection, into: block, of: string) {
+            allowsFenceEdits = true
+            defer { allowsFenceEdits = false }
+            guard shouldChangeText(in: widened.range, replacementString: widened.replacement) else { return }
+            textStorage?.replaceCharacters(in: widened.range, with: widened.replacement)
+            setSelectedRange(NSRange(location: min(widened.caret, (string as NSString).length), length: 0))
+            didChangeText()
+            scrollRangeToVisible(selectedRange())
+            return
+        }
+        super.pasteAsPlainText(sender)
     }
 
     /// A card for `pasted` in place of the selection, on lines of its own, and the caret on the line after it.

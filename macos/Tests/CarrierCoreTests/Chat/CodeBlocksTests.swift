@@ -44,6 +44,20 @@ private func slice(_ text: String, _ range: NSRange) -> String { (text as NSStri
     #expect(parts.count == 1)
 }
 
+@Test func pastingTextWithFencesWidensTheBlockBeyondItsLongestBacktickRun() throws {
+    let text = "```swift\n\n```\n"
+    let block = try #require(codeBlock(containing: NSRange(location: 9, length: 0), in: text))
+    let pasted = "```ts\nconst x = 1\n```"
+    let widened = try #require(widenedCodeBlockPaste(pasted, over: NSRange(location: 9, length: 0), into: block, of: text))
+    let updated = (text as NSString).replacingCharacters(in: widened.range, with: widened.replacement)
+    let parsed = codeBlocks(in: updated)
+    #expect(parsed.count == 1)
+    #expect(parsed[0].language == "swift")
+    #expect(parsed[0].code == pasted)
+    #expect(widened.caret == 10 + (pasted as NSString).length)
+    #expect(widenedCodeBlockPaste("plain `inline`", over: NSRange(location: 9, length: 0), into: block, of: text) == nil)
+}
+
 @Test func eachLanguageHasAFileNameWhoseIconIsItsOwn() {
     #expect(codeLanguageFile(nil) == "x.txt" && codeLanguageFile("bash") == "x.sh" && codeLanguageFile("ts") == "x.ts" && codeLanguageFile("py src/a.py") == "x.py")
     // a word that is no known language is tried as an extension

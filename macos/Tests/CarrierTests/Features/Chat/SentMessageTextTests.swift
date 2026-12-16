@@ -151,3 +151,11 @@ import Testing
         #expect(CommandTextView.Coordinator.insideCodeBlock(view) == inside, "caret at \(caret)")
     }
 }
+
+@MainActor @Test func aCommandOrPastedFenceInsideACodeBlockStaysLiteralCode() {
+    let compact = ChatCommand(id: "compact", name: "compact", description: "Free up context", kind: .command)
+    let nested = "````\nrun /compact now\n" + pastedBlock("inner") + "\n````\n"
+    let view = box("/compact \n" + nested, commands: [compact])
+    #expect(view.string.filter { $0 == "\u{FFFC}" }.count == 1)
+    #expect(view.plain == "/compact \n" + nested)
+}

@@ -123,6 +123,32 @@ public func editKeepsCodeBlocks(_ range: NSRange, in text: String) -> Bool {
     return true
 }
 
+/// The block of code whose lines hold `range` (after its opening fence and no further than the start of its closing one), nil outside any block.
+public func codeBlock(containing range: NSRange, in text: String) -> CodeBlock? {
+    codeBlocks(in: text).first { range.location > NSMaxRange($0.opening) && NSMaxRange(range) <= $0.closing.location }
+}
+
+/// When `pasted` contains a run of backticks as long as `block`'s fences or longer, widens `block`'s fences beyond it and puts `pasted` in place of `selection`.
+/// Returns nil when `block`'s existing fences already outlast every backtick run in `pasted`.
+public func widenedCodeBlockPaste(
+    _ pasted: String, over selection: NSRange, into block: CodeBlock, of text: String
+) -> (range: NSRange, replacement: String, caret: Int)? {
+    let needed = max(3, longestBacktickRun(in: pasted) + 1)
+    let ns = text as NSString
+    let openingTicks = ns.substring(with: block.opening).prefix { $0 == "`" }.count
+    let closingTicks = ns.substring(with: block.closing).prefix { $0 == "`" }.count
+    guard needed > openingTicks || needed > closingTicks else { return nil }
+    let target = max(needed, openingTicks, closingTicks)
+    let openingExtra = String(repeating: "`", count: target - openingTicks)
+    let closingExtra = String(repeating: "`", count: target - closingTicks)
+    let before = ns.substring(with: NSRange(location: block.range.location, length: selection.location - block.range.location))
+    let afterStart = NSMaxRange(selection)
+    let after = ns.substring(with: NSRange(location: afterStart, length: block.closing.location - afterStart))
+    let replacement = openingExtra + before + pasted + after + closingExtra + ns.substring(with: block.closing)
+    let caret = selection.location + (openingExtra as NSString).length + (pasted as NSString).length
+    return (block.range, replacement, caret)
+}
+
 /// Where a caret that has moved from `old` to `new` is left: a fence line is not a place to be, so a caret that lands on one goes on past it, into the lines
 /// of the block from the opening one and out of it after the closing one, and the other way when it was coming back.
 public func caretOutsideFences(_ new: Int, from old: Int, in text: String) -> Int {

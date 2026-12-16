@@ -5,10 +5,9 @@ import CarrierCore
 extension PillTextView {
     /// The block of code whose opening line is under `point`, where its name is drawn and where its cross is.
     func codeHeaders() -> [(block: CodeBlock, line: NSRect, name: NSRect, cross: NSRect)] {
-        guard let layout = layoutManager, let storage = textStorage, storage.length > 0 else { return [] }
+        guard let layout = layoutManager, let storage = textStorage else { return [] }
         let inset = textContainerOrigin
         return codeBlocks(in: storage.string).compactMap { block in
-            guard block.opening.location < storage.length else { return nil }
             let glyph = layout.glyphIndexForCharacter(at: block.opening.location)
             guard glyph < layout.numberOfGlyphs else { return nil }
             let line = layout.lineFragmentRect(forGlyphAt: glyph, effectiveRange: nil).offsetBy(dx: inset.x, dy: inset.y)

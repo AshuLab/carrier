@@ -18,14 +18,19 @@ public struct PasteSummary: Equatable {
     }
 }
 
-/// One pasted text as the fenced block marked `pasted` it goes as, whose fence is longer than any run of backticks inside it.
-public func pastedBlock(_ pasted: String) -> String {
+/// The longest consecutive run of backticks in `text`.
+public func longestBacktickRun(in text: String) -> Int {
     var run = 0, longest = 0
-    for character in pasted {
+    for character in text {
         run = character == "`" ? run + 1 : 0
         longest = max(longest, run)
     }
-    let fence = String(repeating: "`", count: max(3, longest + 1))
+    return longest
+}
+
+/// One pasted text as the fenced block marked `pasted` it goes as, whose fence is longer than any run of backticks inside it.
+public func pastedBlock(_ pasted: String) -> String {
+    let fence = String(repeating: "`", count: max(3, longestBacktickRun(in: pasted) + 1))
     return fence + "pasted\n" + pasted.trimmingCharacters(in: .newlines) + "\n" + fence
 }
 

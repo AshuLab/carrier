@@ -8,7 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
-- Pasting multi-line or long text into an opened ` ``` ` code block in the message box no longer crashes when the block header scrolls out of view, and keeps long pastes inside the code block as plain text.
+- Pasting multi-line or long text into an opened ` ``` ` code block in the message box no longer crashes when the block header scrolls out of view, keeps long pastes inside the block as plain text, and widens the block's fences when the pasted text contains backtick fences.
 
 ## [0.35.0] - 2026-12-16
 

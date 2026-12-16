@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- The sessions list in the sidebar moves in a cleaner way: when a session changes state, you change the sort, or one is archived or comes in, every row travels to its place with a soft spring instead of the lines growing and closing in height, group titles fade in a moment later, and the row that changed travels over the others on a card that fades once it lands. The pointer lights no row while the list moves, the title keeps one weight in every state and the "Needs you" / "Done" label travels with its row.
+
 ## [0.34.0] - 2026-12-15
 
 Sessions open and run faster: the app keeps a cache of the sessions you open, draws the newest events first and reads older ones as you scroll up.

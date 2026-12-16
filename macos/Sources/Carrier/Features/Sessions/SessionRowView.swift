@@ -47,6 +47,7 @@ struct SessionRowView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.textScale) private var textScale
     @Environment(\.pieceTheme) private var theme
+    @Environment(\.listMoving) private var listMoving
 
     private var content: SessionRowContent {
         SessionRowContent(
@@ -120,7 +121,7 @@ struct SessionRowView: View {
 
     /// The age, or the two buttons while the pointer is on the row. The age stays in the layout, hidden, so the column does not change its width as they come in.
     private func ageSlot(_ content: SessionRowContent) -> some View {
-        let buttons = (hoverActions || restores || wakes) && (hovered || snoozing)
+        let buttons = (hoverActions || restores || wakes) && (hovered || snoozing) && listMoving == false
         return ZStack(alignment: .trailing) {
             ageOrStopwatch(content).opacity(buttons ? 0 : 1)
             if buttons {
@@ -164,7 +165,8 @@ struct SessionRowView: View {
             VStack(alignment: .leading, spacing: roomy ? density.sessionLineGap : SidebarMetrics.lineGap) {
                 HStack(spacing: Tokens.Space.s4) {
                     RollingTitle(text: titles.title(of: row), waiting: titles.waiting.contains(row.key))
-                        .sidebarFont(.item).fontWeight(row.state == .waiting ? .medium : .regular)
+                        // one weight in every state: a title that changes it is redrawn apart from its row while the row travels
+                        .sidebarFont(.item).fontWeight(.regular)
                     Spacer(minLength: 4)
                     ageSlot(content)
                 }
@@ -243,23 +245,25 @@ struct SessionTimeLabel: View {
     let age: String?
 
     var body: some View {
+        // always this one view, and only its text changes: a view of its own for each state would be inserted while the row travels (a session
+        // that finished), and born at the row's destination it would be ahead of the row. It ticks each second only while there is a stopwatch.
+        TickingTimeline(every: row.workingSince == nil ? 60 : 1) { context in words(now: context.date) }
+    }
+
+    private func words(now: Date) -> Text {
         if let until = row.snoozedUntil, age != nil {
             // a snoozed session says when it comes back, where the age would be
-            Text(snoozeWhen(until, now: Date())).foregroundStyle(.tertiary)
+            return Text(snoozeWhen(until, now: now)).foregroundStyle(.tertiary)
         } else if row.state == .waiting && age != nil {
-            Text(Copy.sessionStatusNeedsYou()).fontWeight(.medium).foregroundStyle(SessionRowView.attention)
+            return Text(Copy.sessionStatusNeedsYou()).fontWeight(.medium).foregroundStyle(SessionRowView.attention)
         } else if row.status == .unread, let age {
             // the word, and beside it how long ago it ended: the time it would have shown
-            HStack(spacing: Tokens.Space.s4) {
-                Text(Copy.sessionDone()).fontWeight(.medium).foregroundStyle(Color.sessionDone)
-                Text(age).foregroundStyle(.tertiary)
-            }
+            let done = Text(Copy.sessionDone()).fontWeight(.medium).foregroundStyle(Color.sessionDone)
+            return Text("\(done) \(Text(age).foregroundStyle(.tertiary))")
         } else if age != nil, let since = row.workingSince {
-            TickingTimeline(every: 1) { context in
-                Text(workingElapsed(Int(context.date.timeIntervalSince(since)))).foregroundStyle(row.state == .working ? Color.thought : Color.backgroundWork)
-            }
+            return Text(workingElapsed(Int(now.timeIntervalSince(since)))).foregroundStyle(row.state == .working ? Color.thought : Color.backgroundWork)
         } else {
-            Text(age ?? "").foregroundStyle(.tertiary)
+            return Text(age ?? "").foregroundStyle(.tertiary)
         }
     }
 }

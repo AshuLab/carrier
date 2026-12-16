@@ -42,12 +42,32 @@ struct SessionsRows: View {
     /// What the pointer is over, by group: the header and each row of it. A group's + shows while the pointer is anywhere in the group; a set
     /// and not a flag, because leaving one row and entering the next arrive in either order.
     @State private var hovering: [String: Set<String>] = [:]
+    /// The rows that travel on a card while the list moves (with how many places each goes), and whether it moves at all (`SessionListMotion`).
+    @State private var cards: [SessionKey: Int] = [:]
+    @State private var moving = false
+    @State private var moves = 0
     /// Where each row is, for the one that is archived to fly from there (`SessionFlights`).
     @Environment(SessionFlights.self) private var flights: SessionFlights?
 
     private func track(_ group: String, _ id: String) -> (Bool) -> Void {
         { inside in
             if inside { hovering[group, default: []].insert(id) } else { hovering[group]?.remove(id) }
+        }
+    }
+
+    /// The list was drawn again: finds the rows that travel on a card and holds the list as moving for as long as it takes. The cards go up a moment after the
+    /// first frame of the move, when the row has hardly left its place.
+    private func listChanged(from old: ListState, to new: ListState) {
+        guard reduceMotion == false, old.marks.map(\.key) != new.marks.map(\.key) else { return }
+        moves += 1
+        let mine = moves
+        cards = SessionCards.carded(before: old.marks, after: new.marks, sorted: old.sort != new.sort)
+        moving = true
+        Task {
+            try? await Task.sleep(for: .seconds(SessionListMotion.hold))
+            guard mine == moves else { return }
+            cards = [:]
+            moving = false
         }
     }
 
@@ -224,11 +244,11 @@ struct SessionsRows: View {
                                 hide: section.host.isLocal ? nil : { hide(section.id) },
                                 toggleMute: section.host.isLocal ? nil : { toggleMute(section.id, muted: section.muted == false) }
                             )
-                            .transition(reduceMotion ? .opacity : .reveal)
+                            .transition(reduceMotion ? .opacity : SessionListMotion.header)
                             .hostBox(boxes[item.id])
                             .padding(.top, SidebarMetrics.groupTop)
                         case .skeleton(_, let variant):
-                            SkeletonRow(variant: variant).padding(.horizontal, SidebarMetrics.inset).transition(reduceMotion ? .opacity : .reveal).hostBox(boxes[item.id])
+                            SkeletonRow(variant: variant).padding(.horizontal, SidebarMetrics.inset).transition(reduceMotion ? .opacity : SessionListMotion.header).hostBox(boxes[item.id])
                         case .header(let group, let host):
                             let key = "\(host ?? ""):\(group.title)"
                             GroupHeader(
@@ -237,11 +257,12 @@ struct SessionsRows: View {
                                 add: (sort == .workspace || host != nil) && group.title != Copy.sessionGroupPinned()
                                     ? group.rows.first.flatMap { row in hostForNewSession(in: group.rows, hosts: sessions.hosts).map { host in { newSessionIn(row.base, host) } } } : nil
                             )
-                            .transition(reduceMotion ? .opacity : .reveal)
+                            .transition(reduceMotion ? .opacity : SessionListMotion.header)
                             .hostBox(boxes[item.id])
                         case .row(let row, let group, let pill, let showsWorkspace):
                             SessionRowView(row: row, showsWorkspace: showsWorkspace, host: pill, hoverActions: true, roomy: true)
                                 .selectableSidebarRow(selected: selection == .session(row.key)) { selection = .session(row.key) }
+                                .background { RowCard(on: cards[row.key] != nil) }
                                 .onHover(perform: track(group, row.key.stored))
                                 .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .named(SidebarSpace.name)) }) {
                                     flights?.frames[row.key] = SessionFlights.Placed(frame: $0, showsWorkspace: showsWorkspace, host: pill)
@@ -249,11 +270,13 @@ struct SessionsRows: View {
                                 .onDisappear { flights?.frames[row.key] = nil }
                                 // while its copy shrinks over it the row is not drawn
                                 .opacity(flights?.flying.contains { $0.id == row.key } == true ? 0 : 1)
-                                // a row that leaves (archived, put to sleep, filtered out) is gone at once and gives its height back, so the ones
-                                // under it close the gap without passing over it; an archived one is held in the list while its copy shrinks, and
-                                // then drawn flying to the Archive (`FlightsLayer`)
-                                .transition(reduceMotion ? .opacity : .asymmetric(insertion: .reveal, removal: .collapse.combined(with: .opacity.animation(.easeOut(duration: 0.08)))))
+                                // a row that leaves (archived, put to sleep, filtered out) fades and the ones under it move to the places they will have: nothing
+                                // grows or closes in height; an archived one is held in the list while its copy shrinks, and then drawn flying to the
+                                // Archive (`FlightsLayer`)
+                                .transition(reduceMotion ? .opacity : SessionListMotion.row)
                                 .hostBox(boxes[item.id])
+                                // the row that travels the most goes over the others
+                                .zIndex(Double(cards[row.key] ?? 0))
                         }
                     }
                 }
@@ -267,10 +290,18 @@ struct SessionsRows: View {
                     AlertView(.warning, line: host.stripText()).plain().padding(.horizontal, SidebarMetrics.inset).padding(.top, Tokens.Space.s8)
                 }
             }
-            .animation(reduceMotion ? nil : .smooth(duration: 0.35), value: items.map(\.id))
+            .animation(reduceMotion ? nil : SessionListMotion.move, value: items.map(\.id))
+            .environment(\.listMoving, moving)
+            .onChange(of: ListState(marks: items.compactMap(\.mark), sort: sort)) { old, new in listChanged(from: old, to: new) }
             .transition(reduceMotion ? .opacity : .reveal)
         }
     }
+}
+
+/// The rows of the list, in the order drawn, and the order they are in: what a change of the list is told from.
+private struct ListState: Equatable {
+    let marks: [SessionListMark]
+    let sort: SessionSort
 }
 
 /// A line of the sessions list: a host's header, a group's title or one of its sessions, with an id of its own so each keeps its place in the animation.
@@ -280,6 +311,11 @@ private enum ListItem: Identifiable {
     case header(SessionGroup, host: String?)
     /// `pill` is the host it says after its place, nil for This Mac's and inside a host's section.
     case row(SessionRow, group: String, pill: HostLabel?, showsWorkspace: Bool)
+
+    /// The session of a row line, with what it is for the person.
+    var mark: SessionListMark? {
+        if case .row(let row, _, _, _) = self { SessionListMark(key: row.key, status: row.status) } else { nil }
+    }
 
     var id: String {
         switch self {

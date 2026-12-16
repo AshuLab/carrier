@@ -48,15 +48,18 @@ private struct SelectableSidebarRow: ViewModifier {
     @State private var hovered = false
     @Environment(\.colorScheme) private var scheme
     @Environment(\.rowSelectionTint) private var group
+    @Environment(\.listMoving) private var moving
 
     func body(content: Content) -> some View {
         let dark = scheme == .dark
+        // while the list slides under the pointer no row is lit: each would flash as the rows pass under it
+        let lit = hovered && moving == false
         content
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: Tokens.Radius.control).fill(selected ? theme.selectedRow(dark: dark, group: group) : Color.primary.opacity(hovered ? (dark ? 0.07 : 0.05) : 0)))
+            .background(RoundedRectangle(cornerRadius: Tokens.Radius.control).fill(selected ? theme.selectedRow(dark: dark, group: group) : Color.primary.opacity(lit ? (dark ? 0.07 : 0.05) : 0)))
             .contentShape(RoundedRectangle(cornerRadius: Tokens.Radius.control))
-            .environment(\.rowActive, selected || hovered)
-            .environment(\.rowState, selected ? .selected : hovered ? .hovered : .resting)
+            .environment(\.rowActive, selected || lit)
+            .environment(\.rowState, selected ? .selected : lit ? .hovered : .resting)
             .onTapGesture(perform: action)
             .onHover { hovered = $0 }
             .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)

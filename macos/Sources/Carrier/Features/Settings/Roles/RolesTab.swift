@@ -15,7 +15,6 @@ struct RolesTabView: View {
     var go: (SettingsPlace) -> Void = { _ in }
     /// Whether Carrier runs: a stopped one is said in the Skills group's footer (`skillsFooter`)
     var state: ConnectionState?
-    @ObservedObject private var start = StartController.shared
     @State private var page: RolesPage?
     /// why the last change was refused, in words and under the group it was made in (`who`, `persona`, `skills`, `tokens`, `remove`); nothing was written
     @State var problems: [String: String] = [:]
@@ -35,8 +34,6 @@ struct RolesTabView: View {
     @Environment(\.settingsSave) private var saver
     @State private var owner = UUID()
     @State var confirmingRemove = false
-    /// `load` has been given the server's answer once: until then the page has nothing to say, not even that the engine is not configured
-    @State private var loaded = false
     /// the icon of each account by the harness it runs
     @State var icons: [String: String] = [:]
     let catalog = ModelCatalog.thisMac
@@ -76,12 +73,15 @@ struct RolesTabView: View {
         .id(place.path.first)
         .preference(key: SettingsTitleKey.self, value: title)
         .writingToolsBehavior(.disabled)
+        // the stores hold what the server said (`ServerSettingsFollower`, ADR 0097): the page shows it at once and takes each new answer
         .onAppear {
-            refresh()
+            load()
             askSkillLists(refresh: true)
         }
-        // which accounts can work now is the Providers page's answer, asked again here so the picker does not offer one that was signed out
-        .onChange(of: start.configExists) { refresh() }
+        .onChange(of: ThisMacStores.engineConfig) { adopt() }
+        .onChange(of: ForgeAgentsStore.shared.read(host: HostConnections.shared.thisMac.id)) { adopt() }
+        // which accounts can work now is the Providers page's answer: the picker does not offer one that was signed out
+        .onChange(of: providers.outcome) { adopt() }
         // what a screen said or was waiting for (a refusal, the lead reviewer being turned on) belongs to that screen
         .onChange(of: place) {
             problems = carriedProblems
@@ -101,8 +101,6 @@ struct RolesTabView: View {
         } message: {
             Text(Copy.rolesRemoveMessage())
         }
-        // back from Terminal or an editor, where the config or the registry may have changed
-        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in refresh() }
     }
 
     /// A stage's screen is not a form: a native form drew the groups after the first of them dimmed, so it is a column of the page's own groups in a scroll view, as the pages that are not forms are. The other screens of the page are the form.
@@ -139,10 +137,13 @@ struct RolesTabView: View {
                 }
                 ReloadNote(ReloadStatus.shared)
             } else if ThisMacStores.engineConfig.note() != nil {
-                ServerReadNotice(read: ThisMacStores.engineConfig) { refresh() }
-            } else if loaded {
+                ServerReadNotice(read: ThisMacStores.engineConfig) { Task { await ThisMacStores.readSettings() } }
+            } else if case .value(let read) = ThisMacStores.engineConfig, read.exists == false {
                 Label(Copy.lifecycleEngineNotConfigured(), icon: .warningFilled)
                     .scaledFont(12).foregroundStyle(.orange)
+            } else {
+                // the server has not answered yet (the app opened a moment ago)
+                ProgressView().controlSize(.small).accessibilityLabel(Copy.serverShareWorking())
             }
         }
     }
@@ -165,23 +166,17 @@ struct RolesTabView: View {
 
     func open(_ role: RoleSlot) { go(SettingsPlace(.roles, path: [role.name])) }
 
-    /// Asks the server for the file, the registry and the accounts, then shows what it says.
-    private func refresh() {
-        Task {
-            await ThisMacStores.readEngineConfig()
-            await ThisMacStores.readForgeAgents()
-            await providers.load()
-            load()
-        }
-    }
-
     /// Shows what the server last said (after a save the sender has already asked it again): the page is what it says, never what was typed.
     private func load() {
-        let reply: HostProviders? = if case .reply(let reply) = providers.outcome { reply } else { nil }
         problems = [:]
+        adopt()
+    }
+
+    /// The same without taking back what a refusal said: a notice that arrives after a save changes the page and not the words under the group it was made in.
+    private func adopt() {
+        let reply: HostProviders? = if case .reply(let reply) = providers.outcome { reply } else { nil }
         icons = accountIcons(reply)
         page = EngineConfigStore.shared.file(host: HostConnections.shared.thisMac.id).map { rolesPage(config: $0, accounts: declaredAccounts(reply), bots: ThisMacStores.forgeBots) }
-        loaded = true
         askSkillLists()
         publish()
         // a role that is gone from the file (removed, or the file changed), or a draft that is gone, takes the window back to Roles instead of leaving a screen with no title

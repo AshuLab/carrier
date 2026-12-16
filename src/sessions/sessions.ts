@@ -46,6 +46,7 @@ import type { PullRequests } from './pull-requests.ts';
 import { createChangeHub } from './changes.ts';
 import { watchFolder } from './file-watch.ts';
 import { projectsRev } from './projects-rev.ts';
+import { engineConfigRev } from './engine-config-rev.ts';
 import { accountsOffered, contentRevision, type OffersReply } from './offers.ts';
 import { MODELS_LIMIT_MS, ModelsRunFailed, parseAgyModels, runModels, type HarnessModelsHarness, type HarnessModelsReply } from './harness-models.ts';
 import { resolveAgentBinary } from './group.ts';
@@ -644,6 +645,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     },
     offersRev: () => offersRev(),
     projectsRev: () => projectsRev(),
+    engineConfigRev: () => engineConfigRev(),
   });
   /** A session's row, or what `list` and `events` say beside it (live, background, preparation), changed. The parent shows its children's states, so it hears too. */
   function rowChanged(sessionId: string) {

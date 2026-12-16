@@ -17,7 +17,6 @@ struct WatchingTabView: View {
     let canReload: Bool
     /// Open Roles: the page of the global roles, which every repo inherits.
     let openRoles: () -> Void
-    @ObservedObject private var start = StartController.shared
     @State private var saved: [String] = []
     @State private var draft: [String] = []
     /// nothing to edit: the server does not answer, the file has a problem or there is none
@@ -93,19 +92,15 @@ struct WatchingTabView: View {
         .task { await projects.follow() }
         .preference(key: SettingsTitleKey.self, value: title(chosen, roleRow))
         .onAppear {
-            load()
+            adopt()
             Task { await projects.refresh() }
             publishHeader(rows: rows, repo: chosen, role: roleRow)
         }
         .onChange(of: headerButtonsNow(rows: rows, repo: chosen, role: roleRow).map(\.button)) { publishHeader(rows: rows, repo: chosen, role: roleRow) }
         .onChange(of: place) { publishHeader(rows: rows, repo: chosen, role: roleRow) }
         .onDisappear { headerButtons?.clear(owner) }
-        .onChange(of: start.configExists) { load() }
-        // a file that is there but unreadable may be fixed in another app: look again when Carrier is back in front (only then, so no edit is lost)
-        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
-            Task { await ThisMacStores.providers.load() }
-            if unreadable { load() }
-        }
+        // what the server says now, when the person has not changed anything here (so no edit is lost)
+        .onChange(of: ThisMacStores.engineConfig) { if draft == saved { adopt() } }
         .onChange(of: draft) {
             autosave()
         }
@@ -151,7 +146,7 @@ struct WatchingTabView: View {
     /// is not in use. Any other answer is the note every page ends with.
     @ViewBuilder private var notices: some View {
         if ThisMacStores.engineConfig.note() != nil {
-            ServerReadNotice(read: ThisMacStores.engineConfig) { load() }
+            ServerReadNotice(read: ThisMacStores.engineConfig) { Task { await ThisMacStores.readSettings() } }
         } else if unreadable, case .value = ThisMacStores.engineConfig {
             SettingsGroup(title: "") {
                 Label(Copy.lifecycleEngineNotConfigured(), icon: .warningFilled)
@@ -280,16 +275,6 @@ struct WatchingTabView: View {
             failure = nil
         }
         return result
-    }
-
-    /// Asks the server for the file, the registry and the accounts, and shows what it says.
-    private func load() {
-        Task {
-            await ThisMacStores.readEngineConfig()
-            await ThisMacStores.readForgeAgents()
-            await ThisMacStores.providers.load()
-            adopt()
-        }
     }
 
     /// The list of the page is the server's, as last asked.

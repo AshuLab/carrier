@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+Settings pages no longer wait for the server when they open: the app reads their data when it starts and the server says when `engine.json` changes, so Roles opens with its values instead of blank.
+
 ## [0.34.0] - 2026-12-15
 
 Sessions open and run faster: the app keeps a cache of the sessions you open, draws the newest events first and reads older ones as you scroll up.

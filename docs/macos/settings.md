@@ -42,8 +42,11 @@ Each read is one request, kept by one store, and the page draws from the store:
 - Providers, and the account pickers of Roles and Watching, ask `providers`, which also says each account's fields (for the editor) and who uses it, and whether the host has a `providers.json` at all (`fileExists`).
 - Start Fleet, the menu, the Server page and the Fleet home know whether Fleet is set up from `exists` of `getEngineConfig`.
 
-A page asks when it opens, when the app comes forward and after every save the app sends (`EngineConfigSender.afterSave`, the read-back of what the host now has).
-A file changed by hand on the host shows the next time one of those happens: there is no poll.
+No page asks: `ServerSettingsFollower` (`CarrierCore/Settings/Engine/ServerSettingsFollower.swift`, started when the app opens and the sessions service has been checked) reads the three sources together, then reads `engine.json` again when the host's `engineConfig` notice names a revision the store does not hold and the accounts when its `offers` notice says they changed ([ADR 0097](../adr/server/0097-a-host-says-when-its-engine-config-changes-and-the-app-reads-the-settings-when-it-opens.md)).
+It reads everything again every 60 seconds and when the app comes forward, which is what shows a bot made in Terminal (the registry of Agent Forge is its own CLI's file, so the host cannot say it changed) and a file changed by hand on the host.
+When the connection to the host closes the pages say it is not answering at once, and a host that does not push is asked again every 3 seconds, which is how a service that was down is found and subscribed again.
+After every save the app sends the sender still reads back what the host now has (`EngineConfigSender.afterSave`).
+A page opens with what the stores hold; before the first answer Roles shows a spinner, and a page with a draft of its own (Behavior, Watching) takes a new answer only while the person has changed nothing.
 `EngineConfigStore.configExists` is the one thing kept while the host does not answer, so that Start Carrier still knows the file was there.
 
 A host that does not answer is a state in words on the page, "The sessions service is not answering" with Start Server when This Mac's service is the one that is down (`ServerReadNotice`), and a file the engine would not load is the `config.problem` text with the key named.

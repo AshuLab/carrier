@@ -2,7 +2,7 @@ import Foundation
 import Observation
 
 // What the Settings pages of This Mac's server read from it (ADR 0080): `getEngineConfig` and `listForgeAgents`, each kept per host by a store the pages draw from. Nothing here reads a file: a host that does not answer, or a file the engine would not load
-// (`config.problem`), is a state in words, never the values of an earlier read. A change made by hand on the host is picked up when a page opens, when the app comes forward and after each save the app sends.
+// (`config.problem`), is a state in words, never the values of an earlier read. `ServerSettingsFollower` keeps them up to date (ADR 0097): everything is read when the app opens, then when the host says it changed, when the app comes forward and on a slow safety read, and after each save the app sends.
 
 /// What a read of a host's answer came to.
 public enum ServerRead<Value: Equatable & Sendable>: Equatable, Sendable {
@@ -81,6 +81,9 @@ extension ForgeBots {
     }
 
     public func configExists(host: String) -> Bool { existed[host] ?? false }
+
+    /// The revision of the file the host last answered with; nil while it holds no answer (not asked, a failure), so a notice for any revision is read.
+    public func rev(host: String) -> String? { read(host: host).value?.rev }
 
     /// Asks the host and keeps its answer, which stands in place of the last one even when it is a failure. Asks while one is under way share it.
     @discardableResult public func refresh(host: String, client: SessionsHost) async -> ServerRead<EngineConfigRead> {

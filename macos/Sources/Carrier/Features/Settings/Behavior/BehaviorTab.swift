@@ -67,7 +67,7 @@ struct BehaviorTabView: View {
                 }
             }
             Group {
-                ServerReadNotice(read: read) { load() }
+                ServerReadNotice(read: read) { Task { await ThisMacStores.readSettings() } }
                 ForEach(behaviorGroups(), id: \.title) { page in
                     SettingsGroup(id: page.id, title: page.title) {
                         ForEach(Array(page.rows.enumerated()), id: \.element.key) { index, item in
@@ -77,7 +77,7 @@ struct BehaviorTabView: View {
                     }
                 }
             }
-            // nothing to edit until the server gives the file; it is asked again when the page opens, when the app comes forward and when the server says it has one
+            // nothing to edit until the server gives the file; the follower reads it when the app opens, comes forward and when the server says it changed (ADR 0097)
             .disabled(unreadable)
         }
         .buttonStyle(CarrierButtonStyle())
@@ -90,9 +90,8 @@ struct BehaviorTabView: View {
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.willTerminateNotification)) { _ in
             if let waiting { sender.sendBeforeQuit(.behavior(waiting)) }
         }
-        .onChange(of: start.configExists) { load() }
-        // a file that has a problem may be fixed in another app: ask again when Carrier is back in front (only then, so no edit is lost)
-        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in if unreadable { load() } }
+        // what the server says now, when the person has not changed anything here (so no edit is lost)
+        .onChange(of: read) { if draft == saved { load() } }
         .onChange(of: draft) {
             failure = nil  // it spoke of an earlier edit
             autosave()
@@ -169,20 +168,17 @@ struct BehaviorTabView: View {
 
     private func shownNumber(_ value: Double) -> String { value == value.rounded() ? String(Int(value)) : String(value) }
 
-    /// Asks the server for the file and shows what it says.
+    /// Shows what the server last said of the file.
     private func load() {
-        Task {
-            await ThisMacStores.readEngineConfig()
-            guard let file else {
-                hasLead = true
-                failure = nil
-                unparsable = []
-                return
-            }
-            hasLead = file.hasLeadReviewer
-            saved = EngineConfig(file: file)
-            draft = saved
+        guard let file else {
+            hasLead = true
+            failure = nil
+            unparsable = []
+            return
         }
+        hasLead = file.hasLeadReviewer
+        saved = EngineConfig(file: file)
+        draft = saved
     }
 
     /// Sends the values after the request before it; the file is saved, and the engine runs on it, when it answers. `failure` says why not, when the engine refused them or could not be asked.

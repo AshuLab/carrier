@@ -229,6 +229,22 @@ The golden is `macos/Tests/Fixtures/chat-harness-models.json`.
 
 The folder of `open` must be an absolute path to an existing directory and is resolved to its real path. It is refused when it lies inside `<folder>/engine/` or is reached through a symlink into it: a session never works in the engine's shared clone or in an epic's worktree. A reply that fails names the reason in words and never the provider's or the system's own message when that could carry more than the client should see.
 
+
+### Engine config notices
+
+The host says when `engine.json` changes, as it says its projects ([ADR 0097](../adr/server/0097-a-host-says-when-its-engine-config-changes-and-the-app-reads-the-settings-when-it-opens.md)).
+
+```ts
+{ cmd: 'getEngineConfig' }                                      // reply data: { rev: string; exists: boolean; config: ... }, as before
+{ cmd: 'subscribe'; engineConfig?: boolean; ... }               // off when left out, like the other fields; alone it is enough
+// reply data of a subscribe that names the engine config: { rev; cursors; engineConfigRev: string }  the revision `getEngineConfig` answers now
+{ event: 'changed'; topic: 'engineConfig'; rev: string }        // no data: a client that holds `rev` reads nothing
+```
+
+`rev` is a digest of what `getEngineConfig` says (`src/sessions/engine-config-rev.ts`); when the engine would not load the file, of what is wrong with it.
+Every request that writes `engine.json` tells the hub after the write; a hand edit says nothing and is found by the client's safety read.
+The hub keeps, for each connection, the revision it last told it and sends a notice only when the revision is another one; notices coalesce like the others.
+
 ### The client and the config
 
 `carrier chat` is a thin client of that socket, in plain lines and without a full-screen UI. `carrier chat --workspace <folder> [--agent <name>]` opens a conversation and prints the reply as it streams; an approval is asked at the prompt with the provider's choices; `/options` lists the options, `/option <id> <value>` changes one, `/quit` leaves and the session stays. Ctrl+C during a turn interrupts it, at the prompt it leaves. `carrier chat --resume <id>` resumes a session and prints its end of the transcript (its last 20 events, one `events` request with `before: 'end'`), `--list` lists the sessions (folder, agent, state, age), `--list --archived` lists the archived ones, `--archive <id>`, `--unarchive <id>` and `--delete <id>` do what they say, and `--stop` stops the host.

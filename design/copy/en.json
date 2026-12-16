@@ -4711,6 +4711,7 @@
   "projectsRefsUnsavedCount": "{count, number} unsaved work",
   "projectsRefsNothing": "Nothing",
   "projectsRefsEmpty": "Nothing left here",
+  "projectsRefsEmptyLine": "This project has no worktrees or branches in this category.",
   "projectsRefsNoMatch": "No worktree or branch here matches",
   "projectsRefsSearch": "Search worktrees and branches",
   "projectsRefsMatches": "{count, plural, one {# match} other {# matches}} in {category}",

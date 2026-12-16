@@ -28,7 +28,7 @@ struct ProjectRefsView: View {
             .problem(model.problem)
             if let reply {
                 if rows.isEmpty {
-                    SettingsGroup(title: "") { EmptyLine(model.query.isEmpty ? Copy.projectsRefsEmpty() : Copy.projectsRefsNoMatch()) }
+                    SettingsGroup(title: "") { empty }
                 } else {
                     groups(rows, total: reply.total)
                 }
@@ -50,6 +50,16 @@ struct ProjectRefsView: View {
             guard Task.isCancelled == false else { return }
             model.limit = ProjectRefsModel.page
             await model.load(category)
+        }
+    }
+
+    @ViewBuilder private var empty: some View {
+        if model.query.isEmpty {
+            EmptyStateView(icon: .gitBranch, title: Copy.projectsRefsEmpty(), line: Copy.projectsRefsEmptyLine(), size: .compact)
+        } else {
+            EmptyStateView(
+                icon: .search, title: Copy.projectsNothingMatches(), line: Copy.projectsRefsNoMatch(),
+                action: (title: Copy.projectsClearSearch(), run: { model.query = "" }), size: .compact)
         }
     }
 

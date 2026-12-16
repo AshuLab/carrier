@@ -18144,6 +18144,10 @@ public enum Copy {
         String(localized: "projectsRefsEmpty", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func projectsRefsEmptyLine(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsEmptyLine", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func projectsRefsNoMatch(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "projectsRefsNoMatch", bundle: bundle ?? carrierResources, locale: locale)
     }

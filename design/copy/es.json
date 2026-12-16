@@ -4711,6 +4711,7 @@
   "projectsRefsUnsavedCount": "{count, number} con trabajo sin guardar",
   "projectsRefsNothing": "Nada",
   "projectsRefsEmpty": "No queda nada aquí",
+  "projectsRefsEmptyLine": "Este proyecto no tiene worktrees ni ramas en esta categoría.",
   "projectsRefsNoMatch": "Ningún worktree ni rama de aquí coincide",
   "projectsRefsSearch": "Buscar worktrees y ramas",
   "projectsRefsMatches": "{count, plural, one {# coincidencia} other {# coincidencias}} en {category}",

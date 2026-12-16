@@ -50578,6 +50578,23 @@
         }
       }
     },
+    "projectsRefsEmptyLine": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This project has no worktrees or branches in this category."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este proyecto no tiene worktrees ni ramas en esta categoría."
+          }
+        }
+      }
+    },
     "projectsRefsEpicRunning": {
       "extractionState": "manual",
       "localizations": {

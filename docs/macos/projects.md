@@ -82,7 +82,7 @@ Then the main clone with its branch, and one row for each category that opens it
 
 Under the group, **Finished work** says what Clean up takes and, after a run, how it went.
 
-A category's screen has a search over every name (branch, epic, session title), shown or not, with the matches of the other categories under the list; its disk; its worktrees and branches, or one group per epic; and Finished work.
+A category's screen has a search over every name (branch, epic, session title), shown or not, with the matches of the other categories under the list; its disk; its worktrees and branches, or one group per epic (an empty state when there is none, with Clear search when the search finds none); and Finished work.
 It lists 20 rows at a time (Show 20 more) and checks only what it shows, so a repository with hundreds of branches opens at once; a row says Not checked, or nothing, until the host answers.
 Check again fetches origin and asks again, keeping the list on show.
 

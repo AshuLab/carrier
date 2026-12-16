@@ -193,6 +193,7 @@ let refuseBulkTitles = false;
 let offersRevNow = 'r1';
 // the revision the change hub says the projects have now
 let projectsRevNow = 'p1';
+let engineConfigRevNow = 'e1';
 // the refusal the fake `harnessModels` throws, when set
 let modelsRefusal: string | undefined;
 // what the change hub says a session's cursor is (undefined: it is not there) and which sessions gained or lost a watcher
@@ -205,8 +206,9 @@ async function open({ stop = async () => {}, clients = noClients, send }: { stop
   [cursors, watchedChanges] = [ofThis.cursors, ofThis.watched];
   offersRevNow = 'r1';
   projectsRevNow = 'p1';
+  engineConfigRevNow = 'e1';
   modelsRefusal = undefined;
-  hub = createChangeHub({ clock: realClock, cursorOf: (sessionId) => ofThis.cursors[sessionId], watchedChanged: (sessionIds) => ofThis.watched.push(sessionIds), watchFiles: () => undefined, offersRev: () => offersRevNow, projectsRev: () => projectsRevNow });
+  hub = createChangeHub({ clock: realClock, cursorOf: (sessionId) => ofThis.cursors[sessionId], watchedChanged: (sessionIds) => ofThis.watched.push(sessionIds), watchFiles: () => undefined, offersRev: () => offersRevNow, projectsRev: () => projectsRevNow, engineConfigRev: () => engineConfigRevNow });
   const server = await startSessionsServer({ stateDir: dir, startedAt: 1234, controls: { ...controls(), ...(send !== undefined && { send }) }, changes: hub, uploads: createAttachmentUploads(home()), stop, clients });
   closers.push(server.close);
 }
@@ -1166,6 +1168,21 @@ describe('subscribe and the notices (ADR 0076)', () => {
     await new Promise((resolve) => setTimeout(resolve, 150));
     projectsRevNow = 'p3';
     hub.projectsChanged();
+    expect(await c.ask('{"id":3,"cmd":"list"}')).toMatchObject({ id: 3, ok: true }); // nothing was sent before this reply
+  });
+
+  test('a subscribe to the engine config answers its revision, is told of a change of it with a line of its own and only once for a write that changes nothing, and a subscribe that does not name it turns it off', async () => {
+    await open();
+    const c = await client();
+    expect(await c.ask('{"id":1,"cmd":"subscribe","engineConfig":true}')).toEqual({ id: 1, ok: true, data: { rev: 0, cursors: {}, engineConfigRev: 'e1' } });
+    hub.engineConfigChanged(); // a write that left the digest where it was
+    engineConfigRevNow = 'e2';
+    hub.engineConfigChanged();
+    expect(await c.next()).toEqual({ event: 'changed', topic: 'engineConfig', rev: 'e2' });
+    expect(await c.ask('{"id":2,"cmd":"subscribe","sessions":true}')).toEqual({ id: 2, ok: true, data: { rev: 0, cursors: {} } });
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    engineConfigRevNow = 'e3';
+    hub.engineConfigChanged();
     expect(await c.ask('{"id":3,"cmd":"list"}')).toMatchObject({ id: 3, ok: true }); // nothing was sent before this reply
   });
 

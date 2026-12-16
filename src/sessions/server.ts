@@ -229,10 +229,11 @@ export const sessionsRequest = z.union([
   // `subscribe`: what this connection is told changed (ADR 0076). It replaces every subscription the connection had; a field left out is off.
   // `offers` subscribes to the notices of a change of the host's agents and accounts, with the same rules: left out, it is off.
   // `projects` (ADR 0081) subscribes to the notices of a change of the projects list and puts the revision `listProjects` answers now (`projectsRev`) in the reply; left out, it is off.
+  // `engineConfig` (ADR 0097) is the same for `engine.json`: the notices of a change and, in the reply, the revision `getEngineConfig` answers now (`engineConfigRev`).
   // `fileSessionIds` subscribes to the `files` notices of those sessions' folders (the file explorer); it keeps no session awake, unlike `sessionIds`, and left out, it is off.
   z
-    .strictObject({ id, cmd: z.literal('subscribe'), sessions: z.boolean().optional(), sessionIds: z.array(sessionId).max(MAX_SUBSCRIBED_SESSIONS).optional(), offers: z.boolean().optional(), projects: z.boolean().optional(), fileSessionIds: z.array(sessionId).max(MAX_SUBSCRIBED_SESSIONS).optional() })
-    .refine((r) => r.sessions !== undefined || r.sessionIds !== undefined || r.offers !== undefined || r.projects !== undefined || r.fileSessionIds !== undefined),
+    .strictObject({ id, cmd: z.literal('subscribe'), sessions: z.boolean().optional(), sessionIds: z.array(sessionId).max(MAX_SUBSCRIBED_SESSIONS).optional(), offers: z.boolean().optional(), projects: z.boolean().optional(), engineConfig: z.boolean().optional(), fileSessionIds: z.array(sessionId).max(MAX_SUBSCRIBED_SESSIONS).optional() })
+    .refine((r) => r.sessions !== undefined || r.sessionIds !== undefined || r.offers !== undefined || r.projects !== undefined || r.engineConfig !== undefined || r.fileSessionIds !== undefined),
   z.strictObject({ id, cmd: z.literal('stop') }),
 ]);
 type Request = z.infer<typeof sessionsRequest>;
@@ -607,7 +608,7 @@ async function answer(line: string, controls: ChatControls, stopAfterReply: () =
     stopAfterReply();
     return { id: parsed.data.id, ok: true };
   }
-  if (parsed.data.cmd === 'subscribe') return { id: parsed.data.id, ok: true, data: subscription.replace({ sessions: parsed.data.sessions ?? false, sessionIds: parsed.data.sessionIds ?? [], offers: parsed.data.offers ?? false, projects: parsed.data.projects ?? false, fileSessionIds: parsed.data.fileSessionIds ?? [] }) };
+  if (parsed.data.cmd === 'subscribe') return { id: parsed.data.id, ok: true, data: subscription.replace({ sessions: parsed.data.sessions ?? false, sessionIds: parsed.data.sessionIds ?? [], offers: parsed.data.offers ?? false, projects: parsed.data.projects ?? false, engineConfig: parsed.data.engineConfig ?? false, fileSessionIds: parsed.data.fileSessionIds ?? [] }) };
   try {
     return { id: parsed.data.id, ok: true, data: await run(parsed.data, controls, uploads) };
   } catch (error) {

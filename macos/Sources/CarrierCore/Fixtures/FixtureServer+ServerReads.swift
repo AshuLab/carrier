@@ -50,6 +50,12 @@ extension FixtureServer {
         return Self.answer(id, ["rev": Self.digest(config), "exists": true, "config": config])
     }
 
+    /// The revision `getEngineConfig` answers now; nil for a file it refuses.
+    func engineConfigRevision() -> String? {
+        let reply = (try? JSONSerialization.jsonObject(with: getEngineConfig(0))) as? [String: Any]
+        return (reply?["data"] as? [String: Any])?["rev"] as? String
+    }
+
     private static func digest(_ value: Any) -> String {
         let body = (try? JSONSerialization.data(withJSONObject: value, options: .sortedKeys)) ?? Data()
         return SHA256.hash(data: body).prefix(8).map { String(format: "%02x", $0) }.joined()

@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 import Testing
 @testable import CarrierCore
 
@@ -119,6 +120,21 @@ private final class Waits: @unchecked Sendable {
     let answered = try #require(await next(feed))
     #expect(answered.stale == false && ids(answered) == ["a", "b"])
     #expect(back.requests.first == "subscribe" && back.subscribeSets.count == 1 && back.subscribeSets[0].sessions)
+}
+
+@Test func theStreamOfTheEngineConfigEndsWhenTheHostClosesTheConnectionSoItsFollowerAsksAgainAtAPace() async throws {
+    let host = LiveHost()
+    let link = link(host, safety: 60)
+    let notices = try #require(await link.engineConfigNotices())
+    let ended = Mutex(false)
+    let reading = Task {
+        for await _ in notices {}
+        ended.withLock { $0 = true }
+    }
+    defer { reading.cancel() }
+    #expect(ended.withLock { $0 } == false)
+    host.stop()
+    #expect(await until { ended.withLock { $0 } })
 }
 
 @Test func theFailedReadsKeepTheBackoffAndTheWaitOfAHostThatPushesIsTheSafetyOne() async throws {

@@ -15,13 +15,14 @@ function setup() {
   const watchedChanges: string[][] = [];
   const offers = { rev: 'r1' };
   const projects = { rev: 'p1' };
+  const engineConfig = { rev: 'e1' };
   const watches: { sessionId: string; changed: () => void }[] = [];
-  const hub = createChangeHub({ clock, cursorOf: (sessionId) => cursors[sessionId], watchedChanged: (ids) => watchedChanges.push(ids), watchFiles: (sessionId, changed) => (watches.push({ sessionId, changed }), () => void watches.splice(watches.findIndex((w) => w.changed === changed), 1)), offersRev: () => offers.rev, projectsRev: () => projects.rev });
+  const hub = createChangeHub({ clock, cursorOf: (sessionId) => cursors[sessionId], watchedChanged: (ids) => watchedChanges.push(ids), watchFiles: (sessionId, changed) => (watches.push({ sessionId, changed }), () => void watches.splice(watches.findIndex((w) => w.changed === changed), 1)), offersRev: () => offers.rev, projectsRev: () => projects.rev, engineConfigRev: () => engineConfig.rev });
   const connection = () => {
     const notices: ChangeNotice[] = [];
     return { notices, subscription: hub.connect((notice) => notices.push(notice)) };
   };
-  return { clock, cursors, watchedChanges, watches, offers, projects, hub, connection };
+  return { clock, cursors, watchedChanges, watches, offers, projects, engineConfig, hub, connection };
 }
 
 test('subscribe answers the revision of the list and the cursor of each subscribed session that exists; an unknown one is left out', () => {
@@ -184,6 +185,43 @@ test('project notices coalesce like the others and a subscribe without projects 
   expect(c.notices).toHaveLength(2);
 });
 
+test('a change of the engine config is one notice with the revision now to each connection that subscribed, none when it is the revision that connection holds, and none to one that did not subscribe', async () => {
+  const s = setup();
+  const c = s.connection();
+  const idle = s.connection();
+  expect(c.subscription.replace({ sessions: false, sessionIds: [], engineConfig: true })).toEqual({ rev: 0, cursors: {}, engineConfigRev: 'e1' });
+  idle.subscription.replace({ sessions: true, sessionIds: [] });
+  s.hub.engineConfigChanged(); // a write that changed nothing the client reads
+  await s.clock.advance(10 * COALESCE_MS);
+  expect(c.notices).toEqual([]);
+  s.engineConfig.rev = 'e2';
+  s.hub.engineConfigChanged();
+  expect(c.notices).toEqual([{ event: 'changed', topic: 'engineConfig', rev: 'e2' }]);
+  s.hub.engineConfigChanged(); // the same revision again
+  await s.clock.advance(10 * COALESCE_MS);
+  expect(c.notices).toHaveLength(1);
+  expect(idle.notices).toEqual([]);
+  expect(Object.keys(c.notices[0]!).sort()).toEqual(['event', 'rev', 'topic']);
+});
+
+test('engine config notices coalesce like the others and a subscribe without the engine config turns them off', async () => {
+  const s = setup();
+  const c = s.connection();
+  c.subscription.replace({ sessions: false, sessionIds: [], engineConfig: true });
+  for (const rev of ['a', 'b', 'c']) {
+    s.engineConfig.rev = rev;
+    s.hub.engineConfigChanged();
+  }
+  expect(c.notices).toEqual([{ event: 'changed', topic: 'engineConfig', rev: 'a' }]);
+  await s.clock.advance(COALESCE_MS);
+  expect(c.notices.slice(1)).toEqual([{ event: 'changed', topic: 'engineConfig', rev: 'c' }]);
+  c.subscription.replace({ sessions: true, sessionIds: [] });
+  s.engineConfig.rev = 'd';
+  s.hub.engineConfigChanged();
+  await s.clock.advance(10 * COALESCE_MS);
+  expect(c.notices).toHaveLength(2);
+});
+
 const files = (sessionId: string): ChangeNotice => ({ event: 'changed', topic: 'files', sessionId });
 
 test('a change under the folder is a files notice at once with the session and nothing else, and a hundred more are one notice at the end of the window of 500 ms', async () => {
@@ -235,7 +273,7 @@ test('a trailing files notice that was waiting does not go out once the connecti
 
 test('a folder that cannot be watched leaves the subscription working and sends nothing of its own', () => {
   const s = setup();
-  const hub = createChangeHub({ clock: s.clock, cursorOf: () => undefined, watchedChanged: () => {}, watchFiles: () => undefined, offersRev: () => '', projectsRev: () => '' });
+  const hub = createChangeHub({ clock: s.clock, cursorOf: () => undefined, watchedChanged: () => {}, watchFiles: () => undefined, offersRev: () => '', projectsRev: () => '', engineConfigRev: () => '' });
   const notices: ChangeNotice[] = [];
   const subscription = hub.connect((notice) => notices.push(notice));
   expect(() => subscription.replace({ sessions: false, sessionIds: [], fileSessionIds: [a] })).not.toThrow();

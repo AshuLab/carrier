@@ -21,6 +21,10 @@ final class ServerReadsHost: SessionsHost, @unchecked Sendable {
         return try result.get()
     }
 
+    /// What the host pushes about `engine.json`: nil is a host that does not push, as one that cannot be asked now.
+    var configNotices: AsyncStream<String>?
+    func engineConfigNotices() async -> AsyncStream<String>? { configNotices }
+
     func engineConfig() async throws -> EngineConfigRead { try await answer("getEngineConfig", engine) }
     func forgeAgents() async throws -> ForgeAgentsRead { try await answer("listForgeAgents", forge) }
     func providers() async throws -> HostProviders { try await answer("providers", accounts) }

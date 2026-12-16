@@ -6,7 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
-Settings pages no longer wait for the server when they open: the app reads their data when it starts and the server says when `engine.json` changes, so Roles opens with its values instead of blank.
+### Changed
+
+- The sessions service says when `engine.json` changes, and the app reads what Settings shows when it opens and keeps it up to date from those notices.
+  An older service refuses the new request, so update the app and the sessions service together.
+
+### Fixed
+
+- Roles, Behavior, Watching and Identities open with their values at once instead of blank until the server answers; a server that stops answering is said at once, and found again when it is back.
 
 ## [0.34.0] - 2026-12-15
 

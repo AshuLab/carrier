@@ -181,6 +181,8 @@ A PR into `main` that is not a draft runs CI, one workflow per subject, each onl
 Engine (types, unit tests, migrations, design (`pnpm design:check`), package smoke; not for a PR that only touches `macos/`), macOS tests (the app's unit tests and `check-structure.sh`), macOS bundle (only when the packaging changed; the release checks it again), Changelog and Agent context (a byte budget per `AGENTS.md`).
 They start together: the macOS ones do not wait for the Linux ones.
 After a merge, Engine runs again on `main`, and so do the macOS tests when the app changed (that run also saves the build cache the PRs restore).
+The cache only works because `macos/scripts/stable-mtimes.sh` gives every file under `macos/` a modification time decided by its content: the build tool rebuilds a file whose mtime is not the one it recorded, and a checkout stamps all of them with its own time.
+If a macOS build in CI compiles everything when a PR changed one file, look there first.
 `main` needs a maintainer's approval: `.github/CODEOWNERS` makes them the owners of every file, and a ruleset on `main` requires that review, merge commits only, with no force-push and no deletion.
 Force-pushes to `main` are refused, and epic branches have no rules, so `ship` merges slices into them unattended.
 

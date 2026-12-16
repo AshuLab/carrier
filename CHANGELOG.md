@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- The Copy button of a code block or a diagram is the same as the one that enlarges a diagram beside it: same size, colour and highlight under the pointer.
+
 ## [0.35.0] - 2026-12-16
 
 A project's page shows everything its repository holds, worktrees and branches, local and on origin, and cleans it up.

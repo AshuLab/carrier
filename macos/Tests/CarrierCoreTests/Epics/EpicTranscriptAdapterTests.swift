@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 @testable import CarrierCore
 
@@ -64,3 +65,13 @@ private func chatGroup(_ events: [ChatEvent]) -> ToolGroup? {
     #expect(epicGroup?.summary(bundle: english.bundle, locale: english.locale) == "1 file read · 1 MCP call" && epicGroup?.summary(bundle: english.bundle, locale: english.locale) == equivalent?.summary(bundle: english.bundle, locale: english.locale))
 }
 
+
+@Test func theSummaryNamesSkillsWebLookupsAndImagesAndLeavesTheRestAsOtherTools() {
+    let english = (bundle: carrierResources, locale: Locale(identifier: "en"))
+    let calls = ["Skill", "WebSearch", "read_url_content", "ImageView", "ToolSearch"].enumerated().map { index, tool in
+        ToolCall(start: ChatEvent(id: index, at: 1000, kind: "tool_start", callId: "c\(index)", tool: tool))
+    }
+    #expect(ToolGroup(calls: calls).summary(bundle: english.bundle, locale: english.locale) == "1 skill · 2 web lookups · 1 image · 1 other tool")
+    #expect(ToolGroup(calls: calls).summaryParts().map(\.kind.icon) == [.book, .world, .photo, .tool])
+    #expect(ToolGroup(calls: calls).stepCount == 5)
+}

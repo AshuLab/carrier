@@ -28,6 +28,7 @@ private func card(_ item: TranscriptItem) -> ToolCall? {
     #expect(["Write", "MultiEdit"].map { ToolKind(tool: $0).icon } == [.pencil, .pencil])
     #expect(["shell", "exec_command"].map { ToolKind(tool: $0).icon } == [.terminal, .terminal])
     #expect(ToolKind(tool: nil).icon == .tool)
+    #expect(["read_file", "view_file", "grep_search", "find_by_name", "edit_file", "write_to_file", "run_command"].map { ToolKind(tool: $0) } == [.read, .read, .search, .search, .edit, .edit, .shell])
     #expect(ToolStatus.ok.icon == .checkCircleFilled)
     #expect(ToolStatus.error.icon == .closeCircleFilled)
     #expect(ToolStatus.pending.icon == nil)

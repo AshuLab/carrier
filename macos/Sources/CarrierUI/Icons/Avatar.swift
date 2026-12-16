@@ -238,7 +238,7 @@ public struct AvatarGroup<Data: RandomAccessCollection, ID: Hashable, Item: View
                     .transition(.scale(scale: 0.4).combined(with: .opacity))
             }
             if layout.hidden > 0 {
-                Avatar(size: size, shape: shape, fill: fill) { _ in Text("+\(layout.hidden)").scaledFont(size.points * 0.38, weight: .semibold).monospacedDigit() }
+                Avatar(size: size, shape: shape, fill: fill) { _ in Text("+\(layout.hidden)").scaledFont(size.points < 16 ? size.points * 0.38 : Swift.max(size.points * 0.38, 9), weight: .semibold).monospacedDigit() }
                     .foregroundStyle(.secondary)
                     .transition(.scale(scale: 0.4).combined(with: .opacity))
             }

@@ -14,6 +14,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- A folded run of the agent's work shows one icon for each kind of step, stacked, and how many steps it took; under the pointer the icons spread and each says its count.
+  A skill, a web lookup and an image have an icon of their own.
 - Every badge of the app is one piece now, with one set of tones and a word that keeps its contrast in light and dark and over any accent (before, a blue or green word on its own tinted fill was hard to read). Counts, tags, host and process marks, filters and the tool-call chips are the same piece. The Components window has its page.
 - The pictures of who or what a thing is (projects, bots, accounts, providers, servers, a session's profile) are one avatar, round or rounded square, plain, tinted or glass, with its corner mark; the providers a session worked with are a group that spreads under the pointer. Codex's mark is now centred.
 - The sessions service says when `engine.json` changes, and the app reads what Settings shows when it opens and keeps it up to date from those notices.
@@ -23,6 +25,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- The commands, reads and edits of Antigravity are counted as such in a run of tools, not as "other tools".
+- A Skill call and a web search of Claude show the skill's name and the query, not their raw JSON (calls made from now on).
+- An Antigravity chat no longer asks you to approve `update_steps`, the list of steps agy keeps for itself.
 - Temporary folders created by tests, scripts, ephemeral terminal stores, and fixture dictation are cleaned up instead of accumulating in the system temporary folder.
 - Roles, Behavior, Watching and Identities open with their values at once instead of blank until the server answers; a server that stops answering is said at once, and found again when it is back.
 - A worktree on a branch other than its session's could not be removed.

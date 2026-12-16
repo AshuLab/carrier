@@ -215,7 +215,7 @@ private func call(_ id: Int, _ tool: String, _ arg: String = "", output: [String
         "agent: The test does not wait f",
         "tools: Changed | 2 files changed · 1 command",
         "agent: One test still fails. Le",
-        "tools: Worked | 1 other tool",
+        "tools: Worked | 1 web lookup",
         "agent: The server is fine, so t",
         "end: sonnet 5.5 · 16s · 2.1k in · 310 out",
     ])

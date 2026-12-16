@@ -140,6 +140,14 @@ const answering = (conversation: ChatConversation, choice = { id: 'allow' }) => 
   return choice;
 };
 
+test('a Skill call says the skill and a web search its query, any other call with no command or path says its whole input', async () => {
+  const use = (name: string, input: Line): Line => ({ type: 'assistant', message: { model: 'claude-sonnet-5-5', content: [{ type: 'tool_use', id: name, name, input }] } });
+  const lines = [use('Skill', { skill: 'solve:ship', args: '12' }), use('WebSearch', { query: 'agy acp', mode: 'standard' }), use('mcp__linear__search', { query: 'bug' }), { type: 'result', subtype: 'success', is_error: false, modelUsage: {} }];
+  const { conversation, events } = await openWith([{ text: 'go', lines }]);
+  const args = (await turn(conversation, events, 'go')).flatMap((e) => (e.kind === 'tool_start' ? [e.arg] : []));
+  expect(args).toEqual(['solve:ship', 'agy acp', '{"query":"bug"}']);
+});
+
 test('the approvals of a child offer Allow and Deny and none of the suggestions', async () => {
   const { conversation, events, seen } = await openWith(main, undefined, true);
   answering(conversation);

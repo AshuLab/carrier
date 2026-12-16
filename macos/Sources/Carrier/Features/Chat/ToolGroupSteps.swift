@@ -2,6 +2,12 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
+extension Color {
+    /// The fill of a step's node and the colour of its icon: enough to be told apart on the card's glass, in both schemes.
+    static let stepNodeFill = Color.primary.opacity(0.14)
+    static let stepNodeInk = Color.primary.opacity(0.85)
+}
+
 /// One thought: two lines of it, and the whole of it when the person taps.
 struct ThoughtRowView: View {
     let key: String
@@ -11,11 +17,11 @@ struct ThoughtRowView: View {
     var body: some View {
         let whole = flipped.contains(key)
         HStack(alignment: .top, spacing: Tokens.Space.s10) {
-            Glyph(.sparkles, size: 8).foregroundStyle(Color.thought)
-                .frame(width: 16, height: 16).background(Circle().fill(Color.thought.opacity(0.2)))
+            Glyph(.sparkles, size: LogMetrics.nodeGlyph, bold: true).foregroundStyle(Color.thought)
+                .frame(width: LogMetrics.node, height: LogMetrics.node).background(Circle().fill(Color.thought.opacity(0.24)))
             // as tall as the icon at least, so the first line is level with it
             Text(thought.text).scaledFont(12.5).lineSpacing(2).foregroundStyle(.secondary).lineLimit(whole ? nil : 2).multilineTextAlignment(.leading)
-                .frame(maxWidth: .infinity, minHeight: 16, alignment: .topLeading).textSelection(.enabled)
+                .frame(maxWidth: .infinity, minHeight: LogMetrics.node, alignment: .topLeading).textSelection(.enabled)
         }
         .padding(.vertical, Tokens.Space.s6)
         .contentShape(Rectangle())
@@ -65,14 +71,14 @@ struct CallRowView: View {
     /// The call's node on the rail: its kind, a ring while it goes, red when it failed.
     @ViewBuilder private var node: some View {
         ZStack {
-            Circle().fill(call.status == .failed ? Color.red.opacity(0.18) : Color.primary.opacity(0.09))
+            Circle().fill(call.status == .failed ? Color.red.opacity(0.18) : .stepNodeFill)
             if call.status == .running {
                 SpinningRing(diameter: 9, lineWidth: 1.3, color: .secondaryLabelColor)
             } else {
-                Glyph(call.kind.icon, size: 8).foregroundStyle(call.status == .failed ? Color.red : .secondary)
+                Glyph(call.stepKind.icon, size: LogMetrics.nodeGlyph, bold: true).foregroundStyle(call.status == .failed ? Color.red : .stepNodeInk)
             }
         }
-        .frame(width: 16, height: 16)
+        .frame(width: LogMetrics.node, height: LogMetrics.node)
     }
 }
 

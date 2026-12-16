@@ -379,7 +379,7 @@ class ClaudeConversation implements ChatConversation {
         ];
     return new Promise((resolve) => {
       this.pending.set(approvalId, { input, suggestions, asking: questions !== undefined, resolve });
-      this.emit(questions ? { kind: 'approval', approvalId, tool, choices, questions } : { kind: 'approval', approvalId, tool, arg: argOf(input) ?? title, choices });
+      this.emit(questions ? { kind: 'approval', approvalId, tool, choices, questions } : { kind: 'approval', approvalId, tool, arg: argOf(tool, input) ?? title, choices });
     });
   }
 
@@ -483,7 +483,7 @@ class ClaudeConversation implements ChatConversation {
           if (block?.type === 'text' && typeof block.text === 'string' && block.text !== '') events.push({ kind: 'assistant', text: block.text, ...own });
           if (block?.type === 'tool_use' && typeof block.id === 'string') {
             this.tools.set(block.id, String(block.name));
-            events.push({ kind: 'tool_start', callId: block.id, tool: String(block.name), arg: argOf(block.input), ...own });
+            events.push({ kind: 'tool_start', callId: block.id, tool: String(block.name), arg: argOf(String(block.name), block.input), ...own });
           }
         }
         return events;
@@ -639,10 +639,12 @@ const textOf = (content: unknown): string =>
   typeof content === 'string' ? content : Array.isArray(content) ? content.map((c) => (typeof c?.text === 'string' ? c.text : '')).join('\n') : '';
 
 /** What a tool call is about, in one string: the command, the path, the pattern, else its input as JSON. */
-const argOf = (input: unknown): string | undefined => {
+const argOf = (tool: string, input: unknown): string | undefined => {
   if (typeof input !== 'object' || input === null) return undefined;
   const fields = input as Record<string, unknown>;
-  const main = [fields.command, fields.file_path, fields.path, fields.pattern, fields.url].find((v) => typeof v === 'string');
+  // by tool and not by field alone: an MCP call's `query` is one argument of many, and the row opens with all of them
+  const named = tool === 'Skill' ? fields.skill : tool === 'WebSearch' ? fields.query : undefined;
+  const main = [named, fields.command, fields.file_path, fields.path, fields.pattern, fields.url].find((v) => typeof v === 'string');
   return typeof main === 'string' ? main : JSON.stringify(input);
 };
 

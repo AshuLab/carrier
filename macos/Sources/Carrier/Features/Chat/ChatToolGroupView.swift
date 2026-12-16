@@ -145,8 +145,21 @@ struct ChatToolGroupView: View {
         } else {
             HStack(spacing: Tokens.Space.s8) {
                 Text(group.title()).scaledFont(12.5, weight: .semibold).foregroundStyle(group.erred ? Color.red : .primary)
-                Text(group.summary()).scaledFont(12.5).foregroundStyle(.secondary).lineLimit(1)
+                summaryIcons
+                Text(Copy.chatSummarySteps(count: group.stepCount)).scaledFont(12.5).foregroundStyle(.secondary).lineLimit(1)
             }
+        }
+    }
+
+    /// One icon for each kind of step, drawn as the node of its rows; under the pointer they spread, and each says its count.
+    private var summaryIcons: some View {
+        let size = AvatarSize(LogMetrics.node)
+        let quiet = AvatarFill.soft(.primary, opacity: 0.14)
+        return AvatarGroup(group.summaryParts(), id: \.kind, max: 4, size: size, shape: .circle, label: group.summary(), fill: quiet) { part in
+            Avatar(size: size, shape: .circle, fill: part.kind == .thought ? .soft(.thought, opacity: 0.24) : quiet) { _ in
+                Glyph(part.kind.icon, size: LogMetrics.nodeGlyph, bold: true).foregroundStyle(part.kind == .thought ? Color.thought : .stepNodeInk)
+            }
+            .help(part.words)
         }
     }
 

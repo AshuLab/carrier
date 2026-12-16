@@ -67,23 +67,27 @@ public struct ToolGroup: Equatable {
         return calls.allSatisfy({ $0.kind == .read || $0.kind == .search }) ? Copy.chatGroupExplored(bundle: bundle, locale: locale) : Copy.chatGroupWorked(bundle: bundle, locale: locale)
     }
 
-    /// The non-zero counts as "3 thoughts · 2 files read · 1 search · 2 files changed · 1 command · 1 MCP call · 2 subagents · 1 other tool", in that order; files changed counts distinct paths.
-    public func summary(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        func count(_ kind: ToolKind) -> Int { calls.filter { $0.kind == kind }.count }
-        func part(_ n: Int, _ words: (Int, Bundle?, Locale) -> String) -> String? { n == 0 ? nil : words(n, bundle, locale) }
-        let mcpCalls = calls.filter { if case .mcp = $0.kind { true } else { false } }.count
-        let changed = Set(calls.filter { $0.kind == .edit }.map { $0.arg.isEmpty ? $0.id : $0.arg }).count
-        return [
-            part(thoughts.count) { Copy.chatSummaryThoughts(count: $0, bundle: $1, locale: $2) },
-            part(count(.read)) { Copy.chatSummaryFilesRead(count: $0, bundle: $1, locale: $2) },
-            part(count(.search)) { Copy.chatSummarySearches(count: $0, bundle: $1, locale: $2) },
-            part(changed) { Copy.chatSummaryFilesChanged(count: $0, bundle: $1, locale: $2) },
-            part(count(.shell)) { Copy.chatSummaryCommands(count: $0, bundle: $1, locale: $2) },
-            part(mcpCalls) { Copy.chatSummaryMcpCalls(count: $0, bundle: $1, locale: $2) },
-            part(subagents.count) { Copy.chatSummarySubagents(count: $0, bundle: $1, locale: $2) },
-            part(count(.other)) { Copy.chatSummaryOtherTools(count: $0, bundle: $1, locale: $2) },
-        ].compactMap { $0 }.joined(separator: " · ")
+    /// The non-zero counts of the run, in this order; files changed counts distinct paths.
+    public func summaryParts(bundle: Bundle? = nil, locale: Locale = .current) -> [SummaryPart] {
+        let changed = Set(calls.filter { $0.stepKind == .edit }.map { $0.arg.isEmpty ? $0.id : $0.arg }).count
+        return StepKind.allCases.compactMap { kind in
+            let count = switch kind {
+            case .thought: thoughts.count
+            case .edit: changed
+            case .subagent: subagents.count
+            default: calls.filter { $0.stepKind == kind }.count
+            }
+            return count == 0 ? nil : SummaryPart(kind: kind, words: kind.words(count, bundle: bundle, locale: locale))
+        }
     }
+
+    /// The counts as one text, "3 thoughts · 2 files read · 1 command": what the folded row's icons stand for.
+    public func summary(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        summaryParts(bundle: bundle, locale: locale).map(\.words).joined(separator: " · ")
+    }
+
+    /// How many steps the folded row says the run took: its thoughts, its calls and its subagents.
+    public var stepCount: Int { thoughts.count + calls.count + subagents.count }
 
     /// The chip of the live line: Needs you while an approval waits, N subagents while any runs, else the kind of the call going on, Thinking when none is.
     /// Nil for a call with no kind of its own (a web fetch, a todo list): the line then says only its words.
@@ -138,7 +142,68 @@ public struct ToolGroup: Equatable {
     }
 }
 
+/// What a run counts apart, in the order its summary says it.
+public enum StepKind: Hashable, CaseIterable {
+    case thought, read, search, edit, shell, mcp, subagent, skill, web, image, other
+
+    public var icon: AppIcon {
+        switch self {
+        case .thought: .sparkles
+        case .read: ToolKind.read.icon
+        case .search: ToolKind.search.icon
+        case .edit: ToolKind.edit.icon
+        case .shell: ToolKind.shell.icon
+        case .mcp: .plug
+        case .subagent: .robot
+        case .skill: .book
+        case .web: .world
+        case .image: .photo
+        case .other: ToolKind.other.icon
+        }
+    }
+
+    fileprivate func words(_ count: Int, bundle: Bundle?, locale: Locale) -> String {
+        switch self {
+        case .thought: Copy.chatSummaryThoughts(count: count, bundle: bundle, locale: locale)
+        case .read: Copy.chatSummaryFilesRead(count: count, bundle: bundle, locale: locale)
+        case .search: Copy.chatSummarySearches(count: count, bundle: bundle, locale: locale)
+        case .edit: Copy.chatSummaryFilesChanged(count: count, bundle: bundle, locale: locale)
+        case .shell: Copy.chatSummaryCommands(count: count, bundle: bundle, locale: locale)
+        case .mcp: Copy.chatSummaryMcpCalls(count: count, bundle: bundle, locale: locale)
+        case .subagent: Copy.chatSummarySubagents(count: count, bundle: bundle, locale: locale)
+        case .skill: Copy.chatSummarySkills(count: count, bundle: bundle, locale: locale)
+        case .web: Copy.chatSummaryWebLookups(count: count, bundle: bundle, locale: locale)
+        case .image: Copy.chatSummaryImages(count: count, bundle: bundle, locale: locale)
+        case .other: Copy.chatSummaryOtherTools(count: count, bundle: bundle, locale: locale)
+        }
+    }
+}
+
+/// One count of a run's summary: the icon it is drawn with and what it says ("2 files read").
+public struct SummaryPart: Equatable {
+    public let kind: StepKind
+    public let words: String
+}
+
 extension ToolCall {
+    /// What the call counts as, and so its icon: its `ToolKind`, and a skill, a web lookup or an image told apart by the tool each provider calls.
+    public var stepKind: StepKind {
+        switch kind {
+        case .read: return .read
+        case .search: return .search
+        case .edit: return .edit
+        case .shell: return .shell
+        case .mcp: return .mcp
+        case .other:
+            switch tool {
+            case "Skill": return .skill
+            case "WebSearch", "WebFetch", "search_web", "read_url_content": return .web
+            case "ImageView", "ImageGeneration", "generate_image": return .image
+            default: return .other
+            }
+        }
+    }
+
     /// Whether the call opens by itself, by what the person chose for the tools.
     public func opensByDefault(_ mode: ToolOutputMode, opensFailed: Bool) -> Bool { mode.opens(failed: status == .failed, opensFailed: opensFailed) }
 }

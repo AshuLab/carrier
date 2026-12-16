@@ -7,6 +7,9 @@ public enum LogMetrics {
     /// The inset of every row, and so the x of the icon column.
     public static let iconColumn: CGFloat = 12
     public static let iconWidth: CGFloat = 16
+    /// The round node of a step in a tool group, on its rows and stacked on its folded line, and the icon in it.
+    public static let node: CGFloat = 18
+    public static let nodeGlyph: CGFloat = 10
     public static let gap: CGFloat = 8
 
     // columns from the trailing edge, reserved on every row

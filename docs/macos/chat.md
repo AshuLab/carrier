@@ -36,7 +36,7 @@ The timer of a live line is the running call's own time, with the turn's beside 
 The Agent output tab's live line does the same, since it draws with the same view.
 The conversation draws no row for a subagent, and a subagent view draws no row for the subagents it launched: they are listed only in the **Subagents list** under the window's header segment, and each view lists only what it launched.
 Several launched together share that one run line, and the launching `Agent` call is not drawn as another tool.
-While any of a run's subagents runs, the run's line reads "N subagents · Waiting for them…", N being those running, and the finished run's summary counts "1 subagent" or "N subagents" apart from "other tools".
+While any of a run's subagents runs, the run's line reads "N subagents · Waiting for them…", N being those running, and the finished run counts them apart, "1 subagent" or "N subagents".
 Both keep following the subagents' events after the turn that launched them has ended, and a subagent that started and never ended shows as running while the session works and as stopped, in the Subagents list, in the parent's line and in its view, once it does not (the host restarted and lost it).
 A session stored before the host linked subagents to their calls has no Subagents segment and draws those calls as before.
 From the first subagent a session launches, the window's header shows a **Subagents segment** (`BackgroundSegment`, driven by `subagentsList`) in the header's right side (the first segment of a glass capsule that the Processes segment shares, `SessionHeaderCluster`), and stays there while a subagent view is open (no epic, Carrier, or other page has it).
@@ -64,7 +64,8 @@ The place of the message box holds "Subagent work is read-only." and a ‹ Back 
 A completed subagent whose `task` event carried a `summary` shows it after its work in a Result block (the same card as the work cards, folded at six lines with a control to open the rest).
 A failed subagent shows its `summary` in the Result block when it has one and only "Failed" when not, while a stopped subagent shows no Result block because the provider sends its title there.
 While it runs, its live line is the conversation's, for it; once it ended or its session stopped working, a call that never ended shows stopped.
-Once the run finishes, its summary counts MCP calls apart from other tools.
+Once the run finishes, its line shows one icon for each kind of step (thought, read, search, change, command, MCP call, subagent, skill, web lookup, image, other) and "N steps".
+Each icon says its count ("2 files read") in its tooltip, and VoiceOver reads all the counts.
 A poll that fails shows its reason under the feed and is logged once; polling goes on.
 **Fork** is a button beside Copy in the footer of the last answer of each turn the host marks `forkable` ([a fork](../specs/session-fork.md)); like the rest of the footer it shows on hover, and stays on the latest answer.
 No other message has it, and neither does a turn without the mark; it is there only while the session is idle (not working, waiting for an approval, being prepared or changing agent), (`ConversationModel.offeredForks`, `forkPoints`).

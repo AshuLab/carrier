@@ -32,8 +32,8 @@ struct ProjectRefRow: View {
     var body: some View {
         let lines = shown.lines(now: Date())
         SettingsTabRow(
-            title: shown.title(), detail: lines.dropLast().joined(separator: "\n"), first: first, mono: true, wrapsDetail: true,
-            leading: pickable ? AnyView(box) : nil, below: AnyView(lastLine(lines.last ?? ""))
+            title: shown.title(), detail: lines[0], first: first, mono: true, wrapsDetail: true,
+            leading: pickable ? AnyView(box) : nil, below: AnyView(lastLine(lines[1]))
         ) {
             controls
         }
@@ -72,8 +72,10 @@ struct ProjectRefRow: View {
         ZStack(alignment: .leading) {
             Group {
                 switch job?.phase {
+                case nil where shown.check == nil && words == " ":
+                    Text(words).overlay(alignment: .leading) { SkeletonBar(width: 120, height: 9) }
                 case nil:
-                    Text(words).foregroundStyle(.secondary)
+                    Text(words).foregroundStyle(.secondary).help(words)
                 case .failed(let failure)?:
                     ProblemLine(text: failure, size: 11)
                 case .waiting?:
@@ -89,7 +91,8 @@ struct ProjectRefRow: View {
                     Text(doneWords).foregroundStyle(.secondary)
                 }
             }
-            .scaledFont(11.5, design: .monospaced).lineLimit(2).truncationMode(.middle)
+            // one line whatever it says, so the row keeps its height; only why something failed may take two
+            .scaledFont(11.5, design: .monospaced).lineLimit(lineKey == "failed" ? 2 : 1).truncationMode(.middle)
             .id(lineKey).transition(face)
         }
         .animation(faceMotion, value: lineKey)
@@ -124,22 +127,15 @@ struct ProjectRefRow: View {
     private var controls: some View {
         HStack(spacing: Tokens.Space.s10) {
             // the verdict and the pull request keep their width, so the row's words are what gives way at the narrowest window
-            HStack(spacing: Tokens.Space.s6) {
-                if busy == false {
-                    Group {
-                        if let check = shown.check {
-                            if shown.isDefault == false, shown.place != .main { StatusChip(text: check.verdict.words(), tint: tint(check.verdict)).fixedSize() }
-                            if let pull = check.pullRequest { PullRequestChip(number: pull.number, dot: nil, url: pull.url) }
-                        } else {
-                            SkeletonBar(width: 76, height: 14)
-                        }
-                    }
-                    .transition(face)
-                    if local, let path = shown.path {
-                        IconButton(icon: .folder, name: Copy.projectsReveal()) { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: path)]) }
-                            .transition(face)
-                    }
-                }
+            // as wide checked or not, so the words beside them never wrap anew
+            ZStack(alignment: .trailing) {
+                if busy == false { verdict.id(shown.check == nil).transition(face) }
+            }
+            .frame(minWidth: 200, alignment: .trailing)
+            if local, let path = shown.path {
+                IconButton(icon: .folder, name: Copy.projectsReveal()) { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: path)]) }
+                    .opacity(busy ? 0 : 1)
+                    .disabled(busy)
             }
             ZStack { action.id(slotKey).transition(face) }
                 .frame(width: IconButton.side, height: IconButton.side)
@@ -153,6 +149,17 @@ struct ProjectRefRow: View {
         }
         .animation(faceMotion, value: slotKey)
         .animation(faceMotion, value: shown.check == nil)
+    }
+
+    private var verdict: some View {
+        HStack(spacing: Tokens.Space.s6) {
+            if let check = shown.check {
+                if shown.isDefault == false, shown.place != .main { StatusChip(text: check.verdict.words(), tint: tint(check.verdict)).fixedSize() }
+                if let pull = check.pullRequest { PullRequestChip(number: pull.number, dot: nil, url: pull.url) }
+            } else {
+                SkeletonBar(width: 76, height: 14)
+            }
+        }
     }
 
     private var slotKey: String {

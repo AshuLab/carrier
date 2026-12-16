@@ -147,6 +147,11 @@ extension FixtureServer {
                 return Self.answer(id, chatWorkspaces[folder] ?? ["folder": folder, "git": false, "bare": false, "linkedWorktree": false, "repo": NSNull(), "branch": NSNull(), "defaultBranch": NSNull(), "dirty": 0, "branches": [], "fetchedAt": NSNull()])
             }
             if let fetched = chatFetches[folder] { return Self.answer(id, fetched) }
+            // a project of the worktrees and branches golden file fetches fine, so its Check again works
+            let project = URL(fileURLWithPath: folder).lastPathComponent
+            if chatProjectRefs[project] != nil {
+                return Self.answer(id, ["folder": folder, "git": true, "bare": false, "linkedWorktree": false, "repo": NSNull(), "branch": "main", "defaultBranch": "main", "dirty": 0, "branches": [], "fetchedAt": NSNull()])
+            }
             let git = chatWorkspaces[folder]?["git"] as? Bool ?? false
             return git ? Self.refused(id, "workspace.fetchFailed", "The fetch of origin failed") : Self.refused(id, "workspace.notGit", "That folder is not a git repository")
         case "githubRepos":

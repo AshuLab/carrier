@@ -99,7 +99,7 @@ A branch is deleted on origin only by the answer that says so, and before anythi
 The host checks again just before it removes and refuses what changed since the question (`worktree.changed`); a branch is deleted only if it is still at the commit on show.
 The row says how the removal goes, and a removal goes on after the page closes (`ProjectRefsModel`, one per project, kept by `ProjectsModel.refs(of:)`).
 
-**Several at once.** A category's rows have a box; a bar at the foot says how many are picked (and how many are not shown), with Select all and Remove….
+**Several at once.** A category's rows have a box; a bar at the foot says how many are picked (and how many are not shown), with Select all and Remove selected.
 The ones never on screen are checked before the question, which offers first to remove only what loses nothing.
 A picked worktree keeps its branch and nothing on origin is deleted; an open session, the default branch, a branch only on origin and a running epic's are removed on their own.
 More than five at once, the bar counts, the list changes once at the end and a toast says how it went.

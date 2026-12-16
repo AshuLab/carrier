@@ -6531,10 +6531,6 @@ public enum Copy {
         String(localized: "projectsLastCleanUp", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func projectsWorktrees(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "projectsWorktrees", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func projectsCannotDeleteYet(name: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "projectsCannotDeleteYet \(name)", bundle: bundle ?? carrierResources, locale: locale)
     }

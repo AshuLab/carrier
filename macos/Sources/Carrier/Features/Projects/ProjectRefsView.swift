@@ -22,8 +22,8 @@ struct ProjectRefsView: View {
                 CheckAgainButton(skin: .text, checking: model.checkingAgain, failed: model.checkFailed) { Task { await model.checkAgain(category) } }
             }) {
                 ProjectTotalRow(
-                    bytes: reply.flatMap { model.total($0.count(category).worktrees) }, detail: refHoldsWords(worktrees: reply?.count(category).worktrees.count ?? 0, branches: reply?.count(category).branches ?? 0),
-                    freed: model.freed[category] ?? 0)
+                    bytes: reply.flatMap { model.total($0.count(category).worktrees) },
+                    detail: reply.map { refHoldsWords(worktrees: $0.count(category).worktrees.count, branches: $0.count(category).branches) } ?? " ", freed: model.freed[category] ?? 0)
             }
             .problem(model.problem)
             if let reply {
@@ -56,15 +56,7 @@ struct ProjectRefsView: View {
     }
 
     private var skeleton: some View {
-        VStack(alignment: .leading, spacing: Tokens.Space.s12) {
-            ForEach(0..<3, id: \.self) { index in
-                VStack(alignment: .leading, spacing: Tokens.Space.s6) {
-                    SkeletonBar(width: [180, 240, 150][index], height: 12)
-                    SkeletonBar(width: 90, height: 10)
-                }
-            }
-        }
-        .padding(.vertical, Tokens.Space.s10).frame(maxWidth: .infinity, alignment: .leading)
+        ForEach(0..<3, id: \.self) { index in ProjectRefPlaceholder(index: index, first: index == 0, box: true) }
     }
 
     private struct Section: Identifiable {

@@ -21,6 +21,11 @@ private func ask(_ ref: ProjectRef) -> RefQuestion { refQuestion(ref, defaultBra
     #expect(try JSONDecoder().decode(ProjectRef.self, from: Data(json.utf8)).check?.verdict == .unchecked)
 }
 
+@Test func aRowHasTheSameLinesBeforeItsCheckAsAfter() {
+    let lines = { (check: ProjectRef.Check?) in ref(check: check).lines(now: Date(), bundle: b, locale: l) }
+    #expect(lines(nil) == [" ", " "] && lines(.init(verdict: .safe)) == [" ", "In main"])
+}
+
 @Test func nothingOfARunningEpicCanBeRemovedAndSeveralAtOnceLeaveOutWhatIsRemovedWithCare() {
     #expect(ref(locked: true).canRemove == false && ref(locked: true).canPick == false)
     #expect(ref().canPick && ref("w:/a", .worktree, path: "/a").canPick)

@@ -57,11 +57,7 @@ struct ProjectsTabView: View {
                 problems
             }
         }
-        .overlay(alignment: .bottom) {
-            if let chosen, chosen.answered, place.showsProjectActions == false, ProjectPage(for: chosen.row).git {
-                ProjectRefsOverlay(model: chosen.model.refs(of: chosen.row.path), scope: place.projectRefs)
-            }
-        }
+        .preference(key: SettingsFootKey.self, value: chosen.flatMap(foot))
         .preference(key: SettingsTitleKey.self, value: chosen.map { title(of: $0.row) })
         .sheet(isPresented: $adding, onDismiss: { model.clearFailure() }) {
             AddProjectSheet(mode: .settings, openProject: open)
@@ -302,6 +298,14 @@ struct ProjectsTabView: View {
     private func open(_ path: String) { go(.project(path, host: place.projectHost)) }
 
     // MARK: a project
+
+    /// The bar of what is picked and the word at the end of a removal, on a git project's page and its screens of worktrees and branches.
+    private func foot(_ chosen: (row: ProjectRow, model: ProjectsModel, host: ProjectDetailHost, answered: Bool)) -> SettingsFoot? {
+        guard chosen.answered, place.showsProjectActions == false, ProjectPage(for: chosen.row).git else { return nil }
+        return SettingsFoot(
+            id: [chosen.host.server.id, chosen.row.path, place.projectRefs?.rawValue ?? ""].joined(separator: "\n"),
+            view: AnyView(ProjectRefsOverlay(model: chosen.model.refs(of: chosen.row.path), scope: place.projectRefs)))
+    }
 
     /// What the page of the project at `folder` shows: its row, the model of the host it is on and that host's row. The row is the host's last answer; a host that does not answer and
     /// never said gives a row made from the folder, so its page is the notice and the header; nil when the project is not there (the list shows instead).

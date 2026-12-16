@@ -34,6 +34,14 @@ private let trees = "/Users/dev/.carrier/sessions/worktrees/AshuLab/carrier/"
     #expect(branches.contains(row.id) == false && branches.contains("b:ci/stable-mtimes-for-the-build-cache"))
 }
 
+@MainActor @Test func checkAgainKeepsWhatEachHoldsOnShowUntilTheHostAnswersAnew() async throws {
+    let (model, server) = try await opened(.other)
+    let before = model.rows(.other)
+    server.stop()
+    await model.checkAgain(.other)
+    #expect(model.rows(.other) == before && model.checkFailed)
+}
+
 @MainActor @Test func aRemovalTheHostRefusesStaysOnItsRowWithTheWordsOfWhy() async throws {
     let (model, server) = try await opened(.other)
     defer { server.stop() }

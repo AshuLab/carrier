@@ -50863,13 +50863,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Remove…"
+            "value": "Remove selected"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Eliminar…"
+            "value": "Eliminar selección"
           }
         }
       }
@@ -53707,23 +53707,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Trabajo sin guardar"
-          }
-        }
-      }
-    },
-    "projectsWorktrees": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Worktrees"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Worktrees"
           }
         }
       }

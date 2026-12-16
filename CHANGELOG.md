@@ -9,7 +9,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Added
 
 - A project's page shows everything its repository holds, in Sessions, Epics and Other: worktrees, local branches and branches only on origin, each with what it holds and whether it is safe to remove. Each category has its own screen with a search, pages of 20, Check again and a button to show a folder in Finder.
-- Any of them can be removed, branches on origin included, one by one or several at once. The question says what is deleted, lost and kept, and what is removed cannot be restored. Nothing of a running epic can be removed.
+- Any of them can be removed, branches on origin included, one by one or several at once from a bar that stays at the foot of the window. The question says what is deleted, lost and kept, and what is removed cannot be restored. Nothing of a running epic can be removed.
+- While a removal runs, its row says what is happening and the total drops as each folder goes.
 
 ### Changed
 

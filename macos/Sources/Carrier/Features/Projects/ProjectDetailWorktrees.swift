@@ -26,6 +26,8 @@ extension ProjectDetailView {
                 DiskBar(shares: diskShares(parts), color: diskColor)
                     .padding(.vertical, Tokens.Space.s10).frame(maxWidth: .infinity)
                     .overlay(alignment: .top) { SettingsDivider() }
+            } else if refs.reply(nil) == nil, refs.problem == nil {
+                SkeletonBar(height: 8).padding(.vertical, Tokens.Space.s10).overlay(alignment: .top) { SettingsDivider() }
             }
             if let reply = refs.reply(nil), let main = refs.main {
                 ProjectRefRow(ref: main, model: refs, readOnly: refsReadOnly, local: model.hostIsHere, dot: diskColor("main")) { asked in
@@ -35,7 +37,12 @@ extension ProjectDetailView {
                     categoryRow(category, reply: reply, refs: refs)
                 }
             } else if refs.problem == nil {
-                SettingsTabRow(title: Copy.projectsWorktrees(), detail: "") { ProgressView().controlSize(.small) }
+                ProjectRefPlaceholder()
+                ForEach(RefCategory.allCases, id: \.self) { category in
+                    NavigationRow(title: category.title(), detail: String(repeating: "x", count: 22), action: {}) { EmptyView() }
+                        .redacted(reason: .placeholder)
+                        .disabled(true)
+                }
             }
         }
         .problem(refs.problem)

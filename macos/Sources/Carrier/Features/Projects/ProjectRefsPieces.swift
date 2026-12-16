@@ -45,6 +45,24 @@ struct ProjectTotalRow: View {
     }
 }
 
+/// A row while its list is being read: the real row's own shape, greyed, so nothing moves when the rows arrive.
+struct ProjectRefPlaceholder: View {
+    var index = 0
+    var first = false
+    var box = false
+
+    var body: some View {
+        // never read: only its lengths show
+        let words = { (length: Int) in String(repeating: "x", count: length) }
+        SettingsTabRow(
+            title: words([17, 12, 21][index % 3]), detail: words(19), first: first, mono: true, leading: box ? AnyView(CheckMarkBox(on: false)) : nil,
+            below: AnyView(Text(words([24, 30, 18][index % 3])).scaledFont(11.5, design: .monospaced))
+        ) { EmptyView() }
+            .redacted(reason: .placeholder)
+            .accessibilityHidden(true)
+    }
+}
+
 /// "Finished work": what Clean up takes, and what the last one did.
 struct ProjectFinishedGroup: View {
     let model: ProjectRefsModel
@@ -79,25 +97,34 @@ struct ProjectRefsOverlay: View {
     let scope: RefCategory?
 
     @State private var pending: PendingRefQuestion?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    /// How the bar and the word come in and leave: up from the window's edge, or only a fade with Reduce Motion.
+    private var rise: AnyTransition { reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity) }
 
     var body: some View {
-        VStack(spacing: Tokens.Space.s8) {
+        VStack(spacing: Tokens.Space.none) {
             if let toast = model.toast {
-                Toast(toast).transition(.opacity)
+                Toast(toast).padding(.bottom, Tokens.Space.s8).transition(rise)
                     .task(id: toast) {
                         try? await Task.sleep(for: .seconds(4))
                         if Task.isCancelled == false { model.dismissToast() }
                     }
             }
-            bar
+            // the room under it is the bar's own, so with nothing to show nothing is taken from the page
+            if barShows { bar.padding(.bottom, Tokens.Space.s14).transition(rise) }
         }
-        .padding(.bottom, Tokens.Space.s14)
-        .animation(.easeOut(duration: 0.18), value: model.toast)
+        .frame(maxWidth: .infinity)
+        .animation(.smooth(duration: 0.25), value: model.toast)
+        .animation(.smooth(duration: 0.25), value: barShows)
         .refDialog($pending, model: model, scope: scope)
     }
 
+    private var counting: BulkRemoval? { model.bulk.flatMap { $0.running && $0.total > 1 ? $0 : nil } }
+    private var barShows: Bool { counting != nil || scope != nil && model.picked.isEmpty == false }
+
     @ViewBuilder private var bar: some View {
-        if let bulk = model.bulk, bulk.running, bulk.total > 1 {
+        if let bulk = counting {
             FloatingActionBar(title: Copy.projectsRefsRemovingOf(done: min(bulk.total, bulk.done + bulk.failed + 1), total: bulk.total), name: Copy.projectsRefsSelection(), actions: [])
         } else if let scope, model.picked.isEmpty == false {
             selection(scope)
@@ -111,7 +138,7 @@ struct ProjectRefsOverlay: View {
         if hidden > 0 { title += " · " + Copy.projectsRefsNotShown(count: hidden) }
         var actions: [FloatingActionBar.Action] = []
         if all.contains(where: { model.picked.contains($0) == false }) { actions.append(.init(Copy.projectsRefsSelectAll(count: all.count)) { model.pickAll(scope) }) }
-        actions.append(.init(Copy.projectsRefsRemoveSelected()) {
+        actions.append(.init(Copy.projectsRefsRemoveSelected(), icon: .trash) {
             Task { if let question = await model.askPicked() { pending = PendingRefQuestion(question: question) } }
         })
         return FloatingActionBar(

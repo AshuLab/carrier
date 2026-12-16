@@ -47,6 +47,8 @@ public struct BulkRemoval: Equatable, Sendable {
     /// What "Finished work" takes on each screen, once the host said.
     private var finishedRefs: [String: [ProjectRef]] = [:]
     private var checks: [String: ProjectRef] = [:]
+    /// Checked before the last Check again: they stay on show until the host answers anew.
+    @ObservationIgnored private var outdated: Set<String> = []
     public private(set) var jobs: [String: RefJob] = [:]
     public private(set) var bulk: BulkRemoval?
     /// The ids already gone that a listing on screen may still name.
@@ -106,58 +108,65 @@ public struct BulkRemoval: Equatable, Sendable {
         finishedRefs[key(scope)]?.filter { jobs[$0.id] == nil && hidden.contains($0.id) == false }
     }
 
-    /// Lists a screen, then checks what it shows, then asks what Clean up would take there.
-    public func load(_ scope: RefCategory?, refetch: Bool = false) async {
+    /// Lists a screen, then checks what it shows, then asks what Clean up would take there. False when the host did not answer for some of it.
+    @discardableResult public func load(_ scope: RefCategory?, refetch: Bool = false) async -> Bool {
         loadedScopes.insert(key(scope))
         let asked = scope == nil ? "" : query
         do {
             let listed = try await host.listProjectRefs(folder, scope: scope, query: asked, limit: scope == nil ? Self.page : limit)
             // the person typed on: a later load answers
-            guard asked == (scope == nil ? "" : query) else { return }
+            guard asked == (scope == nil ? "" : query) else { return true }
             replies[key(scope)] = listed
             hidden.subtract(listed.refs.map(\.id).filter { jobs[$0] == nil })
             problem = nil
         } catch {
             problem = words(error)
-            return
+            return false
         }
-        await checkShown(scope, refetch: refetch)
+        let checked = await checkShown(scope, refetch: refetch)
         if let found = try? await host.findFinishedRefs(folder, scope: scope) {
             finishedRefs[key(scope)] = found
             for ref in found { checks[ref.id] = ref }
+            outdated.subtract(found.map(\.id))
         }
+        return checked
     }
 
-    private func checkShown(_ scope: RefCategory?, refetch: Bool) async {
-        guard let listed = reply(scope) else { return }
+    private func checkShown(_ scope: RefCategory?, refetch: Bool) async -> Bool {
+        guard let listed = reply(scope) else { return true }
         // the summary shows the main clone, and counts over the worktrees when they are few enough to check them all
         let shown = scope == nil ? [listed.main] + (listed.refs.count <= Self.summaryChecks ? listed.refs : []) : listed.refs
-        let wanted = shown.filter { ref($0).check == nil && jobs[$0.id] == nil }.map(\.id)
-        await check(wanted, refetch: refetch)
+        let wanted = shown.filter { (ref($0).check == nil || outdated.contains($0.id)) && jobs[$0.id] == nil }.map(\.id)
+        return await check(wanted, refetch: refetch)
     }
 
     /// Checks in pages, so the first rows say what they hold while the rest are read.
-    private func check(_ ids: [String], refetch: Bool = false) async {
+    @discardableResult private func check(_ ids: [String], refetch: Bool = false) async -> Bool {
+        var answered = true
         for start in stride(from: 0, to: ids.count, by: Self.page) {
             let batch = Array(ids[start..<min(start + Self.page, ids.count)])
-            guard let checked = try? await host.checkProjectRefs(folder, ids: batch, refetch: refetch && start == 0) else { continue }
+            guard let checked = try? await host.checkProjectRefs(folder, ids: batch, refetch: refetch && start == 0) else {
+                answered = false
+                continue
+            }
             for ref in checked { checks[ref.id] = ref }
+            outdated.subtract(batch)
         }
+        return answered
     }
 
-    /// Fetches, then lists and checks again. The list stays on show meanwhile.
+    /// Fetches, then lists and checks again. The list and what each holds stay on show meanwhile.
     public func checkAgain(_ scope: RefCategory?) async {
         guard checkingAgain == false else { return }
         checkingAgain = true
         defer { checkingAgain = false }
         let fetched = (try? await host.fetch(folder, ifStale: false)) != nil
-        checks = [:]
-        finishedRefs = [:]
+        outdated = Set(checks.keys)
         freed = [:]
         if bulk?.running != true { bulk = nil }
         await measure()
-        await load(scope, refetch: true)
-        checkFailed = problem != nil || fetched == false && defaultBranch != nil
+        let answered = await load(scope, refetch: true)
+        checkFailed = answered == false || fetched == false && defaultBranch != nil
     }
 
     public func showMore(_ scope: RefCategory) async {
@@ -186,7 +195,7 @@ public struct BulkRemoval: Equatable, Sendable {
         let ids = picked.sorted()
         checkingPicked = true
         defer { checkingPicked = false }
-        await check(ids.filter { checks[$0] == nil })
+        await check(ids.filter { checks[$0] == nil || outdated.contains($0) })
         let refs = ids.compactMap { checks[$0] }.filter(\.canPick)
         guard refs.isEmpty == false, refs.count == ids.count else {
             // one that went or could not be checked is not asked for blind

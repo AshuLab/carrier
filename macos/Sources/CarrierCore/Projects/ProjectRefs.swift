@@ -209,13 +209,12 @@ public struct ProjectRef: Decodable, Equatable, Identifiable, Sendable {
         return found
     }
 
-    /// The row's lines under its name. The last one is the one a removal's progress replaces, so the row keeps its height.
+    /// The row's two lines under its name, one of them blank when there is nothing to say: the row is as tall before its check as after. The second is the one a removal's progress replaces.
     public func lines(now: Date, format: TimeFormat = .stored(), bundle: Bundle? = nil, locale: Locale = .current) -> [String] {
         let age = place == .main || at <= 0 ? nil : timeText(Date(timeIntervalSince1970: at / 1000), now: now, format: format, bundle: bundle)
         let first = [who(bundle: bundle, locale: locale), age].compactMap { $0 }.joined(separator: " · ")
         let second = facts(bundle: bundle, locale: locale).joined(separator: " · ")
-        let lines = [first, second].filter { $0.isEmpty == false }
-        return lines.isEmpty ? [" "] : lines
+        return [first, second].map { $0.isEmpty ? " " : $0 }
     }
 }
 

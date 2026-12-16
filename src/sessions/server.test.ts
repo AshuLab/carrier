@@ -1006,9 +1006,9 @@ test('what the engine file refuses is refused with its key path and kind, and en
 
 test('the reply of each is the one the engine gave: the same golden files carry it', async () => {
   const registry = mkdtempSync(join(tmpdir(), 'cg-'));
+  closers.push(() => (vi.unstubAllEnvs(), rmSync(registry, { recursive: true, force: true })));
   writeFileSync(join(registry, 'agents.json'), JSON.stringify({ agents: [{ name: 'artanis-agent' }, { name: 'nova' }] }));
   vi.stubEnv('AGENT_FORGE_CONFIG', join(registry, 'agents.json'));
-  closers.push(() => (vi.unstubAllEnvs(), rmSync(registry, { recursive: true, force: true })));
   const engine = await fakeEngine(home(), 'applied');
   closers.push(engine.close);
   const seeds: Record<string, unknown> = {

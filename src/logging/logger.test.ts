@@ -4,7 +4,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createScopedLogger } from '@ashulab/universal-logger';
-import { afterAll, beforeAll, expect, test } from 'vitest';
+import { afterAll, beforeAll, expect, onTestFinished, test } from 'vitest';
 import { executionOutput, rotatingFile, taskContext } from './logger.ts';
 
 test('rotatingFile moves a full file aside and keeps at most `keep` files', () => {
@@ -106,6 +106,7 @@ test('after SIGINT the file holds everything emitted so far, whole lines and no 
 
 test('an execution output redacts a token split across two chunks and keeps the unfinished line until flush', () => {
   const root = mkdtempSync(join(tmpdir(), 'carrier-out-'));
+  onTestFinished(() => rmSync(root, { recursive: true, force: true }));
   const output = executionOutput(join(root, 'logs'), 'e1');
   const out = join(root, 'logs', 'executions', 'e1', 'stdout.log');
   output.write('stdout', 'before ghp_abcdef');
@@ -113,11 +114,11 @@ test('an execution output redacts a token split across two chunks and keeps the 
   expect(readFileSync(out, 'utf8')).toBe('before [redacted] after\n');
   output.flush();
   expect(readFileSync(out, 'utf8')).toBe('before [redacted] after\nnext [redacted]');
-  rmSync(root, { recursive: true, force: true });
 });
 
 test('an execution output that reopens a run counts what the file already holds', () => {
   const root = mkdtempSync(join(tmpdir(), 'carrier-out-'));
+  onTestFinished(() => rmSync(root, { recursive: true, force: true }));
   const first = executionOutput(join(root, 'logs'), 'e1', 20);
   first.write('stdout', 'aaaaaaaaaaaaaaa\n'); // 16 bytes
   const again = executionOutput(join(root, 'logs'), 'e1', 20);
@@ -125,5 +126,4 @@ test('an execution output that reopens a run counts what the file already holds'
   const out = join(root, 'logs', 'executions', 'e1', 'stdout.log');
   expect(readFileSync(`${out}.1`, 'utf8')).toBe('aaaaaaaaaaaaaaa\n');
   expect(readFileSync(out, 'utf8')).toBe('bbbbbbbbbbbbbbb\n');
-  rmSync(root, { recursive: true, force: true });
 });

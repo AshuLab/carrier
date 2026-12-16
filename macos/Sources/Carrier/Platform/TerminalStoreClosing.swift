@@ -187,6 +187,13 @@ extension CarrierTerminalStore {
         for paneId in livePaneIds {
             tearDown(paneId: paneId)
         }
+        cleanupEphemeralIntegrationDirectory()
+    }
+
+    nonisolated func cleanupEphemeralIntegrationDirectory() {
+        if let ephemeralIntegrationRoot {
+            try? FileManager.default.removeItem(at: ephemeralIntegrationRoot)
+        }
     }
 
     func saveWorkspaceNow() {

@@ -27,8 +27,8 @@ private final class PacedReaders: @unchecked Sendable {
     }
 }
 
-private func hostsRegistry(folder: String = "/tmp/cc-all-sessions") -> ServerRegistry {
-    let scratch = NSTemporaryDirectory() + "carrier-all-sessions-\(UUID().uuidString)"
+private func makeHostsRegistry(scratchRoot: String, folder: String = "/tmp/cc-all-sessions") -> ServerRegistry {
+    let scratch = scratchRoot + "/\(UUID().uuidString)"
     return ServerRegistry(
         file: StateFile(fileURL: URL(fileURLWithPath: scratch + "/servers.json"), label: "servers"), tokens: MemoryTokenStore(), places: { CarrierPlaces(folder: folder) })
 }
@@ -54,10 +54,10 @@ private func hostsRegistry(folder: String = "/tmp/cc-all-sessions") -> ServerReg
     let first: ServerRecord
     let second: ServerRecord
 
-    init(one oneSessions: [String] = ["dup", "a"], two twoSessions: [String] = ["dup", "b"]) throws {
+    init(one oneSessions: [String] = ["dup", "a"], two twoSessions: [String] = ["dup", "b"], servers: ServerRegistry) throws {
         one = try RemoteHostServer(.serving(version: "0.27.0"), sessions: oneSessions)
         two = try RemoteHostServer(.serving(version: "0.27.0"), sessions: twoSessions)
-        servers = hostsRegistry()
+        self.servers = servers
         hosts = hostsConnections(servers)
         first = try hostsAdd(servers, one, name: "One")
         second = try hostsAdd(servers, two, name: "Two")
@@ -74,10 +74,19 @@ private func hostsRegistry(folder: String = "/tmp/cc-all-sessions") -> ServerReg
     }
 }
 
+@MainActor @Suite final class AllSessionsTests {
+private let scratchRoot = NSTemporaryDirectory() + "carrier-all-sessions-\(UUID().uuidString)"
+
+nonisolated deinit { try? FileManager.default.removeItem(atPath: scratchRoot) }
+
+private func hostsRegistry(folder: String = "/tmp/cc-all-sessions") -> ServerRegistry {
+    makeHostsRegistry(scratchRoot: scratchRoot, folder: folder)
+}
+
 // Rows per host, each with its host.
 
 @MainActor @Test func everyHostsRowsCarryTheirHostAndTwoHostsWithTheSameSessionIdStayDistinct() async throws {
-    let rig = try Rig()
+    let rig = try Rig(servers: hostsRegistry())
     defer { rig.stop() }
     #expect(await until { rig.all.host(rig.oneId)?.read == true && rig.all.host(rig.twoId)?.read == true })
     #expect(ids(rig.all.entries(forHost: rig.oneId)) == ["dup", "a"] && ids(rig.all.entries(forHost: rig.twoId)) == ["dup", "b"])
@@ -135,7 +144,7 @@ private func hostsRegistry(folder: String = "/tmp/cc-all-sessions") -> ServerReg
 }
 
 @MainActor @Test func aHostGivenANewAddressStartsItsListOverAndSaysWhichAddressTheRowsWereReadAt() async throws {
-    let rig = try Rig()
+    let rig = try Rig(servers: hostsRegistry())
     defer { rig.stop() }
     #expect(await until { rig.all.host(rig.oneId)?.read == true })
     #expect(rig.all.host(rig.oneId)?.epoch == 0)
@@ -160,7 +169,7 @@ private func hostsRegistry(folder: String = "/tmp/cc-all-sessions") -> ServerReg
 }
 
 @MainActor @Test func aHostGivenANewAddressIsToldToTheListenersWithItsNewEpochAndNoListWhateverItAnswersAtTheNewOne() async throws {
-    let rig = try Rig()
+    let rig = try Rig(servers: hostsRegistry())
     defer { rig.stop() }
     #expect(await until { rig.all.host(rig.oneId)?.read == true })
     let heard = Heard(rig.all.updates())
@@ -169,4 +178,5 @@ private func hostsRegistry(folder: String = "/tmp/cc-all-sessions") -> ServerReg
     nowhere.stop()
     _ = try #require(try rig.servers.update(rig.first, name: "One", address: nowhere.url, token: "", icon: .cloud))
     #expect(await until { heard.changes.contains { $0.host == rig.oneId && $0.epoch == 1 && $0.read == false && $0.rows.isEmpty } })
+}
 }

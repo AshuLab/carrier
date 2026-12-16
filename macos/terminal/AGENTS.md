@@ -37,3 +37,5 @@ Never kill a process found by name (`pkill -f`, `pgrep | kill`): kill only a PID
 Never run anything against `~/.carrier`.
 The self-test keeps its shell history in `.run/`, not in the person's own: bash gets `HISTFILE`, zsh a `ZDOTDIR` of the lab's own (macOS's `/etc/zshrc` overwrites `HISTFILE`), and the self-test fails if the shell reports a history file outside `.run/`.
 When you run it on your own machine, point `HOME` at a throwaway folder as a second guard.
+Every test and script deletes its temporary files, even on failure.
+Once your task is committed and pushed, delete your own worktree's `.build` (and `macos/.build`), never another session's.

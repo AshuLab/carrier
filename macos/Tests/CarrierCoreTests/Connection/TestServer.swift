@@ -74,4 +74,6 @@ final class TestServer {
         lock.lock(); stopped = true; lock.unlock()
         unlink(path)
     }
+
+    deinit { unlink(path) }
 }

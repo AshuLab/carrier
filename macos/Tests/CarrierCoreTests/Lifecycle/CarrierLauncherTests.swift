@@ -4,11 +4,13 @@ import Testing
 
 // Starting Carrier through `ProcessRunner`: what the model asks the platform for and what it makes of the answer, with a fake runner and a fake socket.
 
-private struct Scratch {
+private final class Scratch: Sendable {
     let folder = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("launcher-\(UUID().uuidString)")
     init() throws {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
     }
+
+    deinit { try? FileManager.default.removeItem(at: folder) }
 
     func command(path: String = "/usr/bin", node: String? = nil) -> StartCommand {
         StartCommand(

@@ -141,7 +141,7 @@ struct ConsumptionSection: View {
                 ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
                     if index > 0 { SettingsDivider() }
                     HStack(spacing: Tokens.Space.s12) {
-                        UsageProviderMark(title: row.provider, size: 16).frame(width: 20)
+                        UsageProviderMark(title: row.provider)
                         VStack(alignment: .leading, spacing: Tokens.Space.s1) {
                             Text(row.model).scaledFont(12, weight: .medium).lineLimit(1).truncationMode(.middle)
                             Text(row.provider).scaledFont(11).foregroundStyle(.secondary)

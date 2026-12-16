@@ -71,9 +71,10 @@ struct AddRemoteHostSheet: View {
 
     private var header: some View {
         HStack(spacing: Tokens.Space.s12) {
-            Image(nsImage: BrandLogo.mark).renderingMode(.template).resizable().scaledToFit().frame(width: 21).foregroundStyle(.white)
-                .frame(width: 34, height: 34).background(RoundedRectangle(cornerRadius: Tokens.Radius.tile, style: .continuous).fill(theme.accent.mix(with: .black, by: 0.2)))
-                .accessibilityHidden(true)
+            Avatar(size: .lg, fill: .color(theme.accent.mix(with: .black, by: 0.2))) { _ in
+                Image(nsImage: BrandLogo.mark).renderingMode(.template).resizable().scaledToFit().frame(width: 21)
+            }
+            .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: Tokens.Space.s2) {
                 Text(Copy.serversAddSheetTitle()).scaledFont(15, weight: .semibold)
                 Text(Copy.serversAddSheetDetail()).scaledFont(12).foregroundStyle(.secondary)

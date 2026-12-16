@@ -370,11 +370,23 @@ Takes: `path` (one that ends in `/` is a folder), `size`; the set is `pieceTheme
 States: each file icon set, a file and a folder.
 Use for: a file's or a folder's icon in a row. Not for: an icon of the interface (that is `Glyph`).
 
+### Avatar
+Kind: Icons · File: `macos/Sources/CarrierUI/Icons/Avatar.swift` · Web: `<Avatar>`
+Takes: `Avatar(size:, shape:, fill:, badge:) { side in face }`, or `Avatar(initials:, color:, image:, mark:, size:, shape:, badge:)` for a coloured one that shows the photo, else the mark, else the letters (so a photo that has not arrived leaves the letters). `size` is `.xs` 14, `.sm` 22, `.md` 32, `.lg` 38 or `.xl` 72 (an `AvatarSize(n)` for the odd one); `shape` is `.tile` (a rounded square whose corner is the tile radius at 32 and a fixed part of the side at any other size) or `.circle`; `fill` is `.neutral` (a quiet grey, the mark in the text colour), `.color(c)` (white on `c`), `.tone(t)` (a `BadgeTone`'s soft fill and word, kept at 4.5:1), `.soft(c, opacity:)` (a colour under a face that has its own), `.glass(c?)` (the app's glass, tinted with `c` and white on it; flat with Glass off) or `.clear`; `badge` is `.dot(color)`, `.disc { account's mark }` or `.view(side:) { … }`, centred on the edge of the shape at its lower right (a circle's rim, a tile's rounded corner, never the empty corner of a circle's box).
+States: each size in both shapes; each fill; with a photo, a mark, letters; with each badge.
+Use for: who or what a thing is, standing alone: a project, a bot or a role, an account, a provider, a server, a session's profile, the tile at the left of a row. A mark in a line of text or a menu is an `AccountMark`, not an avatar. Not for: a file's type (that is `FileIconView`), a state (that is `Disc` or `StateMark`) or a word (that is `Badge`).
+
+### AvatarGroup
+Kind: Icons · File: `macos/Sources/CarrierUI/Icons/Avatar.swift` · Web: `<AvatarGroup>`
+Takes: the items, `id`, `max` (3), `size`, `shape`, `label` (what VoiceOver reads for the whole group), `fill` (of the "+n"), `expandsOnHover` (true), and the item's avatar.
+States: all of them; more than `max` ("+n", one more of the same size); one over `max` (that one is drawn, not counted: `AvatarGroupLayout`); under the pointer (the avatars spread and the hidden ones come in, with a spring; instant with Reduce Motion).
+Use for: several things that are one (the providers a session worked with, the earlier sessions of an epic). Each avatar is cut where the next covers it, so the overlap shows the background of any row, selected or not, and not a ring of a colour. In a row of the sidebar it widens to the left under the pointer and the text beside it gives way. Not for: a list the person reads one by one.
+
 ### AccountMark
 Kind: Icons · File: `macos/Sources/CarrierUI/Icons/AccountMark.swift` · Web: `<AccountMark>`
 Takes: `symbol`, `initials`, `tool`, `tint`, `size`.
 States: with a symbol; with initials; with the tool's mark.
-Use for: the mark of an account. Not for: a provider (that is `ProviderMark`).
+Use for: the mark of an account in a line of text, a menu or a button, and the face of an `Avatar` that stands for one. Not for: a provider (that is `ProviderMark`) or an account on its own (that is an `Avatar`).
 
 ### BrandLogo
 Kind: Icons · File: `macos/Sources/CarrierUI/Icons/BrandLogo.swift` · Web: `<BrandLogo>`
@@ -398,13 +410,13 @@ Use for: a state's disc: a filled circle with a white mark. Not for: a state wit
 Kind: Icons · File: `macos/Sources/CarrierUI/Icons/ProjectIcon.swift` · Web: `<ProjectIcon>`
 Takes: `initials`, `color`, `mark`, `image`, `working`, `background`, `finished`, `side` (32 by default, `ProjectIcon.heroSize`, 72, at the head of a project's page: the corner, the mark and the letters grow with it).
 States: initials; a mark; an image; large; working (an arc goes round); waiting (cyan); finished (green).
-Use for: a project's icon, glass tinted with its colour (its colour as a flat fill with Glass off). Not for: an account (that is `AccountMark`).
+Use for: a project's icon: an `Avatar` of glass tinted with its colour (its colour as a flat fill with Glass off), with the working ring over it. Not for: an account (that is an `Avatar` with an `AccountMark`).
 
 ### ProviderMark
 Kind: Icons · File: `macos/Sources/CarrierUI/Icons/ProviderMark.swift` · Web: `<ProviderMark>`
 Takes: `name` (the tool), `size`.
 States: each tool's mark; a tool with none (its first letter).
-Use for: the mark of a provider in the text colour. Not for: an account's own mark (that is `AccountMark`).
+Use for: the mark of a provider in the text colour, centred by where its drawing is (Codex's sits high in its box, so it is moved), as a face of an `Avatar`. Not for: an account's own mark (that is `AccountMark`).
 
 ### StateGlyph
 Kind: Icons · File: `macos/Sources/CarrierUI/Icons/StateGlyph.swift` · Web: `<StateGlyph>`

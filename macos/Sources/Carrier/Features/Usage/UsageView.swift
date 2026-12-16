@@ -85,7 +85,7 @@ private struct ProviderBlock: View {
         VStack(alignment: .leading, spacing: Tokens.Space.none) {
             Button(action: toggleOpen) {
                 HStack(spacing: Tokens.Space.s12) {
-                    UsageProviderMark(title: provider.title, size: 18).frame(width: 22)
+                    UsageProviderMark(title: provider.title)
                     VStack(alignment: .leading, spacing: Tokens.Space.s1) {
                         Text(provider.title).scaledFont(13, weight: .semibold)
                         Text(provider.subtitle).scaledFont(11).foregroundStyle(.secondary).lineLimit(1)
@@ -208,7 +208,7 @@ private struct LineRow: View {
             }
         } else if let detail = line.detail {
             HStack(alignment: .top, spacing: Tokens.Space.s12) {
-                UsageProviderMark(title: line.title.replacingOccurrences(of: " ", with: ""), size: 16).frame(width: 20)
+                UsageProviderMark(title: line.title.replacingOccurrences(of: " ", with: ""))
                 VStack(alignment: .leading, spacing: Tokens.Space.s2) {
                     Text(line.title).scaledFont(12, weight: .medium)
                     Text(detail).scaledFont(11).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)

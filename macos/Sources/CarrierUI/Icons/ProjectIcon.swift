@@ -2,7 +2,7 @@ import AppKit
 import CarrierCore
 import SwiftUI
 
-/// A project's icon: its image, or its mark or initials in white on its color, in a rounded square of glass tinted with it. A bright arc goes
+/// A project's icon: an `Avatar` of glass tinted with its color, with its image, or its mark or initials in white on it. A bright arc goes
 /// round its edge while an agent works (`WorkingRing`). In a sidebar row it is neutral until the row is selected or hovered (`rowActive`).
 public struct ProjectIcon: View {
     /// The letters inside the tile, when it has no mark.
@@ -52,39 +52,24 @@ public struct ProjectIcon: View {
 
     /// How much larger than the list's tile this one is.
     private var scale: CGFloat { side / Self.size }
-    private var radius: CGFloat { Self.radius * scale }
 
     public var body: some View {
-        Group {
-            if let image {
-                Color.clear
-                    .frame(width: side, height: side)
-                    .glassSurface(in: .rect(cornerRadius: radius))
-                    .overlay {
-                        Image(nsImage: image)
-                            .resizable()
-                            .scaledToFill()
-                            .frame(width: side, height: side)
-                            .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
-                            .saturation(active ? 1 : 0)
-                            .opacity(active ? 1 : 0.72)
-                    }
-            } else {
-                Color.clear
-                    .frame(width: side, height: side)
-                    .glassSurface(active ? .regular.tint(color) : .regular, flat: active ? color : Color.primary.opacity(0.07), in: .rect(cornerRadius: radius))
-                    .overlay {
-                        if let mark {
-                            Glyph(mark, size: 15 * scale, bold: true).foregroundStyle(active ? AnyShapeStyle(.white) : AnyShapeStyle(.secondary))
-                        } else {
-                            Text(initials).scaledFont((initials.count > 2 ? 10.5 : 12) * scale, weight: .semibold).tracking(initials.count > 2 ? 0 : 0.3)
-                                .foregroundStyle(active ? AnyShapeStyle(.white) : AnyShapeStyle(.secondary))
-                        }
-                    }
-            }
+        // glass tinted with the colour while the row is active, clear glass (a quiet fill with Glass off) while it is not
+        Avatar(size: AvatarSize(side), shape: .tile, fill: .glass(image == nil && active ? color : nil)) { _ in face }
+            .animation(.easeOut(duration: 0.15), value: active)
+            .overlay { if working || finished { WorkingRing(finished: finished && working == false, background: background).transition(.opacity) } }
+            .animation(.easeOut(duration: 0.3), value: finished)
+    }
+
+    /// The picture, or the mark, or the letters; neutral until the row is active.
+    @ViewBuilder private var face: some View {
+        if let image {
+            Image(nsImage: image).resizable().scaledToFill().frame(width: side, height: side).saturation(active ? 1 : 0).opacity(active ? 1 : 0.72)
+        } else if let mark {
+            Glyph(mark, size: 15 * scale, bold: true).foregroundStyle(active ? AnyShapeStyle(.white) : AnyShapeStyle(.secondary))
+        } else {
+            Text(initials).scaledFont((initials.count > 2 ? 10.5 : 12) * scale, weight: .semibold).tracking(initials.count > 2 ? 0 : 0.3)
+                .foregroundStyle(active ? AnyShapeStyle(.white) : AnyShapeStyle(.secondary))
         }
-        .animation(.easeOut(duration: 0.15), value: active)
-        .overlay { if working || finished { WorkingRing(finished: finished && working == false, background: background).transition(.opacity) } }
-        .animation(.easeOut(duration: 0.3), value: finished)
     }
 }

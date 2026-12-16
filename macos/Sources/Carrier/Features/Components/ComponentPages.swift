@@ -13,6 +13,7 @@ enum ComponentPage: String, CaseIterable, Identifiable {
     case emptyStateView = "EmptyStateView"
     case alertView = "AlertView"
     case badge = "Badge"
+    case avatar = "Avatar"
     case settingsGroup = "SettingsGroup"
 
     var id: Self { self }
@@ -33,6 +34,7 @@ struct ComponentVariants: View {
             case .emptyStateView: ComponentEmptyStateVariants()
             case .alertView: ComponentAlertVariants()
             case .badge: ComponentBadgeVariants()
+            case .avatar: ComponentAvatarVariants()
             case .settingsGroup: ComponentSettingsGroupVariants()
             }
         }

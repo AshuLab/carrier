@@ -97,8 +97,7 @@ struct NewSkillRow: View {
         case .review: .eye
         case .publish: .send
         }
-        return Glyph(icon, size: 15).foregroundStyle(theme.accent).frame(width: 30, height: 30)
-            .background(RoundedRectangle(cornerRadius: Tokens.Radius.tile, style: .continuous).fill(theme.accent.opacity(0.16)))
+        return Avatar(size: .md, fill: .tone(.accent)) { Glyph(icon, size: $0 * 0.8) }
     }
 }
 

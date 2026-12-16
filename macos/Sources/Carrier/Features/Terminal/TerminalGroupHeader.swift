@@ -110,23 +110,21 @@ struct TerminalGroupHeader: View {
     private var tile: some View {
         let side = size.tileSide
         let swaps = canFold && editing == false
-        return ZStack {
-            if large {
-                RoundedRectangle(cornerRadius: Tokens.Radius.tile).fill(group.projectColor.color.opacity(0.45))
-            }
-            Group {
-                if let custom = ResolvedTerminalIcon(group.icon?.content) {
-                    TerminalIconMark(icon: custom, size: large ? 18 : 14, tint: group.projectColor.textColor)
-                } else {
-                    Glyph(.folder, size: large ? 16 : 14).foregroundStyle(group.projectColor.textColor)
+        return Avatar(size: AvatarSize(side), fill: large ? .soft(group.projectColor.color, opacity: 0.45) : .clear) { _ in
+            ZStack {
+                Group {
+                    if let custom = ResolvedTerminalIcon(group.icon?.content) {
+                        TerminalIconMark(icon: custom, size: large ? 18 : 14, tint: group.projectColor.textColor)
+                    } else {
+                        Glyph(.folder, size: large ? 16 : 14).foregroundStyle(group.projectColor.textColor)
+                    }
                 }
+                .opacity(overIcon && swaps ? 0 : 1)
+                Glyph(.chevronRight, size: large ? 16 : 14).foregroundStyle(group.projectColor.textColor)
+                    .rotationEffect(.degrees(expanded ? 90 : 0))
+                    .opacity(overIcon && swaps ? 1 : 0)
             }
-            .opacity(overIcon && swaps ? 0 : 1)
-            Glyph(.chevronRight, size: large ? 16 : 14).foregroundStyle(group.projectColor.textColor)
-                .rotationEffect(.degrees(expanded ? 90 : 0))
-                .opacity(overIcon && swaps ? 1 : 0)
         }
-        .frame(width: side, height: side)
         .onHover { overIcon = $0 }
         .animation(.easeOut(duration: 0.12), value: overIcon)
         .animation(.easeOut(duration: 0.15), value: expanded)

@@ -19,12 +19,11 @@ public struct ServerBlock: View {
 
     public var body: some View {
         HStack(spacing: Tokens.Space.s10) {
-            Image(nsImage: BrandLogo.mark).renderingMode(.template).resizable().scaledToFit()
-                .frame(width: 21).foregroundStyle(.white.opacity(scheme == .dark ? 0.9 : 1))
-                .frame(width: 36, height: 36)
-                // deepened on dark, as the other rows' tiles are, so the white mark keeps its contrast
-                .background(RoundedRectangle(cornerRadius: Tokens.Radius.tile, style: .continuous).fill(theme.accent.mix(with: .black, by: scheme == .dark ? 0.3 : 0.05)))
-                .accessibilityHidden(true)
+            // deepened on dark, as the other rows' tiles are, so the white mark keeps its contrast
+            Avatar(size: .lg, fill: .color(theme.accent.mix(with: .black, by: scheme == .dark ? 0.3 : 0.05))) { _ in
+                Image(nsImage: BrandLogo.mark).renderingMode(.template).resizable().scaledToFit().frame(width: 21).opacity(scheme == .dark ? 0.9 : 1)
+            }
+            .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: Tokens.Space.s1) {
                 Text(title).scaledFont(13.5, weight: .semibold).lineLimit(1)
                 HStack(spacing: Tokens.Space.s5) {

@@ -196,7 +196,7 @@ struct SessionHeaderView: View {
             HStack(spacing: Tokens.Space.s18) {
                 Hairline(leading: true, bright: hovered)
                 HStack(spacing: Tokens.Space.s12) {
-                    AgentAvatar(text: text, harness: section.agent, size: 34, working: section.state == .running, account: section.account)
+                    AgentAvatar(text: text, harness: section.agent, size: .lg, working: section.state == .running, account: section.account)
                     VStack(alignment: .leading, spacing: Tokens.Space.s3) {
                         HStack(spacing: Tokens.Space.s8) {
                             Text(text.name).scaledFont(14, weight: .bold).lineLimit(1).layoutPriority(1)
@@ -310,11 +310,9 @@ private struct EarlierSessionsRow: View {
     var body: some View {
         Button(action: toggle) {
             HStack(spacing: Tokens.Space.s12) {
-                HStack(spacing: -Tokens.Space.s8) {
-                    ForEach(earlier.sections.suffix(Self.stacked)) { section in
-                        AgentAvatar(text: sessionRowText(section), harness: section.agent, size: 24, working: false, mark: false)
-                            .overlay(Circle().strokeBorder(Color.themeWindow, lineWidth: 2))
-                    }
+                // the row says how many; the avatars are the last few, and the row opens the rest
+                AvatarGroup(Array(earlier.sections.suffix(Self.stacked)), id: \.id, max: Self.stacked, size: .sm, shape: .circle, label: earlier.title(), expandsOnHover: false) { section in
+                    AgentAvatar(text: sessionRowText(section), harness: section.agent, size: .sm, working: false, mark: false)
                 }
                 HStack(spacing: Tokens.Space.s4) {
                     Text(earlier.title()).fontWeight(.semibold).foregroundStyle(.primary)
@@ -336,25 +334,22 @@ private struct EarlierSessionsRow: View {
     }
 }
 
-/// Who acted, as a round picture: the profile's letter on a colour made from its name (grey, with the tool's letter, when there is no profile),
+/// Who acted, as a round `Avatar`: the profile's letter on a colour made from its name (grey, with the tool's letter, when there is no profile),
 /// the tool's mark on its corner and, while it works, a green ring turning around it.
 struct AgentAvatar: View {
     let text: SessionRowText
     /// The tool's name, which is also the name of its mark.
     let harness: String
-    let size: CGFloat
+    let size: AvatarSize
     let working: Bool
     /// The tool's mark on the corner; the stack of earlier sessions leaves it out.
     var mark = true
     /// The account the session runs on: the corner wears its icon and color when it has them (the disc is the profile's, not the account's).
     var account: String?
     var body: some View {
-        Text(text.letter).scaledFont(size * 0.38, weight: .bold).foregroundStyle(.white)
-            .frame(width: size, height: size)
-            .background(Circle().fill(disc))
-            .overlay { if working { SpinningRing(diameter: size + 8, lineWidth: 2) } }
-            // after the ring, so the mark is over it and not the other way round
-            .overlay(alignment: .bottomTrailing) { if mark { corner.offset(x: 4, y: 4) } }
+        Avatar(initials: text.letter, color: disc, size: size, shape: .circle, badge: mark ? .disc { corner($0) } : nil)
+            // after the badge, so the mark is over the ring and not the other way round
+            .overlay { if working { SpinningRing(diameter: size.points + 8, lineWidth: 2) } }
             .help(working ? Copy.sessionAgentWorking(agent: harness) : harness)
     }
 
@@ -363,19 +358,17 @@ struct AgentAvatar: View {
         return Color(harness == "Claude" ? Tokens.Harness.claude : Tokens.Harness.other)
     }
 
-    private var corner: some View {
+    private func corner(_ side: CGFloat) -> some View {
         Group {
             if let account {
                 // the epic's sessions are This Mac's engine's, and so are their accounts
-                AccountMark(account: account, host: HostConnections.shared.thisMac.id, icon: harness, size: 9)
+                AccountMark(account: account, host: HostConnections.shared.thisMac.id, icon: harness, size: side)
             } else if let image = ProviderMark.image(harness) {
-                Image(nsImage: image).renderingMode(.template).resizable().scaledToFit().frame(width: 9, height: 9)
+                Image(nsImage: image).renderingMode(.template).resizable().scaledToFit().frame(width: side, height: side)
             } else {
-                Text(harness.prefix(1)).scaledFont(8, weight: .bold)
+                Text(harness.prefix(1)).scaledFont(side * 0.9, weight: .bold)
             }
         }
         .foregroundStyle(.primary)
-        .frame(width: 16, height: 16)
-        .avatarCornerDisc()
     }
 }

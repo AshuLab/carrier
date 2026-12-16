@@ -18,6 +18,15 @@ public struct SessionReach: Equatable {
     public internal(set) var messages: Int?
     /// The child a delegation started, which says whether it is still working.
     public internal(set) var childId: String?
+    /// When the call started, and when the poll that first found the child ended.
+    public let startedAt: Int
+    public internal(set) var endedAt: Int?
+    /// Why a delegation was refused; its task stays in `detail`.
+    public internal(set) var problem: String?
+    /// How the last poll found the child, what it answered and what it waits for the person to approve.
+    internal(set) var report: ChildReport.State?
+    public internal(set) var answer: String?
+    public internal(set) var asks: [String] = []
     public internal(set) var status: CallStatus = .running
 
     private static let prefix = "mcp__carrier-sessions__"
@@ -39,6 +48,7 @@ public struct SessionReach: Equatable {
         case "delegate_start": action = .delegated
         default: return nil
         }
+        startedAt = event.at
         self.sessionId = sessionId
         agent = jsonField("agent", in: arg)
         model = jsonField("model", in: arg)
@@ -50,7 +60,7 @@ public struct SessionReach: Equatable {
         let output = (end.output ?? []).joined(separator: "\n")
         status = end.status == "err" ? .failed : .ok
         if status == .failed {
-            detail = output.isEmpty ? detail : output
+            if action == .delegated { problem = output } else { detail = output.isEmpty ? detail : output }
             return
         }
         if action == .created { sessionId = jsonField("sessionId", in: output) }
@@ -64,6 +74,14 @@ public struct SessionReach: Equatable {
     }
 
     mutating func stop() { status = .stopped }
+
+    /// What a poll said of the child.
+    mutating func apply(_ child: ChildReport, at: Int) {
+        report = child.state
+        asks = child.asks
+        answer = child.message ?? answer
+        if child.state != .working, child.state != .needsApproval { endedAt = endedAt ?? at }
+    }
 }
 
 /// The value of a string field of a JSON text that may be cut anywhere; nil when the field is not there.

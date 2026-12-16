@@ -34,6 +34,7 @@ Cut at a message of the person, the state of the second piece starts empty, and 
 | `turnStart` | Set again by the `user` event. |
 | `going`, the calls still going | Stopped by the `turn_end` the rule asks for (a call that ended later is an orphan end in both). |
 | `reaching`, the calls that reach another session | The same. |
+| `polls`, the `delegate_wait` calls not ended | The same. A poll made after a cut does not update a delegation card before it (a known limit, `apply` in `ChatFeed.swift`); no golden has one. |
 | `subagents`, `launching`, `nested` | Each subagent lives in one stretch because none runs at the cut; `launching` and `nested` come from the task events, which are all inside one piece. |
 | `asked`, approvals that can still be answered | The host drops what a turn waits for when the turn ends (`sessions.ts`, `live.approvals.clear()`), and an answer to an approval that is not pending is refused (`answer` in `claude.ts`), so no `approval_answered` comes after the `turn_end`. |
 | `rows.last`, the row a call or a thought joins | The `user` row is the last, so the first call of the piece opens its row, as in the whole. |

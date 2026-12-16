@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- A task handed to another agent is a card that says who has it and how it stands (working, needs you, done or failed), opening to the task and the answer; several delegated together are one card. The waits for them no longer fill the conversation with raw JSON.
 - A project's category with no worktrees or branches, and a search there that finds none, show an empty state instead of a lone line of text.
 - Settings › Server says how long the server you stop and start has been up. It showed the remote connection's time, which a restart or an update does not reset, and "since" now says the day when that is not today.
 - On a project's page, the words of the Add tag chip no longer move when the field takes the keyboard.

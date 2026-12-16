@@ -5,8 +5,10 @@ import Observation
 public enum FeedRow: Equatable, Identifiable {
     /// What the person wrote: a bubble on the right.
     case user(id: String, text: String)
-    /// The agent listed, read, created, wrote to or stopped a session, or delegated a task.
+    /// The agent listed, read, created, wrote to or stopped a session.
     case reach(id: String, SessionReach)
+    /// The tasks it handed to other agents one after the other: one card.
+    case delegations(id: String, [SessionReach])
     /// What the agent wrote, as markdown; `inProgress` is the message still being written, which is not stored yet: its row holds no text, the text is `ConversationModel.streamed`.
     case agent(id: String, text: String, inProgress: Bool)
     /// The line that closes a turn: the model, how long it took and the usage the provider reported.
@@ -40,7 +42,7 @@ public enum FeedRow: Equatable, Identifiable {
     public var id: String {
         switch self {
         case .user(let id, _), .agent(let id, _, _), .turnEnd(let id, _), .tools(let id, _), .approval(let id, _), .decided(let id, _, _),
-            .line(let id, _), .forked(let id, _, _, _), .notice(let id, _, _), .switched(let id, _), .switching(let id, _), .error(let id, _), .stopped(let id), .cleared(let id, _), .compacted(let id, _), .reach(let id, _): id
+            .line(let id, _), .forked(let id, _, _, _), .notice(let id, _, _), .switched(let id, _), .switching(let id, _), .error(let id, _), .stopped(let id), .cleared(let id, _), .compacted(let id, _), .reach(let id, _), .delegations(let id, _): id
         }
     }
 }
@@ -60,6 +62,8 @@ public enum FeedRow: Equatable, Identifiable {
     public var overFork = false
     /// Whether the row's own fold is open: the error of a cut, the detail of a reach.
     public var opened = false
+    /// What the person chose for a fold that opens and closes by itself (a delegation card): nil while they have not.
+    public var choice: Bool?
 
     public init() {}
 }

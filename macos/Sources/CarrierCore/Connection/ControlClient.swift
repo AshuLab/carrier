@@ -97,6 +97,8 @@ public final class ControlClient {
         public let protocolVersion: Int
         public let version: String?
         public let capabilities: Set<Capability>
+        /// When the process started, in milliseconds since 1970.
+        public var startedAt: Double? = nil
     }
 
     /// What the last `hello()` said Carrier can do; empty until then.
@@ -108,7 +110,7 @@ public final class ControlClient {
         guard hello["event"] as? String == "hello", let protocolVersion = hello["protocol"] as? Int else { throw ControlError.badLine }
         let names = hello["capabilities"] as? [String] ?? []
         capabilities = Set(names.compactMap(Capability.init(rawValue:)))
-        return Hello(protocolVersion: protocolVersion, version: hello["version"] as? String, capabilities: capabilities)
+        return Hello(protocolVersion: protocolVersion, version: hello["version"] as? String, capabilities: capabilities, startedAt: hello["startedAt"] as? Double)
     }
 
     /// `hello`, but throws the sentence that says which side to update when the protocols differ, so nothing is sent after it.

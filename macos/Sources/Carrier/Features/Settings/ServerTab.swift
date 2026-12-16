@@ -72,14 +72,9 @@ struct ServerTabView: View {
         } message: { Text(Copy.serverStopMessage()) }
     }
 
-    /// How the server stands, with uptime when sharing and version/compatibility inline.
+    /// How the server stands, with uptime and version/compatibility inline: all of it the sessions service's, the process Stop and Start act on.
     private func statusDetail(_ status: ServerStatus) -> String {
-        let uptime: Date? = if status == .running, let started = share.status?.startedAt, share.status?.running == true {
-            Date(timeIntervalSince1970: started / 1000)
-        } else {
-            nil
-        }
-        return serverStatusLine(status, uptime: uptime, version: model.version, appVersion: Self.appVersion)
+        serverStatusLine(status, uptime: model.startedAt, version: model.version, appVersion: Self.appVersion)
     }
 
     /// Stop while it runs (it asks first), Start while it is stopped, and a spinner while something is going on.

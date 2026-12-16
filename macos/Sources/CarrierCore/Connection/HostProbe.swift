@@ -5,6 +5,7 @@ public struct HostFacts: Equatable {
     public var installedVersion: String?
     public var hostRunning = false
     public var hostVersion: String?
+    public var hostStartedAt: Date?
 
     public init() {}
 }
@@ -26,6 +27,7 @@ public struct HostProbe {
         case .said(let hello):
             facts.hostRunning = true
             facts.hostVersion = hello.version
+            facts.hostStartedAt = hello.startedAt.map { Date(timeIntervalSince1970: $0 / 1000) }
         }
         return facts
     }

@@ -85,6 +85,9 @@ private func installed(running isRunning: Bool, tailscale: ServerShareStatus.Tai
     let text = serverUptime(since: start, now: now, locale: locale)
     #expect(text.hasPrefix("Running for 3h 12m, since ") || text.hasPrefix("Running for 3 hr, 12 min, since "))
     #expect(serverUptime(since: start, now: start.addingTimeInterval(20), locale: locale).hasPrefix("Running for less than a minute, since "))
+    // on another day, "since" says which
+    #expect(serverUptime(since: start, now: start.addingTimeInterval(2 * 86400), locale: locale).contains("Jan"))
+    #expect(serverUptime(since: start, now: start.addingTimeInterval(20), locale: locale).contains("Jan") == false)
 }
 
 @Test func theDetailsGiveTheProcessTheAddressTheIdAndTheLogOnlyWhileItRuns() throws {

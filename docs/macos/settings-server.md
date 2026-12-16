@@ -11,7 +11,8 @@ For now the server is the sessions service; the engine and the terminals join it
 - **Status**: one row, "Carrier Server", with the mark at the left and the state's dot at its corner, the state and version under the name (`serverStatusLine`: e.g. "Running · Version 0.32.0"; a server older or newer than the app says so, and an older one says to stop and start it), and at the right the one thing a person can do:
   Stop Server… while it runs, which asks first ("Stop the server?": the sessions that are working on this Mac end, their history is kept, the sessions on other machines are not touched), Start Server while it is stopped, and a spinner while it starts, stops or is being looked at.
   A Stop that did not work says so in orange under the name.
-  While the server's remote connection runs, the line under the name also says for how long it has been up and since when ("Running for 3h 12m, since 15:04", from `startedAt` of `carrier server status --json`), and an ⓘ at the name opens its details in a popover: process, version, where it listens, server id and log (`serverDetailsText`).
+  While it runs, the line under the name also says for how long the sessions service has been up and since when ("Running for 3h 12m, since 15:04", with the day when it started on another one; from `startedAt` of its hello, so a Stop and Start resets it).
+  While the server's remote connection runs, an ⓘ at the name opens its details in a popover: process, version, where it listens, server id and log (`serverDetailsText`).
 - **Startup**: two switches for This Mac's server (`ServerStartupGroup`): "Start the server when the app opens" (`server.startOnOpen`, on by default), and "Keep the server running" (`ServerShareModel.setStartup`).
   With "Keep the server running" on, the app runs `carrier server install --listen tailscale:47770` (the loopback when Tailscale is not on this Mac): a launchd job of the user that starts the server at login and again if it crashes, so another device connects without the app open.
   The row says when it starts, "Waiting for Tailscale to be running…" while Tailscale is not, or that the server is not running and where its log is. A change that fails says why at this row.
@@ -61,5 +62,5 @@ A banner at the top of this page says what Start Carrier lacks, or that it is lo
 
 ## Not yet
 
-The uptime, a pairing code instead of copying the token, and a server that is more than the sessions service (a terminal service) wait for the parent process that supervises its children ([ADR 0068](../adr/server/0068-the-server-is-layered-into-protocol-connection-and-services-and-a-front-end-reaches-it-locally-or-remotely.md)).
+A pairing code instead of copying the token, and a server that is more than the sessions service (a terminal service) wait for the parent process that supervises its children ([ADR 0068](../adr/server/0068-the-server-is-layered-into-protocol-connection-and-services-and-a-front-end-reaches-it-locally-or-remotely.md)).
 The Remote Hosts page chooses no server for the app: every host added stays connected.

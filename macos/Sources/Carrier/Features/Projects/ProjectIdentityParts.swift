@@ -71,17 +71,24 @@ struct ProjectTagChip: View {
 struct ProjectAddTagChip: View {
     @Binding var text: String
     let submit: () -> Void
+    @FocusState private var focused: Bool
 
     var body: some View {
         Badge {
             HStack(spacing: Tokens.Space.s5) {
-                // the hidden text gives the chip the width of what is typed (or of the prompt while it is empty), so the field grows with the tag
-                // (a tag longer than 28 characters scrolls inside the field instead of growing the chip past the window)
-                Text(String((text.isEmpty ? Copy.projectsAddTag() : text).prefix(28))).lineLimit(1).fixedSize().hidden()
+                // the text gives the chip the width of what is typed (or of the prompt while it is empty), so the field grows with the tag
+                // (a tag longer than 28 characters scrolls inside the field instead of growing the chip past the window). It also draws the
+                // words at rest: AppKit draws a field's text a point lower at rest than while it is edited, so the field draws only while focused.
+                Text(String((text.isEmpty ? Copy.projectsAddTag() : text).prefix(28))).lineLimit(1).fixedSize()
+                    .foregroundStyle(text.isEmpty ? AnyShapeStyle(.placeholder) : focused ? AnyShapeStyle(.clear) : AnyShapeStyle(.foreground))
+                    .accessibilityHidden(true)
                     .overlay {
-                        TextField("", text: $text, prompt: Text(Copy.projectsAddTag()))
+                        TextField("", text: $text)
                             .textFieldStyle(.plain)
                             .autocorrectionDisabled()
+                            .focused($focused)
+                            .foregroundStyle(focused ? AnyShapeStyle(.foreground) : AnyShapeStyle(.clear))
+                            .accessibilityLabel(Copy.projectsAddTag())
                             .onSubmit(submit)
                     }
                 IconButton(icon: .check, name: Copy.projectsAddTag(), size: .mini, action: submit)

@@ -213,8 +213,13 @@ public func rowMentions(_ events: [ChatEvent]) -> [String: RowMention] {
             return ChatOption(id: option.id, label: option.label, values: option.values, current: value)
         }
     }
-    /// The steps of the session's preparation, from its `step` events, while the host prepares it; empty once the agent answers.
-    public internal(set) var steps: [StepRow] = []
+    /// The groups of the preparation steps the session's `step` events make: the preparation it started with (a fork's, or the first), kept folded after the agent answers, and
+    /// each restore of its worktree (`preparationGroups`). The one the host is preparing now is `live`.
+    public internal(set) var groups: [PreparationGroup] = []
+    /// The steps of the group on screen: the one being prepared, else the session's first; they stay after the agent answers.
+    public var steps: [StepRow] { (groups.first(where: \.live) ?? groups.first)?.steps ?? [] }
+    /// Whether a group is being prepared now, which stands where the "thinking" row would: a session that is not being prepared keeps its steps and still thinks between a message and the agent's first step.
+    public var preparing: Bool { groups.contains(where: \.live) }
     /// What the person sent as the first message of the session the draft opened, shown until the host's own record of it arrives (a failed
     /// step before the message leaves none) so the text is never lost.
     public internal(set) var firstMessage: String?

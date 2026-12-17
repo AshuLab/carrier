@@ -899,9 +899,39 @@ private struct ScratchEngine {
     #expect(listed.title == "Fork: Rename the sync worker flags" && listed.state == .preparing && listed.forkedFrom?.id == source)
     let reply = try await host.events(id, after: 0, limit: 200)
     #expect(reply.preparation == .running && reply.events.map(\.code).first == "session.notice.forked")
-    #expect(preparationSteps(reply.events, preparation: reply.preparation).map(\.step) == ["worktree", "restore"])
+    #expect(preparationSteps(reply.events).map(\.step) == ["worktree", "restore"])
     #expect(try await host.events(source, after: 0, limit: 200).events == before)
 
     #expect(try await host.cancelPreparation(id) == nil)
     #expect(try await host.list(archived: false).contains { $0.id == id } == false)
+}
+
+@Test func theAnsweredPreparingFixturesMakeTheirFoldedGroupsWhereTheyHappened() async throws {
+    // the golden files the server needs, with the app's own list and the Preparing sessions over them
+    let folder = FileManager.default.temporaryDirectory.appendingPathComponent("preparing-fixtures-\(UUID().uuidString)")
+    defer { try? FileManager.default.removeItem(at: folder) }
+    try FileManager.default.copyItem(at: testPaths().fixtures, to: folder)
+    let app = testPaths().root.appendingPathComponent("macos/AppFixture")
+    for name in try FileManager.default.contentsOfDirectory(atPath: app.path) where name == "chat-list.json" || name.hasPrefix("chat-events-preparing-") {
+        try? FileManager.default.removeItem(at: folder.appendingPathComponent(name))
+        try FileManager.default.copyItem(at: app.appendingPathComponent(name), to: folder.appendingPathComponent(name))
+    }
+    let server = try FixtureServer(fixtures: folder.path)
+    defer { server.stop() }
+    let host = SessionsClient(socketPath: { server.sessionsSocketPath })
+    let groups = { (n: String) async throws -> [PreparationGroup] in
+        let reply = try await host.events("b5000000-0000-4000-8000-0000000000\(n)", after: 0, limit: 200)
+        return preparationGroups(reply.events, preparation: reply.preparation, progress: reply.progress, restoring: reply.preparation == .running && reply.state != .preparing)
+    }
+    // answered: one folded group, under the first message, with how long it took
+    let answered = try await groups("04")
+    #expect(answered.map(\.live) == [false] && answered.first?.kind == .start && answered.first?.steps.count == 4 && answered.first?.ms != nil)
+    // a fork the agent answered: folded, at the top
+    let fork = try await groups("12")
+    #expect(fork.map(\.live) == [false] && fork.first?.kind == .fork && fork.first?.steps.map(\.step) == ["worktree", "restore", "action", "agent"])
+    // a restore the agent answered: the first preparation and the restore, both folded, the restore under its own message (the second one) and not the last
+    let restored = try await groups("13")
+    #expect(restored.map(\.live) == [false, false] && restored.map(\.kind) == [.start, .restore(after: 7)] && restored[1].steps.map(\.step) == ["worktree", "action"])
+    // the restore that goes on: the first preparation folded above it, the restore open
+    #expect(try await groups("11").map(\.live) == [false, true])
 }

@@ -1,7 +1,7 @@
 import Foundation
 
 // The steps of a preparation, which the conversation draws as a group of its log (docs/adr/app/0098): each step the host recorded as a `step` event, with where it
-// stands and a line in words. The list ends when the agent answers.
+// stands and a line in words. The group stays when the agent answers, folded, since the events stay with the session.
 
 /// A row of the list: one step, as the last of its events left it.
 public struct StepRow: Equatable, Identifiable {
@@ -26,16 +26,14 @@ public struct StepRow: Equatable, Identifiable {
     public var id: String { [step, when, action].compactMap { $0 }.joined(separator: ":") }
 }
 
-/// The rows the session's `step` events make, in the order the steps first appeared. Nothing once the session is not being prepared
-/// (`preparation` is nil: the agent answered, or the host does not prepare sessions), so the list ends with the answer; a failed
-/// preparation keeps its list, with the reason on the step that failed. `progress` goes on the step that is running.
+/// The rows the session's `step` events make, in the order the steps first appeared, also once the session is not being prepared any more (the
+/// agent answered, and the stored steps are read as they are); a failed preparation keeps its list, with the reason on the step that failed. `progress` goes on the step that is running.
 /// `restoring`: the session exists and its worktree folder is coming back, whose steps are the `worktree` one that opens a restore and the project's actions; the log also
 /// holds the steps of the original preparation and of the agent's start, so only the `worktree` and `action` steps that end it are the restore's, from the latest `worktree`
 /// one: restores one after another each begin with their own, and a restore that goes on after it stopped keeps the first try's, so its finished actions still show.
 public func preparationSteps(
-    _ events: [ChatEvent], preparation: SessionRecord.Preparation?, progress: String? = nil, restoring: Bool = false, bundle: Bundle? = nil, locale: Locale = .current
+    _ events: [ChatEvent], progress: String? = nil, restoring: Bool = false, bundle: Bundle? = nil, locale: Locale = .current
 ) -> [StepRow] {
-    guard preparation != nil else { return [] }
     var events = events
     if restoring {
         let steps = events.filter { $0.kind == "step" }
@@ -110,15 +108,70 @@ public enum PreparationGroupPlace: Equatable {
     case top
 }
 
-/// Where the group of a preparation stands in the feed, running or failed (docs/adr/app/0098). The first preparation: under the first `user` row (the app's own
-/// `first-message` or the recorded event), whatever the ids of its steps are (the host stores that event after the `clone`, `worktree` and `agent` steps), or at the
-/// top when the feed has none. A fork has no first message: always at the top. The restore of a worktree follows the event order, since the message that brings the folder
-/// back is stored first: under the last `user` row. Nil only with no step yet, or no preparation.
-public func preparationGroupPlace(in rows: [FeedRow], steps: [StepRow], preparation: SessionRecord.Preparation?, restoring: Bool, fork: Bool) -> PreparationGroupPlace? {
-    guard preparation != nil, steps.isEmpty == false else { return nil }
-    if fork { return .top }
+/// A run of the session's `step` events as one group of the log: the preparation the session started with, a fork's, or one restore of its worktree (docs/adr/app/0098).
+public struct PreparationGroup: Equatable, Identifiable {
+    public enum Kind: Equatable {
+        /// The first preparation of a session, under its first message.
+        case start
+        /// A fork's: it has no first message, so the group is at the top.
+        case fork
+        /// The restore of a cleaned worktree, under the `user` event (its id) of the message that brought the folder back.
+        case restore(after: Int?)
+    }
+
+    /// The id of the run's first event.
+    public let id: Int
+    public let kind: Kind
+    public let steps: [StepRow]
+    /// The host prepares the session now and this is the run it is on: the group is open, with Cancel or Try again. Any other is folded as "Prepared the session".
+    public let live: Bool
+    /// How long the run took, from the times of its events; nil with one event.
+    public let ms: Int?
+}
+
+/// The groups of the session's `step` events, oldest first. A run of steps ends when the agent answers, so the steps of a restore, which come after an answer, are a group of their own
+/// even though they have the names of the first preparation's (`worktree`, `action`). The last run is the live one while `preparation` is set and no answer came after it.
+/// `complete`: the events held start at the session's start; otherwise the first run may be cut (the host's steps come before the first message), and it is not drawn unless it is live.
+/// `restoring` and `progress` are what the host said of the session now, and only the live run takes them.
+public func preparationGroups(
+    _ events: [ChatEvent], preparation: SessionRecord.Preparation?, progress: String? = nil, restoring: Bool = false, complete: Bool = true, bundle: Bundle? = nil, locale: Locale = .current
+) -> [PreparationGroup] {
+    var runs: [[ChatEvent]] = []
+    var answered = false
+    for event in events {
+        if event.kind == "step" {
+            if answered || runs.isEmpty { runs.append([]) }
+            answered = false
+            runs[runs.count - 1].append(event)
+        } else if event.parentCallId == nil, event.kind == "assistant" || event.kind == "turn_end" {
+            answered = true
+        }
+    }
+    let fork = events.contains(where: isForkNotice)
+    return runs.enumerated().compactMap { index, run in
+        let live = preparation != nil && index == runs.count - 1 && answered == false
+        guard index > 0 || complete || live else { return nil }
+        let restore = index > 0 || (live && restoring)
+        let steps = preparationSteps(run, progress: live ? progress : nil, restoring: restore, bundle: bundle, locale: locale)
+        guard steps.isEmpty == false, let first = run.first, let last = run.last else { return nil }
+        let kind: PreparationGroup.Kind = restore
+            ? .restore(after: events.last { $0.kind == "user" && $0.parentCallId == nil && $0.id < first.id }?.id) : fork ? .fork : .start
+        return PreparationGroup(id: first.id, kind: kind, steps: steps, live: live, ms: run.count > 1 ? last.at - first.at : nil)
+    }
+}
+
+/// Where the group stands in the feed (docs/adr/app/0098). The first preparation: under the first `user` row (the app's own `first-message` or the recorded event), whatever the ids
+/// of its steps are (the host stores that event after the `clone`, `worktree` and `agent` steps), or at the top when the feed has none. A fork has no first message: always at the top.
+/// The restore of a worktree follows the event order, since the message that brings the folder back is stored first: under that message's row.
+public func preparationGroupPlace(of group: PreparationGroup, in rows: [FeedRow]) -> PreparationGroupPlace {
     let isUser = { (row: FeedRow) in if case .user = row { true } else { false } }
-    return (restoring ? rows.last(where: isUser) : rows.first(where: isUser)).map { .after($0.id) } ?? .top
+    let user: FeedRow?
+    switch group.kind {
+    case .fork: return .top
+    case .start: user = rows.first(where: isUser)
+    case .restore(let after): user = after.flatMap { id in rows.first { $0.id == "e\(id)" } } ?? rows.last(where: isUser)
+    }
+    return user.map { .after($0.id) } ?? .top
 }
 
 /// How far a clone is, from git's progress line ("Receiving objects:  63% (1234/1960)"); nil when the line has no percentage.

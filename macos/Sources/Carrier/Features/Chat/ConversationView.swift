@@ -151,15 +151,18 @@ struct ConversationView: View {
         return ScrollView {
             LazyVStack(alignment: .leading, spacing: messageSpacing.gap) {
                 if model.loaded {
-                    // the group of a preparation, running or failed: under the first message, at the top for a fork, after the message that brought a worktree back for a restore
-                    let groupPlace = model.preparationGroupPlace(in: shown.rows)
-                    let group = PreparationGroupView(
-                        steps: model.steps, failed: preparationFailed(model.steps, preparation: model.preparation), refusal: model.preparationRefusal,
-                        retry: { Task { await model.retryPreparation() } }, cancel: cancelPreparation
-                    )
-                    .padding(.top, Tokens.Space.s4)
-                    .transition(.opacity.combined(with: .scale(scale: 0.98, anchor: .top)))
-                    if groupPlace == .top { group }
+                    // the groups of a preparation (docs/adr/app/0098): the one the host is on is open, running or failed, and the ones that ended are folded; each stands under the first message,
+                    // at the top for a fork, or after the message that brought a worktree back for a restore
+                    let places = model.groups.map { (group: $0, place: preparationGroupPlace(of: $0, in: shown.rows)) }
+                    let groupView = { (group: PreparationGroup) in
+                        PreparationGroupView(
+                            group: group, failed: group.live && preparationFailed(group.steps, preparation: model.preparation), refusal: group.live ? model.preparationRefusal : nil,
+                            retry: { Task { await model.retryPreparation() } }, cancel: cancelPreparation
+                        )
+                        .padding(.top, Tokens.Space.s4)
+                        .transition(.opacity.combined(with: .scale(scale: 0.98, anchor: .top)))
+                    }
+                    ForEach(places.filter { $0.place == .top }, id: \.group.id) { groupView($0.group) }
                     let derived = Signposts.render.beginInterval("conversation rows", id: Signposts.render.makeSignpostID())
                     let open = openOutcome(model.rows)
                     let (feed, closing) = shown
@@ -184,10 +187,10 @@ struct ConversationView: View {
                         )
                         .equatable()
                         .transition(Self.transition(of: row))
-                        if groupPlace == .after(row.id) { group }
+                        ForEach(places.filter { $0.place == .after(row.id) }, id: \.group.id) { groupView($0.group) }
                     }
                     // between Enter and the first thing the agent does: the card of its work already, so the first step takes its place unseen
-                    if model.busy, model.steps.isEmpty, case .user = feed.last {
+                    if model.busy, model.preparing == false, case .user = feed.last {
                         ChatToolGroupView(id: "thinking", group: ToolGroup(calls: []), live: true, waiting: waiting, since: began, flipped: $flipped)
                             // gone at once when the answer or the first step takes its place: left to fade with the rows' animation it stays under the answer's first line
                             .transition(.asymmetric(insertion: .identity, removal: .opacity.animation(.linear(duration: 0.01))))

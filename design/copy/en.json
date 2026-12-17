@@ -1605,6 +1605,7 @@
   "epicsStepOtherFailed": "Could not finish {step}",
   "epicsPrepPreparing": "Preparing the session…",
   "epicsPrepStillWaiting": "Still waiting for the agent · {clock}",
+  "epicsPrepDone": "Prepared the session",
   "epicsPrepFailed": "Could not prepare the session",
   "epicsPrepStopped": "The preparation stopped.",
   "epicsPrepSlowDetail": "It usually answers in a few seconds. It may be busy, or not signed in.",

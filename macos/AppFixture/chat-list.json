@@ -277,7 +277,7 @@
       "harness": "claude",
       "folder": "/Users/dev/carrier",
       "workspace": {"kind": "folder"},
-      "title": "Preparing: answered (group gone)",
+      "title": "Preparing: answered (group folded)",
       "state": "idle",
       "createdAgo": 60000,
       "lastActiveAgo": 5000,
@@ -383,6 +383,32 @@
       "live": true,
       "preparation": "running",
       "fixtureProgress": "Progress: resolved 640, reused 598, downloaded 12"
+    },
+    {
+      "id": "b5000000-0000-4000-8000-000000000012",
+      "agent": "claude",
+      "harness": "claude",
+      "folder": "/Users/dev/carrier",
+      "workspace": {"kind": "folder"},
+      "title": "Preparing: a fork, answered (group folded at the top)",
+      "state": "idle",
+      "createdAgo": 60000,
+      "lastActiveAgo": 5000,
+      "archived": false,
+      "live": true
+    },
+    {
+      "id": "b5000000-0000-4000-8000-000000000013",
+      "agent": "claude",
+      "harness": "claude",
+      "folder": "/Users/dev/carrier",
+      "workspace": {"kind": "folder"},
+      "title": "Preparing: a restore, answered (group folded after its message)",
+      "state": "idle",
+      "createdAgo": 60000,
+      "lastActiveAgo": 5000,
+      "archived": false,
+      "live": true
     }
   ]
 }

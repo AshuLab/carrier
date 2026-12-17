@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- The agents of a chat are told how to delegate: their own subagent for a helper of their agent, `delegate_wait` instead of polling, a new `delegate_start` for each new check, and to say so when the agent you named is missing. A delegated agent does the task itself.
+
 ## [0.35.1] - 2026-12-16
 
 A task handed to another agent is now a card that says how it stands, pasting into a code block no longer crashes the app, and a few details of the project's page, Settings › Server and the Copy button are fixed.

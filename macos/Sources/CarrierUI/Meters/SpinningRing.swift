@@ -156,10 +156,11 @@ public final class RingHostView: NSView {
         spinner.setSpinning(ringAnimates(windowVisible: windowVisible, reduceMotion: reduceMotion))
     }
 
-    /// For the self-test: the rings on screen and how many turn.
+    /// For the self-test: the rings on screen (the looping layers of `LoopHostView` with them) and how many turn.
     @MainActor public static var summary: String {
         let rings = live.allObjects.filter { $0.window != nil }
-        return "rings=\(rings.count) animating=\(rings.filter(\.animating).count)"
+        let loops = LoopHostView.counts
+        return "rings=\(rings.count + loops.onScreen) animating=\(rings.filter(\.animating).count + loops.running)"
     }
 }
 

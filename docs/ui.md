@@ -253,7 +253,7 @@ Use for: "PR #736" with a dot for its state. Not for: a state in words (that is 
 ### SkeletonRow
 Kind: Feedback · File: `macos/Sources/CarrierUI/Feedback/SkeletonRow.swift` · Web: none (`SkeletonBar` is its bar)
 Takes: `variant` (the lines' lengths, so rows in a column do not look stamped). `SkeletonBar` takes `width`, `height` and `radius`.
-States: loading (a light sweeps over the grey bars; still with Reduce Motion).
+States: loading (a light sweeps over the grey bars, moved by Core Animation; still with Reduce Motion).
 Use for: the shape of a project's row (a tile and three lines) while the list it belongs to is first read, so the card keeps its height when the rows arrive; `SkeletonBar` alone for a line of text that is on its way. Not for: a screen with nothing yet to shape (that is `EmptyStateView`'s loading) or a list that is being read again (it keeps its rows).
 
 ### FloatingActionBar
@@ -261,6 +261,12 @@ Kind: Feedback · File: `macos/Sources/CarrierUI/Feedback/FloatingActionBar.swif
 Takes: `title` (what is selected, in words), `name` (what VoiceOver calls the bar), `actions` (`FloatingActionBar.Action`: a title, an `icon` when the word is not enough, and a closure; the last one is the main one), `closeName`, `close` (both optional: with no `close` there is nothing to let go of).
 States: with actions (the words, a quiet capsule button for each action but the last, the last in the accent, and a button that lets go); one action; no actions and no close (a count of what is under way). Its buttons keep their words whole. Floated at the foot of a Settings page, it goes in the `SettingsFootKey` preference (`CarrierUI/Modifiers/SettingsFoot.swift`), never in an overlay of the page: the page scrolls, and the window draws the foot outside the scroll, with room under the last row.
 Use for: what can be done to a selection, floated at the foot of what it is a selection of: the lines of a file (Copy, Attach to message). It sits on glass over the content and moves nothing. Not for: a notice (that is `AlertView`) or a word that says something was done (that is `Toast`).
+
+### Twinkle
+Kind: Feedback · File: `macos/Sources/CarrierUI/Feedback/Twinkle.swift` · Web: none
+Takes: nothing.
+States: working (the spark turns a little and dims, 2.4 s a turn); still (a hidden window, Reduce Motion).
+Use for: the spark of thinking at the head of a tool group's line. One Core Animation animation on a layer (`SparkGlyph`). Not for: a spinner (that is `SpinningRing`).
 
 ### Toast
 Kind: Feedback · File: `macos/Sources/CarrierUI/Feedback/Toast.swift` · Web: none yet
@@ -272,7 +278,7 @@ Use for: a short word, on glass, that floats over the content for a moment to sa
 Kind: Feedback · File: `macos/Sources/CarrierUI/Feedback/GlowEdge.swift` · Web: `<GlowEdge>`
 Takes: `color`, `waiting`, `moves`, `cornerRadius`.
 States: working (an arc goes round); waiting (the edge breathes); still (no motion).
-Use for: the glow on a card's edge while an agent works or waits. Not for: a progress bar (that is `SegmentedProgress`).
+Use for: the glow on a card's edge while an agent works or waits. Both motions are Core Animation layers that the render server runs (`GlowEdgeView`: a conic gradient that turns inside a mask of the edge's stroke, or the stroke breathing), so nothing in the app ticks them; they stop by the rule of the rings (a hidden window, `Viewing`, Reduce Motion). Not for: a progress bar (that is `SegmentedProgress`).
 
 ### ProblemLine
 Kind: Feedback · File: `macos/Sources/CarrierUI/Feedback/ProblemLine.swift` · Web: `<ProblemLine>`
@@ -290,7 +296,7 @@ Use for: a session's title in the sidebar, which rolls when it changes. Not for:
 Kind: Feedback · File: `macos/Sources/CarrierUI/Feedback/Shimmer.swift` · Web: `<Shimmer>` around a text
 Takes: `active`.
 States: normal; working (a light sweeps over the text).
-Use for: a light over a text that is being written. Not for: a spinner.
+Use for: a light over a text that is being written. The light is a layer that Core Animation moves (`Sweep`), masked by the text; still, it rests outside the text. Not for: a spinner.
 
 ### NumberField
 Kind: Fields · File: `macos/Sources/CarrierUI/Fields/NumberField.swift` · Web: `<NumberField>`
@@ -464,7 +470,7 @@ Use for: a clock ("Working for 1m 23s") that stops while nobody can see the wind
 Kind: Layout · File: `macos/Sources/CarrierUI/Layout/LookingTimeline.swift` · Web: `useFrames()`
 Takes: `content`.
 States: working (a moving dot).
-Use for: an animation at most 30 frames a second that stops while nobody can see the window. Not for: a clock (that is `TickingTimeline`).
+Use for: an animation at most 30 frames a second that stops while nobody can see the window, when it draws something SwiftUI must compute each frame. A motion that only repeats (a light that goes round, a sweep, a spark) is a Core Animation layer instead (`GlowEdge`, `Shimmer`, `Twinkle`, `SkeletonBar`, the rings): it costs the app nothing per frame. Not for: a clock (that is `TickingTimeline`).
 
 ### LookingSchedule
 Kind: Layout · File: `macos/Sources/CarrierUI/Layout/LookingTimeline.swift` · Web: part of `useTicker`

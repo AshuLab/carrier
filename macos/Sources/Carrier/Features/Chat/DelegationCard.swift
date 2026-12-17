@@ -11,7 +11,6 @@ struct DelegationCard: View {
     let host: String
     let rowId: String
     @Environment(\.feedActions) private var actions
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var local = FeedRowState()
 
     private struct Agent {
@@ -87,7 +86,7 @@ struct DelegationCard: View {
         let size = AvatarSize(LogMetrics.node)
         let quiet = AvatarFill.soft(.primary, opacity: 0.14)
         return HStack(spacing: Tokens.Space.s10) {
-            LeadView(lead: lead(states), reduceMotion: reduceMotion)
+            LeadView(lead: lead(states))
             Text(Copy.chatDelegationTitle()).scaledFont(12.5, weight: .semibold)
             AvatarGroup(Array(agents.enumerated()), id: \.offset, max: 4, size: size, shape: .circle, label: agents.map(\.name).joined(separator: ", "), fill: quiet) { _, agent in
                 Avatar(size: size, shape: .circle, fill: quiet) { _ in AccountMark(account: agent.name, host: host, size: LogMetrics.nodeGlyph + 2) }.help(agent.name)
@@ -104,7 +103,7 @@ struct DelegationCard: View {
 
     private func line(_ agent: Agent, alone: Bool, open: Bool) -> some View {
         HStack(spacing: Tokens.Space.s10) {
-            LeadView(lead: lead([agent.state]), reduceMotion: reduceMotion)
+            LeadView(lead: lead([agent.state]))
             if alone { Text(Copy.chatReachDelegated()).scaledFont(12.5, weight: .semibold).fixedSize() }
             Badge {
                 HStack(spacing: Tokens.Space.s4) {

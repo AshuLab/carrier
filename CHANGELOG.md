@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- The glow round a working card, the light over a status text, the loading bars and the spark of thinking are drawn by Core Animation instead of SwiftUI redrawing them thirty times a second, so the app uses less CPU while an agent works.
+
 ## [0.35.1] - 2026-12-16
 
 A task handed to another agent is now a card that says how it stands, pasting into a code block no longer crashes the app, and a few details of the project's page, Settings › Server and the Copy button are fixed.

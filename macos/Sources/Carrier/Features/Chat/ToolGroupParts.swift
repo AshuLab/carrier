@@ -63,12 +63,11 @@ extension AnyTransition {
 /// The lead of the line: what the agent is doing, or how the run ended.
 struct LeadView: View {
     let lead: ChatToolGroupView.Lead
-    let reduceMotion: Bool
 
     var body: some View {
         Group {
             switch lead {
-            case .spark: Twinkle(reduceMotion: reduceMotion)
+            case .spark: Twinkle()
             case .ring: SpinningRing(diameter: 11, lineWidth: 1.5, color: .secondaryLabelColor)
             case .waiting: Circle().fill(Color.attention).frame(width: 8, height: 8).shadow(color: Color.attention.opacity(0.6), radius: 3)
             case .done: DoneMark()
@@ -78,26 +77,6 @@ struct LeadView: View {
             }
         }
         .frame(width: 16, height: 16)
-    }
-}
-
-/// The spark of thinking: it turns a little and dims, slowly.
-struct Twinkle: View {
-    let reduceMotion: Bool
-
-    var body: some View {
-        if reduceMotion {
-            spark(0, 1)
-        } else {
-            MovingTimeline { context in
-                let t = context.date.timeIntervalSinceReferenceDate * 2 * .pi / 2.4
-                spark(sin(t) * 18, 0.75 + 0.25 * cos(t))
-            }
-        }
-    }
-
-    private func spark(_ degrees: Double, _ opacity: Double) -> some View {
-        Glyph(.sparkles, size: 11).foregroundStyle(Color.thought).rotationEffect(.degrees(degrees)).opacity(opacity)
     }
 }
 

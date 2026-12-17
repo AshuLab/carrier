@@ -6,7 +6,7 @@ Status: implemented (v0.1.0)
 
 Choosing where a session works already does things. Picking a repository in the workspace chooser clones it on the spot and, with "Let Carrier watch" on (the default), writes it into the engine's `repos`; New project makes its folder at "Create and use". Nothing has been said to an agent, and a person who changes their mind has no way back: the draft is one long-lived object that keeps its workspace, its worktree choice and its name, so opening New session again shows the same thing, the + does nothing while the draft is open, and after a message is sent only the text is cleared, so the next send would ask for the same worktree name again.
 
-The owner wants sessions to be nearly disposable: the person chooses everything and nothing exists until the first message, which is when everything the session needs happens, in the open, step by step, until the agent answers. We know it works when opening New session always shows a blank draft, choosing anything in it changes nothing on the machine, and sending the first message shows a list of steps that ends with the agent's answer, and a failed step can be read and retried.
+The owner wants sessions to be nearly disposable: the person chooses everything and nothing exists until the first message, which is when everything the session needs happens, in the open, step by step, until the agent answers (and the steps stay after it, folded: [0098](../adr/app/0098-the-preparation-of-a-session-is-a-group-of-the-conversations-log-under-the-first-message-and-stays-after-the-agent-answers.md)). We know it works when opening New session always shows a blank draft, choosing anything in it changes nothing on the machine, and sending the first message shows a list of steps that ends with the agent's answer, and a failed step can be read and retried.
 
 ## Solution
 
@@ -32,7 +32,7 @@ What lost, besides what 0018 lists: a draft that keeps its side effects when an 
 
 1. As a person, opening New session, by the menu or the + while it is open, always shows a blank draft, and choosing a repository, a project or a folder in it changes nothing on my machine.
 2. As a person, the workspace chip has a ✕ that clears what I chose.
-3. As a person, sending the first message shows the session in the sidebar at once and, in its conversation, a list of steps that fills in and ends when the agent answers.
+3. As a person, sending the first message shows the session in the sidebar at once and, in its conversation, a list of steps that fills in and, when the agent answers, stays folded ([0098](../adr/app/0098-the-preparation-of-a-session-is-a-group-of-the-conversations-log-under-the-first-message-and-stays-after-the-agent-answers.md)).
 4. As a person, the clone step shows git's progress while it runs, and a repository that is already in the projects folder is fetched instead.
 5. As a person, I can choose a worktree from a branch for a repository that is not on my disk yet, with the branches read from GitHub with my login and the name generated when I send.
 6. As a person, the branch I picked is the one checked out; if the folder already existed and has uncommitted changes the draft warns me beforehand and the step fails with the reason instead of changing my branch.

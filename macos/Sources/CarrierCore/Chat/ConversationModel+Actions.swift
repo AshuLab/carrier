@@ -143,9 +143,9 @@ extension ConversationModel {
         }
     }
 
-    /// Where the preparation's group stands in the feed (`preparationGroupPlace`).
-    public func preparationGroupPlace(in rows: [FeedRow]) -> PreparationGroupPlace? {
-        CarrierCore.preparationGroupPlace(in: rows, steps: steps, preparation: preparation, restoring: restoring, fork: preparingFork)
+    /// The groups again from the events held and what the host said last (`preparationGroups`).
+    func remakeGroups() {
+        assign(\.groups, preparationGroups(events, preparation: preparation, progress: progress, restoring: restoring, complete: hasOlder == false))
     }
 
     /// Whether the preparation on screen is a fork's: it sends no first message, and Cancel deletes the session with no draft to go back to.

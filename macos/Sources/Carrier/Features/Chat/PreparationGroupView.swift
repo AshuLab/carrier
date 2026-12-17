@@ -2,14 +2,15 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// The preparation of a session as a group of the conversation's log, right under the person's first message (docs/adr/app/0098): the quiet card of the
-/// agent's calls, a line that says "Preparing the session" with Cancel at its right, and a row for each step that has started, never one ahead of it
-/// (a spinner while it runs, no tick when it ends). A step that has a progress line opens to it (git's percentage with its thin bar for a clone, the last
-/// line an action wrote); one that finished has nothing to open and no chevron. The time of the step that runs shows at its right once it has run
-/// five seconds, and a notice in amber says so when the agent takes twenty seconds to answer. A step that fails stops the preparation: its row shows the red cross and
-/// opens by itself to the reason in red, the header says the session could not be prepared, and Try again sits under the list. A fork's group stands at the top of its conversation and a restore's after the message that brought the folder back.
+/// The preparation of a session as a group of the conversation's log (docs/adr/app/0098): the quiet card of the agent's calls, a line that says "Preparing the session" with
+/// Cancel at its right, and a row for each step that has started, never one ahead of it (a spinner while it runs, no tick when it ends). It stands under the person's first
+/// message, at the top of a fork's conversation, and a restore's after the message that brought the folder back (`preparationGroupPlace`). A step that has a progress line opens to it
+/// (git's percentage with its thin bar for a clone, the last line an action wrote); one that finished has nothing to open and no chevron. The time of the step that runs shows at its right
+/// once it has run five seconds, and a notice in amber says so when the agent takes twenty seconds to answer. A step that fails stops the preparation: its row shows the red cross and
+/// opens by itself to the reason in red, the header says the session could not be prepared, and Try again sits under the list.
+/// When the agent answers the group folds into one line, "Prepared the session" with how long it took, and opens to the same rows; a session prepared before is read the same way.
 struct PreparationGroupView: View {
-    let steps: [StepRow]
+    let group: PreparationGroup
     /// The preparation failed (`preparationFailed`): no more Cancel in the header, Try again under the list.
     let failed: Bool
     /// What the host refused when asked to try again or to cancel, in words.
@@ -22,17 +23,57 @@ struct PreparationGroupView: View {
     @State private var since = Date()
     /// The rows the person folded, by id: a row with a progress line starts open.
     @State private var folded: Set<String> = []
+    /// Whether the person opened the folded group.
+    @State private var opened = false
 
+    private var steps: [StepRow] { group.steps }
     private var current: StepRow? { failed ? nil : steps.last { $0.status == .running } }
     /// Changes when the step it is on does.
     private var key: String { current?.id ?? "" }
 
     var body: some View {
-        TickingTimeline(every: 1) { context in
-            group(elapsed: context.date.timeIntervalSince(since))
+        if group.live {
+            TickingTimeline(every: 1) { context in
+                group(elapsed: context.date.timeIntervalSince(since))
+            }
+            .onChange(of: key, initial: true) { since = Date() }
+            .animation(reduceMotion ? nil : .smooth(duration: 0.3), value: steps)
+        } else {
+            foldedGroup
         }
-        .onChange(of: key, initial: true) { since = Date() }
-        .animation(reduceMotion ? nil : .smooth(duration: 0.3), value: steps)
+    }
+
+    /// The group after the agent answered: its one line, and the rows it had under it once opened.
+    private var foldedGroup: some View {
+        VStack(alignment: .leading, spacing: Tokens.Space.none) {
+            Button { opened.toggle() } label: {
+                HStack(spacing: Tokens.Space.s8) {
+                    Text(Copy.epicsPrepDone()).scaledFont(12.5, weight: .semibold).lineLimit(1).padding(.leading, Tokens.Space.s4)
+                    Spacer(minLength: 0)
+                    if let ms = group.ms { Text(formatCallDuration(ms)).scaledFont(12, weight: .medium).monospacedDigit().foregroundStyle(.tertiary).lineLimit(1) }
+                    LogChevron(open: opened).frame(width: 16)
+                }
+                .frame(height: 30)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint(opened ? Copy.chatToolHintHide() : Copy.chatToolHintShow())
+            if opened {
+                VStack(alignment: .leading, spacing: Tokens.Space.none) {
+                    ForEach(steps) { row in
+                        StepRowView(row: row, open: row.openable && folded.contains(row.id) == false, time: nil) {
+                            if folded.remove(row.id) == nil { folded.insert(row.id) }
+                        }
+                    }
+                    Color.clear.frame(height: Tokens.Space.s4)
+                }
+                .transition(reduceMotion ? .opacity : .reveal)
+            }
+        }
+        .padding(.horizontal, Tokens.Space.s10)
+        .workCard()
+        .animation(reduceMotion ? nil : .smooth(duration: 0.35), value: opened)
+        .accessibilityElement(children: .contain)
     }
 
     private func group(elapsed: TimeInterval) -> some View {

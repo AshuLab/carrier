@@ -128,10 +128,14 @@ extension ConversationModel {
             log("session \(sessionId): older events were not read: \(Self.words(error))")
         }
         hasOlder = exhausted == false
-        guard gathered.isEmpty == false else { return false }
+        guard gathered.isEmpty == false else {
+            remakeGroups()
+            return false
+        }
         events = gathered + events
         resetSealed()
         trimToCut()
+        remakeGroups()
         await remake()
         return true
     }

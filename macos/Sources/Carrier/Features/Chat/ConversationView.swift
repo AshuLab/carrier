@@ -130,7 +130,7 @@ struct ConversationView: View {
             .onChange(of: model.busy) { was, busy in if was, busy == false { explorer?.links.turnEnded() } }
     }
 
-    /// Cancel of a preparation, in the card and in the group: the plan and the text go back to the draft; a fork has none, and the host deletes it.
+    /// Cancel of a preparation, in its group: the plan and the text go back to the draft; a fork has none, and the host deletes it.
     private func cancelPreparation() {
         Task {
             let fork = model.preparingFork
@@ -151,7 +151,7 @@ struct ConversationView: View {
         return ScrollView {
             LazyVStack(alignment: .leading, spacing: messageSpacing.gap) {
                 if model.loaded {
-                    // the group of a preparation, running or failed, stands under the first message; a fork and a restore keep the card above the list
+                    // the group of a preparation, running or failed: under the first message, at the top for a fork, after the message that brought a worktree back for a restore
                     let groupPlace = model.preparationGroupPlace(in: shown.rows)
                     let group = PreparationGroupView(
                         steps: model.steps, failed: preparationFailed(model.steps, preparation: model.preparation), refusal: model.preparationRefusal,
@@ -160,10 +160,6 @@ struct ConversationView: View {
                     .padding(.top, Tokens.Space.s4)
                     .transition(.opacity.combined(with: .scale(scale: 0.98, anchor: .top)))
                     if groupPlace == .top { group }
-                    if model.steps.isEmpty == false, groupPlace == nil {
-                        PreparationStepsView(steps: model.steps, preparation: model.preparation, sendsMessage: model.preparingFork == false, refusal: model.preparationRefusal, retry: { Task { await model.retryPreparation() } }, cancel: cancelPreparation)
-                        .transition(.opacity.combined(with: .scale(scale: 0.98, anchor: .top)))
-                    }
                     let derived = Signposts.render.beginInterval("conversation rows", id: Signposts.render.makeSignpostID())
                     let open = openOutcome(model.rows)
                     let (feed, closing) = shown

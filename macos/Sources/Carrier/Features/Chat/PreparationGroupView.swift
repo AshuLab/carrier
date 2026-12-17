@@ -7,7 +7,7 @@ import SwiftUI
 /// (a spinner while it runs, no tick when it ends). A step that has a progress line opens to it (git's percentage with its thin bar for a clone, the last
 /// line an action wrote); one that finished has nothing to open and no chevron. The time of the step that runs shows at its right once it has run
 /// five seconds, and a notice in amber says so when the agent takes twenty seconds to answer. A step that fails stops the preparation: its row shows the red cross and
-/// opens by itself to the reason in red, the header says the session could not be prepared, and Try again sits under the list. A fork and a restore are the card's.
+/// opens by itself to the reason in red, the header says the session could not be prepared, and Try again sits under the list. A fork's group stands at the top of its conversation and a restore's after the message that brought the folder back.
 struct PreparationGroupView: View {
     let steps: [StepRow]
     /// The preparation failed (`preparationFailed`): no more Cancel in the header, Try again under the list.

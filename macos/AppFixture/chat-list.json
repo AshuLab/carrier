@@ -339,6 +339,50 @@
       "archived": false,
       "live": true,
       "preparation": "failed"
+    },
+    {
+      "id": "b5000000-0000-4000-8000-000000000009",
+      "agent": "claude",
+      "harness": "claude",
+      "folder": "/Users/dev/carrier",
+      "workspace": {"kind": "folder"},
+      "title": "Preparing: a fork (group at the top)",
+      "state": "preparing",
+      "createdAgo": 60000,
+      "lastActiveAgo": 5000,
+      "archived": false,
+      "live": true,
+      "preparation": "running",
+      "fixtureProgress": "Progress: resolved 640, reused 598, downloaded 12"
+    },
+    {
+      "id": "b5000000-0000-4000-8000-000000000010",
+      "agent": "claude",
+      "harness": "claude",
+      "folder": "/Users/dev/carrier",
+      "workspace": {"kind": "folder"},
+      "title": "Preparing: a fork that failed (group at the top)",
+      "state": "preparing",
+      "createdAgo": 60000,
+      "lastActiveAgo": 5000,
+      "archived": false,
+      "live": true,
+      "preparation": "failed"
+    },
+    {
+      "id": "b5000000-0000-4000-8000-000000000011",
+      "agent": "claude",
+      "harness": "claude",
+      "folder": "/Users/dev/carrier",
+      "workspace": {"kind": "folder"},
+      "title": "Preparing: a restore (group after its message)",
+      "state": "idle",
+      "createdAgo": 60000,
+      "lastActiveAgo": 5000,
+      "archived": false,
+      "live": true,
+      "preparation": "running",
+      "fixtureProgress": "Progress: resolved 640, reused 598, downloaded 12"
     }
   ]
 }

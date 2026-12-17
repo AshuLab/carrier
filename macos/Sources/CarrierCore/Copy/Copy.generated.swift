@@ -5119,14 +5119,6 @@ public enum Copy {
         String(localized: "epicsStepOtherFailed \(step)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func epicsStepAgentNext(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "epicsStepAgentNext", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func epicsStepMessageNext(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "epicsStepMessageNext", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func epicsPrepPreparing(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "epicsPrepPreparing", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -5145,18 +5137,6 @@ public enum Copy {
 
     public static func epicsPrepSlowDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "epicsPrepSlowDetail", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func epicsPrepReady(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "epicsPrepReady", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func epicsPrepStep(step: Int, total: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "epicsPrepStep \(step) \(total)", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func epicsPrepStepFirstTime(step: Int, total: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "epicsPrepStepFirstTime \(step) \(total)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func epicsFileBinary(bundle: Bundle? = nil, locale: Locale = .current) -> String {

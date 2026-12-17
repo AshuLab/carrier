@@ -63,7 +63,7 @@ public final class RingHostView: NSView {
     private let spinner: CALayer, root: CALayer
     private let ring: RingLayer?
     private let tint: NSColor
-    private var observers: [NSObjectProtocol] = []
+    private var watch: WindowVisibility?
 
     var windowVisible = false { didSet { refresh() } }
     var reduceMotion = false { didSet { refresh() } }
@@ -115,8 +115,6 @@ public final class RingHostView: NSView {
 
     public required init?(coder: NSCoder) { fatalError("not used") }
 
-    deinit { observers.forEach(NotificationCenter.default.removeObserver) }
-
     public override func layout() {
         super.layout()
         CATransaction.begin()
@@ -127,19 +125,8 @@ public final class RingHostView: NSView {
 
     public override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
-        observers.forEach(NotificationCenter.default.removeObserver)
-        observers = []
-        guard let window else { windowVisible = false; return }
-        let center = NotificationCenter.default
-        observers = [
-            center.addObserver(forName: NSWindow.didChangeOcclusionStateNotification, object: window, queue: .main) { [weak self] _ in
-                MainActor.assumeIsolated { self?.windowVisible = window.occlusionState.contains(.visible) }
-            },
-            center.addObserver(forName: NSWindow.willCloseNotification, object: window, queue: .main) { [weak self] _ in
-                MainActor.assumeIsolated { self?.windowVisible = false }
-            },
-        ]
-        windowVisible = window.occlusionState.contains(.visible)
+        watch = window.map { window in WindowVisibility(window) { [weak self] in self?.windowVisible = $0 } }
+        if window == nil { windowVisible = false }
     }
 
     public override func viewDidChangeEffectiveAppearance() {

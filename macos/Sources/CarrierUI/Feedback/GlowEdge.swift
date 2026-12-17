@@ -5,8 +5,8 @@ import SwiftUI
 
 /// The glow on the card's edge. Working, a bright arc goes round once every few seconds. Waiting for the person, it does not go anywhere: the
 /// whole edge is lit and breathes, as a light that waits. Without `moves` it is still: the arc, or the edge half lit.
-/// Both motions are Core Animation, run by the render server (`GlowEdgeView`): the SwiftUI version evaluated the view and painted the conic
-/// gradient on the CPU thirty times a second for as long as an agent worked.
+/// Both motions are Core Animation, run by the render server (`GlowEdgeView`) at 20 frames a second at most: the SwiftUI version evaluated the view and painted the
+/// conic gradient on the CPU thirty times a second for as long as an agent worked.
 public struct GlowEdge: View {
     let color: Color
     let waiting: Bool
@@ -26,18 +26,21 @@ public struct GlowEdge: View {
         self.cornerRadius = cornerRadius
     }
 
+    // read here, in a body, so the glow is told again when who looks changes: an update of an NSView does not track it
+    @Environment(Viewing.self) private var viewing: Viewing?
+
     public var body: some View {
-        GlowEdgeLayer(color: NSColor(color), waiting: waiting, moves: moves, cornerRadius: cornerRadius)
+        GlowEdgeHost(color: NSColor(color), waiting: waiting, moves: moves, cornerRadius: cornerRadius, looking: viewing?.animates ?? true)
+            .accessibilityHidden(true)
     }
 }
 
-private struct GlowEdgeLayer: NSViewRepresentable {
+private struct GlowEdgeHost: NSViewRepresentable {
     let color: NSColor
     let waiting: Bool
     let moves: Bool
     let cornerRadius: CGFloat
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(Viewing.self) private var viewing: Viewing?
+    let looking: Bool
 
     func makeNSView(context: Context) -> GlowEdgeView {
         let view = GlowEdgeView()
@@ -51,8 +54,9 @@ private struct GlowEdgeLayer: NSViewRepresentable {
         view.tint = color
         view.cornerRadius = cornerRadius
         view.waiting = waiting
-        view.reduceMotion = reduceMotion || moves == false
-        view.looking = viewing?.animates ?? true
+        // `moves` is the caller's say, Reduce Motion included: a caller may let it move with Reduce Motion on
+        view.reduceMotion = moves == false
+        view.looking = looking
     }
 }
 
@@ -64,8 +68,11 @@ final class GlowEdgeView: LoopHostView {
     private static let stops: [(alpha: CGFloat, at: NSNumber)] = [(0, 0), (0, 0.62), (0.95, 0.82), (0.4, 0.92), (0, 1)]
     private static let period: CFTimeInterval = 3.4
     private static let breath: CFTimeInterval = 0.9
-    /// What shows while the arc does not turn (a little past its start), and how lit the waiting edge is while it does not breathe.
-    private static let stillArc = -CGFloat.pi * 200 / 180
+    /// A conic gradient of Core Animation starts 45° from where its end point says (measured on screen against the SwiftUI arc this replaced: the two images
+    /// differ by 23 over 385 when it is added).
+    private static let conicStart = CGFloat.pi / 4
+    /// What shows while the arc does not turn (a little past its start, 200° round), and how lit the waiting edge is while it does not breathe.
+    private static let stillArc = conicStart - .pi * 200 / 180
     private static let stillLevel: Float = 0.71
 
     private let arc = CALayer()
@@ -73,7 +80,7 @@ final class GlowEdgeView: LoopHostView {
     private let arcMask = CAShapeLayer()
     private let border = CAShapeLayer()
 
-    var tint = NSColor.white { didSet { resolveColors() } }
+    var tint = NSColor.white { didSet { if tint != oldValue { resolveColors() } } }
     var cornerRadius: CGFloat = Tokens.Radius.card { didSet { if cornerRadius != oldValue { needsLayout = true } } }
     var waiting = false { didSet { if waiting != oldValue { show() } } }
 
@@ -94,7 +101,7 @@ final class GlowEdgeView: LoopHostView {
         border.lineWidth = Self.lineWidth
         border.shadowOffset = .zero
         border.shadowRadius = 6
-        border.shadowOpacity = 0.25
+        border.shadowOpacity = 0.35
         border.opacity = Self.stillLevel
         layer?.addSublayer(arc)
         layer?.addSublayer(border)
@@ -113,43 +120,54 @@ final class GlowEdgeView: LoopHostView {
     override func resolveColors() {
         var resolved = tint.cgColor
         effectiveAppearance.performAsCurrentDrawingAppearance { resolved = tint.cgColor }
-        gradient.colors = Self.stops.map { resolved.copy(alpha: $0.alpha) as Any }
-        border.strokeColor = resolved.copy(alpha: 0.9)
-        border.shadowColor = resolved
+        withoutLayerActions {
+            gradient.colors = Self.stops.map { resolved.copy(alpha: $0.alpha) as Any }
+            border.strokeColor = resolved.copy(alpha: 0.9)
+            border.shadowColor = resolved
+        }
     }
 
     override func layout() {
         super.layout()
-        CATransaction.begin()
-        CATransaction.setDisableActions(true)
-        let half = Self.lineWidth / 2
-        let radius = max(min(cornerRadius, min(bounds.width, bounds.height) / 2) - half, 0)
-        let path = CGPath(roundedRect: bounds.insetBy(dx: half, dy: half), cornerWidth: radius, cornerHeight: radius, transform: nil)
-        for stroke in [arcMask, border] {
-            stroke.frame = bounds
-            stroke.path = path
+        // a frame of nothing has no edge: insetting it would hand a null rectangle to the path
+        guard bounds.width > Self.lineWidth, bounds.height > Self.lineWidth else { return }
+        withoutLayerActions {
+            let half = Self.lineWidth / 2
+            let radius = max(min(cornerRadius, min(bounds.width, bounds.height) / 2) - half, 0)
+            let path = CGPath(roundedRect: bounds.insetBy(dx: half, dy: half), cornerWidth: radius, cornerHeight: radius, transform: nil)
+            for stroke in [arcMask, border] {
+                stroke.frame = bounds
+                stroke.path = path
+            }
+            arc.frame = bounds
+            let reach = hypot(bounds.width, bounds.height)
+            gradient.bounds = CGRect(x: 0, y: 0, width: reach, height: reach)
+            gradient.position = CGPoint(x: bounds.midX, y: bounds.midY)
         }
-        arc.frame = bounds
-        let reach = hypot(bounds.width, bounds.height)
-        gradient.bounds = CGRect(x: 0, y: 0, width: reach, height: reach)
-        gradient.position = CGPoint(x: bounds.midX, y: bounds.midY)
-        CATransaction.commit()
     }
 
     override func setRunning(_ on: Bool) {
+        gradient.loop(Self.turn(), key: "turn", on && waiting == false)
+        border.loop(Self.breathe(), key: "breathe", on && waiting)
+    }
+
+    private static func turn() -> CAAnimation {
         let turn = CABasicAnimation(keyPath: "transform.rotation.z")
-        turn.fromValue = 0
-        turn.toValue = -2 * Double.pi
-        turn.duration = Self.period
+        turn.fromValue = conicStart
+        turn.toValue = conicStart - 2 * .pi
+        turn.duration = period
         turn.timingFunction = CAMediaTimingFunction(name: .linear)
-        gradient.loop(turn, key: "turn", on && waiting == false)
+        return turn
+    }
+
+    private static func breathe() -> CAAnimation {
         let breathe = CABasicAnimation(keyPath: "opacity")
         breathe.fromValue = 0.28
         breathe.toValue = 1
-        breathe.duration = Self.breath
+        breathe.duration = breath
         breathe.autoreverses = true
         breathe.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
-        border.loop(breathe, key: "breathe", on && waiting)
+        return breathe
     }
 
     /// For the tests: which of the two motions is attached.

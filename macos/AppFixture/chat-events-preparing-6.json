@@ -1,0 +1,19 @@
+{
+  "sessionId": "b5000000-0000-4000-8000-000000000006",
+  "events": [
+    {
+      "kind": "step",
+      "step": "clone",
+      "status": "failed",
+      "ago": 50000,
+      "detail": "Could not reach the repository. Check your connection and that you can read it.",
+      "id": 1
+    }
+  ],
+  "cursor": 1,
+  "streaming": {
+    "id": 1,
+    "from": 0,
+    "text": ""
+  }
+}

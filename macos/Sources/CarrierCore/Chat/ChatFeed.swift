@@ -221,9 +221,9 @@ private func forkedRow(id: String, _ event: ChatEvent) -> FeedRow? {
     return .forked(id: id, from: from, turn: Int(turn), filesRewound: event.code == "session.notice.forked")
 }
 
-/// Whether the host said it of a fork: where it was cut from, and what of the source it lacks.
+/// Whether the host said it in a fork: where it was cut from, and what of the source it lacks. `leftOutOfSnapshot` is not one: it is said in the source, which a later turn left a file out of.
 func isForkNotice(_ event: ChatEvent) -> Bool {
-    ["session.notice.forked", "session.notice.forkedWithoutFiles", "session.notice.forkedByHandoff", "session.notice.forkLeftOut", "session.notice.leftOutOfSnapshot"].contains(event.code)
+    ["session.notice.forked", "session.notice.forkedWithoutFiles", "session.notice.forkedByHandoff", "session.notice.forkLeftOut"].contains(event.code)
 }
 
 /// Where a fork can be asked: the last answer of each turn the host marked `forkable`, by the id of its row, with the id of the `turn_end` the request names.

@@ -1,0 +1,40 @@
+{
+  "sessionId": "b5000000-0000-4000-8000-000000000008",
+  "events": [
+    {
+      "kind": "step",
+      "step": "clone",
+      "status": "done",
+      "ago": 50000,
+      "id": 1
+    },
+    {
+      "kind": "step",
+      "step": "project",
+      "status": "done",
+      "ago": 48000,
+      "id": 2
+    },
+    {
+      "kind": "step",
+      "step": "worktree",
+      "status": "done",
+      "ago": 46000,
+      "id": 3
+    },
+    {
+      "kind": "step",
+      "step": "agent",
+      "status": "failed",
+      "ago": 40000,
+      "detail": "Claude Code is not signed in. Sign in from Settings and try again.",
+      "id": 4
+    }
+  ],
+  "cursor": 4,
+  "streaming": {
+    "id": 1,
+    "from": 0,
+    "text": ""
+  }
+}

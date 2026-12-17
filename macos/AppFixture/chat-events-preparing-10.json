@@ -1,0 +1,39 @@
+{
+  "sessionId": "b5000000-0000-4000-8000-000000000010",
+  "events": [
+    {
+      "kind": "notice",
+      "code": "session.notice.forked",
+      "text": "Forked from \"Markdown\" at the end of its turn 1.",
+      "params": {
+        "title": "Markdown",
+        "turn": 1
+      },
+      "ago": 60000,
+      "id": 1
+    },
+    {
+      "kind": "step",
+      "step": "restore",
+      "status": "done",
+      "ago": 50000,
+      "id": 2
+    },
+    {
+      "kind": "step",
+      "step": "action",
+      "status": "failed",
+      "ago": 9000,
+      "action": "Install",
+      "when": "newWorktree",
+      "detail": "Install failed with exit code 1: ERR_PNPM_NO_LOCKFILE",
+      "id": 3
+    }
+  ],
+  "cursor": 3,
+  "streaming": {
+    "id": 1,
+    "from": 0,
+    "text": ""
+  }
+}

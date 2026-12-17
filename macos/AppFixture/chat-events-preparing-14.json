@@ -1,0 +1,65 @@
+{
+  "sessionId": "b5000000-0000-4000-8000-000000000014",
+  "events": [
+    {
+      "kind": "step",
+      "step": "clone",
+      "status": "done",
+      "ago": 300000,
+      "id": 1
+    },
+    {
+      "kind": "step",
+      "step": "worktree",
+      "status": "done",
+      "ago": 295000,
+      "id": 2
+    },
+    {
+      "kind": "step",
+      "step": "agent",
+      "status": "done",
+      "ago": 290000,
+      "id": 3
+    },
+    {
+      "kind": "user",
+      "text": "Add a dark mode toggle to the settings page and keep the choice between launches.",
+      "ago": 289000,
+      "id": 4
+    },
+    {
+      "kind": "step",
+      "step": "message",
+      "status": "running",
+      "ago": 288000,
+      "id": 5
+    },
+    {
+      "kind": "error",
+      "text": "The agent stopped: the session expired.",
+      "ago": 280000,
+      "id": 6
+    },
+    {
+      "kind": "turn_end",
+      "outcome": "error",
+      "ago": 279900,
+      "id": 7
+    },
+    {
+      "kind": "step",
+      "step": "message",
+      "status": "failed",
+      "detail": "The agent ended with an error before it answered",
+      "ago": 279800,
+      "id": 8
+    }
+  ],
+  "cursor": 8,
+  "streaming": {
+    "id": 1,
+    "from": 0,
+    "text": ""
+  }
+}

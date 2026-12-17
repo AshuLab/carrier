@@ -6,11 +6,15 @@ import SwiftUI
 /// agent's calls, a line that says "Preparing the session" with Cancel at its right, and a row for each step that has started, never one ahead of it
 /// (a spinner while it runs, no tick when it ends). A step that has a progress line opens to it (git's percentage with its thin bar for a clone, the last
 /// line an action wrote); one that finished has nothing to open and no chevron. The time of the step that runs shows at its right once it has run
-/// five seconds, and a notice in amber says so when the agent takes twenty seconds to answer. A failed preparation, a fork and a restore are the card's.
+/// five seconds, and a notice in amber says so when the agent takes twenty seconds to answer. A step that fails stops the preparation: its row shows the red cross and
+/// opens by itself to the reason in red, the header says the session could not be prepared, and Try again sits under the list. A fork and a restore are the card's.
 struct PreparationGroupView: View {
     let steps: [StepRow]
-    /// What the host refused when asked to cancel, in words.
+    /// The preparation failed (`preparationFailed`): no more Cancel in the header, Try again under the list.
+    let failed: Bool
+    /// What the host refused when asked to try again or to cancel, in words.
     let refusal: String?
+    let retry: () -> Void
     let cancel: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -19,7 +23,7 @@ struct PreparationGroupView: View {
     /// The rows the person folded, by id: a row with a progress line starts open.
     @State private var folded: Set<String> = []
 
-    private var current: StepRow? { steps.last { $0.status == .running } }
+    private var current: StepRow? { failed ? nil : steps.last { $0.status == .running } }
     /// Changes when the step it is on does.
     private var key: String { current?.id ?? "" }
 
@@ -51,8 +55,16 @@ struct PreparationGroupView: View {
                 .padding(.leading, Tokens.Space.s28).padding(.vertical, Tokens.Space.s6)
                 .transition(.opacity)
             }
+            // the host's reason sits under the failed row; a failure that left no reason says only that it stopped
+            if failed, steps.contains(where: { $0.reason != nil }) == false {
+                Text(Copy.epicsPrepStopped()).scaledFont(11.5).foregroundStyle(.red).padding(.leading, Tokens.Space.s28).padding(.vertical, Tokens.Space.s6)
+            }
             if let refusal {
                 Text(refusal).scaledFont(11.5).foregroundStyle(.red).textSelection(.enabled)
+                    .padding(.leading, Tokens.Space.s28).padding(.vertical, Tokens.Space.s6)
+            }
+            if failed {
+                Button(Copy.epicsTryAgain(), action: retry).buttonStyle(.carrier(.glass))
                     .padding(.leading, Tokens.Space.s28).padding(.vertical, Tokens.Space.s6)
             }
             Color.clear.frame(height: Tokens.Space.s4)
@@ -64,12 +76,17 @@ struct PreparationGroupView: View {
 
     private var header: some View {
         HStack(spacing: Tokens.Space.s10) {
-            SpinningRing(diameter: 11, lineWidth: 1.5, color: .secondaryLabelColor)
-                .frame(width: LogMetrics.node, height: LogMetrics.node)
-            Text(Copy.epicsPrepPreparing()).scaledFont(12.5, weight: .semibold).foregroundStyle(.secondary).lineLimit(1)
+            if failed {
+                Glyph(.exclamation, size: 11, bold: true).foregroundStyle(Color.red).frame(width: LogMetrics.node, height: LogMetrics.node)
+            } else {
+                SpinningRing(diameter: 11, lineWidth: 1.5, color: .secondaryLabelColor).frame(width: LogMetrics.node, height: LogMetrics.node)
+            }
+            Text(failed ? Copy.epicsPrepFailed() : Copy.epicsPrepPreparing()).scaledFont(12.5, weight: .semibold).foregroundStyle(failed ? AnyShapeStyle(Color.red) : AnyShapeStyle(.secondary)).lineLimit(1)
             Spacer(minLength: 0)
-            Button(action: cancel) { Text(Copy.epicsCancel()).scaledFont(12).padding(.horizontal, Tokens.Space.s6).padding(.vertical, Tokens.Space.s4).contentShape(Rectangle()) }
-                .buttonStyle(CarrierButtonStyle(.bare)).foregroundStyle(.secondary)
+            if failed == false {
+                Button(action: cancel) { Text(Copy.epicsCancel()).scaledFont(12).padding(.horizontal, Tokens.Space.s6).padding(.vertical, Tokens.Space.s4).contentShape(Rectangle()) }
+                    .buttonStyle(CarrierButtonStyle(.bare)).foregroundStyle(.secondary)
+            }
         }
         .frame(height: 30)
     }
@@ -109,14 +126,16 @@ private struct StepRowView: View {
         }
     }
 
-    /// The step's node on the rail: a ring while it goes, its own icon once it ended, red when it failed.
+    /// The step's node on the rail: a ring while it goes, its own icon once it ended, a red cross when it failed.
     private var node: some View {
         ZStack {
             Circle().fill(row.status == .failed ? Color.red.opacity(0.18) : .stepNodeFill)
             if row.status == .running {
                 SpinningRing(diameter: 9, lineWidth: 1.3, color: .secondaryLabelColor)
+            } else if row.status == .failed {
+                Glyph(.close, size: LogMetrics.nodeGlyph, bold: true).foregroundStyle(Color.red)
             } else {
-                Glyph(row.icon ?? Self.icon(of: row.step), size: LogMetrics.nodeGlyph, bold: true).foregroundStyle(row.status == .failed ? Color.red : .stepNodeInk)
+                Glyph(row.icon ?? Self.icon(of: row.step), size: LogMetrics.nodeGlyph, bold: true).foregroundStyle(Color.stepNodeInk)
             }
         }
         .frame(width: LogMetrics.node, height: LogMetrics.node)

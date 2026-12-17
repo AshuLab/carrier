@@ -5135,6 +5135,10 @@ public enum Copy {
         String(localized: "epicsPrepStillWaiting \(clock)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func epicsPrepFailed(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "epicsPrepFailed", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func epicsPrepStopped(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "epicsPrepStopped", bundle: bundle ?? carrierResources, locale: locale)
     }

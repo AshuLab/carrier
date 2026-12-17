@@ -28010,6 +28010,23 @@
         }
       }
     },
+    "epicsPrepFailed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not prepare the session"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo preparar la sesión"
+          }
+        }
+      }
+    },
     "epicsPrepPreparing": {
       "extractionState": "manual",
       "localizations": {

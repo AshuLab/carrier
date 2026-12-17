@@ -97,12 +97,25 @@ public func stepTimerShown(_ status: StepRow.Status?, elapsed: TimeInterval) -> 
 /// Whether the step is the one that waits for the agent (`message`) and has waited long enough for the notice; a failed or finished step is not slow.
 public func stepSlow(_ step: String, _ status: StepRow.Status?, elapsed: TimeInterval) -> Bool { step == "message" && status == .running && elapsed >= stepSlowAfter }
 
-/// Where the group of a preparation stands in the feed: the id of the row it follows, the first `user` row (the app's own `first-message` or the recorded event),
-/// whatever the ids of its steps are (the host stores that event after the `clone`, `worktree` and `agent` steps). Nil where the card keeps drawing the steps: a failed
-/// preparation (or a failed step, the card's own rule), a fork (no first message), the restore of a worktree, no step yet, or no first message in the feed.
-public func preparationGroupPlace(in rows: [FeedRow], steps: [StepRow], preparation: SessionRecord.Preparation?, restoring: Bool, fork: Bool) -> String? {
-    guard preparation == .running, restoring == false, fork == false, steps.isEmpty == false, steps.contains(where: { $0.status == .failed }) == false else { return nil }
-    return rows.first { if case .user = $0 { true } else { false } }?.id
+/// Whether the preparation failed: the host says so, or a step of it failed (a step can fail a moment before the host says it).
+public func preparationFailed(_ steps: [StepRow], preparation: SessionRecord.Preparation?) -> Bool {
+    preparation == .failed || steps.contains { $0.status == .failed }
+}
+
+/// Where the group of a preparation stands in the feed.
+public enum PreparationGroupPlace: Equatable {
+    /// Right under the row with this id.
+    case after(String)
+    /// At the top: the feed has no first message.
+    case top
+}
+
+/// Where the group of a preparation stands in the feed, running or failed: under the first `user` row (the app's own `first-message` or the recorded event), whatever the
+/// ids of its steps are (the host stores that event after the `clone`, `worktree` and `agent` steps), or at the top when the feed has none. Nil where the card keeps
+/// drawing the steps: a fork, the restore of a worktree, or no step yet.
+public func preparationGroupPlace(in rows: [FeedRow], steps: [StepRow], preparation: SessionRecord.Preparation?, restoring: Bool, fork: Bool) -> PreparationGroupPlace? {
+    guard preparation != nil, restoring == false, fork == false, steps.isEmpty == false else { return nil }
+    return rows.first { if case .user = $0 { true } else { false } }.map { .after($0.id) } ?? .top
 }
 
 /// A line of the card's list: a step the host recorded, or one that comes after them and has not started (`status` nil).

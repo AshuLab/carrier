@@ -194,6 +194,10 @@ private func step(_ id: Int, _ step: String, _ status: String, action: String? =
     #expect(["running", "done", "failed"].map { action($0, nil) } == ["Ejecutando una acción…", "Se ejecutó una acción", "Una acción falló"])
 }
 
+@Test func theGroupOfAFailedPreparationSaysSoInSpanish() {
+    #expect(Copy.epicsPrepFailed(bundle: b, locale: l) == "No se pudo preparar la sesión")
+}
+
 @Test func theQueuedPlanSaysWhatWillHappenInSpanish() {
     let agents = PanelSnapshot.Agents(author: claude, reviewer: codex)
     func plan(position: Int, busy: Int, total: Int) -> QueuedPlan { queuedPlan(position: position, agents: agents, slots: .init(busy: busy, total: total), bundle: b, locale: l) }

@@ -877,27 +877,42 @@ private let hostOrder = [step(1, "clone", "done"), step(2, "worktree", "done"), 
     let steps = preparationSteps(hostOrder, preparation: .running, bundle: english.bundle, locale: english.locale)
     // the recorded message
     let recorded = chatFeed(hostOrder, bundle: english.bundle, locale: english.locale)
-    #expect(preparationGroupPlace(in: recorded, steps: steps, preparation: .running, restoring: false, fork: false) == "e4")
+    #expect(preparationGroupPlace(in: recorded, steps: steps, preparation: .running, restoring: false, fork: false) == .after("e4"))
     // the app's own first-message row, before the host records it: the same place in the list
     let shown: [FeedRow] = [.user(id: "first-message", text: "hello")]
-    #expect(preparationGroupPlace(in: shown, steps: steps, preparation: .running, restoring: false, fork: false) == "first-message")
+    #expect(preparationGroupPlace(in: shown, steps: steps, preparation: .running, restoring: false, fork: false) == .after("first-message"))
     // a later message does not take the group
     let later = recorded + [.user(id: "e9", text: "again")]
-    #expect(preparationGroupPlace(in: later, steps: steps, preparation: .running, restoring: false, fork: false) == "e4")
+    #expect(preparationGroupPlace(in: later, steps: steps, preparation: .running, restoring: false, fork: false) == .after("e4"))
+}
+
+@Test func aFailedPreparationHasItsGroupUnderTheMessageToo() {
+    let failedStep = preparationSteps([step(1, "clone", "done"), step(2, "worktree", "failed", "no space left")], preparation: .failed, bundle: english.bundle, locale: english.locale)
+    let shown: [FeedRow] = [.user(id: "first-message", text: "hello")]
+    #expect(preparationGroupPlace(in: shown, steps: failedStep, preparation: .failed, restoring: false, fork: false) == .after("first-message"))
+    // a step that failed a moment before the host says the preparation did
+    #expect(preparationGroupPlace(in: shown, steps: failedStep, preparation: .running, restoring: false, fork: false) == .after("first-message"))
+    // no message in the feed to stand under
+    #expect(preparationGroupPlace(in: [], steps: failedStep, preparation: .failed, restoring: false, fork: false) == .top)
+}
+
+@Test func thePreparationFailedWhenTheHostSaysSoOrAStepFailedAndNotBefore() {
+    let rows = { (status: String) in preparationSteps([step(1, "clone", status)], preparation: .running, bundle: english.bundle, locale: english.locale) }
+    #expect(preparationFailed(rows("failed"), preparation: .running))
+    #expect(preparationFailed(rows("done"), preparation: .failed))
+    #expect(preparationFailed(rows("running"), preparation: .running) == false && preparationFailed(rows("done"), preparation: .running) == false)
 }
 
 @Test func theGroupHasNoPlaceWhereTheCardKeepsDrawingTheSteps() {
     let steps = preparationSteps(hostOrder, preparation: .running, bundle: english.bundle, locale: english.locale)
     let rows: [FeedRow] = [.user(id: "e4", text: "hello")]
-    func place(_ preparation: SessionRecord.Preparation?, restoring: Bool = false, fork: Bool = false, steps: [StepRow] = steps, rows: [FeedRow] = rows) -> String? {
+    func place(_ preparation: SessionRecord.Preparation?, restoring: Bool = false, fork: Bool = false, steps: [StepRow] = steps) -> PreparationGroupPlace? {
         preparationGroupPlace(in: rows, steps: steps, preparation: preparation, restoring: restoring, fork: fork)
     }
-    #expect(place(.failed) == nil && place(nil) == nil)
+    #expect(place(nil) == nil)
     #expect(place(.running, restoring: true) == nil && place(.running, fork: true) == nil)
-    #expect(place(.running, steps: []) == nil && place(.running, rows: []) == nil)
-    // a failed step in a preparation that still says running is the card's too
-    let failedStep = preparationSteps([step(1, "clone", "done"), step(2, "worktree", "failed", "no space left")], preparation: .running, bundle: english.bundle, locale: english.locale)
-    #expect(place(.running, steps: failedStep) == nil)
+    #expect(place(.failed, restoring: true) == nil && place(.failed, fork: true) == nil)
+    #expect(place(.running, steps: []) == nil)
 }
 
 @Test func theRowsAreTheStepsThatHaveStartedInTheOrderTheyFirstAppearedAndNothingIsListedAhead() {

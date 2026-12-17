@@ -1,0 +1,35 @@
+{
+  "sessionId": "b5000000-0000-4000-8000-000000000007",
+  "events": [
+    {
+      "kind": "step",
+      "step": "clone",
+      "status": "done",
+      "ago": 50000,
+      "id": 1
+    },
+    {
+      "kind": "step",
+      "step": "project",
+      "status": "done",
+      "ago": 48000,
+      "id": 2
+    },
+    {
+      "kind": "step",
+      "step": "action",
+      "status": "failed",
+      "ago": 40000,
+      "action": "Install",
+      "when": "afterClone",
+      "detail": "ERR_PNPM_FETCH_404  GET https://registry.npmjs.org/left-pad-ng: Not Found - 404",
+      "id": 3
+    }
+  ],
+  "cursor": 3,
+  "streaming": {
+    "id": 1,
+    "from": 0,
+    "text": ""
+  }
+}

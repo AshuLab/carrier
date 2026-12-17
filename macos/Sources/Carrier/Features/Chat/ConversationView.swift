@@ -151,9 +151,16 @@ struct ConversationView: View {
         return ScrollView {
             LazyVStack(alignment: .leading, spacing: messageSpacing.gap) {
                 if model.loaded {
-                    // the group of a preparation that runs normally stands under the first message; a failed one, a fork and a restore keep the card above the list
-                    let groupAfter = model.preparationGroupPlace(in: shown.rows)
-                    if model.steps.isEmpty == false, groupAfter == nil {
+                    // the group of a preparation, running or failed, stands under the first message; a fork and a restore keep the card above the list
+                    let groupPlace = model.preparationGroupPlace(in: shown.rows)
+                    let group = PreparationGroupView(
+                        steps: model.steps, failed: preparationFailed(model.steps, preparation: model.preparation), refusal: model.preparationRefusal,
+                        retry: { Task { await model.retryPreparation() } }, cancel: cancelPreparation
+                    )
+                    .padding(.top, Tokens.Space.s4)
+                    .transition(.opacity.combined(with: .scale(scale: 0.98, anchor: .top)))
+                    if groupPlace == .top { group }
+                    if model.steps.isEmpty == false, groupPlace == nil {
                         PreparationStepsView(steps: model.steps, preparation: model.preparation, sendsMessage: model.preparingFork == false, refusal: model.preparationRefusal, retry: { Task { await model.retryPreparation() } }, cancel: cancelPreparation)
                         .transition(.opacity.combined(with: .scale(scale: 0.98, anchor: .top)))
                     }
@@ -181,11 +188,7 @@ struct ConversationView: View {
                         )
                         .equatable()
                         .transition(Self.transition(of: row))
-                        if row.id == groupAfter {
-                            PreparationGroupView(steps: model.steps, refusal: model.preparationRefusal, cancel: cancelPreparation)
-                                .padding(.top, Tokens.Space.s4)
-                                .transition(.opacity.combined(with: .scale(scale: 0.98, anchor: .top)))
-                        }
+                        if groupPlace == .after(row.id) { group }
                     }
                     // between Enter and the first thing the agent does: the card of its work already, so the first step takes its place unseen
                     if model.busy, model.steps.isEmpty, case .user = feed.last {

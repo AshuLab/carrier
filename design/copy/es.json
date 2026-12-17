@@ -1607,6 +1607,7 @@
   "epicsStepMessageNext": "Enviar tu mensaje",
   "epicsPrepPreparing": "Preparando la sesión…",
   "epicsPrepStillWaiting": "Aún esperando al agente · {clock}",
+  "epicsPrepFailed": "No se pudo preparar la sesión",
   "epicsPrepStopped": "La preparación se detuvo.",
   "epicsPrepSlowDetail": "Suele responder en unos segundos. Puede estar ocupado o no haber iniciado sesión.",
   "epicsPrepReady": "Preparando todo",

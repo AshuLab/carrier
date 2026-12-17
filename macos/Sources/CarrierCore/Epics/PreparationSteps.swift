@@ -99,9 +99,9 @@ public func stepSlow(_ step: String, _ status: StepRow.Status?, elapsed: TimeInt
 
 /// Where the group of a preparation stands in the feed: the id of the row it follows, the first `user` row (the app's own `first-message` or the recorded event),
 /// whatever the ids of its steps are (the host stores that event after the `clone`, `worktree` and `agent` steps). Nil where the card keeps drawing the steps: a failed
-/// preparation, a fork (no first message), the restore of a worktree, no step yet, or no first message in the feed.
+/// preparation (or a failed step, the card's own rule), a fork (no first message), the restore of a worktree, no step yet, or no first message in the feed.
 public func preparationGroupPlace(in rows: [FeedRow], steps: [StepRow], preparation: SessionRecord.Preparation?, restoring: Bool, fork: Bool) -> String? {
-    guard preparation == .running, restoring == false, fork == false, steps.isEmpty == false else { return nil }
+    guard preparation == .running, restoring == false, fork == false, steps.isEmpty == false, steps.contains(where: { $0.status == .failed }) == false else { return nil }
     return rows.first { if case .user = $0 { true } else { false } }?.id
 }
 

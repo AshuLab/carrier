@@ -895,6 +895,9 @@ private let hostOrder = [step(1, "clone", "done"), step(2, "worktree", "done"), 
     #expect(place(.failed) == nil && place(nil) == nil)
     #expect(place(.running, restoring: true) == nil && place(.running, fork: true) == nil)
     #expect(place(.running, steps: []) == nil && place(.running, rows: []) == nil)
+    // a failed step in a preparation that still says running is the card's too
+    let failedStep = preparationSteps([step(1, "clone", "done"), step(2, "worktree", "failed", "no space left")], preparation: .running, bundle: english.bundle, locale: english.locale)
+    #expect(place(.running, steps: failedStep) == nil)
 }
 
 @Test func theRowsAreTheStepsThatHaveStartedInTheOrderTheyFirstAppearedAndNothingIsListedAhead() {

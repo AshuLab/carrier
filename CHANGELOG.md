@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.36.0] - 2026-12-17
+
+The preparation of a new session is a quiet group of the conversation's log instead of a large card, and it stays there, folded, after the agent answers.
+The glows, lights and bars that loop while an agent works are drawn by Core Animation, so the app uses less CPU.
+The agents of a chat are told how to delegate to another agent.
+
 ### Changed
 
 - The agents of a chat are told how to delegate: their own subagent for a helper of their agent, `delegate_wait` instead of polling, a new `delegate_start` for each new check, and to say so when the agent you named is missing. A delegated agent does the task itself.

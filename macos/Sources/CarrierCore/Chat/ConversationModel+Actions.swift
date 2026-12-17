@@ -143,7 +143,7 @@ extension ConversationModel {
         }
     }
 
-    /// Where the preparation's group stands in the feed, nil while the card draws it (`preparationGroupPlace`).
+    /// Where the preparation's group stands in the feed (`preparationGroupPlace`).
     public func preparationGroupPlace(in rows: [FeedRow]) -> PreparationGroupPlace? {
         CarrierCore.preparationGroupPlace(in: rows, steps: steps, preparation: preparation, restoring: restoring, fork: preparingFork)
     }

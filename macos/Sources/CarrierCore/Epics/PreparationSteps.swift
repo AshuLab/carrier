@@ -1,7 +1,7 @@
 import Foundation
 
-// The list of steps at the top of a conversation while the host prepares a session from its plan (docs/adr/0018): each step the host
-// recorded as a `step` event, with where it stands and a line in words. The list ends when the agent answers.
+// The steps of a preparation, which the conversation draws as a group of its log (docs/adr/app/0098): each step the host recorded as a `step` event, with where it
+// stands and a line in words. The list ends when the agent answers.
 
 /// A row of the list: one step, as the last of its events left it.
 public struct StepRow: Equatable, Identifiable {
@@ -110,41 +110,15 @@ public enum PreparationGroupPlace: Equatable {
     case top
 }
 
-/// Where the group of a preparation stands in the feed, running or failed: under the first `user` row (the app's own `first-message` or the recorded event), whatever the
-/// ids of its steps are (the host stores that event after the `clone`, `worktree` and `agent` steps), or at the top when the feed has none. Nil where the card keeps
-/// drawing the steps: a fork, the restore of a worktree, or no step yet.
+/// Where the group of a preparation stands in the feed, running or failed (docs/adr/app/0098). The first preparation: under the first `user` row (the app's own
+/// `first-message` or the recorded event), whatever the ids of its steps are (the host stores that event after the `clone`, `worktree` and `agent` steps), or at the
+/// top when the feed has none. A fork has no first message: always at the top. The restore of a worktree follows the event order, since the message that brings the folder
+/// back is stored first: under the last `user` row. Nil only with no step yet, or no preparation.
 public func preparationGroupPlace(in rows: [FeedRow], steps: [StepRow], preparation: SessionRecord.Preparation?, restoring: Bool, fork: Bool) -> PreparationGroupPlace? {
-    guard preparation != nil, restoring == false, fork == false, steps.isEmpty == false else { return nil }
-    return rows.first { if case .user = $0 { true } else { false } }.map { .after($0.id) } ?? .top
-}
-
-/// A line of the card's list: a step the host recorded, or one that comes after them and has not started (`status` nil).
-public struct OutlineItem: Equatable, Identifiable {
-    public let step: String
-    public let status: StepRow.Status?
-    public let line: String
-    public let reason: String?
-    public let progress: String?
-    public var icon: AppIcon?
-    /// A row's own id, which tells the actions of one preparation apart; the step's name for a step that comes once.
-    public var id: String
-
-    public init(step: String, status: StepRow.Status?, line: String, reason: String?, progress: String?, icon: AppIcon? = nil, id: String? = nil) {
-        (self.step, self.status, self.line, self.reason, self.progress, self.icon, self.id) = (step, status, line, reason, progress, icon, id ?? step)
-    }
-}
-
-/// The steps the host recorded and, after them, the two every preparation ends with (the agent starts, the message is sent) while they
-/// have not started, so the list shows where it is going and not only where it is. A fork sends no message (`sendsMessage`). ponytail: a worktree that has not started is not
-/// known to be coming, so it joins the list when it does.
-public func preparationOutline(_ rows: [StepRow], sendsMessage: Bool = true, bundle: Bundle? = nil, locale: Locale = .current) -> [OutlineItem] {
-    var items = rows.map { OutlineItem(step: $0.step, status: $0.status, line: $0.line, reason: $0.reason, progress: $0.progress, icon: $0.icon, id: $0.id) }
-    let sent = rows.contains { $0.step == "message" }
-    for (step, line) in [("agent", Copy.epicsStepAgentNext(bundle: bundle, locale: locale)), ("message", Copy.epicsStepMessageNext(bundle: bundle, locale: locale))] where rows.contains(where: { $0.step == step }) == false {
-        if step == "agent" && sent || step == "message" && sendsMessage == false { continue }
-        items.append(OutlineItem(step: step, status: nil, line: line, reason: nil, progress: nil))
-    }
-    return items
+    guard preparation != nil, steps.isEmpty == false else { return nil }
+    if fork { return .top }
+    let isUser = { (row: FeedRow) in if case .user = row { true } else { false } }
+    return (restoring ? rows.last(where: isUser) : rows.first(where: isUser)).map { .after($0.id) } ?? .top
 }
 
 /// How far a clone is, from git's progress line ("Receiving objects:  63% (1234/1960)"); nil when the line has no percentage.

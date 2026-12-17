@@ -853,9 +853,6 @@ private func actionStep(_ id: Int, _ name: String, _ when: String, _ status: Str
     #expect(rows.map(\.icon) == [nil, .terminal, nil, .terminal, .terminal])
     #expect(Set(rows.map(\.id)).count == 5)
     #expect(rows[3].progress == "resolving" && rows[4].reason == "Copy env failed with exit code 1: no such file")
-    // the outline keeps each row's icon and its own id
-    #expect(preparationOutline(rows, bundle: english.bundle, locale: english.locale).prefix(5).map(\.icon) == [nil, .terminal, nil, .terminal, .terminal])
-    #expect(Set(preparationOutline(rows, bundle: english.bundle, locale: english.locale).map(\.id)).count == preparationOutline(rows, bundle: english.bundle, locale: english.locale).count)
 }
 
 @MainActor @Test func theModelScopesTheStepsToTheRestoreWhenTheSessionIsNotPreparingButItsPreparationRuns() async {
@@ -868,6 +865,9 @@ private func actionStep(_ id: Int, _ name: String, _ when: String, _ status: Str
     host.events += [step(5, "worktree", "done"), actionStep(6, "Install", "newWorktree", "running")]
     await model.poll()
     #expect(model.steps.map(\.line) == ["Made the worktree", "Running Install…"])
+    // the group is its own, after the message that brought the folder back (the last one), and not under the first message of the session
+    let rows: [FeedRow] = [.user(id: "e0", text: "first"), .user(id: "e3", text: "come back")]
+    #expect(model.preparationGroupPlace(in: rows) == .after("e3"))
 }
 
 // The host stores the `user` event after the clone, worktree and agent steps and before the message one, so by id the steps sit above the message.
@@ -903,16 +903,27 @@ private let hostOrder = [step(1, "clone", "done"), step(2, "worktree", "done"), 
     #expect(preparationFailed(rows("running"), preparation: .running) == false && preparationFailed(rows("done"), preparation: .running) == false)
 }
 
-@Test func theGroupHasNoPlaceWhereTheCardKeepsDrawingTheSteps() {
+@Test func aGroupWithNoStepsOrNoPreparationHasNoPlace() {
     let steps = preparationSteps(hostOrder, preparation: .running, bundle: english.bundle, locale: english.locale)
     let rows: [FeedRow] = [.user(id: "e4", text: "hello")]
-    func place(_ preparation: SessionRecord.Preparation?, restoring: Bool = false, fork: Bool = false, steps: [StepRow] = steps) -> PreparationGroupPlace? {
-        preparationGroupPlace(in: rows, steps: steps, preparation: preparation, restoring: restoring, fork: fork)
+    #expect(preparationGroupPlace(in: rows, steps: steps, preparation: nil, restoring: false, fork: false) == nil)
+    #expect(preparationGroupPlace(in: rows, steps: [], preparation: .running, restoring: false, fork: false) == nil)
+}
+
+@Test func aForksGroupIsAtTheTopOfItsConversationWhateverTheFeedHolds() {
+    let steps = preparationSteps([step(1, "restore", "running")], preparation: .running, bundle: english.bundle, locale: english.locale)
+    let cut: FeedRow = .forked(id: "e1", from: "The task", turn: 1, filesRewound: true)
+    for preparation in [SessionRecord.Preparation.running, .failed] {
+        #expect(preparationGroupPlace(in: [cut], steps: steps, preparation: preparation, restoring: false, fork: true) == .top)
+        #expect(preparationGroupPlace(in: [], steps: steps, preparation: preparation, restoring: false, fork: true) == .top)
     }
-    #expect(place(nil) == nil)
-    #expect(place(.running, restoring: true) == nil && place(.running, fork: true) == nil)
-    #expect(place(.failed, restoring: true) == nil && place(.failed, fork: true) == nil)
-    #expect(place(.running, steps: []) == nil)
+}
+
+@Test func theGroupOfARestoreFollowsTheMessageThatBroughtTheFolderBackAndNotTheFirstOne() {
+    let steps = preparationSteps([step(1, "agent", "done"), step(2, "message", "done"), step(4, "worktree", "running")], preparation: .running, restoring: true, bundle: english.bundle, locale: english.locale)
+    let rows: [FeedRow] = [.user(id: "e0", text: "first"), .agent(id: "e3", text: "answer", inProgress: false), .user(id: "e5", text: "come back")]
+    #expect(preparationGroupPlace(in: rows, steps: steps, preparation: .running, restoring: true, fork: false) == .after("e5"))
+    #expect(preparationGroupPlace(in: [], steps: steps, preparation: .running, restoring: true, fork: false) == .top)
 }
 
 @Test func theRowsAreTheStepsThatHaveStartedInTheOrderTheyFirstAppearedAndNothingIsListedAhead() {
@@ -1936,8 +1947,8 @@ private func asked(_ id: Int) -> ChatEvent { ChatEvent(id: id, at: id, kind: "us
     let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in })
     await model.poll()
     #expect(model.preparingFork)
-    #expect(preparationOutline(model.steps, sendsMessage: false).map(\.step) == ["restore", "agent"])
-    #expect(preparationOutline(model.steps).map(\.step) == ["restore", "agent", "message"])
+    #expect(model.steps.map(\.step) == ["restore"])
+    #expect(model.preparationGroupPlace(in: [.forked(id: "e1", from: "A", turn: 1, filesRewound: true)]) == .top)
     let reads = host.asked.count
     let plan = await model.cancelPreparation()
     #expect(plan == nil && model.preparationRefusal == nil && host.asked.count == reads)

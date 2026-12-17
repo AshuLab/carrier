@@ -10,6 +10,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - While a new session is being prepared, the conversation shows your message first and, right under it, the preparation as a quiet group of the log (the same rows as the agent's calls) instead of a large card above it: a row appears as each step starts, a clone shows git's percentage and an action the last line it wrote, the time and the notice of a slow answer show in the group, and Cancel is in its header.
 - When a step of the preparation fails, the group says it where it happened: the row of that step shows a red cross and opens by itself to the reason, the header reads "Could not prepare the session", and Try again sits under the list with your message still in place, instead of a card above the conversation.
+- A fork and the restore of a cleaned worktree show their preparation as the same quiet group of the log: a fork's at the top of its conversation, with Try again and a Cancel that deletes the session; a restore's right after the message that brought the folder back, with only the steps of the restore. The large preparation card is gone.
 
 ## [0.35.1] - 2026-12-16
 

@@ -28044,23 +28044,6 @@
         }
       }
     },
-    "epicsPrepReady": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Getting everything ready"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Preparando todo"
-          }
-        }
-      }
-    },
     "epicsPrepSlowDetail": {
       "extractionState": "manual",
       "localizations": {
@@ -28074,40 +28057,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Suele responder en unos segundos. Puede estar ocupado o no haber iniciado sesión."
-          }
-        }
-      }
-    },
-    "epicsPrepStep %lld %lld": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Step %1$lld of %2$lld"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Paso %1$lld de %2$lld"
-          }
-        }
-      }
-    },
-    "epicsPrepStepFirstTime %lld %lld": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Step %1$lld of %2$lld · only this first time"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Paso %1$lld de %2$lld · solo esta primera vez"
           }
         }
       }
@@ -30259,23 +30208,6 @@
         }
       }
     },
-    "epicsStepAgentNext": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Start the agent"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Iniciar el agente"
-          }
-        }
-      }
-    },
     "epicsStepAgentRunning": {
       "extractionState": "manual",
       "localizations": {
@@ -30544,23 +30476,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "El agente no respondió"
-          }
-        }
-      }
-    },
-    "epicsStepMessageNext": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Send your message"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Enviar tu mensaje"
           }
         }
       }

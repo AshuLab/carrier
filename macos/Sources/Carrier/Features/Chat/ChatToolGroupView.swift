@@ -58,7 +58,7 @@ struct ChatToolGroupView: View {
             // what the run is doing: as long as it is, and what does not fit fades out at the edge of its room instead of pushing the right side
             // the room is the one offered (a clear box), and the words, as long as they are, hang in it: a fixed-size child inside a flexible frame would widen the card
             Color.clear.frame(maxWidth: .infinity).overlay(alignment: .leading) { HStack(spacing: Tokens.Space.s10) {
-                if lead != .none { LeadView(lead: lead, reduceMotion: reduceMotion).transition(.scale(scale: 0.5).combined(with: .opacity)) }
+                if lead != .none { LeadView(lead: lead).transition(.scale(scale: 0.5).combined(with: .opacity)) }
                 // the words roll up when they change: the new ones come in from below, the old ones leave above
                 ZStack(alignment: .leading) { words.id(key).transition(reduceMotion ? .opacity : .asymmetric(insertion: .move(edge: .bottom).combined(with: .opacity), removal: .move(edge: .top).combined(with: .opacity))) }
                     .frame(height: 22).clipped()

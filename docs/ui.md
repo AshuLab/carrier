@@ -253,7 +253,7 @@ Use for: "PR #736" with a dot for its state. Not for: a state in words (that is 
 ### SkeletonRow
 Kind: Feedback · File: `macos/Sources/CarrierUI/Feedback/SkeletonRow.swift` · Web: none (`SkeletonBar` is its bar)
 Takes: `variant` (the lines' lengths, so rows in a column do not look stamped). `SkeletonBar` takes `width`, `height` and `radius`.
-States: loading (a light sweeps over the grey bars; still with Reduce Motion).
+States: loading (a light sweeps over the grey bars, moved by Core Animation; still with Reduce Motion).
 Use for: the shape of a project's row (a tile and three lines) while the list it belongs to is first read, so the card keeps its height when the rows arrive; `SkeletonBar` alone for a line of text that is on its way. Not for: a screen with nothing yet to shape (that is `EmptyStateView`'s loading) or a list that is being read again (it keeps its rows).
 
 ### FloatingActionBar
@@ -261,6 +261,24 @@ Kind: Feedback · File: `macos/Sources/CarrierUI/Feedback/FloatingActionBar.swif
 Takes: `title` (what is selected, in words), `name` (what VoiceOver calls the bar), `actions` (`FloatingActionBar.Action`: a title, an `icon` when the word is not enough, and a closure; the last one is the main one), `closeName`, `close` (both optional: with no `close` there is nothing to let go of).
 States: with actions (the words, a quiet capsule button for each action but the last, the last in the accent, and a button that lets go); one action; no actions and no close (a count of what is under way). Its buttons keep their words whole. Floated at the foot of a Settings page, it goes in the `SettingsFootKey` preference (`CarrierUI/Modifiers/SettingsFoot.swift`), never in an overlay of the page: the page scrolls, and the window draws the foot outside the scroll, with room under the last row.
 Use for: what can be done to a selection, floated at the foot of what it is a selection of: the lines of a file (Copy, Attach to message). It sits on glass over the content and moves nothing. Not for: a notice (that is `AlertView`) or a word that says something was done (that is `Toast`).
+
+### Twinkle
+Kind: Feedback · File: `macos/Sources/CarrierUI/Feedback/Twinkle.swift` · Web: none
+Takes: nothing.
+States: working (the spark turns a little and dims, 2.4 s a turn); still (a hidden window, Reduce Motion).
+Use for: the spark of thinking at the head of a tool group's line. One Core Animation animation on a layer (`SparkGlyph`). Not for: a spinner (that is `SpinningRing`).
+
+### SparkGlyph
+Kind: Feedback · File: `macos/Sources/CarrierUI/Feedback/Twinkle.swift` · Web: part of `Twinkle`
+Takes: `icon`, `size` (at the default text size: it follows the person's setting), `color`, `looking`.
+States: drawn with `Twinkle`.
+Use for: the glyph that turns a little and dims, as a layer drawn in `color`. Not for: an icon that does not move (that is `Glyph`).
+
+### SparkView
+Kind: Feedback · File: `macos/Sources/CarrierUI/Feedback/Twinkle.swift` · Web: part of `Twinkle`
+Takes: `size`; `reduceMotion`, `looking`.
+States: drawn with `SparkGlyph`.
+Use for: the AppKit view that holds the spark's layer and stops it by the rings' rule. Not for: a view (that is `Twinkle`).
 
 ### Toast
 Kind: Feedback · File: `macos/Sources/CarrierUI/Feedback/Toast.swift` · Web: none yet
@@ -272,7 +290,7 @@ Use for: a short word, on glass, that floats over the content for a moment to sa
 Kind: Feedback · File: `macos/Sources/CarrierUI/Feedback/GlowEdge.swift` · Web: `<GlowEdge>`
 Takes: `color`, `waiting`, `moves`, `cornerRadius`.
 States: working (an arc goes round); waiting (the edge breathes); still (no motion).
-Use for: the glow on a card's edge while an agent works or waits. Not for: a progress bar (that is `SegmentedProgress`).
+Use for: the glow on a card's edge while an agent works or waits. Both motions are Core Animation layers that the render server runs (`GlowEdgeView`: a conic gradient that turns inside a mask of the edge's stroke, or the stroke breathing), so nothing in the app ticks them; they stop by the rule of the rings (a hidden window, `Viewing`, Reduce Motion). Not for: a progress bar (that is `SegmentedProgress`).
 
 ### ProblemLine
 Kind: Feedback · File: `macos/Sources/CarrierUI/Feedback/ProblemLine.swift` · Web: `<ProblemLine>`
@@ -290,7 +308,27 @@ Use for: a session's title in the sidebar, which rolls when it changes. Not for:
 Kind: Feedback · File: `macos/Sources/CarrierUI/Feedback/Shimmer.swift` · Web: `<Shimmer>` around a text
 Takes: `active`.
 States: normal; working (a light sweeps over the text).
-Use for: a light over a text that is being written. Not for: a spinner.
+Use for: a light over a text that is being written. The light is a layer that Core Animation moves (`Sweep`), masked by the text; still, it rests outside the text. Not for: a spinner.
+
+### Sweep
+Kind: Feedback · File: `macos/Sources/CarrierUI/Feedback/Sweep.swift` · Web: none
+Takes: `tint`, `period`, `span`, `from`, `to` (the band's width and where its middle starts and ends, as parts of the width).
+States: sweeping; still (it rests at `from`, outside, so it shows nothing).
+Use for: a band of light that goes across what it is masked or clipped by (`Shimmer`, `SkeletonBar`), as one Core Animation animation of `SweepView`.
+It reads `Viewing` in its body and passes it down, because an update of an `NSView` does not track it.
+Not for: a light that follows live values (that is `DictationIndicator`, which draws it each frame).
+
+### SweepView
+Kind: Feedback · File: `macos/Sources/CarrierUI/Feedback/Sweep.swift` · Web: part of `Sweep`
+Takes: the same as `Sweep`; `tint`, `reduceMotion`, `looking`.
+States: drawn with `Sweep`.
+Use for: the AppKit view that holds the light, keeps its place in the cycle when the width changes and stops by the rings' rule. Not for: a view (that is `Sweep`).
+
+### GlowEdgeView
+Kind: Feedback · File: `macos/Sources/CarrierUI/Feedback/GlowEdge.swift` · Web: part of `<GlowEdge>`
+Takes: `tint`, `cornerRadius`, `waiting`; `reduceMotion`, `looking`.
+States: drawn with `GlowEdge`.
+Use for: the AppKit view that holds the arc and the breathing edge and stops them by the rings' rule. Not for: a view (that is `GlowEdge`).
 
 ### NumberField
 Kind: Fields · File: `macos/Sources/CarrierUI/Fields/NumberField.swift` · Web: `<NumberField>`
@@ -464,7 +502,7 @@ Use for: a clock ("Working for 1m 23s") that stops while nobody can see the wind
 Kind: Layout · File: `macos/Sources/CarrierUI/Layout/LookingTimeline.swift` · Web: `useFrames()`
 Takes: `content`.
 States: working (a moving dot).
-Use for: an animation at most 30 frames a second that stops while nobody can see the window. Not for: a clock (that is `TickingTimeline`).
+Use for: an animation at most 30 frames a second that stops while nobody can see the window, when it draws something SwiftUI must compute each frame: today only `DictationIndicator`, whose width follows the voice. A motion that only repeats (a light that goes round, a sweep, a spark) is a Core Animation layer instead (`GlowEdge`, `Shimmer`, `Twinkle`, `SkeletonBar`, the rings): it costs the app nothing per frame. Not for: a clock (that is `TickingTimeline`).
 
 ### LookingSchedule
 Kind: Layout · File: `macos/Sources/CarrierUI/Layout/LookingTimeline.swift` · Web: part of `useTicker`
@@ -579,6 +617,21 @@ Kind: Meters · File: `macos/Sources/CarrierUI/Meters/SpinningRing.swift` · Web
 Takes: `diameter`, `lineWidth`, `color` or a `symbol`; `reduceMotion`.
 States: drawn with `SpinningRing` and `SpinningGlyph`.
 Use for: the AppKit view that holds a `RingLayer` and stops it while nobody can see the window or Reduce Motion is on. Not for: a view (that is `SpinningRing`).
+
+### LoopHostView
+Kind: Meters · File: `macos/Sources/CarrierUI/Meters/LoopHostView.swift` · Web: none
+Takes: `windowVisible`, `reduceMotion`, `looking` (what `Viewing` says); a subclass says `setRunning` and `resolveColors`.
+States: running (the window can be seen, someone looks, Reduce Motion is off); still.
+Use for: the base of the AppKit views of a motion that loops (`GlowEdgeView`, `SweepView`, `SparkView`): the rule of the rings plus `Viewing`, the layers that take no clicks, and the loops that the self-test counts.
+The rings (`RingHostView`, `WorkingRingHostView`) are public and keep their own rule, which has no `Viewing`.
+Not for: a motion that SwiftUI must compute each frame (that is `MovingTimeline`).
+
+### WindowVisibility
+Kind: Meters · File: `macos/Sources/CarrierUI/Meters/WindowVisibility.swift` · Web: none
+Takes: a window and a closure told whether it can be seen.
+States: none.
+Use for: the one place that watches a window's occlusion and closing for a view that loops (the rings and `LoopHostView`).
+Not for: deciding whether to animate (that is `ringAnimates`).
 
 ### SpinningGlyph
 Kind: Meters · File: `macos/Sources/CarrierUI/Meters/SpinningRing.swift` · Web: `<SpinningGlyph>`
@@ -1111,5 +1164,5 @@ The widget of the global dictation (`DictationWidget.swift`) is a floating panel
 - A `contentShape` row with a gesture and a button inside is fine; two gestures on the same view are not.
 - A row that opens on `.onTapGesture` alone is invisible to the keyboard and to Full Keyboard Access: make it a `Button` (`.buttonStyle(.plain)`).
 - The window's size does not matter to a build that only compiles. **Open the app and look** at the state with a long value, a missing value, an error and the empty state.
-- A bare `TimelineView(.animation)` or `.periodic` keeps drawing with the window minimized. In the window use `MovingTimeline` for a motion (30 frames a second at most) and `TickingTimeline` for a clock: both stop while nobody can see the window (`Viewing`). The Settings window, the dictation widget and the previews outside the window have no `Viewing` and keep a plain timeline.
+- A bare `TimelineView(.animation)` or `.periodic` keeps drawing with the window minimized. In the window use `MovingTimeline` for a motion SwiftUI must compute each frame (30 frames a second at most), a Core Animation layer (`LoopHostView`) for one that only repeats, and `TickingTimeline` for a clock: both stop while nobody can see the window (`Viewing`). The Settings window, the dictation widget and the previews outside the window have no `Viewing` and keep a plain timeline.
 - A plain `TextField` with no box of its own, in a line of words (the Add tag chip), draws its text a point lower at rest than while it is edited, so the words jump on focus. Draw the words at rest with a `Text` and let the field draw only while focused (`ProjectAddTagChip`).

@@ -78,7 +78,7 @@ It also opens each page of Settings in turn (`settings page <name>`, the name al
 cat /tmp/carrier-selftest.log   # last line: "end: process still alive ..."
 ```
 
-With `--fixture` the log also has `rings, window open` and `rings, window closed` (`rings=N animating=M`): the spinning rings of running epics turn only while the window is visible and Reduce Motion is off, so the second line must say `animating=0`.
+With `--fixture` the log also has `rings, window open` and `rings, window closed` (`rings=N animating=M`): the spinning rings of running epics, and the looping glows, lights and sparks (`LoopHostView`), turn only while the window is visible and Reduce Motion is off, so the second line must say `animating=0`.
 
 The app keeps running afterwards; quit it from the menu or with `osascript -e 'tell application id "dev.ashulab.carrier.dev" to quit'` (`dev.ashulab.carrier` for a release build).
 

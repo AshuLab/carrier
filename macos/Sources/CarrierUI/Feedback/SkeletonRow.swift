@@ -1,3 +1,4 @@
+import AppKit
 import CarrierCore
 import SwiftUI
 
@@ -14,13 +15,8 @@ public struct SkeletonBar: View {
         RoundedRectangle(cornerRadius: radius, style: .continuous).fill(Color.secondary.opacity(0.16))
             .overlay {
                 if reduceMotion == false {
-                    MovingTimeline { context in
-                        let p = context.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 1.6) / 1.6 * 1.8 - 0.4
-                        LinearGradient(
-                            stops: [.init(color: .clear, location: 0), .init(color: Color.primary.opacity(0.12), location: 0.5), .init(color: .clear, location: 1)],
-                            startPoint: UnitPoint(x: p - 0.3, y: 0.5), endPoint: UnitPoint(x: p + 0.3, y: 0.5))
-                    }
-                    .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
+                    Sweep(tint: NSColor.labelColor.withAlphaComponent(0.12), period: 1.6, span: 0.6, from: -0.4, to: 1.4)
+                        .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
                 }
             }
             .frame(width: width, height: height)

@@ -15,8 +15,8 @@ public struct TickingTimeline<Content: View>: View {
     }
 }
 
-/// A `TimelineView` for an animation: at most 30 frames a second, and none while nobody can see the window. These are slow, ambient motions
-/// (a light that goes round, a spark that dims), where 30 looks the same as 60 for half the work, and they run for as long as an agent works.
+/// A `TimelineView` for an animation that SwiftUI must compute each frame (one that follows live values): at most 30 frames a second, and none while nobody
+/// can see the window. A motion that only repeats is a Core Animation layer instead (`LoopHostView`), which costs nothing per frame.
 public struct MovingTimeline<Content: View>: View {
     @ViewBuilder let content: (TimelineViewDefaultContext) -> Content
 

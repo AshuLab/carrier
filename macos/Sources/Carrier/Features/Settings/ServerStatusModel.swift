@@ -23,6 +23,7 @@ import SwiftUI
 
     var status: ServerStatus { serverStatus(facts: facts, starting: starting, stopping: stopping) }
     var version: String? { facts?.hostVersion }
+    var startedAt: Date? { facts?.hostStartedAt }
 
     /// Asks the socket (off the main thread) and, when it answers, the sessions it holds.
     func refresh() async {

@@ -313,7 +313,7 @@ private struct CodeCopyButton: View {
     @State private var copied = false
 
     var body: some View {
-        Button {
+        IconButton(icon: copied ? .check : .copy, name: Copy.pieceCopyCode()) {
             NSPasteboard.general.clearContents()
             NSPasteboard.general.setString(text, forType: .string)
             copied = true
@@ -321,12 +321,8 @@ private struct CodeCopyButton: View {
                 try? await Task.sleep(for: .seconds(1.5))
                 copied = false
             }
-        } label: {
-            Glyph(copied ? .check : .copy, size: 11).foregroundStyle(copied ? Color.green : Color.secondary)
-                .frame(width: 26, height: 22).contentShape(Rectangle())
         }
-        .buttonStyle(.carrier(.bare))
-        .help(Copy.pieceCopyCode()).accessibilityLabel(Copy.pieceCopyCode())
+        .foregroundStyle(copied ? Color.green : Color.primary)
         .opacity(visible || copied ? 1 : 0)
     }
 }

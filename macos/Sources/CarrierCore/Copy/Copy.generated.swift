@@ -3697,6 +3697,46 @@ public enum Copy {
         String(localized: "chatReachGone", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func chatDelegationTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatDelegationTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatDelegationAgents(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatDelegationAgents \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatDelegationNeedCount(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatDelegationNeedCount \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatDelegationNeedsYou(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatDelegationNeedsYou", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatDelegationDone(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatDelegationDone", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatDelegationUsageLimit(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatDelegationUsageLimit", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatDelegationInterrupted(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatDelegationInterrupted", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatDelegationTask(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatDelegationTask", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatDelegationAnswer(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatDelegationAnswer", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatDelegationAsks(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatDelegationAsks", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func chatComposerTakingOver(agent: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "chatComposerTakingOver \(agent)", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -18142,6 +18182,10 @@ public enum Copy {
 
     public static func projectsRefsEmpty(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "projectsRefsEmpty", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsRefsEmptyLine(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsRefsEmptyLine", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func projectsRefsNoMatch(bundle: Bundle? = nil, locale: Locale = .current) -> String {

@@ -29,13 +29,7 @@ struct SessionReachRow: View {
         HStack(spacing: Tokens.Space.s8) {
             Glyph(reach.status == .failed ? .warning : .message, size: 12).foregroundStyle(reach.status == .failed ? AnyShapeStyle(.orange) : AnyShapeStyle(.secondary))
             Text(words).scaledFont(12).foregroundStyle(.secondary)
-            if reach.action == .delegated, let agent = reach.agent {
-                AccountMark(account: agent, host: host, size: 13)
-                Text(agent).scaledFont(12, weight: .semibold)
-                let chosen = [reach.model, reach.effort].compactMap { $0 }.joined(separator: " · ")
-                if chosen.isEmpty == false { Text(chosen).scaledFont(12).foregroundStyle(.secondary) }
-                if let state = childState { Text(state).scaledFont(12).foregroundStyle(.secondary) }
-            } else if let id = reach.sessionId {
+            if let id = reach.sessionId {
                 Button { actions.open(id) } label: { Text(catalog.title(of: id) ?? Copy.chatReachGone()).scaledFont(12, weight: .semibold).lineLimit(1) }
                     .buttonStyle(.carrier(.link)).help(Copy.chatReferenceOpen())
             }
@@ -59,11 +53,6 @@ struct SessionReachRow: View {
         case .listed: Copy.chatReachListed()
         case .delegated: Copy.chatReachDelegated()
         }
-    }
-
-    /// Whether the child a delegation started still works: its parent's summary says.
-    private var childState: String? {
-        reach.childId.flatMap { id in catalog.sessions.flatMap(\.children).first { $0.id == id } }.flatMap { stateWords($0.state) }
     }
 
     private func stateWords(_ state: SessionRecord.State) -> String? {

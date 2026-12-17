@@ -249,7 +249,7 @@ public final class FixtureServer {
         let announced = ["sessions", "events", "epic", "files", "fileDiff", "availableRepos", "availableReposPaged", "resumeEpic", "resumeFromStage", "resumeReviewerOptions", "recoverEpic", "dismissEpic", "reload"]
         let names = announced.map { "\"\($0)\"" }.joined(separator: ",")
         hello = Data("{\"event\":\"hello\",\"protocol\":2,\"pid\":\(getpid()),\"startedAt\":0,\"version\":\"fixture\",\"capabilities\":[\(names)]}\n".utf8)
-        sessionsHello = Data("{\"event\":\"hello\",\"protocol\":2,\"pid\":0,\"startedAt\":0,\"version\":\"fixture\"}\n".utf8)
+        sessionsHello = Data("{\"event\":\"hello\",\"protocol\":2,\"pid\":0,\"startedAt\":\(Int(Date().timeIntervalSince1970 - 2 * 86400) * 1000),\"version\":\"fixture\"}\n".utf8)
 
         // /tmp, not the default temp folder: a socket path holds 103 bytes and that folder takes about 70
         var template = Array("/tmp/carrier-fixture-XXXXXX".utf8CString)

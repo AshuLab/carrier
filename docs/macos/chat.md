@@ -118,7 +118,11 @@ The send carries what the tags stand for beside the text (`references`), which i
 In a sent message a session's tag is a link that opens it.
 The new session screen has the same list.
 
-What the agent then does with other sessions and agents is a line of the feed each (`SessionReachRow`): read, created, message sent, stopped, delegated (with the agent, its model and reasoning, and whether it still works), with the other session's current title, which opens it, and the task or the message under a chevron.
+What the agent then does with other sessions is a line of the feed each (`SessionReachRow`): read, created, message sent, stopped, with the other session's current title, which opens it, and the task or the message under a chevron.
+What it delegates is a card (`DelegationCard`): the tasks handed over one after the other are one card, one agent being its line alone and several a summary over a row each, open while any runs and folded once all ended.
+A row says whether its agent works, needs the person, is done, failed, hit a usage limit or was interrupted, and how long it took, and opens to its model, the task, what it waits to run and what it answered.
+`delegate_wait`, `delegate_list` and `delegate_cancel` are not drawn as calls (one that fails is): their answers update the card, and what the host's session list says of a child now wins over them (`Delegation.swift`; `DelegationTests`).
+A child's approvals cannot be answered from the app yet, and a child has no view of its own.
 A list of sessions is a card of those working or waiting for an approval now.
 A message another session sent here says so over its bubble ("Sent from …"), and the notice that a session created here finished has Open session.
 The spec has what an agent may and may not do: [sessions an agent can reach](../specs/sessions-an-agent-can-reach.md).

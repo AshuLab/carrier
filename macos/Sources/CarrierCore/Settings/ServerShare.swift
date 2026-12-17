@@ -126,7 +126,7 @@ public enum ServerShareTailscale: Equatable, Sendable {
     }
 }
 
-/// How long the server has been up and since when: "Running for 3 h 12 min, since 15:04." Under a minute it says so.
+/// How long the server has been up and since when: "Running for 3 h 12 min, since 15:04", with the day when it started on another one. Under a minute it says so.
 public func serverUptime(since started: Date, now: Date = Date(), bundle: Bundle? = nil, locale: Locale = .current) -> String {
     let formatter = DateComponentsFormatter()
     formatter.allowedUnits = [.day, .hour, .minute]
@@ -137,7 +137,9 @@ public func serverUptime(since started: Date, now: Date = Date(), bundle: Bundle
     formatter.calendar = calendar
     let seconds = max(0, now.timeIntervalSince(started))
     let duration = seconds < 60 ? Copy.serverUptimeJustNow(bundle: bundle, locale: locale) : (formatter.string(from: seconds) ?? "")
-    let time = started.formatted(Date.FormatStyle(date: .omitted, time: .shortened).locale(locale))
+    var style = Date.FormatStyle(date: .omitted, time: .shortened).locale(locale)
+    if calendar.isDate(started, inSameDayAs: now) == false { style = style.month(.abbreviated).day() }
+    let time = started.formatted(style)
     return Copy.serverUptime(duration: duration, time: time, bundle: bundle, locale: locale)
 }
 

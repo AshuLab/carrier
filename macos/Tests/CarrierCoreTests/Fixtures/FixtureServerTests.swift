@@ -934,4 +934,10 @@ private struct ScratchEngine {
     #expect(restored.map(\.live) == [false, false] && restored.map(\.kind) == [.start, .restore(after: 7)] && restored[1].steps.map(\.step) == ["worktree", "action"])
     // the restore that goes on: the first preparation folded above it, the restore open
     #expect(try await groups("11").map(\.live) == [false, true])
+    // a first message that ended in error: its failed `message` step is the first preparation's, open with the reason, and not a restore
+    let errored = try await groups("14")
+    #expect(errored.map(\.kind) == [.start] && errored.map(\.live) == [true] && errored.first?.steps.last?.status == .failed)
+    // a restore that stopped: open as one that could not be prepared, under its own message, with the first preparation folded above it
+    let stopped = try await groups("15")
+    #expect(stopped.map(\.kind) == [.start, .restore(after: 7)] && stopped.map(\.stopped) == [false, true] && stopped[1].steps.last?.reason != nil)
 }

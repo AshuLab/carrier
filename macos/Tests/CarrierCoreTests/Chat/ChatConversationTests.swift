@@ -901,11 +901,13 @@ private func groups(_ events: [ChatEvent], _ preparation: SessionRecord.Preparat
     #expect(preparationGroupPlace(of: group, in: []) == .top)
 }
 
-@Test func thePreparationFailedWhenTheHostSaysSoOrAStepFailedAndNotBefore() {
+@Test func thePreparationFailedWhenTheHostSaysSoAndNotWhileItRunsTheStepsAgain() {
     let rows = { (status: String) in preparationSteps([step(1, "clone", status)], bundle: english.bundle, locale: english.locale) }
-    #expect(preparationFailed(rows("failed"), preparation: .running))
+    #expect(preparationFailed(rows("failed"), preparation: .failed))
     #expect(preparationFailed(rows("done"), preparation: .failed))
     #expect(preparationFailed(rows("running"), preparation: .running) == false && preparationFailed(rows("done"), preparation: .running) == false)
+    // the host runs the steps again after Try again: the step that failed stays so until the first new event, and that is not a failed preparation
+    #expect(preparationFailed(rows("failed"), preparation: .running) == false)
 }
 
 @Test func thereIsNoGroupWithNoStepsAndTheLiveOneIsTheRunTheHostIsOn() {
@@ -998,6 +1000,98 @@ private func groups(_ events: [ChatEvent], _ preparation: SessionRecord.Preparat
     let restored = cut + [ChatEvent(id: 7, at: 7, kind: "user", text: "again"), step(8, "worktree", "done")]
     #expect(groups(restored, nil, complete: false).map(\.kind) == [.restore(after: 7)])
     #expect(groups([cut[0], step(5, "clone", "running")], .running, complete: false).map(\.live) == [true])
+}
+
+// MARK: what the reviewer of the epic found
+
+@Test func aFirstMessageThatEndsInErrorKeepsItsPreparationInOneGroupAndItsRetryToo() throws {
+    // the host stores the errored `turn_end` and only then fails the `message` step
+    let errored = hostOrder + [
+        ChatEvent(id: 6, at: 6, kind: "error", text: "boom"), ChatEvent(id: 7, at: 7, kind: "turn_end", outcome: "error"),
+        step(8, "message", "failed", "The agent ended with an error before it answered"),
+    ]
+    let failed = groups(errored, .failed)
+    #expect(failed.count == 1 && failed[0].kind == .start && failed[0].live)
+    #expect(failed[0].steps.map(\.step) == ["clone", "worktree", "agent", "message"] && failed[0].steps.last?.status == .failed && failed[0].steps.last?.reason != nil)
+    #expect(preparationFailed(failed[0].steps, preparation: .failed))
+    // the same with only the turn's end before the failed step
+    #expect(groups(errored.filter { $0.kind != "error" }, .failed).map(\.live) == [true])
+    // Try again: the new steps go on with the first preparation and are not a restore
+    let retrying = errored + [step(9, "agent", "running"), step(10, "agent", "done"), step(11, "message", "running")]
+    let going = groups(retrying, .running)
+    #expect(going.count == 1 && going[0].kind == .start && going[0].live && going[0].steps.last?.status == .running)
+    let answered = groups(retrying + [step(12, "message", "done"), say(13)], nil)
+    #expect(answered.count == 1 && answered[0].kind == .start && answered[0].live == false && answered[0].steps.map(\.status) == [.done, .done, .done, .done])
+    // an errored turn after the agent answered still ends the run, so a restore after it is a group of its own
+    let later = groups(hostOrder + [step(6, "message", "done"), ChatEvent(id: 7, at: 7, kind: "turn_end", outcome: "error"), ChatEvent(id: 8, at: 8, kind: "user", text: "again"), step(9, "worktree", "done")], nil)
+    #expect(later.map(\.kind) == [.start, .restore(after: 8)])
+}
+
+@Test func aFileLeftOutOfASnapshotInAnOrdinarySessionDoesNotMakeItsFirstPreparationAFork() throws {
+    let leftOut = ChatEvent(id: 6, at: 6, kind: "notice", code: "session.notice.leftOutOfSnapshot")
+    let events = hostOrder + [step(6, "message", "done"), say(7), leftOut]
+    let group = try #require(groups(events, nil).first)
+    #expect(group.kind == .start)
+    #expect(preparationGroupPlace(of: group, in: chatFeed(events, bundle: english.bundle, locale: english.locale)) == .after("e4"))
+    // a fork's own notices still do
+    for code in ["session.notice.forked", "session.notice.forkedWithoutFiles", "session.notice.forkedByHandoff", "session.notice.forkLeftOut"] {
+        #expect(groups([ChatEvent(id: 1, at: 1, kind: "notice", code: code), step(2, "agent", "done")], nil).first?.kind == .fork)
+    }
+}
+
+@MainActor @Test func aSessionThatLeftAFileOutOfItsSnapshotIsNotAForkWhenItsWorktreeComesBack() async {
+    let host = ScriptedHost()
+    host.preparation = .running
+    host.events = [step(1, "agent", "done"), step(2, "message", "done"), say(3), ChatEvent(id: 4, at: 4, kind: "notice", code: "session.notice.leftOutOfSnapshot"), step(5, "worktree", "running")]
+    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in })
+    await model.poll()
+    #expect(model.preparingFork == false)
+}
+
+private let firstAnswered = [step(1, "agent", "done"), step(2, "message", "done"), say(3), ChatEvent(id: 4, at: 4, kind: "user", text: "come back")]
+
+@Test func aRestoreThatStoppedIsNotFoldedAsPreparedAndShowsItsStoppedStepAsFailed() throws {
+    // the host dropped the restore (cancelled): the action it was running stays running, and the host says no preparation
+    let cancelled = groups(firstAnswered + [step(5, "worktree", "done"), actionStep(6, "Install", "newWorktree", "running")], nil)
+    #expect(cancelled.map(\.live) == [false, false] && cancelled.map(\.stopped) == [false, true])
+    #expect(cancelled[1].kind == .restore(after: 4) && cancelled[1].steps.map(\.status) == [.done, .failed])
+    // a failed action, or the worktree that could not come back
+    let failed = groups(firstAnswered + [step(5, "worktree", "done"), actionStep(6, "Install", "newWorktree", "failed", "exit code 1")], nil)
+    #expect(failed[1].stopped && failed[1].steps.last?.reason == "exit code 1")
+    #expect(groups(firstAnswered + [step(5, "worktree", "failed", "no space left")], nil)[1].stopped)
+    // one that finished, or the answered first preparation, is prepared
+    let done = groups(firstAnswered + [step(5, "worktree", "done"), actionStep(6, "Install", "newWorktree", "done"), say(7)], nil)
+    #expect(done.map(\.stopped) == [false, false])
+    // a failed action the person removed from the project before trying again: the log ends done
+    let healed = groups([step(1, "clone", "done"), actionStep(2, "Install", "afterClone", "failed", "x"), step(3, "agent", "done"), ChatEvent(id: 4, at: 4, kind: "user", text: "hi"), step(5, "message", "done"), say(6)], nil)
+    #expect(healed.map(\.stopped) == [false])
+    // the one the host is on is the live one, never stopped
+    #expect(groups(firstAnswered + [step(5, "worktree", "running")], .running, restoring: true).map(\.stopped) == [false, false])
+}
+
+@Test func aRestoreThatBeginsExactlyAtTheMessageThatBroughtTheFolderBackIsDrawnWhenTheWindowStartsThere() throws {
+    let events = [ChatEvent(id: 1, at: 1, kind: "user", text: "come back"), step(2, "worktree", "done"), actionStep(3, "Install", "newWorktree", "done"), say(4)]
+    let cut = groups(events, nil, complete: false)
+    #expect(cut.map(\.kind) == [.restore(after: 1)] && cut[0].steps.map(\.step) == ["worktree", "action"] && cut[0].live == false)
+    #expect(preparationGroupPlace(of: cut[0], in: [.user(id: "e1", text: "come back"), .agent(id: "e4", text: "m4", inProgress: false)]) == .after("e1"))
+    // the steps that follow the first message are not a restore, also after a retry (which starts the agent again)
+    let retried = [ChatEvent(id: 4, at: 4, kind: "user", text: "hello"), step(5, "message", "failed", "x"), step(6, "agent", "running"), step(7, "agent", "done"), step(8, "message", "done"), say(9)]
+    #expect(groups(retried, nil, complete: false).isEmpty)
+}
+
+@Test func theTimeOfAGroupIsThatOfTheLastAttemptAndNotOfTheWaitBeforeTryingAgain() throws {
+    func at(_ id: Int, _ at: Int, _ step: String, _ status: String) -> ChatEvent { ChatEvent(id: id, at: at, kind: "step", status: status, step: step) }
+    let hour = 3_600_000
+    let stored = [
+        at(1, 1_000, "clone", "done"), at(2, 2_000, "worktree", "failed"),
+        at(3, 3 * hour, "worktree", "running"), at(4, 3 * hour + 3_000, "worktree", "done"), at(5, 3 * hour + 5_000, "agent", "done"),
+    ]
+    #expect(groups(stored, nil).first?.ms == 5_000)
+    // a failure that is the run's last has no new attempt yet: the span of the attempt that failed
+    #expect(groups(Array(stored.prefix(2)), .failed).first?.ms == 1_000)
+    // failing twice: only the last attempt counts
+    let twice = stored + [at(6, 6 * hour, "message", "failed"), at(7, 6 * hour + 1_000, "message", "running"), at(8, 6 * hour + 9_000, "message", "done")]
+    #expect(groups(twice, nil).first?.ms == 8_000)
 }
 
 @MainActor @Test func theModelKeepsTheStepsWhileTheHostPreparesAndAfterTheAgentAnsweredAndThinksAgainOnTheNextTurn() async {

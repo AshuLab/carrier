@@ -9,9 +9,11 @@ import SwiftUI
 /// once it has run five seconds, and a notice in amber says so when the agent takes twenty seconds to answer. A step that fails stops the preparation: its row shows the red cross and
 /// opens by itself to the reason in red, the header says the session could not be prepared, and Try again sits under the list.
 /// When the agent answers the group folds into one line, "Prepared the session" with how long it took, and opens to the same rows; a session prepared before is read the same way.
+/// A group the host is not on that never finished (a restore that failed, or that the person cancelled) is not folded as prepared: it is drawn open as the failed one is, without Try again,
+/// since reopening the session is what goes on from where it stopped.
 struct PreparationGroupView: View {
     let group: PreparationGroup
-    /// The preparation failed (`preparationFailed`): no more Cancel in the header, Try again under the list.
+    /// The preparation the host is on failed (`preparationFailed`): no more Cancel in the header, Try again under the list.
     let failed: Bool
     /// What the host refused when asked to try again or to cancel, in words.
     let refusal: String?
@@ -27,7 +29,9 @@ struct PreparationGroupView: View {
     @State private var opened = false
 
     private var steps: [StepRow] { group.steps }
-    private var current: StepRow? { failed ? nil : steps.last { $0.status == .running } }
+    /// It is drawn as one that could not be prepared: the host's failed one, or a restore that stopped.
+    private var couldNot: Bool { failed || group.stopped }
+    private var current: StepRow? { couldNot ? nil : steps.last { $0.status == .running } }
     /// Changes when the step it is on does.
     private var key: String { current?.id ?? "" }
 
@@ -38,6 +42,8 @@ struct PreparationGroupView: View {
             }
             .onChange(of: key, initial: true) { since = Date() }
             .animation(reduceMotion ? nil : .smooth(duration: 0.3), value: steps)
+        } else if group.stopped {
+            group(elapsed: 0)
         } else {
             foldedGroup
         }
@@ -97,14 +103,14 @@ struct PreparationGroupView: View {
                 .transition(.opacity)
             }
             // the host's reason sits under the failed row; a failure that left no reason says only that it stopped
-            if failed, steps.contains(where: { $0.reason != nil }) == false {
+            if couldNot, steps.contains(where: { $0.reason != nil }) == false {
                 Text(Copy.epicsPrepStopped()).scaledFont(11.5).foregroundStyle(.red).padding(.leading, Tokens.Space.s28).padding(.vertical, Tokens.Space.s6)
             }
             if let refusal {
                 Text(refusal).scaledFont(11.5).foregroundStyle(.red).textSelection(.enabled)
                     .padding(.leading, Tokens.Space.s28).padding(.vertical, Tokens.Space.s6)
             }
-            if failed {
+            if failed, group.live {
                 Button(Copy.epicsTryAgain(), action: retry).buttonStyle(.carrier(.glass))
                     .padding(.leading, Tokens.Space.s28).padding(.vertical, Tokens.Space.s6)
             }
@@ -117,14 +123,14 @@ struct PreparationGroupView: View {
 
     private var header: some View {
         HStack(spacing: Tokens.Space.s10) {
-            if failed {
+            if couldNot {
                 Glyph(.exclamation, size: 11, bold: true).foregroundStyle(Color.red).frame(width: LogMetrics.node, height: LogMetrics.node)
             } else {
                 SpinningRing(diameter: 11, lineWidth: 1.5, color: .secondaryLabelColor).frame(width: LogMetrics.node, height: LogMetrics.node)
             }
-            Text(failed ? Copy.epicsPrepFailed() : Copy.epicsPrepPreparing()).scaledFont(12.5, weight: .semibold).foregroundStyle(failed ? AnyShapeStyle(Color.red) : AnyShapeStyle(.secondary)).lineLimit(1)
+            Text(couldNot ? Copy.epicsPrepFailed() : Copy.epicsPrepPreparing()).scaledFont(12.5, weight: .semibold).foregroundStyle(couldNot ? AnyShapeStyle(Color.red) : AnyShapeStyle(.secondary)).lineLimit(1)
             Spacer(minLength: 0)
-            if failed == false {
+            if couldNot == false {
                 Button(action: cancel) { Text(Copy.epicsCancel()).scaledFont(12).padding(.horizontal, Tokens.Space.s6).padding(.vertical, Tokens.Space.s4).contentShape(Rectangle()) }
                     .buttonStyle(CarrierButtonStyle(.bare)).foregroundStyle(.secondary)
             }
@@ -147,24 +153,31 @@ private struct StepRowView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Tokens.Space.none) {
-            Button { if row.openable { toggle() } } label: {
-                HStack(spacing: Tokens.Space.s10) {
-                    node
-                    Text(row.line).fontWeight(.medium).foregroundStyle(row.status == .failed ? Color.red : .primary).lineLimit(1)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    Text(time ?? "").scaledFont(11).monospacedDigit().foregroundStyle(.tertiary).lineLimit(1).frame(width: LogMetrics.durationColumn, alignment: .trailing)
-                    LogChevron(open: open).opacity(row.openable ? 1 : 0)
-                }
-                .scaledFont(12)
-                .padding(.trailing, Tokens.Space.s6).frame(height: 26)
-                .contentShape(Rectangle())
+            // a row with nothing to open is plain text for VoiceOver, not a button that does nothing
+            if row.openable {
+                Button(action: toggle) { line }
+                    .buttonStyle(.plain)
+                    .accessibilityHint(open ? Copy.chatToolHintHide() : Copy.chatToolHintShow())
+            } else {
+                line
             }
-            .buttonStyle(.plain)
-            .accessibilityHint(row.openable ? (open ? Copy.chatToolHintHide() : Copy.chatToolHintShow()) : "")
             if open, let detail = row.progress ?? row.reason {
                 detailView(detail).padding(.leading, Tokens.Space.s28).padding(.top, Tokens.Space.s2).padding(.bottom, Tokens.Space.s6)
             }
         }
+    }
+
+    private var line: some View {
+        HStack(spacing: Tokens.Space.s10) {
+            node
+            Text(row.line).fontWeight(.medium).foregroundStyle(row.status == .failed ? Color.red : .primary).lineLimit(1)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Text(time ?? "").scaledFont(11).monospacedDigit().foregroundStyle(.tertiary).lineLimit(1).frame(width: LogMetrics.durationColumn, alignment: .trailing)
+            LogChevron(open: open).opacity(row.openable ? 1 : 0)
+        }
+        .scaledFont(12)
+        .padding(.trailing, Tokens.Space.s6).frame(height: 26)
+        .contentShape(Rectangle())
     }
 
     /// The step's node on the rail: a ring while it goes, its own icon once it ended, a red cross when it failed.

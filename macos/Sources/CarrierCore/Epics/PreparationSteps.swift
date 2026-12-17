@@ -31,8 +31,9 @@ public struct StepRow: Equatable, Identifiable {
 /// `restoring`: the session exists and its worktree folder is coming back, whose steps are the `worktree` one that opens a restore and the project's actions; the log also
 /// holds the steps of the original preparation and of the agent's start, so only the `worktree` and `action` steps that end it are the restore's, from the latest `worktree`
 /// one: restores one after another each begin with their own, and a restore that goes on after it stopped keeps the first try's, so its finished actions still show.
+/// `ended`: nobody runs these steps now, so a step whose last event says it runs never finished and is a failed row (without a reason, the host gave none).
 public func preparationSteps(
-    _ events: [ChatEvent], progress: String? = nil, restoring: Bool = false, bundle: Bundle? = nil, locale: Locale = .current
+    _ events: [ChatEvent], progress: String? = nil, restoring: Bool = false, ended: Bool = false, bundle: Bundle? = nil, locale: Locale = .current
 ) -> [StepRow] {
     var events = events
     if restoring {
@@ -44,7 +45,8 @@ public func preparationSteps(
     var order: [StepRow] = []
     var latest: [String: (status: StepRow.Status, detail: String?)] = [:]
     for event in events where event.kind == "step" {
-        guard let step = event.step, let status = event.status.flatMap(StepRow.Status.init(rawValue:)) else { continue }
+        guard let step = event.step, var status = event.status.flatMap(StepRow.Status.init(rawValue:)) else { continue }
+        if ended, status == .running { status = .failed }
         let key = StepRow(step: step, status: status, line: "", reason: nil, progress: nil, action: event.action, when: event.when)
         if latest[key.id] == nil { order.append(key) }
         latest[key.id] = (status, event.shown(event.detail))
@@ -95,9 +97,10 @@ public func stepTimerShown(_ status: StepRow.Status?, elapsed: TimeInterval) -> 
 /// Whether the step is the one that waits for the agent (`message`) and has waited long enough for the notice; a failed or finished step is not slow.
 public func stepSlow(_ step: String, _ status: StepRow.Status?, elapsed: TimeInterval) -> Bool { step == "message" && status == .running && elapsed >= stepSlowAfter }
 
-/// Whether the preparation failed: the host says so, or a step of it failed (a step can fail a moment before the host says it).
+/// Whether the preparation failed: the host says so, or says nothing of it and a step failed. While the host says it runs (the steps go again after Try again) the step that failed
+/// is the old one, which stays so until the first new event comes, and the preparation has not failed.
 public func preparationFailed(_ steps: [StepRow], preparation: SessionRecord.Preparation?) -> Bool {
-    preparation == .failed || steps.contains { $0.status == .failed }
+    preparation == .failed || (preparation == nil && steps.contains { $0.status == .failed })
 }
 
 /// Where the group of a preparation stands in the feed.
@@ -123,9 +126,12 @@ public struct PreparationGroup: Equatable, Identifiable {
     public let id: Int
     public let kind: Kind
     public let steps: [StepRow]
-    /// The host prepares the session now and this is the run it is on: the group is open, with Cancel or Try again. Any other is folded as "Prepared the session".
+    /// The host prepares the session now and this is the run it is on: the group is open, with Cancel or Try again. Any other is folded as "Prepared the session", unless it `stopped`.
     public let live: Bool
-    /// How long the run took, from the times of its events; nil with one event.
+    /// The run is not the one the host is on and it did not finish: its last step failed, or was running when the host stopped or the person cancelled (such a step is a `failed` row here).
+    /// It is drawn open as one that could not be prepared, never as prepared.
+    public var stopped: Bool { live == false && steps.last.map { $0.status != .done } == true }
+    /// How long the run took, from the times of its events (of its last attempt, when Try again ran it again); nil with one event.
     public let ms: Int?
 }
 
@@ -138,26 +144,42 @@ public func preparationGroups(
 ) -> [PreparationGroup] {
     var runs: [[ChatEvent]] = []
     var answered = false
+    // the first message's step runs: an errored end of the turn is not an answer, the host fails the step right after it (`awaitingAnswer`)
+    var waiting = false
     for event in events {
         if event.kind == "step" {
             if answered || runs.isEmpty { runs.append([]) }
             answered = false
+            if event.step == "message" { waiting = event.status == "running" }
             runs[runs.count - 1].append(event)
-        } else if event.parentCallId == nil, event.kind == "assistant" || event.kind == "turn_end" {
+        } else if event.parentCallId == nil, event.kind == "assistant" || (event.kind == "turn_end" && (event.outcome == "error" && waiting) == false) {
             answered = true
+            waiting = false
         }
     }
     let fork = events.contains(where: isForkNotice)
     return runs.enumerated().compactMap { index, run in
         let live = preparation != nil && index == runs.count - 1 && answered == false
-        guard index > 0 || complete || live else { return nil }
         let restore = index > 0 || (live && restoring)
-        let steps = preparationSteps(run, progress: live ? progress : nil, restoring: restore, bundle: bundle, locale: locale)
-        guard steps.isEmpty == false, let first = run.first, let last = run.last else { return nil }
-        let kind: PreparationGroup.Kind = restore
+        // a window that starts at the message that brought a folder back holds its restore as the first run: it has the restore's steps, which a first preparation cut at its message never has
+        let cutRestore = index == 0 && complete == false && live == false && preparationSteps(run, restoring: true).isEmpty == false
+        guard index > 0 || complete || live || cutRestore else { return nil }
+        // a step still running when the host is not on this run never finished
+        let steps = preparationSteps(run, progress: live ? progress : nil, restoring: restore || cutRestore, ended: live == false, bundle: bundle, locale: locale)
+        guard steps.isEmpty == false, let first = run.first else { return nil }
+        let kind: PreparationGroup.Kind = restore || cutRestore
             ? .restore(after: events.last { $0.kind == "user" && $0.parentCallId == nil && $0.id < first.id }?.id) : fork ? .fork : .start
-        return PreparationGroup(id: first.id, kind: kind, steps: steps, live: live, ms: run.count > 1 ? last.at - first.at : nil)
+        return PreparationGroup(id: first.id, kind: kind, steps: steps, live: live, ms: attemptMs(run))
     }
+}
+
+/// How long the last attempt of a run took: from its first event after the last step that failed (a failure that ends the run is the attempt's own, so the one before it counts),
+/// to its last event. A run Try again went through does not count the time it waited for the person.
+private func attemptMs(_ run: [ChatEvent]) -> Int? {
+    let failed = run.indices.dropLast().last { run[$0].kind == "step" && run[$0].status == "failed" }
+    let attempt = failed.map { run[($0 + 1)...] } ?? run[...]
+    guard attempt.count > 1, let first = attempt.first, let last = attempt.last else { return nil }
+    return last.at - first.at
 }
 
 /// Where the group stands in the feed (docs/adr/app/0098). The first preparation: under the first `user` row (the app's own `first-message` or the recorded event), whatever the ids

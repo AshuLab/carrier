@@ -409,6 +409,33 @@
       "lastActiveAgo": 5000,
       "archived": false,
       "live": true
+    },
+    {
+      "id": "b5000000-0000-4000-8000-000000000014",
+      "agent": "claude",
+      "harness": "claude",
+      "folder": "/Users/dev/carrier",
+      "workspace": {"kind": "folder"},
+      "title": "Preparing: the first message ended in error (group failed, with the message above)",
+      "state": "idle",
+      "createdAgo": 60000,
+      "lastActiveAgo": 5000,
+      "archived": false,
+      "live": true,
+      "preparation": "failed"
+    },
+    {
+      "id": "b5000000-0000-4000-8000-000000000015",
+      "agent": "claude",
+      "harness": "claude",
+      "folder": "/Users/dev/carrier",
+      "workspace": {"kind": "folder"},
+      "title": "Preparing: a restore that failed (group open, folder not back)",
+      "state": "idle",
+      "createdAgo": 60000,
+      "lastActiveAgo": 5000,
+      "archived": false,
+      "live": true
     }
   ]
 }

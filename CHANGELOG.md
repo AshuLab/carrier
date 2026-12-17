@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.35.1] - 2026-12-16
+
+A task handed to another agent is now a card that says how it stands, pasting into a code block no longer crashes the app, and a few details of the project's page, Settings › Server and the Copy button are fixed.
+
 ### Fixed
 
 - A task handed to another agent is a card that says who has it and how it stands (working, needs you, done or failed), opening to the task and the answer; several delegated together are one card. The waits for them no longer fill the conversation with raw JSON.

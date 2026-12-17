@@ -197,10 +197,28 @@ private struct StepRowView: View {
     @ViewBuilder private func detailView(_ detail: String) -> some View {
         VStack(alignment: .leading, spacing: Tokens.Space.s5) {
             if row.reason == nil, let fraction = progressFraction(detail) {
-                ProgressView(value: fraction).progressViewStyle(.linear)
+                CloneProgressBar(fraction: fraction)
             }
             Text(detail).scaledFont(11).monospacedDigit().foregroundStyle(row.reason == nil ? AnyShapeStyle(.secondary) : AnyShapeStyle(Color.red)).textSelection(.enabled)
         }
         .padding(.trailing, Tokens.Space.s6)
+    }
+}
+
+/// A clone's thin bar: `QuotaBar`'s capsule and gradient in the theme's accent, 4 pt, without its orange from 90 % (a clone that is almost done is not a quota that is almost out).
+private struct CloneProgressBar: View {
+    let fraction: Double
+    @Environment(\.pieceTheme) private var theme
+
+    var body: some View {
+        GeometryReader { geometry in
+            ZStack(alignment: .leading) {
+                Color.primary.opacity(0.12)
+                LinearGradient(colors: [theme.accent.opacity(0.8), theme.accent], startPoint: .leading, endPoint: .trailing)
+                    .frame(width: geometry.size.width * min(max(fraction, 0), 1))
+            }
+            .clipShape(Capsule())
+        }
+        .frame(height: 4).animation(.easeOut(duration: 0.25), value: fraction).accessibilityHidden(true)
     }
 }

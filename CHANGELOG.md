@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- The preparation of a session is a quiet group of the conversation's log (the same rows as the agent's calls) instead of a large card above it. It stands right under your first message, at the top of a fork's conversation, and for a cleaned worktree that comes back right after the message that brought it back, with only the restore's steps. A row appears as each step starts, a clone shows git's percentage and an action the last line it wrote, the time and the notice of a slow answer show in the group, and Cancel is in its header while it runs (a fork's deletes the session).
+- When a step of the preparation fails, the group says it where it happened: the row of that step shows a red cross and opens by itself to the reason, the header reads "Could not prepare the session" (no Cancel), and Try again sits under the list with your message still in place. So does a first message the agent answers with an error. A restore of a worktree that stopped or that you cancelled stays open the same way, without Try again: opening the session again goes on from where it stopped.
+- When the agent answers, the preparation stays in the conversation as a folded line, "Prepared the session" with how long the last attempt took, which opens to the same rows; sessions prepared before show it too, and so do a fork and a restore of a cleaned worktree where they happened.
+
 ## [0.35.1] - 2026-12-16
 
 A task handed to another agent is now a card that says how it stands, pasting into a code block no longer crashes the app, and a few details of the project's page, Settings › Server and the Copy button are fixed.

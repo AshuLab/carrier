@@ -1,0 +1,64 @@
+{
+  "sessionId": "b5000000-0000-4000-8000-000000000012",
+  "events": [
+    {
+      "kind": "notice",
+      "code": "session.notice.forked",
+      "text": "Forked from \"Markdown\" at the end of its turn 1.",
+      "params": {
+        "title": "Markdown",
+        "turn": 1
+      },
+      "ago": 120000,
+      "id": 1
+    },
+    {
+      "kind": "step",
+      "step": "worktree",
+      "status": "done",
+      "ago": 118000,
+      "id": 2
+    },
+    {
+      "kind": "step",
+      "step": "restore",
+      "status": "done",
+      "ago": 112000,
+      "id": 3
+    },
+    {
+      "kind": "step",
+      "step": "action",
+      "status": "done",
+      "ago": 108000,
+      "action": "Install",
+      "when": "newWorktree",
+      "id": 4
+    },
+    {
+      "kind": "step",
+      "step": "agent",
+      "status": "done",
+      "ago": 103000,
+      "id": 5
+    },
+    {
+      "kind": "user",
+      "text": "Now try it with the table of contents too.",
+      "ago": 60000,
+      "id": 6
+    },
+    {
+      "kind": "assistant",
+      "text": "Done: the table of contents is added to the same page.",
+      "ago": 40000,
+      "id": 7
+    }
+  ],
+  "cursor": 7,
+  "streaming": {
+    "id": 1,
+    "from": 0,
+    "text": ""
+  }
+}

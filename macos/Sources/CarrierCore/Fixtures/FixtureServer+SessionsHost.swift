@@ -139,7 +139,10 @@ extension FixtureServer {
                     return summary
                 },
             ]
-            guard let body = try? JSONSerialization.data(withJSONObject: reply, options: .sortedKeys) else { break }
+            var shown = reply
+            // git's or an action's progress line while a preparation runs, as the host adds it to the reply
+            if let progress = locked({ chatSessions.first { $0["id"] as? String == session }?["fixtureProgress"] as? String }) { shown["progress"] = progress }
+            guard let body = try? JSONSerialization.data(withJSONObject: shown, options: .sortedKeys) else { break }
             return Self.line("{\"id\":\(id),\"ok\":true,\"data\":" + String(decoding: body, as: UTF8.self) + "}")
         case "workspace", "fetch":
             guard let folder = request?["folder"] as? String else { break }

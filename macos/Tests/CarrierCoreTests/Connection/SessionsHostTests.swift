@@ -243,6 +243,21 @@ private func hello(protocol version: Int = 2) -> String {
     #expect(oldClone.code == nil && oldClone.params == nil && oldClone.error == "e")
 }
 
+@Test func theStoredStepEventsOfAnAnsweredSessionDecodeAndMakeItsFoldedGroup() throws {
+    // a session prepared before the group existed: its `step` events are stored, it is idle, and the reply says no preparation
+    let json = """
+    {"events":[{"id":1,"at":1000,"kind":"step","step":"clone","status":"done"},{"id":2,"at":4000,"kind":"step","step":"worktree","status":"done"},
+    {"id":3,"at":5000,"kind":"step","step":"action","status":"done","action":"Install","when":"newWorktree"},{"id":4,"at":6000,"kind":"step","step":"agent","status":"done"},
+    {"id":5,"at":6100,"kind":"user","text":"hello"},{"id":6,"at":9000,"kind":"step","step":"message","status":"done"},{"id":7,"at":12000,"kind":"assistant","text":"hi"}],
+    "cursor":7,"streaming":{"id":0,"from":0,"text":""},"session":{"state":"idle"}}
+    """
+    let reply = try JSONDecoder().decode(ChatEvents.self, from: Data(json.utf8))
+    #expect(reply.preparation == nil && reply.events.filter { $0.kind == "step" }.count == 5)
+    let group = try #require(preparationGroups(reply.events, preparation: reply.preparation, bundle: english.bundle, locale: english.locale).first)
+    #expect(group.live == false && group.kind == .start && group.ms == 8000)
+    #expect(group.steps.map(\.step) == ["clone", "worktree", "action", "agent", "message"] && group.steps.map(\.status) == Array(repeating: .done, count: 5))
+}
+
 @Test func aHostThatLeavesTheNewFieldsOutOrSaysNullStillDecodes() throws {
     let bare = #"{"events":[],"cursor":0,"streaming":{"id":0,"from":0,"text":""},"session":{"state":"idle"}}"#
     let reply = try JSONDecoder().decode(ChatEvents.self, from: Data(bare.utf8))

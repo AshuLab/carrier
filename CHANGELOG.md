@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- While a new session is being prepared, the conversation shows your message first and, right under it, the preparation as a quiet group of the log (the same rows as the agent's calls) instead of a large card above it: a row appears as each step starts, a clone shows git's percentage and an action the last line it wrote, the time and the notice of a slow answer show in the group, and Cancel is in its header.
+
 ## [0.35.1] - 2026-12-16
 
 A task handed to another agent is now a card that says how it stands, pasting into a code block no longer crashes the app, and a few details of the project's page, Settings › Server and the Copy button are fixed.

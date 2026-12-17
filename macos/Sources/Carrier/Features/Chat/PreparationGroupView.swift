@@ -1,0 +1,146 @@
+import CarrierCore
+import CarrierUI
+import SwiftUI
+
+/// The preparation of a session as a group of the conversation's log, right under the person's first message (docs/adr/app/0098): the quiet card of the
+/// agent's calls, a line that says "Preparing the session" with Cancel at its right, and a row for each step that has started, never one ahead of it
+/// (a spinner while it runs, no tick when it ends). A step that has a progress line opens to it (git's percentage with its thin bar for a clone, the last
+/// line an action wrote); one that finished has nothing to open and no chevron. The time of the step that runs shows at its right once it has run
+/// five seconds, and a notice in amber says so when the agent takes twenty seconds to answer. A failed preparation, a fork and a restore are the card's.
+struct PreparationGroupView: View {
+    let steps: [StepRow]
+    /// What the host refused when asked to cancel, in words.
+    let refusal: String?
+    let cancel: () -> Void
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// When the step it is on began, for its time and for saying it is slow.
+    @State private var since = Date()
+    /// The rows the person folded, by id: a row with a progress line starts open.
+    @State private var folded: Set<String> = []
+
+    private var current: StepRow? { steps.last { $0.status == .running } }
+    /// Changes when the step it is on does.
+    private var key: String { current?.id ?? "" }
+
+    var body: some View {
+        TickingTimeline(every: 1) { context in
+            group(elapsed: context.date.timeIntervalSince(since))
+        }
+        .onChange(of: key, initial: true) { since = Date() }
+        .animation(reduceMotion ? nil : .smooth(duration: 0.3), value: steps)
+    }
+
+    private func group(elapsed: TimeInterval) -> some View {
+        VStack(alignment: .leading, spacing: Tokens.Space.none) {
+            header
+            VStack(alignment: .leading, spacing: Tokens.Space.none) {
+                ForEach(steps) { row in
+                    StepRowView(row: row, open: row.openable && folded.contains(row.id) == false, time: row.id == current?.id && stepTimerShown(row.status, elapsed: elapsed) ? clock(elapsed) : nil) {
+                        if folded.remove(row.id) == nil { folded.insert(row.id) }
+                    }
+                    .transition(.opacity.combined(with: .move(edge: .top)))
+                }
+            }
+            if let current, stepSlow(current.step, current.status, elapsed: elapsed) {
+                VStack(alignment: .leading, spacing: Tokens.Space.s2) {
+                    Text(Copy.epicsPrepStillWaiting(clock: clock(elapsed))).fontWeight(.semibold)
+                    Text(Copy.epicsPrepSlowDetail())
+                }
+                .scaledFont(11.5).foregroundStyle(Color.slowCall)
+                .padding(.leading, Tokens.Space.s28).padding(.vertical, Tokens.Space.s6)
+                .transition(.opacity)
+            }
+            if let refusal {
+                Text(refusal).scaledFont(11.5).foregroundStyle(.red).textSelection(.enabled)
+                    .padding(.leading, Tokens.Space.s28).padding(.vertical, Tokens.Space.s6)
+            }
+            Color.clear.frame(height: Tokens.Space.s4)
+        }
+        .padding(.horizontal, Tokens.Space.s10)
+        .workCard()
+        .accessibilityElement(children: .contain)
+    }
+
+    private var header: some View {
+        HStack(spacing: Tokens.Space.s10) {
+            SpinningRing(diameter: 11, lineWidth: 1.5, color: .secondaryLabelColor)
+                .frame(width: LogMetrics.node, height: LogMetrics.node)
+            Text(Copy.epicsPrepPreparing()).scaledFont(12.5, weight: .semibold).foregroundStyle(.secondary).lineLimit(1)
+            Spacer(minLength: 0)
+            Button(action: cancel) { Text(Copy.epicsCancel()).scaledFont(12).padding(.horizontal, Tokens.Space.s6).padding(.vertical, Tokens.Space.s4).contentShape(Rectangle()) }
+                .buttonStyle(CarrierButtonStyle(.bare)).foregroundStyle(.secondary)
+        }
+        .frame(height: 30)
+    }
+
+    private func clock(_ seconds: TimeInterval) -> String {
+        let total = Int(seconds)
+        return "\(total / 60):" + String(format: "%02d", total % 60)
+    }
+}
+
+/// One step: its node, the words, the time of the one that runs and the chevron of a row that opens, which opens to the progress line.
+private struct StepRowView: View {
+    let row: StepRow
+    let open: Bool
+    let time: String?
+    let toggle: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Tokens.Space.none) {
+            Button { if row.openable { toggle() } } label: {
+                HStack(spacing: Tokens.Space.s10) {
+                    node
+                    Text(row.line).fontWeight(.medium).foregroundStyle(row.status == .failed ? Color.red : .primary).lineLimit(1)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    Text(time ?? "").scaledFont(11).monospacedDigit().foregroundStyle(.tertiary).lineLimit(1).frame(width: LogMetrics.durationColumn, alignment: .trailing)
+                    LogChevron(open: open).opacity(row.openable ? 1 : 0)
+                }
+                .scaledFont(12)
+                .padding(.trailing, Tokens.Space.s6).frame(height: 26)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint(row.openable ? (open ? Copy.chatToolHintHide() : Copy.chatToolHintShow()) : "")
+            if open, let detail = row.progress ?? row.reason {
+                detailView(detail).padding(.leading, Tokens.Space.s28).padding(.top, Tokens.Space.s2).padding(.bottom, Tokens.Space.s6)
+            }
+        }
+    }
+
+    /// The step's node on the rail: a ring while it goes, its own icon once it ended, red when it failed.
+    private var node: some View {
+        ZStack {
+            Circle().fill(row.status == .failed ? Color.red.opacity(0.18) : .stepNodeFill)
+            if row.status == .running {
+                SpinningRing(diameter: 9, lineWidth: 1.3, color: .secondaryLabelColor)
+            } else {
+                Glyph(row.icon ?? Self.icon(of: row.step), size: LogMetrics.nodeGlyph, bold: true).foregroundStyle(row.status == .failed ? Color.red : .stepNodeInk)
+            }
+        }
+        .frame(width: LogMetrics.node, height: LogMetrics.node)
+    }
+
+    private static func icon(of step: String) -> AppIcon {
+        switch step {
+        case "clone", "fetch": .download
+        case "project": .folder
+        case "worktree", "checkout", "restore": .gitBranch
+        case "agent": .robot
+        case "message": .send
+        default: .circle
+        }
+    }
+
+    /// The line a step is at: git's own percentage with its thin bar for a clone, the last line an action wrote, or the reason in red.
+    @ViewBuilder private func detailView(_ detail: String) -> some View {
+        VStack(alignment: .leading, spacing: Tokens.Space.s5) {
+            if row.reason == nil, let fraction = progressFraction(detail) {
+                ProgressView(value: fraction).progressViewStyle(.linear)
+            }
+            Text(detail).scaledFont(11).monospacedDigit().foregroundStyle(row.reason == nil ? AnyShapeStyle(.secondary) : AnyShapeStyle(Color.red)).textSelection(.enabled)
+        }
+        .padding(.trailing, Tokens.Space.s6)
+    }
+}

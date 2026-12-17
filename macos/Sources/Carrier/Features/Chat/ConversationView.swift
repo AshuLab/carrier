@@ -130,6 +130,19 @@ struct ConversationView: View {
             .onChange(of: model.busy) { was, busy in if was, busy == false { explorer?.links.turnEnded() } }
     }
 
+    /// Cancel of a preparation, in the card and in the group: the plan and the text go back to the draft; a fork has none, and the host deletes it.
+    private func cancelPreparation() {
+        Task {
+            let fork = model.preparingFork
+            if let plan = await model.cancelPreparation() {
+                actions.changed(model.key)
+                cancelled(plan)
+            } else if fork, model.preparationRefusal == nil {
+                await actions.deletedByHost(model.key)
+            }
+        }
+    }
+
     private var conversation: some View {
         // derived once per evaluation: the feed the tools' mode and the reasoning setting leave, with the closing lines folded into their messages
         let evaluation = Signposts.render.beginInterval("conversation body", id: Signposts.render.makeSignpostID())
@@ -138,18 +151,10 @@ struct ConversationView: View {
         return ScrollView {
             LazyVStack(alignment: .leading, spacing: messageSpacing.gap) {
                 if model.loaded {
-                    if model.steps.isEmpty == false {
-                        PreparationStepsView(steps: model.steps, preparation: model.preparation, sendsMessage: model.preparingFork == false, refusal: model.preparationRefusal, retry: { Task { await model.retryPreparation() } }, cancel: {
-                            Task {
-                                let fork = model.preparingFork
-                                if let plan = await model.cancelPreparation() {
-                                    actions.changed(model.key)
-                                    cancelled(plan)
-                                } else if fork, model.preparationRefusal == nil {
-                                    await actions.deletedByHost(model.key)
-                                }
-                            }
-                        })
+                    // the group of a preparation that runs normally stands under the first message; a failed one, a fork and a restore keep the card above the list
+                    let groupAfter = model.preparationGroupPlace(in: shown.rows)
+                    if model.steps.isEmpty == false, groupAfter == nil {
+                        PreparationStepsView(steps: model.steps, preparation: model.preparation, sendsMessage: model.preparingFork == false, refusal: model.preparationRefusal, retry: { Task { await model.retryPreparation() } }, cancel: cancelPreparation)
                         .transition(.opacity.combined(with: .scale(scale: 0.98, anchor: .top)))
                     }
                     let derived = Signposts.render.beginInterval("conversation rows", id: Signposts.render.makeSignpostID())
@@ -176,6 +181,11 @@ struct ConversationView: View {
                         )
                         .equatable()
                         .transition(Self.transition(of: row))
+                        if row.id == groupAfter {
+                            PreparationGroupView(steps: model.steps, refusal: model.preparationRefusal, cancel: cancelPreparation)
+                                .padding(.top, Tokens.Space.s4)
+                                .transition(.opacity.combined(with: .scale(scale: 0.98, anchor: .top)))
+                        }
                     }
                     // between Enter and the first thing the agent does: the card of its work already, so the first step takes its place unseen
                     if model.busy, model.steps.isEmpty, case .user = feed.last {

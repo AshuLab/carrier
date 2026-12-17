@@ -1,0 +1,45 @@
+{
+  "sessionId": "b5000000-0000-4000-8000-000000000001",
+  "events": [
+    {
+      "kind": "step",
+      "step": "clone",
+      "status": "done",
+      "ago": 50000,
+      "id": 1
+    },
+    {
+      "kind": "step",
+      "step": "worktree",
+      "status": "done",
+      "ago": 45000,
+      "id": 2
+    },
+    {
+      "kind": "step",
+      "step": "agent",
+      "status": "done",
+      "ago": 40000,
+      "id": 3
+    },
+    {
+      "kind": "user",
+      "text": "Add a dark mode toggle to the settings page and keep the choice between launches.",
+      "ago": 39000,
+      "id": 4
+    },
+    {
+      "kind": "step",
+      "step": "message",
+      "status": "running",
+      "ago": 38000,
+      "id": 5
+    }
+  ],
+  "cursor": 5,
+  "streaming": {
+    "id": 1,
+    "from": 0,
+    "text": ""
+  }
+}

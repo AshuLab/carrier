@@ -1,0 +1,24 @@
+{
+  "sessionId": "b5000000-0000-4000-8000-000000000002",
+  "events": [
+    {
+      "kind": "step",
+      "step": "clone",
+      "status": "running",
+      "ago": 8000,
+      "id": 1
+    },
+    {
+      "kind": "user",
+      "text": "Add a dark mode toggle to the settings page and keep the choice between launches.",
+      "ago": 1000,
+      "id": 2
+    }
+  ],
+  "cursor": 2,
+  "streaming": {
+    "id": 1,
+    "from": 0,
+    "text": ""
+  }
+}

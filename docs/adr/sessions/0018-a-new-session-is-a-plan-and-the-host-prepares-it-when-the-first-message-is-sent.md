@@ -1,6 +1,6 @@
 # 0018 - A new session is a plan, and the host prepares it when the first message is sent
 
-- Status: accepted; a clone or a new project also happens at once when the person adds a project by hand in Settings, and one made at the first message becomes a project ([0041](../projects/0041-a-project-is-an-entry-of-projects-json-identified-by-its-folder.md))
+- Status: accepted; a clone or a new project also happens at once when the person adds a project by hand in Settings, and one made at the first message becomes a project ([0041](../projects/0041-a-project-is-an-entry-of-projects-json-identified-by-its-folder.md)); the card that shows the steps and its ending at the answer are amended by [0098](../app/0098-the-preparation-of-a-session-is-a-group-of-the-conversations-log-under-the-first-message-and-stays-after-the-agent-answers.md)
 - Date: 2026-11-04
 
 ## Context

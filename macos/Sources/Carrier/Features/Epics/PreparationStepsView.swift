@@ -21,10 +21,6 @@ struct PreparationStepsView: View {
     @State private var since = Date()
     @State private var pulse = false
 
-    /// An agent that has not answered in this long is slow: it is busy, or not signed in.
-    private static let slowAfter: TimeInterval = 20
-    private static let timerAfter: TimeInterval = 5
-
     private var items: [OutlineItem] { preparationOutline(steps, sendsMessage: sendsMessage) }
     private var current: OutlineItem? { items.first { $0.status == .running || $0.status == .failed } }
     private var failed: Bool { preparation == .failed || current?.status == .failed }
@@ -40,7 +36,7 @@ struct PreparationStepsView: View {
     }
 
     private func card(elapsed: TimeInterval) -> some View {
-        let slow = failed == false && current?.step == "message" && elapsed >= Self.slowAfter
+        let slow = failed == false && current.map { stepSlow($0.step, $0.status, elapsed: elapsed) } == true
         return VStack(alignment: .leading, spacing: Tokens.Space.s12) {
             HStack(spacing: Tokens.Space.s12) {
                 badge(slow: slow)
@@ -79,7 +75,7 @@ struct PreparationStepsView: View {
     private func title(slow: Bool, elapsed: TimeInterval) -> String {
         guard let current else { return Copy.epicsPrepPreparing() }
         if slow { return Copy.epicsPrepStillWaiting(clock: clock(elapsed)) }
-        if failed == false, elapsed >= Self.timerAfter { return "\(current.line) · \(clock(elapsed))" }
+        if failed == false, stepTimerShown(current.status, elapsed: elapsed) { return "\(current.line) · \(clock(elapsed))" }
         return current.line
     }
 

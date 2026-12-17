@@ -20,6 +20,8 @@ public struct StepRow: Equatable, Identifiable {
     public var when: String?
     /// The row's own icon, beside its line: an action is a command.
     public var icon: AppIcon? { step == "action" ? .terminal : nil }
+    /// Whether the row opens: only while it has a progress line or a reason. A finished step has nothing else, so it shows no chevron.
+    public var openable: Bool { progress != nil || reason != nil }
 
     public var id: String { [step, when, action].compactMap { $0 }.joined(separator: ":") }
 }
@@ -82,6 +84,25 @@ private func stepLine(_ step: String, _ status: StepRow.Status, action: String?,
     case .done: words.done
     case .failed: words.failed
     }
+}
+
+/// A step that waits for the agent and has not answered in this long is slow: the agent is busy, or not signed in.
+public let stepSlowAfter: TimeInterval = 20
+/// The time of the step that runs shows once it has run this long.
+public let stepTimerAfter: TimeInterval = 5
+
+/// Whether the step that runs has run long enough to show its time; a failed or finished step shows none.
+public func stepTimerShown(_ status: StepRow.Status?, elapsed: TimeInterval) -> Bool { status == .running && elapsed >= stepTimerAfter }
+
+/// Whether the step is the one that waits for the agent (`message`) and has waited long enough for the notice; a failed or finished step is not slow.
+public func stepSlow(_ step: String, _ status: StepRow.Status?, elapsed: TimeInterval) -> Bool { step == "message" && status == .running && elapsed >= stepSlowAfter }
+
+/// Where the group of a preparation stands in the feed: the id of the row it follows, the first `user` row (the app's own `first-message` or the recorded event),
+/// whatever the ids of its steps are (the host stores that event after the `clone`, `worktree` and `agent` steps). Nil where the card keeps drawing the steps: a failed
+/// preparation, a fork (no first message), the restore of a worktree, no step yet, or no first message in the feed.
+public func preparationGroupPlace(in rows: [FeedRow], steps: [StepRow], preparation: SessionRecord.Preparation?, restoring: Bool, fork: Bool) -> String? {
+    guard preparation == .running, restoring == false, fork == false, steps.isEmpty == false else { return nil }
+    return rows.first { if case .user = $0 { true } else { false } }?.id
 }
 
 /// A line of the card's list: a step the host recorded, or one that comes after them and has not started (`status` nil).

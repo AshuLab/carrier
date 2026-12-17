@@ -870,6 +870,62 @@ private func actionStep(_ id: Int, _ name: String, _ when: String, _ status: Str
     #expect(model.steps.map(\.line) == ["Made the worktree", "Running Install…"])
 }
 
+// The host stores the `user` event after the clone, worktree and agent steps and before the message one, so by id the steps sit above the message.
+private let hostOrder = [step(1, "clone", "done"), step(2, "worktree", "done"), step(3, "agent", "done"), ChatEvent(id: 4, at: 4, kind: "user", text: "hello"), step(5, "message", "running")]
+
+@Test func theGroupOfTheFirstPreparationIsPlacedAfterTheFirstUserRowWhateverTheIdsOfItsSteps() {
+    let steps = preparationSteps(hostOrder, preparation: .running, bundle: english.bundle, locale: english.locale)
+    // the recorded message
+    let recorded = chatFeed(hostOrder, bundle: english.bundle, locale: english.locale)
+    #expect(preparationGroupPlace(in: recorded, steps: steps, preparation: .running, restoring: false, fork: false) == "e4")
+    // the app's own first-message row, before the host records it: the same place in the list
+    let shown: [FeedRow] = [.user(id: "first-message", text: "hello")]
+    #expect(preparationGroupPlace(in: shown, steps: steps, preparation: .running, restoring: false, fork: false) == "first-message")
+    // a later message does not take the group
+    let later = recorded + [.user(id: "e9", text: "again")]
+    #expect(preparationGroupPlace(in: later, steps: steps, preparation: .running, restoring: false, fork: false) == "e4")
+}
+
+@Test func theGroupHasNoPlaceWhereTheCardKeepsDrawingTheSteps() {
+    let steps = preparationSteps(hostOrder, preparation: .running, bundle: english.bundle, locale: english.locale)
+    let rows: [FeedRow] = [.user(id: "e4", text: "hello")]
+    func place(_ preparation: SessionRecord.Preparation?, restoring: Bool = false, fork: Bool = false, steps: [StepRow] = steps, rows: [FeedRow] = rows) -> String? {
+        preparationGroupPlace(in: rows, steps: steps, preparation: preparation, restoring: restoring, fork: fork)
+    }
+    #expect(place(.failed) == nil && place(nil) == nil)
+    #expect(place(.running, restoring: true) == nil && place(.running, fork: true) == nil)
+    #expect(place(.running, steps: []) == nil && place(.running, rows: []) == nil)
+}
+
+@Test func theRowsAreTheStepsThatHaveStartedInTheOrderTheyFirstAppearedAndNothingIsListedAhead() {
+    let started = preparationSteps([step(1, "clone", "running")], preparation: .running, bundle: english.bundle, locale: english.locale)
+    #expect(started.map(\.step) == ["clone"])
+    let later = preparationSteps([step(1, "clone", "done"), step(2, "worktree", "running"), step(3, "clone", "done")], preparation: .running, bundle: english.bundle, locale: english.locale)
+    #expect(later.map(\.step) == ["clone", "worktree"] && later.map(\.status) == [.done, .running])
+}
+
+@Test func aRowIsOpenableOnlyWhileItHasAProgressLineOrAReason() {
+    let rows = preparationSteps(
+        [step(1, "clone", "running"), step(2, "project", "done"), step(3, "worktree", "failed", "no space left"), actionStep(4, "Install", "afterClone", "running"), step(5, "agent", "running")],
+        preparation: .running, progress: nil, bundle: english.bundle, locale: english.locale
+    )
+    #expect(rows.map(\.openable) == [false, false, true, false, false])
+    let going = preparationSteps([step(1, "clone", "running"), step(2, "project", "done")], preparation: .running, progress: "Receiving objects:  63% (1234/1960)", bundle: english.bundle, locale: english.locale)
+    // only the step that runs has the progress line; the finished one offers nothing
+    #expect(going.map(\.openable) == [true, false])
+    #expect(going.last?.progress == nil && going.last?.status == .done)
+    #expect(going[0].openable && going[0].progress == "Receiving objects:  63% (1234/1960)")
+    #expect(progressFraction(going[0].progress) == 0.63)
+}
+
+@Test func theTimeShowsFromFiveSecondsAndTheNoticeFromTwentyInTheStepThatWaitsForTheAgentAndNeitherForAFailedOrFinishedStep() {
+    #expect(stepTimerShown(.running, elapsed: 4.9) == false && stepTimerShown(.running, elapsed: 5))
+    #expect(stepTimerShown(.done, elapsed: 60) == false && stepTimerShown(.failed, elapsed: 60) == false && stepTimerShown(nil, elapsed: 60) == false)
+    #expect(stepSlow("message", .running, elapsed: 19.9) == false && stepSlow("message", .running, elapsed: 20))
+    #expect(stepSlow("clone", .running, elapsed: 60) == false)
+    #expect(stepSlow("message", .done, elapsed: 60) == false && stepSlow("message", .failed, elapsed: 60) == false)
+}
+
 @Test func theListEndsWhenTheSessionIsNotBeingPreparedAnyMoreOrTheHostSaysNothing() {
     let events = [step(1, "agent", "done"), step(2, "message", "done")]
     #expect(preparationSteps(events, preparation: nil, bundle: english.bundle, locale: english.locale).isEmpty)

@@ -1,0 +1,32 @@
+{
+  "sessionId": "b5000000-0000-4000-8000-000000000005",
+  "events": [
+    {
+      "kind": "step",
+      "step": "clone",
+      "status": "done",
+      "ago": 50000,
+      "id": 1
+    },
+    {
+      "kind": "step",
+      "step": "worktree",
+      "status": "failed",
+      "ago": 45000,
+      "detail": "A worktree named dark-mode already exists in this repository.",
+      "id": 2
+    },
+    {
+      "kind": "user",
+      "text": "Add a dark mode toggle to the settings page and keep the choice between launches.",
+      "ago": 44000,
+      "id": 3
+    }
+  ],
+  "cursor": 3,
+  "streaming": {
+    "id": 1,
+    "from": 0,
+    "text": ""
+  }
+}

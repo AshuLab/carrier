@@ -143,6 +143,11 @@ extension ConversationModel {
         }
     }
 
+    /// The id of the feed row the preparation's group follows, nil while the card draws it (`preparationGroupPlace`).
+    public func preparationGroupPlace(in rows: [FeedRow]) -> String? {
+        CarrierCore.preparationGroupPlace(in: rows, steps: steps, preparation: preparation, restoring: restoring, fork: preparingFork)
+    }
+
     /// Whether the preparation on screen is a fork's: it sends no first message, and Cancel deletes the session with no draft to go back to.
     public var preparingFork: Bool { preparation != nil && restoring == false && events.contains(where: isForkNotice) }
 

@@ -106,8 +106,7 @@ extension ConversationModel {
             failures += 1
         }
         // what the round does on the main thread with the events: the steps, and what the feed pass made (`remake` waits for it off the main thread and `apply` is its own interval)
-        let preparing = preparationSteps(events, preparation: preparation, progress: progress, restoring: restoring)
-        assign(\.steps, preparing)
+        remakeGroups()
         if changed {
             await remake()
             if followsOutput && atEnd { scrolls += 1 }

@@ -55,7 +55,7 @@ public final class WorkingRingHostView: NSView {
     /// Clips the turning gradient to the icon's edge.
     private let edge = CALayer()
     private let gradient = CAGradientLayer()
-    private var observers: [NSObjectProtocol] = []
+    private var watch: WindowVisibility?
 
     var windowVisible = false { didSet { refresh() } }
     var reduceMotion = false { didSet { refresh() } }
@@ -102,8 +102,6 @@ public final class WorkingRingHostView: NSView {
 
     required init?(coder: NSCoder) { fatalError("not used") }
 
-    deinit { observers.forEach(NotificationCenter.default.removeObserver) }
-
     private func place() {
         edge.position = CGPoint(x: bounds.midX, y: bounds.midY)
         gradient.position = CGPoint(x: edge.bounds.midX, y: edge.bounds.midY)
@@ -119,19 +117,8 @@ public final class WorkingRingHostView: NSView {
 
     public override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
-        observers.forEach(NotificationCenter.default.removeObserver)
-        observers = []
-        guard let window else { windowVisible = false; return }
-        let center = NotificationCenter.default
-        observers = [
-            center.addObserver(forName: NSWindow.didChangeOcclusionStateNotification, object: window, queue: .main) { [weak self] _ in
-                MainActor.assumeIsolated { self?.windowVisible = window.occlusionState.contains(.visible) }
-            },
-            center.addObserver(forName: NSWindow.willCloseNotification, object: window, queue: .main) { [weak self] _ in
-                MainActor.assumeIsolated { self?.windowVisible = false }
-            },
-        ]
-        windowVisible = window.occlusionState.contains(.visible)
+        watch = window.map { window in WindowVisibility(window) { [weak self] in self?.windowVisible = $0 } }
+        if window == nil { windowVisible = false }
     }
 
     /// The violet of the chat's glow (`Color.thought`), the same in both appearances; green once the turn ended.

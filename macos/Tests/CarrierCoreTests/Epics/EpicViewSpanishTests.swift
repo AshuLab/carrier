@@ -174,7 +174,7 @@ private func step(_ id: Int, _ step: String, _ status: String, action: String? =
 @Test func eachPreparationStepSaysWhereItStandsInSpanish() {
     let names = ["clone", "fetch", "project", "worktree", "checkout", "agent", "message", "deploy"]
     func lines(_ status: String) -> [String] {
-        preparationSteps(names.enumerated().map { step($0.offset + 1, $0.element, status) }, preparation: .running, bundle: b, locale: l).map(\.line)
+        preparationSteps(names.enumerated().map { step($0.offset + 1, $0.element, status) }, bundle: b, locale: l).map(\.line)
     }
     #expect(lines("running") == [
         "Clonando el repositorio…", "Actualizando el repositorio…", "Creando el proyecto…", "Creando el worktree…", "Cambiando a la rama…", "Iniciando el agente…",
@@ -188,10 +188,14 @@ private func step(_ id: Int, _ step: String, _ status: String, action: String? =
         "No se pudo iniciar el agente", "El agente no respondió", "No se pudo terminar deploy",
     ])
     func action(_ status: String, _ name: String?) -> String? {
-        preparationSteps([step(1, "action", status, action: name)], preparation: .running, bundle: b, locale: l).first?.line
+        preparationSteps([step(1, "action", status, action: name)], bundle: b, locale: l).first?.line
     }
     #expect(["running", "done", "failed"].map { action($0, "Install") } == ["Ejecutando Install…", "Se ejecutó Install", "Install falló"])
     #expect(["running", "done", "failed"].map { action($0, nil) } == ["Ejecutando una acción…", "Se ejecutó una acción", "Una acción falló"])
+}
+
+@Test func theGroupOfAFailedPreparationSaysSoInSpanish() {
+    #expect(Copy.epicsPrepFailed(bundle: b, locale: l) == "No se pudo preparar la sesión")
 }
 
 @Test func theQueuedPlanSaysWhatWillHappenInSpanish() {

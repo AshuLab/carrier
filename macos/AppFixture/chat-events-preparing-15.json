@@ -1,0 +1,74 @@
+{
+  "sessionId": "b5000000-0000-4000-8000-000000000015",
+  "events": [
+    {
+      "kind": "step",
+      "step": "clone",
+      "status": "done",
+      "ago": 300000,
+      "id": 1
+    },
+    {
+      "kind": "step",
+      "step": "worktree",
+      "status": "done",
+      "ago": 295000,
+      "id": 2
+    },
+    {
+      "kind": "step",
+      "step": "agent",
+      "status": "done",
+      "ago": 290000,
+      "id": 3
+    },
+    {
+      "kind": "user",
+      "text": "Add a dark mode toggle to the settings page and keep the choice between launches.",
+      "ago": 289000,
+      "id": 4
+    },
+    {
+      "kind": "step",
+      "step": "message",
+      "status": "done",
+      "ago": 288000,
+      "id": 5
+    },
+    {
+      "kind": "assistant",
+      "text": "Done: the toggle is in Settings and keeps the choice between launches.",
+      "ago": 200000,
+      "id": 6
+    },
+    {
+      "kind": "user",
+      "text": "Now the same for the sidebar.",
+      "ago": 120000,
+      "id": 7
+    },
+    {
+      "kind": "step",
+      "step": "worktree",
+      "status": "done",
+      "ago": 115000,
+      "id": 8
+    },
+    {
+      "kind": "step",
+      "step": "action",
+      "status": "failed",
+      "action": "Install",
+      "when": "newWorktree",
+      "detail": "Install failed with exit code 1: pnpm could not reach the registry",
+      "ago": 105000,
+      "id": 9
+    }
+  ],
+  "cursor": 9,
+  "streaming": {
+    "id": 1,
+    "from": 0,
+    "text": ""
+  }
+}

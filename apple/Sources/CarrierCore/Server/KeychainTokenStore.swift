@@ -1,25 +1,24 @@
-import CarrierCore
 import Foundation
 import Security
 
-/// The tokens of the servers the person added, in the macOS Keychain (docs/adr/server/0069): a token is full control of that server, so it is never written to
-/// `servers.json` or a log. One generic password per server, the account being the server's id, readable only while the Mac is unlocked and never synced to
-/// another device. The service name is the bundle's, so a development build and a release keep their own.
-struct KeychainTokenStore: TokenStore {
-    struct Failure: Error, CustomStringConvertible {
+/// The tokens of the servers the person added, in the Keychain (docs/adr/server/0069): a token is full control of that server, so it is never written to
+/// `servers.json` or a log. One generic password per server, the account being the server's id, readable only while the device is unlocked and never synced to
+/// another device. The service name is the bundle's, so a development build and a release keep their own. The Mac and the iPhone use this one.
+public struct KeychainTokenStore: TokenStore {
+    public struct Failure: Error, CustomStringConvertible {
         let status: OSStatus
-        var description: String { (SecCopyErrorMessageString(status, nil) as String?) ?? "Keychain error \(status)" }
+        public var description: String { (SecCopyErrorMessageString(status, nil) as String?) ?? "Keychain error \(status)" }
     }
 
     private let service: String
 
-    init(service: String = (Bundle.main.bundleIdentifier ?? "dev.ashulab.carrier") + ".server-token") { self.service = service }
+    public init(service: String = (Bundle.main.bundleIdentifier ?? "dev.ashulab.carrier") + ".server-token") { self.service = service }
 
     private func query(_ id: UUID) -> [String: Any] {
         [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service, kSecAttrAccount as String: id.uuidString]
     }
 
-    func token(for id: UUID) -> String? {
+    public func token(for id: UUID) -> String? {
         var request = query(id)
         request[kSecReturnData as String] = true
         request[kSecMatchLimit as String] = kSecMatchLimitOne
@@ -28,7 +27,7 @@ struct KeychainTokenStore: TokenStore {
         return String(data: data, encoding: .utf8)
     }
 
-    func set(_ token: String, for id: UUID) throws {
+    public func set(_ token: String, for id: UUID) throws {
         SecItemDelete(query(id) as CFDictionary)
         var item = query(id)
         item[kSecValueData as String] = Data(token.utf8)
@@ -37,5 +36,5 @@ struct KeychainTokenStore: TokenStore {
         guard status == errSecSuccess else { throw Failure(status: status) }
     }
 
-    func remove(_ id: UUID) { SecItemDelete(query(id) as CFDictionary) }
+    public func remove(_ id: UUID) { SecItemDelete(query(id) as CFDictionary) }
 }

@@ -4,7 +4,7 @@ import Foundation
 /// draws them, around the hue wheel and then the muted ones, so with its no-color cell the picker is two full rows of eight. The 13 names an account has (`AccountColor`, the vocabulary of
 /// `providers.json` and of the engine's schema) keep their raw values here, and `lime` and `fuchsia` are the host's own: `AccountColor` is not extended for them. The raw values are stored in
 /// the `sidebar.hostColors` preference, so a case is never renamed or removed.
-public enum HostColor: String, CaseIterable, Sendable {
+public enum HostColor: String, CaseIterable, Codable, Sendable {
     case red, orange, yellow, lime, green, teal, blue
     case purple, fuchsia, pink, mint, cyan, indigo, brown, gray
 

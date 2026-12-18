@@ -4,23 +4,30 @@ import SwiftUI
 
 @main
 struct CarrierApp: App {
+    @State private var servers = PhoneServers()
+    @Environment(\.scenePhase) private var phase
+
     var body: some Scene {
         WindowGroup {
-            Showcase().themed()
+            Showcase(servers: servers).themed()
         }
+        // the WebSocket does not survive the background: the hosts are let go on leaving and read again, at once, on coming back
+        .onChange(of: phase, initial: true) { servers.connections.foreground(phase != .background) }
     }
 }
 
-/// The one screen of the empty shell: a showcase that the `CarrierUI` pieces reach the phone (the theme, the icons, a card and the animations), not a product screen.
+/// The one screen of the shell: a showcase that the `CarrierUI` pieces reach the phone (the theme, the icons, a card and the animations), under a debug list of the servers; not a product screen.
 private struct Showcase: View {
     @Environment(\.colorScheme) private var scheme
     @Environment(\.pieceTheme) private var theme
     @State private var open = true
+    let servers: PhoneServers
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Tokens.Space.s16) {
                 Text("Carrier").scaledFont(28, weight: .semibold)
+                section(servers.fixtureMode ? "Servers (fixture mode)" : "Servers") { ServersDebug(connections: servers.connections) }
                 section("Theme") {
                     ThemeTile(theme: AppPreferences().theme, scheme: scheme == .dark ? .dark : .light)
                         .frame(maxWidth: 320)

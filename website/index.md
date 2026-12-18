@@ -1,0 +1,60 @@
+---
+layout: home
+
+hero:
+  text: Your coding agents, on your own machines
+  tagline: Chat with Claude Code, Codex and Antigravity in one Mac app, or mark an epic as ready on GitHub and let one agent build it and another review it.
+  actions:
+    - theme: brand
+      text: Download for Mac
+      link: https://github.com/AshuLab/carrier/releases/latest
+    - theme: alt
+      text: Get started
+      link: /get-started/what-is-carrier
+
+features:
+  - title: Chat with your agents
+    details: Claude Code, Codex and Antigravity in one app, with several accounts and local models. Each session works in your folder or in a worktree of its own.
+    link: /sessions/
+    linkText: Sessions
+  - title: Ship epics without supervision
+    details: Mark a GitHub epic as ready. An author agent builds it, a reviewer with another identity reviews it, and you test the result.
+    link: /fleet/what-is-fleet
+    linkText: Fleet
+  - title: Use your other machines
+    details: Add another Mac or a Linux box over Tailscale or with a token, and see the sessions of every host in one sidebar.
+    link: /server/
+    linkText: Server and machines
+---
+
+## Fleet, in four steps
+
+1. **Mark it.** Add the label `solve:epic:ready` to an epic in a repository Carrier watches.
+2. **Build.** An author agent ships the epic in a worktree of its own.
+3. **Review.** A reviewer with a different GitHub identity reviews the pull request, and the author fixes what it asks.
+4. **Test.** The epic ends ready for test, or needing you. Carrier never merges: you test it and decide.
+
+![A finished epic in Fleet: its stages, the agent output of each review round and the merged slices](/app-overview.png)
+
+[How an epic goes](/fleet/how-an-epic-goes) · [Set up Fleet](/fleet/set-up)
+
+## And the rest
+
+- **[Files and terminal](/workspace/files).** A read-only explorer with each session's changes, and Carrier's own terminal with tabs and splits.
+- **[Projects](/workspace/projects).** Clone, create and clean up your repositories, and their worktrees and branches.
+- **[Dictation](/dictation/in-carrier).** Speak instead of typing, in Carrier or in any app.
+- **[Usage](/agents/usage-and-quotas).** Live quotas and history per account.
+
+## Install
+
+```bash
+brew install --cask ashulab/tap/carrier
+```
+
+Or download the `.dmg` of the [latest release](https://github.com/AshuLab/carrier/releases/latest).
+It needs a Mac on macOS 26 or later, [Node.js](https://nodejs.org) 22 or newer, and at least one agent installed and logged in: `claude`, `codex` or `agy`.
+More in [Install](/get-started/install).
+
+::: warning Early software
+Carrier is 0.x and built for personal use. Agents run with your permissions and with no isolation. Read [Security](/reference/security) before pointing it at anything you care about.
+:::

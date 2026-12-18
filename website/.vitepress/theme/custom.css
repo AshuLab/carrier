@@ -24,3 +24,6 @@
 @media (min-width: 640px) { .VPHome .VPHero .text { font-size: 56px; } }
 .VPHome .VPHero .tagline { max-width: 640px; }
 .VPHome .vp-doc h2 { border-top: none; margin-top: 64px; }
+
+/* VitePress 2 alpha draws "Last updated:" and the date with no space between them (Vue drops the whitespace between the two elements). */
+.VPLastUpdated bdi { margin-inline-end: 0.3em; }

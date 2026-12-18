@@ -4193,6 +4193,10 @@ public enum Copy {
         String(localized: "chatRunReadOnly", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func chatRunFallback(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatRunFallback", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func chatSubagentReadOnly(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "chatSubagentReadOnly", bundle: bundle ?? carrierResources, locale: locale)
     }

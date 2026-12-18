@@ -111,6 +111,7 @@ public struct ArchiveRequest: Equatable {
             if oldValue != selection {
                 subagentsList = .empty
                 processes = nil
+                run = nil
             }
             switch selection {
             case .sessions, .session, .newSession: open = .sessions
@@ -163,6 +164,8 @@ public struct ArchiveRequest: Equatable {
     public var subagentsList: SubagentsList = .empty
     /// The open session's background processes, set by the conversation, for the header's Processes button; nil with none and on any other page.
     public var processes: ProcessesCard?
+    /// The open session when it is a provider run, set by the conversation: the header names it, as no row of the list does; nil for any other.
+    public var run: OpenRun?
     /// Called as New session opens, with the selection it left: how the draft chooses its host (`NewSessionModel.opened(from:)`).
     @ObservationIgnored public var newSessionOpening: ((Selection) -> Void)?
     /// Counts the times New session was asked for while its draft was already open (the + or ⌘N on it): the draft starts over each time. Coming

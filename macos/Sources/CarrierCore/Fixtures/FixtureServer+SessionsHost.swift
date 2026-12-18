@@ -133,7 +133,7 @@ extension FixtureServer {
                     var summary: [String: Any] = ["state": listed?["state"] as? String ?? "idle"]
                     if let preparation = listed?["preparation"] as? String { summary["preparation"] = preparation }
                     // what the real host adds to the summary of `events`, from the row its list gives
-                    for key in ["agent", "archived", "live", "background", "parentSessionId"] { if let value = listed?[key] { summary[key] = value } }
+                    for key in ["agent", "archived", "live", "background", "parentSessionId", "title"] { if let value = listed?[key] { summary[key] = value } }
                     // a turn is open while the session works, unless its row says only subagents run (`turn: false`)
                     summary["turn"] = listed?["turn"] as? Bool ?? (summary["state"] as? String != "idle")
                     return summary

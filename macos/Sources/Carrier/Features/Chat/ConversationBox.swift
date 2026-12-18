@@ -36,11 +36,15 @@ struct ConversationBox: View {
                 }
                 .transition(.move(edge: .bottom).combined(with: .opacity))
             }
-            if let parent = model.parentId {
-                // a provider run takes nothing from the person but the answer to what it asks, which is the card above
-                ReadOnlyNote(words: Copy.chatRunReadOnly(), backToChat: { backToParent(parent) }, backTitle: Copy.chatSubagentBackToChat())
-            } else {
-                composer
+            // whether it is a provider run is known from the first reply: until then neither the message box nor the note is drawn (the feed waits for it too)
+            if model.loaded {
+                if let parent = model.parentId {
+                    // a provider run takes nothing from the person but the answer to what it asks, which is the card above; a refusal of that answer is said here
+                    refusals
+                    ReadOnlyNote(words: Copy.chatRunReadOnly(), backToChat: { backToParent(parent) }, backTitle: Copy.chatSubagentBackToChat())
+                } else {
+                    composer
+                }
             }
         }
         .environment(\.alertSurface, .glass)
@@ -53,7 +57,8 @@ struct ConversationBox: View {
         .padding(.horizontal, Tokens.Space.s40).padding(.vertical, Tokens.Space.s12)
         .frame(maxWidth: messageWidth.points).frame(maxWidth: .infinity)
         .promptPane()
-        .onAppear { boxFocused = model.parentId == nil }
+        // the box takes focus once it is known to be one the person types in
+        .onChange(of: model.loaded, initial: true) { _, loaded in if loaded { boxFocused = model.takesMessages } }
     }
 
     /// What is under the approval card for a session the person talks to: the notices, the queued message and the message box.
@@ -93,6 +98,11 @@ struct ConversationBox: View {
             )
         }
         if let refusal = model.optionRefusal { ProblemNotice(text: refusal) }
+        refusals
+    }
+
+    /// What the host refused of the last thing asked: the failed message with its Try again, or the refusal in words (a failed answer to an approval too).
+    @ViewBuilder private var refusals: some View {
         if let refusal = model.refusal {
             if model.refusedText == nil {
                 ProblemNotice(text: refusal.shown())

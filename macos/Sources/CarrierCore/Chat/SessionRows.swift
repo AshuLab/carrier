@@ -44,6 +44,19 @@ public func conversationSubtitle(_ row: SessionRow) -> String {
     row.branch == nil ? row.workspace : "\(row.workspace) · \(worktreeFolderName(row))"
 }
 
+/// A provider run open in the window: it is no row of the list, so the header is told its title (from the host's summary) and the session that started it by the conversation.
+public struct OpenRun: Equatable {
+    public let title: String?
+    public let parent: SessionKey
+    public init(title: String?, parent: SessionKey) { (self.title, self.parent) = (title, parent) }
+}
+
+/// What the window's header says of a provider run: its title (the first line of its task) and, under it, the title of the session that started it, "Run" for either when unknown.
+public func runHeader(_ run: OpenRun, parent: SessionRow?, bundle: Bundle? = nil, locale: Locale = .current) -> (title: String, subtitle: String) {
+    let word = Copy.chatRunFallback(bundle: bundle, locale: locale)
+    return (run.title.flatMap { $0.isEmpty ? nil : $0 } ?? word, parent.map { conversationTitle($0, bundle: bundle, locale: locale) } ?? word)
+}
+
 /// The name of a session's folder: for a worktree what tells it from the project's other worktrees.
 public func worktreeFolderName(_ row: SessionRow) -> String { (row.folder as NSString).lastPathComponent }
 

@@ -1380,6 +1380,7 @@
   "chatSubagentBriefExpandSpoken": "Show full brief",
   "chatSubagentBriefCollapseSpoken": "Fold brief",
   "chatRunReadOnly": "This run is read-only.",
+  "chatRunFallback": "Run",
   "chatSubagentReadOnly": "Subagent work is read-only.",
   "chatSubagentTitleSpoken": "Subagent {title}",
   "chatSubagentResult": "Result",

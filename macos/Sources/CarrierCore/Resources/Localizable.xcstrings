@@ -10247,6 +10247,23 @@
         }
       }
     },
+    "chatRunFallback": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Run"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ejecución"
+          }
+        }
+      }
+    },
     "chatRunReadOnly": {
       "extractionState": "manual",
       "localizations": {

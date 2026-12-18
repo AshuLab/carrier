@@ -42,6 +42,7 @@ extension ConversationModel {
     /// Sends the text, resuming the session first when the host's list says it is not live. A refusal is shown and the text goes back
     /// to the box when it came from there or from the queue (`refill`); on success the box is emptied unless the person has typed something else.
     func deliver(_ text: String, refill: Bool = true) async {
+        guard takesMessages else { return }
         // the project's folder was deleted: nothing is asked of the host, and what was typed stays in the box
         if folderGone {
             refusal = .folderGone

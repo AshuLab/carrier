@@ -161,6 +161,10 @@ public func rowMentions(_ events: [ChatEvent]) -> [String: RowMention] {
     public internal(set) var archived = false
     /// The session that started this one when it is a provider run: it takes no message from the person, so the box gives way to a read-only note with a way back to that session.
     public internal(set) var parentId: String?
+    /// The host's title for the session: for a provider run the first line of its task, which the window's header says.
+    public internal(set) var hostTitle: String?
+    /// Whether the person can talk to this session: a provider run takes nothing from them (its parent agent sends, retries and stops it), so every path that sends or interrupts asks it.
+    public var takesMessages: Bool { parentId == nil }
     /// What the agent waits for after its turn ended, from the summary of the host's `events`: the header's Subagents and Processes buttons say it.
     public internal(set) var background: [BackgroundTask] = []
     /// The processes the open view launched, for the header's Processes button (the main agent's in the conversation, a subagent's in its view): the ones that run,

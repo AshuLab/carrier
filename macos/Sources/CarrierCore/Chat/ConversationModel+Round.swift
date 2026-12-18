@@ -50,6 +50,7 @@ extension ConversationModel {
                 assign(\.live, facts.live && !facts.archived)
                 assign(\.archived, facts.archived)
                 assign(\.parentId, facts.parentSessionId)
+                assign(\.hostTitle, facts.title)
                 // `events` also answers for a child session, which the list leaves out and so never read as unknown (a card of the parent opens it,
                 // and the summary names the parent), so `known` is always true here
                 known = true

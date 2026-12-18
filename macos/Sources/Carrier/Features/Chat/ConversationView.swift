@@ -60,10 +60,12 @@ struct ConversationView: View {
     @Binding private var subagentsList: SubagentsList
     /// The window's header says of the background processes what this is told (`WindowShell.processes`).
     @Binding private var processes: ProcessesCard?
+    /// What the window's header says when this is a provider run (`WindowShell.run`).
+    @Binding private var run: OpenRun?
 
     init(
         key: SessionKey, draft: NewSessionModel? = nil, request: ConversationRequest? = nil, subagents: Binding<[String]> = .constant([]),
-        header: Binding<SubagentHeader?> = .constant(nil), subagentsList: Binding<SubagentsList> = .constant(.empty), processes: Binding<ProcessesCard?> = .constant(nil), forked: @escaping (SessionKey) -> Void = { _ in }, cancelled: @escaping (SessionPlan) -> Void = { _ in }
+        header: Binding<SubagentHeader?> = .constant(nil), subagentsList: Binding<SubagentsList> = .constant(.empty), processes: Binding<ProcessesCard?> = .constant(nil), run: Binding<OpenRun?> = .constant(nil), forked: @escaping (SessionKey) -> Void = { _ in }, cancelled: @escaping (SessionPlan) -> Void = { _ in }
     ) {
         self.draft = draft
         self.request = request
@@ -71,6 +73,7 @@ struct ConversationView: View {
         _header = header
         _subagentsList = subagentsList
         _processes = processes
+        _run = run
         self.cancelled = cancelled
         self.forked = forked
         // a `State` takes its first value at every pass over the parent's body and keeps the first: what is made here is made again and thrown away, so only the holder is
@@ -123,6 +126,7 @@ struct ConversationView: View {
             .onChange(of: model.openSubagent?.header) { _, shown in header = shown }
             .onChange(of: model.subagents, initial: true) { _, list in subagentsList = list }
             .onChange(of: model.processesCard, initial: true) { _, card in processes = card }
+            .onChange(of: openRun, initial: true) { _, open in run = open }
             // what the explorer attaches goes to this session's box
             .onAppear { explorer?.message = model }
             .onDisappear { if explorer?.message === model { explorer?.message = nil } }
@@ -142,6 +146,9 @@ struct ConversationView: View {
             }
         }
     }
+
+    /// This conversation as a provider run, for the header; nil for any other.
+    private var openRun: OpenRun? { model.parentId.map { OpenRun(title: model.hostTitle, parent: SessionKey(host: model.key.host, id: $0)) } }
 
     private var conversation: some View {
         // derived once per evaluation: the feed the tools' mode and the reasoning setting leave, with the closing lines folded into their messages
@@ -180,7 +187,7 @@ struct ConversationView: View {
                     let _ = Signposts.render.endInterval("conversation rows", derived, "\(feed.count) rows")
                     ForEach(feed) { row in
                         FeedRowView(
-                            row: row, time: model.times[row.id], summary: closing[row.id], pinned: row.id == pinnedAnswer, flipped: $flipped, agent: agents[row.id] ?? model.agent, host: model.key.host, commands: model.shownCommands, offersWayOut: row.id == open && model.refusedText == nil,
+                            row: row, time: model.times[row.id], summary: closing[row.id], pinned: row.id == pinnedAnswer, flipped: $flipped, agent: agents[row.id] ?? model.agent, host: model.key.host, commands: model.shownCommands, offersWayOut: row.id == open && model.refusedText == nil && model.takesMessages,
                             work: WorkState(live: row.id == working, waiting: waiting, since: began), forkAt: forks[row.id],
                             // the message just sent has its tags before the host's event comes with them
                             mention: model.mentions[row.id] ?? (row.id == "outgoing" || row.id == "first-message" ? RowMention(references: model.sentTags) : nil)
@@ -311,7 +318,7 @@ struct ConversationView: View {
         switch action {
         case .focusBox: boxFocused = true
         case .dictate: dictations += 1
-        case .stopAgent: if model.busy { Task { await model.stop() } }
+        case .stopAgent: if model.busy, model.takesMessages { Task { await model.stop() } }
         case .stopSubagent: Task { await model.stopOpenSubagent() }
         case .stopTask(let id): Task { await model.stopTask(id) }
         case .stopSubagents: Task { await model.stopSubagents() }

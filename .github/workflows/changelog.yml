@@ -9,6 +9,7 @@ on:
     paths:
       - 'src/**'
       - 'macos/Sources/**'
+      - '!**/*.md'
       - '.github/workflows/changelog.yml'
 
 concurrency:
@@ -32,7 +33,7 @@ jobs:
         run: |
           FILES="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --paginate --jq '.[].filename')"
           echo "$FILES" | grep -qxF CHANGELOG.md && { echo "CHANGELOG.md is in the PR"; exit 0; }
-          echo "$FILES" | grep -E '^(src/|macos/Sources/)' | grep -vE '(\.test\.ts|Tests?\.swift)$' | grep -q . || { echo "no user-visible source in the PR"; exit 0; }
+          echo "$FILES" | grep -E '^(src/|macos/Sources/)' | grep -vE '(\.test\.ts|Tests?\.swift|\.md)$' | grep -q . || { echo "no user-visible source in the PR"; exit 0; }
           gh api "repos/$GITHUB_REPOSITORY/issues/$PR/labels" --jq '.[].name' | grep -qxF no-changelog && { echo "labelled no-changelog"; exit 0; }
           echo "::error file=CHANGELOG.md::The PR changes src/ or macos/Sources/ without a line under [Unreleased]. Add it, or label the PR no-changelog if nobody can see the change, and re-run this job." >&2
           exit 1

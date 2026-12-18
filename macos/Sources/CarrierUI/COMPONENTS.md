@@ -7,6 +7,10 @@ Keep it that way: an entry gets a line only for what reading the component would
 Carrier Dev (`./build-app.sh` with no version) has the window at Window › Components; a release build does not.
 A new component gets a page there (`ComponentPage`, in `Carrier/Features/Components/`) and a row below.
 
+What a component shares across platforms (a future iOS app among them) is plain Swift: its tokens as values (colors, sizes, durations, never `NSColor`), and what it shows decided in `CarrierCore`.
+The chat's feed and the animations that run all the time may draw natively, AppKit on macOS and UIKit on iOS, each in a file of its own behind `#if os(...)`.
+Everything else is SwiftUI until a measurement (the xctrace bench) shows it is too slow.
+
 | Component | Use it for | Not for |
 |---|---|---|
 | `CarrierButtonStyle` | Every button with words or an icon | A row, a tile or a swatch that is pressed (`.plain` or its row's style) |

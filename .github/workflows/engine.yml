@@ -12,6 +12,11 @@ on:
     paths:
       - '**'
       - '!macos/**'
+      # docs and Markdown are neither built nor tested; the README and the notices are packed, so they still run it
+      - '!docs/**'
+      - '!**/*.md'
+      - 'README.md'
+      - 'THIRD-PARTY-NOTICES.md'
       - 'macos/**/*.generated.swift'
       - 'macos/**/Localizable.xcstrings'
   push:

@@ -116,6 +116,8 @@ struct FeedRowView: View, Equatable {
             }
         case .reach(_, let reach):
             SessionReachRow(reach: reach, host: host, rowId: row.id)
+        case .reads(_, let reaches):
+            SessionReadsCard(reaches: reaches, host: host, rowId: row.id)
         case .delegations(_, let reaches):
             DelegationCard(reaches: reaches, host: host, rowId: row.id)
         case .forked(_, let from, let turn, let filesRewound):

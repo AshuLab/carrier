@@ -95,3 +95,56 @@ private func session(_ id: String, _ title: String, folder: String = "/p/app", a
     let reaches = rows.compactMap { if case .reach(_, let reach) = $0 { reach } else { nil } }
     #expect(reaches.first?.messages == 2 && reaches.first?.detail == "> fix it\n\nFixed.")
 }
+
+private func reading(_ id: Int, _ call: String, _ session: String) -> ChatEvent {
+    ChatEvent(id: id, at: id, kind: "tool_start", callId: call, tool: "mcp__carrier-sessions__session_read", arg: #"{"sessionId":"\#(session)"}"#)
+}
+
+private func answered(_ id: Int, _ call: String, status: String = "ok") -> ChatEvent {
+    let reply = #"{"events":[{"kind":"user","text":"go"},{"kind":"assistant","text":"Done."}],"nextPosition":null}"#
+    return ChatEvent(id: id, at: id, kind: "tool_end", callId: call, output: status == "ok" ? [reply] : ["no such session"], status: status)
+}
+
+@Test func readingSeveralSessionsInARowIsOneCardWithANodeForEachAndTheAnswerFollows() {
+    let rows = chatFeed([
+        ChatEvent(id: 1, at: 1, kind: "user", text: "Sum them up"),
+        // the second starts before the first ends, as parallel calls do, and one fails
+        reading(2, "a", "aaaa1"), reading(3, "b", "bbbb2"), answered(4, "a"), answered(5, "b", status: "err"),
+        reading(6, "c", "cccc3"), answered(7, "c"),
+        ChatEvent(id: 8, at: 8, kind: "assistant", text: "All three said Done."),
+    ])
+    #expect(rows.count == 3)
+    guard case .reads(let id, let list) = rows[1] else { Issue.record("expected one card of reads, got \(rows[1])"); return }
+    #expect(id == "e2" && list.map(\.sessionId) == ["aaaa1", "bbbb2", "cccc3"] && list.map(\.action) == [.read, .read, .read])
+    #expect(list.map(\.status) == [.ok, .failed, .ok] && list.map(\.messages) == [2, nil, 2])
+    #expect(Copy.chatReachSessions(count: list.count) == "3 sessions" && Copy.chatReachSessions(count: 1) == "1 session")
+    guard case .agent(_, let said, _) = rows[2] else { Issue.record("the answer follows the card"); return }
+    #expect(said == "All three said Done.")
+}
+
+@Test func aSingleReadStaysALineAndAnythingDrawnBetweenReadsSeparatesThem() {
+    let one = chatFeed([reading(1, "a", "aaaa1"), answered(2, "a")])
+    #expect(one.count == 1)
+    guard case .reach(_, let reach) = one[0] else { Issue.record("a lone read is a line"); return }
+    #expect(reach.action == .read && reach.messages == 2)
+
+    let apart = chatFeed([
+        reading(1, "a", "aaaa1"), answered(2, "a"),
+        ChatEvent(id: 3, at: 3, kind: "assistant", text: "One more."),
+        reading(4, "b", "bbbb2"), answered(5, "b"),
+    ])
+    #expect(apart.count == 3 && apart.allSatisfy { if case .reads = $0 { false } else { true } })
+    // another kind of reach in the middle is not a read either
+    let mixed = chatFeed([
+        reading(1, "a", "aaaa1"), answered(2, "a"),
+        ChatEvent(id: 3, at: 3, kind: "tool_start", callId: "s", tool: "mcp__carrier-sessions__session_stop", arg: #"{"sessionId":"zzzz9"}"#),
+        reading(4, "b", "bbbb2"),
+    ])
+    #expect(mixed.count == 3 && mixed.allSatisfy { if case .reads = $0 { false } else { true } })
+}
+
+@Test func aTurnThatEndsStopsTheReadsStillGoingInTheCard() {
+    let rows = chatFeed([reading(1, "a", "aaaa1"), reading(2, "b", "bbbb2"), answered(3, "a"), ChatEvent(id: 4, at: 4, kind: "turn_end", outcome: "interrupted")])
+    guard case .reads(_, let list) = rows[0] else { Issue.record("expected one card of reads"); return }
+    #expect(list.map(\.status) == [.ok, .stopped])
+}

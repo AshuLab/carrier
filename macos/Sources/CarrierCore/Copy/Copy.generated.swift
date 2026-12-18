@@ -3669,6 +3669,10 @@ public enum Copy {
         String(localized: "chatReachMessages \(count)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func chatReachSessions(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatReachSessions \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func chatReachNoneWorking(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "chatReachNoneWorking", bundle: bundle ?? carrierResources, locale: locale)
     }

@@ -7,6 +7,8 @@ public enum FeedRow: Equatable, Identifiable {
     case user(id: String, text: String)
     /// The agent listed, read, created, wrote to or stopped a session.
     case reach(id: String, SessionReach)
+    /// Several sessions it read one after the other: one card with a node for each. One read is a `reach`.
+    case reads(id: String, [SessionReach])
     /// The tasks it handed to other agents one after the other: one card.
     case delegations(id: String, [SessionReach])
     /// What the agent wrote, as markdown; `inProgress` is the message still being written, which is not stored yet: its row holds no text, the text is `ConversationModel.streamed`.
@@ -42,7 +44,7 @@ public enum FeedRow: Equatable, Identifiable {
     public var id: String {
         switch self {
         case .user(let id, _), .agent(let id, _, _), .turnEnd(let id, _), .tools(let id, _), .approval(let id, _), .decided(let id, _, _),
-            .line(let id, _), .forked(let id, _, _, _), .notice(let id, _, _), .switched(let id, _), .switching(let id, _), .error(let id, _), .stopped(let id), .cleared(let id, _), .compacted(let id, _), .reach(let id, _), .delegations(let id, _): id
+            .line(let id, _), .forked(let id, _, _, _), .notice(let id, _, _), .switched(let id, _), .switching(let id, _), .error(let id, _), .stopped(let id), .cleared(let id, _), .compacted(let id, _), .reach(let id, _), .reads(let id, _), .delegations(let id, _): id
         }
     }
 }

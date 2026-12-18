@@ -88,11 +88,19 @@ public func chatFeed(
             release()
             let reach = SessionReach(start: event)!
             var spot = (row: rows.count, index: 0)
-            // delegations made one after the other, with nothing drawn between them, are one card
+            // delegations, and reads of sessions, made one after the other with nothing drawn between them, are one card
             if reach.action == .delegated, case .delegations(let row, var list)? = rows.last {
                 spot = (rows.count - 1, list.count)
                 list.append(reach)
                 rows[spot.row] = .delegations(id: row, list)
+            } else if reach.action == .read, case .reads(let row, var list)? = rows.last {
+                spot = (rows.count - 1, list.count)
+                list.append(reach)
+                rows[spot.row] = .reads(id: row, list)
+            } else if reach.action == .read, case .reach(let row, let first)? = rows.last, first.action == .read {
+                // the row of the first read becomes the card, and the first read keeps its place in it
+                spot = (rows.count - 1, 1)
+                rows[spot.row] = .reads(id: row, [first, reach])
             } else {
                 rows.append(reach.action == .delegated ? .delegations(id: id, [reach]) : .reach(id: id, reach))
             }
@@ -177,7 +185,7 @@ public func chatFeed(
     return rows
 }
 
-/// Changes the reach of a row, or the delegation at `index` of a card.
+/// Changes the reach of a row, or the one at `index` of a card.
 private func change(_ row: inout FeedRow, at index: Int, _ body: (inout SessionReach) -> Void) {
     switch row {
     case .reach(let id, var reach):
@@ -186,6 +194,9 @@ private func change(_ row: inout FeedRow, at index: Int, _ body: (inout SessionR
     case .delegations(let id, var list):
         body(&list[index])
         row = .delegations(id: id, list)
+    case .reads(let id, var list):
+        body(&list[index])
+        row = .reads(id: id, list)
     default: break
     }
 }

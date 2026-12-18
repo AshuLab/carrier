@@ -1248,6 +1248,7 @@
   "chatReachListed": "Sesiones trabajando",
   "chatReachDelegated": "Delegó a",
   "chatReachMessages": "{count, plural, one {# mensaje} other {# mensajes}}",
+  "chatReachSessions": "{count, plural, one {# sesión} other {# sesiones}}",
   "chatReachNoneWorking": "Ninguna otra sesión está trabajando",
   "chatReachWorking": "Trabajando",
   "chatReachWaiting": "Esperando tu aprobación",

@@ -1,0 +1,46 @@
+name: iOS tests
+
+# The Apple package (apple/: CarrierCore and CarrierUI) built for the iOS simulator and its tests run on it, on macOS.
+# A pull request into main that is not a draft runs it when the package or this workflow changes; Markdown under apple/ is neither built nor tested, so it does not, and a change only to macos/ does not either.
+# A push to main runs it too. Run by hand on a branch to try it.
+# The Mac side of the package is macos-tests.yml's. The iPhone app (ios/) joins this job when it exists: add `ios/**` to both path lists and a build step after the tests.
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - 'apple/**'
+      - '!apple/**/*.md'
+      - '.github/workflows/ios-tests.yml'
+  push:
+    branches: [main, feat/apple-package/2021-ios-ci]
+    paths:
+      - 'apple/**'
+      - '!apple/**/*.md'
+      - '.github/workflows/ios-tests.yml'
+  workflow_dispatch:
+
+# A new push to a PR replaces the previous run; main's and manual runs queue behind each other.
+concurrency:
+  group: ios-tests-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  ios:
+    name: Apple package on iOS
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Discover
+        run: |
+          ls -d /Applications/Xcode*
+          xcode-select -p
+          xcodebuild -version
+          xcodebuild -showsdks
+          xcrun simctl list runtimes
+          xcrun simctl list devices available

@@ -212,6 +212,7 @@ session.fork.preparing||=
 session.fork.unknownTurn||=
 session.fork.unprepared||=
 session.gone||=
+session.host.notReachable||=host:s own:s
 session.list.child||=
 session.message.tooLong||=length:n max:n
 session.notice.actionWentOn||=reason:s

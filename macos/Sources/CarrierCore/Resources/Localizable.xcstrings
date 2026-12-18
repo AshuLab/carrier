@@ -91008,6 +91008,23 @@
         }
       }
     },
+    "text.session.host.notReachable %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The host \"%1$@\" is not reachable yet: only this session's own host, \"%2$@\", is"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El host \"%1$@\" todavía no es alcanzable: solo lo es el host de esta sesión, \"%2$@\""
+          }
+        }
+      }
+    },
     "text.session.list.child": {
       "extractionState": "manual",
       "localizations": {

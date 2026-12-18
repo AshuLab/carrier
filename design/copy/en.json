@@ -508,6 +508,7 @@
   "text.session.fork.unknownTurn": "This session has no such turn",
   "text.session.fork.unprepared": "A fork of this session is not prepared yet; wait for it to finish, or delete the fork, then delete this one",
   "text.session.gone": "This session no longer exists",
+  "text.session.host.notReachable": "The host \"{host}\" is not reachable yet: only this session's own host, \"{own}\", is",
   "text.session.list.child": "A child session cannot list the other sessions",
   "text.session.message.tooLong": "That message has {length, number} characters; the most a message can have is {max, number}",
   "text.session.notice.actionWentOn": "{reason}. The session went on without it.",

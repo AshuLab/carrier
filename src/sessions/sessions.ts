@@ -18,7 +18,7 @@ import { checkFolder, checkProjectFolder } from './folder.ts';
 import { buildHandoff } from './handoff.ts';
 import { chatInstructions } from './instructions.ts';
 import { realMachine, type Machine } from '../doctor/detect.ts';
-import { childOptions, delegationRefusal, harnessLabel, isScaleHarness, type Level, levelOf, type ScaleHarness } from './levels.ts';
+import { childOptions, createdOptions, delegationRefusal, harnessLabel, isScaleHarness, type Level, levelOf, type ScaleHarness } from './levels.ts';
 import type { ChildReport, McpSessionRegistry, SessionReport } from './mcp.ts';
 import { createProviders } from './providers.ts';
 import type { Git } from './git.ts';
@@ -1896,7 +1896,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     return harness;
   };
 
-  /** Creates a user session for the caller: in its repository with a worktree of its own, on its agent or the one named, at its level or under. */
+  /** Creates a user session for the caller: in its repository with a worktree of its own, on its agent or the one named, at the higher of its level and the person's default for that agent. */
   async function createSession(callerId: string, { task, agent, model, effort, requestId }: { task: string; agent?: string; model?: string; effort?: string; requestId?: string }): Promise<{ sessionId: string }> {
     const earlier = () => (requestId === undefined ? undefined : db.select({ id: sessions.id }).from(sessions).where(and(eq(sessions.createdBySessionId, callerId), eq(sessions.creatorRequestId, requestId))).get());
     const seen = earlier();
@@ -1920,7 +1920,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     if (again !== undefined) return { sessionId: again.id };
     const working = db.select({ n: count() }).from(sessions).where(and(eq(sessions.createdBySessionId, callerId), or(inArray(sessions.state, ['working', 'waiting_approval', 'preparing']), isNotNull(sessions.plan)))).get()?.n ?? 0;
     if (working >= MAX_RUNNING_CREATED) throw new ChatRefused('session.createdLimit', `This session already has ${MAX_RUNNING_CREATED} sessions it created working, waiting or stuck in their preparation; create another when one of them has finished`, { limit: MAX_RUNNING_CREATED });
-    const options = { ...childOptions(harness, { ...(chosen.model && { model: chosen.model }), ...chosen.options }, level).options, ...(model !== undefined && { model }), ...(effort !== undefined && { effort }) };
+    const options = { ...createdOptions(harness, { ...(chosen.model && { model: chosen.model }), ...chosen.options }, level), ...(model !== undefined && { model }), ...(effort !== undefined && { effort }) };
     const { session } = await api.openPlan(
       { plan: { workspace: { kind: 'folder', folder }, agent: name, options, text: task, ...(branch !== undefined && { branch, worktree: {} }) } },
       { createdBySessionId: callerId, creatorRequestId: requestId ?? null },

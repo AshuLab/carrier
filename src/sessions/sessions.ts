@@ -130,10 +130,10 @@ export type DeleteProjectFolderReply =
 /** How many projects `listProjectWorktrees` reads at once: each reads a few git processes. */
 const WORKTREES_PARALLEL = 4;
 
-/** A child session as its parent's summary lists it; `level` is the permission level it runs at, and `needsPerson` says that it waits for an approval or a question. */
-export type ChildSummary = { id: string; agent: string; harness: Harness; state: State; level: Level | null; needsPerson: boolean };
+/** A child session as its parent's summary lists it; `title` is its task's first line, `level` the permission level it runs at, `needsPerson` says that it waits for an approval or a question, and `lastOutcome` how its last turn ended (null before any). */
+export type ChildSummary = { id: string; agent: string; harness: Harness; state: State; title: string | null; level: Level | null; needsPerson: boolean; lastOutcome: string | null };
 
-export type SessionSummary = Omit<typeof sessions.$inferSelect, 'titleSource' | 'keptAt' | 'prRepo' | 'prNumber' | 'prUrl' | 'prState' | 'prChecks' | 'prCheckedAt' | 'options' | 'pid' | 'pgid' | 'command' | 'plan' | 'workspaceKind' | 'worktreeBranch' | 'worktreeFrom' | 'worktreeBase' | 'worktreePath' | 'delegationRequestId' | 'forkedFromSessionId' | 'forkedAtEventId' | 'forkPending' | 'reaches' | 'createdBySessionId' | 'creatorRequestId' | 'ownOptions' | 'startState'> & {
+export type SessionSummary = Omit<typeof sessions.$inferSelect, 'titleSource' | 'keptAt' | 'prRepo' | 'prNumber' | 'prUrl' | 'prState' | 'prChecks' | 'prCheckedAt' | 'options' | 'pid' | 'pgid' | 'command' | 'plan' | 'workspaceKind' | 'worktreeBranch' | 'worktreeFrom' | 'worktreeBase' | 'worktreePath' | 'delegationRequestId' | 'forkedFromSessionId' | 'forkedAtEventId' | 'forkPending' | 'reaches' | 'creatorRequestId' | 'ownOptions' | 'startState'> & {
   workspace: SessionWorkspace;
   /** Set for a fork: the session it was cut from, with the title it has now (null once it is deleted). */
   forkedFrom?: { id: string; title: string | null };
@@ -534,10 +534,12 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       agent: child.agent,
       harness: child.harness,
       state: child.state,
+      title: child.title,
       level: isScaleHarness(child.harness) ? (levelOf(child.harness, optionsOf(child.id, child.options)) ?? null) : null,
       needsPerson: child.state === 'waiting_approval',
+      lastOutcome: activity(child.id).lastOutcome,
     }));
-  const summary = ({ titleSource: _titleSource, keptAt: _keptAt, prRepo: _prRepo, prNumber: _prNumber, prUrl: _prUrl, prState: _prState, prChecks: _prChecks, prCheckedAt: _prCheckedAt, options: _options, pid: _pid, pgid: _pgid, command: _command, delegationRequestId: _delegationRequestId, forkedFromSessionId, forkedAtEventId: _forkedAtEventId, forkPending: _forkPending, reaches: _reaches, createdBySessionId: _createdBySessionId, creatorRequestId: _creatorRequestId, ownOptions: _ownOptions, startState: _startState, plan, workspaceKind, worktreeBranch, worktreeFrom, worktreeBase, worktreePath, ...rest }: typeof sessions.$inferSelect): SessionSummary => ({
+  const summary = ({ titleSource: _titleSource, keptAt: _keptAt, prRepo: _prRepo, prNumber: _prNumber, prUrl: _prUrl, prState: _prState, prChecks: _prChecks, prCheckedAt: _prCheckedAt, options: _options, pid: _pid, pgid: _pgid, command: _command, delegationRequestId: _delegationRequestId, forkedFromSessionId, forkedAtEventId: _forkedAtEventId, forkPending: _forkPending, reaches: _reaches, creatorRequestId: _creatorRequestId, ownOptions: _ownOptions, startState: _startState, plan, workspaceKind, worktreeBranch, worktreeFrom, worktreeBase, worktreePath, ...rest }: typeof sessions.$inferSelect): SessionSummary => ({
     ...rest,
     ...(forkedFromSessionId !== null && { forkedFrom: { id: forkedFromSessionId, title: db.select({ title: sessions.title }).from(sessions).where(eq(sessions.id, forkedFromSessionId)).get()?.title ?? null } }),
     children: childrenOf(rest.id),

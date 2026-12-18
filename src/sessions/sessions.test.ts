@@ -4257,6 +4257,21 @@ describe('reaching other sessions', () => {
     expect(created.folder).not.toBe(realpathSync(work));
   });
 
+  test('the summary of a created session says which session created it, and a parent\'s lists its provider runs with their task and how they ended', async () => {
+    const s = delegation();
+    const me = await asked(s);
+    const { sessionId } = await s.sessions.mcpView.createSession(me.id, { task: 'Write the docs' });
+    await vi.waitFor(() => expect(s.claude.conversations[1]?.sent).toHaveLength(1));
+    const { childId } = await s.start(me.id, 'edit', 'Review the plan\nand tell me what is missing');
+    const row = (id: string) => s.sessions.list({}).sessions.find((found) => found.id === id)!;
+    expect(row(sessionId)).toMatchObject({ createdBySessionId: me.id });
+    expect(row(me.id)).toMatchObject({ createdBySessionId: null });
+    expect(JSON.stringify(s.sessions.list({}))).not.toContain('creatorRequestId');
+    expect(row(me.id).children).toEqual([expect.objectContaining({ id: childId, title: 'Review the plan', state: 'working', lastOutcome: null })]);
+    end(s.claude.conversations.at(-1)!);
+    expect(row(me.id).children).toEqual([expect.objectContaining({ id: childId, state: 'idle', lastOutcome: 'ok' })]);
+  });
+
   test('at most four created sessions work at once', async () => {
     const s = delegation();
     const me = await asked(s);

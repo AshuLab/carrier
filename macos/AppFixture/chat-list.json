@@ -14,6 +14,7 @@
         "claude",
         "work"
       ],
+      "createdBySessionId": "b4000000-0000-4000-8000-000000000009",
       "state": "idle",
       "createdAgo": 6300000,
       "lastActiveAgo": 85000,
@@ -199,7 +200,12 @@
       "lastActiveAgo": 60000,
       "archived": false,
       "live": true,
-      "children": [{"id": "b4000000-0000-4000-8000-0000000000c1", "agent": "codex", "harness": "codex", "state": "working", "level": 1, "needsPerson": false}]
+      "children": [
+        {"id": "b4000000-0000-4000-8000-0000000000c1", "agent": "codex", "harness": "codex", "state": "working", "title": "Review the migration for locks that block writes", "level": 1, "needsPerson": false},
+        {"id": "b4000000-0000-4000-8000-0000000000c2", "agent": "claude", "harness": "claude", "state": "waiting_approval", "title": "Run the queue's tests against a copy of the staging database", "level": 0, "needsPerson": true},
+        {"id": "b4000000-0000-4000-8000-0000000000c3", "agent": "codex", "harness": "codex", "state": "idle", "title": "Summarize what changed in the scheduler since the last release", "level": 1, "needsPerson": false, "lastOutcome": "ok"},
+        {"id": "b4000000-0000-4000-8000-0000000000c4", "agent": "claude", "harness": "claude", "state": "idle", "title": "Check that the dead letter list survives a restart", "level": 1, "needsPerson": false, "lastOutcome": "error"}
+      ]
     },
     {
       "id": "b4000000-0000-4000-8000-00000000000a",
@@ -208,6 +214,7 @@
       "folder": "/Users/dev/web",
       "workspace": {"kind": "folder"},
       "title": "Move the sync worker to the new queue, with retries and a dead letter list",
+      "createdBySessionId": "b4000000-0000-4000-8000-000000000009",
       "state": "waiting_approval",
       "createdAgo": 8400000,
       "lastActiveAgo": 600000,
@@ -221,6 +228,7 @@
       "folder": "/Users/dev/carrier",
       "workspace": {"kind": "folder"},
       "title": "Write the release notes",
+      "createdBySessionId": "b4000000-0000-4000-8000-000000000009",
       "state": "working",
       "createdAgo": 900000,
       "lastActiveAgo": 5000,

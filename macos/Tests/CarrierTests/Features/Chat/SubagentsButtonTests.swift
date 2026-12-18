@@ -138,3 +138,17 @@ private func ended(_ id: String, _ state: String) -> EndedProcess {
     #expect(try height(popover(many)) <= 400 * 2)
 }
 
+
+private func handed(_ id: String, _ state: DelegationState) -> HandedOver { HandedOver(id: id, agent: "codex", title: "Task \(id)", state: state) }
+
+// The Provider runs and Sessions lists: a Running section and a Finished one, each row a line; taller with both, capped by the window.
+@MainActor @Test func theHandedOverListHasARunningSectionAndAFinishedOneAndIsCappedByTheWindow() throws {
+    func list(_ items: [HandedOver]) -> HandedOverListPopover {
+        HandedOverListPopover(list: HandedOverList(items: items), spoken: "Sessions", opens: "Opens the session", host: ServerChoice.thisMacID) { _ in }
+    }
+    let running = try height(list([handed("a", .working)]))
+    let finished = try height(list([handed("a", .done)]))
+    let both = try height(list([handed("a", .working), handed("b", .needsYou), handed("c", .failed), handed("d", .done)]))
+    #expect(running > 0 && finished == running && both > running)
+    #expect(try height(list((1...30).map { handed("\($0)", .done) })) <= 400 * 2)
+}

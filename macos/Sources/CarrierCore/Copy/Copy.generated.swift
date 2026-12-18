@@ -4201,6 +4201,30 @@ public enum Copy {
         String(localized: "chatProcessesListSpoken", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func chatProviderRunsCountsSpoken(running: Int, finished: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatProviderRunsCountsSpoken \(running) \(finished)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatProviderRunsListSpoken(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatProviderRunsListSpoken", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatProviderRunOpensHint(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatProviderRunOpensHint", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatCreatedSessionsCountsSpoken(running: Int, finished: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatCreatedSessionsCountsSpoken \(running) \(finished)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatCreatedSessionsListSpoken(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatCreatedSessionsListSpoken", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatCreatedSessionOpensHint(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatCreatedSessionOpensHint", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func chatSectionRunning(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "chatSectionRunning \(count)", bundle: bundle ?? carrierResources, locale: locale)
     }

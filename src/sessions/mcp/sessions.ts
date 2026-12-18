@@ -28,8 +28,8 @@ export const sessionCreate = defineTool({
   description:
     'Creates a new session the person sees in their list and can go on with, in this repository and its own worktree, with the task as its first message, and answers its id at once. ' +
     'Only when the person asks for a new session; to hand a task to another account and wait for its answer, use provider_run_start. ' +
-    'It runs on this session\'s account unless account names another (see account_list), never with more permission than this session. Pass model and effort only when the person asked for them. host is optional and takes only this session\'s own host. ' +
-    'You are not told when it finishes: the person sees a notice here. At most four created sessions can be working at once.',
+    'It runs on this session\'s account unless account names another (see account_list), and starts at the higher of this session\'s permission and the person\'s default for that account. Pass model and effort only when the person asked for them. host is optional and takes only this session\'s own host. ' +
+    'Wait for it with session_wait. At most four created sessions can be working at once.',
   access: 'actsAsSession',
   delegation: true,
   input: z.strictObject({ task: z.string().min(1).max(chatCaps.message), host: hostInput, account: name.optional(), model: name.optional(), effort: name.optional(), requestId }),
@@ -37,6 +37,18 @@ export const sessionCreate = defineTool({
     ownHostOnly(host, sessions.host);
     return sessions.createSession(sessionId, { ...args, ...(account !== undefined && { agent: account }) });
   },
+});
+
+/** Waits for sessions the caller reaches, as `provider_run_wait` waits for runs; the longest wait is under every MCP timeout found for Claude and Codex. */
+export const sessionWait = defineTool({
+  name: 'session_wait',
+  description:
+    'Waits for reachable sessions, usually ones you created, up to timeoutMs (1000 to 45000, default 30000), and answers as soon as none of them is working or being prepared; one that waits for the person to approve something counts as stopped. ' +
+    'Each session answers with its state: working, needs_approval, done (with message, its last assistant text up to 4000 characters), error (its preparation or its turn failed) or interrupted. Call again while one is working; never wait with sleep.',
+  access: 'readsAsSession',
+  delegation: true,
+  input: z.strictObject({ sessionIds: z.array(name).min(1).max(4), timeoutMs: z.int().min(1000).max(45000).optional() }),
+  handler: async ({ sessionIds, timeoutMs = 30_000 }, { sessionId, sessions }) => ({ sessions: await sessions.waitSessions(sessionId, sessionIds, timeoutMs) }),
 });
 
 export const sessionSend = defineTool({

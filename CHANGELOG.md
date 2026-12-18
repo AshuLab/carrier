@@ -8,11 +8,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- An agent that created sessions waits for them with `session_wait` instead of `sleep`, and is told to.
 - The window header shows what the open chat handed to other sessions while any of it works or needs you: a Provider runs segment for the runs it started and a Sessions segment for the sessions it created, each with a list whose rows open that session. Both go when everything finished; the finished ones stay in the conversation.
 
 ### Changed
 
 - Each session a chat creates and each task it hands to another account is one card that never changes: "New session" or "Run on", the first line of the task, a link to where it runs and a chevron that opens the task, what it runs on, where it works and its permissions. A card shows the provider and model only when the agent is not the chat's own, never an account name; a refused call draws the card with the refusal, and a provider run's answer is still in its card. Several calls are several cards: the "delegated together" summary is gone.
+- A session an agent creates starts at the higher of the creating session's permission level and your default for the new session's account, so a session in plan mode no longer makes one that has to be raised by hand.
 
 ## [0.36.0] - 2026-12-17
 

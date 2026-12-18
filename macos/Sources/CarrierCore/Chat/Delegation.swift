@@ -1,10 +1,10 @@
 import Foundation
 
-// What a chat handed to another session (docs/macos/chat.md): each `session_create` and `provider_run_start` is a card that never changes, and what `provider_run_wait`, `provider_run_list` and
-// `provider_run_stop` answer is not a step of the agent's work: it only brings a provider run's answer to its card.
+// What a chat handed to another session (docs/macos/chat.md): each `session_create` and `provider_run_start` is a card that never changes, and what `provider_run_wait`, `provider_run_list`,
+// `provider_run_stop` and `session_wait` answer is not a step of the agent's work: it only brings a provider run's answer to its card.
 
 /// The tools whose answers say how the delegated agents stand.
-let delegationPolls: Set<String> = ["mcp__carrier-sessions__provider_run_wait", "mcp__carrier-sessions__provider_run_list", "mcp__carrier-sessions__provider_run_stop"]
+let delegationPolls: Set<String> = ["mcp__carrier-sessions__provider_run_wait", "mcp__carrier-sessions__provider_run_list", "mcp__carrier-sessions__provider_run_stop", "mcp__carrier-sessions__session_wait"]
 
 /// One child as a poll answered it.
 struct ChildReport: Equatable {
@@ -63,7 +63,9 @@ extension SessionReach {
     /// ("Claude Code · Opus · high"), never the account's name, which reads as a person; `account` draws the mark. `harness` says which provider an account runs on.
     public func badge(own: String?, harness: (String) -> String) -> (account: String, words: String)? {
         guard let account = agent ?? own, (agent != nil && agent != own) || model != nil || effort != nil else { return nil }
-        return (account, ([harnessTitle(harness(account))] + [model, effort].compactMap { $0 }).joined(separator: " \u{00B7} "))
+        // an account whose harness the host did not say is not a provider: the lookup falls back to its name, which reads as a person
+        let provider = harnesses.first { $0.id == harness(account) }?.title
+        return (account, ([provider, model, effort].compactMap { $0 }).joined(separator: " \u{00B7} "))
     }
 
     /// What the opened card says the task runs on: the account, with the model and the effort the call chose.

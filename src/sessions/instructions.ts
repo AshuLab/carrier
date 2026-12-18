@@ -16,7 +16,12 @@ const tools = (child: boolean) =>
     'The `carrier-sessions` MCP server is Carrier\'s own. Ordinary coding tasks need none of it.',
     '- `capabilities`: this session (agent, model, folder) and the host it runs on.',
     '- `session_read`: the stored messages of this session, of one of its provider runs or the session it runs for, or of one the person named, from the start, from the end or from a time.',
-    ...(child ? [] : ['- `session_list`, `session_create`, `session_send`, `session_stop`: the person\'s other sessions. You reach only the ones the person named (a message says `the session "…" (id …)`) and the ones you create. Only when the person asks.']),
+    ...(child
+      ? []
+      : [
+          '- `session_list`, `session_create`, `session_send`, `session_stop`: the person\'s other sessions. You reach only the ones the person named (a message says `the session "…" (id …)`) and the ones you create. Only when the person asks.',
+          '- `session_wait`: wait for the sessions you reach, usually ones you created, never with `sleep`, a loop or a poll of `session_read`.',
+        ]),
     // a delegated session delegates no further
     ...(child
       ? ['- You were handed a task: do it yourself and start no subagents.']

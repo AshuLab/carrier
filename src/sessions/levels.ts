@@ -50,6 +50,17 @@ export function childOptions(harness: ScaleHarness, agentOptions: Record<string,
   return { options: { ...agentOptions, ...scale[harness][top] }, level: top, lowered: true };
 }
 
+/**
+ * The options of a session an agent creates ([ADR 0100](../../docs/adr/sessions/0100-a-created-session-starts-at-the-higher-of-its-creators-level-and-the-persons-default.md)): the higher of the creator's level and the person's default, which is the level of the agent's own options.
+ * A default under the creator's, or off the scale, gives way to the creator's level.
+ */
+export function createdOptions(harness: ScaleHarness, agentOptions: Record<string, string>, creatorLevel: Level): Record<string, string> {
+  const own = levelOf(harness, agentOptions);
+  if (own !== undefined && own >= creatorLevel) return childOptions(harness, agentOptions, own).options;
+  const withoutPermission = Object.fromEntries(Object.entries(agentOptions).filter(([id]) => !(id in defaults[harness])));
+  return childOptions(harness, withoutPermission, creatorLevel).options;
+}
+
 /** The first Codex app-server whose approval of an MCP tool the adapter can answer. */
 export const CODEX_DELEGATION_FLOOR = '0.122.0';
 

@@ -50,7 +50,8 @@ struct SessionReachRow: View {
         case .sent: Copy.chatReachSent()
         case .stopped: Copy.chatReachStopped()
         case .listed: Copy.chatReachListed()
-        case .created, .delegated: reach.kindWords()
+        // a hand-over is a `DelegationCard`, never this row
+        case .created, .delegated: ""
         }
     }
 

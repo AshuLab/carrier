@@ -18,8 +18,8 @@ import { checkFolder, checkProjectFolder } from './folder.ts';
 import { buildHandoff } from './handoff.ts';
 import { chatInstructions } from './instructions.ts';
 import { realMachine, type Machine } from '../doctor/detect.ts';
-import { childOptions, delegationRefusal, harnessLabel, isScaleHarness, type Level, levelOf, type ScaleHarness } from './levels.ts';
-import type { ChildReport, McpSessionRegistry } from './mcp.ts';
+import { childOptions, createdOptions, delegationRefusal, harnessLabel, isScaleHarness, type Level, levelOf, type ScaleHarness } from './levels.ts';
+import type { ChildReport, McpSessionRegistry, SessionReport } from './mcp.ts';
 import { createProviders } from './providers.ts';
 import type { Git } from './git.ts';
 import { type ActionWhen, type ForkPlan, newProjectKind, type Plan, type PlanRequest, type Step, type StepEvent } from './plan.ts';
@@ -678,8 +678,12 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     projectsRev: () => projectsRev(),
     engineConfigRev: () => engineConfigRev(),
   });
+  /** What `provider_run_wait` and `session_wait` are waiting on: called whenever a session changes state. */
+  const waiters = new Set<() => void>();
+  const notifyWaiters = () => [...waiters].forEach((wake) => wake());
   /** A session's row, or what `list` and `events` say beside it (live, background, preparation), changed. The parent shows its children's states, so it hears too. */
   function rowChanged(sessionId: string) {
+    notifyWaiters();
     changes.sessionsChanged();
     changes.sessionChanged(sessionId);
     const parent = db.select({ id: sessions.parentSessionId }).from(sessions).where(eq(sessions.id, sessionId)).get()?.id;
@@ -690,16 +694,12 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     db.update(sessions).set(set).where(eq(sessions.id, sessionId)).run();
     rowChanged(sessionId);
   };
-  /** What `provider_run_wait` is waiting on: called whenever a session changes state. */
-  const waiters = new Set<() => void>();
-  const notifyWaiters = () => [...waiters].forEach((wake) => wake());
   /** What a session keeps of its conversation's id, once it has one: a fork with one of its own is not forked again. */
   const nativeIdOf = ({ nativeId }: ChatConversation) => (nativeId === undefined ? {} : { nativeId, forkPending: null });
   const touch = (sessionId: string, live: Live, state: State = live.state) => {
     live.state = state;
     updateRow(sessionId, { state, lastActiveAt: clock.now(), ...nativeIdOf(live.conversation) });
     armIdle(sessionId, live);
-    notifyWaiters();
   };
   /** Stores what was said or done and answers the event's id, or nothing for one that is not kept. */
   const store = (sessionId: string, event: ChatEvent | StepEvent) => {
@@ -933,7 +933,6 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     revoke(live.invocationId);
     live.cancelIdle?.();
     updateRow(sessionId, { state: 'idle', pid: null, pgid: null, command: null });
-    notifyWaiters();
     const failed = (error: unknown) => log.error('closing a conversation failed', error);
     let finish!: () => void;
     const finished = new Promise<void>((resolve) => (finish = resolve));
@@ -1766,16 +1765,21 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       const waitingFor = asked.slice(0, CHILD_APPROVALS).map(({ tool, arg, questions }) => ({ tool, ...(arg !== undefined && { arg: cut(arg, CHILD_APPROVAL_ARG) }), ...(questions?.[0] !== undefined && { question: cut(questions[0].question, CHILD_APPROVAL_ARG) }) }));
       return { ...report, state: 'needs_approval', waitingFor, ...(asked.length > CHILD_APPROVALS && { more: asked.length - CHILD_APPROVALS }) };
     }
-    const since = db.select({ id: chatEvents.id }).from(chatEvents).where(and(eq(chatEvents.sessionId, childId), eq(chatEvents.kind, 'user'))).orderBy(desc(chatEvents.id)).limit(1).get()?.id ?? 0;
-    const turn = db.select().from(chatEvents).where(and(eq(chatEvents.sessionId, childId), gt(chatEvents.id, since), inArray(chatEvents.kind, ['assistant', 'error', 'turn_end']))).orderBy(asc(chatEvents.id)).all();
+    return { ...report, ...lastTurn(childId) };
+  }
+
+  /** How a session's last turn (after its last user message) ended, once it is not working. */
+  function lastTurn(sessionId: string): { state: 'done' | 'error' | 'usage_limit' | 'interrupted'; message?: string } {
+    const since = db.select({ id: chatEvents.id }).from(chatEvents).where(and(eq(chatEvents.sessionId, sessionId), eq(chatEvents.kind, 'user'))).orderBy(desc(chatEvents.id)).limit(1).get()?.id ?? 0;
+    const turn = db.select().from(chatEvents).where(and(eq(chatEvents.sessionId, sessionId), gt(chatEvents.id, since), inArray(chatEvents.kind, ['assistant', 'error', 'turn_end']))).orderBy(asc(chatEvents.id)).all();
     const end = turn.find((event) => event.kind === 'turn_end');
     const error = turn.findLast((event) => event.kind === 'error');
     // a turn that never ended (closed, or its process died) and said no error was cut off
-    if (end?.data.outcome === 'interrupted' || (end === undefined && error === undefined)) return { ...report, state: 'interrupted' };
-    if (error?.data.reason === 'usage_limit') return { ...report, state: 'usage_limit' };
-    if (error !== undefined || end?.data.outcome === 'error') return { ...report, state: 'error' };
+    if (end?.data.outcome === 'interrupted' || (end === undefined && error === undefined)) return { state: 'interrupted' };
+    if (error?.data.reason === 'usage_limit') return { state: 'usage_limit' };
+    if (error !== undefined || end?.data.outcome === 'error') return { state: 'error' };
     const text = turn.findLast((event) => event.kind === 'assistant')?.data.text;
-    return { ...report, state: 'done', ...(typeof text === 'string' && text !== '' && { message: text.slice(0, CHILD_MESSAGE) }) };
+    return { state: 'done', ...(typeof text === 'string' && text !== '' && { message: text.slice(0, CHILD_MESSAGE) }) };
   }
 
   /** The children of `parentId`, oldest first, each as `childReport` says it stands, without what it waits for or answered. */
@@ -1794,8 +1798,10 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
   }
 
   /** Answers when no child is working or the time is up, whichever comes first. */
-  function waitChildren(parentId: string, childIds: string[], timeoutMs: number): Promise<ChildReport[]> {
-    const reports = () => childIds.map((childId) => childReport(parentId, childId));
+  const waitChildren = (parentId: string, childIds: string[], timeoutMs: number) => waitUntilStopped(() => childIds.map((childId) => childReport(parentId, childId)), timeoutMs);
+
+  /** Answers the reports when none of them is working or the time is up, whichever comes first; rejects with what a report throws. */
+  function waitUntilStopped<Report extends { state: string }>(reports: () => Report[], timeoutMs: number): Promise<Report[]> {
     return new Promise((resolve, reject) => {
       const finish = () => {
         cancel();
@@ -1872,12 +1878,25 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     return row(targetId);
   };
 
+  /** How a session the caller reaches stands: one being prepared counts as working, one whose preparation failed as an error, and a usage limit is an error too. */
+  function sessionReport(callerId: string, targetId: string): SessionReport {
+    const target = reachable(callerId, targetId);
+    const live = lives.get(targetId)?.state;
+    if (target.state === 'preparing' || restoring.has(targetId) || live === 'working' || live === 'preparing') return { id: targetId, state: 'working' };
+    if (target.plan !== null) return { id: targetId, state: 'error' }; // the plan is cleared only once the first message succeeds, so one left here means the preparation failed
+    if (live === 'waiting_approval') return { id: targetId, state: 'needs_approval' };
+    const { state, message } = lastTurn(targetId);
+    return { id: targetId, state: state === 'usage_limit' ? 'error' : state, ...(message !== undefined && { message }) };
+  }
+
+  const waitSessions = (callerId: string, targetIds: string[], timeoutMs: number) => waitUntilStopped(() => targetIds.map((targetId) => sessionReport(callerId, targetId)), timeoutMs);
+
   const driveable = (harness: string, agent: string) => {
     if (!isScaleHarness(harness)) throw new ChatRefused('session.drive.targetOffScale', `The agent "${agent}" runs on ${harnessLabel(harness)}, which has no permission levels, so another session cannot drive it`, { agent, harness: harnessLabel(harness) });
     return harness;
   };
 
-  /** Creates a user session for the caller: in its repository with a worktree of its own, on its agent or the one named, at its level or under. */
+  /** Creates a user session for the caller: in its repository with a worktree of its own, on its agent or the one named, at the higher of its level and the person's default for that agent. */
   async function createSession(callerId: string, { task, agent, model, effort, requestId }: { task: string; agent?: string; model?: string; effort?: string; requestId?: string }): Promise<{ sessionId: string }> {
     const earlier = () => (requestId === undefined ? undefined : db.select({ id: sessions.id }).from(sessions).where(and(eq(sessions.createdBySessionId, callerId), eq(sessions.creatorRequestId, requestId))).get());
     const seen = earlier();
@@ -1901,7 +1920,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     if (again !== undefined) return { sessionId: again.id };
     const working = db.select({ n: count() }).from(sessions).where(and(eq(sessions.createdBySessionId, callerId), or(inArray(sessions.state, ['working', 'waiting_approval', 'preparing']), isNotNull(sessions.plan)))).get()?.n ?? 0;
     if (working >= MAX_RUNNING_CREATED) throw new ChatRefused('session.createdLimit', `This session already has ${MAX_RUNNING_CREATED} sessions it created working, waiting or stuck in their preparation; create another when one of them has finished`, { limit: MAX_RUNNING_CREATED });
-    const options = { ...childOptions(harness, { ...(chosen.model && { model: chosen.model }), ...chosen.options }, level).options, ...(model !== undefined && { model }), ...(effort !== undefined && { effort }) };
+    const options = { ...createdOptions(harness, { ...(chosen.model && { model: chosen.model }), ...chosen.options }, level), ...(model !== undefined && { model }), ...(effort !== undefined && { effort }) };
     const { session } = await api.openPlan(
       { plan: { workspace: { kind: 'folder', folder }, agent: name, options, text: task, ...(branch !== undefined && { branch, worktree: {} }) } },
       { createdBySessionId: callerId, creatorRequestId: requestId ?? null },
@@ -2129,6 +2148,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       createSession,
       sendToSession,
       stopSession,
+      waitSessions,
       agentOptions: (name: string) => {
         const chosen = listed().find((candidate) => candidate.name === name);
         if (chosen === undefined) throw new ChatRefused('agent.unknown', `There is no chat agent named "${name}"`, { agent: name });

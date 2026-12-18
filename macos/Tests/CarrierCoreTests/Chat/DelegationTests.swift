@@ -80,12 +80,27 @@ private func harness(_ account: String) -> String { account.hasPrefix("claude") 
     #expect(list[3].runsOn(own: "claude-work") == "codex \u{00B7} gpt-5.5" && list[0].runsOn(own: "claude-work") == "claude-work")
 }
 
+@Test func anAccountTheHostDoesNotKnowIsNoProviderInTheBadge() {
+    let rows = chatFeed([start(1, "a", "session_create", #"{"task":"A","account":"work"}"#), start(2, "b", "session_create", #"{"task":"B","account":"work","model":"opus"}"#)])
+    // the harness lookup falls back to its input: the account's name is not a provider
+    let badges = handOvers(rows).map { $0.badge(own: "claude", harness: { $0 }) }
+    #expect(badges[0]?.words == "" && badges[1]?.words == "opus")
+}
+
 @Test func theOpenedCardSaysWhereItWorksAndWithWhatPermissionsInBothLanguages() throws {
     let list = handOvers(chatFeed([start(1, "a", "session_create", #"{"task":"A"}"#), start(2, "b", "provider_run_start", #"{"task":"B","account":"codex"}"#)]))
     #expect(list[0].whereWords(bundle: english.bundle, locale: english.locale) == "In this repository, in a worktree of its own")
     #expect(list[1].whereWords(bundle: english.bundle, locale: english.locale) == "In the folder of this chat, and it ends with this chat")
     #expect(list[0].permissionWords(bundle: english.bundle, locale: english.locale).contains("default for new sessions"))
     #expect(list[1].permissionWords(bundle: spanish.bundle, locale: spanish.locale) == "El nivel de este chat")
+}
+
+@Test func aSessionWaitIsNoLine() {
+    let rows = chatFeed([
+        start(1, "w", "session_wait", #"{"sessionIds":["s2"]}"#),
+        end(2, "w", [#"{"sessions":[{"id":"s2","state":"done","message":"Docs written."}]}"#]),
+    ])
+    #expect(rows.isEmpty)
 }
 
 @Test func aLongAnswerCutInItsMiddleIsStillRead() {
@@ -125,7 +140,7 @@ private func harness(_ account: String) -> String { account.hasPrefix("claude") 
 }
 
 @Test func theFixtureSessionOfHandOversDrawsOneCardForEachCall() throws {
-    let reply = try JSONDecoder().decode(ChatEvents.self, from: Data(contentsOf: URL(fileURLWithPath: testPaths().fixtures.path + "/chat-events-hand-overs.json")))
+    let reply = try JSONDecoder().decode(ChatEvents.self, from: Data(contentsOf: testPaths().root.appendingPathComponent("macos/AppFixture/chat-events-hand-overs.json")))
     let list = handOvers(chatFeed(reply.events))
     #expect(list.map(\.action) == [.created, .created, .delegated, .delegated, .delegated, .created])
     #expect(list.map { $0.badge(own: "claude", harness: harness) != nil } == [false, true, true, true, true, false])

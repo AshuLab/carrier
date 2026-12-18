@@ -23,8 +23,9 @@ struct DelegationCard: View {
     private var badge: (account: String, words: String)? { reach.badge(own: own) { ProviderIdentityStore.shared.harness(of: $0, host: host) } }
 
     var body: some View {
+        let badge = badge
         VStack(alignment: .leading, spacing: Tokens.Space.none) {
-            line
+            line(badge)
             if let problem = reach.problem, problem.isEmpty == false {
                 Text(problem).scaledFont(12).foregroundStyle(.red).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
                     .padding(.leading, Tokens.Space.s28).padding(.bottom, Tokens.Space.s8)
@@ -39,7 +40,7 @@ struct DelegationCard: View {
 
     // MARK: the line
 
-    private var line: some View {
+    private func line(_ badge: (account: String, words: String)?) -> some View {
         HStack(spacing: Tokens.Space.s10) {
             Button(action: toggle) {
                 HStack(spacing: Tokens.Space.s10) {
@@ -56,18 +57,17 @@ struct DelegationCard: View {
                     }
                     Text(reach.firstLine).scaledFont(12.5).foregroundStyle(.secondary).lineLimit(1).truncationMode(.tail)
                     Spacer(minLength: Tokens.Space.s8)
+                    CardChevron(open: open, width: 16)
                 }
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel([reach.kindWords(), reach.firstLine, badge?.words, reach.whereWords()].compactMap { $0 }.joined(separator: ", "))
             .accessibilityValue(open ? Copy.chatReachOpened() : Copy.chatReachFolded())
+            .accessibilityHint(open ? Copy.chatToolHintHide() : Copy.chatToolHintShow())
             if let id = reach.action == .created ? reach.sessionId : reach.childId {
-                Button { actions.open(id) } label: { Glyph(.arrowUpRight, size: 11).foregroundStyle(.secondary).frame(width: 16, height: 16).contentShape(Rectangle()) }
-                    .buttonStyle(.plain).help(reach.action == .created ? Copy.chatCreatedSessionOpensHint() : Copy.chatProviderRunOpensHint())
-                    .accessibilityLabel(reach.action == .created ? Copy.chatCreatedSessionOpensHint() : Copy.chatProviderRunOpensHint())
+                IconButton(icon: .arrowUpRight, name: reach.action == .created ? Copy.chatCreatedSessionOpensHint() : Copy.chatProviderRunOpensHint(), size: .mini) { actions.open(id) }
             }
-            Button(action: toggle) { CardChevron(open: open, width: 16) }.buttonStyle(.plain).accessibilityHidden(true)
         }
         .scaledFont(12, weight: .medium)
         .frame(height: 30)
@@ -82,8 +82,12 @@ struct DelegationCard: View {
                 Text(task).scaledFont(12).foregroundStyle(.secondary).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
             }
             section(Copy.chatHandOverRunsOn(), reach.runsOn(own: own))
-            section(Copy.chatHandOverWhere(), reach.whereWords())
-            section(Copy.chatHandOverPermissions(), reach.permissionWords())
+            // a refused call never ran: where it would work and its permissions would say what did not happen
+            if reach.problem == nil {
+                section(Copy.chatHandOverWhere(), reach.whereWords())
+                section(Copy.chatHandOverPermissions(), reach.permissionWords())
+            }
+            // the last polled state of the run, until the card follows the host's session list live (story 11)
             if reach.asks.isEmpty == false {
                 Text(Copy.chatDelegationAsks()).sectionLabel().padding(.top, Tokens.Space.s4)
                 ForEach(Array(reach.asks.enumerated()), id: \.offset) { _, ask in

@@ -134,9 +134,9 @@ What the agent hands over with `session_create` and `provider_run_start` is a ca
 Its 30 pt line says the kind ("New session" or "Run on"), the agent in a badge with its mark, provider and model ("Claude Code · Opus · high") only when the agent is not the chat's own (the call named another account, or a model or effort; never an account name, which reads as a person), the first line of the task, a link to the created session or the run and the chevron.
 Several calls are several cards, in the order they were made; there is no summary card.
 Opened it shows the task, "Runs on" with the account and what the call chose, where it works (a created session in a worktree of its own, a provider run in the folder of this chat) and its permissions, and what a poll said of a provider run: what it answered and what it waits for the person to approve, which stay in the card until the answer has a row of its own.
-A refused call is the same card with the refusal in red under the line (`SessionReach.problem`), the task kept.
-The words are `SessionReach.kindWords`, `badge`, `runsOn`, `whereWords` and `permissionWords` (`Delegation.swift`, `DelegationTests`); the fixture session "Hand-overs, one card each" has each state.
-`provider_run_wait`, `provider_run_list` and `provider_run_stop` are not drawn as calls (one that fails is): their answers only bring a provider run's answer to its card.
+A refused call is the same card with the refusal in red under the line (`SessionReach.problem`); opened it shows only the task and "Runs on", since nothing ran.
+The words are `SessionReach.kindWords`, `badge`, `runsOn`, `whereWords` and `permissionWords` (`Delegation.swift`, `DelegationTests`); the `--fixture` session "Hand-overs, one card each" (`AppFixture/chat-events-hand-overs.json`) has each state, and its cards open the sessions "Move the sync worker to the new queue..." and "Write the release notes".
+`provider_run_wait`, `provider_run_list`, `provider_run_stop` and `session_wait` are not drawn as calls (one that fails is): their answers only bring a provider run's answer to its card.
 A transcript written before those names (`delegate_*`, `sessions`) keeps them, and the app draws those calls as plain tool calls, with no card and no line.
 A child's approvals cannot be answered from the app yet, and a child has no view of its own.
 A list of sessions is a card of those working or waiting for an approval now.
@@ -144,7 +144,7 @@ A message another session sent here says so over its bubble ("Sent from …"), a
 The spec has what an agent may and may not do: [sessions an agent can reach](../specs/sessions-an-agent-can-reach.md).
 
 The words and rules are `CarrierCore/Chat/References.swift` and `SessionReach.swift` (`ReferencesTests`, with the reads of the tool group); the views are `MessageBoxReferences.swift`, `Carrier/Platform/PillAttachment.swift`, `SessionReachRow.swift` and `SessionReadRowView` (`ToolGroupSteps.swift`), with no tests.
-Under `--fixture` the session "Reaching other sessions" has every one of these lines, and a last turn that reads three sessions (one gone) in one tool group.
+Under `--fixture` the session "Reaching other sessions" has every one of these lines (the sessions it creates and the runs it starts draw as the cards above), and a last turn that reads three sessions (one gone) in one tool group.
 
 ### What is left in the box
 

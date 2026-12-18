@@ -25,9 +25,13 @@ import Observation
         do {
             guard let hosts = Bundle.main.url(forResource: "hosts", withExtension: "json") else { throw FixtureError.unreadable("hosts.json") }
             fixtureHosts = try FixtureHosts(plan: FixtureHosts.Plan(fixtures: hosts.deletingLastPathComponent().path), registry: registry, down: false, reading: false)
-            script = FixtureScript(hosts: hosts, registry: registry, older: try fixtureHosts?.serverOnProtocol(1, serverId: "5e1f0000-0000-4000-8000-0000000000b1"))
+            let older = try fixtureHosts?.serverOnProtocol(1, serverId: "5e1f0000-0000-4000-8000-0000000000b1")
+            script = FixtureScript(hosts: hosts, registry: registry, older: older)
             if CommandLine.arguments.contains("--fixture-empty") {
                 for choice in registry.choices { if case .remote(let record) = choice { registry.remove(record) } }
+            } else if CommandLine.arguments.contains("--fixture-older"), let older {
+                // the server on protocol 1 added, so the Servers view shows "needs an update" (the onboarding never keeps one, so this is a server that was updated after)
+                try registry.add(name: "lab", address: older.absoluteString, token: "", icon: .cloud, color: .indigo, serverId: "5e1f0000-0000-4000-8000-0000000000b1")
             }
         } catch {
             FileHandle.standardError.write(Data("carrier: --fixture failed: \(error)\n".utf8))
@@ -37,7 +41,7 @@ import Observation
 }
 
 /// Fixture mode's help for walking the onboarding without a camera. Each fixture server is a chip that plays what scanning its code gives; the launch arguments `--fixture-step <welcome|needs|server|done>`,
-/// `--fixture-enter <server name>` (as if its chip was tapped) and `--fixture-token <token>` put a screen or a state on the Simulator without tapping, for a screenshot.
+/// `--fixture-enter <server name>` (as if its chip was tapped), `--fixture-token <token>` and `--fixture-open <servers|server|icon|add|remove>` (the Servers view's screens) put a screen or a state on the Simulator without tapping, for a screenshot.
 struct FixtureScript {
     struct Chip {
         let name: String
@@ -47,6 +51,9 @@ struct FixtureScript {
     var chips: [Chip] = []
     private(set) var step: OnboardingView.Step?
     private let enter: String?
+    /// `--fixture-open <servers|server|icon|add|remove>` opens the Servers view on that screen, `--fixture-server <name>` says which server's page (the first by default).
+    private(set) var open: ServersView.Screen?
+    private(set) var openName: String?
 
     init() { enter = nil }
 
@@ -55,6 +62,8 @@ struct FixtureScript {
         func value(_ flag: String) -> String? { arguments.firstIndex(of: flag).flatMap { arguments.indices.contains($0 + 1) ? arguments[$0 + 1] : nil } }
         step = value("--fixture-step").flatMap { name in OnboardingView.Step.allCases.first { "\($0)" == name } }
         enter = value("--fixture-enter")
+        open = value("--fixture-open").flatMap(ServersView.Screen.init(rawValue:))
+        openName = value("--fixture-server")
         let plan = (try? JSONSerialization.jsonObject(with: Data(contentsOf: hosts))) as? [String: Any]
         let planned = plan?["hosts"] as? [[String: Any]] ?? []
         let urls = Dictionary(registry.choices.compactMap { choice -> (String, URL)? in

@@ -50,7 +50,7 @@ Adding a `sessions.json` field: [`src/config/AGENTS.md`](../config/AGENTS.md#add
 - `instructions.ts`: what every agent is told (`chatInstructions`: Carrier, Mermaid, MCP tools), sent on every non-probe open; a new MCP tool must be named here or its test fails.
   Claude always runs on the `claude_code` preset with this appended after any `--append-system-prompt[-file]` launch args; Codex appends it after `developer_instructions`.
 - `handoff.ts`: `buildHandoff`, a switched session's handoff (16,000 bytes at most), appended at the end of those instructions.
-- `levels.ts`: the four permission levels as pure data (`levelOf`, `childOptions`; ADR 0036).
+- `levels.ts`: the four permission levels as pure data (`levelOf`, `childOptions`, `createdOptions`; ADR 0036, and ADR 0100 for a created session: the higher of its creator's level and the person's default).
 - `git.ts`: the port to git (`realGit`, `FakeGit` in `fake.ts`); `retryingOnLock` redoes a fetch or prune once on a `.lock` (`execution/git-lock.ts`, shared with the engine).
 - `workspace.ts`: what a folder is as a repository, and its fetch, and `projectOfRepository`, the project whose `origin` is a repository (a fork is another).
 - `names.ts` and `words.ts`: the worktree name, where a worktree lives and `checkWorktreeClash` (shared table: `macos/Tests/Fixtures/worktree-clash.json`).

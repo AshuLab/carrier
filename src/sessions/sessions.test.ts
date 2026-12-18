@@ -2598,6 +2598,7 @@ function delegation(extra: Partial<Parameters<typeof createSessions>[0]> = {}) {
     cx: { account: 'codex', options: { sandbox: 'workspace-write', approvalPolicy: 'on-request' } },
     cxcareful: { account: 'codex', options: { sandbox: 'workspace-write', approvalPolicy: 'untrusted' } },
     cxread: { account: 'codex', options: { sandbox: 'read-only', approvalPolicy: 'untrusted' } },
+    bypass: { account: 'claude', options: { permissionMode: 'bypassPermissions' } },
     anti: { account: 'agy' },
   };
   const mcp = withMcp();
@@ -4259,10 +4260,16 @@ describe('reaching other sessions', () => {
     const careful = await asked(s, 'careful');
     await s.sessions.mcpView.createSession(careful.id, { task: 'three', agent: 'main' });
     expect(s.claude.opened.at(-1)!.options).toMatchObject({ permissionMode: 'acceptEdits' });
-    // a creator on another harness is still capped by the target's scale
+    // on Codex too: a default of read-only gives way to the creator's `on-request`
     const codex = await asked(s, 'cx');
     await s.sessions.mcpView.createSession(codex.id, { task: 'four', agent: 'cxread' });
     expect(s.codex.opened.at(-1)!.options).toMatchObject({ sandbox: 'workspace-write', approvalPolicy: 'on-request' });
+    // a creator on another harness: an `auto` Claude (3) on a Codex agent is capped by Codex's scale, which ends at 2
+    await s.sessions.mcpView.createSession(autonomous.id, { task: 'five', agent: 'cxcareful' });
+    expect(s.codex.opened.at(-1)!.options).toMatchObject({ sandbox: 'workspace-write', approvalPolicy: 'on-request' });
+    // a default off the scale (`bypassPermissions`) has no level: the creator's is used, here `default`
+    await s.sessions.mcpView.createSession(careful.id, { task: 'six', agent: 'bypass' });
+    expect(s.claude.opened.at(-1)!.options).toMatchObject({ permissionMode: 'default' });
   });
 
   test('a session created from a repository gets a worktree of its own', async () => {

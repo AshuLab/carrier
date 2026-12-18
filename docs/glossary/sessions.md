@@ -46,18 +46,27 @@ _Avoid_: failover (Carrier moving an epic's role by itself when credits run out)
 **Handoff** - What the new agent of a switched session receives with its first message: a bounded selection of the stored transcript (the person's first message and the newest ones, up to 16,000 bytes), the ids of what was left out and the pointer to the sessions MCP's `session_read` tool that reads them. Carrier chooses it and no agent writes it, and it carries no reasoning, tool state or attachments.
 _Avoid_: summary, compaction, context transfer.
 
-**Child session** - A user session started by a delegation from another session, its parent: a real session with its own agent and transcript, working in the parent's folder, kept out of the list of sessions and listed in its parent's summary. It runs one task and takes no message from the person, who can still read it and answer its approvals ([0033](../adr/sessions/0033-an-agent-delegates-to-another-agent-through-child-sessions-and-every-delegation-asks-the-person.md)).
-_Avoid_: subagent (a Claude agent inside an execution, with no session of its own), sub-session, worker, thread.
+**Subagent** - An agent the harness of the session's own provider runs inside an execution, with no session of its own and no card of its own: the app counts it in the Subagents segment of the window header and opens it from there. It is the provider's feature, and Carrier only shows it.
+_Avoid_: child session, delegate, provider run (those are sessions of another agent that Carrier starts).
 
-**Delegation** - The person asking, in a session, for work to go to other agents, which the agent carries out with the sessions MCP's `delegate_start`, in any mode and with no approval of its own ([0036](../adr/sessions/0036-a-session-delegates-in-every-mode-and-a-child-runs-at-its-parents-permission-level.md)).
-It starts child sessions and moves nothing out of the parent.
+**Provider run** - One task that a session hands to an account through the sessions MCP's `provider_run_start`: a real session with its own agent and transcript, working in the parent's folder at the parent's permission level, on the parent's host, kept out of the list of sessions and listed in its parent's summary. It runs one task and takes no message from the person, who can open it read-only from a link in the parent and answer its approvals ([0033](../adr/sessions/0033-an-agent-delegates-to-another-agent-through-child-sessions-and-every-delegation-asks-the-person.md)). It ends with its parent. The code and the older decisions call it a child session, and the tools were `delegate_*`.
+_Avoid_: child session (the name in code), subagent (that is the provider's own), delegate, sub-session, worker, thread.
+
+**Created session** - A user session that an agent starts with the sessions MCP's `session_create`: it has no parent, is in the list under its host like any other, runs on the account and model the creator picks, and the person can go on with it once it is idle. It starts at the higher of its creator's permission level and the person's default ([0100](../adr/sessions/0100-a-created-session-starts-at-the-higher-of-its-creators-level-and-the-persons-default.md)). When its first task ends it wakes its creator once; after that it is only a session.
+_Avoid_: child session, delegated session, sub-session.
+
+**Creator wake-up** - The one turn the sessions service opens in a session when a session it created ends its first task, with that session's answer as input, framed as another agent's words and not the person's ([0099](../adr/sessions/0099-the-end-of-a-created-sessions-first-task-wakes-its-creator-once.md)). It reopens a creator closed for being idle, waits for one that is working, and is a turn like any other in what it may do.
+_Avoid_: notification, callback, ping (it starts a turn; the notice alone did not).
+
+**Delegation** - The person asking, in a session, for work to go to other agents, which the agent carries out with the sessions MCP's `provider_run_start`, in any mode and with no approval of its own ([0036](../adr/sessions/0036-a-session-delegates-in-every-mode-and-a-child-runs-at-its-parents-permission-level.md)).
+It starts provider runs and moves nothing out of the parent. Creating a session is not a delegation: the new session answers to nobody.
 _Avoid_: failover, subagent call, handover (the parent keeps the session).
 
 **Session reference** - The `@` tag in a message of the person that names another session. It holds that session's id, shows its current title, and is what lets the agent read and drive it ([0089](../adr/sessions/0089-an-agent-reaches-another-session-only-when-the-person-named-it.md)).
 _Avoid_: mention, link.
 
 **Permission level** - Carrier's scale of four steps for what a chat session may do, from reading only to Claude's `auto`, on which the options of each harness sit (Claude's permission modes, Codex's sandbox and approval policy).
-It exists to keep a child session from having more privilege than its parent ([0033](../adr/sessions/0033-an-agent-delegates-to-another-agent-through-child-sessions-and-every-delegation-asks-the-person.md), [0036](../adr/sessions/0036-a-session-delegates-in-every-mode-and-a-child-runs-at-its-parents-permission-level.md)).
+It exists to keep a provider run from having more privilege than its parent ([0033](../adr/sessions/0033-an-agent-delegates-to-another-agent-through-child-sessions-and-every-delegation-asks-the-person.md), [0036](../adr/sessions/0036-a-session-delegates-in-every-mode-and-a-child-runs-at-its-parents-permission-level.md)).
 _Avoid_: permission mode (Claude's own option), sandbox (Codex's own option), access level (what a sessions MCP tool declares, [0024](../adr/sessions/0024-the-chat-mcp-lives-in-the-chat-host-and-is-injected-per-session.md)).
 
 **Turn** - The stretch of a session in which the model acts: from a message of the person (or a wake-up by the agent's own work) to the end the agent reports.
@@ -78,7 +87,7 @@ _Avoid_: job, service, daemon, running task.
 **Fork** - A new user session that starts from a point of another: the end of one of its turns.
 It has the conversation up to that turn and, when the folder is a git repository, a session worktree holding the files as the turn left them; in a folder that is not a repository it has the conversation alone, in the same folder.
 It is a session of its own, listed and archived like any other, and the source is not changed ([0082](../adr/sessions/0082-a-fork-starts-from-the-end-of-a-turn-and-brings-the-files-of-that-turn-from-a-snapshot-kept-in-git.md)).
-_Avoid_: branch (that is git's), copy, duplicate, child session (that is a delegation's), rewind (the source does not go back), checkpoint.
+_Avoid_: branch (that is git's), copy, duplicate, provider run (that is a delegation's), rewind (the source does not go back), checkpoint.
 
 **Turn snapshot** - The state of a session's folder when a turn ends, kept in a hidden git ref of its repository: the commit `HEAD` pointed at and everything the turn left in the tree, uncommitted and untracked files included, ignored ones not.
 It is what a fork's worktree is made from, it is taken only for an `ok` turn in a git repository, and it goes with the session ([0082](../adr/sessions/0082-a-fork-starts-from-the-end-of-a-turn-and-brings-the-files-of-that-turn-from-a-snapshot-kept-in-git.md)).

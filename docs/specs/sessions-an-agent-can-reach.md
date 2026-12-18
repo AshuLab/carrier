@@ -82,7 +82,7 @@ So does one that waits for work in the background (a server, a watcher, a subage
 On a session with no conversation yet (it is still being prepared) there is no turn to end, so it answers that it stopped nothing; cancelling a preparation deletes the session, which is the person's.
 
 When a created session ends its first task, a **notice** appears in the creator's transcript with a reference to it and how it ended.
-No turn starts there.
+No turn starts there. ([sessions-between-sessions](sessions-between-sessions.md) changes this: the end of the first task wakes the creator once, a created session starts at the higher of its creator's level and the person's default, and the tools are renamed.)
 
 ### Permissions
 
@@ -121,7 +121,7 @@ Asking how the sessions are going shows a card with one row per session that is 
 15. A session whose level was lowered has its own back when the person next writes to it.
 16. The agent stops a reachable session.
 17. Create, write and stop are refused in a turn the person's message did not start.
-18. The creator gets a notice when a session it created ends its first task, and no turn starts.
+18. The creator gets a notice when a session it created ends its first task, and no turn starts. Changed by [sessions-between-sessions](sessions-between-sessions.md): it wakes the creator once.
 19. Reading, creating, writing and stopping each show in the transcript as a line with the reference.
 
 ## Decisions
@@ -135,7 +135,7 @@ These came out of the conversation with the owner and a clickable prototype, and
 - The default always, not the last choice.
 - The reference is the key. Every session open to every agent lost, because one hostile text would be enough to carry any conversation to another provider.
 - A message runs at the lower of the two levels. Running at the receiver's lets a session that only reads have another one write for it.
-- A notice, not a wake-up. The host would start turns while the person may be typing, which 0033 already turned down for children.
+- A notice, not a wake-up. The host would start turns while the person may be typing, which 0033 already turned down for children. Reversed by [sessions-between-sessions](sessions-between-sessions.md) and [0099](../adr/sessions/0099-the-end-of-a-created-sessions-first-task-wakes-its-creator-once.md).
 - A busy session refuses. A queue can come later.
 - `history` is renamed `session_read`, to sit with `sessions`, `session_create`, `session_send` and `session_stop`. Nothing keeps the old name working. The ADRs and specs written before keep saying `history`.
 - One pull request for all of it, built in one session. Three deliveries were proposed and turned down.

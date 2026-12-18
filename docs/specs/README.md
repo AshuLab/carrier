@@ -39,6 +39,8 @@ Specs of one area that build on each other are listed oldest first.
 - [switch-and-delegate-between-agents](switch-and-delegate-between-agents.md): a session changes agent and hands work to other agents. Spec, epic #1024.
 - [delegate-from-any-mode](delegate-from-any-mode.md): a session delegates in any mode, with no approval, and a child runs at its parent's permission level. Spec, epic #1129.
 - [sessions-an-agent-can-reach](sessions-an-agent-can-reach.md): an agent reads, creates and drives other sessions, and delegates to an account, all named with one `@` list. Spec, epic #1864.
+- [sessions-between-sessions](sessions-between-sessions.md): three kinds of work between sessions (subagent, provider run, created session) drawn as one family of cards, `session_wait`, and one wake-up of the creator when a created session's first task ends. Spec, epic #1982.
+- [sessions-across-hosts](sessions-across-hosts.md): an agent lists the connected hosts and creates a session on one, the server owning the registry. Brief.
 - [session-titles-from-a-text-generator](session-titles-from-a-text-generator.md): a local model writes the session titles, chosen in Providers. Spec, epic #1196.
 - [sessions-that-open-fast](sessions-that-open-fast.md): a session opens from what the app kept and the service answers any stretch of a transcript. Spec, epic #1902.
 

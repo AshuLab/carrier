@@ -61,9 +61,11 @@ A status that names a later record means that record changed part or all of this
 - [0056](sessions/0056-a-session-is-working-only-while-the-model-acts-and-a-background-process-does-not-hold-it.md) - A session is working only while the model acts, and a background process does not hold it (proposed)
 - [0082](sessions/0082-a-fork-starts-from-the-end-of-a-turn-and-brings-the-files-of-that-turn-from-a-snapshot-kept-in-git.md) - A fork starts from the end of a turn and brings the files of that turn from a snapshot kept in git (proposed)
 - [0089](sessions/0089-an-agent-reaches-another-session-only-when-the-person-named-it.md) - An agent reaches another session only when the person named it (proposed)
-- [0090](sessions/0090-a-session-an-agent-drives-never-does-more-than-the-agent-could.md) - A session an agent drives never does more than the agent could (proposed)
+- [0090](sessions/0090-a-session-an-agent-drives-never-does-more-than-the-agent-could.md) - A session an agent drives never does more than the agent could (proposed; amended by [0099](sessions/0099-the-end-of-a-created-sessions-first-task-wakes-its-creator-once.md) and [0100](sessions/0100-a-created-session-starts-at-the-higher-of-its-creators-level-and-the-persons-default.md))
 - [0094](sessions/0094-the-app-keeps-each-sessions-events-on-disk-as-the-service-sent-them-and-the-service-stays-the-authority.md) - The app keeps each session's events on disk as the service sent them, and the service stays the authority (proposed)
 - [0095](sessions/0095-the-sessions-service-answers-any-stretch-of-a-transcript-and-says-which-database-it-is.md) - The sessions service answers any stretch of a transcript and says which database it is (proposed)
+- [0099](sessions/0099-the-end-of-a-created-sessions-first-task-wakes-its-creator-once.md) - The end of a created session's first task wakes its creator once (accepted; amends [0090](sessions/0090-a-session-an-agent-drives-never-does-more-than-the-agent-could.md))
+- [0100](sessions/0100-a-created-session-starts-at-the-higher-of-its-creators-level-and-the-persons-default.md) - A created session starts at the higher of its creator's level and the person's default (accepted; amends [0090](sessions/0090-a-session-an-agent-drives-never-does-more-than-the-agent-could.md))
 
 ## projects
 

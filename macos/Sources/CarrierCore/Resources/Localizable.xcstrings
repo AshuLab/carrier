@@ -7206,6 +7206,40 @@
         }
       }
     },
+    "chatDoingSession %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reading %1$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leyendo %1$@"
+          }
+        }
+      }
+    },
+    "chatDoingSessionUnknown": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reading a session"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leyendo una sesión"
+          }
+        }
+      }
+    },
     "chatDraftDelete": {
       "extractionState": "manual",
       "localizations": {

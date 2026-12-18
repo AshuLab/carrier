@@ -170,3 +170,13 @@ private func runs(_ rows: [FeedRow]) -> [ToolGroup] { rows.compactMap { if case 
     let around = chatFeed([ChatEvent(id: 1, at: 1, kind: "reasoning", text: "Let me look."), reading(2, "a", "aaaa1"), answered(3, "a")])
     #expect(runs(around).first?.calls.count == 1 && around.count == 1)
 }
+
+@Test func aReadThatRunsIsLabelledAsASessionAndNotAsAFile() throws {
+    let rows = chatFeed([ChatEvent(id: 1, at: 1, kind: "reasoning", text: "Let me look."), reading(2, "a", "aaaa1")], bundle: english.bundle, locale: english.locale)
+    let group = try #require(runs(rows).first)
+    #expect(group.chip(waiting: false) == .session && KindChip.session.icon == .message && KindChip.session.label(bundle: english.bundle, locale: english.locale) == "Read")
+    #expect(group.doing(bundle: english.bundle, locale: english.locale) == "Reading a session")
+    #expect(group.doing(sessionTitle: { $0 == "aaaa1" ? "Fix the sidebar" : nil }, bundle: english.bundle, locale: english.locale) == "Reading Fix the sidebar")
+    #expect(group.doing(sessionTitle: { $0 == "aaaa1" ? "Arreglar" : nil }, bundle: spanish.bundle, locale: spanish.locale) == "Leyendo Arreglar")
+    #expect(group.doing(bundle: spanish.bundle, locale: spanish.locale) == "Leyendo una sesión")
+}

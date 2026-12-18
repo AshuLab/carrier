@@ -108,26 +108,28 @@ func jsonField(_ name: String, in json: String) -> String? {
 /// The tool that reads a session.
 let sessionReadTool = SessionReach.prefix + "session_read"
 
-extension ToolCall {
-    /// The session a `session_read` names; nil for any other call and for a read of the session itself.
-    public var sessionRead: String? { tool == sessionReadTool ? jsonField("sessionId", in: arg) : nil }
+/// What a read of a session brought: the messages said in it, the person's with a `>` before them.
+struct SessionReading: Equatable {
+    let messages: Int
+    let text: String?
 
-    /// What a read of a session brought: the messages said in it, the person's with a `>` before them. Nil unless it ended well with an answer that says them.
-    private var sessionReading: (messages: Int, text: String?)? {
-        guard sessionRead != nil, status == .ok, let data = output.joined(separator: "\n").data(using: .utf8),
-            let reply = try? JSONSerialization.jsonObject(with: data) as? [String: Any], let events = reply["events"] as? [[String: Any]]
-        else { return nil }
+    /// Nil unless the output is the answer of a read, with its events.
+    init?(output: [String]) {
+        guard let data = output.joined(separator: "\n").data(using: .utf8), let reply = try? JSONSerialization.jsonObject(with: data) as? [String: Any], let events = reply["events"] as? [[String: Any]] else { return nil }
         let said = events.filter { ["user", "assistant"].contains($0["kind"] as? String) }
         let lines = said.compactMap { event in (event["text"] as? String).map { event["kind"] as? String == "user" ? "> \($0)" : $0 } }
-        return (said.count, lines.isEmpty ? nil : lines.joined(separator: "\n\n"))
+        messages = said.count
+        text = lines.isEmpty ? nil : lines.joined(separator: "\n\n")
     }
+}
 
+extension ToolCall {
     /// How many messages a read brought, when its answer came whole.
-    public var sessionReadMessages: Int? { sessionReading?.messages }
+    public var sessionReadMessages: Int? { reading?.messages }
 
     /// What a read says it read, or the host's reason when it failed; nil while it goes on.
     public var sessionReadDetail: String? {
         if status == .failed { return output.isEmpty ? nil : output.joined(separator: "\n") }
-        return sessionReading?.text
+        return reading?.text
     }
 }

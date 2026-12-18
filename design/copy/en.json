@@ -1059,6 +1059,8 @@
   "chatSummaryOtherTools": "{count, plural, one {# other tool} other {# other tools}}",
   "chatDoing": "{kind, select, read {Reading} search {Searching} edit {Editing} shell {Running} other {Using {tool}}}",
   "chatDoingOn": "{kind, select, read {Reading {arg}} search {Searching {arg}} edit {Editing {arg}} shell {Running {arg}} other {Using {tool} {arg}}}",
+  "chatDoingSession": "Reading {title}",
+  "chatDoingSessionUnknown": "Reading a session",
   "chatResultFailed": "failed",
   "chatResultStopped": "stopped",
   "chatResultDone": "done",

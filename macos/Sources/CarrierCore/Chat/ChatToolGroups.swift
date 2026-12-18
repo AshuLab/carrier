@@ -101,7 +101,7 @@ public struct ToolGroup: Equatable {
         case .search: return .search
         case .edit: return .edit
         case .shell: return .shell
-        case .mcp(let server, _): return call.sessionRead == nil ? .mcp(server: server) : .read
+        case .mcp(let server, _): return call.sessionRead == nil ? .mcp(server: server) : .session
         case .other: return nil
         }
     }
@@ -129,8 +129,9 @@ public struct ToolGroup: Equatable {
     /// Whether the turn was stopped before a call ended.
     public var isStopped: Bool { calls.contains { $0.status == .stopped } }
     /// What the agent is doing now: the call that started last of those still going.
-    public func doing(bundle: Bundle? = nil, locale: Locale = .current) -> String? {
-        runningSubagents > 0 ? Copy.chatGroupWaitingForThem(bundle: bundle, locale: locale) : calls.last { $0.status == .running }?.doing(bundle: bundle, locale: locale)
+    /// `sessionTitle` says the title of a session a read names, which the model of the window knows.
+    public func doing(sessionTitle: (String) -> String? = { _ in nil }, bundle: Bundle? = nil, locale: Locale = .current) -> String? {
+        runningSubagents > 0 ? Copy.chatGroupWaitingForThem(bundle: bundle, locale: locale) : calls.last { $0.status == .running }.map { $0.doing(sessionTitle: $0.sessionRead.flatMap(sessionTitle), bundle: bundle, locale: locale) }
     }
 
     /// When the first step started, in milliseconds since the epoch.

@@ -95,33 +95,52 @@ struct SessionReadRowView: View {
 
     private var title: String { call.sessionRead.flatMap { ReferenceCatalog.of(host).title(of: $0) } ?? Copy.chatReachGone() }
 
-    /// The call's result in words: how many messages it brought, or that it failed or was stopped.
-    private var result: String { call.status == .ok ? call.sessionReadMessages.map { Copy.chatReachMessages(count: $0) } ?? "" : call.result() }
+    private func openSession() { if let id = call.sessionRead { actions.open(id) } }
+
+    /// What the line says of the result: how many messages it brought, or that it failed or was stopped; nothing while it runs or when the answer did not say.
+    private func result(_ messages: Int?) -> String {
+        switch call.status {
+        case .ok: messages.map { Copy.chatReachMessages(count: $0) } ?? ""
+        case .running: ""
+        case .failed, .stopped: call.result()
+        }
+    }
 
     var body: some View {
         let open = call.opensByDefault(mode, opensFailed: opensFailed) != flipped.contains(key)
+        let messages = call.sessionReadMessages
+        let result = result(messages)
         VStack(alignment: .leading, spacing: Tokens.Space.none) {
             HStack(spacing: Tokens.Space.s10) {
                 node
                 Text(Copy.chatReachRead()).fontWeight(.medium)
-                Button { if let id = call.sessionRead { actions.open(id) } } label: { Text(title).fontWeight(.semibold).lineLimit(1).truncationMode(.tail) }
+                Button(action: openSession) { Text(title).fontWeight(.semibold).lineLimit(1).truncationMode(.tail) }
                     .buttonStyle(.carrier(.link)).help(Copy.chatReferenceOpen())
-                    .accessibilityLabel(Copy.chatReferenceOpen() + " " + title)
                 Spacer(minLength: Tokens.Space.s8)
                 if call.status == .failed || call.status == .stopped { StateMark(shape: call.status.shape, size: 11, weight: .semibold).foregroundStyle(.red) }
                 Text(result).foregroundStyle(call.status == .failed ? .red : .secondary).lineLimit(1)
-                Button { flip(key, in: $flipped) } label: { LogChevron(open: open).frame(height: 26).contentShape(Rectangle()) }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(Copy.chatCallSpoken(label: Copy.chatReachRead(), subject: title, result: call.status == .running ? Copy.chatCallRunning() : result))
-                    .accessibilityHint(open ? Copy.chatCallHintHide() : Copy.chatCallHintShow())
+                LogChevron(open: open)
             }
             .scaledFont(12)
             .foregroundStyle(call.status == .failed ? .red : .primary)
             .padding(.trailing, Tokens.Space.s6).frame(height: 26)
             .contentShape(Rectangle())
             .onTapGesture { flip(key, in: $flipped) }
+            // one element like a call's row: it unfolds, and opening the session is its own named action
+            .accessibilityElement(children: .ignore)
+            .accessibilityAddTraits(.isButton)
+            .accessibilityLabel(Copy.chatCallSpoken(label: Copy.chatReachRead(), subject: title, result: spoken(result)))
+            .accessibilityHint(open ? Copy.chatCallHintHide() : Copy.chatCallHintShow())
+            .accessibilityAction { flip(key, in: $flipped) }
+            .accessibilityAction(named: Text(Copy.chatReferenceOpen()), openSession)
             if open { detail.padding(.leading, Tokens.Space.s24).padding(.top, Tokens.Space.s6).padding(.bottom, Tokens.Space.s6) }
         }
+    }
+
+    /// The result as it is spoken: never empty, so the label does not end in a comma.
+    private func spoken(_ result: String) -> String {
+        if result.isEmpty == false { return result }
+        return call.status == .running ? Copy.chatCallRunning() : Copy.chatResultDone()
     }
 
     @ViewBuilder private var detail: some View {

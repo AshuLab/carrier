@@ -2913,6 +2913,14 @@ public enum Copy {
         }
     }
 
+    public static func chatDoingSession(title: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatDoingSession \(title)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatDoingSessionUnknown(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatDoingSessionUnknown", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func chatResultFailed(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "chatResultFailed", bundle: bundle ?? carrierResources, locale: locale)
     }

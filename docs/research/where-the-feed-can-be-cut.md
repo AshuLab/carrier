@@ -11,6 +11,7 @@ Written on 2026-12-14, from the code of `ChatFeed.swift` at that date.
   A feed may be cut before a message of the person (a top-level `user` event, not the first event) when the turn before it has ended and no subagent is still running.
   The turn has ended when the last event of the turn before the cut is a `turn_end`: the turn is its `user`, `assistant`, `reasoning`, `tool_start`, `tool_end`, `approval`, `approval_answered`, `compact`, `error` and `turn_end` events, and not a `notice`, a `step`, a `process`, a `task` or anything made inside a subagent (`parentCallId`).
   No subagent runs when `runningTasks` of the events before the cut is empty.
+  No answer row of the events before the cut waits for an event after it: the `wake` of an ended session still owed, or its answer offered with "Read it in this chat" until a message of the person carries it (`HandBack.Reading`); a row of those in the first piece would say "owed" or "offered" where the whole says "read" or "sent".
   With nothing before the cut but notices and steps, the cut is allowed.
 - **What a cut carries.**
   One value: the context the last turn ended with, which a `/clear` says it freed (`FeedRow.cleared(freed:)`).

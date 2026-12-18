@@ -4608,6 +4608,7 @@ describe('reaching other sessions', () => {
     expect(rows('sessions').find((row) => row.id === made.sessionId)!.creatorWake).not.toBeNull();
     expect(await s.sessions.mcpView.waitSessions(me.id, [made.sessionId], 45_000)).toEqual([{ id: made.sessionId, state: 'done', message: 'Docs done' }]);
     expect(rows('sessions').find((row) => row.id === made.sessionId)!.creatorWake).toBeNull();
+    expect(noticesOf(s, me.id)).toEqual([expect.objectContaining({ session: made.sessionId, waited: true })]);
     end(me.conversation);
     await Promise.resolve();
     expect(me.conversation.sent).toHaveLength(1);
@@ -4641,7 +4642,7 @@ describe('reaching other sessions', () => {
     expect(await waited).toEqual([{ id: sessionId, state: 'done', message: 'The docs are written' }]);
     expect(me.conversation.sent).toHaveLength(1);
     expect(wakesOf(s, me.id)).toEqual([]);
-    expect(noticesOf(s, me.id)).toEqual([expect.objectContaining({ code: 'session.notice.createdFinished', session: sessionId })]);
+    expect(noticesOf(s, me.id)).toEqual([expect.objectContaining({ code: 'session.notice.createdFinished', session: sessionId, waited: true })]); // the wait gave it the answer: the row says "read"
     expect(backOf(s, me.id)).toEqual([expect.objectContaining({ session: sessionId, outcome: 'ok', answer: 'The docs are written' })]); // stored whatever the wait says
     expect(told(sessionId)).toBe(1);
     // a wait that already ended, by its timeout, does not stand in for the wake of the next end
@@ -4664,6 +4665,7 @@ describe('reaching other sessions', () => {
     await Promise.resolve();
     expect(wakesOf(s, archived.me.id)).toEqual([]);
     expect(noticesOf(s, archived.me.id)).toEqual([expect.objectContaining({ code: 'session.notice.createdFinished' })]);
+    expect(noticesOf(s, archived.me.id)[0]).not.toHaveProperty('waited'); // nobody got the answer: the row offers it
     expect(backOf(s, archived.me.id)).toEqual([expect.objectContaining({ session: archived.sessionId, outcome: 'ok' })]);
     expect(s.claude.conversations.filter((conversation) => conversation.sent.some((sent) => sent.includes('which you created')))).toHaveLength(0);
 
@@ -4683,6 +4685,27 @@ describe('reaching other sessions', () => {
     going.conversation.emit({ kind: 'turn_end', outcome: 'ok' });
     expect(eventsOf(s, going.me.id).filter((event) => ['handback', 'wake', 'notice'].includes(event.kind))).toEqual([]);
     await deleting;
+  });
+
+  test('the answer of a session that ended while its creator was archived is read by a message of the person, which opens a turn and wakes nobody', async () => {
+    const s = delegation();
+    const { me, sessionId, conversation } = await created(s);
+    await s.sessions.archive({ sessionId: me.id, archived: true });
+    conversation.emit({ kind: 'assistant', text: 'The docs are written' }, { kind: 'turn_end', outcome: 'ok' });
+    await Promise.resolve();
+    expect(wakesOf(s, me.id)).toEqual([]);
+    await s.sessions.archive({ sessionId: me.id, archived: false });
+    await s.sessions.resume({ sessionId: me.id });
+    const reopened = s.claude.conversations.at(-1)!;
+    const sentBefore = reopened.sent.length;
+    const message = 'The session "Docs" answered:\n\nThe docs are written';
+    await s.sessions.send({ sessionId: me.id, text: message });
+    expect(reopened.sent.slice(sentBefore)).toEqual([message]);
+    expect(stateOf(s, me.id)).toBe('working');
+    // stored as the person's message, which the row reads as "sent"; no wake, and nothing owed
+    expect(eventsOf(s, me.id).filter((event) => event.kind === 'user').map((event) => event.text)).toContain(message);
+    expect(wakesOf(s, me.id)).toEqual([]);
+    expect(rows('sessions').find((row) => row.id === sessionId)!.creatorWake).toBeNull();
   });
 
   test('a wake pending when the host stops is delivered when it starts again, once', async () => {

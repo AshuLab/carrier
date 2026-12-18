@@ -872,6 +872,30 @@ private let strayProcess = BackgroundTask(id: "b3", kind: "local_bash", descript
     #expect(host.sent == ["hello again", "hello"])
 }
 
+@Test @MainActor func theAnswerRowsButtonSendsTheAnswerAsAMessageOfThePersonAndAHostRefusalIsSaid() async {
+    let host = ScriptedHost()
+    host.live = false
+    host.events = [
+        ChatEvent(id: 1, at: 1, kind: "handback", outcome: "failed", session: "s2", title: "Docs", run: false, answer: "It stopped: not logged in"),
+        ChatEvent(id: 2, at: 2, kind: "notice", text: "ended", code: "session.notice.createdFailed", session: "s2"),
+    ]
+    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in })
+    await model.poll()
+    guard case .handedBack(_, let back)? = model.rows.first else { Issue.record("no answer row"); return }
+    #expect(back.reading == .unread)
+    host.refusing = .remote(.words("Claude is not logged in"))
+    await model.readAnswer(back)
+    #expect(host.sent.isEmpty && model.refusal?.text == "Claude is not logged in")
+    host.refusing = nil
+    await model.readAnswer(back)
+    #expect(host.sent == [back.message()] && model.refusal == nil)
+    // the host stores it as a message of the person and the row says it was sent
+    host.events += [ChatEvent(id: 3, at: 3, kind: "user", text: back.message())]
+    await model.poll()
+    guard case .handedBack(_, let sent)? = model.rows.first else { Issue.record("no answer row"); return }
+    #expect(sent.reading == .sent)
+}
+
 // MARK: the steps of a preparation
 
 private func step(_ id: Int, _ step: String, _ status: String, _ detail: String? = nil) -> ChatEvent {

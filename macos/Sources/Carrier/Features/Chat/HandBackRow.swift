@@ -12,6 +12,9 @@ struct HandBackRow: View {
     let arrives: Bool
     @Environment(\.feedActions) private var actions
     @State private var local = FeedRowState()
+    /// The button was pressed and the host has not stored the message yet: the row already says it was sent, and goes back to the button if the host refuses.
+    @State private var asked = false
+    @Environment(\.pieceTheme) private var theme
 
     private var open: Bool { actions.model?.state(ofRow: rowId).choice ?? local.choice ?? true }
 
@@ -72,10 +75,47 @@ struct HandBackRow: View {
                     }
                 }
             }
-            Button { actions.open(back.session) } label: { Label(back.openWords(), icon: .arrowUpRight) }
-                .buttonStyle(.carrier(.secondary, size: .small))
+            HStack(spacing: Tokens.Space.s8) {
+                Button { actions.open(back.session) } label: { Label(back.openWords(), icon: .arrowUpRight) }
+                    .buttonStyle(.carrier(.secondary, size: .small))
+                Spacer(minLength: Tokens.Space.s8)
+                reading
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.leading, Tokens.Space.s28).padding(.bottom, Tokens.Space.s10)
+    }
+
+    /// Whether this chat has the answer: words, or the button when nobody told the agent and the chat can take a message.
+    @ViewBuilder private var reading: some View {
+        if asked, back.reading == .unread {
+            note(Copy.chatHandBackSent(), icon: .check, color: .secondary)
+        } else if back.reading == .unread {
+            if actions.model?.takesMessages == true, actions.model?.archived != true {
+                Button(action: read) { Text(back.readWords()) }
+                    .buttonStyle(.carrier(.secondary, size: .small))
+                    .accessibilityLabel("\(back.readWords()), \(title)")
+            }
+        } else if let words = back.readingWords() {
+            note(words, icon: back.reading == .waiting ? nil : .check, color: back.reading == .waiting ? theme.accent : .secondary)
+        }
+    }
+
+    private func note(_ words: String, icon: AppIcon?, color: Color) -> some View {
+        HStack(spacing: Tokens.Space.s4) {
+            if let icon { Glyph(icon, size: 11, bold: true) }
+            Text(words).scaledFont(11.5)
+        }
+        .foregroundStyle(color)
+        .accessibilityElement(children: .combine)
+    }
+
+    private func read() {
+        guard let model = actions.model else { return }
+        asked = true
+        Task {
+            await model.readAnswer(back)
+            if model.refusal != nil { asked = false }
+        }
     }
 }

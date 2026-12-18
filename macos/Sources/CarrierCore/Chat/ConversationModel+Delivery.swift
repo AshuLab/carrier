@@ -88,6 +88,11 @@ extension ConversationModel {
         await poll()
     }
 
+    /// Sends the answer of a session this chat created, or of a provider run it started, as a message of the person (the answer row's "Read it in this chat"): the agent gets it as it would a typed message and a turn starts.
+    public func readAnswer(_ back: HandBack) async {
+        await deliver(back.message(), refill: false)
+    }
+
     /// The choices made while the session was closed, now that its agent runs: the model first, as the reasoning levels depend on it. One
     /// the host refuses is said in words and the rest still go.
     private func applyWakeOptions() async {

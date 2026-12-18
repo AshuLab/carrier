@@ -53,18 +53,32 @@ struct FeedPiece {
         launched += next.launched
     }
 
-    /// The newest place the feed of `events[start...]` can be cut, which is the index of a message of the person: the turn before it has ended (its last event is a `turn_end`)
-    /// and no subagent runs. `start` is a cut already made (or 0), so what is before it has ended and runs nothing; nil when there is no cut after `start`.
+    /// The newest place the feed of `events[start...]` can be cut, which is the index of a message of the person: the turn before it has ended (its last event is a `turn_end`),
+    /// no subagent runs and no answer row waits for what a later event says of it (a wake owed, or an answer offered with its button until a message of the person carries it: `HandBack.Reading`). `start` is a cut already made (or 0), so what is before it has ended and runs nothing; nil when there is no cut after `start`.
     /// With `oldest`, the first such place and not the newest: where a stretch of events read from the middle of a transcript can start.
     static func cut(in events: [ChatEvent], after start: Int, oldest: Bool = false) -> Int? {
         var cut: Int?
         var ended = true
         var running: Set<String> = []
+        // the answers of ended sessions and runs, by session: those whose wake has not come, and those the notice left for the person to send
+        var owed: [String: String] = [:]
+        var offered: [String: String] = [:]
         for index in start..<events.count {
             let event = events[index]
-            if event.kind == "user", event.parentCallId == nil, index > start, ended, running.isEmpty {
+            if event.kind == "user", event.parentCallId == nil, index > start, ended, running.isEmpty, owed.isEmpty, offered.isEmpty {
                 cut = index
                 if oldest { return cut }
+            }
+            switch event.kind {
+            case "handback" where event.outcome != "needs_you":
+                if let session = event.session { owed[session] = event.answer ?? "" }
+            case "wake":
+                if let session = event.session { owed[session] = nil }
+            case "notice" where HandBack.endNotices.contains(event.code ?? ""):
+                if let session = event.session, let answer = owed.removeValue(forKey: session), event.waited != true, answer.isEmpty == false { offered[session] = answer }
+            case "user" where event.parentCallId == nil && event.from == nil:
+                offered = offered.filter { event.text?.contains($0.value) != true }
+            default: break
             }
             if event.parentCallId == nil, turnFlow.contains(event.kind) { ended = event.kind == "turn_end" }
             guard event.kind == "task", let task = event.taskId else { continue }

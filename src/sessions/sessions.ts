@@ -3,7 +3,7 @@ import { rm } from 'node:fs/promises';
 import { basename, sep } from 'node:path';
 import { tmpdir } from 'node:os';
 import { createHash, randomUUID } from 'node:crypto';
-import { and, asc, count, desc, eq, gt, gte, inArray, isNotNull, isNull, lt, lte, max, min, notInArray, or, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, getTableColumns, gt, gte, inArray, isNotNull, isNull, lt, lte, max, min, notInArray, or, sql } from 'drizzle-orm';
 import { createScopedLogger } from '@ashulab/universal-logger';
 import { carrierHome, enginePlacesOf, expandHome } from '../config/places.ts';
 import { updateProjectsFile, readProjectsFile } from '../config/projects.ts';
@@ -528,8 +528,10 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       }
     },
   });
+  // how each child last ended comes from the same query, not one more per child on every list; the columns are named with their table, which drizzle leaves out in a single-table select
+  const lastOutcome = sql<'ok' | 'interrupted' | 'error' | null>`(select ${chatTurns.outcome} from ${chatTurns} where ${chatTurns}.${sql.identifier(chatTurns.sessionId.name)} = ${sessions}.${sql.identifier(sessions.id.name)} order by ${chatTurns}.${sql.identifier(chatTurns.id.name)} desc limit 1)`;
   const childrenOf = (parentId: string): ChildSummary[] =>
-    db.select().from(sessions).where(eq(sessions.parentSessionId, parentId)).orderBy(asc(sessions.createdAt)).all().map((child) => ({
+    db.select({ ...getTableColumns(sessions), lastOutcome }).from(sessions).where(eq(sessions.parentSessionId, parentId)).orderBy(asc(sessions.createdAt)).all().map((child) => ({
       id: child.id,
       agent: child.agent,
       harness: child.harness,
@@ -537,7 +539,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       title: child.title,
       level: isScaleHarness(child.harness) ? (levelOf(child.harness, optionsOf(child.id, child.options)) ?? null) : null,
       needsPerson: child.state === 'waiting_approval',
-      lastOutcome: activity(child.id).lastOutcome,
+      lastOutcome: child.lastOutcome,
     }));
   const summary = ({ titleSource: _titleSource, keptAt: _keptAt, prRepo: _prRepo, prNumber: _prNumber, prUrl: _prUrl, prState: _prState, prChecks: _prChecks, prCheckedAt: _prCheckedAt, options: _options, pid: _pid, pgid: _pgid, command: _command, delegationRequestId: _delegationRequestId, forkedFromSessionId, forkedAtEventId: _forkedAtEventId, forkPending: _forkPending, reaches: _reaches, creatorRequestId: _creatorRequestId, ownOptions: _ownOptions, startState: _startState, plan, workspaceKind, worktreeBranch, worktreeFrom, worktreeBase, worktreePath, ...rest }: typeof sessions.$inferSelect): SessionSummary => ({
     ...rest,

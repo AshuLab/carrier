@@ -5168,6 +5168,15 @@ describe('reaching other sessions', () => {
     await expect(s.sessions.mcpView.createSession(sessionId, { task: 'x', projectFolder: project })).rejects.toMatchObject({ code: 'session.drive.notThePersons' }); // the created one's own turn is not the person's
   });
 
+  test('a turn the person did not start creates nothing in a project either', async () => {
+    const { s, project } = await inProject({ repository: true });
+    const idle = await s.parent(); // a creator with no turn of the person's
+    const count = () => s.db.select().from(schemaSessions).all().length;
+    const before = count();
+    await expect(s.sessions.mcpView.createSession(idle.id, { task: 'x', projectFolder: project })).rejects.toMatchObject({ code: 'session.drive.notThePersons' });
+    expect(count()).toBe(before);
+  });
+
   test('a session created in a project that is not a repository shares its folder', async () => {
     const { s, me, project, row } = await inProject({ repository: false });
     const { sessionId } = await s.sessions.mcpView.createSession(me.id, { task: 'Write the docs', projectFolder: project });

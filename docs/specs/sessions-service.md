@@ -319,7 +319,7 @@ A stop or `cancelPreparation` aborts the running action; a restore keeps its fol
 
 A child session (`parentSessionId`, `startChild` of `delegate_start`, [0033](../adr/sessions/0033-an-agent-delegates-to-another-agent-through-child-sessions-and-every-delegation-asks-the-person.md)) is a session of its own agent in its parent's folder, with its options lowered to the parent's level.
 Its row is inserted first, with no `await` before, so it holds one of the parent's four slots and its `delegationRequestId` (never in a summary) while it opens, and the row goes if the open fails.
-The list leaves children out, and a parent's summary has `children`.
+The list leaves children out, and a parent's summary has `children` (each with its `title`, its task's first line, and the `lastOutcome` of its last turn); a session another one created says which in `createdBySessionId`.
 `refuseChild` refuses `send`, `resume`, `archive`, `delete`, `rename`, `regenerateTitle`, `setOption`, `fork` and a switch on a child; `interrupt`, `close`, `answer` and `events` work as usual.
 A child opens with `child: true` (its approvals offer Allow and Deny only) and its MCP token never gets `act`.
 `switchAgent` ([0032](../adr/sessions/0032-a-session-changes-agent-by-starting-a-new-conversation-and-the-new-agent-reads-the-old-one-through-the-chat-mcp.md)) moves an idle session to another agent: the new conversation opens with the handoff as its `instructions` and the old one closes after that, so a refusal leaves the session as it was.

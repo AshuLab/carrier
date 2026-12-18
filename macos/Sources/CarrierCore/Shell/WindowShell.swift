@@ -195,6 +195,9 @@ public struct ArchiveRequest: Equatable {
         open = .archive
     }
 
+    /// A row of the header's Provider runs or Sessions list opens that session in the window.
+    public func openHandedOver(_ id: String, host: String) { selection = .session(SessionKey(host: host, id: id)) }
+
     /// The same from the Snoozed list: the session opens and the Snoozed section stays open.
     public func chooseSnoozed(_ key: SessionKey) {
         selection = .session(key)

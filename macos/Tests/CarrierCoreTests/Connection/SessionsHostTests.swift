@@ -33,9 +33,13 @@ private func hello(protocol version: Int = 2) -> String {
     #expect(try await host.list(archived: true).map(\.archived) == [true, true])
     // the parent carries its children and none of the other sessions has a parent or children
     #expect(active.first?.children == [
-        SessionRecord.Child(id: "0d1e2f3a-9b8c-4d54-8a7b-8b9c0d1e2f0b", agent: "codex", harness: "codex", state: .working, level: 1, needsPerson: false),
-        SessionRecord.Child(id: "1e2f3a4b-0c9d-4e65-9b8c-9c0d1e2f3a0c", agent: "claude", harness: "claude", state: .waitingApproval, level: 0, needsPerson: true),
+        SessionRecord.Child(id: "0d1e2f3a-9b8c-4d54-8a7b-8b9c0d1e2f0b", agent: "codex", harness: "codex", state: .working, title: "Review the retry policy", level: 1, needsPerson: false, lastOutcome: nil),
+        SessionRecord.Child(id: "1e2f3a4b-0c9d-4e65-9b8c-9c0d1e2f3a0c", agent: "claude", harness: "claude", state: .waitingApproval, title: "Run the sync tests", level: 0, needsPerson: true, lastOutcome: nil),
+        SessionRecord.Child(id: "2f3a4b5c-1d0e-4f76-8c9d-0d1e2f3a4b0d", agent: "codex", harness: "codex", state: .idle, title: "Check the backoff", level: 1, needsPerson: false, lastOutcome: .error),
     ])
+    // a session says which session created it: two of the list were, by the first
+    #expect(active.filter { $0.createdBySessionId == active.first?.id }.map(\.title) == ["Explore the pricing page layout", "Fix the flaky login test"])
+    #expect(active.compactMap(\.createdBySessionId).count == 2)
     #expect(active.compactMap(\.parentSessionId).isEmpty && active.dropFirst().allSatisfy { $0.children.isEmpty })
 }
 
@@ -688,4 +692,11 @@ private func streamedReply(_ id: Int, stream: String, session: String) -> String
     #expect(try await SessionsClient(socketPath: { server.path }).fork(session, at: 11) == "7b8c9d0e-1f2a-4b3c-8d4e-5f6a7b8c9d0e")
     let sent = try #require(try JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any])
     #expect(sent["cmd"] as? String == "fork" && sent["sessionId"] as? String == session && sent["eventId"] as? Int == 11 && sent.keys.sorted() == ["cmd", "eventId", "id", "sessionId"])
+}
+
+@Test func aChildFromAHostThatSaysLessIsStillListedAndAnOutcomeThisAppDoesNotKnowIsNone() throws {
+    let json = #"{"id": "s", "agent": "claude", "harness": "claude", "folder": "/w", "state": "idle", "createdAt": 1, "lastActiveAt": 1, "archived": false, "live": true, "children": [{"id": "c1", "agent": "codex", "harness": "codex", "state": "idle", "level": 1, "needsPerson": false}, {"id": "c2", "agent": "codex", "harness": "codex", "state": "idle", "title": "T", "level": null, "needsPerson": false, "lastOutcome": "usage_limit"}]}"#
+    let record = try JSONDecoder().decode(SessionRecord.self, from: Data(json.utf8))
+    #expect(record.createdBySessionId == nil)
+    #expect(record.children.map(\.title) == [nil, "T"] && record.children.map(\.lastOutcome) == [nil, nil])
 }

@@ -42,6 +42,8 @@ public struct SessionRecord: Decodable, Equatable, Sendable {
     public let background: [BackgroundTask]
     /// The session that started this one by delegating, for a child session; nil for any other, and from a host that does not say.
     public let parentSessionId: String?
+    /// The session that created this one with `session_create`; nil for any other, and from a host that does not say.
+    public let createdBySessionId: String?
     /// The child sessions this one started, oldest first; empty from a host that does not say. The list of sessions leaves the children themselves out.
     public let children: [Child]
     /// The harnesses the session has run turns on, in the order it first used them; a session that changed agent has more than one. Just its own
@@ -62,9 +64,13 @@ public struct SessionRecord: Decodable, Equatable, Sendable {
         public let agent: String
         public let harness: String
         public let state: State
+        /// The first line of its task; nil from a host that does not say.
+        public let title: String?
         public let level: Int?
         /// True while the child waits for an approval or a question.
         public let needsPerson: Bool
+        /// How its last turn ended; nil before any, from a host that does not say, and for a value this app does not know.
+        public let lastOutcome: Outcome?
     }
 
     public struct Workspace: Decodable, Equatable, Sendable {
@@ -74,7 +80,7 @@ public struct SessionRecord: Decodable, Equatable, Sendable {
         public let from: String?
     }
 
-    private enum CodingKeys: String, CodingKey { case id, agent, harness, folder, title, state, createdAt, lastActiveAt, archived, workspace, live, preparation, kept, deleteAt, lastMessage, turns, model, lastOutcome, parentSessionId, children, diff, pr, background, providers, forkedFrom }
+    private enum CodingKeys: String, CodingKey { case id, agent, harness, folder, title, state, createdAt, lastActiveAt, archived, workspace, live, preparation, kept, deleteAt, lastMessage, turns, model, lastOutcome, parentSessionId, createdBySessionId, children, diff, pr, background, providers, forkedFrom }
     private struct Kind: Decodable {
         let kind: String
         let base: String?
@@ -108,6 +114,7 @@ public struct SessionRecord: Decodable, Equatable, Sendable {
         pullRequest = (try? values.decodeIfPresent(SessionPullRequest.self, forKey: .pr)) ?? nil
         background = (try? values.decodeIfPresent([BackgroundTask].self, forKey: .background)) ?? []
         parentSessionId = try values.decodeIfPresent(String.self, forKey: .parentSessionId)
+        createdBySessionId = try values.decodeIfPresent(String.self, forKey: .createdBySessionId)
         children = try values.decodeIfPresent([Child].self, forKey: .children) ?? []
         let used = try values.decodeIfPresent([String].self, forKey: .providers) ?? []
         providers = used.isEmpty ? [harness] : used
@@ -116,5 +123,22 @@ public struct SessionRecord: Decodable, Equatable, Sendable {
         guard let placed, placed.kind == "worktree" else { workspace = nil; return }
         guard let base = placed.base else { throw DecodingError.keyNotFound(CodingKeys.workspace, .init(codingPath: decoder.codingPath, debugDescription: "a worktree without its base folder")) }
         workspace = Workspace(base: base, branch: placed.branch, from: placed.from)
+    }
+}
+
+extension SessionRecord.Child {
+    private enum CodingKeys: String, CodingKey { case id, agent, harness, state, title, level, needsPerson, lastOutcome }
+
+    /// A value of `lastOutcome` this app does not know is none, never a list it cannot read.
+    public init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        id = try values.decode(String.self, forKey: .id)
+        agent = try values.decode(String.self, forKey: .agent)
+        harness = try values.decode(String.self, forKey: .harness)
+        state = try values.decode(SessionRecord.State.self, forKey: .state)
+        title = try values.decodeIfPresent(String.self, forKey: .title)
+        level = try values.decodeIfPresent(Int.self, forKey: .level)
+        needsPerson = try values.decode(Bool.self, forKey: .needsPerson)
+        lastOutcome = (try? values.decodeIfPresent(SessionRecord.Outcome.self, forKey: .lastOutcome)) ?? nil
     }
 }

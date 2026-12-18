@@ -60,33 +60,34 @@ import SwiftUI
         MainActor.assumeIsolated { [newSession, shell] in shell.newSessionOpening = { newSession.opened(from: $0) } }
         // a row let go by its copy is archived in the lists now
         MainActor.assumeIsolated { flights.onRelease = { [weak self] in self?.refreshUnread() } }
-        MainActor.assumeIsolated { snoozes.changed = { [weak self] in self?.refreshUnread() } }
     }
 
     var collapse = SidebarCollapse()
     /// The rows that fly to the Archive while they leave the sidebar's list.
     let flights = MainActor.assumeIsolated { SessionFlights() }
-    /// The sessions put off for later, and the wait for the first to come back.
-    let snoozes = MainActor.assumeIsolated { SnoozeStore() }
+    /// The wait for the first snooze to come back.
     @ObservationIgnored private var wakeTask: Task<Void, Never>?
     /// The sessions of every host (`AllSessions`), with which of them are unread, and the hosts they come from.
     var sessions = Sessions()
     /// What the sidebar's Filter and the Sessions home's share (docs/adr/server/0078): the same while the app runs, not remembered between launches.
     var filter = SessionFilter()
-    /// When the person last saw each session (`SessionSeen`), and each host's list as the host gave it, before `unread`; a host is here once it answered a list.
-    @ObservationIgnored private var seen = SessionSeen.stored()
+    /// Each host's list as the host gave it, with the marks its sessions carry (ADR 0103); a host is here once it answered a list.
     @ObservationIgnored private var hostRows: [String: [SessionRow]] = [:]
+    /// The time last asked of the server as seen, for each session (ms): a `seen` is asked once, and a server that refuses it is not asked again.
+    @ObservationIgnored private var seenSent: [SessionKey: Int] = [:]
+    @ObservationIgnored private var owedSeen: [(key: SessionKey, at: Date)] = []
+    @ObservationIgnored private var seenDrain: Task<Void, Never>?
     /// Holds the place of the sessions that work, so the lists do not move them with each event of their agents (`WorkingOrder`).
     @ObservationIgnored private var workOrder = WorkingOrder()
 
     /// A change of one host's sessions (`AllSessions.updates`), on the main thread. A list read in full says which of that host's sessions are gone, and the terminals of those go. The rows of every host
-    /// that has answered become the window's; only a list read in full lets what was seen of its vanished sessions be forgotten, and only for that host.
+    /// that has answered become the window's.
     @MainActor func adopt(_ change: HostSessions) {
         reconcileKnownSessions(change)
         followCache(change)
         guard change.read else { return }
         hostRows[change.host] = change.rows
-        refreshUnread(pruning: change.canPrune ? [change.host] : [])
+        refreshUnread()
     }
 
     /// The session cache follows the list: a host that is no longer connected took its cache with it, and for one that is, a list read in full says which files go (`SessionCacheKeeper`, off the main thread).
@@ -127,21 +128,22 @@ import SwiftUI
         CarrierTerminalStore.sharedIfInitialized?.reconcileKnownSessions(host)
     }
 
-    /// Sets `unread` again: when the list changes and when the open session does. The session on screen is seen as it moves. `pruning` are the hosts whose list was just read in full: what was
-    /// seen of their vanished sessions is forgotten, and no other host's.
-    func refreshUnread(pruning: Set<String> = []) {
+    /// Sets the rows again: when the list changes, when the open session does and when a mark is made. The session on screen is seen as it moves. The marks are the servers' (ADR 0103): a snooze that
+    /// stopped holding (its time passed, its session began to work or was archived) leaves the row now, and a `seen` the server is owed is asked.
+    func refreshUnread() {
         let labels = MainActor.assumeIsolated { AllSessions.shared.labels }
         // a host that left the registry takes its rows with it
         let held = hostRows.filter { entry in labels.contains { $0.id == entry.key } }
         if held.count != hostRows.count { hostRows = held }
-        // before a host answered a list there is nothing to compare with: what was seen is neither pruned nor stored
+        // before a host answered a list there is nothing to show
         guard hostRows.isEmpty == false else { return }
         // This Mac's rows first, then the registry's order
         let listed = labels.flatMap { hostRows[$0.id] ?? [] }
         var rows = MainActor.assumeIsolated { retitled(listed, projects: { ProjectsHostsModel.shared.rows(ofHost: $0) }) }
         var viewing: SessionKey?
         if case .session(let key) = shell.selection { viewing = key }
-        if seen.apply(to: &rows, viewing: viewing, pruning: pruning) { seen.store() }
+        if let viewing, let at = rows.firstIndex(where: { $0.key == viewing }) { rows[at].unread = false }
+        sendOwedSeen(rows, viewing: viewing)
         workOrder.apply(to: &rows)
         // a session the person just archived is drawn archived before the host's list says so
         actions.settle(listed)
@@ -151,14 +153,13 @@ import SwiftUI
         let hostArchived = Set(rows.filter(\.archived).map(\.key))
         MainActor.assumeIsolated { flights.cancelRefused(leaving: leaving, hostArchived: hostArchived) }
         // the snoozes that still hold: one ends at its time, when its session is archived and when it begins to work or wait
-        let active = MainActor.assumeIsolated { () -> [SessionKey: Date] in
-            let active = activeSnoozes(snoozes.entries, rows: rows, now: Date())
-            snoozes.settle(active)
-            flights.cancelSnoozes(keeping: Set(active.keys))
-            return active
-        }
+        let now = Date()
+        let active = activeSnoozes(rows, now: now)
+        MainActor.assumeIsolated { flights.cancelSnoozes(keeping: Set(active.keys)) }
         for index in rows.indices {
             let id = rows[index].key
+            // cut short before its time: the server is told, or the session would be put off again when it stops
+            if let until = rows[index].snoozedUntil, until > now, active[id] == nil, rows[index].stale == false { endSnooze(id) }
             rows[index].snoozedUntil = active[id]
             if leaving.contains(id) {
                 // the row that was in the list, before it is drawn archived: its copy shrinks where it stood
@@ -195,11 +196,78 @@ import SwiftUI
         }
     }
 
-    /// Mark as unread or as read, from a session's menu. The session open on screen is seen as it moves, so its menu does not offer it.
+    /// Mark as unread or as read, from a session's menu. The session open on screen is seen as it moves, so its menu does not offer it. Unread is the epoch: the server keeps it for every client.
     func setUnread(_ key: SessionKey, _ unread: Bool) {
-        if unread { seen.markUnread([key]) } else { seen.markSeen(key, in: hostRows[key.host] ?? []) }
-        seen.store()
-        refreshUnread()
+        guard let row = hostRows[key.host]?.first(where: { $0.key == key }) else { return }
+        let at = unread ? Date(timeIntervalSince1970: 0) : row.updatedAt
+        seenSent[key] = at.epochMilliseconds
+        mark(.seen(at), of: row) { await $0.seen(key, at: at) }
+    }
+
+    /// Pin or unpin, from a session's menu and its buttons.
+    func pin(_ key: SessionKey, _ pinned: Bool) {
+        guard let row = hostRows[key.host]?.first(where: { $0.key == key }) else { return }
+        mark(.pinned(pinned), of: row) { await $0.pin(key, pinned) }
+    }
+
+    /// Snooze until a time, or bring the session back with nil. A time that is not in the future cannot hold (`activeSnoozes` would drop it at once and the row would never leave), so it is refused.
+    func snooze(_ key: SessionKey, until date: Date?) {
+        guard let row = hostRows[key.host]?.first(where: { $0.key == key }) else { return }
+        if let date, date <= Date() { return }
+        mark(.snoozed(date), of: row) { await $0.snooze(key, until: date) }
+    }
+
+    /// A person's mark shows on the row at once and goes to the session's server; the server's change notice then brings the same. What the server refuses (a server older than the app does not know the
+    /// request) is told in words and the row goes back as it was.
+    private func mark(_ mark: SessionMark, of row: SessionRow, _ send: @escaping (SessionActions) async -> String?) {
+        show(mark, on: row.key)
+        let before: SessionMark = switch mark {
+        case .pinned: .pinned(row.pinned)
+        case .snoozed: .snoozed(row.snoozedUntil)
+        case .seen: .seen(row.seenAt)
+        }
+        Task { @MainActor [weak self, actions] in
+            guard let refusal = await send(actions) else { return }
+            self?.show(before, on: row.key)
+            tell(refusal)
+        }
+    }
+
+    /// Changes the row as held, as the server will: nothing else is asked.
+    private func show(_ mark: SessionMark, on key: SessionKey, redraw: Bool = true) {
+        guard let at = hostRows[key.host]?.firstIndex(where: { $0.key == key }) else { return }
+        hostRows[key.host]?[at].apply(mark)
+        if redraw { refreshUnread() }
+    }
+
+    /// A snooze that stopped before its time is brought back on the server too. Not told when it fails: the row is shown back already, and the next list says what the server holds.
+    private func endSnooze(_ key: SessionKey) {
+        show(.snoozed(nil), on: key, redraw: false)
+        Task { [actions] in _ = await actions.snooze(key, until: nil) }
+    }
+
+    /// The `seen` the servers are owed (`seenToSend`): not the person's doing, so a refusal is not told.
+    private func sendOwedSeen(_ rows: [SessionRow], viewing: SessionKey?, leaving: SessionKey? = nil) {
+        let present = Set(rows.map(\.key))
+        if seenSent.keys.contains(where: { present.contains($0) == false }) { seenSent = seenSent.filter { present.contains($0.key) } }
+        for (key, at) in seenToSend(rows, viewing: viewing, leaving: leaving, sent: seenSent) {
+            seenSent[key] = at.epochMilliseconds
+            show(.seen(at), on: key, redraw: false)
+            owedSeen.append((key, at))
+        }
+        drainSeen()
+    }
+
+    /// One at a time, so the first mark of every working session of a long list is not a burst of connections to the server.
+    private func drainSeen() {
+        guard seenDrain == nil, owedSeen.isEmpty == false else { return }
+        seenDrain = Task { @MainActor [weak self, actions] in
+            while let next = self?.owedSeen.first {
+                self?.owedSeen.removeFirst()
+                _ = await actions.seen(next.key, at: next.at)
+            }
+            self?.seenDrain = nil
+        }
     }
 
     /// New session on a branch, from a session's menu: the draft opens in the project, with a worktree cut from the branch when one is given.
@@ -210,7 +278,7 @@ import SwiftUI
 
     /// The person leaves a session: what it did up to now is seen.
     func leave(_ key: SessionKey) {
-        seen.markSeen(key, in: hostRows[key.host] ?? [])
+        sendOwedSeen(hostRows.values.flatMap { $0 }, viewing: nil, leaving: key)
         refreshUnread()
     }
     /// The draft of a new session; it starts the sessions service when it is not running (#503) before it opens the session.

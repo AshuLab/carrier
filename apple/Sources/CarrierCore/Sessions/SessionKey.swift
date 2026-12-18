@@ -29,20 +29,4 @@ public struct SessionKey: Hashable, Sendable, Codable, Comparable {
             self.init(thisMac: stored)
         }
     }
-
-    /// Whether `stored` is the old form, a bare id: what a rewrite of the stored state replaces.
-    public static func isLegacy(_ stored: String) -> Bool { stored.contains("/") == false }
-}
-
-extension SessionKey {
-    /// Rewrites the session ids that user defaults hold in the old form (`sessions.seen`, `sidebar.pinned`, `sidebar.snoozed`) as This Mac's keys. What is already in the new form is left as it is.
-    public static func upgradeStoredKeys(in defaults: UserDefaults = .standard) {
-        let seen = defaults.dictionary(forKey: Preference.sessionsSeen.name) as? [String: Double] ?? [:]
-        if seen.keys.contains(where: isLegacy) { SessionSeen.stored(in: defaults).store(in: defaults) }
-        let store = SidebarStore(defaults: defaults)
-        let pins = defaults.string(forKey: Preference.sidebarPinned.name) ?? ""
-        if pins.split(separator: ",").contains(where: { isLegacy(String($0)) }) { store.pinned = store.pinned }
-        let snoozes = defaults.string(forKey: Preference.sidebarSnoozed.name) ?? ""
-        if snoozes.split(separator: ",").contains(where: { isLegacy(String($0.split(separator: "=", maxSplits: 1).first ?? "")) }) { store.snoozed = store.snoozed }
-    }
 }

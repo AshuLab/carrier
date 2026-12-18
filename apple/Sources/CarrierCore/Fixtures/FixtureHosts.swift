@@ -25,10 +25,6 @@ public final class FixtureHosts: @unchecked Sendable {
         }
     }
 
-    /// What the app keeps of these sessions as the person's own: marked unread, pinned and put off, by key, once each host has its id in the registry.
-    public private(set) var unread: [SessionKey] = []
-    public private(set) var pinned: [SessionKey] = []
-    public private(set) var snoozed: [SessionKey] = []
     /// The colors the plan gives its hosts, by host id: a host with a color shows without the person choosing one.
     public private(set) var colors: [String: HostColor] = [:]
 
@@ -42,13 +38,6 @@ public final class FixtureHosts: @unchecked Sendable {
             servers.append(server)
             let record = try registry.add(name: host.name, address: server.url, token: "", icon: host.icon)
             if let color = host.color { colors[record.id.uuidString] = color }
-            for session in host.sessions {
-                guard let id = session["id"] as? String else { continue }
-                let key = SessionKey(host: record.id.uuidString, id: id)
-                if session["fixtureUnread"] as? Bool == true { unread.append(key) }
-                if session["fixturePinned"] as? Bool == true { pinned.append(key) }
-                if session["fixtureSnoozed"] as? Bool == true { snoozed.append(key) }
-            }
         }
         self.servers = servers
         // Mac Studio answers at first and then goes quiet: its rows stay, dimmed
@@ -69,7 +58,12 @@ private final class FixtureHostServer: @unchecked Sendable {
     private var connections: [NWConnection] = []
     /// Set by `stop` before anything is closed: the reconnect of a connection that was just closed finds nobody, instead of being served by a listener that is still closing.
     private var stopped = false
-    private let sessions: [[String: Any]]
+    /// The sessions the host lists; the person's marks on them change with `pin`, `snooze` and `seen`, under `lock`.
+    private var sessions: [[String: Any]]
+    /// The connections that asked to be told when the list changes.
+    private var listeners: [NWConnection] = []
+    /// The revision of the list: `subscribe` says 1, each mark makes the next.
+    private var revision = 1
     /// What the host says of its agents and accounts (`hosts.json`'s `offers`), with the revision it works out.
     private let offers: [String: Any]
     /// The models its CLI lists for a harness as a role names them (`hosts.json`'s `harnessModels`, by harness).
@@ -137,13 +131,27 @@ private final class FixtureHostServer: @unchecked Sendable {
                 switch command {
                 case "list":
                     let archived = request["archived"] as? Bool ?? false
-                    let rows = sessions.filter { ($0["archived"] as? Bool ?? false) == archived }
+                    let rows = lock.withLock { sessions.filter { ($0["archived"] as? Bool ?? false) == archived } }
                     let body = (try? JSONSerialization.data(withJSONObject: ["sessions": rows], options: .sortedKeys)).map { String(decoding: $0, as: UTF8.self) } ?? #"{"sessions":[]}"#
                     say(connection, #"{"id":\#(id),"ok":true,"data":\#(body)}"#)
                 case "subscribe":
-                    // the host is static: it answers what the connection asked to be told about and never says anything changed
+                    // it answers what the connection asked to be told about, and says the list changed when a mark does (the marks are all that changes here)
+                    if request["sessions"] as? Bool == true { lock.withLock { if listeners.contains(where: { $0 === connection }) == false { listeners.append(connection) } } }
                     let projects = request["projects"] as? Bool == true, engineConfig = request["engineConfig"] as? Bool == true
                     say(connection, #"{"id":\#(id),"ok":true,"data":{"rev":1,"cursors":{}\#(projects ? ",\"projectsRev\":\"fixture\"" : "")\#(engineConfig ? ",\"engineConfigRev\":\"fixture\"" : "")}}"#)
+                case "pin", "snooze", "seen":
+                    let marked: Bool? = lock.withLock {
+                        guard let session = request["sessionId"] as? String, let at = sessions.firstIndex(where: { $0["id"] as? String == session }) else { return nil }
+                        return FixtureServer.mark(&sessions[at], by: request)
+                    }
+                    switch marked {
+                    case nil: say(connection, #"{"id":\#(id),"ok":false,"error":"unknown session","code":"session.unknown","params":{}}"#)
+                    case false?: say(connection, #"{"id":\#(id),"ok":false,"error":"invalid request","code":"request.invalid","params":{}}"#)
+                    case true?:
+                        say(connection, #"{"id":\#(id),"ok":true,"data":{}}"#)
+                        let (rev, told) = lock.withLock { () -> (Int, [NWConnection]) in revision += 1; return (revision, listeners) }
+                        for listener in told { say(listener, #"{"event":"changed","topic":"sessions","rev":\#(rev)}"#) }
+                    }
                 case "offers":
                     let body = (try? JSONSerialization.data(withJSONObject: offers, options: .sortedKeys)).map { String(decoding: $0, as: UTF8.self) } ?? "{}"
                     say(connection, #"{"id":\#(id),"ok":true,"data":\#(body)}"#)

@@ -32,23 +32,11 @@ extension AppDelegate {
             // the Roles page lists the bots of this registry: names and GitHub App ids, never a key (no picture is fetched under --fixture)
             setenv("AGENT_FORGE_CONFIG", server.home + "/agent-forge.json", 1)
             fixtureServer = server
-            // what the person has seen and pinned is the app's own: the sessions the list marks start unread (never seen) and pinned
-            var seen = SessionSeen.stored()
-            seen.markUnread(server.unreadSessionIds.map { SessionKey(thisMac: $0) })
-            seen.store()
-            var pinned = Set(server.pinnedSessionIds.map { SessionKey(thisMac: $0) })
-            var snoozed = Dictionary(uniqueKeysWithValues: server.snoozedSessionIds.map { (SessionKey(thisMac: $0), Date(timeIntervalSinceNow: 7200)) })
             if let plan {
                 let hosts = try FixtureHosts(plan: plan, registry: .shared, down: CommandLine.arguments.contains("--fixture-host-down"), reading: CommandLine.arguments.contains("--fixture-host-reading"))
                 fixtureHosts = hosts
-                seen.markUnread(hosts.unread)
-                seen.store()
-                pinned.formUnion(hosts.pinned)
                 SidebarStore().hostColors = hosts.colors
-                for key in hosts.snoozed { snoozed[key] = Date(timeIntervalSinceNow: 7200) }
             }
-            SidebarStore().pinned = pinned
-            if snoozed.isEmpty == false { SidebarStore().snoozed = snoozed }
             // no terminal exists under --fixture: the list starts empty, so none is ever read from the real Carrier folder
             MainActor.assumeIsolated {
                 CarrierTerminalStore.shared.registry = TerminalRegistry()

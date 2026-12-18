@@ -6,6 +6,10 @@ import Foundation
 struct NotFaked: Error, Equatable { let request: String }
 
 extension SessionsHost {
+    func pin(_ id: String, _ pinned: Bool) async throws { throw NotFaked(request: "pin") }
+    func snooze(_ id: String, until: Date?) async throws { throw NotFaked(request: "snooze") }
+    func seen(_ id: String, at: Date) async throws { throw NotFaked(request: "seen") }
+
     /// A fake that is not the socket's reads `list` by itself, at the pace of `PollPace`, by the same rules as the link's.
     func sessionUpdates() async -> AsyncStream<SessionsUpdate> {
         let reader = SessionsReader()

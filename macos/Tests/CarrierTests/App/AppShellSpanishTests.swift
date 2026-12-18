@@ -81,7 +81,6 @@ private let spanish = (bundle: Copy.bundle("es"), locale: Locale(identifier: "es
         let groups = StatusMenuGroups()
         (groups.bundle, groups.locale) = (language.bundle, language.locale)
         groups.terminals = { terminals }
-        groups.seen = { SessionSeen() }
         groups.entries = { entries }
         groups.preferences = { preferences }
         groups.react(toSessions: rows, hosts: hosts)

@@ -32,22 +32,16 @@ private func row(
 
 private func key(_ id: String) -> SessionKey { SessionKey(thisMac: id) }
 
-@Test func theStoredSnoozesRoundTripAndTolerateJunk() {
-    let snoozes = [key("b"): date(2027, 1, 22, 9, 0), SessionKey(host: "h", id: "a"): date(2027, 1, 21, 20, 0)]
-    let stored = storedSnoozes(snoozes)
-    #expect(stored.hasPrefix("h/a="), "sorted by key so the same snoozes are the same string")
-    #expect(snoozedUntil(stored) == snoozes)
-    #expect(snoozedUntil("").isEmpty)
-    #expect(snoozedUntil("nonsense,x=,=5,ok=100") == [key("ok"): Date(timeIntervalSince1970: 100)])
-}
-
 @Test func aSnoozeEndsAtItsTime() {
-    let held = activeSnoozes([key("a"): now.addingTimeInterval(60), key("b"): now.addingTimeInterval(-1), key("c"): now], rows: [row("a"), row("b"), row("c")], now: now)
-    #expect(Set(held.keys) == [key("a")])
+    let held = activeSnoozes([row("a", snoozedUntil: now.addingTimeInterval(60)), row("b", snoozedUntil: now.addingTimeInterval(-1)), row("c", snoozedUntil: now), row("d")], now: now)
+    #expect(held == [key("a"): now.addingTimeInterval(60)])
 }
 
-@Test func aSnoozeOfASessionTheListDoesNotHaveYetIsKept() {
-    #expect(activeSnoozes([key("unknown"): now.addingTimeInterval(60)], rows: [], now: now).keys.contains(key("unknown")))
+@Test func aSnoozeEndsWhenItsSessionIsArchivedOrNeedsThePerson() {
+    let until = now.addingTimeInterval(3600)
+    let held = activeSnoozes(
+        [row("idle", snoozedUntil: until), row("archived", archived: true, snoozedUntil: until), row("working", state: .working, snoozedUntil: until), row("waiting", state: .waiting, snoozedUntil: until)], now: now)
+    #expect(Set(held.keys) == [key("idle")])
 }
 
 // MARK: who can be snoozed

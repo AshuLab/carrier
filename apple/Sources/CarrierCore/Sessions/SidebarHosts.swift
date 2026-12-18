@@ -94,7 +94,7 @@ public struct SidebarSessions: Equatable {
 /// is counted, and a host with nothing that matches has no section while one is on; fold is ignored then. Pinned sessions of every host form one group on top, each row said by
 /// the host's pill, and are not inside the host sections.
 public func sidebarSessions(
-    _ rows: [SessionRow], hosts: [HostLabel], by sort: SessionSort, query: String = "", filter: SessionFilter = SessionFilter(), pinned: Set<SessionKey> = [],
+    _ rows: [SessionRow], hosts: [HostLabel], by sort: SessionSort, query: String = "", filter: SessionFilter = SessionFilter(),
     folded: Set<String> = [], hidden: Set<String> = [], muted: Set<String> = [], now: Date = Date(), calendar: Calendar = .current, bundle: Bundle? = nil, locale: Locale = .current
 ) -> SidebarSessions {
     let multiple = hosts.count > 1
@@ -105,8 +105,8 @@ public func sidebarSessions(
     let narrowing = filter.count > 0 || query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
     let listed = matching(visible.filter(\.listed).filter(filter.matches), query, hosts: hosts)
     var list = SidebarSessions(hidden: hiddenHosts, shown: listed.count)
-    list.pinned = newestFirst(Copy.sessionGroupPinned(bundle: bundle, locale: locale), listed.filter { pinned.contains($0.key) })
-    let rest = listed.filter { pinned.contains($0.key) == false }
+    list.pinned = newestFirst(Copy.sessionGroupPinned(bundle: bundle, locale: locale), listed.filter(\.pinned))
+    let rest = listed.filter { $0.pinned == false }
     let order = multiple ? sort : (sort == .host ? .workspace : sort)
     if order == .host {
         for host in hosts where hiddenIds.contains(host.id) == false {

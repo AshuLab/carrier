@@ -75,8 +75,9 @@ private final class Readers: @unchecked Sendable {
     // the same project on two hosts, a waiting session, a pinned, a done and a snoozed one, and a long title
     #expect(Set(rows.filter { $0.workspace == "carrier" }.map(\.host)).count >= 2)
     #expect(rows.contains { $0.state == .waiting })
-    #expect(rig.fixtureHosts.pinned.isEmpty == false && rig.fixtureHosts.unread.isEmpty == false)
-    #expect(rig.local.pinnedSessionIds.isEmpty == false && rig.local.snoozedSessionIds.isEmpty == false)
+    // the marks come from the hosts' own sessions: pinned and unread on the remote hosts, pinned, snoozed and unread on This Mac
+    #expect(rows.contains { $0.pinned && $0.host != ServerChoice.thisMacID } && rows.contains { $0.unread && $0.host != ServerChoice.thisMacID })
+    #expect(rows.contains { $0.pinned && $0.host == ServerChoice.thisMacID } && rows.contains { $0.snoozedUntil != nil && $0.host == ServerChoice.thisMacID })
     #expect(rows.contains { $0.title.count > 50 })
     // a list with these labels is By host, with a section for each
     let shown = sidebarSessions(rows, hosts: labels, by: .host, bundle: english.bundle, locale: english.locale)

@@ -335,7 +335,6 @@ struct PanelView: View {
         .themed()
         .environment(model.actions)
         // the Snooze of a row's context menu is also asked on the Sessions home, which is not under the sidebar
-        .environment(model.snoozes)
         .onChange(of: focus, initial: true) { model.epics.poller.show(focus) }
         .onChange(of: shell.archiveRequest) {
             guard let key = shell.archiveRequest?.session else { return }

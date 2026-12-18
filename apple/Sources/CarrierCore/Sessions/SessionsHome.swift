@@ -78,7 +78,7 @@ public struct SessionsPage: Equatable {
 /// filter on, "2 results" with a search); it says nothing while there are no active sessions. With no search the page is empty
 /// ("No sessions yet") when no session is active, and "No sessions match" when a search or a filter leaves nothing.
 public func sessionsPage(
-    _ rows: [SessionRow], by sort: SessionSort = .workspace, query: String = "", filter: SessionFilter = SessionFilter(), pinned: Set<SessionKey> = [], hosts: [HostLabel] = [],
+    _ rows: [SessionRow], by sort: SessionSort = .workspace, query: String = "", filter: SessionFilter = SessionFilter(), hosts: [HostLabel] = [],
     now: Date = Date(), calendar: Calendar = .current, bundle: Bundle? = nil, locale: Locale = .current
 ) -> SessionsPage {
     let searching = query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
@@ -86,7 +86,7 @@ public func sessionsPage(
     let kept = rows.filter(filter.matches)
     let groups = searching
         ? searchResults(kept, query, hosts: hosts, bundle: bundle, locale: locale)
-        : sessionGroups(kept, by: sort == .host && hosts.count < 2 ? .workspace : sort, pinned: pinned, hosts: hosts, now: now, calendar: calendar, bundle: bundle, locale: locale)
+        : sessionGroups(kept, by: sort == .host && hosts.count < 2 ? .workspace : sort, hosts: hosts, now: now, calendar: calendar, bundle: bundle, locale: locale)
     let shown = groups.reduce(0) { $0 + $1.rows.count }
     // a host that does not answer is no news: what it last said is not counted as waiting
     let waiting = active.filter { $0.state == .waiting && $0.stale == false }.count

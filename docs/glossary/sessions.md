@@ -110,3 +110,9 @@ _Avoid_: transcript copy, offline store, history database.
 
 **Session marks** - What the person marks on a session: pinned, snoozed until a time, and what of it was seen (a turn not seen yet reads "Done"). The sessions service keeps them with the session, one set per server, and every front-end reads and writes them there ([0103](../adr/sessions/0103-pins-snoozes-and-what-was-seen-are-kept-by-the-server.md)).
 _Avoid_: preferences (they are not the app's), flags, labels (those are GitHub's).
+
+**Scratch session** - A user session that works in a folder of its own, made for it and never a project: the host takes a new empty `<Carrier folder>/sessions/scratch/<uuid>` when the first message is sent, never reopens it for another session, and deletes it with the session, files included ([0105](../adr/sessions/0105-a-scratch-session-works-in-a-folder-of-its-own-that-is-never-a-project.md)).
+It shows its states and subagents like any session, has the sessions MCP, and is archived and deleted by the clock on shorter ages of its own (3 and 7 days by default).
+A session an agent creates from a scratch session is another scratch session.
+It is not a New session draft, which is the plan the app shows before a first message, and it never enters `projects.json`.
+_Avoid_: draft (taken by New session draft), throwaway session, session without a project, sandbox (it isolates nothing).

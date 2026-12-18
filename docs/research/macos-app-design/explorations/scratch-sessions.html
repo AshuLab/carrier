@@ -1,0 +1,434 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Scratch sessions - the whole app, step by step</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+/* ap- = app. Throwaway prototype of the REAL window (macos/Sources/Carrier and apple/Sources): 1100x700, sidebar 360 with no surface of its own, the page as a 12 pt card 8 pt from every edge,
+   52 pt header, sidebar rows 16/12/14/12, tiles 32 r10. Values come from SidebarMetrics, HeaderMetrics, LayoutMetrics and design/tokens.json. Fake data only. */
+:root{--w:#1c1c1e;--card:rgba(255,255,255,.045);--line:rgba(255,255,255,.10);--t:#f5f5f7;--t2:rgba(235,235,245,.62);--t3:rgba(235,235,245,.34);
+ --acc:#0a84ff;--sel:rgba(5,66,127,.85);--hov:rgba(255,255,255,.07);--fill:rgba(255,255,255,.08);--box:rgba(0,0,0,.22);
+ --work:#c9a1ff;--bg:#59c7fa;--att:#ff9f0a;--done:#30b34f;--page:#0e0e12}
+body.light{--w:#f2f2f7;--card:rgba(0,0,0,.035);--line:rgba(0,0,0,.10);--t:#1d1d1f;--t2:rgba(60,60,67,.66);--t3:rgba(60,60,67,.38);
+ --acc:#007aff;--sel:rgba(0,122,255,.45);--hov:rgba(0,0,0,.05);--fill:rgba(0,0,0,.06);--box:rgba(0,0,0,.05);--work:#6b38b8;--bg:#007ab3;--att:#b35c00;--done:#1f8c3d;--page:#dcdce4}
+*{box-sizing:border-box}html,body{margin:0}
+body{font:13px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;color:var(--t);background:var(--page);padding:20px 24px 60px;-webkit-font-smoothing:antialiased;min-width:1180px;display:flex;flex-direction:column;align-items:center}
+h1{font-size:20px;margin:0 0 6px;font-weight:650;width:1100px}h1 small{font-size:11px;font-weight:600;padding:2px 9px;border-radius:99px;background:rgba(48,209,88,.2);color:#30d158;margin-left:8px;vertical-align:2px}
+.q{width:1100px;background:rgba(255,255,255,.05);border-radius:12px;padding:10px 14px;color:var(--t2);margin-bottom:14px}.q b{color:var(--t)}
+.ctl{width:1100px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.tabs,.seg{display:inline-flex;gap:2px;background:rgba(255,255,255,.07);border-radius:99px;padding:2px}
+body.light .tabs,body.light .seg{background:rgba(0,0,0,.07)}
+.tabs button,.seg button{border:0;background:none;color:var(--t2);font:inherit;padding:5px 13px;border-radius:99px;cursor:pointer;white-space:nowrap}
+.tabs button.on,.seg button.on{background:var(--acc);color:#fff}
+.lab{color:var(--t3);font-size:12px}.sp{flex:1}.tog{border:0;background:rgba(255,255,255,.08);color:var(--t);font:inherit;padding:5px 12px;border-radius:99px;cursor:pointer}
+.notes{width:1100px;display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.notes div{background:rgba(255,255,255,.05);border-radius:12px;padding:10px 14px;color:var(--t2)}.notes b{color:var(--t)}.notes>div>b{display:block;margin-bottom:3px}.notes ul{margin:4px 0 0;padding-left:18px}.notes li{margin:2px 0}
+svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+/* window */
+.app{position:relative;width:1100px;height:700px;background:var(--w);border-radius:14px;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.55),0 0 0 .5px rgba(255,255,255,.16);user-select:none}
+.lights{position:absolute;left:16px;top:28px;display:flex;gap:9px;z-index:6}.lights i{width:12px;height:12px;border-radius:50%;display:block}
+.lights i:nth-child(1){background:#ff5f57}.lights i:nth-child(2){background:#febc2e}.lights i:nth-child(3){background:#28c840}
+.tgl{position:absolute;left:84px;top:19px;width:30px;height:30px;display:grid;place-items:center;color:var(--t2);z-index:6}
+.side{position:absolute;left:0;top:0;bottom:0;width:360px;display:flex;flex-direction:column}
+.logo{height:52px;margin-top:8px;display:grid;place-items:center;font-weight:700;letter-spacing:.14em;font-size:13px;color:var(--t2);padding-left:70px}
+.logo svg{width:22px;height:22px;margin-right:8px}.logo span{display:flex;align-items:center}
+.sec{display:flex;align-items:center;gap:8px;margin:0 8px;padding:8px 12px;border-radius:8px;font-size:16px;font-weight:500;min-height:40px;cursor:default;position:relative}
+.sec svg{width:18px;height:18px;color:var(--t2)}.sec.sel{background:var(--sel)}.sec.sel svg{color:var(--t)}
+.sec:hover{background:var(--hov)}.sec.sel:hover{background:var(--sel)}
+.sec .sp{flex:1}
+.acts{display:flex;gap:2px;opacity:0;transition:opacity .15s}.sec:hover .acts,.acts.on{opacity:1}
+.ib{width:24px;height:24px;border-radius:6px;display:grid;place-items:center;color:var(--t2);cursor:pointer;position:relative}.ib svg{width:14px;height:14px}.ib:hover{background:var(--fill);color:var(--t)}
+.ib.hot{box-shadow:0 0 0 2px color-mix(in srgb,var(--acc) 70%,transparent)}
+.bdg{font-size:10px;font-weight:600;padding:1px 7px;border-radius:99px;background:var(--fill);color:var(--t2);line-height:13px}.sec.sel .bdg{background:rgba(255,255,255,.14);color:rgba(255,255,255,.72)}
+.bdg.ok{background:rgba(48,179,79,.2);color:var(--done)}
+.list{flex:1;overflow:auto;padding:0 8px;scrollbar-width:none}.list::-webkit-scrollbar{display:none}
+.gh{height:22px;margin-top:10px;padding:0 12px;display:flex;align-items:center;font-size:12px;font-weight:600;color:var(--t2)}.gh .sp{flex:1}
+.gh .ib{opacity:0;width:20px;height:20px}.gh:hover .ib{opacity:1}
+.row{display:flex;gap:12px;padding:12px 10px;border-radius:8px;margin-top:2px;position:relative}.row:hover{background:var(--hov)}.row.sel{background:var(--sel)}
+.tile{position:relative;width:32px;height:32px;border-radius:10px;flex:none;display:grid;place-items:center;font-size:12px;font-weight:600;letter-spacing:.3px;color:var(--t2);background:var(--fill);box-shadow:0 0 0 .5px var(--line) inset}
+.row.sel .tile,.row:hover .tile,.tile.on{background:var(--c);color:#fff}
+.tile.scr{background:transparent;border:1.5px dashed var(--t3);box-shadow:none}.tile.scr svg{width:16px}
+.row.sel .tile.scr,.row:hover .tile.scr,.tile.scr.on{background:#6e6e73;border:1.5px solid transparent;color:#fff}
+.tile.ring::after{content:"";position:absolute;inset:-3px;border-radius:13px;padding:2px;background:conic-gradient(from var(--a),transparent 0 60%,var(--work));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:rot 1.4s linear infinite}
+@property --a{syntax:'<angle>';inherits:false;initial-value:0deg}@keyframes rot{to{--a:360deg}}
+.rt{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
+.l1{display:flex;align-items:center;height:17px;gap:8px}.l1 b{font-size:14px;font-weight:400;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.slot{font-size:12px;color:var(--t3);font-variant-numeric:tabular-nums;white-space:nowrap}.slot.need{color:var(--att);font-weight:500}.slot.w{color:var(--work)}.slot.done{color:var(--done);font-weight:500}
+.l2{display:flex;align-items:center;gap:5px;height:15px;font-size:12px;color:var(--t2);white-space:nowrap;overflow:hidden}.l2 svg{width:11px;height:11px}.l2 .sp{flex:1}
+.mono{font-family:ui-monospace,Menlo,monospace;font-size:11px}
+.pm{width:14px;height:14px;border-radius:50%;background:rgba(255,255,255,.16);display:inline-grid;place-items:center;font-size:8px;font-weight:700;color:var(--t2);font-style:normal}
+.foot{padding:4px 0 0}.foot .slots{display:flex;gap:3px;align-items:center;margin:0 20px 6px 38px;font-size:11px;color:var(--t2)}.foot .slots i{flex:1;height:5px;border-radius:3px;background:var(--fill);max-width:60px}.foot .slots i.on{background:var(--done)}
+.ficons{display:flex;justify-content:space-between;padding:8px 14px 12px}
+.menu{position:absolute;z-index:20;width:210px;border-radius:10px;background:#2c2c2f;box-shadow:0 12px 40px rgba(0,0,0,.55),0 0 0 .5px rgba(255,255,255,.18);padding:5px;font-size:13px;color:#f5f5f7}
+body.light .menu{background:#fafafc;color:#1d1d1f;box-shadow:0 12px 40px rgba(0,0,0,.25),0 0 0 .5px rgba(0,0,0,.15)}
+.mi{padding:4px 10px;border-radius:6px;display:flex;gap:10px;justify-content:space-between;cursor:default}.mi:hover{background:var(--acc);color:#fff}.mi i{font-style:normal;opacity:.55}.menu hr{border:0;border-top:.5px solid var(--line);margin:4px}
+
+/* page card */
+.card{position:absolute;left:368px;top:8px;right:8px;bottom:8px;border-radius:12px;background:var(--card);box-shadow:0 0 0 1px var(--line) inset;display:flex;flex-direction:column;overflow:hidden}
+.hd{height:52px;flex:none;display:flex;align-items:center;gap:8px;padding:0 8px;position:relative}
+.cap{height:36px;border-radius:18px;background:var(--fill);box-shadow:0 0 0 .5px var(--line) inset;display:inline-flex;align-items:center;padding:0 3px;gap:0;color:var(--t2)}
+.cap .ib{width:30px;height:30px;border-radius:15px}.cap .ib svg{width:16px;height:16px}.cap hr{width:1px;height:16px;border:0;background:var(--line);margin:0}
+.cap.btn{padding:0 14px;gap:6px;cursor:pointer;color:var(--t);font-size:13px}.cap.btn svg{width:14px}.cap.btn.acc{background:color-mix(in srgb,var(--acc) 62%,#000);color:#fff;box-shadow:none}.cap.btn:hover{filter:brightness(1.12)}
+.ht{display:flex;flex-direction:column;gap:1px;min-width:0;padding-left:4px}.ht b{font-size:13px;font-weight:600;white-space:nowrap}.ht small{font-size:11px;color:var(--t2);white-space:nowrap}
+.seg2{font-size:12px;padding:0 10px;gap:5px;display:inline-flex;align-items:center;height:30px;color:var(--t2)}.seg2 b{color:var(--t);font-weight:600}
+.body{flex:1;min-height:0;display:flex;flex-direction:column;position:relative}
+.center{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 40px;gap:14px}
+.center h2{margin:0;font-size:28px;font-weight:600;text-align:center}.center .st{font-size:17px;color:var(--t2);margin-top:-8px;padding-bottom:6px;text-align:center}
+.wrap{width:100%;max-width:640px;display:flex;flex-direction:column;gap:16px}
+.sent{display:flex;align-items:center;flex-wrap:wrap;gap:8px;color:var(--t2);font-size:14px;justify-content:center}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:8px;background:var(--fill);color:var(--t);font-weight:500;font-size:13px;cursor:pointer;box-shadow:0 0 0 .5px var(--line) inset}.chip svg{width:13px}.chip.un{color:var(--att)}.chip:hover{filter:brightness(1.15)}
+.chip .chv{width:9px;opacity:.6}.chip.scr svg{color:var(--t2)}
+.hint{font-size:12px;color:var(--t3);text-align:center;margin-top:-6px}.hint a{color:var(--acc);cursor:pointer}
+.mb{background:var(--box);border-radius:16px;padding:14px 16px 12px;box-shadow:0 0 0 .5px var(--line) inset;display:flex;flex-direction:column;gap:12px}
+.mb.dim{opacity:.55}.mb .tx{min-height:46px;font-size:14px;line-height:1.5}.mb .tx.ph{color:var(--t3)}
+.cr{display:flex;align-items:center;gap:8px}.pill{height:28px;border-radius:14px;padding:0 10px;display:inline-flex;align-items:center;gap:7px;background:var(--fill);font-size:12.5px;color:var(--t)}.pill span{color:var(--t2)}.pill svg{width:9px}
+.am{width:14px;height:14px;border-radius:50%;background:#d97757;flex:none}
+.send{width:32px;height:32px;border-radius:50%;background:var(--fill);display:grid;place-items:center;color:var(--t3)}.send.rdy{background:color-mix(in srgb,var(--acc) 60%,#000);color:#fff;cursor:pointer}.send svg{width:14px}
+.cursor{display:inline-block;width:1.5px;height:15px;background:var(--acc);vertical-align:-3px;animation:bl 1s steps(1) infinite}@keyframes bl{50%{opacity:0}}
+/* chat */
+.feed{flex:1;overflow:auto;padding:14px 0;scrollbar-width:none}.feed::-webkit-scrollbar{display:none}
+.col{max-width:640px;margin:0 auto;padding:0 24px;display:flex;flex-direction:column;gap:12px}
+.me{align-self:flex-end;max-width:80%;background:rgba(255,255,255,.1);padding:8px 14px;border-radius:16px}
+.work{border-radius:12px;background:var(--card);box-shadow:0 0 0 .5px var(--line) inset;padding:8px 12px;font-size:12.5px;color:var(--t2)}
+.work .tl{display:flex;gap:10px;align-items:center;height:26px}.work .tl b{color:var(--t);font-weight:600}.work .tl .sp{flex:1}.work .ok{color:var(--done)}
+.ln{display:flex;gap:8px;align-items:center;color:var(--t2);font-size:12.5px;padding:1px 2px}.ln .mono{color:var(--t)}.ln .ok{color:var(--done)}.ln .no{color:#ff6b63}.ln .w{width:8px;height:8px;border-radius:50%;background:var(--work);animation:p 1.2s infinite}@keyframes p{50%{opacity:.3}}
+.ag{line-height:22px;font-size:14px}
+.warn{border-radius:12px;background:rgba(255,69,58,.12);padding:9px 14px;font-size:12.5px;color:var(--t2)}.warn b{color:var(--t)}
+.pc{display:flex;gap:10px;align-items:center;border-radius:12px;background:var(--card);box-shadow:0 0 0 .5px var(--line) inset;padding:9px 12px}.pc small{color:var(--t2);display:block}
+.cmp{margin:0 24px 16px}
+/* archive */
+.arh{padding:14px 20px 4px;display:flex;align-items:baseline;gap:8px;font-size:14px;font-weight:600}.arh small{font-size:11px;font-weight:400;color:var(--t2)}
+.ar{display:flex;gap:12px;padding:10px 12px;border-radius:12px;margin:0 12px;position:relative}.ar:hover{background:var(--hov)}
+.ar .tile{margin-top:2px}.ar .tt{flex:1;min-width:0}.ar .t1{display:flex;gap:8px;align-items:center;font-size:13px;font-weight:500}
+.tag{font-size:11px;font-weight:400;color:var(--t2);background:var(--fill);padding:1px 7px;border-radius:6px}
+.ar .nt{font-size:13px;color:var(--t2);margin-top:2px}.ar .nt.soon{color:var(--att)}.ar .nt.w{color:var(--work)}.ar .nt{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.cap.hot{box-shadow:0 0 0 2px color-mix(in srgb,var(--acc) 70%,transparent)}.ar .mt{font-size:11px;color:var(--t3);margin-top:3px;display:flex;gap:4px;align-items:center}.ar .mt svg{width:11px}
+.ar .rr{font-size:11px;color:var(--t2);display:flex;flex-direction:column;align-items:flex-end;gap:4px;font-variant-numeric:tabular-nums}
+/* sheet */
+.veil{position:absolute;inset:0;background:rgba(0,0,0,.35);z-index:15;display:grid;place-items:center}
+.sheet{width:480px;border-radius:18px;background:#2a2a2d;box-shadow:0 20px 60px rgba(0,0,0,.6),0 0 0 .5px rgba(255,255,255,.18);padding:16px}body.light .sheet{background:#f6f6f9}
+.sheet h3{margin:0 0 10px;font-size:15px}.sheet .gl{font-size:11px;font-weight:600;color:var(--t3);margin:12px 4px 4px;text-transform:uppercase;letter-spacing:.04em}
+.sr{display:flex;gap:10px;align-items:center;padding:7px 8px;border-radius:9px;cursor:pointer}.sr:hover{background:var(--hov)}.sr b{display:block;font-weight:500;font-size:13px}.sr small{color:var(--t2);font-size:11.5px}
+.sr .tile{width:28px;height:28px;border-radius:9px;font-size:11px;background:var(--c);color:#fff}
+.sr.top{background:color-mix(in srgb,var(--acc) 14%,transparent)}
+
+/* iPhone view: ph- = phone. Same tokens, the shape of docs/research/ios-app-design/iphone-app-shape.html (320x720 frame, large title, grouped lists, 54 pt rows). Fake data. */
+.ph-strip{width:1100px;display:none;flex-wrap:wrap;gap:26px 30px;align-items:flex-start}
+body.on-phone .ph-strip{display:flex}body.on-phone .app,body.on-phone #ctl2,body.on-phone #notes,body.on-phone #tabs{display:none}
+.ph-cap{width:320px}.ph-cap h3{margin:0 0 3px;font-size:13px;font-weight:650;display:flex;gap:6px;align-items:center}
+.ph-cap h3 i{width:18px;height:18px;border-radius:50%;background:var(--fill);display:grid;place-items:center;font-size:10px;font-style:normal;color:var(--t2)}
+.ph-cap p{margin:0 0 12px;color:var(--t2);font-size:12px;min-height:52px}
+.ph{width:320px;height:720px;border-radius:46px;background:var(--w);box-shadow:0 30px 80px rgba(0,0,0,.5),0 0 0 7px #2a2a2e;position:relative;overflow:hidden;display:flex;flex-direction:column;font-size:13px;user-select:none}
+body.light .ph{box-shadow:0 30px 80px rgba(0,0,0,.2),0 0 0 7px #c9c9d1}
+.ph .st{height:44px;flex:none;display:flex;align-items:flex-end;justify-content:space-between;padding:0 28px 6px;font-size:12.5px;font-weight:600}
+.ph .isl{position:absolute;top:11px;left:50%;transform:translateX(-50%);width:92px;height:26px;border-radius:14px;background:#000;z-index:3}
+.ph .hm{height:5px;width:116px;border-radius:3px;background:var(--t);opacity:.45;margin:8px auto;flex:none}
+.ph .nv{flex:none;height:44px;padding:0 12px;display:flex;align-items:center;gap:8px}
+.ph .nv .tt{flex:1;text-align:center;font-weight:650;font-size:15px;line-height:1.15}.ph .nv .tt small{display:flex;gap:4px;justify-content:center;align-items:center;font-size:11px;font-weight:400;color:var(--t2)}
+.ph .bc{width:34px;height:34px;border-radius:50%;background:var(--fill);display:grid;place-items:center;flex:none}.ph .bc.ac{background:var(--acc);color:#fff}
+.ph .lg{padding:2px 18px 10px;flex:none}.ph .lg h1{margin:0;width:auto;font-size:30px;font-weight:750;letter-spacing:-.025em;line-height:1.1}.ph .lg .sb{color:var(--t2);font-size:12.5px;margin-top:3px}.ph .lg .sb b{color:var(--att);font-weight:600}
+.ph .sc{flex:1;overflow:hidden;padding:0 16px;display:flex;flex-direction:column}
+.ph .g16{height:16px;flex:none}.ph .g8{height:8px;flex:none}
+.ph .gl{display:flex;align-items:center;gap:7px;font-size:11.5px;font-weight:600;color:var(--t2);margin:0 4px 6px}.ph .gl .r{margin-left:auto;color:var(--t3);font-weight:500}.ph .gl .pl{margin-left:auto;color:var(--t2);display:grid;place-items:center}
+.ph .gl .mt{width:18px;height:18px;border-radius:6px;font-size:8px;font-weight:700;display:grid;place-items:center;background:var(--c);color:#fff}
+.ph .gl .mt.scr{background:transparent;border:1.3px dashed var(--t3);color:var(--t2)}.ph .gl .mt svg{width:11px;height:11px}
+.ph .host{display:flex;align-items:center;gap:9px;margin:0 4px 8px}.ph .host b{font-size:15px}.ph .host .hs{margin-left:auto;font-size:11.5px;color:var(--t3)}.ph .host svg{width:18px;height:18px;color:#0a84ff}
+.ph .ls{background:var(--card);border-radius:14px;box-shadow:0 0 0 .5px var(--line) inset;overflow:hidden;flex:none}
+.ph .rw{display:flex;gap:11px;align-items:center;padding:0 12px;min-height:54px;position:relative}.ph .rw.fl{min-height:46px}
+.ph .rw+.rw::before{content:"";position:absolute;top:0;left:44px;right:0;border-top:.5px solid var(--line)}
+.ph .rw .t{flex:1;min-width:0;padding:8px 0}.ph .rw .t b{display:block;font-weight:600;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ph .rw .t .mt2{display:flex;gap:5px;align-items:center;color:var(--t2);font-size:11.5px;margin-top:2px;white-space:nowrap;overflow:hidden}.ph .rw .t .mt2 .sc2{color:var(--t);font-weight:600}.ph .rw .t .mt2 .pw{color:var(--att)}
+.ph .rw .en{flex:none;font-size:11.5px;color:var(--t3);font-variant-numeric:tabular-nums}.ph .rw .en.nd{color:var(--att);font-weight:650}
+.ph .rw .cv{color:var(--t3);width:14px;height:14px}
+.ph .tl{width:30px;height:30px;border-radius:9px;flex:none;display:grid;place-items:center;font-size:11px;font-weight:700;background:var(--c);color:#fff}
+.ph .tl.scr{background:transparent;border:1.5px dashed var(--t3);color:var(--t2);font-weight:400}.ph .tl.scr svg{width:15px;height:15px}
+.ph .tl.big{width:52px;height:52px;border-radius:14px;font-size:22px}.ph .tl.big.scr{border-width:2px}.ph .tl.big.scr svg{width:26px;height:26px}
+.ph .sg{width:20px;height:20px;flex:none;display:grid;place-items:center}
+.ph .sg .wk{width:13px;height:13px;border-radius:50%;border:2px solid color-mix(in srgb,var(--work) 28%,transparent);border-top-color:var(--work);animation:phspin 1s linear infinite}
+.ph .sg .nd{width:16px;height:16px;border-radius:50%;background:var(--att);color:#000;font-size:11px;font-weight:800;display:grid;place-items:center}
+.ph .sg .id{width:12px;height:12px;border-radius:50%;border:1.6px solid var(--t3)}
+@keyframes phspin{to{transform:rotate(360deg)}}
+.ph .srch{flex:none;height:36px;border-radius:11px;background:var(--fill);display:flex;align-items:center;gap:7px;padding:0 11px;color:var(--t3);font-size:13px}
+.ph .feed{flex:1;display:flex;flex-direction:column;gap:10px;justify-content:center;align-items:center;text-align:center;padding:0 22px}.ph .feed h2{margin:0;font-size:18px;font-weight:700;letter-spacing:-.01em}.ph .feed .d{font-size:12.5px;color:var(--t2);max-width:238px}
+.ph .cmp{flex:none;margin:0 10px;border-radius:20px;background:var(--card);box-shadow:0 0 0 .5px var(--line) inset;padding:12px 12px 8px;display:flex;flex-direction:column;gap:10px}
+.ph .cmp .in{font-size:13.5px;min-height:60px}.ph .cmp .cb{display:flex;gap:6px;align-items:center}
+.ph .chp{white-space:nowrap;display:inline-flex;gap:5px;align-items:center;height:26px;padding:0 9px;border-radius:99px;background:var(--fill);font-size:11.5px}.ph .chp.off{color:var(--t3);background:transparent;box-shadow:0 0 0 .5px var(--line) inset}
+.ph .snd{width:30px;height:30px;border-radius:50%;background:var(--acc);color:#fff;display:grid;place-items:center}
+.ph .ft{margin-top:14px}.ph .ft .rw{min-height:44px}
+.ph .tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:99px;background:var(--fill);color:var(--t);letter-spacing:.02em}
+</style></head>
+<body>
+<h1>Scratch sessions: the whole app, step by step <small>prototype</small></h1>
+<div class="q"><b>Question.</b> Where does a person start a scratch session in the real window, what do they see at each step, and how does the session sit among the others?
+<b>Drawn from the code</b> (sidebar 360 with no surface, page as a 12 pt card, 52 pt header, tile 32, ⌘N, the "+" in the Sessions row, the Archive note "Deletes in N days"). <b>Assumptions.</b> A scratch session only exists from its first message, like any session (ADR 0018), so the click opens New session already set to Scratch. Fake data. Not drawn: Settings, hover cards. The Sessions page body follows the app's wide row, with invented sentences.</div>
+<div class="ctl">
+ <span class="seg" id="plat"></span><span class="tabs" id="tabs"></span><span class="sp"></span><button class="tog" id="theme">Light / dark</button>
+</div>
+<div class="ctl" id="ctl2"><span class="lab">Way in</span><span class="seg" id="vseg"></span><span class="lab">Scratch group (by workspace)</span><span class="seg" id="pseg"></span><span class="lab">Page</span><span class="seg" id="gseg"></span><span class="lab">Sort</span><span class="seg" id="sseg"></span></div>
+<div class="app" id="app"></div>
+<div class="notes" id="notes"></div>
+<div class="ph-strip" id="phones"></div>
+<div class="notes" id="phnotes" style="display:none"></div>
+
+<script>
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const I=p=>`<svg viewBox="0 0 24 24">${p}</svg>`;
+const IC={
+ msgs:I('<path d="M4 5h11a2 2 0 012 2v6a2 2 0 01-2 2H9l-4 3v-3H4a1 1 0 01-1-1V6a1 1 0 011-1z"/><path d="M19 9h1a1 1 0 011 1v7l-3-2.5h-5a1 1 0 01-1-1"/>'),
+ term:I('<path d="M4 5h16a1 1 0 011 1v12a1 1 0 01-1 1H4a1 1 0 01-1-1V6a1 1 0 011-1zM7 10l3 2-3 2M12 15h4"/>'),
+ send:I('<path d="M21 3L10 14M21 3l-7 18-4-7-7-4z"/>'),archive:I('<rect x="3" y="4" width="18" height="5" rx="1.5"/><path d="M5 9v9a2 2 0 002 2h10a2 2 0 002-2V9M10 13h4"/>'),
+ search:I('<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/>'),filter:I('<path d="M4 6h16M7 12h10M10 18h4"/>'),dots:I('<circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/>'),
+ plus:I('<path d="M12 5v14M5 12h14"/>'),folder:I('<path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>'),
+ branch:I('<circle cx="6" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="9" r="2"/><path d="M6 7v10M18 11c0 4-6 3-12 6"/>'),
+ cl:I('<path d="M15 5l-7 7 7 7"/>'),cr:I('<path d="M9 5l7 7-7 7"/>'),side:I('<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/>'),
+ set:I('<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/>'),
+ chart:I('<path d="M5 20V10M12 20V4M19 20v-7"/>'),up:I('<path d="M12 19V5M6 11l6-6 6 6"/>'),chv:I('<path d="M6 9l6 6 6-6"/>'),mic:I('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/>'),
+ scr:I('<rect x="3.5" y="3.5" width="14" height="17" rx="3" stroke-dasharray="2.6 2.6"/><path d="M13.5 15.5l1-3.2 6.3-6.3a1.3 1.3 0 011.8 1.8l-6.3 6.3z"/>'),
+ trash:I('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>'),logo:I('<path d="M3 12l18-8-6 16-3-7z"/>')};
+const C={CA:'#6b63c9',AW:'#9a5cb8',DS:'#c98a2e'},NAME={CA:'carrier',AW:'ashu-web',DS:'design-system'};
+const S={step:1,v:'A',page:'home',sort:'workspace',pos:'first',menu:false,sheet:false,ws:null,typed:0,case:'ok',phase:'work'};
+let timers=[];const later=(f,m)=>timers.push(setTimeout(f,m));const clear=()=>{timers.forEach(clearTimeout);timers=[]};
+const EX='Review PR #2031 of AshuLab/carrier. Do not clone it: read it with gh and tell me what worries you.';
+
+function sessions(){
+ const sc=[{id:'s1',g:'scr',t:'Compare libsql with better-sqlite3',slot:'2d',st:'idle'},{id:'s2',g:'scr',t:'Why does the build fail on Node 26?',slot:'Needs you',st:'need'}];
+ if(S.step===3||S.step===4)sc.unshift({id:'new',g:'scr',t:'Review PR #2031',slot:S.phase==='work'&&S.step===3?'0:48':'now',st:S.phase==='work'&&S.step===3?'work':'idle',sel:S.step===3});
+ if(S.step===6)sc.unshift({id:'cur',g:'scr',t:'Start a session in a project',slot:'0:21',st:'work',sel:true});
+ const pr=[{id:'p1',g:'CA',t:'Sessions open fast',slot:'1h',st:'idle',place:'branch'},{id:'p2',g:'CA',t:'Fix the replay test',slot:'0:12',st:'work',place:'branch'},{id:'p3',g:'AW',t:'Signup form validation',slot:'3h',st:'idle',place:'folder'}];
+ if(S.step===6&&S.case==='ok')pr.push({id:'p4',g:'CA',t:'Fix the flaky replay test',slot:'0:03',st:'work',place:'branch'});
+ if(S.step===6&&S.case==='none')sc.splice(1,0,{id:'s3',g:'scr',t:'pnpm install timing',slot:'0:03',st:'work'});
+ pr.push({id:'p5',g:'DS',t:'Tokens for dark mode',slot:'1d',st:'idle',place:'folder'});
+ [...sc,...pr].forEach(r=>r.age=r.id==='s1'?'week':r.id==='p5'?'yday':'today');
+ return {sc,pr};
+}
+function groupsOf(){
+ const {sc,pr}=sessions(),all=[...sc,...pr];
+ if(S.sort==='age')return [['Today','today'],['Yesterday','yday'],['Last 7 days','week']].map(([t,k])=>({t,rows:all.filter(r=>r.age===k)})).filter(g=>g.rows.length);
+ if(S.sort==='state')return [['Needs you','need'],['Working','work'],['Idle','idle']].map(([t,k])=>({t,rows:all.filter(r=>r.st===k)})).filter(g=>g.rows.length);
+ const ws=[{t:'Scratch',rows:sc,plus:'scratch'},...['AW','CA','DS'].map(k=>({t:NAME[k],rows:pr.filter(r=>r.g===k),plus:'new'})).filter(g=>g.rows.length)];
+ return S.pos==='first'?ws:[...ws.slice(1),ws[0]];
+}
+function row(r){
+ const scr=r.g==='scr';
+ const tile=scr?`<div class="tile scr${r.st==='work'?' ring':''}">${IC.scr}</div>`:`<div class="tile${r.st==='work'?' ring':''}" style="--c:${C[r.g]}">${r.g}</div>`;
+ const slot=`<span class="slot ${r.st==='need'?'need':r.st==='work'?'w':''}">${r.st==='work'?'⏱ ':''}${r.slot}</span>`;
+ const wsn=S.sort!=='workspace'?`<span>${scr?'Scratch':NAME[r.g]} ·</span>`:'';
+ const place=wsn+(scr?`${IC.folder}<span>Scratch folder</span>`:r.place==='branch'?`${IC.branch}<span class="mono">carrier/brave-ghost-harbor</span>`:`${IC.folder}<span>Base folder</span>`);
+ return `<div class="row${r.sel?' sel':''}" data-id="${r.id}">${tile}<div class="rt"><div class="l1"><b>${r.t}</b>${slot}</div><div class="l2">${place}<span class="sp"></span><i class="pm">C</i></div></div></div>`;
+}
+function sidebar(opt){
+ const {sc,pr}=sessions(),n=sc.length+pr.length;
+ const listHtml=groupsOf().map(g=>`<div class="gh"><span>${g.t}</span><span class="sp"></span>${g.plus?`<span class="ib" data-go="${g.plus}" title="${g.plus==='scratch'?'New scratch':'New session in '+g.t}">${IC.plus}</span>`:''}</div>${g.rows.map(row).join('')}`).join('');
+ const A=S.v==='A',B=S.v==='B',onStart=S.step===1;
+ const acts=`<span class="acts${opt.force?' on':''}"><span class="ib">${IC.search}</span><span class="ib">${IC.filter}</span><span class="ib">${IC.dots}</span>${A?`<span class="ib${onStart?' hot':''}" data-go="scratch" title="New scratch · ⌥⌘N">${IC.scr}</span>`:''}<span class="ib${B&&onStart?' hot':''}" data-go="${B?'menu':'new'}">${IC.plus}</span></span>`;
+ const menu=S.menu&&B?`<div class="menu" style="left:230px;top:92px"><div class="mi" data-go="new">New session <i>⌘N</i></div><div class="mi" data-go="scratch">New scratch <i>⌥⌘N</i></div></div>`:'';
+ return `<div class="side"><div class="logo"><span>${IC.logo}CARRIER</span></div>
+ <div class="sec${opt.sessSel?' sel':''}" data-go="home">${IC.msgs}<span>Sessions</span><span class="sp"></span>${acts}<span class="bdg">${n}</span></div>
+ <div class="list">${listHtml}</div>
+ <div class="foot"><div class="sec${opt.arch?' sel':''}" data-go="archive">${IC.archive}<span>Archive</span><span class="sp"></span><span class="bdg">4</span></div>
+ <div class="sec">${IC.term}<span>Terminal</span><span class="sp"></span><span class="bdg">2</span></div>
+ <div class="sec">${IC.send}<span>Fleet</span><span class="sp"></span><span class="bdg ok">Running</span></div><div class="slots"><i class="on"></i><i class="on"></i><i></i><span>2/3</span></div>
+ <div class="ficons"><span class="ib">${IC.set}</span><span class="ib">${IC.chart}</span></div></div>${menu}</div>`;
+}
+const nav=`<span class="cap"><span class="ib">${IC.cl}</span><hr><span class="ib">${IC.cr}</span></span>`;
+const hd=(t,s,right='')=>`<div class="hd">${nav}<div class="ht"><b>${t}</b>${s?`<small>${s}</small>`:''}</div><span class="sp"></span>${right}</div>`;
+const chv=IC.chv.replace('<svg','<svg class="chv"');
+const box=(text,ph,rdy,dim)=>`<div class="mb${dim?' dim':''}"><div class="tx${text?'':' ph'}">${text?text+'<i class="cursor"></i>':'<i class="cursor"></i> '+ph}</div><div class="cr"><span class="pill"><i class="am"></i>Claude <span>· Opus 4.7 · Ask edits</span>${IC.chv}</span><span class="sp"></span><span class="ib">${IC.mic}</span><span class="send${rdy?' rdy':''}" id="send" data-go="send">${IC.up}</span></div></div>`;
+function pageNew(){
+ const scratch=S.ws==='scratch',Cv=S.v==='C'&&S.step===1;
+ const chip=scratch?`<span class="chip scr" data-go="sheet">${IC.scr}Scratch${chv}</span>`:`<span class="chip un" data-go="sheet">Choose a workspace…${chv}</span>`;
+ const hint=scratch?'A new empty folder, not a project. Archived after 3 days, deleted after 7. It is made when you send.':(Cv?'or <a data-go="scratch">start a scratch</a> · ⌥⌘N':'');
+ return `${hd('New session','')}<div class="body"><div class="center"><div class="wrap"><h2>What do you want to work on?</h2><div class="st">Pick where it works, then write.</div>
+ <div class="sent">Work in ${chip}</div>${hint?`<div class="hint">${hint}</div>`:''}
+ ${box(scratch?EX.slice(0,S.typed):'',scratch?'Write the first message…':'Choose a workspace to start…',scratch&&S.typed>=EX.length,!scratch)}</div></div>
+ ${S.sheet?sheet():''}</div>`;
+}
+function sheet(){return `<div class="veil" data-go="close"><div class="sheet" onclick="event.stopPropagation()"><h3>Choose where to work</h3>
+ <div class="sr top" data-go="pickscratch"><div class="tile scr on" style="width:28px;height:28px;border-radius:9px">${IC.scr}</div><div><b>Scratch</b><small>No project: a new empty folder, deleted a few days after you stop</small></div></div>
+ <div class="gl">Projects</div>${['CA','AW','DS'].map(k=>`<div class="sr" data-go="close"><div class="tile" style="--c:${C[k]}">${k}</div><div><b>${NAME[k]}</b><small>~/DG/AshuLab/${NAME[k]}</small></div></div>`).join('')}
+ <div class="gl">Other</div><div class="sr" data-go="close"><div><b>Open a folder…</b></div></div><div class="sr" data-go="close"><div><b>New project…</b></div></div></div></div>`}
+const DET={s1:['Libsql is faster on cold start and better-sqlite3 has the bigger ecosystem. I would pick libsql if you need replicas.','6 turns · Opus 4.7'],
+ s2:['Waiting for you: should the CI image use Node 24 or stay on 22?','3 turns · Sonnet 5.5'],new:['Working','1 turn · Opus 4.7'],cur:['Working','1 turn · Opus 4.7'],s3:['Working','1 turn · Opus 4.7'],
+ p1:['The host answers ranges of a transcript and the client keeps a file cache. Next: feed windows.','22 turns · Opus 4.7 · #2035 +86 −12'],p2:['Working','9 turns · Opus 4.7'],
+ p3:['The form now validates on blur and on submit.','4 turns · Sonnet 5.5'],p4:['Working','1 turn · Opus 4.7'],p5:['Dark tokens land in the theme file.','7 turns · Sonnet 5.5']};
+function homeRow(r){
+ const scr=r.g==='scr',d=DET[r.id]||['',''],ring=r.st==='work'?' ring':'';
+ const tile=scr?`<div class="tile scr${ring}">${IC.scr}</div>`:`<div class="tile${ring}" style="--c:${C[r.g]}">${r.g}</div>`;
+ const place=scr?IC.folder+' Scratch folder':r.place==='branch'?IC.branch+' carrier/brave-ghost-harbor':IC.folder+' Base folder';
+ return `<div class="ar">${tile}<div class="tt"><div class="t1">${r.t}${S.sort!=='workspace'?`<span class="tag">${scr?'Scratch':NAME[r.g]}</span>`:''}</div><div class="nt${r.st==='need'?' soon':r.st==='work'?' w':''}">${d[0]}</div><div class="mt">${place} · ${d[1]}</div></div><div class="rr"><span class="slot ${r.st==='need'?'need':r.st==='work'?'w':''}">${r.st==='work'?'⏱ ':''}${r.slot}</span><i class="pm">C</i></div></div>`;
+}
+function pageHome(){
+ const A=S.v==='A',D=S.v==='D',hot=S.step===1?' hot':'';
+ const right=`<span class="cap btn">${IC.search}Search</span><span class="cap btn">${IC.filter}Filter</span>${A?`<span class="cap${hot}" data-go="scratch" title="New scratch · ⌥⌘N"><span class="ib">${IC.scr}</span></span>`:''}<span class="cap btn acc" data-go="${D?'menu':'new'}">${IC.plus}New session${D?IC.chv:''}</span>`;
+ const m=S.menu&&D?`<div class="menu" style="right:16px;top:4px"><div class="mi" data-go="new">New session <i>⌘N</i></div><div class="mi" data-go="scratch">New scratch <i>⌥⌘N</i></div></div>`:'';
+ const G=groupsOf(),n=G.reduce((k,g)=>k+g.rows.length,0),body=G.map(g=>`<div class="arh">${g.t} <small>${g.rows.length} session${g.rows.length>1?'s':''}</small></div>${g.rows.map(homeRow).join('')}`).join('');
+ return `${hd('Sessions',`${n} active · 1 waits for you`,right)}<div class="body" style="overflow:auto">${m}${body}<div style="padding:12px 24px;color:var(--t3);font-size:12px">Rows follow the app's wide row (title, the agent's last words, where it works, turns, model); the sentences are invented.</div></div>`;
+}
+function chat6(){
+ const k=S.case,ask={ok:'Start a session in the carrier project to fix the flaky replay test.',bad:'Start a session in ~/Downloads/random-repo and run its install script.',amb:'Start a session in carrier to bump the Node version.',none:'Look into why pnpm install is slow here.'}[k];
+ const pl='<div class="ln"><span class="ok">✓</span><span class="mono">project_list</span> 5 projects</div>';
+ const res={ok:pl+'<div class="ln"><span class="ok">✓</span><span class="mono">session_create</span> project <b>~/DG/AshuLab/carrier</b></div><div class="pc"><div class="tile on" style="--c:#6b63c9;width:28px;height:28px;border-radius:9px;font-size:11px">CA</div><div><b>Fix the flaky replay test</b><small>Started in carrier · own worktree from main</small></div></div><div class="ag">Done. It is in your list under carrier, and I will tell you here when its first task ends.</div>',
+ bad:pl+'<div class="ln"><span class="no">×</span><span class="mono">session_create</span> project <b>~/Downloads/random-repo</b></div><div class="warn"><b>Not a project.</b> <span class="mono">project.unknown</span> That folder is not one of your projects. Add it first, or pick: carrier, ashu-web, design-system.</div><div class="ag">That folder is not one of your projects, so I cannot start a session there.</div>',
+ amb:pl+'<div class="ln"><span class="no">×</span><span class="mono">session_create</span> project <b>carrier</b></div><div class="warn"><b>Two projects have that name.</b> <span class="mono">project.ambiguous</span> ~/DG/AshuLab/carrier · ~/old/carrier-fork</div><div class="ag">Two projects are called carrier: which one?</div>',
+ none:'<div class="ln"><span class="ok">✓</span><span class="mono">session_create</span> no project: another scratch</div><div class="pc"><div class="tile scr on" style="width:28px;height:28px;border-radius:9px">'+IC.scr+'</div><div><b>pnpm install timing</b><small>Another scratch, its own empty folder, never this one</small></div></div><div class="ag">Started. It has its own folder, so deleting this session does not take its files.</div>'}[k];
+ return `<div class="feed"><div class="col"><div class="me">${ask}</div>${res}</div></div><div class="cmp">${box('','Message the agent',false,false)}</div>`;
+}
+function chatBody(){
+ if(S.step===6)return chat6();
+ const done=!(S.phase==='work'&&S.step===3);
+ return `<div class="feed"><div class="col"><div class="work"><div class="tl"><b>Prepared the session</b><span class="sp"></span><span>0.4 s</span></div><div class="tl"><span class="ok">✓</span>Made the scratch folder<span class="sp"></span><span class="mono">…/scratch/9f3c1e7a</span></div><div class="tl"><span class="ok">✓</span>Started Claude</div></div>
+ <div class="me">${EX}</div>
+ <div class="ln"><span class="ok">✓</span><span class="mono">gh pr view 2031 --repo AshuLab/carrier</span></div><div class="ln"><span class="ok">✓</span><span class="mono">gh pr diff 2031</span></div>
+ <div class="ln">${done?'<span class="ok">✓</span>':'<span class="w"></span>'}Subagent · security pass <span class="mono">3 files</span></div>
+ ${done?'<div class="ag">Two things worry me: the new migration drops a column with no backfill, and <span class="mono">register()</span> now runs before the folder check. Everything else reads fine.</div>':''}</div></div>
+ <div class="cmp">${box('','Message the agent',false,false)}</div>`;
+}
+function pageChat(){
+ const title=S.step===6?'Start a session in a project':'Review PR #2031';
+ const cluster=S.phase==='work'&&S.step===3?`<span class="cap"><span class="seg2">Subagents <b>1</b></span></span>`:'';
+ const right=`${cluster}<span class="cap"><span class="ib">${IC.term}</span><span class="ib">${IC.folder}</span></span>`;
+ return `${hd(title,'Scratch',right)}<div class="body">${chatBody()}</div>`;
+}
+function pageArchive(){
+ const rows=[['scr','Which MCP servers does the repo use?','Deletes in 2 days',1,'5 turns · Opus 4.7','5d'],['scr','Try the new gh pr checks output','Deletes tomorrow',1,'2 turns · Sonnet 5.5','6d'],
+  ['CA','Earlier sessions spec','Deletes in 3 days',1,'14 turns · Opus 4.7','27d','branch'],['AW','Pricing page copy','Kept because its worktree has unsaved work',0,'9 turns · Opus 4.7','18d','branch']];
+ const right=`<span class="cap btn">${IC.search}Search</span><span class="cap btn">${IC.filter}Filter</span><span class="cap btn">${IC.trash}Clear sessions…</span>`;
+ return `${hd('Archive','4 sessions',right)}<div class="body" style="overflow:auto"><div class="arh">Last 30 days <small>4 sessions</small></div>${rows.map(r=>{const scr=r[0]==='scr';
+  return `<div class="ar"><div class="tile${scr?' scr':''}" style="--c:${C[r[0]]||'#888'}">${scr?IC.scr:r[0]}</div><div class="tt"><div class="t1">${r[1]}<span class="tag">${scr?'Scratch':NAME[r[0]]}</span></div><div class="nt${r[3]?' soon':''}">${r[2]}</div><div class="mt">${scr?IC.folder+' Scratch folder':r[6]==='branch'?IC.branch+' carrier/brave-ghost-harbor':IC.folder+' Base folder'} · ${r[4]}</div></div><div class="rr"><span>${r[5]}</span><i class="pm">C</i></div></div>`}).join('')}
+ <div style="padding:14px 24px;color:var(--t3);font-size:12px">The note under each title is what the app already says ("Deletes in N days", "Kept because..."). A scratch session never says "Kept".</div></div>`;
+}
+const NOTES={
+ 1:['The app opens on New session. Where does the way in to a scratch go?',[
+  '<b>A</b> a scratch icon in the Sessions row next to "+" (shown on hover) and the same icon in the Sessions page header, before "+ New session". One click from either. The row already carries four actions.',
+  '<b>B</b> "+" becomes a menu, as Terminal\'s "+" already is. Two clicks, no new icon.',
+  '<b>C</b> "Scratch" is the first choice of the workspace sheet, plus a link under the sentence. Nothing new in the sidebar.',
+  '<b>D</b> the "+ New session" button of the Sessions page gets an arrow with the menu.',
+  'All of them also get ⌥⌘N, the File menu, the Dock and menu bar items.'],['Which of these, or which two?','The shortcut: ⌥⌘N is free (⌘N is New session).']],
+ 2:['Clicking creates nothing on the machine: the page is New session with "Scratch" already chosen and the cursor in the box.',[
+  'The folder is made when the first message is sent, as for every session (ADR 0018), so abandoning the page leaves nothing behind.',
+  'No worktree or branch parts in the sentence: a scratch has neither.',
+  'One line under the sentence says what a scratch is.'],['Is "Work in Scratch" the right sentence?']],
+ 3:['After sending: an ordinary session page. The differences are the header subtitle ("Scratch") and the folder.',[
+  'The prepared-the-session card says it made the scratch folder.',
+  'The tile is dashed and, while working, has the same violet ring and stopwatch as any session.',
+  'Header capsules are the real ones; the folder button opens the scratch folder.'],['Subtitle "Scratch": enough, or also when it will be deleted?']],
+ 4:['In the list: nothing exists today for a session with no project; it would draw initials of its folder name on a hashed colour.',[
+  'A dashed tile with a glyph of its own; neutral grey (never a project colour) on hover or selection.',
+  'By workspace: Scratch is a group of its own (alphabetically it would fall last; the switch above tries it first, like Pinned). By age or state there are no project groups: scratch sessions mix with the rest and the row says "Scratch" where the others say their project.',
+  'Line 2 says "Scratch folder" where a project says its branch or "Base folder".'],['Scratch group first (like Pinned) or by name?']],
+ 5:['Archive: the page already writes "Deletes in N days" per row; scratch rows only use a shorter number.',[
+  'A scratch row is tagged "Scratch" where a project row has its project name.',
+  'A scratch never says "Kept because its worktree has unsaved work": its files go with it.',
+  'Open, resume and delete are the same buttons.'],['Should a manual delete of a scratch with files ask? Today: no.']],
+ 6:['An agent in a scratch is asked for a session in a project: what the person sees. Use the switch.',[
+  '<b>A project</b>: lists the projects, creates the session there; it shows under that project.',
+  '<b>Not a project</b> and <b>two with that name</b>: a refusal the agent explains.',
+  '<b>No project</b>: another scratch with its own folder.'],['The words of the two refusals.']]};
+const STEPS=['Start','Click','Works','In the list','Archive','From a scratch'];
+const STEP_Q=st=>['','Step 1 · the way in','Step 2 · the click','Step 3 · after sending','Step 4 · among the others','Step 5 · the clock does the rest','Step 6 · from a scratch'][st];
+function render(){
+ clear();
+ const st=S.step;let page,opt={};
+ if(st===1){const home=S.page==='home'||S.v==='D';page=home?pageHome():pageNew();opt={force:S.v==='A'||S.v==='B',sessSel:home}}
+ else if(st===2){page=pageNew()}
+ else if(st===5){page=pageArchive();opt={arch:true}}
+ else page=pageChat();
+ $('#app').innerHTML=`<div class="lights"><i></i><i></i><i></i></div><div class="tgl">${IC.side}</div>${sidebar(opt)}<div class="card">${page}</div>`;
+ $('#tabs').innerHTML=STEPS.map((t,i)=>`<button class="${i+1===st?'on':''}" data-step="${i+1}">${i+1} · ${t}</button>`).join('');
+ $('#vseg').innerHTML=[['A','Icon in row and header'],['B','+ is a menu'],['C','In the chooser'],['D','Sessions page button']].map(([k,t])=>`<button class="${S.v===k?'on':''}" data-v="${k}">${k} · ${t}</button>`).join('');
+ $('#gseg').innerHTML=[['home','Sessions'],['new','New session']].map(([k,t])=>`<button class="${S.page===k?'on':''}" data-g="${k}">${t}</button>`).join('');
+ $('#sseg').innerHTML=[['workspace','By workspace'],['age','By age'],['state','By state']].map(([k,t])=>`<button class="${S.sort===k?'on':''}" data-s="${k}">${t}</button>`).join('');
+ $('#pseg').style.opacity=S.sort==='workspace'?1:.4;
+ $('#pseg').innerHTML=[['first','First'],['last','By name']].map(([k,t])=>`<button class="${S.pos===k?'on':''}" data-p="${k}">${t}</button>`).join('');
+ const n=NOTES[st];
+ $('#notes').innerHTML=`<div><b>${STEP_Q(st)}</b>${n[0]}<ul>${n[1].map(x=>`<li>${x}</li>`).join('')}</ul></div><div><b>To decide here</b><ul>${n[2].map(x=>`<li>${x}</li>`).join('')}</ul>${st===6?'<div style="margin-top:10px" class="seg">'+[['ok','A project'],['bad','Not a project'],['amb','Two with that name'],['none','No project']].map(([k,t])=>`<button class="${S.case===k?'on':''}" data-c="${k}">${t}</button>`).join('')+'</div>':''}</div>`;
+ if(st===2&&S.typed<EX.length)later(function ty(){if(S.step!==2)return;S.typed=Math.min(EX.length,S.typed+2);const tx=$('.mb .tx');if(tx){tx.classList.remove('ph');tx.innerHTML=EX.slice(0,S.typed)+'<i class="cursor"></i>'}if(S.typed>=EX.length)$('#send')?.classList.add('rdy');else timers.push(setTimeout(ty,16))},350);
+ if(st===3&&S.phase==='work')later(()=>{if(S.step===3){S.phase='done';render()}},3600);
+}
+const go=k=>{
+ if(k==='menu')S.menu=!S.menu;
+ else if(k==='scratch'){S.menu=false;S.ws='scratch';S.step=2;S.typed=0;S.sheet=false}
+ else if(k==='new'){S.menu=false;S.ws=null;S.step=1;S.typed=0;S.page='new'}
+ else if(k==='sheet')S.sheet=true;else if(k==='close')S.sheet=false;
+ else if(k==='pickscratch'){S.sheet=false;S.ws='scratch';S.typed=EX.length}
+ else if(k==='send'){if(S.ws==='scratch'&&S.typed>=EX.length){S.step=3;S.phase='work';S.menu=false}}
+ else if(k==='archive')S.step=5;else if(k==='home'){S.step=1;S.ws=null;S.typed=0;S.menu=false;S.page='home'}
+ render();
+};
+document.addEventListener('click',e=>{
+ const t=e.target.closest('[data-step],[data-v],[data-p],[data-c],[data-g],[data-s],[data-go]');if(!t)return;
+ if(t.dataset.step){S.step=+t.dataset.step;S.menu=false;S.sheet=false;S.ws=null;S.typed=0;if(S.step===2){S.ws='scratch'}if(S.step===3)S.phase='work';render()}
+ else if(t.dataset.v){S.v=t.dataset.v;if(S.v==='D')S.page='home';S.step=1;S.menu=false;S.sheet=false;S.ws=null;S.typed=0;render()}
+ else if(t.dataset.p){S.pos=t.dataset.p;render()}
+ else if(t.dataset.s){S.sort=t.dataset.s;render()}
+ else if(t.dataset.g){S.page=t.dataset.g;S.step=1;S.menu=false;S.ws=null;S.typed=0;render()}
+ else if(t.dataset.c){S.case=t.dataset.c;render()}
+ else go(t.dataset.go);
+});
+$('#theme').onclick=()=>document.body.classList.toggle('light');
+/* #s1a #s1b-menu #s1c-sheet #s1d-menu #s2 #s3 #s3-done #s4 #s4-last #s5 #s6 open a state, for screenshots */
+{const h=location.hash.slice(1),m=h.match(/^s(\d)([a-d])?(-menu|-sheet|-done|-last|-new|-age|-state)?$/);if(m){S.step=+m[1];if(m[3]==='-age')S.sort='age';if(m[3]==='-state')S.sort='state';if(m[3]==='-new')S.page='new';if(m[2])S.v=m[2].toUpperCase();if(S.step===2){S.ws='scratch';S.typed=EX.length}if(m[3]==='-sheet')S.sheet=true;if(m[3]==='-menu')S.menu=true;if(m[3]==='-done')S.phase='done';if(m[3]==='-last')S.pos='last'}}
+render();
+/* ---------- iPhone view ---------- */
+IC.mon=I('<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>');IC.srv=I('<rect x="3" y="4" width="18" height="6" rx="2"/><rect x="3" y="14" width="18" height="6" rx="2"/><path d="M7 7h.01M7 17h.01"/>');IC.x=I('<path d="M6 6l12 12M18 6L6 18"/>');IC.hist=I('<path d="M3 12a9 9 0 109-9 9 9 0 00-7 3.5M3 4v4h4M12 8v4l3 2"/>');
+const PH_ST={work:'<span class="wk"></span>',need:'<span class="nd">!</span>',idle:'<span class="id"></span>'};
+const phTile=(k,c)=>k==='scr'?`<span class="tl scr">${IC.scr}</span>`:`<span class="tl" style="--c:${C[k]||c}">${k}</span>`;
+const phRow=(o)=>`<div class="rw ${o.fl?'fl':''}">${o.st?`<span class="sg">${PH_ST[o.st]}</span>`:''}${o.tile||''}<div class="t"><b>${o.t}</b>${o.m?`<div class="mt2">${o.m}</div>`:''}</div>${o.en?`<span class="en ${o.nd?'nd':''}">${o.en}</span>`:''}${o.cv?IC.cr.replace('<svg','<svg class="cv"'):''}</div>`;
+const phShell=(nav,body,comp)=>`<div class="ph"><div class="isl"></div><div class="st"><span>9:41</span><span></span></div>${nav}${body}${comp||''}<div class="hm"></div></div>`;
+const phNav=(l,t,sub,r)=>`<div class="nv"><span class="bc">${l}</span><span class="tt">${t}${sub?`<small>${sub}</small>`:''}</span>${r||'<span style="width:34px"></span>'}</div>`;
+const phGl=(t,tile,plus)=>`<div class="gl">${tile||''}${t}${plus?`<span class="pl">${IC.plus}</span>`:''}</div>`;
+const phHost=(n,r)=>`<div class="host">${IC.mon}<b>${n}</b>${r?`<span class="hs">${r}</span>`:''}</div>`;
+const SCR_T='<span class="mt scr">'+IC.scr+'</span>',CA_T='<span class="mt" style="--c:#6b63c9">CA</span>';
+const sc2='<span class="sc2">Scratch</span>';
+function phones(){
+ const home=phShell(phNav(IC.filter,'','',`<span class="bc">${IC.search}</span><span class="bc ac">${IC.plus}</span>`),
+  `<div class="lg"><h1>Sessions</h1><div class="sb">5 open · <b>1 needs you</b></div></div><div class="sc">
+   ${phHost('studio')}
+   ${phGl('Scratch',SCR_T,true)}<div class="ls">
+    ${phRow({st:'work',tile:phTile('scr'),t:'Review PR #2031',m:'Reading with gh',en:'0:48'})}
+    ${phRow({st:'need',tile:phTile('scr'),t:'Why does the build fail on Node 26?',m:'Asks you something',en:'2m',nd:1})}
+    ${phRow({st:'idle',tile:phTile('scr'),t:'Compare libsql with better-sqlite3',m:'Done',en:'2d'})}</div>
+   <div class="g16"></div>${phGl('carrier',CA_T,true)}<div class="ls">
+    ${phRow({st:'work',tile:phTile('CA'),t:'Fix the replay test',m:'fix-replay',en:'0:12'})}
+    ${phRow({st:'idle',tile:phTile('CA'),t:'Sessions open fast',m:'main',en:'1h'})}</div>
+   <div class="ft"><div class="ls">${phRow({fl:1,t:'Snoozed',en:'2',cv:1})}${phRow({fl:1,t:'Archive',en:'14',cv:1})}</div></div></div>`);
+ const age=phShell(phNav(IC.filter,'','',`<span class="bc">${IC.search}</span><span class="bc ac">${IC.plus}</span>`),
+  `<div class="lg"><h1>Sessions</h1><div class="sb">By age · 5 open · <b>1 needs you</b></div></div><div class="sc">
+   ${phGl('Today')}<div class="ls">
+    ${phRow({st:'need',tile:phTile('scr'),t:'Why does the build fail on Node 26?',m:sc2+' · studio',en:'2m',nd:1})}
+    ${phRow({st:'work',tile:phTile('scr'),t:'Review PR #2031',m:sc2+' · studio',en:'0:48'})}
+    ${phRow({st:'work',tile:phTile('CA'),t:'Fix the replay test',m:'carrier · studio',en:'0:12'})}
+    ${phRow({st:'idle',tile:phTile('CA'),t:'Sessions open fast',m:'carrier · studio',en:'1h'})}</div>
+   <div class="g16"></div>${phGl('Earlier')}<div class="ls">
+    ${phRow({st:'idle',tile:phTile('scr'),t:'Compare libsql with better-sqlite3',m:sc2+' · studio',en:'2d'})}
+    ${phRow({st:'idle',tile:phTile('AW'),t:'Signup form validation',m:'ashu-web · build-box',en:'3d'})}</div></div>`);
+ const choose=phShell(phNav(IC.x,'New session'),`<div class="sc" style="padding-top:8px"><div class="srch">${IC.search}Search project</div><div class="g16"></div>
+   ${phGl('Recent',IC.hist.replace('<svg','<svg style="width:12px;height:12px"'))}<div class="ls">${phRow({fl:1,tile:phTile('CA'),t:'carrier',m:'AshuLab/carrier · studio',cv:1})}</div>
+   <div class="g16"></div>${phHost('studio','4 options')}<div class="ls">
+    <div style="outline:1.5px solid var(--acc);outline-offset:-1.5px;border-radius:14px">${phRow({fl:1,tile:phTile('scr'),t:'Scratch',m:'An empty folder, not a project',cv:1})}</div>
+    ${phRow({fl:1,tile:phTile('CA'),t:'carrier',m:'AshuLab/carrier',cv:1})}${phRow({fl:1,tile:phTile('AW'),t:'storefront',m:'local',cv:1})}${phRow({fl:1,tile:phTile('DS'),t:'solve',m:'AshuLab/solve',cv:1})}</div>
+   <div class="g16"></div>${phHost('build-box','older server')}<div class="ls">${phRow({fl:1,tile:phTile('AW'),t:'api-gateway',m:'AshuLab/api-gateway',cv:1})}</div></div>`);
+ const write=phShell(phNav(IC.cl,'Scratch',IC.mon.replace('<svg','<svg style="width:12px;height:12px;color:#0a84ff"')+'studio'),
+  `<div class="feed"><span class="tl big scr">${IC.scr}</span><h2>What shall we do here?</h2><div class="d">An empty folder on studio, made when you send. It is not a project: it goes away a few days after you archive it.</div></div>`,
+  `<div class="cmp"><div class="in">Review PR #2031 of AshuLab/carrier. Do not clone it: read it with gh and tell me what worries you.</div><div class="cb"><span class="chp off">${IC.folder.replace('<svg','<svg style="width:12px;height:12px"')}Empty folder</span><span class="chp">Opus 5.5 · high</span><span style="flex:1"></span><span class="snd">${IC.up}</span></div></div>`);
+ const arch=phShell(phNav(IC.cl,'Archive'),`<div class="sc" style="padding-top:8px">${phGl('Deletes soonest first')}<div class="ls">
+    ${phRow({tile:phTile('scr'),t:'Compare libsql with better-sqlite3',m:sc2+' · Deletes in 4 days',en:'3d'})}
+    ${phRow({tile:phTile('scr'),t:'Draft the release notes',m:sc2+' · Deletes today',en:'7d'})}
+    ${phRow({tile:phTile('CA'),t:'Signup form validation',m:'carrier · Deletes in 27 days',en:'3d'})}
+    ${phRow({tile:phTile('CA'),t:'Try the new parser',m:'carrier · <span class="pw">Kept: unsaved work</span>',en:'40d'})}</div></div>`);
+ const cap=(n,t,p,h)=>`<div class="ph-cap"><h3><i>${n}</i>${t}</h3><p>${p}</p>${h}</div>`;
+ return [cap(1,'Sessions, by host','Scratch is a group of its own, like a project, with the dashed tile and its own "+".',home),
+  cap(2,'Sessions, by age','Mixed with the rest. The row says "Scratch" where the others say their project.',age),
+  cap(3,'The "+" : choose','Scratch is the first row of every server that offers it. A server without it shows no row.',choose),
+  cap(4,'Write','Nothing exists yet. No branch to choose: the folder is new and empty, so a plain note replaces the branch chip.',write),
+  cap(5,'Archive','Same Archive. Scratch rows count down faster and never say "Kept because of unsaved work".',arch)].join('');
+}
+const PHNOTES=['<div><b>iPhone · what this shows</b>The phone has no sidebar, so the way in is the existing "+": it opens the project choice and Scratch is its first row for each server. Two taps, same as any session. Everything else is the Mac rule, drawn in the phone\'s own shape.<ul><li>The dashed outline belongs to the tile, drawn in SwiftUI (<code>strokeBorder</code> dashed), not to the glyph.</li><li>Scratch never shows under Recent: an old one never reopens.</li><li>The row exists only for a server whose hello says it has scratch.</li></ul></div>',
+ '<div><b>To decide here</b><ul><li>Quick path: long-press on "+" opens straight to Scratch (one gesture), or leave the two taps?</li><li>Group order by host: Scratch first (drawn) or last, as on the Mac?</li><li>The new-empty-folder note in the message box: plain text (drawn) or no note at all?</li><li>Archive: show "Deletes today" or "Deletes soon" for the last day?</li></ul></div>'];
+function setPlat(p){
+ document.body.classList.toggle('on-phone',p==='phone');
+ $('#plat').innerHTML=[['mac','Mac'],['phone','iPhone']].map(([k,t])=>`<button class="${p===k?'on':''}" data-plat="${k}">${t}</button>`).join('');
+ if(p==='phone'){$('#phones').innerHTML=phones();$('#phnotes').innerHTML=PHNOTES.join('');$('#phnotes').style.display='grid'}else $('#phnotes').style.display='none';
+}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-plat]');if(t)setPlat(t.dataset.plat)});
+setPlat(location.hash==='#phone'?'phone':'mac');
+</script>
+</body></html>

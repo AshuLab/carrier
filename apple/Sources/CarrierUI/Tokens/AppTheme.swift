@@ -82,7 +82,13 @@ extension View {
 
     /// The theme's accent and window color, with the text size and the `PieceTheme` the pieces read, on the root of a window or a sheet. A sheet is another window: it takes neither the accent nor
     /// the color of the window it opens over. Carrier's translucent windows have no color of their own, so the sheet keeps the system's.
-    public func themed() -> some View { modifier(Themed()) }
+    public func themed() -> some View {
+        #if os(iOS)
+        return modifier(Themed()).modifier(FollowColorScheme())
+        #else
+        return modifier(Themed())
+        #endif
+    }
 
     /// The color the theme gives the windows, under the content and under the title bar, where a page would otherwise show the system's grey.
     public func themedWindowBackground() -> some View { background(Color(AppTheme.shared.surfaces.window), ignoresSafeAreaEdges: .all) }

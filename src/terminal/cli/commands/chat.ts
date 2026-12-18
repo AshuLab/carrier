@@ -54,7 +54,7 @@ const ageOf = (ms: number) => {
 const describeOption = (o: Option) => `${o.label} (${o.id}): ${o.current}\n    offers: ${o.values.map((v) => v.id).join(', ')}\n`;
 
 /** What came back from a session this chat created or a provider run it started, in a line (English, like the rest of this client: it has no copy of its own). */
-const handBackLine = ({ title, run, outcome }: { title: string; run: boolean; outcome: 'ok' | 'failed' | 'needs_you' }) =>
+const handBackLine = ({ title, run, outcome }: Record<string, any>) =>
   `${run ? 'Provider run' : 'Session'} "${title}" ${outcome === 'ok' ? 'answered' : outcome === 'failed' ? 'failed' : 'needs you'}`;
 
 /**
@@ -82,7 +82,7 @@ async function converse(client: CarrierClient<Hello>, { start, input, pollMs, ke
       else if (event.kind === 'tool_start') write(`  [${event.tool}${event.arg ? ` ${event.arg}` : ''}]\n`);
       else if (event.kind === 'error') write(`error: ${event.text}\n`);
       else if (event.kind === 'notice' || event.kind === 'wake') write(`[${event.text}]\n`);
-      else if (event.kind === 'handback') write(`[${handBackLine(event as Parameters<typeof handBackLine>[0])}]\n`);
+      else if (event.kind === 'handback') write(`[${handBackLine(event)}]\n`);
       else if (event.kind === 'turn_end') {
         finished = true;
         printed = 0;
@@ -108,7 +108,7 @@ async function converse(client: CarrierClient<Hello>, { start, input, pollMs, ke
       else if (event.kind === 'tool_start') write(`  [${event.tool}${event.arg ? ` ${event.arg}` : ''}]\n`);
       else if (event.kind === 'error') write(`error: ${event.text}\n`);
       else if (event.kind === 'notice' || event.kind === 'wake') write(`[${event.text}]\n`);
-      else if (event.kind === 'handback') write(`[${handBackLine(event as Parameters<typeof handBackLine>[0])}]\n`);
+      else if (event.kind === 'handback') write(`[${handBackLine(event)}]\n`);
     }
   }
 

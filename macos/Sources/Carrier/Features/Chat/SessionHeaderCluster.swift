@@ -33,13 +33,18 @@ struct SessionHeaderCluster: View {
         if let sessions { return (HandedOverLists(of: key.id, in: sessions(key.host)), key.host) }
         guard let read = HostConnections.shared.connection(for: key.host)?.sessions?.readAt else { return (HandedOverLists(of: key.id, in: []), key.host) }
         let wanted = HandedKey(session: key.id, host: key.host, read: read)
-        if let kept = handedKept, kept.key == wanted { return (kept.lists, key.host) }
-        let lists = HandedOverLists(of: key.id, in: ReferenceCatalog.of(key.host).sessions)
-        handedKept = (wanted, lists)
-        return (lists, key.host)
+        return (handedLists(wanted) { HandedOverLists(of: key.id, in: ReferenceCatalog.of(key.host).sessions) }, key.host)
     }
 
-    private struct HandedKey: Equatable {
+    /// The lists kept for `key`, or the ones `make` makes when the session, the host or the read of its sessions is not the one they were made for.
+    @MainActor static func handedLists(_ key: HandedKey, make: () -> HandedOverLists) -> HandedOverLists {
+        if let kept = handedKept, kept.key == key { return kept.lists }
+        let lists = make()
+        handedKept = (key, lists)
+        return lists
+    }
+
+    struct HandedKey: Equatable {
         let session: String
         let host: String
         let read: Date
